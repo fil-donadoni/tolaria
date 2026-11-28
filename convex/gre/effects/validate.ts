@@ -1792,14 +1792,29 @@ function isManaValueValue(value: unknown): boolean {
     return isObjectSelector(s.of);
 }
 
-/** `{ sacrificed: { read, plus? } }` — SHAPE of the cost-sacrifice value
+/** A BARE `{ ref: "$name" }` naming a binding (no property path, no `$event`
+ *  field) — the `of` of an effect-time `sacrificed` read (issue #11071). */
+function isBareSnapshotRef(value: unknown): boolean {
+    if (typeof value !== "object" || value === null) return false;
+    const keys = Object.keys(value);
+    if (keys.length !== 1 || keys[0] !== "ref") return false;
+    const ref = (value as { ref: unknown }).ref;
+    return (
+        typeof ref === "string" &&
+        isBindingName(ref) &&
+        !ref.startsWith("$event")
+    );
+}
+
+/** `{ sacrificed: { read, plus?, of? } }` — SHAPE of the sacrifice value
  *  construct (CR 601.2f / 608.2h, issue #2375, seventeenth EffectValue member).
- *  No `of` selector — like `abilityResolutionCount` it is scoped to the
- *  resolving STACK ITEM's own `additionalSacrificeSnapshot`, so there is
- *  nothing to select and no ref position for the ordered ref pass to
- *  family-check. `read` is a closed three-member string union; `plus` is an
- *  OPTIONAL non-negative integer literal (0 is legal — it is an offset, not a
- *  count, so `isPositiveInt` would wrongly reject the identity), never a
+ *  Without `of` it is scoped to the resolving STACK ITEM's own
+ *  `additionalSacrificeSnapshot` (the cost sacrifice), so there is nothing to
+ *  select. With `of` (issue #11071) it reads an effect-time `sacrifice` Op's
+ *  snapshot binding — a bare `{ ref }` the ordered ref pass family-checks as
+ *  an object position. `read` is a closed three-member string union; `plus`
+ *  is an OPTIONAL non-negative integer literal (0 is legal — it is an offset,
+ *  not a count, so `isPositiveInt` would wrongly reject the identity), never a
  *  ref/X/nested value. No other keys are permitted. */
 function isSacrificedValue(value: unknown): boolean {
     if (typeof value !== "object" || value === null) return false;
@@ -1808,11 +1823,18 @@ function isSacrificedValue(value: unknown): boolean {
     const spec = (value as { sacrificed: unknown }).sacrificed;
     if (typeof spec !== "object" || spec === null) return false;
     const s = spec as Record<string, unknown>;
-    if (!Object.keys(s).every((k) => k === "read" || k === "plus")) {
+    if (
+        !Object.keys(s).every((k) => k === "read" || k === "plus" || k === "of")
+    ) {
         return false;
     }
     if (s.read !== "manaValue" && s.read !== "power" && s.read !== "toughness")
         return false;
+    // CR 608.2h (issue #11071) — `of` names an effect-time `sacrifice` Op's
+    // snapshot binding: a BARE `{ ref: "$name" }` only (no property path,
+    // no `$event` field), family-checked as an object position by the
+    // ordered ref pass, which keys `of` that way.
+    if (s.of !== undefined && !isBareSnapshotRef(s.of)) return false;
     if (s.plus === undefined) return true;
     return (
         typeof s.plus === "number" && Number.isInteger(s.plus) && s.plus >= 0
@@ -2699,10 +2721,11 @@ function isSpellStackDestination(value: unknown): boolean {
     );
 }
 
-/** The action of a `libraryLook` Op (issue #844, CR 701.24). Only `"shuffle"`
- *  is folded; peek/reorder are the `scryReorder` Op (issue #885). */
+/** The action of a `libraryLook` Op: `"shuffle"` (CR 701.24) or `"look"`
+ *  (CR 701.20e — a private look whose window later Ops consume, issue
+ *  #11071). Reorder-from-a-look is the `scryReorder` Op. */
 function isLibraryLookAction(value: unknown): boolean {
-    return value === "shuffle";
+    return value === "shuffle" || value === "look";
 }
 
 /** The `destination` of a `scryReorder` Op (issue #885) — where the un-kept
@@ -2999,6 +3022,9 @@ function isMoveZone(value: unknown): boolean {
         value === "hand" ||
         value === "library" ||
         value === "library-top" ||
+        // CR 401.4 (issue #11071) — the `cards`-shape remainder of a looked-at
+        // window, bottomed in a random order. Narrowed to that shape below.
+        value === "library-bottom-random" ||
         value === "graveyard" ||
         value === "exile" ||
         value === "battlefield"
@@ -5738,6 +5764,25 @@ const OP_SCHEMAS: OpSchemaTable = {
                     errors.push('to: "library-top" requires from: "library"');
                 }
             }
+            // CR 401.4 (issue #11071) — "put the rest on the bottom of your
+            // library in a random order": an in-place reorder of bound ids
+            // that are STILL in the library, so only the `cards` shape names
+            // them and only `from: "library"` is coherent (a card arriving
+            // from another zone is the cascade-style move, not "the rest").
+            // The entry-only fields (`tapped`, `controller`, `bind`,
+            // `entersWithCounters`) and the exile-only ones are already
+            // refused off their own destinations above.
+            if (entry.to === "library-bottom-random") {
+                if (!hasCards) {
+                    errors.push(
+                        'to: "library-bottom-random" is only valid with "cards" — it bottoms the bound window\'s remainder (CR 401.4)'
+                    );
+                } else if (entry.from !== "library") {
+                    errors.push(
+                        'to: "library-bottom-random" requires from: "library" — the rest of a looked-at window never left it'
+                    );
+                }
+            }
             return errors;
         },
     },
@@ -6410,13 +6455,42 @@ const OP_SCHEMAS: OpSchemaTable = {
                 }),
         },
     },
-    // CR 701.24 (issue #844) — shuffle a player's library. `action` is
-    // "shuffle" (the only folded library primitive); `player` names whose
-    // library (controller / announced slot / forEach `$each`).
+    // CR 701.24 (issue #844) — shuffle a player's library, or (issue #11071,
+    // CR 701.20e) LOOK at its top `count` cards. `action` picks which; `player`
+    // names whose library (controller / announced slot / forEach `$each`).
     libraryLook: {
         required: {
             action: isLibraryLookAction,
             player: isPlayerRef,
+        },
+        // CR 701.20e (issue #11071) — `action: "look"`: how many top cards the
+        // library's owner looks at, and the PICKS binding naming that window
+        // for a later `choose-library-card` pick / `library-bottom-random`
+        // move. Both belong to the look alone: a shuffle has no window.
+        optional: {
+            count: isEffectValue,
+            bind: bindingDeclaration("picks"),
+        },
+        check: (entry) => {
+            if (entry.action === "look") {
+                return entry.count === undefined
+                    ? [
+                          'action "look" needs a "count" — how many top cards are looked at (CR 701.20e)',
+                      ]
+                    : [];
+            }
+            const errs: string[] = [];
+            if (entry.count !== undefined) {
+                errs.push(
+                    '"count" is valid only with action: "look" — a shuffle (CR 701.24) has no looked-at window'
+                );
+            }
+            if (entry.bind !== undefined) {
+                errs.push(
+                    '"bind" is valid only with action: "look" — it names the looked-at window, and a shuffle has none'
+                );
+            }
+            return errs;
         },
     },
     // CR 608.2 / 701.24 (issue #898) — the resolving spell shuffles ITSELF
@@ -9505,6 +9579,14 @@ function checkOpListRefs(
     // the wire exposure is driven by the pick's `candidateIds` and never by
     // `knownTo`, would be the whole leak.
     const revealedBindings = new Map<string, string>();
+    // CR 701.20e (issue #11071) — the PRIVATE sibling: a window a preceding
+    // `libraryLook { action: "look", bind }` showed to its library's OWNER
+    // alone. Keyed by binding name, valued by that owner's serialized ref. It
+    // makes the set known to ONE player, so a `choose-library-card` pick may
+    // name it only when that player is both the chooser and the zone owner —
+    // a foreign chooser never saw it and still needs a CR 701.20a reveal.
+    // Same list scoping as `revealedBindings`.
+    const lookedBindings = new Map<string, string>();
     // issue #2600 — the same idea for a PUBLIC-zone bound set, where the
     // question is not "was it revealed" but "whose zone are those cards in".
     // Keyed by binding name, valued by the SERIALIZED player ref whose zone the
@@ -10239,6 +10321,16 @@ function checkOpListRefs(
                 revealedHands.add(JSON.stringify(entry.player ?? null));
             }
         }
+        if (
+            entry.op === "libraryLook" &&
+            entry.action === "look" &&
+            typeof entry.bind === "string"
+        ) {
+            lookedBindings.set(
+                entry.bind,
+                JSON.stringify(entry.player ?? null)
+            );
+        }
         if (entry.op === "choice" && entry.kind === "choose-library-card") {
             const candidates = Array.isArray(entry.candidates)
                 ? entry.candidates
@@ -10263,6 +10355,24 @@ function checkOpListRefs(
                     );
                     continue;
                 }
+                const zoneOwner = JSON.stringify(
+                    entry.zoneOwnerId ?? entry.player ?? null
+                );
+                // CR 701.20e (issue #11071) — a window the zone's OWNER looked
+                // at privately is known to them, so they may pick from it;
+                // anyone else may not.
+                const lookedBy = lookedBindings.get(ref);
+                if (lookedBy !== undefined && !revealedBindings.has(ref)) {
+                    if (
+                        lookedBy !== zoneOwner ||
+                        JSON.stringify(entry.player ?? null) !== lookedBy
+                    ) {
+                        errors.push(
+                            `${at}: kind "choose-library-card" candidate "${ref}" is a window only its library's owner LOOKED at (CR 701.20e) — the pick's chooser and zone owner must both be that player; a foreign chooser needs a CR 701.20a reveal`
+                        );
+                    }
+                    continue;
+                }
                 const revealedTo = revealedBindings.get(ref);
                 if (revealedTo === undefined) {
                     errors.push(
@@ -10275,10 +10385,7 @@ function checkOpListRefs(
                 // zones and makes nothing public about this one, so accepting
                 // it would let a script expose three of the zone owner's
                 // library cards to a chooser they were never shown to.
-                const zoneOwnerRef = JSON.stringify(
-                    entry.zoneOwnerId ?? entry.player ?? null
-                );
-                if (revealedTo !== zoneOwnerRef) {
+                if (revealedTo !== zoneOwner) {
                     errors.push(
                         `${at}: kind "choose-library-card" candidate "${ref}" was revealed to a DIFFERENT player's zones than the one being picked from — CR 701.20a only makes public what the reveal actually showed, so the reveal's "player" must be the pick's zone owner`
                     );

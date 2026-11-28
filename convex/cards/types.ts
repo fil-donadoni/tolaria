@@ -17141,6 +17141,21 @@ export type EffectSacrificedValue = {
         /** Which characteristic of the cost-sacrificed permanent to read:
          *  its mana value (CR 202.3), its power or its toughness (CR 208.1). */
         read: "manaValue" | "power" | "toughness";
+        /** CR 608.2h (issue #11071) — the permanent sacrificed DURING
+         *  resolution rather than as a cost: a bare `{ ref }` naming a
+         *  preceding `sacrifice` Op's `bind`, whose last-known snapshot is
+         *  read instead of the stack item's cost-sacrifice snapshot (Birthing
+         *  Ritual: "Then you may sacrifice a creature. If you do, … mana value
+         *  X or less, where X is 1 plus the sacrificed creature's mana
+         *  value"). The same snapshot `{ ref: "$sac.manaValue" }` reads; what
+         *  this member adds is `plus`, which a bare ref cannot carry.
+         *
+         *  Fails CLOSED exactly as the cost form does: an UNCAPTURED binding
+         *  (nothing was sacrificed — the "if you do" leg) or an empty capture
+         *  yields undefined, so a `manaValueAtMost` ceiling matches nothing
+         *  and a consuming amount skips. Omitted = the cost
+         *  snapshot, byte-for-byte the pre-#11071 behaviour. */
+        of?: EffectRef;
         /** Fixed non-negative integer offset added to the read value
          *  (defaults to 0). A literal only — see the type's doc comment. */
         plus?: number;
@@ -19683,7 +19698,18 @@ export type EffectOp =
           cards: EffectRef;
           player: EffectPlayerRef;
           from: "library" | "hand" | "graveyard" | "exile";
-          to: EffectMoveZone | "library-top";
+          /** `"library-bottom-random"` (CR 401.4, issue #11071) — "put the
+           *  rest on the bottom of your library in a RANDOM order" over a
+           *  window a `libraryLook { action: "look", bind }` bound: every
+           *  bound id STILL in the library (the rest — a card an earlier Op
+           *  moved out of it is skipped) is lifted and re-placed at the
+           *  bottom through `putCardsOnBottomInRandomOrder(…, "library")`, an
+           *  in-place seeded reorder that is not a zone change and clears the
+           *  moved cards' knowledge (ADR 0026 — the order is unwitnessed).
+           *  Valid ONLY with `from: "library"` (validator-enforced); the
+           *  battlefield-entry fields (`tapped`, `controller`, `bind`,
+           *  `entersWithCounters`) and `linkToSource` are rejected with it. */
+          to: EffectMoveZone | "library-top" | "library-bottom-random";
           tapped?: boolean;
           bind?: string;
           /** CR 110.2a — the player the picked card enters the battlefield
@@ -20547,7 +20573,8 @@ export type EffectOp =
      *  unwitnessed reorder). `player` names whose library: the resolving
      *  controller (`"controller"`), an announced target-slot player
      *  (`{ target: N }`), or the current member of a `forEach` set
-     *  (`{ ref: "$each" }` — a per-player shuffle). SCOPE (issue #844): only
+     *  (`{ ref: "$each" }` — a per-player shuffle). `action: "look"` (issue
+     *  #11071) is the sibling shape below. SCOPE (issue #844): only
      *  the `shuffle` primitive is folded — it is the one CR 401 / 701.24 library
      *  primitive expressible as a pure declarative Op (no runtime value read
      *  back into the effect). Looking at / reordering the top (peekLibraryTop /
@@ -20558,6 +20585,56 @@ export type EffectOp =
           op: "libraryLook";
           action: "shuffle";
           player: EffectPlayerRef;
+      }
+    /** CR 701.20e look (issue #11071) — `action: "look"`: `player` LOOKS at the
+     *  top `count` cards of their OWN library, privately, and (with `bind`)
+     *  the looked-at window is recorded as a PICKS binding that LATER Ops of
+     *  the same script consume. The second `libraryLook` action: a bare look
+     *  with nothing read back into a reorder, which is why it folds here
+     *  rather than into `scryReorder` (that Op's pick is consumed inside
+     *  `orderTop`, and no later Op can see it).
+     *
+     *  Why a look that spans Ops, not another `lookDistribute` field:
+     *  `lookDistribute` is atomic — look, pick and route the rest in ONE
+     *  suspending choice — so nothing can happen BETWEEN the look and the
+     *  pick. Birthing Ritual ("look at the top seven cards of your library.
+     *  Then you may sacrifice a creature. If you do, you may put a creature
+     *  card with mana value X or less from among those cards onto the
+     *  battlefield … Put the rest on the bottom of your library in a random
+     *  order") makes its sacrifice decision INFORMED by the look (CR 608.2c —
+     *  the instructions run in order), so the window has to outlive the
+     *  look. The three later steps are existing vocabulary over the bound
+     *  window: `choice { kind: "choose-library-card", zone: "library",
+     *  candidates: [{ ref }] }` picks "from among those cards", `moveZone
+     *  { cards, from: "library", to: "battlefield" }` puts the pick, and
+     *  `moveZone { cards: <window>, from: "library", to:
+     *  "library-bottom-random" }` bottoms whatever of the window is still in
+     *  the library.
+     *
+     *  Thin skin over existing primitives, one execution path (ADR 0045):
+     *  `peekLibraryTop` names the window, `markKnown` grants `player` alone
+     *  the knowledge (ADR 0026 — a LOOK, never `markKnownToAll`'s reveal),
+     *  `notifyReveal(kind "look")` shows it in the transient look dialog,
+     *  and `noteChoice` records the binding (the picks store `reveal { zone:
+     *  "library", bind }` already writes).
+     *
+     *  The looker is ALWAYS the library's owner: every printed form in reach
+     *  is "your library". The validator's revealed-candidates pass therefore
+     *  admits a `choose-library-card` pick over this binding only when its
+     *  chooser AND zone owner are that same player — the one who saw it; a
+     *  foreign chooser still needs a CR 701.20a reveal. A look at ANOTHER
+     *  player's library ("look at the top card of target player's library")
+     *  waits for a card that needs a `looker` field.
+     *
+     *  Does NOT suspend (no choice is raised). A non-positive `count`, an
+     *  empty library or an unresolvable player is a no-op (CR 609.3) that
+     *  leaves `bind` uncaptured, so every consumer skips. */
+    | {
+          op: "libraryLook";
+          action: "look";
+          player: EffectPlayerRef;
+          count: EffectValue;
+          bind?: string;
       }
     /** CR 608.2 / 701.24 (issue #898) — the resolving spell shuffles ITSELF
      *  into its owner's library, instead of going to the graveyard (CR
