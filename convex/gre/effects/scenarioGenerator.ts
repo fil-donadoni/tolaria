@@ -1266,7 +1266,9 @@ function analyseValue(value: EffectValue, req: Requirements): void {
         skipBecause(
             req,
             "runtime-amount",
-            `amount reads the cost-sacrificed permanent's ${value.sacrificed.read} — the canned generator never pays an additional sacrifice cost, so no snapshot exists to read`
+            value.sacrificed.of
+                ? `amount reads the ${value.sacrificed.read} of a permanent a PRECEDING sacrifice Op snapshotted — the canned generator never runs that Op, so the binding is never captured`
+                : `amount reads the cost-sacrificed permanent's ${value.sacrificed.read} — the canned generator never pays an additional sacrifice cost, so no snapshot exists to read`
         );
         return;
     }
@@ -2278,7 +2280,7 @@ const SCENARIO_SKIPS = {
     // interpreter tests (per-Op regime).
     libraryLook: {
         code: "randomness",
-        reason: `Op "libraryLook" shuffles a library (seeded-PRNG randomization) — covered by the Op's interpreter tests`,
+        reason: `Op "libraryLook" shuffles a library (seeded-PRNG randomization) or privately looks at its top cards (a knowledge grant with no board outcome) — covered by the Op's interpreter tests`,
     },
     // CR 608.2 / 701.24 (issue #898) — redirects the RESOLVING
     // spell's own destination from graveyard to a shuffled library.

@@ -3066,6 +3066,9 @@ const grantGraveyardPlay: Valuer<"grantGraveyardPlay"> = () => ({
     tags: tagScaling(true, "cardAdvantage"),
 });
 
+// Both shapes move no card: a shuffle reorders, a look (issue #11071) only
+// grants its owner knowledge, whose value lands on the Ops that consume the
+// window (the later pick and move), not here.
 const libraryLook: Valuer<"libraryLook"> = () => ZERO_OP_VALUE;
 
 /** CR 701.13 (issue #3235) — exiling the top of a library is the same
@@ -4467,11 +4470,14 @@ export const OP_BENEFICENCE: { [K in EffectOp["op"]]?: Beneficence } = {
     // hand's owner (this Op's recipient) is neither helped nor hurt. Identical
     // reasoning to `lookHand` above, which it predates.
     lookRandomHand: "neutral",
-    // CR 701.24 — `action: "shuffle"` is the Op's only shape: it randomizes an
-    // ORDER and moves no card between zones. Its real value is informational
-    // (shuffling away a stacked top is an attack, shuffling your own library
-    // after a tutor is a cost you chose) and depends on knowledge — whether
-    // the top is stacked — that a per-Op-name sign does not have.
+    // CR 701.24 — `action: "shuffle"` randomizes an ORDER and moves no card
+    // between zones. Its real value is informational (shuffling away a
+    // stacked top is an attack, shuffling your own library after a tutor is a
+    // cost you chose) and depends on knowledge — whether the top is stacked —
+    // that a per-Op-name sign does not have. CR 701.20e `action: "look"` (issue
+    // #11071) is the owner looking at their OWN top cards: actor and
+    // recipient are one player and nothing moves, so there is no stake to
+    // redirect — the same reasoning as `lookHand`.
     libraryLook: "neutral",
 
     // ── Self-directed by construction: actor and recipient are one player ──

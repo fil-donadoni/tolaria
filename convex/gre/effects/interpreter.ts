@@ -1157,6 +1157,25 @@ function resolveValue(
     // in here (Broadside Bombardiers' "2 plus the sacrificed permanent's mana
     // value"), mirroring `domain`'s `times` — not arithmetic composition.
     if ("sacrificed" in value) {
+        // CR 608.2h (issue #11071) — `of` names an EFFECT-time `sacrifice`
+        // Op's snapshot instead of the cost snapshot ("Then you may sacrifice
+        // a creature. If you do, … where X is 1 plus the sacrificed
+        // creature's mana value"). Same slots the `$sac.<property>` ref reads;
+        // an uncaptured or empty binding (nothing was sacrificed) is
+        // undefined, so the consumer fails closed exactly like the cost form.
+        if (value.sacrificed.of) {
+            const snap = readBinding(ctx, value.sacrificed.of.ref);
+            if (!snap || snap.length === 0) return undefined;
+            const slot =
+                value.sacrificed.read === "power"
+                    ? SNAP_POWER
+                    : value.sacrificed.read === "toughness"
+                      ? SNAP_TOUGHNESS
+                      : SNAP_MANA_VALUE;
+            const read = Number(snap[slot]);
+            if (!Number.isFinite(read)) return undefined;
+            return read + (value.sacrificed.plus ?? 0);
+        }
         const read =
             value.sacrificed.read === "power"
                 ? ctx.getAdditionalSacrificePower()
@@ -3171,9 +3190,15 @@ function choiceCandidates(
         // drop-what-left policy the battlefield branch gets from that
         // recheck — a revealed card another effect moved out of the library
         // before this pick simply falls out, and the count clamps.
+        //
+        // `filter` narrows the bound set (issue #11071 — "a creature card with
+        // mana value X or less FROM AMONG THOSE CARDS"): the submit validator
+        // has no characteristics to check a hidden-zone pick against, so the
+        // allow-list built here is the ONLY place the filter can bite, and an
+        // unfiltered list would admit every bound card (fail OPEN).
         if (op.candidates) {
-            const inLibrary = new Set(
-                ctx.getLibraryCards(zoneOwnerId).map((c) => c.id)
+            const libraryById = new Map(
+                ctx.getLibraryCards(zoneOwnerId).map((c) => [c.id, c])
             );
             const ids: string[] = [];
             const selectorList2 = op.candidates;
@@ -3183,7 +3208,10 @@ function choiceCandidates(
                 const idList = resolvePicks(ctx, selector) ?? [];
                 for (let j = 0; j < idList.length; j++) {
                     const id = idList[j];
-                    if (!inLibrary.has(id) || ids.includes(id)) continue;
+                    const card = libraryById.get(id);
+                    if (card === undefined || ids.includes(id)) continue;
+                    if (op.filter && !matchesCardFilter(ctx, card, op.filter))
+                        continue;
                     ids.push(id);
                 }
             }
@@ -4766,6 +4794,17 @@ export const OP_EXECUTORS: {
                 ctx.putLibraryCardsOnTop(playerId, ids);
                 return;
             }
+            // CR 401.4 (issue #11071) — "put the rest on the bottom of your
+            // library in a random order": `ids` is a looked-at window, and
+            // the primitive lifts only those STILL in the library (a card an
+            // earlier Op put onto the battlefield is no longer "the rest"),
+            // re-placing them at the bottom in a seeded order and clearing
+            // their knowledge (the order is unwitnessed, ADR 0026). `from:
+            // "library"` is validator-enforced.
+            if (op.to === "library-bottom-random") {
+                ctx.putCardsOnBottomInRandomOrder(playerId, ids, "library");
+                return;
+            }
             // CR 110.2a — "under your control": the effect names the
             // controller; omitted, the card enters under `player`'s.
             const controllerId = op.controller
@@ -5693,11 +5732,31 @@ export const OP_EXECUTORS: {
     // PRNG reorder that also clears persistent knowledge (ADR 0026). Skipped
     // when the referenced player is gone (CR 608.2b — `resolvePlayerRef`
     // returns undefined).
+    //
+    // `action: "look"` (CR 701.20e, issue #11071) — the owner LOOKS at the top
+    // `count` cards, privately: `peekLibraryTop` names the window, `markKnown`
+    // grants the owner alone the knowledge (ADR 0026 — a look, not a reveal),
+    // the transient look dialog shows it, and `bind` records the window as a
+    // picks binding so a LATER Op of this script (a `choose-library-card`
+    // pick, a `library-bottom-random` move) can consume it after whatever
+    // decision the look informed. Never suspends; on a resumed pass the
+    // cursor skips this Op, so neither the dialog nor the binding
+    // is rewritten. A non-positive count or an empty library binds nothing.
     libraryLook(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
         if (playerId === undefined) return;
-        // `action` is "shuffle" — the only folded library primitive (issue
-        // #844; peek/reorder are the `scryReorder` Op below, issue #885).
+        if (op.action === "look") {
+            const n = resolveValue(ctx, op.count) ?? 0;
+            if (n <= 0) return; // nothing to look at
+            const ids = ctx.peekLibraryTop(playerId, n);
+            if (ids.length === 0) return; // CR 609.3 — empty library
+            ctx.markKnown(playerId, ids, playerId);
+            ctx.notifyReveal([playerId], ids, ctx.sourceCardId, "look");
+            if (op.bind) ctx.noteChoice(op.bind, ids);
+            return;
+        }
+        // `action: "shuffle"` (issue #844; peek-and-reorder is the
+        // `scryReorder` Op below, issue #885).
         ctx.shuffleLibrary(playerId);
     },
     // CR 608.2 / 701.24 (issue #898) — the resolving spell shuffles ITSELF
