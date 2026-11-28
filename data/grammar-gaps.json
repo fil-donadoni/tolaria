@@ -526,6 +526,11 @@
         },
         {
             "kind": "bot",
+            "key": "never-chosen › Sorcery target:Creature › choice+counters+exile+forEach",
+            "issue": 11123
+        },
+        {
+            "kind": "bot",
             "key": "never-chosen › Sorcery target:Creature › dealDamage",
             "issue": 6977
         },
@@ -543,6 +548,11 @@
             "kind": "bot",
             "key": "never-chosen › Sorcery target:Creature|Planeswalker › destroy",
             "issue": 4842
+        },
+        {
+            "kind": "bot",
+            "key": "never-chosen › Sorcery target:Land X › destroy+forEach",
+            "issue": 11124
         },
         {
             "kind": "bot",
