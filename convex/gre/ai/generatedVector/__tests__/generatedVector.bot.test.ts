@@ -40,10 +40,15 @@ import { projectedToGameState } from "../../stateAdapter";
 import {
     CARRIERS,
     COUNT_ZONES,
+    MANA_POOL_KINDS,
     MANA_SYMBOLS,
     MANA_UNIT_KINDS,
     NEED_MEASURES,
     NEED_SIDES,
+    OBJECT_STATUSES,
+    PERMANENT_COUNTER_CLASSES,
+    POINTED_KINDS,
+    POINTER_KINDS,
     READ_ZONES,
     SIDES,
     countOf,
@@ -300,6 +305,13 @@ describe("generated vector — a column names a class, never a card (ADR 0186, D
         "step",
         "need",
         "total",
+        // family tags of the pointer, pool and counter families (issue
+        // #11125)
+        "at",
+        "status",
+        "pool",
+        "permanent",
+        "mode",
         // engine vocabularies
         ...SIDES,
         ...READ_ZONES,
@@ -307,6 +319,7 @@ describe("generated vector — a column names a class, never a card (ADR 0186, D
         ...CARRIERS,
         ...MANA_SYMBOLS,
         ...MANA_UNIT_KINDS,
+        ...MANA_POOL_KINDS,
         ...colors,
         ...CARD_TYPES,
         ...PLAYER_COUNTER_KINDS,
@@ -317,7 +330,17 @@ describe("generated vector — a column names a class, never a card (ADR 0186, D
     /** The `need` family's measures: this module's own closed list, so it
      *  may only ADMIT a segment — never excuse one that spells a card's
      *  name, which the catalogue-wide test below still refuses. */
-    const ownVocabulary = new Set<string>([...NEED_MEASURES, ...NEED_SIDES]);
+    const ownVocabulary = new Set<string>([
+        ...NEED_MEASURES,
+        ...NEED_SIDES,
+        // Issue #11125: the pointer kinds, what a pointer can point at, a
+        // pointed-at permanent's statuses and the classes
+        // of permanent counter.
+        ...POINTER_KINDS,
+        ...POINTED_KINDS,
+        ...OBJECT_STATUSES,
+        ...PERMANENT_COUNTER_CLASSES,
+    ]);
 
     const segments = new Set<string>();
     for (const name of generatedColumns()) {

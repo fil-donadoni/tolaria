@@ -614,6 +614,11 @@
             "needsSetup": true
         },
         {
+            "label": "stack target: Counterspell off Chandra counters the Bears beside a smaller spell",
+            "tier": "must",
+            "needsSetup": true
+        },
+        {
             "label": "wide board, full attack: five attackers into two blockers is lethal, any four is not (issue #10631)",
             "tier": "must",
             "needsSetup": false
@@ -650,6 +655,11 @@
             "label": "informed opponent: DOES attack when the deck cannot hold the trick",
             "tier": "must",
             "needsSetup": false
+        },
+        {
+            "label": "prevention source: the Circle's shield names the Hill Giant when it is the attacker",
+            "tier": "must",
+            "needsSetup": true
         },
         {
             "label": "stretch: attacks with a lone 3/3 into an empty board",
@@ -1722,6 +1732,11 @@
     "Umezawa's Jitte": [
         {
             "label": "equipment: Umezawa's Jitte spends a counter to win the combat",
+            "tier": "must",
+            "needsSetup": true
+        },
+        {
+            "label": "permanent counter: Umezawa's Jitte spends its charge counter when an anthem makes the block a trade",
             "tier": "must",
             "needsSetup": true
         }

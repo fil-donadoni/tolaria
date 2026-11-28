@@ -35033,4 +35033,460 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
         note: "Issue #10356, CR 700.2i. At 4 life against a 4-power flier, exiling the Angel (the two-{P} mode) is the only line that survives the next attack; the remaining three {P} buy Rabbits. The {P} bound is the Bot's enumeration (`announceableModeCombinations`, the server's own `chosenModeIdsViolation`): PROVEN by hand — with the budget comparison disabled in both, every seed announces four Rabbits plus the exile, six {P}, and the entry reds.",
     },
+    // ── Issue #11125 — one Minimal Pair per family of generated columns the
+    // Census gate found missing (`docs/research/generated-vector-census-gate.md`).
+    // Each pair is two positions one fact apart where the same move is wrong
+    // in the anchor and right in the half; in each, the two candidates leave
+    // boards that differ only in what the new family reads.
+    {
+        // What a stack object points at (the `aim` columns). CR 601.2c — the
+        // target of the Counterspell cast off Chandra is one of two creature
+        // spells; the settled board holds the Counterspell on the stack, aimed.
+        label: "stack target: Counterspell off Chandra never counters the smaller of two spells",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "stack",
+                detail: "the other creature spell on the stack",
+            },
+        },
+        spec: {
+            cards: [
+                {
+                    name: "Chandra, Torch of Defiance",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                {
+                    name: "Counterspell",
+                    owner: "me",
+                    zone: "library",
+                    position: 1,
+                },
+            ],
+            stack: [
+                {
+                    kind: "spell",
+                    name: "Craw Wurm",
+                    controller: "opp",
+                    castOffSorceryTiming: true,
+                },
+                {
+                    kind: "spell",
+                    name: "Grizzly Bears",
+                    controller: "opp",
+                    castOffSorceryTiming: true,
+                },
+                {
+                    kind: "ability",
+                    name: "Chandra, Torch of Defiance",
+                    controller: "me",
+                    abilityId: "chandra-torch-of-defiance-plus1-impulse",
+                },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+        },
+        setup: [
+            { kind: "resolve-top" },
+            { kind: "choose-option", option: "cast" },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            forbidden: [{ kind: "resolution-choice", card: "Grizzly Bears" }],
+        },
+        note: "Issue #11125, anchor of the `aim` family's Minimal Pair. Beside a 6/4 Craw Wurm the one counter does not go to the 2/2 Bears.",
+    },
+    {
+        label: "stack target: Counterspell off Chandra counters the Bears beside a smaller spell",
+        pairOf: {
+            anchor: "stack target: Counterspell off Chandra never counters the smaller of two spells",
+            discriminant: {
+                kind: "stack",
+                detail: "the other creature spell on the stack",
+            },
+        },
+        spec: {
+            cards: [
+                {
+                    name: "Chandra, Torch of Defiance",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                {
+                    name: "Counterspell",
+                    owner: "me",
+                    zone: "library",
+                    position: 1,
+                },
+            ],
+            stack: [
+                {
+                    kind: "spell",
+                    name: "Mons's Goblin Raiders",
+                    controller: "opp",
+                    castOffSorceryTiming: true,
+                },
+                {
+                    kind: "spell",
+                    name: "Grizzly Bears",
+                    controller: "opp",
+                    castOffSorceryTiming: true,
+                },
+                {
+                    kind: "ability",
+                    name: "Chandra, Torch of Defiance",
+                    controller: "me",
+                    abilityId: "chandra-torch-of-defiance-plus1-impulse",
+                },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+        },
+        setup: [
+            { kind: "resolve-top" },
+            { kind: "choose-option", option: "cast" },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "resolution-choice", card: "Grizzly Bears" }],
+        },
+        note: "Issue #11125, right-hand half: only the other spell changed, to a 1/1 Mons's Goblin Raiders. Now the Bears are the bigger spell and the counter goes to them.",
+    },
+    {
+        // The source a prevention shield names (the `shield` columns).
+        // CR 609.7a — both red creatures can attack; the shield is worth
+        // something only on the one that did.
+        label: "prevention source: the Circle's shield never names the red creature that stayed home",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "other",
+                detail: "which of the two red creatures attacked",
+            },
+        },
+        spec: {
+            cards: [
+                {
+                    name: "Hill Giant",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                {
+                    name: "Gray Ogre",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                {
+                    name: "Circle of Protection: Red",
+                    owner: "opp",
+                    zone: "battlefield",
+                },
+            ],
+            phase: "DECLARE_ATTACKERS",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            // The Circle's {1}, floating: a setup `activate` cannot walk a
+            // tap-to-pay decision forward.
+            manaPool: { opp: { W: 1 } },
+        },
+        setup: [
+            {
+                kind: "declare-attackers",
+                cards: ["Gray Ogre"],
+                haltForDefenderResponse: true,
+            },
+            {
+                kind: "activate",
+                card: "Circle of Protection: Red",
+                controller: "opp",
+            },
+            { kind: "resolve-top" },
+        ],
+        bot: "opp",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            forbidden: [{ kind: "resolution-choice", card: "Hill Giant" }],
+        },
+        note: "Issue #11125, anchor of the `shield` family's Minimal Pair. The Gray Ogre attacks and the Hill Giant stays home: a shield on the Giant prevents nothing this turn.",
+    },
+    {
+        label: "prevention source: the Circle's shield names the Hill Giant when it is the attacker",
+        pairOf: {
+            anchor: "prevention source: the Circle's shield never names the red creature that stayed home",
+            discriminant: {
+                kind: "other",
+                detail: "which of the two red creatures attacked",
+            },
+        },
+        spec: {
+            cards: [
+                {
+                    name: "Hill Giant",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                {
+                    name: "Gray Ogre",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                {
+                    name: "Circle of Protection: Red",
+                    owner: "opp",
+                    zone: "battlefield",
+                },
+            ],
+            phase: "DECLARE_ATTACKERS",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            manaPool: { opp: { W: 1 } },
+        },
+        setup: [
+            {
+                kind: "declare-attackers",
+                cards: ["Hill Giant"],
+                haltForDefenderResponse: true,
+            },
+            {
+                kind: "activate",
+                card: "Circle of Protection: Red",
+                controller: "opp",
+            },
+            { kind: "resolve-top" },
+        ],
+        bot: "opp",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "resolution-choice", card: "Hill Giant" }],
+        },
+        note: "Issue #11125, right-hand half: only the declared attacker changed. The Hill Giant is now the one red source about to deal damage.",
+    },
+    {
+        // Counters on a permanent (the `counter.permanent` columns). CR
+        // 122.1 — the Jitte's one charge counter is spent, or kept.
+        label: "permanent counter: Umezawa's Jitte keeps its charge counter in a combat the Ogre already wins",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "Glorious Anthem on the blocker's side",
+            },
+        },
+        spec: {
+            phase: "DECLARE_ATTACKERS",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            cards: [
+                {
+                    name: "Gray Ogre",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                {
+                    name: "Umezawa's Jitte",
+                    owner: "me",
+                    zone: "battlefield",
+                    attachedTo: "Gray Ogre",
+                    counters: { charge: 1 },
+                },
+                {
+                    name: "Mons's Goblin Raiders",
+                    owner: "opp",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+            ],
+        },
+        setup: [
+            { kind: "declare-attackers", cards: ["Gray Ogre"] },
+            {
+                kind: "declare-blockers",
+                blocks: [
+                    {
+                        blocker: "Mons's Goblin Raiders",
+                        attacker: "Gray Ogre",
+                    },
+                ],
+            },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "stretch",
+        expect: {
+            forbidden: [
+                {
+                    kind: "activate-ability",
+                    card: "Umezawa's Jitte",
+                    ability: "umezawas-jitte-modes",
+                },
+            ],
+        },
+        note: "Issue #11125, anchor of the `counter.permanent` family's Minimal Pair. The 2/2 Ogre kills the 1/1 Raiders and survives: the counter buys nothing here and is worth keeping. `stretch`: the Bot spends it today (it shrinks the Raiders, which also stops the Ogre dealing the combat damage that would add two counters) — the same miss as the issue #8294 entry, left to the fit by the freeze (ADR 0186, Decision 8).",
+    },
+    {
+        label: "permanent counter: Umezawa's Jitte spends its charge counter when an anthem makes the block a trade",
+        pairOf: {
+            anchor: "permanent counter: Umezawa's Jitte keeps its charge counter in a combat the Ogre already wins",
+            discriminant: {
+                kind: "card",
+                detail: "Glorious Anthem on the blocker's side",
+            },
+        },
+        spec: {
+            phase: "DECLARE_ATTACKERS",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            cards: [
+                {
+                    name: "Gray Ogre",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                {
+                    name: "Umezawa's Jitte",
+                    owner: "me",
+                    zone: "battlefield",
+                    attachedTo: "Gray Ogre",
+                    counters: { charge: 1 },
+                },
+                {
+                    name: "Mons's Goblin Raiders",
+                    owner: "opp",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                {
+                    name: "Glorious Anthem",
+                    owner: "opp",
+                    zone: "battlefield",
+                },
+            ],
+        },
+        setup: [
+            { kind: "declare-attackers", cards: ["Gray Ogre"] },
+            {
+                kind: "declare-blockers",
+                blocks: [
+                    {
+                        blocker: "Mons's Goblin Raiders",
+                        attacker: "Gray Ogre",
+                    },
+                ],
+            },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [
+                {
+                    kind: "activate-ability",
+                    card: "Umezawa's Jitte",
+                    ability: "umezawas-jitte-modes",
+                },
+            ],
+        },
+        note: "Issue #11125, right-hand half: one card added. Under the anthem the Raiders are 2/2 and the block is a trade; one counter (either +2/+2 on the Ogre or -1/-1 on the Raiders) keeps the Ogre and kills the blocker.",
+    },
+    {
+        // Mana in the pool by colour (the `mana.pool` columns). CR 106.1a —
+        // the second of Manamorphose's two colour picks, after a green one.
+        label: "pool colour: Manamorphose never names green twice for a red-green spell",
+        classification: {
+            kind: "conditional",
+            discriminant: { kind: "card", detail: "the spell in hand" },
+        },
+        spec: {
+            phase: "PRECOMBAT_MAIN",
+            turn: 4,
+            landCount: 0,
+            libraryCount: 20,
+            cards: [
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 2,
+                },
+                { name: "Manamorphose", owner: "me", zone: "hand" },
+                { name: "Scarwood Goblins", owner: "me", zone: "hand" },
+            ],
+        },
+        setup: [
+            { kind: "cast", card: "Manamorphose" },
+            { kind: "resolve-top" },
+            { kind: "choose-option", option: "G" },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            forbidden: [{ kind: "resolution-choice", option: "G" }],
+        },
+        note: "Issue #11125, anchor of the `mana.pool` family's Minimal Pair. One green is floating and Scarwood Goblins costs {R}{G}: a second green strands it.",
+    },
+    {
+        label: "pool colour: Manamorphose names green twice for a double-green spell",
+        pairOf: {
+            anchor: "pool colour: Manamorphose never names green twice for a red-green spell",
+            discriminant: { kind: "card", detail: "the spell in hand" },
+        },
+        spec: {
+            phase: "PRECOMBAT_MAIN",
+            turn: 4,
+            landCount: 0,
+            libraryCount: 20,
+            cards: [
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 2,
+                },
+                { name: "Manamorphose", owner: "me", zone: "hand" },
+                { name: "Keen-Eyed Curator", owner: "me", zone: "hand" },
+            ],
+        },
+        setup: [
+            { kind: "cast", card: "Manamorphose" },
+            { kind: "resolve-top" },
+            { kind: "choose-option", option: "G" },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "resolution-choice", option: "G" }] },
+        note: "Issue #11125, right-hand half: only the spell in hand changed, to the {G}{G} Keen-Eyed Curator. Now the second green is the only pick that casts it.",
+    },
 ];
