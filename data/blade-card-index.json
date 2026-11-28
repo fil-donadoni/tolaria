@@ -1823,13 +1823,6 @@
             "needsSetup": false
         }
     ],
-    "Xenagos, God of Revels": [
-        {
-            "label": "conditional creature: casts Xenagos, God of Revels below its devotion with a creature to pump",
-            "tier": "must",
-            "needsSetup": false
-        }
-    ],
     "Yawgmoth's Will": [
         {
             "label": "graveyard: casts Yawgmoth's Will on a full graveyard",
