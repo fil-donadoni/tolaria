@@ -547,11 +547,12 @@ export const discipleOfFreyaliseGardenOfFreyalise = defineCard(() => ({
 // Birthing Ritual — {1}{G} Enchantment (MH3 146).
 // The end-step trigger's intervening-if reads "you control a creature" at
 // trigger time and again on resolution (CR 603.4). The script follows the
-// Oracle clause by clause: the controller looks at the top seven privately
-// (CR 701.20e) and the window stays bound as `$window`; THEN may sacrifice a
-// creature; the put's ceiling is 1 plus the sacrificed creature's last-known
-// mana value (CR 608.2h), so a declined sacrifice leaves no candidate ("If
-// you do"); the rest of the window goes to the bottom in a random order.
+// Oracle clause by clause: the controller looks at the top seven, a reveal
+// shown only to them (CR 701.20e), and the window stays bound as `$window`.
+// THEN they may sacrifice a creature; the put's ceiling is 1 plus the
+// sacrificed creature's last-known mana value (CR 608.2h), so a declined
+// sacrifice leaves no candidate ("If you do"); the rest of the window goes
+// to the bottom in a random order.
 // hand-tail: Then you may sacrifice a creature (#10545)
 export const birthingRitual = defineCard(() => ({
     id: "4820d223-4ea1-4850-931c-3d2ab5eb003b",
