@@ -49,7 +49,6 @@ export const shiftingWoodland = defineCard(() => ({
             oracleText: "{T}: Add {G}.",
             cost: { tap: true },
             useStack: false,
-            effects: [{ op: "addMana", mana: { G: 1 } }],
             manaProduced: { G: 1 },
         },
         {
