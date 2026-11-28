@@ -253,6 +253,20 @@ describe("libraryLook { action: 'look' } — a window that spans Ops (CR 701.20e
         });
     });
 
+    it("declining the PUT (the live Bot's min-0 answer) still finishes the resolution and bottoms all seven", () => {
+        withProbe((state) => {
+            answer(state, ["victim"]);
+            expect(head(state).kind).toBe("choose-library-card");
+            answer(state, []);
+            expect(state.pendingChoices ?? []).toHaveLength(0);
+            const player = p1(state);
+            expect(player.battlefield).toHaveLength(0);
+            const library = player.library.map((c) => c.id);
+            expect(library.slice(0, 3)).toEqual(["lib7", "lib8", "lib9"]);
+            expect([...library.slice(3)].sort()).toEqual([...WINDOW].sort());
+        });
+    });
+
     it("declining the sacrifice raises no put (the ceiling fails closed) and bottoms all seven", () => {
         withProbe((state) => {
             answer(state, []);
