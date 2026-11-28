@@ -238,6 +238,22 @@ export type TriggerHeadIR =
            *  declared as an attacker. A trigger condition on the declaration,
            *  not an intervening-if. Self only. */
           readonly alone?: true;
+          /** CR 122.1 + CR 508.3a — "a creature you control with a +1/+1
+           *  counter on it attacks": the attacker must have at least one
+           *  counter of this kind as it is declared an attacker (a trigger
+           *  condition on the creature the firing names, never an
+           *  intervening-if). Scoped heads only. */
+          readonly withCounter?: string;
+      }
+    /**
+     * CR 122.6 + CR 603.2 — "whenever you put one or more +1/+1 counters on a
+     * creature you control": each placement of counters of `counterType` on
+     * one creature the controller controls, put there by the controller.
+     */
+    | {
+          readonly kind: "counters-put";
+          readonly scope: "yours";
+          readonly counterType: string;
       }
     /**
      * CR 603.2 + CR 603.6a + CR 508.3a — "whenever this permanent enters or
@@ -566,6 +582,22 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
     [
         "whenever a creature you control attacks",
         { kind: "attacks", scope: "yours" },
+    ],
+    // CR 122.6 + CR 603.2 — counters the controller puts on one of their
+    // creatures. The one counter kind the corpus prints on this head; "one or
+    // more counters" (any kind), "are put on" (any placer) and "a permanent
+    // you control" are neighbours that earn their own row and fixture.
+    [
+        "whenever you put one or more +1/+1 counters on a creature you control",
+        { kind: "counters-put", scope: "yours", counterType: "+1/+1" },
+    ],
+    // CR 122.1 + CR 508.3a — the same per-creature head narrowed to an
+    // attacker carrying a +1/+1 counter. The one counter kind the corpus
+    // prints here; another kind, "another creature …" or "one or more
+    // creatures … attack" earns its own row and fixture.
+    [
+        "whenever a creature you control with a +1/+1 counter on it attacks",
+        { kind: "attacks", scope: "yours", withCounter: "+1/+1" },
     ],
     // CR 509.3a — the blocking half is symmetric too ("a creature", not "a
     // creature you control"): Powerstone Minefield hits either player's.
@@ -1226,6 +1258,7 @@ export function headPronounReferent(
         case "gift-given":
         case "expend":
         case "foraged":
+        case "counters-put":
         case "life-gained":
         case "life-gained-or-lost":
             return null;

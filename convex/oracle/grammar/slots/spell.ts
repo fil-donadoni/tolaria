@@ -91,6 +91,7 @@ import {
 } from "../shared/effectClause";
 import {
     leadingGateSentenceRule,
+    thatCreatureGateRule,
     trailingGateSentenceRule,
 } from "../shared/verbFrames";
 import { BULLET, GROUP_SEPARATOR, PAWPRINT_MODE_LINE } from "../lineGroups";
@@ -132,10 +133,12 @@ function readSentences(
 const spellSentence: Rule<SentenceIR> = giftSentenceRule(
     kickedSentenceRule(
         leadingGateSentenceRule(
-            comparativeSentenceRule(
-                trailingGateSentenceRule(
-                    optionalHandDropSentenceRule(
-                        announcedTargetPronounRule(sentenceRule)
+            thatCreatureGateRule(
+                comparativeSentenceRule(
+                    trailingGateSentenceRule(
+                        optionalHandDropSentenceRule(
+                            announcedTargetPronounRule(sentenceRule)
+                        )
                     )
                 )
             )

@@ -25992,6 +25992,16 @@
         "source": "compiled"
     },
     {
+        "name": "Dreamdew Entrancer",
+        "scryfallId": "26bd6b0d-8606-4a37-8be3-a852f1a8e99c",
+        "oracleId": "b6b2d63f-5b8c-47ee-8712-58596e0e9e94",
+        "firstSet": "blb",
+        "firstPrintId": "26bd6b0d-8606-4a37-8be3-a852f1a8e99c",
+        "firstPrintSet": "blb",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Dreams of the Dead",
         "scryfallId": "93372854-57e7-4db7-a1a6-376c9f49a514",
         "oracleId": "3b6cf935-3b99-4371-a797-6f40b89adeeb",
@@ -26113,6 +26123,16 @@
         "firstPrintId": "4c3de909-b47e-45d7-9922-8d5e08a76ec9",
         "firstPrintSet": "tsp",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Driftgloom Coyote",
+        "scryfallId": "d7ab2de3-3aea-461a-a74f-fb742cf8a198",
+        "oracleId": "f76a86f3-568a-40b3-8e2c-f84db4141293",
+        "firstSet": "blb",
+        "firstPrintId": "d7ab2de3-3aea-461a-a74f-fb742cf8a198",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -67123,6 +67143,16 @@
         "firstPrintSet": "onc"
     },
     {
+        "name": "Otterball Antics",
+        "scryfallId": "3ff83ff7-e428-4ccc-8341-f223dab76bd1",
+        "oracleId": "43a6de3e-152e-4af1-acec-53405742425c",
+        "firstSet": "blb",
+        "firstPrintId": "3ff83ff7-e428-4ccc-8341-f223dab76bd1",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Oubliette",
         "scryfallId": "30d1450f-2909-410e-9920-731278fa74de",
         "oracleId": "c753e9e3-9374-4e3c-8622-94576a8c1da3",
@@ -92205,6 +92235,16 @@
         "firstPrintSet": "dft"
     },
     {
+        "name": "Stocking the Pantry",
+        "scryfallId": "50e95c7b-f0b2-4276-8c5e-4191b7ba35d1",
+        "oracleId": "068b370f-a358-4244-8050-6c81680c55c7",
+        "firstSet": "blb",
+        "firstPrintId": "50e95c7b-f0b2-4276-8c5e-4191b7ba35d1",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Stockpiling Celebrant",
         "scryfallId": "0214ebc6-c59f-4170-8dd2-ce07caa6e6ad",
         "oracleId": "171150fb-dbe1-4a07-a7ac-5f45762a26b0",
@@ -96944,6 +96984,16 @@
         "firstPrintId": "ef573e92-3106-4b42-90e8-0e165de0659f",
         "firstPrintSet": "rna",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Tenured Inkcaster",
+        "scryfallId": "92eba33e-efea-4e58-a832-1c6049fb211f",
+        "oracleId": "780536da-2923-48e7-916a-61c701382d28",
+        "firstSet": "stx",
+        "firstPrintId": "92eba33e-efea-4e58-a832-1c6049fb211f",
+        "firstPrintSet": "stx",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {

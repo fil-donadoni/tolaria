@@ -1274,7 +1274,15 @@ export function applyManaAbilityRemoveCounterCost(
     // here too, so the tap paths never give the mana without the price. Not
     // reversed by an untap refund: the counter is on the permanent for good.
     const placed = ability?.cost.addCounter;
-    if (placed) addCounterToCard(state, card, placed.type, placed.count);
+    // CR 602.2 — the activating player (the controller) pays the cost.
+    if (placed)
+        addCounterToCard(
+            state,
+            card,
+            placed.type,
+            placed.count,
+            card.controllerId
+        );
     const leg = ability?.cost.removeCounter;
     if (!leg || leg.count <= 0) return;
     payRemoveCounterCost(state, card, leg);
@@ -5285,7 +5293,9 @@ export function finalizeTargetSelection(
                 state,
                 card,
                 ability.cost.addCounter.type,
-                ability.cost.addCounter.count
+                ability.cost.addCounter.count,
+                // CR 602.2 — the activating player pays the cost.
+                card.controllerId
             );
         }
         // CR 118.3 — "discard the last card you drew this turn" (Jandor's
@@ -14996,7 +15006,9 @@ export const activateManaAbility = mutation({
                 state,
                 card,
                 ability.cost.addCounter.type,
-                ability.cost.addCounter.count
+                ability.cost.addCounter.count,
+                // CR 602.2 — the activating player pays the cost.
+                card.controllerId
             );
         }
         // CR 118.1 / 601.2h — "Exile this card from your hand": paid with the

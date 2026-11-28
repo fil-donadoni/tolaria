@@ -359,6 +359,7 @@ export const EVENT_FIELD_KINDS: {
     COUNTER_ADDED: {
         instanceId: "object",
         controllerId: "player",
+        placedBy: "player",
         counterType: "scalar",
         added: "scalar",
         total: "scalar",
