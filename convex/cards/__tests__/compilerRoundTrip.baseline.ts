@@ -1054,3 +1054,139 @@ export const BASELINE_ROWS: readonly BaselineRow[] = [
 /** The baseline's names alone — the exemption lookup Guard C does per card. */
 export const COMPILER_ROUND_TRIP_BASELINE: readonly string[] =
     BASELINE_ROWS.map((row) => row.name);
+
+// ── PER-LINE MISMATCHES ON MARKED CARDS (issue #11079) ─────────────────────
+//
+// A `compiler-gap:` / `hand-tail:` marker exempts the line it names, never its
+// siblings: Guard C compares every other line the compiler reads with the
+// hand-written ability it maps onto (`roundTripLines`, `convex/oracle/gold.ts`).
+// These are the mismatches that stood when that comparison shipped. The list
+// only SHRINKS — a row whose line now compares equal reds as stale, and the
+// row count is pinned by `LINE_MISMATCH_CEILING` — and each row carries the
+// same direction discipline as the card rows above:
+//
+//   compiler-gap — the compiled line is the side to change (it reads the line
+//     wrong, or alone it cannot see what a sibling line supplies).
+//   card-defect  — the hand-written side is wrong; `issue` names the fix.
+//   undetermined — both bodies behave alike, spelled two ways (a dual
+//     encoding, or a keyword the card builds from its own expansion); `note`
+//     names the two spellings.
+//
+// `line` is the NORMALISED Oracle line, as `compileCardLines` reports it
+// (`{self}` for the card's name, `-` for a loyalty minus).
+
+export interface LineMismatchRow {
+    readonly card: string;
+    readonly line: string;
+    readonly direction: "compiler-gap" | "card-defect" | "undetermined";
+    readonly note: string;
+    /** Required for `card-defect`: the issue that fixes the card. */
+    readonly issue?: number;
+}
+
+export const LINE_MISMATCH_ROWS: readonly LineMismatchRow[] = [
+    {
+        card: "Astrologian's Planisphere",
+        line: "Job select",
+        direction: "undetermined",
+        note: "card builds the keyword's token-and-attach trigger by hand; compiled line is the `job select` keyword",
+    },
+    {
+        card: "Bolas's Citadel",
+        line: "{T}, Sacrifice ten nonland permanents: Each opponent loses 10 life.",
+        direction: "undetermined",
+        note: "nonland filter: `excludeTypes` alone vs the permanent types plus `excludeTypes`",
+    },
+    {
+        card: "Cromat",
+        line: "{G}{U}: Put {self} on top of its owner's library.",
+        direction: "undetermined",
+        note: "library top: omitted `position` (top by default) vs `position: 1`",
+    },
+    {
+        card: "Echoing Deeps",
+        line: "{T}: Add {C}.",
+        direction: "card-defect",
+        note: "dead `addMana` script beside `manaProduced`",
+        issue: 11118,
+    },
+    {
+        card: "Eldrazi Temple",
+        line: "{T}: Add {C}.",
+        direction: "card-defect",
+        note: "dead `addMana` script beside `manaProduced`",
+        issue: 11118,
+    },
+    {
+        card: "Glimmer Lens",
+        line: "For Mirrodin!",
+        direction: "undetermined",
+        note: "card builds the keyword's token-and-attach trigger by hand; compiled line is the `for mirrodin!` keyword",
+    },
+    {
+        card: "Hexdrinker",
+        line: "Protection from everything",
+        direction: "compiler-gap",
+        note: "a level band's keyword, read alone as an unconditional printed keyword",
+    },
+    {
+        card: "Hexdrinker",
+        line: "Protection from instants",
+        direction: "compiler-gap",
+        note: "a level band's keyword, read alone as an unconditional printed keyword",
+    },
+    {
+        card: "Jacked Rabbit",
+        line: "Ravenous",
+        direction: "undetermined",
+        note: "card builds the keyword's two halves by hand; compiled line is the `ravenous` keyword",
+    },
+    {
+        card: "Kaldra Compleat",
+        line: "Living weapon",
+        direction: "undetermined",
+        note: "card builds the keyword's Germ trigger by hand; compiled line is the `living weapon` keyword",
+    },
+    {
+        card: "Keen-Eyed Curator",
+        line: "{1}: Exile target card from a graveyard.",
+        direction: "compiler-gap",
+        note: "the exile links to its source for the sibling line that counts those cards; alone the line cannot see that",
+    },
+    {
+        card: "Liliana of the Veil",
+        line: "+1: Each player discards a card.",
+        direction: "undetermined",
+        note: "hand pick: `choice` kind `choose-hand-card` vs `discard-hand`",
+    },
+    {
+        card: "Nettlecyst",
+        line: "Living weapon",
+        direction: "undetermined",
+        note: "card builds the keyword's Germ trigger by hand; compiled line is the `living weapon` keyword",
+    },
+    {
+        card: "Shifting Woodland",
+        line: "{T}: Add {G}.",
+        direction: "card-defect",
+        note: "dead `addMana` script beside `manaProduced`",
+        issue: 11118,
+    },
+    {
+        card: "Sword of the Meek",
+        line: "Equip {2}",
+        direction: "undetermined",
+        note: "generic mana: `X: 2` vs `generic: 2`",
+    },
+    {
+        card: "Thespian's Stage",
+        line: "{T}: Add {C}.",
+        direction: "card-defect",
+        note: "dead `addMana` script beside `manaProduced`",
+        issue: 11118,
+    },
+];
+
+/** The row count when the per-line comparison shipped. Lower it as rows
+ *  leave; never raise it — a new mismatch is fixed or filed, not parked. */
+export const LINE_MISMATCH_CEILING = 16;

@@ -177,6 +177,25 @@ export type CompileOutcome =
       }
     | { readonly state: "unparsed"; readonly gaps: readonly Gap[] };
 
+/**
+ * One Oracle line of the PARTIAL compile (`compileCardLines`): the body the
+ * compiler reads the line into on its own, the gap that refused it, or the
+ * refusal lowering it alone met. `line` is the normalised line — the same
+ * string a `Gap.line` carries. Never a card: no consumer assembles these.
+ */
+export type LineCompile =
+    | {
+          readonly state: "compiled";
+          readonly line: string;
+          readonly definition: CompiledDefinition;
+      }
+    | { readonly state: "gap"; readonly line: string; readonly gap: Gap }
+    | {
+          readonly state: "unlowered";
+          readonly line: string;
+          readonly reason: string;
+      };
+
 /** The parsed type line (CR 205.1) — structured data, not grammar. */
 export interface ParsedTypeLine {
     readonly types: readonly CardType[];
