@@ -2721,9 +2721,9 @@ function isSpellStackDestination(value: unknown): boolean {
     );
 }
 
-/** The action of a `libraryLook` Op: `"shuffle"` (issue #844, CR 701.24) or
- *  `"look"` (issue #11071, CR 701.20e — a private look whose window later Ops
- *  consume). Reorder-from-a-look is the `scryReorder` Op (issue #885). */
+/** The action of a `libraryLook` Op: `"shuffle"` (CR 701.24) or `"look"`
+ *  (CR 701.20e — a private look whose window later Ops consume, issue
+ *  #11071). Reorder-from-a-look is the `scryReorder` Op. */
 function isLibraryLookAction(value: unknown): boolean {
     return value === "shuffle" || value === "look";
 }
