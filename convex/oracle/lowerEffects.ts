@@ -78,6 +78,7 @@ import {
     type GateConditionIR,
     type FrameIR,
     type MoveObjectIR,
+    type PairFateIR,
 } from "./grammar/shared/verbFrames";
 import type {
     AmongPickIR,
@@ -845,12 +846,133 @@ function pumpStep(
     return step < 0 ? { negate: domain } : domain;
 }
 
-function sweepOps(
-    mass: Extract<SubjectIR, { kind: "mass" }>,
+/**
+ * CR 601.2c + CR 608.2d — "Choose two target creatures controlled by the same
+ * player." and its fate: ONE group of two creatures sharing a controller,
+ * then a pick between the two made as the spell resolves. The pick is a
+ * `choice` narrowed to the two announced slots, so the chooser clicks the
+ * creature; `bindOther` names the one left over, which no slot can (which
+ * slot it is depends on the pick). A creature gone by resolution leaves the
+ * candidates (CR 608.2b) and, with it, any "other".
+ */
+function lowerSameControllerPair(
+    fate: PairFateIR,
+    slots: TargetSlots
+): Lowered<EffectOp[]> {
+    const first = slots.allocate({
+        type: "Creature",
+        count: 2,
+        sameController: true,
+    });
+    if (!first.ok) return first;
+    const candidates: EffectObjectSelector[] = [
+        { target: first.value },
+        { target: first.value + 1 },
+    ];
+    if (fate.kind === "sacrifice-one")
+        // CR 701.21a — only a permanent's controller sacrifices it, and both
+        // share one, so either slot names the chooser.
+        return lowered([
+            {
+                op: "choice",
+                kind: "sacrifice-permanents",
+                player: { controllerOf: { target: first.value } },
+                zone: "battlefield",
+                candidates,
+                count: 1,
+                prompt: "Choose which of the two creatures to sacrifice",
+                bind: "$sacrificed",
+                ...(fate.returnOther === true ? { bindOther: "$spared" } : {}),
+            },
+            { op: "sacrifice", permanents: { ref: "$sacrificed" } },
+            // CR 400.3 — "Return the other to its owner's hand".
+            ...(fate.returnOther === true
+                ? [
+                      {
+                          op: "moveZone" as const,
+                          target: { ref: "$spared" },
+                          to: "hand" as const,
+                      },
+                  ]
+                : []),
+        ]);
+    // CR 701.13a + CR 122.1 — the spell's controller picks the one exiled;
+    // the counters go on the other. The two sit on their controller's
+    // battlefield, not the chooser's, so that is the zone the pick reads
+    // (`zoneOwnerId`) — the submit validator and the Bot's pool both look
+    // there. A `choice` binds PICKS, so the exile reads its pick through
+    // `forEach`.
+    return lowered([
+        {
+            op: "choice",
+            kind: "choose-permanents",
+            player: "controller",
+            zone: "battlefield",
+            zoneOwnerId: { controllerOf: { target: first.value } },
+            candidates,
+            count: 1,
+            prompt: "Choose which of the two creatures to exile",
+            bind: "$exiled",
+            bindOther: "$other",
+        },
+        {
+            op: "forEach",
+            select: { set: "bound", ref: "$exiled" },
+            effects: [{ op: "exile", target: { ref: "$each" } }],
+        },
+        {
+            op: "counters",
+            action: "add",
+            counter: fate.counter,
+            target: { ref: "$other" },
+            count: fate.count,
+        },
+    ]);
+}
+
+/** A subject the fan-out verbs read: a sweep, or an X-wide target group. */
+type SweptSubjectIR = Extract<SubjectIR, { kind: "mass" | "x-targets" }>;
+
+/** Does this subject fan out over a set (`sweepOps`)? */
+function isSwept(subject: SubjectIR): subject is SweptSubjectIR {
+    return subject.kind === "mass" || subject.kind === "x-targets";
+}
+
+/**
+ * CR 601.2c + CR 107.3a — "X target <permanents>": the announced group is X
+ * wide, so the site must announce an X, and the group takes no positional
+ * slot — the verb runs once per member of the announced set (CR 608.2b skips
+ * a member no longer legal). Like "each of X targets", it must be the ONLY
+ * group: the sweep spans the whole flat target list (`TargetSlots.allocate`).
+ */
+function xTargetsOps(
+    subject: Extract<SubjectIR, { kind: "x-targets" }>,
     site: SiteOptions,
     slots: TargetSlots,
     verb: (target: EffectObjectSelector) => EffectOp | readonly EffectOp[]
 ): Lowered<EffectOp[]> {
+    if (!site.allowX)
+        return unlowerable(
+            "an X-wide target group needs a source that announces {X} (CR 107.3a)"
+        );
+    const index = slots.allocate(subject.requirement, false, true);
+    if (!index.ok) return index;
+    return lowered([
+        {
+            op: "forEach",
+            select: { set: "targets" },
+            effects: [verb({ ref: "$each" })].flat(),
+        },
+    ]);
+}
+
+function sweepOps(
+    mass: SweptSubjectIR,
+    site: SiteOptions,
+    slots: TargetSlots,
+    verb: (target: EffectObjectSelector) => EffectOp | readonly EffectOp[]
+): Lowered<EffectOp[]> {
+    if (mass.kind === "x-targets") return xTargetsOps(mass, site, slots, verb);
     // CR 115.1 — "creatures TARGET PLAYER controls": the swept battlefield is
     // an announced player's, so the slot is allocated here, in sentence order,
     // and written onto the selector as its controller.
@@ -1760,6 +1882,12 @@ function selectorsFor(
     // only the verbs that fan out (`sweepOps`) read one.
     if (subject.kind === "mass")
         return unlowerable("a sweep is not a single object (CR 110.1)");
+    // CR 601.2c — an X-wide group has no positional slot for the same
+    // reason: only the verbs that fan out (`sweepOps`) read one.
+    if (subject.kind === "x-targets")
+        return unlowerable(
+            "an X-wide target group has no positional slot (CR 601.2c)"
+        );
     // CR 120.3 — the same two-set union, and the same reason: it names TWO
     // disjoint recipients, so there is no ONE slot to point at. Only
     // `deal-damage` and `prevent-next-damage` read it, and their own lowering
@@ -2625,7 +2753,7 @@ function lowerSentenceBody(
             // carrying one would drop it here, so it is refused, not lowered.
             if (
                 sentence.subject.kind === "mass" &&
-                sentence.grant !== undefined
+                sentence.grants !== undefined
             )
                 return unlowerable("a pump-and-grant names one object");
             if (sentence.subject.kind === "mass")
@@ -2638,7 +2766,7 @@ function lowerSentenceBody(
                 }));
             const target = objectSelector(sentence.subject, slots, site);
             if (!target.ok) return target;
-            // CR 613.1f — the keyword rides the pump's one selector and its
+            // CR 613.1f — each keyword rides the pump's one selector and its
             // one duration (CR 611.2a), after it in printed order.
             return lowered([
                 {
@@ -2648,16 +2776,12 @@ function lowerSentenceBody(
                     toughness,
                     duration: durationSpec(sentence.duration),
                 },
-                ...(sentence.grant !== undefined
-                    ? [
-                          {
-                              op: "grantAbility" as const,
-                              target: target.value,
-                              ability: sentence.grant.ability,
-                              duration: durationSpec(sentence.duration),
-                          },
-                      ]
-                    : []),
+                ...(sentence.grants ?? []).map(({ ability }) => ({
+                    op: "grantAbility" as const,
+                    target: target.value,
+                    ability,
+                    duration: durationSpec(sentence.duration),
+                })),
             ]);
         }
         case "animate": {
@@ -3458,7 +3582,7 @@ function lowerSentenceBody(
             ]);
         }
         case "destroy": {
-            if (sentence.subject.kind === "mass")
+            if (isSwept(sentence.subject))
                 // CR 701.19c — "They can't be regenerated" rides every
                 // destroy the sweep fans out.
                 return sweepOps(sentence.subject, site, slots, (target) => ({
@@ -3683,7 +3807,7 @@ function lowerSentenceBody(
                 'a counter limit "instead" is a kicker gate\'s replacement (CR 702.33g)'
             );
         case "tap-untap": {
-            if (sentence.subject.kind === "mass") {
+            if (isSwept(sentence.subject)) {
                 const action = sentence.action;
                 const sweep = sweepOps(
                     sentence.subject,
@@ -7056,6 +7180,13 @@ function lowerFrameChain(
                 });
                 break;
             }
+            // CR 601.2c + CR 608.2d — the pair and the pick between the two.
+            case "chooseOneOfPair": {
+                const pair = lowerSameControllerPair(frame.fate, walk.targets);
+                if (!pair.ok) return pair;
+                ops.push(...pair.value);
+                break;
+            }
             // CR 701.42a — the holder is the Op's own source, never a field.
             case "meld":
                 ops.push({
@@ -8897,8 +9028,10 @@ function lowerMoveZone(
     }
     // CR 400.3 + CR 110.1 — "Return all permanents to their owners' hands":
     // one `moveZone` to the hand per swept permanent. Only the hand: it is the
-    // one destination a printed sweep return asks for.
-    if (subject.kind === "mass") {
+    // one destination a printed sweep return asks for. CR 601.2c — an X-wide
+    // target group ("Return X target nonland permanents to their owners'
+    // hands") is the same return over the announced set.
+    if (isSwept(subject)) {
         if (zone.zone !== "hand" || zone.owner !== "its-owner")
             return unlowerable(
                 "a sweep is returned to its owners' hands in grammar v0"
