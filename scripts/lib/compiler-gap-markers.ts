@@ -711,3 +711,87 @@ export function applyMarkerRefresh(
     }
     return out;
 }
+
+// ── Per-line round-trip on marked cards (issue #11079) ─────────────────────
+//
+// A marker exempts the LINE it names, never its siblings: Guard C runs
+// `roundTripLines` (`convex/oracle/gold.ts`) on every marked card and reds on
+// a mismatched line no baseline row holds. Structural types here keep this
+// module free of engine imports.
+
+/** The slice of `LineVerdict` this module reads. */
+export type LineVerdictLike =
+    | { readonly kind: "gap" | "equal" | "incomparable"; readonly line: string }
+    | {
+          readonly kind: "unmapped";
+          readonly line: string;
+          readonly reason: string;
+      }
+    | {
+          readonly kind: "mismatch";
+          readonly line: string;
+          readonly field: string;
+          readonly expected: string;
+          readonly actual: string;
+      };
+
+/** The baseline key of one card's line. */
+export const lineKey = (card: string, line: string): string =>
+    `${card} :: ${line}`;
+
+export interface LineCensus {
+    /** Marked cards whose lines the partial compile does not read. */
+    readonly unread: number;
+    readonly gap: number;
+    readonly equal: number;
+    readonly incomparable: number;
+    readonly unmapped: number;
+    readonly mismatch: number;
+}
+
+/**
+ * The per-line verdicts of the marked cards, folded: the census, every
+ * mismatch no baseline key holds (`offenders`, with line, expected and
+ * compiled body), and every baseline key that is no longer a live mismatch
+ * (`stale`). `verdicts` maps a marked card's name to its line verdicts, `null`
+ * for a card the partial compile does not read.
+ */
+export function markedLineReport(
+    verdicts: ReadonlyMap<string, readonly LineVerdictLike[] | null>,
+    baselineKeys: ReadonlySet<string>
+): {
+    readonly census: LineCensus;
+    readonly offenders: readonly string[];
+    readonly stale: readonly string[];
+} {
+    const census = {
+        unread: 0,
+        gap: 0,
+        equal: 0,
+        incomparable: 0,
+        unmapped: 0,
+        mismatch: 0,
+    };
+    const offenders: string[] = [];
+    const live = new Set<string>();
+    for (const [card, lines] of verdicts) {
+        if (lines === null) {
+            census.unread++;
+            continue;
+        }
+        for (const v of lines) {
+            census[v.kind]++;
+            if (v.kind !== "mismatch") continue;
+            const key = lineKey(card, v.line);
+            live.add(key);
+            if (baselineKeys.has(key)) continue;
+            offenders.push(
+                `${card}: "${v.line}" (${v.field})\n` +
+                    `    expected ${v.expected}\n` +
+                    `    compiled ${v.actual}`
+            );
+        }
+    }
+    const stale = [...baselineKeys].filter((k) => !live.has(k));
+    return { census, offenders, stale };
+}

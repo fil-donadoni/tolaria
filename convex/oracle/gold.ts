@@ -44,6 +44,7 @@ import type {
 import type { CompiledTriggerHead } from "../cards/compiledTriggers";
 import {
     compileCard,
+    compileCardLines,
     MODAL_DFC_LAYOUT,
     oracleLayoutForInsetKind,
     TRANSFORM_LAYOUT,
@@ -52,6 +53,8 @@ import {
 import { canonicaliseShorthands, sortKeys } from "./gates";
 import { printManaCost } from "./manaCost";
 import { MELD_LAYOUT } from "./meldPairs";
+import { normalizeOracleText } from "./normalize";
+import { groupLines } from "./grammar/lineGroups";
 import type {
     CompiledDefinition,
     CompileOutcome,
@@ -1246,4 +1249,180 @@ export function runGoldHarness(cards: readonly CardDefinition[]): GoldReport {
         incomparable,
         withoutOracleText: withoutOracleText.sort(),
     };
+}
+
+/**
+ * What comparing ONE Oracle line of a card with the hand-written ability it
+ * corresponds to proved (issue #11079). `gap` is the line the compiler
+ * refused — never compared, since it has no compiled body; `unmapped` is a
+ * line whose counterpart cannot be named with certainty, reported and never
+ * counted as a pass.
+ */
+export type LineVerdict =
+    | { readonly kind: "gap"; readonly line: string }
+    | {
+          readonly kind: "equal" | "incomparable";
+          readonly line: string;
+      }
+    | {
+          readonly kind: "unmapped";
+          readonly line: string;
+          readonly reason: string;
+      }
+    | {
+          readonly kind: "mismatch";
+          readonly line: string;
+          /** The definition field the line's body sits in. */
+          readonly field: string;
+          readonly expected: string;
+          readonly actual: string;
+      };
+
+/**
+ * The abilities a line maps onto through their own `oracleText`: the two
+ * kinds that carry it on every hand-written card (an activated and a
+ * triggered ability). Every other field a line can write is shared by the
+ * card's lines (`effects`, `staticEffects`, a modal spell's `modes`), so no
+ * single line can be named its author with certainty.
+ */
+const LINE_MAPPED_ABILITY_KEYS = [
+    "activatedAbilities",
+    "triggeredAbilities",
+] as const;
+
+/** An ability's `oracleText` normalised the way the compiler normalises the
+ *  card's own lines, so the two can be matched as strings. `undefined` when
+ *  it is absent or does not normalise to exactly one (grouped) line. */
+function normalisedAbilityLine(
+    card: OracleCard,
+    text: string | undefined
+): string | undefined {
+    if (text === undefined) return undefined;
+    const normalized = normalizeOracleText({ ...card, oracleText: text });
+    if (!normalized.ok) return undefined;
+    const grouped = groupLines(normalized.text.lines);
+    if (!grouped.ok || grouped.lines.length !== 1) return undefined;
+    return grouped.lines[0];
+}
+
+/** One ability, projected the way `behaviouralProjection` projects it inside
+ *  a card — alone, so its binding names are renamed from `$bind1` whatever
+ *  its position among the card's abilities. */
+function projectedAbility(key: string, ability: unknown): string {
+    return JSON.stringify(behaviouralProjection({ [key]: [ability] } as never));
+}
+
+/**
+ * Guard C's PER-LINE round-trip (issue #11079): each line of a card the
+ * compiler reads, compared with the hand-written ability it corresponds to,
+ * through the same behavioural projection `roundTripCard` takes on the whole
+ * card. One refused line no longer exempts its siblings.
+ *
+ * The line → ability correspondence goes through the ability's own
+ * `oracleText`, normalised as the line was. A keyword line maps onto the
+ * card's `staticAbilities` by the keyword itself. Anything else — a card-level
+ * field, an ability with no matching text, two abilities sharing it — is
+ * `unmapped`.
+ *
+ * `null` when the card has no `oracleText` or a layout the partial compile
+ * does not read (`compileCardLines`).
+ */
+export function roundTripLines(
+    definition: CardDefinition
+): readonly LineVerdict[] | null {
+    if (definition.oracleText === undefined) return null;
+    const oracleCard = goldOracleCard(definition);
+    const lines = compileCardLines(oracleCard);
+    if (lines === null) return null;
+    const handKeywords = new Set(definition.staticAbilities ?? []);
+    const handByLine = new Map<string, { key: string; ability: unknown }[]>();
+    for (const key of LINE_MAPPED_ABILITY_KEYS) {
+        for (const ability of definition[key] ?? []) {
+            const line = normalisedAbilityLine(oracleCard, ability.oracleText);
+            if (line === undefined) continue;
+            handByLine.set(line, [
+                ...(handByLine.get(line) ?? []),
+                { key, ability },
+            ]);
+        }
+    }
+    return lines.map((compiled): LineVerdict => {
+        const { line } = compiled;
+        if (compiled.state === "gap") return { kind: "gap", line };
+        if (compiled.state === "unlowered")
+            return {
+                kind: "unmapped",
+                line,
+                reason: `lowered alone, the line is refused: ${compiled.reason}`,
+            };
+        const expanded = expandDefinition({
+            ...(compiled.definition as CardDefinition),
+            id: definition.id,
+            rarity: definition.rarity,
+        });
+        return compareLine(line, expanded, handKeywords, handByLine);
+    });
+}
+
+function compareLine(
+    line: string,
+    expanded: CardDefinition,
+    handKeywords: ReadonlySet<string>,
+    handByLine: ReadonlyMap<
+        string,
+        readonly { key: string; ability: unknown }[]
+    >
+): LineVerdict {
+    const projection = behaviouralProjection(expanded);
+    const fields = Object.keys(projection);
+    if (fields.length === 0)
+        return {
+            kind: "unmapped",
+            line,
+            reason: "the line compiles to no field",
+        };
+    let incomparable = false;
+    for (const field of fields) {
+        if (field === "staticAbilities") {
+            const missing = (expanded.staticAbilities ?? []).filter(
+                (k) => !handKeywords.has(k)
+            );
+            if (missing.length > 0)
+                return {
+                    kind: "mismatch",
+                    line,
+                    field,
+                    expected: JSON.stringify([...handKeywords]),
+                    actual: JSON.stringify(expanded.staticAbilities),
+                };
+            continue;
+        }
+        const key = LINE_MAPPED_ABILITY_KEYS.find((k) => k === field);
+        const compiledAbilities =
+            key === undefined ? [] : (expanded[key] ?? []);
+        if (key === undefined || compiledAbilities.length !== 1)
+            return {
+                kind: "unmapped",
+                line,
+                reason: `the line writes \`${field}\`, which no ability's own text names`,
+            };
+        const hand = (handByLine.get(line) ?? []).filter((h) => h.key === key);
+        if (hand.length !== 1)
+            return {
+                kind: "unmapped",
+                line,
+                reason: `${hand.length} hand-written ${key} carry this line's text`,
+            };
+        const expected = projectedAbility(key, hand[0].ability);
+        const actual = projectedAbility(key, compiledAbilities[0]);
+        if (expected === actual) continue;
+        // A closure in the hand-written ability: its body is not comparable
+        // with an Effect Script — `roundTripCard`'s `incomparable`, per line.
+        if (expected.includes(CLOSURE_SENTINEL)) {
+            incomparable = true;
+            continue;
+        }
+        return { kind: "mismatch", line, field, expected, actual };
+    }
+    return { kind: incomparable ? "incomparable" : "equal", line };
 }
