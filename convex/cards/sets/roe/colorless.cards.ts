@@ -185,7 +185,6 @@ export const eldraziTemple = defineCard(() => ({
             oracleText: "{T}: Add {C}.",
             cost: { tap: true },
             useStack: false,
-            effects: [{ op: "addMana", mana: { C: 1 } }],
             manaProduced: { C: 1 },
         },
         {

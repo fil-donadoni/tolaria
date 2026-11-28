@@ -1104,20 +1104,6 @@ export const LINE_MISMATCH_ROWS: readonly LineMismatchRow[] = [
         note: "library top: omitted `position` (top by default) vs `position: 1`",
     },
     {
-        card: "Echoing Deeps",
-        line: "{T}: Add {C}.",
-        direction: "card-defect",
-        note: "dead `addMana` script beside `manaProduced`",
-        issue: 11118,
-    },
-    {
-        card: "Eldrazi Temple",
-        line: "{T}: Add {C}.",
-        direction: "card-defect",
-        note: "dead `addMana` script beside `manaProduced`",
-        issue: 11118,
-    },
-    {
         card: "Glimmer Lens",
         line: "For Mirrodin!",
         direction: "undetermined",
@@ -1166,27 +1152,13 @@ export const LINE_MISMATCH_ROWS: readonly LineMismatchRow[] = [
         note: "card builds the keyword's Germ trigger by hand; compiled line is the `living weapon` keyword",
     },
     {
-        card: "Shifting Woodland",
-        line: "{T}: Add {G}.",
-        direction: "card-defect",
-        note: "dead `addMana` script beside `manaProduced`",
-        issue: 11118,
-    },
-    {
         card: "Sword of the Meek",
         line: "Equip {2}",
         direction: "undetermined",
         note: "generic mana: `X: 2` vs `generic: 2`",
     },
-    {
-        card: "Thespian's Stage",
-        line: "{T}: Add {C}.",
-        direction: "card-defect",
-        note: "dead `addMana` script beside `manaProduced`",
-        issue: 11118,
-    },
 ];
 
 /** The row count when the per-line comparison shipped. Lower it as rows
  *  leave; never raise it — a new mismatch is fixed or filed, not parked. */
-export const LINE_MISMATCH_CEILING = 16;
+export const LINE_MISMATCH_CEILING = 12;
