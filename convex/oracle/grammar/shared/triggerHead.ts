@@ -505,6 +505,17 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
         "whenever another creature you control enters",
         { kind: "enters", scope: "another-yours", creaturesOnly: true },
     ],
+    // CR 603.6a + CR 111.1 — the same head narrowed to a NONTOKEN creature:
+    // a token entering does not fire it.
+    [
+        "whenever another nontoken creature you control enters",
+        {
+            kind: "enters",
+            scope: "another-yours",
+            creaturesOnly: true,
+            nontoken: true,
+        },
+    ],
     [
         "whenever a creature enters",
         { kind: "enters", scope: "any", creaturesOnly: true },

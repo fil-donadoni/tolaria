@@ -4594,6 +4594,16 @@
         "firstPrintSet": "arn"
     },
     {
+        "name": "Arni, Humble Scribe",
+        "scryfallId": "8e3a2239-9348-4639-9318-e9e35b2cf86b",
+        "oracleId": "a680d1ab-99f2-43d0-b289-5fdba4083d03",
+        "firstSet": "fra",
+        "firstPrintId": "8e3a2239-9348-4639-9318-e9e35b2cf86b",
+        "firstPrintSet": "fra",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Arnjlot's Ascent",
         "scryfallId": "2307fb16-8b77-45b5-8a02-51a13214791d",
         "oracleId": "f2cedb38-12b0-4489-a62b-9b6a3776d695",
@@ -79319,6 +79329,14 @@
         "source": "compiled"
     },
     {
+        "name": "Samwise Gamgee",
+        "scryfallId": "a1b6f13e-63d0-46bf-aa57-23c2dbdf62dd",
+        "oracleId": "7ce37c26-91ea-493f-bfc3-a890d4538bc1",
+        "firstSet": "ltr",
+        "firstPrintId": "a1b6f13e-63d0-46bf-aa57-23c2dbdf62dd",
+        "firstPrintSet": "ltr"
+    },
+    {
         "name": "Sanctifier of Souls",
         "scryfallId": "8d839c5a-dc35-4eaa-9cf0-b6e002815726",
         "oracleId": "806fc324-a17a-4e65-a9b6-d739c471c7f8",
@@ -88570,6 +88588,16 @@
         "firstPrintId": "c4d37dec-98d6-4815-8f3e-7de26817990c",
         "firstPrintSet": "m15",
         "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
+        "name": "Soul of the Harvest",
+        "scryfallId": "078f5e79-18dd-44e5-a930-8dc288f0b535",
+        "oracleId": "6b9194dd-2296-4879-ac5e-f89b18431df6",
+        "firstSet": "avr",
+        "firstPrintId": "078f5e79-18dd-44e5-a930-8dc288f0b535",
+        "firstPrintSet": "avr",
+        "rarity": "rare",
         "source": "compiled"
     },
     {

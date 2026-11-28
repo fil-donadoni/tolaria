@@ -72,6 +72,8 @@ function lowerHead(head: TriggerHeadIR): CompiledTriggerHead {
                           ...(head.powerAtLeast !== undefined
                               ? { powerAtLeast: head.powerAtLeast }
                               : {}),
+                          // CR 111.1 — "nontoken" rides the same filter.
+                          ...(head.nontoken === true ? { isToken: false } : {}),
                       },
                   }
                 : head.subtypes !== undefined
