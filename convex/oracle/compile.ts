@@ -27,9 +27,11 @@ import type {
     CompileOutcome,
     CompiledDefinition,
     Gap,
+    LineCompile,
     OracleCard,
     OracleFace,
     ParseContext,
+    ParsedTypeLine,
 } from "./types";
 import type {
     CardType,
@@ -337,71 +339,14 @@ export function compileCard(card: OracleCard): CompileOutcome {
         ]);
     }
 
-    const typeLine = readTypeLine(card.typeLine);
-    if (!typeLine.ok) {
-        return unparsed([
-            {
-                line: card.typeLine,
-                fragment: typeLine.fragment,
-                reason: typeLine.reason,
-            },
-        ]);
-    }
-
-    // CR 305.6 — a land with a basic land type has the INTRINSIC ability
-    // "{T}: Add [mana symbol]", one per basic land type, even when the text
-    // box does not say so (the Oracle prints it as reminder text, which
-    // `normalize.ts` strips). The engine models it from the subtypes alone
-    // (`getBasicLandManaColors`, convex/gre/constants.ts — every type, issue
-    // #5623), so a land with one basic type (Forest, Dryad Arbor) or several
-    // (Badlands, a Triome) needs NO explicit ability — emitting one would
-    // double the mana — and compiles like any other card from its remaining
-    // lines.
-
-    const normalized = normalizeOracleText(card);
-    if (!normalized.ok) {
-        return unparsed([
-            {
-                line: card.oracleText,
-                fragment: normalized.fragment,
-                reason: normalized.reason,
-            },
-        ]);
-    }
-
-    const ctx: ParseContext = {
-        card,
-        typeLine: typeLine.parsed,
-        selfMarker: SELF_MARKER,
-    };
-
-    // CR 700.2 — a bulleted mode list is part of the clause above it, not a
-    // line of its own (`grammar/lineGroups.ts`).
-    const grouped = groupLines(normalized.text.lines);
-    if (!grouped.ok) {
-        return unparsed([
-            {
-                line: grouped.fragment,
-                fragment: grouped.fragment,
-                reason: grouped.reason,
-            },
-        ]);
-    }
-
+    const routed = routeCardLines(card);
+    if (!routed.ok) return unparsed(routed.gaps);
+    const { typeLine } = routed;
     const parsedLines: LineParse[] = [];
     const gaps: Gap[] = [];
-    for (const line of grouped.lines) {
-        const routed = routeLine(line, ctx);
-        if (routed.ok) parsedLines.push(routed.value);
-        else
-            gaps.push({
-                line,
-                fragment: routed.fragment,
-                reason: routed.reason,
-                ...(routed.attribution !== undefined
-                    ? { attribution: routed.attribution }
-                    : {}),
-            });
+    for (const r of routed.lines) {
+        if ("parse" in r) parsedLines.push(r.parse);
+        else gaps.push(r.gap);
     }
     if (gaps.length > 0) return unparsed(gaps);
 
@@ -409,8 +354,8 @@ export function compileCard(card: OracleCard): CompileOutcome {
     // intrinsic path; a printed (non-reminder) "{T}: Add …" beside it would
     // be a second source of the same mana, so it is refused, not doubled.
     if (
-        typeLine.parsed.types.includes("Land") &&
-        typeLine.parsed.subtypes.some((s) => BASIC_LAND_TYPES.has(s)) &&
+        typeLine.types.includes("Land") &&
+        typeLine.subtypes.some((s) => BASIC_LAND_TYPES.has(s)) &&
         parsedLines.some((p) => p.slot === "mana-ability")
     ) {
         return unparsed([
@@ -422,7 +367,7 @@ export function compileCard(card: OracleCard): CompileOutcome {
         ]);
     }
 
-    const lowered = lowerCard(card, typeLine.parsed, parsedLines);
+    const lowered = lowerCard(card, typeLine, parsedLines);
     if (!lowered.ok) {
         return unparsed([
             {
@@ -455,6 +400,145 @@ export function compileCard(card: OracleCard): CompileOutcome {
 
 function unparsed(gaps: readonly Gap[]): CompileOutcome {
     return { state: "unparsed", gaps };
+}
+
+/** One grouped Oracle line, routed: its parse, or the gap that refused it. */
+type RoutedLine =
+    | { readonly line: string; readonly parse: LineParse }
+    | { readonly line: string; readonly gap: Gap };
+
+/**
+ * The front half of the single-faced pipeline — type line, normalisation,
+ * line grouping, one `routeLine` per line — shared by `compileCard` and
+ * `compileCardLines`, so the per-line view reads exactly the lines the
+ * whole-card compile reads. A card-level refusal (type line, normalisation,
+ * grouping) is `ok: false`: no line of the card was reached.
+ */
+function routeCardLines(card: OracleCard):
+    | { readonly ok: false; readonly gaps: readonly Gap[] }
+    | {
+          readonly ok: true;
+          readonly typeLine: ParsedTypeLine;
+          readonly lines: readonly RoutedLine[];
+      } {
+    const typeLine = readTypeLine(card.typeLine);
+    if (!typeLine.ok) {
+        return {
+            ok: false,
+            gaps: [
+                {
+                    line: card.typeLine,
+                    fragment: typeLine.fragment,
+                    reason: typeLine.reason,
+                },
+            ],
+        };
+    }
+
+    // CR 305.6 — a land with a basic land type has the INTRINSIC ability
+    // "{T}: Add [mana symbol]", one per basic land type, even when the text
+    // box does not say so (the Oracle prints it as reminder text, which
+    // `normalize.ts` strips). The engine models it from the subtypes alone
+    // (`getBasicLandManaColors`, convex/gre/constants.ts — every type, issue
+    // #5623), so a land with one basic type (Forest, Dryad Arbor) or several
+    // (Badlands, a Triome) needs NO explicit ability — emitting one would
+    // double the mana — and compiles like any other card from its remaining
+    // lines.
+
+    const normalized = normalizeOracleText(card);
+    if (!normalized.ok) {
+        return {
+            ok: false,
+            gaps: [
+                {
+                    line: card.oracleText,
+                    fragment: normalized.fragment,
+                    reason: normalized.reason,
+                },
+            ],
+        };
+    }
+
+    const ctx: ParseContext = {
+        card,
+        typeLine: typeLine.parsed,
+        selfMarker: SELF_MARKER,
+    };
+
+    // CR 700.2 — a bulleted mode list is part of the clause above it, not a
+    // line of its own (`grammar/lineGroups.ts`).
+    const grouped = groupLines(normalized.text.lines);
+    if (!grouped.ok) {
+        return {
+            ok: false,
+            gaps: [
+                {
+                    line: grouped.fragment,
+                    fragment: grouped.fragment,
+                    reason: grouped.reason,
+                },
+            ],
+        };
+    }
+
+    const lines: RoutedLine[] = grouped.lines.map((line) => {
+        const routed = routeLine(line, ctx);
+        if (routed.ok) return { line, parse: routed.value };
+        return {
+            line,
+            gap: {
+                line,
+                fragment: routed.fragment,
+                reason: routed.reason,
+                ...(routed.attribution !== undefined
+                    ? { attribution: routed.attribution }
+                    : {}),
+            },
+        };
+    });
+    return { ok: true, typeLine: typeLine.parsed, lines };
+}
+
+/**
+ * The PARTIAL compile: every line of a single-faced card, each with the body
+ * the compiler reads it into ON ITS OWN, next to the lines it refuses. Guard
+ * C's per-line round-trip (`roundTripLines`, `gold.ts`) reads it, so one gap
+ * line no longer hides a card's other lines from the comparison.
+ *
+ * A separate entry point rather than a field on the `unparsed` outcome: that
+ * outcome is what the lockfile serialises, and a half-built definition on it
+ * would be readable by every consumer the fail-closed union protects. Here
+ * nothing is a card: each body is one line lowered alone, never assembled.
+ *
+ * A line lowered alone can be refused where the whole card would not be (a
+ * line reading a sibling's state) — `unlowered`, which the comparison reports
+ * as unmapped, never as a pass. `null` for a layout this view does not read
+ * (multi-faced, class, station) and for a card-level refusal: no line of it
+ * is ever compared.
+ */
+export function compileCardLines(
+    card: OracleCard
+): readonly LineCompile[] | null {
+    const layout = card.layout ?? "normal";
+    if (!SUPPORTED_LAYOUTS.has(layout)) return null;
+    if (readStationSections(card.oracleText) !== null) return null;
+    const routed = routeCardLines(card);
+    if (!routed.ok) return null;
+    return routed.lines.map((r): LineCompile => {
+        if ("gap" in r) return { state: "gap", line: r.line, gap: r.gap };
+        const lowered = lowerCard(card, routed.typeLine, [r.parse]);
+        if (!lowered.ok)
+            return {
+                state: "unlowered",
+                line: r.line,
+                reason: lowered.reason,
+            };
+        return {
+            state: "compiled",
+            line: r.line,
+            definition: lowered.definition,
+        };
+    });
 }
 
 /** The synthetic single-faced `OracleCard` one FACE of a multi-faced card is,

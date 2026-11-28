@@ -24,7 +24,7 @@ export const swiftReconfiguration = defineCard(() => ({
     manaCost: { W: 1 },
     types: ["Enchantment"],
     subtypes: ["Aura"],
-    staticAbilities: ["Flash"],
+    staticAbilities: ["flash"],
     targetRequirement: {
         type: ["Creature", "Artifact"],
         count: 1,

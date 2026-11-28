@@ -54,12 +54,15 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import { getAllCards } from "../catalogue";
-import { roundTripCard } from "../../oracle/gold";
+import { roundTripCard, roundTripLines } from "../../oracle/gold";
+import type { CardDefinition } from "../types";
 import {
     COMPILER_GAP,
     HAND_TAIL,
     applyMarkerRefresh,
     isExempting,
+    lineKey,
+    markedLineReport,
     misfiledMarkers,
     planMarkerRefresh,
     scanCardAnchors,
@@ -80,6 +83,8 @@ import {
     CARD_DEFECT_ROWS,
     COMPILER_GAP_ROWS,
     COMPILER_ROUND_TRIP_BASELINE,
+    LINE_MISMATCH_CEILING,
+    LINE_MISMATCH_ROWS,
     UNDETERMINED_ROWS,
 } from "./compilerRoundTrip.baseline";
 import { ORIGINAL_AMNESTY } from "./compilerRoundTrip.amnesty";
@@ -345,6 +350,104 @@ describe("Guard C — hand-written cards round-trip or declare a compiler gap (i
                 "scanner cannot find — such a card can never carry a compiler-gap marker, " +
                 "so Guard C could only ever baseline it. Fix the scanner, not the card."
         ).toEqual([]);
+    });
+});
+
+/**
+ * Lines of the marked cards that compare equal with their hand-written ability
+ * when the per-line comparison shipped (185). A vacuity floor: a comparison
+ * that mapped nothing would pass every assertion below.
+ */
+const LINE_EQUAL_FLOOR = 150;
+
+const LINE_BASELINE = new Set(
+    LINE_MISMATCH_ROWS.map((row) => lineKey(row.card, row.line))
+);
+
+const markedLineVerdicts = (cards: readonly CardDefinition[]) =>
+    new Map(
+        cards
+            .filter((card) => MARKED.has(card.name))
+            .map((card) => [card.name, roundTripLines(card)] as const)
+    );
+
+describe("Guard C per line — a marker exempts its own line, not the card (issue #11079)", () => {
+    const report = markedLineReport(markedLineVerdicts(CARDS), LINE_BASELINE);
+
+    it("every line a marked card's compiler reads matches its hand-written ability, or holds a baseline row", () => {
+        expect(
+            report.offenders,
+            "lines of a card carrying a compiler-gap / hand-tail marker that the compiler " +
+                "READS, and reads into something other than the hand-written ability with " +
+                "the same text. The marker names one refused line; it vouches for no other. " +
+                "Fix the card (the usual case — the compiled body is what the Oracle says), " +
+                "or, for a compiler error, file it: LINE_MISMATCH_ROWS cannot be appended to."
+        ).toEqual([]);
+    });
+
+    it("the line baseline holds no stale row and never grows", () => {
+        expect(
+            report.stale,
+            "LINE_MISMATCH_ROWS rows whose line no longer mismatches (or whose card lost " +
+                "its marker): delete them and lower LINE_MISMATCH_CEILING."
+        ).toEqual([]);
+        expect(LINE_MISMATCH_ROWS.length).toBeLessThanOrEqual(
+            LINE_MISMATCH_CEILING
+        );
+        expect(LINE_BASELINE.size, "a duplicate LINE_MISMATCH_ROWS row").toBe(
+            LINE_MISMATCH_ROWS.length
+        );
+        const keys = LINE_MISMATCH_ROWS.map((r) => lineKey(r.card, r.line));
+        expect([...keys].sort(), "LINE_MISMATCH_ROWS is kept sorted").toEqual(
+            keys
+        );
+        expect(
+            LINE_MISMATCH_ROWS.filter(
+                (r) => r.direction === "card-defect" && r.issue === undefined
+            ).map((r) => lineKey(r.card, r.line)),
+            "a card-defect row names the issue that fixes the card"
+        ).toEqual([]);
+    });
+
+    it("is not vacuous: most read lines map onto an ability and compare equal", () => {
+        expect(report.census.equal).toBeGreaterThanOrEqual(LINE_EQUAL_FLOOR);
+    });
+
+    it("reds the pre-fix Wandering Emperor −2 (moveZone to exile) despite the marker on its static line", () => {
+        const emperor = CARDS.find((c) => c.name === "The Wandering Emperor")!;
+        expect(MARKED.has(emperor.name)).toBe(true);
+        const preFix: CardDefinition = {
+            ...emperor,
+            activatedAbilities: emperor.activatedAbilities!.map((a) =>
+                a.cost.loyalty === -2
+                    ? {
+                          ...a,
+                          effects: [
+                              {
+                                  op: "moveZone",
+                                  target: { target: 0 },
+                                  to: "exile",
+                              },
+                              {
+                                  op: "gainLife",
+                                  player: "controller",
+                                  amount: 2,
+                              },
+                          ],
+                      }
+                    : a
+            ),
+        };
+        const { offenders } = markedLineReport(
+            markedLineVerdicts([preFix]),
+            LINE_BASELINE
+        );
+        expect(offenders).toHaveLength(1);
+        expect(offenders[0]).toContain(
+            '"-2: Exile target tapped creature. You gain 2 life."'
+        );
+        expect(offenders[0]).toContain('"op":"moveZone"');
+        expect(offenders[0]).toContain('"op":"exile"');
     });
 });
 
