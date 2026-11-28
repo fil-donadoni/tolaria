@@ -14,6 +14,7 @@ import { counterAddedTrigger } from "../../abilities/triggers/counterAddedTrigge
 import { leftTrigger } from "../../abilities/triggers/leftTrigger";
 import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
+import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 
 /** CR 111 — Fanatic of Rhonas's own printed eternalize token (tmh3 #15, a 4/4
  *  black Token Creature — Zombie Snake Druid). Pinned by hand: an eternalize token
@@ -541,4 +542,95 @@ export const discipleOfFreyaliseGardenOfFreyalise = defineCard(() => ({
         oracleText:
             "As this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {G}.",
     },
+}));
+
+// Birthing Ritual — {1}{G} Enchantment (MH3 146).
+// hand-tail: Then you may sacrifice a creature (#10545)
+//
+// The end-step trigger's intervening-if reads "you control a creature" at
+// trigger time and again on resolution (CR 603.4). The script follows the
+// Oracle clause by clause: the controller looks at the top seven privately
+// (CR 701.20e) and the window stays bound as `$window`; THEN may sacrifice a
+// creature; the put's ceiling is 1 plus the sacrificed creature's last-known
+// mana value (CR 608.2h), so a declined sacrifice leaves no candidate ("If
+// you do"); the rest of the window goes to the bottom in a random order.
+export const birthingRitual = defineCard(() => ({
+    id: "4820d223-4ea1-4850-931c-3d2ab5eb003b",
+    name: "Birthing Ritual",
+    rarity: "mythic",
+    oracleText:
+        "At the beginning of your end step, if you control a creature, look at the top seven cards of your library. Then you may sacrifice a creature. If you do, you may put a creature card with mana value X or less from among those cards onto the battlefield, where X is 1 plus the sacrificed creature's mana value. Put the rest on the bottom of your library in a random order.",
+    manaCost: { X: 1, G: 1 },
+    types: ["Enchantment"],
+    triggeredAbilities: [
+        phaseTrigger({
+            id: "birthing-ritual-end-step",
+            oracleText:
+                "At the beginning of your end step, if you control a creature, look at the top seven cards of your library. Then you may sacrifice a creature. If you do, you may put a creature card with mana value X or less from among those cards onto the battlefield, where X is 1 plus the sacrificed creature's mana value. Put the rest on the bottom of your library in a random order.",
+            phase: "END_STEP",
+            scope: "your",
+            interveningIf: (_event, self, state) =>
+                !!state?.players
+                    .find((p) => p.id === self.controllerId)
+                    ?.battlefield.some((c) => c.types.includes("Creature")),
+            effects: [
+                {
+                    op: "libraryLook",
+                    action: "look",
+                    player: "controller",
+                    count: 7,
+                    bind: "$window",
+                },
+                {
+                    op: "choice",
+                    kind: "sacrifice-permanents",
+                    player: "controller",
+                    zone: "battlefield",
+                    filter: { type: "Creature" },
+                    count: { min: 0, max: 1 },
+                    prompt: "You may sacrifice a creature.",
+                    bind: "$sacPick",
+                },
+                {
+                    op: "sacrifice",
+                    permanents: { ref: "$sacPick" },
+                    bind: "$sac",
+                },
+                {
+                    op: "choice",
+                    kind: "choose-library-card",
+                    player: "controller",
+                    zone: "library",
+                    candidates: [{ ref: "$window" }],
+                    filter: {
+                        type: "Creature",
+                        manaValueAtMost: {
+                            sacrificed: {
+                                of: { ref: "$sac" },
+                                read: "manaValue",
+                                plus: 1,
+                            },
+                        },
+                    },
+                    count: { min: 0, max: 1 },
+                    prompt: "You may put a creature card onto the battlefield.",
+                    bind: "$put",
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$put" },
+                    player: "controller",
+                    from: "library",
+                    to: "battlefield",
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$window" },
+                    player: "controller",
+                    from: "library",
+                    to: "library-bottom-random",
+                },
+            ],
+        }),
+    ],
 }));
