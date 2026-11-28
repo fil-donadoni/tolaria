@@ -1,15 +1,16 @@
-// Pump and grant: "<subject> gets +N/+N and gains <keyword> until end of turn"
-// (CR 613.4c layer 7c + CR 613.1f layer 6, one duration per CR 611.2a;
-// issue #8573).
+// Pump and grant: "<subject> gets +N/+N and gains <keyword> [and <keyword>]
+// until end of turn" (CR 613.4c layer 7c + CR 613.1f layer 6, one duration
+// per CR 611.2a; issue #8573, the keyword pair issue #4594).
 //
 //  1. GOLDENS — real corpus cards compiled whole: an announced target (Sure
 //     Strike) and the source itself behind an activated cost (Pardic Lancer).
 //     Both effects name the SAME selector: the subject is announced once.
 //     Overload's `$each` body (Weapon Surge) is a `GOLDEN_FIXTURES` row,
 //     compared whole by `goldenFixtures.test.ts`; here it must reach `ready`.
-//  2. REFUSALS — the neighbours this rule must NOT read: a keyword LIST
-//     ("flying and first strike") and a keyword CHOICE ("your choice of
-//     deathtouch or lifelink"), each its own form.
+//     A keyword PAIR (Daring Leap) is one grant per keyword, printed order.
+//  2. REFUSALS — the neighbours this rule must NOT read: a SERIAL keyword
+//     list ("flying, first strike, and trample") and a keyword CHOICE ("your
+//     choice of deathtouch or lifelink"), each its own form.
 //  3. GUARD A — the granted keyword is censused like a bare grant's: a
 //     `planned` keyword quarantines the card instead of shipping it inert.
 
@@ -44,6 +45,8 @@ const SURE_STRIKE =
     "Target creature gets +3/+0 and gains first strike until end of turn. (It deals combat damage before creatures without first strike.)";
 const PARDIC_LANCER =
     "Discard a card at random: This creature gets +1/+0 and gains first strike until end of turn.";
+const DARING_LEAP =
+    "Target creature gets +1/+1 and gains flying and first strike until end of turn.";
 const WEAPON_SURGE =
     'Target creature you control gets +1/+0 and gains first strike until end of turn.\nOverload {1}{R} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")';
 
@@ -125,6 +128,43 @@ describe("pump and grant — goldens (CR 613.4c, CR 613.1f, CR 611.2a)", () => {
         );
     });
 
+    it("Daring Leap: a keyword pair is one grant per keyword, in printed order", () => {
+        const outcome = compiled(
+            instant("Daring Leap", "{1}{W}{U}", DARING_LEAP)
+        );
+        expect(outcome.state).toBe("ready");
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys({
+                name: "Daring Leap",
+                types: ["Instant"],
+                manaCost: { X: 1, W: 1, U: 1 },
+                oracleText: DARING_LEAP,
+                effects: [
+                    {
+                        op: "pump",
+                        target: { target: 0 },
+                        power: 1,
+                        toughness: 1,
+                        duration: { phase: "end-of-turn" },
+                    },
+                    {
+                        op: "grantAbility",
+                        target: { target: 0 },
+                        ability: "flying",
+                        duration: { phase: "end-of-turn" },
+                    },
+                    {
+                        op: "grantAbility",
+                        target: { target: 0 },
+                        ability: "first strike",
+                        duration: { phase: "end-of-turn" },
+                    },
+                ],
+                targetRequirement: { type: "Creature", count: 1 },
+            })
+        );
+    });
+
     it("Weapon Surge: the overload sweep reaches ready through its golden fixture", () => {
         expect(
             compiled(instant("Weapon Surge", "{R}", WEAPON_SURGE)).state
@@ -135,11 +175,6 @@ describe("pump and grant — goldens (CR 613.4c, CR 613.1f, CR 611.2a)", () => {
 describe("pump and grant — refused neighbours (fail-closed)", () => {
     it.each([
         [
-            "Daring Leap",
-            "{1}{W}{U}",
-            "Target creature gets +1/+1 and gains flying and first strike until end of turn.",
-        ],
-        [
             "Alchemist's Gift",
             "{B}",
             "Target creature gets +1/+1 and gains your choice of deathtouch or lifelink until end of turn. (Any amount of damage a creature with deathtouch deals to a creature is enough to destroy it. Damage dealt by a creature with lifelink also causes its controller to gain that much life.)",
@@ -148,6 +183,24 @@ describe("pump and grant — refused neighbours (fail-closed)", () => {
         expect(compileCard(instant(name, manaCost, oracleText)).state).toBe(
             "unparsed"
         );
+    });
+});
+
+describe("pump and grant — the serial keyword list stays unread", () => {
+    it("Power Matrix: three keywords in a comma list are not a pair", () => {
+        expect(
+            compileCard(
+                oracleCard({
+                    name: "Power Matrix",
+                    manaCost: "{4}",
+                    typeLine: "Artifact",
+                    oracleText:
+                        "{T}: Target creature gets +1/+1 and gains flying, first strike, and trample until end of turn.",
+                    power: undefined,
+                    toughness: undefined,
+                })
+            ).state
+        ).toBe("unparsed");
     });
 });
 

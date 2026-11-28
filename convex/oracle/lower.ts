@@ -370,16 +370,19 @@ function censusGrantedKeywords(
             continue;
         }
         // CR 613.1f — an animation that prints "with <keyword>", or a pump
-        // that prints "and gains <keyword>", grants it the same way a bare
-        // grant does, so it is censused against the same row.
+        // that prints "and gains <keyword>[ and <keyword>]", grants it the
+        // same way a bare grant does, so each is censused against its row.
+        if (sentence.kind === "pump") {
+            for (const keyword of sentence.grants ?? [])
+                censusGrantedKeyword(keyword, acc);
+            continue;
+        }
         const granted =
             sentence.kind === "grant-ability"
                 ? sentence.keyword
                 : sentence.kind === "animate"
                   ? sentence.self?.keyword
-                  : sentence.kind === "pump"
-                    ? sentence.grant
-                    : undefined;
+                  : undefined;
         if (granted === undefined) continue;
         censusGrantedKeyword(granted, acc);
         if (sentence.kind === "grant-ability")

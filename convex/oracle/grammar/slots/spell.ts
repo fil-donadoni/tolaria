@@ -85,6 +85,7 @@ import {
     comparativeSentenceRule,
     giftSentenceRule,
     kickedSentenceRule,
+    optionalHandDropSentenceRule,
     sentenceRule,
     type SentenceIR,
 } from "../shared/effectClause";
@@ -133,7 +134,9 @@ const spellSentence: Rule<SentenceIR> = giftSentenceRule(
         leadingGateSentenceRule(
             comparativeSentenceRule(
                 trailingGateSentenceRule(
-                    announcedTargetPronounRule(sentenceRule)
+                    optionalHandDropSentenceRule(
+                        announcedTargetPronounRule(sentenceRule)
+                    )
                 )
             )
         )

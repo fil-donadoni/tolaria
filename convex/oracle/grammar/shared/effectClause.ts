@@ -58,6 +58,7 @@ import {
     readFrameChain,
     type FrameChainIR,
     type GateConditionIR,
+    type PairFateIR,
 } from "./verbFrames";
 import {
     foldActedOnControllers,
@@ -108,6 +109,7 @@ import {
     opensTargetPhrase,
     sacrificeFilterFromDescriptor,
     unqualifiedPermanentChoiceFilter,
+    targetDescriptorRule,
     targetFilterRule,
     targetRequirementFromDescriptor,
 } from "./targetFilter";
@@ -447,6 +449,19 @@ export type SubjectIR =
      * `subjectRule` and so never sees one.
      */
     | ({ readonly kind: "mass" } & MassSubjectIR)
+    /**
+     * CR 601.2c + CR 107.3a — "X target nonland permanents": ONE announced
+     * group whose width is the cast's X ("the number of targets will be
+     * defined by the spell's text"), every member a battlefield permanent the
+     * plural descriptor matches. The width is a fact about the cast, so no
+     * positional slot can name a member: like `mass`, it is read only by the
+     * verbs whose lowering fans out (destroy, tap, the hand return), which
+     * iterate the announced set (`forEach { set: "targets" }`).
+     */
+    | {
+          readonly kind: "x-targets";
+          readonly requirement: TargetRequirement;
+      }
     /**
      * CR 120.3 — the fixed two-set damage recipient union: every creature on
      * the battlefield AND every player, read as ONE exact phrase rather than
@@ -835,13 +850,14 @@ export type EffectSentenceIR =
           readonly perOtherAttacking?: string;
           /**
            * CR 613.1f + CR 611.2a — "<subject> gets +N/+N and gains <keyword>
-           * until end of turn": one subject, one duration, two continuous
-           * effects (layer 7c and layer 6). Carried on the pump rather than as
-           * a second sentence because the subject is announced ONCE — two
-           * sentences would each allocate a target slot. The whole registry
-           * row, as on `grant-ability`, so the Guard A census sees it.
+           * [and <keyword>] until end of turn": one subject, one duration, a
+           * layer-7c effect and one layer-6 grant per printed keyword, in
+           * printed order. Carried on the pump rather than as a second
+           * sentence because the subject is announced ONCE — two sentences
+           * would each allocate a target slot. The whole registry rows, as on
+           * `grant-ability`, so the Guard A census sees each one.
            */
-          readonly grant?: KeywordIR;
+          readonly grants?: readonly KeywordIR[];
       }
     | {
           /**
@@ -2592,6 +2608,24 @@ export type ModifierIR =
 export type SentenceIR =
     | { readonly role: "effect"; readonly effect: EffectSentenceIR }
     /**
+     * CR 601.2c — "Choose two target creatures controlled by the same
+     * player.": the head of a `chooseOneOfPair` frame, folded with the fate
+     * after it by `assembleSentences`; either alone is refused.
+     */
+    | { readonly role: "same-controller-pair" }
+    /**
+     * The fate of the pair the head announced. `awaitsReturnOther`: the
+     * sacrifice reads "one of them" and the NEXT sentence ("Return the other
+     * to its owner's hand.") names the other one's fate.
+     */
+    | {
+          readonly role: "pair-fate";
+          readonly fate: PairFateIR;
+          readonly awaitsReturnOther?: true;
+      }
+    /** CR 400.3 — "Return the other to its owner's hand.", the unpicked one. */
+    | { readonly role: "pair-return-other" }
+    /**
      * CR 608.2c — "If you control a Raccoon, you may discard a card." whose
      * body is the first half of a fold the NEXT sentence closes ("If you do,
      * draw a card."): the gate covers the fold, so `assembleSentences` folds
@@ -3168,6 +3202,10 @@ export function assembleSentences(
     > | null = null;
     // CR 101.4 — a per-land-type pick waits for the sentence that returns it.
     let landTypePick = false;
+    // CR 601.2c — a same-controller pair waits for the sentence naming its
+    // fate; a sacrifice of "one of them" may wait for "the other"'s.
+    let pairHead = false;
+    let pairAwaitingOther = false;
     // CR 406.3 — an exile-until walk waits for the sentence offering its card.
     let exileUntil: Extract<SentenceIR, { role: "exile-until" }> | null = null;
     // CR 701.20a — a reveal-until window waits for the sentence that routes it.
@@ -3695,6 +3733,51 @@ export function assembleSentences(
                 ok: false,
                 reason: '"When you do, …" follows no optional effect or sacrifice',
             };
+        }
+        if (pairHead) {
+            pairHead = false;
+            if (sentence.role !== "pair-fate")
+                return {
+                    ok: false,
+                    reason: "two target creatures controlled by the same player are not followed by what happens to them",
+                };
+            if (sentence.awaitsReturnOther === true) {
+                pairAwaitingOther = true;
+                continue;
+            }
+            effects.push({
+                frames: [{ frame: "chooseOneOfPair", fate: sentence.fate }],
+            });
+            continue;
+        }
+        if (pairAwaitingOther) {
+            pairAwaitingOther = false;
+            if (sentence.role !== "pair-return-other")
+                return {
+                    ok: false,
+                    reason: '"sacrifices one of them" is not followed by what happens to the other',
+                };
+            effects.push({
+                frames: [
+                    {
+                        frame: "chooseOneOfPair",
+                        fate: { kind: "sacrifice-one", returnOther: true },
+                    },
+                ],
+            });
+            continue;
+        }
+        if (
+            sentence.role === "pair-fate" ||
+            sentence.role === "pair-return-other"
+        )
+            return {
+                ok: false,
+                reason: "a fate of one of two creatures follows no pair controlled by the same player",
+            };
+        if (sentence.role === "same-controller-pair") {
+            pairHead = true;
+            continue;
         }
         if (landTypePick) {
             if (sentence.role !== "return-chosen-lands")
@@ -4964,6 +5047,11 @@ export function assembleSentences(
             ok: false,
             reason: "a pick of a land of each basic land type is the last sentence and returns nothing",
         };
+    if (pairHead || pairAwaitingOther)
+        return {
+            ok: false,
+            reason: "a pair controlled by the same player is the last sentence and its fate is never named",
+        };
     if (awaitingColorChoice)
         return {
             ok: false,
@@ -5319,6 +5407,8 @@ function permanentTarget(span: string, ctx: unknown): RuleResult<SubjectIR> {
  * starts with either word — so this is a cascade, not a choice.
  */
 function sweepableSubject(span: string, ctx: unknown) {
+    const xTargets = xTargetsSubject(span, ctx);
+    if (xTargets !== null) return xTargets;
     const probe = uncapitalise(span);
     if (probe.startsWith("all ") || probe.startsWith("each ")) {
         const mass = massSubjectRule.run(probe, ctx);
@@ -5327,6 +5417,39 @@ function sweepableSubject(span: string, ctx: unknown) {
             : mass;
     }
     return subjectRule.run(span, ctx);
+}
+
+/** CR 601.2c — the head of an X-wide target group. */
+const X_TARGETS_HEAD = "X target ";
+
+/**
+ * CR 601.2c + CR 107.3a — "X target <plural permanent descriptor>": the group
+ * whose width the cast's X defines (`x-targets`). `null` = another subject.
+ * Battlefield permanents only: "X target creature cards from your graveyard"
+ * is a graveyard group whose sweep would need its own zone reading, and stays
+ * refused under its own reason.
+ */
+export function xTargetsSubject(
+    span: string,
+    ctx: unknown
+): RuleResult<SubjectIR> | null {
+    if (!span.startsWith(X_TARGETS_HEAD)) return null;
+    const descriptor = targetDescriptorRule.run(
+        span.slice(X_TARGETS_HEAD.length),
+        ctx
+    );
+    if (!descriptor.ok) return descriptor;
+    if (descriptor.value.card === true || descriptor.value.zone !== undefined)
+        return fail(
+            "an X-wide target group is read over battlefield permanents only",
+            span
+        );
+    const requirement = targetRequirementFromDescriptor(descriptor.value, "X");
+    if (!requirement.ok) return requirement;
+    return ok({
+        kind: "x-targets" as const,
+        requirement: requirement.value,
+    } satisfies SubjectIR);
 }
 
 /**
@@ -6118,6 +6241,31 @@ function playerSubject(span: string, ctx: unknown): PlayerRefIR | null {
 const PUMP = /^(.+) (gets|get) (an additional )?([+-]\d+)\/([+-]\d+) (.+)$/;
 /** CR 613.1f — a pump's keyword-grant tail: the keyword, then the duration. */
 const PUMP_AND_GAINS = /^and gains (.+) (until .+)$/;
+/**
+ * CR 613.1f — a pump's granted keywords: ONE registry keyword, or a PAIR
+ * "<keyword> and <keyword>" whose halves are each one. The pair is read only
+ * when exactly one " and " splits it into two keywords, so a keyword whose
+ * own name held "and" could never be read two ways; a serial list (commas)
+ * resolves no half and is refused.
+ */
+function pumpGrantedKeywords(span: string): readonly KeywordIR[] | undefined {
+    const single = KEYWORDS.get(span.toLowerCase());
+    if (single !== undefined) return [single];
+    const pairs: KeywordIR[][] = [];
+    for (
+        let at = span.indexOf(" and ");
+        at !== -1;
+        at = span.indexOf(" and ", at + 1)
+    ) {
+        const first = KEYWORDS.get(span.slice(0, at).toLowerCase());
+        const second = KEYWORDS.get(
+            span.slice(at + " and ".length).toLowerCase()
+        );
+        if (first !== undefined && second !== undefined)
+            pairs.push([first, second]);
+    }
+    return pairs.length === 1 ? pairs[0] : undefined;
+}
 /** CR 207.2c — the Domain tally a per-step pump scales by. */
 const PUMP_PER_DOMAIN = / for each basic land type among lands you control$/;
 /** CR 508.1 — the attacking-creature tally a pump scales by. */
@@ -6775,6 +6923,20 @@ const CHOOSE_LAND_PER_BASIC_TYPE =
     /^Each player chooses a land they control of each basic land type$/;
 /** CR 101.4 — its second sentence: the picked lands go back to hand. */
 const RETURN_CHOSEN_LANDS = /^Return those lands to their owners' hands$/;
+/** CR 601.2c — the head of a same-controller pair (`chooseOneOfPair`). */
+const SAME_CONTROLLER_PAIR_HEAD =
+    "Choose two target creatures controlled by the same player";
+/** CR 701.21a — the pair's controller sacrifices the one they pick. */
+const PAIR_CONTROLLER_SACRIFICES_ONE =
+    "That player sacrifices one of them of their choice";
+/** CR 701.21a — the same pick, its other one named by the next sentence. */
+const PAIR_CONTROLLER_CHOOSES_AND_SACRIFICES =
+    "Their controller chooses and sacrifices one of them";
+/** CR 400.3 — the unpicked one of the pair, bounced. */
+const PAIR_RETURN_OTHER = "Return the other to its owner's hand";
+/** CR 701.13a + CR 122.1 — exile one, P/T counters on the other. */
+const PAIR_EXILE_ONE_COUNTERS_OTHER =
+    /^Exile one of those creatures and put (\S+) ([+-]\d+\/[+-]\d+) counters on the other$/;
 /** CR 101.4 + CR 701.21a — one land per basic land type, sacrifice the rest. */
 const KEEP_LAND_PER_BASIC_TYPE =
     /^Each player chooses from the lands they control a land of each basic land type, then sacrifices the rest$/;
@@ -7516,6 +7678,37 @@ export const sentenceRule: Rule<SentenceIR> = subGrammar(
         // prints it there, so only the sentence-initial casing is read).
         if (span === "Choose a color")
             return ok({ role: "choose-color" as const });
+        // CR 601.2c + CR 608.2d — the same-controller pair's head and its
+        // fates (`chooseOneOfPair`), each read as one exact sentence.
+        if (span === SAME_CONTROLLER_PAIR_HEAD)
+            return ok({ role: "same-controller-pair" as const });
+        if (span === PAIR_CONTROLLER_SACRIFICES_ONE)
+            return ok({
+                role: "pair-fate" as const,
+                fate: { kind: "sacrifice-one" as const },
+            });
+        if (span === PAIR_CONTROLLER_CHOOSES_AND_SACRIFICES)
+            return ok({
+                role: "pair-fate" as const,
+                fate: { kind: "sacrifice-one" as const },
+                awaitsReturnOther: true as const,
+            });
+        if (span === PAIR_RETURN_OTHER)
+            return ok({ role: "pair-return-other" as const });
+        const pairExile = span.match(PAIR_EXILE_ONE_COUNTERS_OTHER);
+        if (pairExile !== null) {
+            const count = readNumberWord(pairExile[1]!);
+            if (count === null || count < 2)
+                return fail(`"${pairExile[1]}" is not a plural count`, span);
+            return ok({
+                role: "pair-fate" as const,
+                fate: {
+                    kind: "exile-one-counters-other" as const,
+                    counter: pairExile[2]!,
+                    count,
+                },
+            });
+        }
         // CR 101.4 — the two sentences of Planar Overlay's per-land-type
         // bounce (the role's own doc comment).
         if (CHOOSE_LAND_PER_BASIC_TYPE.test(span))
@@ -9249,12 +9442,13 @@ function effectSentence(
                 return fail(`"${perOther[1]}" is not a creature type`, span);
             if (perDomain) return fail("a pump scales by one tally", span);
         }
-        // CR 613.1f + CR 611.2a — "… and gains <keyword> until end of turn":
-        // the same subject, the same duration, a layer-6 grant beside the
-        // layer-7c pump. One keyword from the registry's closed vocabulary;
-        // a keyword list ("flying and first strike") is another form.
+        // CR 613.1f + CR 611.2a — "… and gains <keyword> [and <keyword>]
+        // until end of turn": the same subject, the same duration, a layer-6
+        // grant per keyword beside the layer-7c pump. One keyword, or a PAIR
+        // joined by "and", each from the registry's closed vocabulary; a
+        // serial list ("flying, first strike, and trample") is another form.
         const grantTail = tail.match(PUMP_AND_GAINS);
-        let grant: KeywordIR | undefined;
+        let grants: readonly KeywordIR[] | undefined;
         if (grantTail !== null) {
             if (group || subject.value.kind === "mass")
                 return fail(
@@ -9266,10 +9460,10 @@ function effectSentence(
                     "a scaled pump is read without a keyword grant",
                     span
                 );
-            grant = KEYWORDS.get(grantTail[1]!.toLowerCase());
-            if (grant === undefined)
+            grants = pumpGrantedKeywords(grantTail[1]!);
+            if (grants === undefined)
                 return fail(
-                    `"${grantTail[1]}" is not a Mechanics Registry keyword`,
+                    `"${grantTail[1]}" is not a Mechanics Registry keyword or a pair of them`,
                     span
                 );
             tail = grantTail[2]!;
@@ -9284,7 +9478,7 @@ function effectSentence(
             duration: duration.value,
             ...(perDomain ? { perDomain: true as const } : {}),
             ...(perOther !== null ? { perOtherAttacking: perOther[1]! } : {}),
-            ...(grant !== undefined ? { grant } : {}),
+            ...(grants !== undefined ? { grants } : {}),
         } satisfies EffectSentenceIR);
     }
 
@@ -10374,6 +10568,13 @@ function effectSentence(
             hostSubject(span.slice(verb.length), ctx, EITHER_SITE) ??
             sweepableSubject(span.slice(verb.length), ctx);
         if (!subject.ok) return subject;
+        // CR 601.2c — "Tap X target creatures" is printed; no card untaps an
+        // X-wide target group, so that neighbour stays unread.
+        if (subject.value.kind === "x-targets" && action === "untap")
+            return fail(
+                "an X-wide target group is tapped, never untapped",
+                span
+            );
         return ok({
             kind: "tap-untap" as const,
             action,

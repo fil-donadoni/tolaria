@@ -1352,14 +1352,16 @@ export function targetRequirementFromDescriptor(
     const slots = announcedSlots(count);
     // An open-ended range ("any number of", `{ min }` with no `max`) is the
     // one variable count whose noun is still decidable: it can name more than
-    // one object, so the noun must be plural. `"X"` and `max: "X"` stay
-    // refused — those widths are facts about the cast.
+    // one object, so the noun must be plural. `max: "X"` stays refused.
     // CR 601.2c — a text-defined bound (`TargetCountQuantity`, "up to X …,
     // where X is the number of …") ranges from zero like an open end: the
-    // noun is plural, the width a fact about the cast.
+    // noun is plural, the width a fact about the cast. CR 107.3a — so is the
+    // exact `"X"` ("X target nonland permanents"): the noun is printed plural
+    // whatever X is announced.
     const openEnded =
-        typeof count === "object" &&
-        (count.max === undefined || typeof count.max === "object");
+        count === "X" ||
+        (typeof count === "object" &&
+            (count.max === undefined || typeof count.max === "object"));
     if (
         (slots === null && !openEnded) ||
         (descriptor.plural === true) !== (openEnded || slots! > 1)
