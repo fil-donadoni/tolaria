@@ -45,6 +45,7 @@ const DECLARATIONS = [
     "divideIntoPiles.otherBind:list@otherEffect",
     "exile.bind:snapshot",
     "exileTopOfLibrary.bindAll:picks",
+    "exileWithAttachments.bind:snapshot",
     "forage.bind:boolean",
     "libraryLook.bind:picks",
     "lookDistribute.bind:snapshot",

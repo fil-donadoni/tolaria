@@ -38,6 +38,7 @@ import type {
     AttackersDeclaredEvent,
     CardType,
     Color,
+    CounterAddedEvent,
     EffectOp,
     GameEvent,
     PermanentLeftEvent,
@@ -76,6 +77,7 @@ import { librarySearchedTrigger } from "./abilities/triggers/librarySearchedTrig
 import { giftGivenTrigger } from "./abilities/triggers/giftGivenTrigger";
 import { expendTrigger } from "./abilities/triggers/expendTrigger";
 import { foragedTrigger } from "./abilities/triggers/foragedTrigger";
+import { counterAddedTrigger } from "./abilities/triggers/counterAddedTrigger";
 import {
     type LifeChangeDirection,
     lifeChangedTrigger,
@@ -404,6 +406,18 @@ export type CompiledTriggerHead =
       }
     /** CR 701.61a — "whenever you forage" (`foragedTrigger`). */
     | { readonly kind: "foraged"; readonly scope: "you" }
+    /**
+     * CR 122.6 + CR 603.2 — "whenever you put one or more +1/+1 counters on
+     * a creature you control" (`counterAddedTrigger`): one firing per
+     * placement on each such creature, only when the controller is the
+     * player who put them on (`CounterAddedEvent.placedBy`).
+     */
+    | {
+          readonly kind: "counters-put";
+          readonly placedBy: "you";
+          readonly scope: "yours";
+          readonly counterType: string;
+      }
     /** CR 119.9 — "whenever you gain life" (`lifeChangedTrigger`). */
     | { readonly kind: "life-gained"; readonly scope: "you" }
     /** CR 119.3 + CR 603.2 — "whenever you gain or lose life during your
@@ -462,6 +476,10 @@ export type CompiledTriggerHead =
           /** CR 506.5 — "attacks alone": fires only when the source is the
            *  one creature declared as an attacker. Self only. */
           readonly alone?: true;
+          /** CR 122.1 + CR 508.3a — "a creature you control with a +1/+1
+           *  counter on it attacks": the attacker the firing names has at
+           *  least one counter of this kind as it is declared. Scoped only. */
+          readonly withCounter?: string;
       }
     /**
      * CR 508.3a / 509.3a — "whenever a creature attacks or blocks": ONE Oracle
@@ -965,6 +983,23 @@ function resolveCompiledTriggerHead(
             return expendTrigger({ ...common, amount: head.amount });
         case "foraged":
             return foragedTrigger(common);
+        case "counters-put": {
+            // CR 122.6 — "you put": the event's placer is this ability's
+            // controller. No placer recorded → not "you" → no firing.
+            const printed = (gating as { condition?: CounterAddedCondition })
+                .condition;
+            return counterAddedTrigger({
+                ...common,
+                scope: head.scope,
+                counterType: head.counterType,
+                // CR 109.2 — "a creature you control": the permanent is a
+                // creature as the counters are put on (the event's snapshot).
+                filter: { types: "Creature" },
+                condition: (event, self, state) =>
+                    event.placedBy === self.controllerId &&
+                    (printed === undefined || printed(event, self, state)),
+            });
+        }
         case "life-gained":
             return lifeChangedTrigger({
                 ...common,
@@ -1230,6 +1265,12 @@ function resolveCompiledTriggerHead(
     }
 }
 
+type CounterAddedCondition = (
+    event: CounterAddedEvent,
+    self: PermanentView,
+    state?: TriggerStateView
+) => boolean;
+
 type AttackCondition = (
     event: AttackersDeclaredEvent,
     self: PermanentView,
@@ -1237,19 +1278,53 @@ type AttackCondition = (
 ) => boolean;
 
 /** The narrowing an attack head prints on the declaration itself — CR 702.171b
- *  "while saddled", CR 506.5 "alone" — on top of any printed condition: it
- *  decides whether the ability triggers and is never re-checked. */
+ *  "while saddled", CR 506.5 "alone", CR 122.1 "with a +1/+1 counter on it" —
+ *  on top of any printed condition: it decides whether the ability triggers
+ *  and is never re-checked. */
 function attackHeadGate(
     head: Extract<CompiledTriggerHead, { kind: "attacks" }>,
     printed: AttackCondition | undefined
 ): { condition?: AttackCondition } {
-    if (head.whileSaddled !== true && head.alone !== true) return {};
+    if (
+        head.whileSaddled !== true &&
+        head.alone !== true &&
+        head.withCounter === undefined
+    )
+        return {};
+    const withCounter = head.withCounter;
     return {
         condition: (event, self, state) =>
             (head.whileSaddled !== true || self.saddled === true) &&
             (head.alone !== true || event.attackerIds.length === 1) &&
+            (withCounter === undefined ||
+                attackerHasCounter(event, withCounter, state)) &&
             (printed === undefined || printed(event, self, state)),
     };
+}
+
+/**
+ * CR 122.1 + CR 508.3a — a scoped attack head fires once per declared
+ * attacker (`perAttacker`: the event names exactly one), and "with a +1/+1
+ * counter on it" asks that ONE creature, as it is declared, for a counter of
+ * the kind. No state to read → no counter is known → the head does not fire.
+ */
+function attackerHasCounter(
+    event: AttackersDeclaredEvent,
+    kind: string,
+    state: TriggerStateView | undefined
+): boolean {
+    if (state === undefined || event.attackerIds.length !== 1) return false;
+    const attackerId = event.attackerIds[0];
+    const players = state.players;
+    for (let i = 0; i < players.length; i++) {
+        const battlefield = players[i]!.battlefield;
+        for (let j = 0; j < battlefield.length; j++) {
+            const permanent = battlefield[j]!;
+            if (permanent.id === attackerId)
+                return (permanent.counters?.[kind] ?? 0) > 0;
+        }
+    }
+    return false;
 }
 
 type SpellCastCondition = NonNullable<SpellCastTriggerArgs["condition"]>;

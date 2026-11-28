@@ -131,6 +131,13 @@ function lowerHead(head: TriggerHeadIR): CompiledTriggerHead {
             return { kind: "expend", scope: head.scope, amount: head.amount };
         case "foraged":
             return { kind: "foraged", scope: head.scope };
+        case "counters-put":
+            return {
+                kind: "counters-put",
+                placedBy: "you",
+                scope: head.scope,
+                counterType: head.counterType,
+            };
         case "life-gained":
             return { kind: "life-gained", scope: head.scope };
         case "life-gained-or-lost":
@@ -181,8 +188,13 @@ function lowerHead(head: TriggerHeadIR): CompiledTriggerHead {
             if (head.whileSaddled === true)
                 return { kind: "attacks", whileSaddled: true };
             if (head.alone === true) return { kind: "attacks", alone: true };
-            return head.scope === "self"
-                ? { kind: "attacks" }
+            if (head.scope === "self") return { kind: "attacks" };
+            return head.withCounter !== undefined
+                ? {
+                      kind: "attacks",
+                      scope: head.scope,
+                      withCounter: head.withCounter,
+                  }
                 : { kind: "attacks", scope: head.scope };
         case "attacks-or-blocks":
             return { kind: "attacks-or-blocks", scope: head.scope };
@@ -787,6 +799,11 @@ export function lowerTriggeredAbility(input: {
         ...antecedents,
         ...(antecedents.object !== undefined
             ? { headNamedObject: true as const }
+            : {}),
+        ...(antecedents.object !== undefined &&
+        "ref" in antecedents.object &&
+        antecedents.object.ref === "$source"
+            ? { headNamedSource: true as const }
             : {}),
     };
     delete (laterAntecedents as { object?: unknown }).object;

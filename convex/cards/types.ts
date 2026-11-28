@@ -14049,6 +14049,13 @@ export interface CounterAddedEvent {
     instanceId: string;
     /** Controller of that permanent at the moment of placement. */
     controllerId: string;
+    /** CR 122.6 / 122.6a — the player who PUT the counters on: the controller
+     *  of the spell or ability that did (the activating player, for a cost),
+     *  the permanent's controller for counters it enters with, the active
+     *  player for a Saga's lore counter (CR 714.3c). Absent when no player is
+     *  recorded (CR 120.3d wither/infect -1/-1 counters), so a "whenever YOU
+     *  put" head never fires on it. */
+    placedBy?: string;
     /** Kind of counter added (e.g. "+1/+1", "charge", "time"). */
     counterType: string;
     /** How many counters were actually added (always >= 1 — a zero-or-fewer
@@ -14492,6 +14499,10 @@ export interface TriggerStateView {
             types: ReadonlyArray<string>;
             subtypes: ReadonlyArray<string>;
             staticAbilities: ReadonlyArray<string>;
+            /** CR 122.1 — counters on the permanent, engine-read by a compiled
+             *  attack head's "with a +1/+1 counter on it" (the trigger fires
+             *  server-side only, so `buildTriggerStateView` leaves it absent). */
+            counters?: Readonly<Record<string, number>>;
             /** P/T as the reader should weigh it. The frontend reducer
              *  (`buildTriggerStateView`) and the server's mana gate
              *  (`minimalManaGateView`) fill these with EFFECTIVE values — the
@@ -19331,6 +19342,11 @@ export type EffectOp =
           returnTapped?: boolean;
           includeAttachments?: boolean;
           noteCounters?: boolean;
+          /** CR 608.2h — snapshot the target's last-known information
+           *  BEFORE it is exiled, under this binding name (the same snapshot
+           *  `exile` / `destroy` take): "If that creature had power 2 or
+           *  less" reads `{ ref: "$x.power" }` after the exile. */
+          bind?: string;
       }
     /** CR 603.7a / ADR 0028 — return every exile-and-return bundle keyed to
      *  `$source` (armed by an earlier `exileWithAttachments` Op): the host
@@ -23808,6 +23824,7 @@ export type EffectPredicate =
     | EffectTargetMatchesGraveyardFilterPredicate
     | EffectCostVictimMatchesFilterPredicate
     | EffectCastFromZonePredicate
+    | EffectCastNotFromZonePredicate
     | EffectSpellRepresentedByCardPredicate;
 
 /** CR 702.99a — "If this spell is represented by a card": true for a spell that
@@ -23828,6 +23845,15 @@ export interface EffectSpellRepresentedByCardPredicate {
  *  (an ability, a copy, CR 707.10). */
 export interface EffectCastFromZonePredicate {
     castFromZone: CastFromZone;
+}
+/** CR 601.2a — "If this spell was cast from anywhere other than your hand":
+ *  true iff the resolving spell WAS cast and the zone stamped on its stack
+ *  item at cast commit is not the named one. The complement of
+ *  {@link EffectCastFromZonePredicate} over CAST spells only: a copy or an
+ *  ability was never cast (CR 707.10), so it reads `false` here exactly as
+ *  it does there — never "not from hand, therefore true". */
+export interface EffectCastNotFromZonePredicate {
+    castNotFromZone: CastFromZone;
 }
 
 /** Cost-victim-matches-filter predicate (Storm Elemental — "If the exiled card

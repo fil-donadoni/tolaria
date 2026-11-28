@@ -304,6 +304,13 @@ export interface SiteAntecedents {
      */
     readonly headNamedObject?: true;
     /**
+     * CR 201.5 + CR 608.2h — the object `headNamedObject` marks is the source
+     * itself ("When THIS creature enters"), which Oracle text calls "this
+     * creature", never "that creature". Read only where that distinction
+     * decides the referent (`headNamesAnotherObject`).
+     */
+    readonly headNamedSource?: true;
+    /**
      * CR 303.4f — the creature an "enters" head on ANOTHER permanent fired
      * for: the host "attached to that creature" names. Read only by the
      * Aura-return sentence; the general "that creature" subject keeps its own
@@ -2455,6 +2462,17 @@ function introducedCreatureSite(
         !mentionsThatCreature(sentence)
     )
         return site;
+    // Already rebound to THIS object by the sentence that encloses this one
+    // (a gate around "put a counter on that creature"): the creature is the
+    // introduced object itself, not a second candidate.
+    const creature = site.antecedents?.creature;
+    if (
+        introduced.op.bind !== undefined &&
+        creature !== undefined &&
+        "ref" in creature &&
+        creature.ref === introduced.op.bind
+    )
+        return site;
     // A head that names a creature or object of its own ("Whenever a creature
     // you control attacks, create a token. That creature …") leaves two
     // candidates. Refused rather than guessed: the site loses its creature,
@@ -2629,6 +2647,27 @@ function soleAnnouncedCreature(walk: SentenceWalk): TargetRequirement | null {
     return only;
 }
 
+/**
+ * CR 608.2c — the ONE creature group the script has announced, exactly one or
+ * "up to one" (nothing chosen → the condition names nothing and reads false,
+ * CR 608.2b): the referent of a later "If you control that creature".
+ */
+function soleAnnouncedCreatureUpToOne(
+    walk: SentenceWalk
+): TargetRequirement | null {
+    const announced = walk.targets.requirements();
+    const only = announced.length === 1 ? announced[0]! : null;
+    if (
+        only === null ||
+        only.type !== "Creature" ||
+        !namesAtMostOneObject(only.count) ||
+        only.zone !== undefined ||
+        only.announcedOnlyIfKicked === true
+    )
+        return null;
+    return only;
+}
+
 /** CR 608.2h — the site's own text named a creature or object a later
  *  pronoun may still mean, beside the one an earlier sentence introduced. */
 function headNamesAnObject(site: SiteOptions): boolean {
@@ -2638,6 +2677,17 @@ function headNamesAnObject(site: SiteOptions): boolean {
         named?.object !== undefined ||
         named?.headNamedObject === true
     );
+}
+
+/** CR 201.5 + CR 608.2h — the site's own text named an object OTHER than the
+ *  source a later "that creature" may mean: the source is "this creature" in
+ *  Oracle text, so a head naming only it leaves no second candidate. */
+function headNamesAnotherObject(site: SiteOptions): boolean {
+    const named = site.antecedents;
+    if (named?.creature !== undefined) return true;
+    if (named?.object !== undefined)
+        return !("ref" in named.object && named.object.ref === "$source");
+    return named?.headNamedObject === true && named.headNamedSource !== true;
 }
 
 /** The verbs whose "each player" / "each opponent" subject fans out (CR 101.4). */
@@ -4854,9 +4904,14 @@ function lowerSentenceBody(
                 );
             const target = objectSelector(sentence.subject, slots, site);
             if (!target.ok) return target;
-            return lowered([
-                { op: "exileWithAttachments", target: target.value },
-            ]);
+            const exile: EffectOp = {
+                op: "exileWithAttachments",
+                target: target.value,
+            };
+            // CR 608.2h — a later "that creature had power …" reads this
+            // object as it last existed (`actedOn`, bound lazily).
+            recordActedOn(walk, sentence.subject, exile);
+            return lowered([exile]);
         }
         case "return-exiled": {
             // CR 607.2a — the linked exile's card comes back under
@@ -6780,7 +6835,7 @@ function lowerFrameChain(
             case "gate": {
                 // The condition first: it reads the creature the sentence
                 // before introduced, which the gated sentence forgets.
-                const predicate = gatePredicate(frame.condition, walk);
+                const predicate = gatePredicate(frame.condition, walk, site);
                 if (!predicate.ok) return predicate;
                 const inner = gatedSentence(frame.effect, walk, site);
                 if (!inner.ok) return inner;
@@ -8002,7 +8057,8 @@ function lowerReflexive(
  */
 function gatePredicate(
     condition: GateConditionIR,
-    walk: SentenceWalk
+    walk: SentenceWalk,
+    site: SiteOptions
 ): Lowered<EffectPredicate> {
     switch (condition.kind) {
         case "opponent-cast-spell-this-turn":
@@ -8031,6 +8087,65 @@ function gatePredicate(
                 },
                 op: "ge",
                 right: condition.condition.atLeast,
+            });
+        }
+        case "you-control-that-creature": {
+            // CR 608.2h — "that creature" is the ONE creature an earlier
+            // sentence announced as a target, and only while nothing nearer
+            // could be meant: a creature put onto the battlefield since, an
+            // object the head named, or a removal of the target (a new
+            // object, or one whose fate a gate left unknown, CR 400.7).
+            if (
+                walk.introduced !== null ||
+                walk.actedOn !== null ||
+                walk.gatedRemoval ||
+                headNamesAnotherObject(site) ||
+                site.antecedents?.headSubjectIsObject === true ||
+                soleAnnouncedCreatureUpToOne(walk) === null
+            )
+                return unlowerable(
+                    '"If you control that creature" names no single creature target announced before it (CR 608.2h)'
+                );
+            // CR 608.2b — "up to one" with nothing chosen, or a target gone
+            // from the battlefield, reads false: there is no creature to
+            // control.
+            return lowered({
+                objectMatchesFilter: { target: 0 },
+                filter: {},
+                controlledBy: "controller",
+            });
+        }
+        case "cast-not-from-hand":
+            // CR 601.2a — "this spell" is the resolving spell; an ability
+            // has no cast zone to read.
+            if (site.resolvingSpell !== true)
+                return unlowerable(
+                    '"If this spell was cast from anywhere other than your hand" names no resolving spell (CR 601.2a)'
+                );
+            return lowered({ castNotFromZone: "hand" });
+        case "that-creature-had-power": {
+            // CR 608.2h — "that creature" is the ONE creature the sentence
+            // before exiled until the source leaves (the one antecedent the
+            // corpus prints this gate behind); its power is read off the
+            // snapshot that exile takes before the move.
+            const actedOn = walk.actedOn;
+            if (
+                actedOn === null ||
+                actedOn.op.op !== "exileWithAttachments" ||
+                walk.introduced !== null ||
+                walk.gatedRemoval ||
+                actedOn.requirement.type !== "Creature" ||
+                actedOn.requirement.count !== 1
+            )
+                return unlowerable(
+                    '"that creature had power" names no single creature acted on before it (CR 608.2h)'
+                );
+            const bind = actedOn.op.bind ?? walk.nextBind("that");
+            actedOn.op.bind = bind;
+            return lowered({
+                left: { ref: `${bind}.power` },
+                op: "le",
+                right: condition.atMost,
             });
         }
         case "that-creature-is": {
@@ -8319,6 +8434,7 @@ function recordActedOn(
     if (
         op.op === "destroy" ||
         op.op === "exile" ||
+        op.op === "exileWithAttachments" ||
         (op.op === "moveZone" && "target" in op)
     )
         walk.actedOn = { op, requirement: subject.requirement };

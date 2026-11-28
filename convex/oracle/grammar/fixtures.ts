@@ -20453,4 +20453,128 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 608.2c + CR 608.2h + CR 208.1 — "If that creature had power 2 or less":
+    // the gate reads the snapshot the exile-until-leaves Op binds before the
+    // move (`$that1.power`), an amount the canned smoke scenario cannot plan.
+    {
+        rule: "that creature gate",
+        card: {
+            oracleId: "f76a86f3-568a-40b3-8e2c-f84db4141293",
+            name: "Driftgloom Coyote",
+            manaCost: "{3}{W}{W}",
+            typeLine: "Creature — Elemental Coyote",
+            oracleText:
+                "When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield. If that creature had power 2 or less, put a +1/+1 counter on this creature.",
+            power: "3",
+            toughness: "4",
+            layout: "normal",
+        },
+        expected: {
+            name: "Driftgloom Coyote",
+            types: ["Creature"],
+            subtypes: ["Elemental", "Coyote"],
+            manaCost: { X: 3, W: 2 },
+            power: 3,
+            toughness: 4,
+            oracleText:
+                "When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield. If that creature had power 2 or less, put a +1/+1 counter on this creature.",
+            compiledTriggeredAbilities: [
+                {
+                    id: "driftgloom-coyote-trigger",
+                    oracleText:
+                        "When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield. If that creature had power 2 or less, put a +1/+1 counter on this creature.",
+                    head: { kind: "entered", scope: "self" },
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 1,
+                        controller: "opponent",
+                    },
+                    effects: [
+                        {
+                            op: "exileWithAttachments",
+                            target: { target: 0 },
+                            bind: "$that1",
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                left: { ref: "$that1.power" },
+                                op: "le",
+                                right: 2,
+                            },
+                            then: [
+                                {
+                                    op: "counters",
+                                    action: "add",
+                                    counter: "+1/+1",
+                                    target: { ref: "$source" },
+                                    count: 1,
+                                },
+                            ],
+                        },
+                    ],
+                },
+                {
+                    id: "driftgloom-coyote-trigger-2",
+                    oracleText:
+                        "When Driftgloom Coyote leaves the battlefield, return the exiled card to the battlefield under its owner's control.",
+                    head: { kind: "left", scope: "self" },
+                    condition: { kind: "holds-exile-bundle" },
+                    effects: [{ op: "returnExiledForSource" }],
+                },
+            ],
+        },
+    },
+    // CR 601.2a — "If this spell was cast from anywhere other than your hand":
+    // the gated counter lands on the token the sentence before created
+    // (`$that1`), which the canned smoke scenario cannot stage.
+    {
+        rule: "leading gate",
+        card: {
+            oracleId: "43a6de3e-152e-4af1-acec-53405742425c",
+            name: "Otterball Antics",
+            manaCost: "{1}{U}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Create a 1/1 blue and red Otter creature token with prowess. If this spell was cast from anywhere other than your hand, put a +1/+1 counter on that creature. (Whenever you cast a noncreature spell, a creature with prowess gets +1/+1 until end of turn.)\nFlashback {3}{U} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+            layout: "normal",
+        },
+        expected: {
+            name: "Otterball Antics",
+            types: ["Sorcery"],
+            manaCost: { X: 1, U: 1 },
+            oracleText:
+                "Create a 1/1 blue and red Otter creature token with prowess. If this spell was cast from anywhere other than your hand, put a +1/+1 counter on that creature. (Whenever you cast a noncreature spell, a creature with prowess gets +1/+1 until end of turn.)\nFlashback {3}{U} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+            effects: [
+                {
+                    op: "createToken",
+                    token: {
+                        name: "Otter",
+                        types: ["Creature"],
+                        subtypes: ["Otter"],
+                        power: 1,
+                        toughness: 1,
+                        colors: ["U", "R"],
+                        staticAbilities: ["prowess"],
+                    },
+                    controller: "controller",
+                    bind: "$that1",
+                },
+                {
+                    op: "if",
+                    predicate: { castNotFromZone: "hand" },
+                    then: [
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "+1/+1",
+                            target: { ref: "$that1" },
+                            count: 1,
+                        },
+                    ],
+                },
+            ],
+            flashback: { X: 3, U: 1 },
+        },
+    },
 ]);

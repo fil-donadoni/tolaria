@@ -874,6 +874,13 @@ function evalPredicate(ctx: SpellContext, pred: EffectPredicate): boolean {
     if ("castFromZone" in pred) {
         return ctx.getCastFromZone() === pred.castFromZone;
     }
+    // CR 601.2a — "If this spell was cast from anywhere other than your
+    // hand": cast, and from another zone. Not cast (ability/copy, CR 707.10)
+    // -> false, the same as `castFromZone`.
+    if ("castNotFromZone" in pred) {
+        const zone = ctx.getCastFromZone();
+        return zone !== undefined && zone !== pred.castNotFromZone;
+    }
     // CR 702.99a — "If this spell is represented by a card".
     if ("spellRepresentedByCard" in pred) {
         return ctx.isSpellRepresentedByCard();
@@ -4632,6 +4639,10 @@ export const OP_EXECUTORS: {
     exileWithAttachments(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
         if (!target) return;
+        // CR 608.2h — the snapshot is taken before the move, so "that
+        // creature had power N or less" reads the object as it last existed
+        // on the battlefield.
+        if (op.bind) bindSnapshot(ctx, op.bind, target);
         ctx.exileWithAttachments(target.id, {
             sourceId: ctx.sourceInstanceId,
             returnTapped: op.returnTapped ?? false,

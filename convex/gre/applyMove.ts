@@ -1187,7 +1187,9 @@ export function applyActivationCostsForSearch(
             state,
             src,
             ability.cost.addCounter.type,
-            ability.cost.addCounter.count
+            ability.cost.addCounter.count,
+            // CR 602.2 — the activating player pays the cost.
+            src.controllerId
         );
     }
     // CR 118.3 — "discard the last card you drew this turn" (Jandor's Ring).

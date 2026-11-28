@@ -124,7 +124,8 @@ export function advanceSagasAtPrecombatMain(state: GameState): string[] {
     );
     for (let i = 0; i < sagas.length; i++) {
         const saga = sagas[i];
-        addCounterToCard(state, saga, LORE_COUNTER, 1);
+        // CR 714.3c — the active player puts it on.
+        addCounterToCard(state, saga, LORE_COUNTER, 1, active.id);
     }
     return sagas.map((c) => c.id);
 }
