@@ -7361,6 +7361,11 @@
         },
         {
             "kind": "scenario",
+            "key": "validate-effect-script › effects[1]: ref \"$source\" references undefined binding \"$source\" — no earlier Op binds it (bare object refs are the forEach \"$each\" of a permanents set)",
+            "issue": 11108
+        },
+        {
+            "kind": "scenario",
             "key": "validate-effect-script › effects[1]: then[0]: ref \"$source\" references undefined binding \"$source\" — no earlier Op binds it (bare object refs are the forEach \"$each\" of a permanents set)",
             "issue": 10786
         }
