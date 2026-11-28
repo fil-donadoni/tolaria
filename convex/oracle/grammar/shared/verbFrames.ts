@@ -164,6 +164,7 @@ import {
     readAmount,
     subjectRule,
     whereXAmount,
+    xTargetsSubject,
     type AmountIR,
     type EffectSentenceIR,
     type SentenceIR,
@@ -279,6 +280,26 @@ export type MoveObjectIR =
      * onto it by sentence assembly. Exiled only — the one tail printed.
      */
     | { readonly kind: "vote-winners" };
+
+/**
+ * What happens to a same-controller pair (`chooseOneOfPair`).
+ *
+ * - `sacrifice-one` — CR 701.21a: the pair's controller picks one of the two
+ *   and sacrifices it ("That player sacrifices one of them of their choice.");
+ *   `returnOther` — "Their controller chooses and sacrifices one of them.
+ *   Return the other to its owner's hand.": the unpicked one is bounced.
+ * - `exile-one-counters-other` — CR 701.13a + CR 122.1: the spell's
+ *   controller picks one to exile and puts `count` `counter` counters on the
+ *   other ("Exile one of those creatures and put two +1/+1 counters on the
+ *   other.").
+ */
+export type PairFateIR =
+    | { readonly kind: "sacrifice-one"; readonly returnOther?: true }
+    | {
+          readonly kind: "exile-one-counters-other";
+          readonly counter: string;
+          readonly count: number;
+      };
 
 export type FrameIR =
     | {
@@ -809,6 +830,19 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 601.2c + CR 608.2d — "Choose two target creatures controlled by
+           * the same player." and the sentence naming the pair's fate: ONE
+           * announced group of two creatures sharing a controller
+           * (`TargetRequirement.sameController`), then the `choice` Op's pick
+           * between the two as the spell resolves (`candidates`, the leftover
+           * bound by `bindOther`). Folded by `assembleSentences` from the head
+           * and its fate; either alone is refused.
+           */
+          readonly frame: "chooseOneOfPair";
+          readonly fate: PairFateIR;
+      }
+    | {
+          /**
            * CR 701.42a — the meld ability's one atomic instruction. The holder
            * is the Op's own source, so only the counterpart is read.
            */
@@ -1143,6 +1177,10 @@ export const VERB_FRAMES: readonly {
     {
         name: "sacrificeAndReturn",
         opens: /^choose target \S+ a player controls and target \S+ card in that player's graveyard$/i,
+    },
+    {
+        name: "chooseOneOfPair",
+        opens: /^choose two target creatures controlled by the same player$/i,
     },
     {
         name: "meld",
@@ -1529,6 +1567,16 @@ function readMoveObject(
             return ok({ kind: "subject", subject: { kind: "that-card" } });
         return fail(`"${word}" names a card no frame before it found`, span);
     }
+    // CR 601.2c — "X target <permanents>": the X-wide group, returned to
+    // their owners' hands only (the lowering's sweep return). A frame that
+    // lower-cases its text hands the printed "X" over as "x".
+    const xTargets = /^[Xx] target /.test(span)
+        ? xTargetsSubject(`X${span.slice(1)}`, ctx)
+        : null;
+    if (xTargets !== null)
+        return xTargets.ok
+            ? ok({ kind: "subject", subject: xTargets.value })
+            : xTargets;
     if (opensTargetPhrase(span, ctx) || span.startsWith("another target ")) {
         const subject = subjectRule.run(span, ctx);
         return subject.ok
@@ -1745,6 +1793,7 @@ function admits(
         !(
             object.kind === "subject" &&
             (object.subject.kind === "mass" ||
+                object.subject.kind === "x-targets" ||
                 (object.subject.kind === "target" &&
                     announcesMany(object.subject.requirement.count)))
         )
@@ -1822,6 +1871,15 @@ function admits(
                     sweepDestination
                     ? null
                     : "a sweep is returned to its owners' hands only";
+            // CR 601.2c — the X-wide group the same: the one destination the
+            // corpus returns it to is its owners' hands.
+            if (subject.kind === "x-targets")
+                return verb === "return" &&
+                    to.zone === "hand" &&
+                    to.owner === "its-owner" &&
+                    sweepDestination
+                    ? null
+                    : "an X-wide target group is returned to its owners' hands only";
             if (subject.kind === "self") {
                 // CR 608.2n — "Exile {self}" is the resolving spell's own
                 // kind; CR 113.6b — "Return this card to your hand" the

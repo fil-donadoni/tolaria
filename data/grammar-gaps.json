@@ -2236,6 +2236,11 @@
         },
         {
             "kind": "grammar",
+            "key": "spell › effect clause › That creature gains haste",
+            "issue": 11116
+        },
+        {
+            "kind": "grammar",
             "key": "spell › effect clause › Then discard two cards unless you discard a creature card",
             "issue": 8589
         },

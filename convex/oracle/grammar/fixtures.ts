@@ -20355,4 +20355,102 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 601.2c + CR 701.21a — "Choose two target creatures controlled by the
+    // same player." and its sacrifice fate: the pair's controller picks one of
+    // the two announced creatures (`candidates`) to sacrifice, and the other
+    // (`bindOther`) is bounced. The canned scenario neither answers the
+    // `choice` nor stages the bound leftover the `moveZone` reads.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "68b038ef-71c4-4ca5-9821-57bf85831bb7",
+            name: "Barrin's Spite",
+            manaCost: "{2}{U}{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Choose two target creatures controlled by the same player. Their controller chooses and sacrifices one of them. Return the other to its owner's hand.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Barrin's Spite",
+            types: ["Sorcery"],
+            manaCost: { X: 2, U: 1, B: 1 },
+            oracleText:
+                "Choose two target creatures controlled by the same player. Their controller chooses and sacrifices one of them. Return the other to its owner's hand.",
+            targetRequirement: {
+                type: "Creature",
+                count: 2,
+                sameController: true,
+            },
+            effects: [
+                {
+                    op: "choice",
+                    kind: "sacrifice-permanents",
+                    player: { controllerOf: { target: 0 } },
+                    zone: "battlefield",
+                    candidates: [{ target: 0 }, { target: 1 }],
+                    count: 1,
+                    prompt: "Choose which of the two creatures to sacrifice",
+                    bind: "$sacrificed",
+                    bindOther: "$spared",
+                },
+                { op: "sacrifice", permanents: { ref: "$sacrificed" } },
+                { op: "moveZone", target: { ref: "$spared" }, to: "hand" },
+            ],
+        },
+    },
+    // CR 601.2c + CR 701.13a + CR 122.1 — the same pair's exile fate: the
+    // spell's controller picks the one exiled (a `forEach` over the bound
+    // pick) and the counters go on the other (`bindOther`), neither of which
+    // the canned scenario stages.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "bf044267-92b9-4983-964f-2bc4ecf76bce",
+            name: "Cannibalize",
+            manaCost: "{1}{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Choose two target creatures controlled by the same player. Exile one of those creatures and put two +1/+1 counters on the other.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Cannibalize",
+            types: ["Sorcery"],
+            manaCost: { X: 1, B: 1 },
+            oracleText:
+                "Choose two target creatures controlled by the same player. Exile one of those creatures and put two +1/+1 counters on the other.",
+            targetRequirement: {
+                type: "Creature",
+                count: 2,
+                sameController: true,
+            },
+            effects: [
+                {
+                    op: "choice",
+                    kind: "choose-permanents",
+                    player: "controller",
+                    zone: "battlefield",
+                    zoneOwnerId: { controllerOf: { target: 0 } },
+                    candidates: [{ target: 0 }, { target: 1 }],
+                    count: 1,
+                    prompt: "Choose which of the two creatures to exile",
+                    bind: "$exiled",
+                    bindOther: "$other",
+                },
+                {
+                    op: "forEach",
+                    select: { set: "bound", ref: "$exiled" },
+                    effects: [{ op: "exile", target: { ref: "$each" } }],
+                },
+                {
+                    op: "counters",
+                    action: "add",
+                    counter: "+1/+1",
+                    target: { ref: "$other" },
+                    count: 2,
+                },
+            ],
+        },
+    },
 ]);

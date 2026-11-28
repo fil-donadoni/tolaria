@@ -20,7 +20,7 @@ import { defineCard } from "../../types";
 // agree. Splice onto Arcane is CR 702.47a, the engine capability
 // `gre/splice.ts`; the spliced text rides the spell's own target announcement
 // (CR 702.47d).
-// hand-tail: Return target legendary creature card from your graveyard to the battlefield. That creature gains haste. Exile it at the beginning of the next end step. (#8806)
+// compiler-gap: That creature gains haste (#11116)
 export const goryosVengeance = defineCard(() => ({
     id: "3027e6c5-eed3-44e7-bb12-67569721af99",
     name: "Goryo's Vengeance",
