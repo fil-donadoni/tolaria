@@ -3,7 +3,9 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
-import { defineCard } from "../../types";
+import { defineCard, HISTORIC_FILTER } from "../../types";
+import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
+import { FOOD_TOKEN } from "../../sharedTokens";
 
 // Arwen, Mortal Queen — {1}{G}{W} Legendary Creature — Elf Noble, 2/2 (LTR,
 // issue #1318, closing tolaria#917's Arwen stub). Real Scryfall oracle text:
@@ -129,6 +131,67 @@ export const arwenMortalQueen = defineCard(() => ({
                     count: 1,
                 },
             ],
+        },
+    ],
+}));
+
+// Samwise Gamgee — {G}{W} Legendary Creature — Halfling Peasant, 2/2 (LTR,
+// modern Samwise Combo, issue #10548).
+//   - "Whenever another nontoken creature you control enters, create a Food
+//     token." — CR 603.6a enters trigger, `another-yours` over a nontoken
+//     creature (CR 111.1); the token is the shared CR 111.10b `FOOD_TOKEN`.
+//   - "Sacrifice three Foods: Return target historic card from your
+//     graveyard to your hand." — CR 701.21a sacrifice cost over three Foods
+//     the activator picks (`sacrificeFilterCount`, the Magda shape); CR 700.6
+//     "historic" is the shared `HISTORIC_FILTER` over a graveyard `card`
+//     target, then `moveZone` to hand (the Abstergo Entertainment body).
+// hand-tail: Sacrifice three Foods: Return target historic card from your graveyard to your hand. (#11110)
+export const samwiseGamgee = defineCard(() => ({
+    id: "a1b6f13e-63d0-46bf-aa57-23c2dbdf62dd", // LTR 222
+    name: "Samwise Gamgee",
+    rarity: "rare",
+    oracleText:
+        'Whenever another nontoken creature you control enters, create a Food token. (It\'s an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")\nSacrifice three Foods: Return target historic card from your graveyard to your hand. (Artifacts, legendaries, and Sagas are historic.)',
+    manaCost: { G: 1, W: 1 },
+    types: ["Creature"],
+    supertypes: ["Legendary"],
+    subtypes: ["Halfling", "Peasant"],
+    power: 2,
+    toughness: 2,
+    triggeredAbilities: [
+        enteredTrigger({
+            id: "samwise-gamgee-food",
+            oracleText:
+                "Whenever another nontoken creature you control enters, create a Food token.",
+            scope: "another-yours",
+            filter: { types: ["Creature"], isToken: false },
+            effects: [
+                {
+                    op: "createToken",
+                    token: FOOD_TOKEN,
+                    controller: "controller",
+                },
+            ],
+        }),
+    ],
+    activatedAbilities: [
+        {
+            id: "samwise-gamgee-recover",
+            oracleText:
+                "Sacrifice three Foods: Return target historic card from your graveyard to your hand.",
+            cost: {
+                sacrificeFilter: { subtypes: "Food" },
+                sacrificeFilterCount: 3,
+            },
+            useStack: true,
+            targetRequirement: {
+                type: "card",
+                count: 1,
+                zone: "graveyard",
+                controller: "you",
+                typeOrSubtypeFilter: HISTORIC_FILTER,
+            },
+            effects: [{ op: "moveZone", target: { target: 0 }, to: "hand" }],
         },
     ],
 }));
