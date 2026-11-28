@@ -82,7 +82,6 @@ import {
     asEventualCreature,
     isCounterClockCreature,
 } from "./ai/counterClockCreature";
-import { isConditionalCreature } from "./ai/conditionalCreature";
 import {
     PHASE_IN_RETURN,
     pendingBattlefieldReturns,
@@ -2023,14 +2022,7 @@ function nonCreatureBodyValue(
     // the cast has already paid what the hand discount stands for — the mana
     // and the entry — so the permanent must not read below the card it was;
     // the hard cast (a creature now, undiscounted) still outranks it.
-    //
-    // Issue #11066 — a CONDITIONAL creature (a God below its devotion,
-    // CR 700.5 / CR 611.3a) is the same body, gated by a condition rather
-    // than a clock, and takes the same reading: its hand face is the
-    // discounted creature with its ability scripts, and the non-creature
-    // face read `base + MV` alone — neither the body nor the recurring
-    // trigger it is cast for — so the cast read as ~200 points thrown away.
-    if (isCounterClockCreature(perm) || isConditionalCreature(perm))
+    if (isCounterClockCreature(perm))
         return (
             evaluateCreature(
                 state,
