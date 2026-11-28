@@ -834,6 +834,26 @@ _Avoid_: Max-n, coalition, 2v1
 What a seat's decklist could still be hiding: the whole list minus every copy already accounted for somewhere public (**Battlefield**, **Graveyard**, exile, a spell on the **Stack**). It is what keeps an imagined **Hand** honest — a four-of with three copies already visible admits exactly one more, so the **Brain** can never imagine a fifth.
 _Avoid_: Remaining deck, unknown cards, the rest of the library
 
+**World Weighting**:
+Giving more weight, during **Determinization**, to the possible worlds that best explain what the opponent has done so far — a land left untapped, an attack that only makes sense with a trick in hand — instead of treating every **Hand** the **Unseen Remainder** admits as equally likely. Not built: an **Arm Census** decides first whether it is worth building.
+_Avoid_: Belief-pool sampler, Bayesian weighting, opponent model
+
+**Arm Census**:
+A measurement that re-searches the same positions under several arms — search configurations — and counts the root decisions that change against the base arm, the search as it is played. Because every arm faces the same position, a changed decision is owed to the arm and not to a game that drifted apart.
+_Avoid_: Ladder, A/B, corpus leg
+
+**Placebo Arm**:
+The arm of an **Arm Census** that differs from the base arm only in its random seed. The share of decisions it changes is the noise floor every other arm is read against.
+_Avoid_: Noise arm, reseed
+
+**Clairvoyant Arm**:
+The arm of an **Arm Census** whose every possible world holds the opponent's true **Hand**. A measuring device, never a way the **Bot** plays: what it changes beyond the **Placebo Arm** is the ceiling of what knowing the Hand could be worth.
+_Avoid_: Oracle arm, cheating, perfect information
+
+**Dose Arm**:
+The arm of an **Arm Census** that holds the opponent's true **Hand** in a fixed share of the search's possible worlds and an ordinary **Determinization** in the rest. It shows how much of the **Clairvoyant Arm**'s ceiling an imperfect read of the Hand can still capture.
+_Avoid_: Partial clairvoyance
+
 **Difficulty**:
 How much thinking the **Bot** is allowed before moving, and how much **Deck Knowledge** of the opponent it may hold (today every preset knows the opponent's list). A stronger **Bot** is the same **Brain** given a larger search budget, not different logic. For now only `expert` is played: the lower presets are switched off and no surface offers a choice (issue #10113).
 _Avoid_: Level, skill setting
