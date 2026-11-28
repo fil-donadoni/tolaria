@@ -46,6 +46,7 @@ const DECLARATIONS = [
     "exile.bind:snapshot",
     "exileTopOfLibrary.bindAll:picks",
     "forage.bind:boolean",
+    "libraryLook.bind:picks",
     "lookDistribute.bind:snapshot",
     "loseLife.bindLost:number",
     "mayPay.bind:boolean",

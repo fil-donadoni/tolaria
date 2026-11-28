@@ -3849,7 +3849,7 @@ export const EFFECT_OP_REGISTRY: EffectOpRow[] = [
         status: "implemented",
         cr: "701.20",
         binding: "SpellContext.shuffleLibrary",
-        note: 'Shuffle a player\'s library (CR 701.24, issue #844). A thin declarative skin over the SpellContext primitive `shuffleLibrary`, one execution path (ADR 0045): `action: "shuffle"` → shuffleLibrary (the seeded PRNG reorder that also clears every card\'s persistent knowledge, ADR 0026 — the "then shuffle" tail of a tutor, Winds of Change / Timetwister-style whole-deck randomization). `player` names whose library: the resolving controller (`"controller"`), an announced target-slot player (`{ target: N }`), or a forEach `$each` (a per-player shuffle). SCOPE (issue #844): only the `shuffle` primitive is folded — it is the one CR 401 / 701.24 library primitive expressible as a pure declarative Op (no runtime value read back into the effect). The classifier proposed folding `peekLibraryTop` / `reorderLibraryTop` too, but every closure that calls them either reads an opaque `choice` result back into `reorderLibraryTop` (Ponder, Preordain, Portent, Drafna\'s Restoration — a reorder-FROM-choice the DSL can\'t yet express) or drives a mill loop off the live top id (Millstone, Thought Scour, Ray of Erasure, Deep Spawn — needs a `mill` Op). Both later shipped as their own Ops, `scryReorder` and `mill` (issue #885).',
+        note: 'Shuffle a player\'s library (CR 701.24, issue #844). A thin declarative skin over the SpellContext primitive `shuffleLibrary`, one execution path (ADR 0045): `action: "shuffle"` → shuffleLibrary (the seeded PRNG reorder that also clears every card\'s persistent knowledge, ADR 0026 — the "then shuffle" tail of a tutor, Winds of Change / Timetwister-style whole-deck randomization). `player` names whose library: the resolving controller (`"controller"`), an announced target-slot player (`{ target: N }`), or a forEach `$each` (a per-player shuffle). SCOPE (issue #844): only the `shuffle` primitive is folded — it is the one CR 401 / 701.24 library primitive expressible as a pure declarative Op (no runtime value read back into the effect). The classifier proposed folding `peekLibraryTop` / `reorderLibraryTop` too, but every closure that calls them either reads an opaque `choice` result back into `reorderLibraryTop` (Ponder, Preordain, Portent, Drafna\'s Restoration — a reorder-FROM-choice the DSL can\'t yet express) or drives a mill loop off the live top id (Millstone, Thought Scour, Ray of Erasure, Deep Spawn — needs a `mill` Op). Both later shipped as their own Ops, `scryReorder` and `mill` (issue #885). SECOND ACTION (issue #11071, CR 701.20e): `action: "look"` + `count` + optional `bind` — the library\'s OWNER privately looks at its top `count` cards (`peekLibraryTop` → `markKnown` to the owner alone → a `notifyReveal` look dialog) and `bind` records that window as a PICKS binding LATER Ops consume, so a decision can sit between the look and the pick (Birthing Ritual: look at seven, THEN may sacrifice, THEN put a creature card "from among those cards"). The pick is the existing `choice { kind: "choose-library-card", candidates: [{ ref }] }`, which the validator admits over a looked window only when its chooser and zone owner are the looker; the remainder goes through `moveZone { cards, from: "library", to: "library-bottom-random" }`. Never suspends.',
     },
     {
         op: "shuffleSelfIntoLibrary",
@@ -4501,8 +4501,12 @@ export const EFFECT_OP_REGISTRY: EffectOpRow[] = [
  *  (`SpellContext.getAdditionalSacrificeMv` / `getAdditionalSacrificePower`)
  *  already existed and why three shipped `resolve()` cards (Priest of Yawgmoth,
  *  Freyalise Supplicant, Homarid Spawning Bed) read them imperatively. No `of`
- *  selector, for `abilityResolutionCount`'s reason: one snapshot per stack
- *  item, nothing to select. `plus` is a fixed non-negative integer literal
+ *  selector for the COST form, for `abilityResolutionCount`'s reason: one
+ *  snapshot per stack item, nothing to select. An optional `of: { ref }`
+ *  (issue #11071) reads an EFFECT-time `sacrifice` Op's `bind` snapshot
+ *  instead — "then you may sacrifice a creature … X is 1 plus the sacrificed
+ *  creature's mana value" (Birthing Ritual) — the snapshot a bare
+ *  `$sac.manaValue` ref already reads, but with `plus`. `plus` is a fixed non-negative integer literal
  *  folded into this ONE member (Broadside Bombardiers' "2 plus the sacrificed
  *  permanent's mana value"), exactly the shape `EffectDomainValue.times` /
  *  `EffectCountSpec.times` already ship — NOT a general addition operator and
