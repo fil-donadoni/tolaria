@@ -446,7 +446,14 @@ function buildApplyCtx(
         addCounters: (permanentId, type, count) => {
             const card = findPermanent(state, permanentId);
             if (!card) return 0;
-            return addCounterToCard(state, card, type, count);
+            // CR 122.6 — the replacement's controller puts them on.
+            return addCounterToCard(
+                state,
+                card,
+                type,
+                count,
+                source.controllerId
+            );
         },
         turnSelfFaceUp: () => {
             turnFaceUpOnBattlefield(state, source);

@@ -877,6 +877,7 @@ const TRIGGER_HEAD_EVENT: Record<CompiledTriggerHead["kind"], GameEventType> = {
     "gift-given": "GIFT_GIVEN",
     expend: "MANA_EXPENDED",
     foraged: "FORAGED",
+    "counters-put": "COUNTER_ADDED",
     "life-gained": "LIFE_GAINED",
     // CR 603.2 — two events; the pairing key names the first member.
     "life-gained-or-lost": "LIFE_GAINED",

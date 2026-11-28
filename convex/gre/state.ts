@@ -3981,6 +3981,9 @@ export function emitEntersWithCounterEvents(
                 type: "COUNTER_ADDED",
                 instanceId: card.id,
                 controllerId: card.controllerId,
+                // CR 122.6a — no entry effect here names a player, so the
+                // permanent's controller puts the counters on.
+                placedBy: card.controllerId,
                 counterType: type,
                 added: delta[type],
                 total: card.counters?.[type] ?? delta[type],
@@ -10352,13 +10355,16 @@ export function markDeathtouchDamage(
  *  122.1c / 613.4d, issue #1194) and emits COUNTER_ADDED (issue #1319) so
  *  "whenever one or more counters are put on ~" triggers fire regardless of
  *  which caller added them. Returns the number actually put on (0 when a
- *  replacement rewrote it away). `byTriggeredAbilityId` names the resolving
- *  triggered ability that caused the placement, carried on the event. */
+ *  replacement rewrote it away). `placedBy` is the player who puts them on
+ *  (CR 122.6), absent where none is recorded; `byTriggeredAbilityId` names
+ *  the resolving triggered ability that caused the placement. Both ride on
+ *  the event. */
 export function addCounterToCard(
     state: GameState,
     card: CardInstanceState,
     type: string,
     count: number,
+    placedBy?: string,
     byTriggeredAbilityId?: string
 ): number {
     if (count <= 0) return 0;
@@ -10395,6 +10401,7 @@ export function addCounterToCard(
             type: "COUNTER_ADDED",
             instanceId: card.id,
             controllerId: card.controllerId,
+            ...(placedBy !== undefined ? { placedBy } : {}),
             counterType: type,
             added: placed,
             total: next[type],
@@ -10469,10 +10476,11 @@ export function setClassLevelOnCard(
 export function becomeMonstrousOnCard(
     state: GameState,
     card: CardInstanceState,
-    count: number
+    count: number,
+    placedBy: string
 ): void {
     if (card.monstrous === true) return;
-    addCounterToCard(state, card, "+1/+1", count);
+    addCounterToCard(state, card, "+1/+1", count, placedBy);
     card.monstrous = true;
     state.pendingEvents = (state.pendingEvents ?? []).concat([
         {
@@ -10521,7 +10529,9 @@ export function markInfectWitherDamage(
 ): boolean {
     if (amount <= 0) return false;
     if (!hasInfectOrWither(sourceStaticAbilities)) return false;
-    addCounterToCard(state, recipient, "-1/-1", amount);
+    // CR 120.3d — the damage source's controller puts these on; no head
+    // reads a placer of -1/-1 counters, so none is recorded.
+    addCounterToCard(state, recipient, "-1/-1", amount, undefined);
     return true;
 }
 
@@ -15818,6 +15828,8 @@ export function buildSpellContext(
                 found.card,
                 type,
                 count,
+                // CR 122.6 — the resolving spell or ability's controller.
+                item.castById,
                 item.triggeredAbilityId
             );
         },
@@ -15840,7 +15852,7 @@ export function buildSpellContext(
             if (target.type !== "permanent") return;
             const found = findOnBattlefield(state, target.id);
             if (!found) return;
-            becomeMonstrousOnCard(state, found.card, count);
+            becomeMonstrousOnCard(state, found.card, count, item.castById);
         },
         // CR 722.3a — "becomes prepared": the seam "enters prepared" uses, so
         // its refusals (no prepare spell; already prepared) and the CR 722.3c
@@ -18638,7 +18650,13 @@ export function buildSpellContext(
                 if (amount <= 0) continue;
                 const found = findOnBattlefield(state, target.id);
                 if (!found) continue;
-                const n = addCounterToCard(state, found.card, type, amount);
+                const n = addCounterToCard(
+                    state,
+                    found.card,
+                    type,
+                    amount,
+                    item.castById
+                );
                 if (n > 0) placed[target.id] = (placed[target.id] ?? 0) + n;
             }
             return placed;

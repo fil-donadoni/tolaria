@@ -1023,7 +1023,30 @@ export type GateConditionIR =
     | {
           readonly kind: "that-creature-is";
           readonly subtypes: readonly string[];
-      };
+      }
+    /**
+     * CR 608.2c + CR 110.2 — "If you control that creature, <effect>": the
+     * ONE creature target an earlier sentence announced is on the battlefield
+     * under the controller's control as the ability resolves. Read by the
+     * lowering against that announcement only (CR 608.2h).
+     */
+    | { readonly kind: "you-control-that-creature" }
+    /**
+     * CR 608.2c + CR 608.2h + CR 208.1 — "If that creature had power 2 or
+     * less, <effect>": the power of the ONE creature an earlier sentence
+     * acted on, as it last existed before that sentence moved it (the past
+     * tense is the last-known information, never a live read).
+     */
+    | {
+          readonly kind: "that-creature-had-power";
+          readonly atMost: number;
+      }
+    /**
+     * CR 601.2a — "If this spell was cast from anywhere other than your hand,
+     * <effect>": the resolving spell was cast, and not from its controller's
+     * hand. A spell site only: "this spell" names nothing else.
+     */
+    | { readonly kind: "cast-not-from-hand" };
 
 /** Every keyword spelling the vocabulary reads, longest first so "first
  *  strike" wins over a shorter prefix, as one regex alternation. */
@@ -3350,6 +3373,17 @@ export const LEADING_GATE = "leading gate";
 /** CR 608.2c — "If you control <a descriptor>, <effect>". */
 const IF_YOU_CONTROL = /^If (you control an? [^,]+), (.+)$/;
 
+/** CR 601.2a — "If this spell was cast from anywhere other than your hand, <effect>". */
+const IF_CAST_NOT_FROM_HAND =
+    /^If this spell was cast from anywhere other than your hand, (.+)$/;
+
+/** CR 608.2c + CR 110.2 — "If you control that creature, <effect>". */
+const IF_YOU_CONTROL_THAT_CREATURE = /^If you control that creature, (.+)$/;
+
+/** CR 608.2h + CR 208.1 — "If that creature had power N or less, <effect>". */
+const IF_THAT_CREATURE_HAD_POWER =
+    /^If that creature had power (\d+) or less, (.+)$/;
+
 /** CR 608.2c + CR 205.3 — "If that creature is a <A>, <B>, or <C>, <effect>":
  *  an or-list of subtypes, the serial comma before its last member. */
 const IF_THAT_CREATURE_IS =
@@ -3375,6 +3409,15 @@ export function leadingGateSentenceRule(
 ): Rule<SentenceIR> {
     return rule(LEADING_GATE, (span, ctx) => {
         if (span.endsWith(" instead")) return inner.run(span, ctx);
+        const notFromHand = span.match(IF_CAST_NOT_FROM_HAND);
+        if (notFromHand !== null)
+            return gatedBody(
+                { kind: "cast-not-from-hand" },
+                notFromHand[1]!,
+                inner,
+                span,
+                ctx
+            );
         const controls = span.match(IF_YOU_CONTROL);
         const creature =
             controls === null ? span.match(IF_THAT_CREATURE_IS) : null;
@@ -3399,31 +3442,93 @@ export function leadingGateSentenceRule(
             condition = { kind: "that-creature-is", subtypes: list.subtypes };
             body = creature![3]!;
         }
-        const parsed = inner.run(capitalise(body), ctx);
-        if (!parsed.ok) return parsed;
-        if (parsed.value.role === "optional-hand-cost")
-            return ok({
-                role: "leading-gate" as const,
-                condition,
-                body: parsed.value,
-            });
-        if (parsed.value.role !== "effect")
-            return fail(
-                `a condition gates an effect, not a ${parsed.value.role}`,
-                span
-            );
+        return gatedBody(condition, body, inner, span, ctx);
+    });
+}
+
+/** The sentence behind a leading gate, read by `inner` and wrapped in the
+ *  `gate` frame (or handed to the fold, for an optional hand cost). */
+function gatedBody(
+    condition: GateConditionIR,
+    body: string,
+    inner: Rule<SentenceIR>,
+    span: string,
+    ctx: unknown
+): RuleResult<SentenceIR> {
+    const parsed = inner.run(capitalise(body), ctx);
+    if (!parsed.ok) return parsed;
+    if (parsed.value.role === "optional-hand-cost")
         return ok({
-            role: "effect" as const,
-            effect: {
-                frames: [
-                    {
-                        frame: "gate" as const,
-                        condition,
-                        effect: parsed.value.effect,
-                    },
-                ],
-            },
+            role: "leading-gate" as const,
+            condition,
+            body: parsed.value,
         });
+    if (parsed.value.role !== "effect")
+        return fail(
+            `a condition gates an effect, not a ${parsed.value.role}`,
+            span
+        );
+    return ok({
+        role: "effect" as const,
+        effect: {
+            frames: [
+                {
+                    frame: "gate" as const,
+                    condition,
+                    effect: parsed.value.effect,
+                },
+            ],
+        },
+    });
+}
+
+/** The that-creature gate's label (a fixture's `rule`). */
+export const THAT_CREATURE_GATE = "that creature gate";
+
+/**
+ * CR 608.2c — a later sentence gated on the creature an earlier one named,
+ * read as the ability resolves. Two heads:
+ *
+ * - CR 110.2 — "If you control that creature, draw two cards.": the creature
+ *   an earlier sentence announced as a target is under the controller's
+ *   control.
+ * - CR 608.2h + CR 208.1 — "If that creature had power 2 or less, put a
+ *   +1/+1 counter on this creature.": the creature an earlier sentence acted
+ *   on had at most that power as it last existed.
+ *
+ * Shared by the spell and triggered sites, both of which announce targets a
+ * later sentence reads; which object "that creature" names is the lowering's
+ * to decide (`gatePredicate`), and it refuses every walk with more than one
+ * candidate. Fail-closed: any other head goes to `inner` whole, and a body
+ * `inner` refuses fails the span.
+ */
+export function thatCreatureGateRule(
+    inner: Rule<SentenceIR>
+): Rule<SentenceIR> {
+    return rule(THAT_CREATURE_GATE, (span, ctx) => {
+        if (span.endsWith(" instead")) return inner.run(span, ctx);
+        const controls = span.match(IF_YOU_CONTROL_THAT_CREATURE);
+        if (controls !== null)
+            return gatedBody(
+                { kind: "you-control-that-creature" },
+                controls[1]!,
+                inner,
+                span,
+                ctx
+            );
+        const power = span.match(IF_THAT_CREATURE_HAD_POWER);
+        if (power !== null)
+            return gatedBody(
+                {
+                    kind: "that-creature-had-power",
+                    atMost: Number(power[1]),
+                },
+                power[2]!,
+                inner,
+                span,
+                ctx
+            );
+        return inner.run(span, ctx);
     });
 }
 

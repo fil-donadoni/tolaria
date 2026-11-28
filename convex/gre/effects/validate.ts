@@ -3941,6 +3941,16 @@ function isPredicate(value: unknown): boolean {
             obj.castFromZone === "library"
         );
     }
+    // castNotFromZone form (CR 601.2a) — a single key naming the one zone a
+    // CAST spell was not cast from ("anywhere other than your hand").
+    if (keys.length === 1 && keys[0] === "castNotFromZone") {
+        return (
+            obj.castNotFromZone === "hand" ||
+            obj.castNotFromZone === "exile" ||
+            obj.castNotFromZone === "graveyard" ||
+            obj.castNotFromZone === "library"
+        );
+    }
     // costVictimMatchesFilter form (issue #6503, Storm Elemental) — a single
     // key holding the card shape to test the cost victim's CR 608.2h snapshot
     // against. No ref, no player: the snapshot rides on the stack item.
@@ -5228,6 +5238,8 @@ const OP_SCHEMAS: OpSchemaTable = {
             returnTapped: isBoolean,
             includeAttachments: isBoolean,
             noteCounters: isBoolean,
+            // CR 608.2h — the exiled object's last-known information.
+            bind: bindingDeclaration("snapshot"),
         },
     },
     // CR 603.7a / ADR 0028 — return every exile-and-return bundle held by

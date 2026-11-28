@@ -2026,7 +2026,9 @@ export function applyAllCombatDamage(
             activePlayer.battlefield.find((c) => c.id === cardId) ??
             defender.battlefield.find((c) => c.id === cardId);
         if (!card) continue;
-        addCounterToCard(state, card, "-1/-1", counters);
+        // CR 120.3d — the damage source's controller puts these on; no head
+        // reads a placer of -1/-1 counters, so none is recorded.
+        addCounterToCard(state, card, "-1/-1", counters, undefined);
     }
 
     // CR 120.3: record which sources dealt damage to each victim this turn.

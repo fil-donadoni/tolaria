@@ -1209,7 +1209,9 @@ export function tryAutoCommitPendingActivation(
             state,
             card,
             pa.addCounterCost.type,
-            pa.addCounterCost.count
+            pa.addCounterCost.count,
+            // CR 602.2 — the activating player pays the cost.
+            card.controllerId
         );
     }
     if (pa.discardLastDrawnSource) {
@@ -3077,7 +3079,9 @@ export function activateAbilityOnState(
             state,
             card,
             ability.cost.addCounter.type,
-            ability.cost.addCounter.count
+            ability.cost.addCounter.count,
+            // CR 602.2 — the activating player pays the cost.
+            card.controllerId
         );
     }
     if (ability.cost.discardLastDrawn) {
