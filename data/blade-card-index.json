@@ -1521,6 +1521,13 @@
             "needsSetup": false
         }
     ],
+    "Strix Serenade": [
+        {
+            "label": "token for another player: Strix Serenade counters the Craw Wurm, its controller gets the Bird",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Subtlety": [
         {
             "label": "free put: the caster puts a permanent in off its own Show and Tell",

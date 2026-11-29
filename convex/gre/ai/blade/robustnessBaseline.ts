@@ -30,10 +30,6 @@ import type { RobustnessBaselineRow } from "./robustness";
 // git and in its owning issue.
 export const ROBUSTNESS_BASELINE: readonly RobustnessBaselineRow[] = [
     {
-        label: "self-harm: Fatal Push still destroys the opponent's mana value 4 creature beside the Bot's own",
-        issue: 11126,
-    },
-    {
         label: "fast mana: Sol Ring before the Sensei's Divining Top",
         issue: 11158,
     },

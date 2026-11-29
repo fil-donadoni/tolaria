@@ -848,6 +848,35 @@ describe("OP_VALUERS — charter valuers (PRD #1423, issue #1426)", () => {
             expect(v.tags).toContain("board-scaling");
             expect(v.points).toBeGreaterThan(0);
         });
+
+        // CR 111.2 — the token is its creator's board: one made by the
+        // controller of the object the script answers (Strix Serenade's
+        // "Its controller creates a 2/2 Bird") or by an opponent prices as
+        // the caster's loss, the exact negative of the caster's own token.
+        it("signs a token created under another player as the caster's loss (CR 111.2)", () => {
+            const token = {
+                name: "Bird",
+                types: ["Creature" as const],
+                power: 2,
+                toughness: 2,
+                staticAbilities: ["flying"],
+            };
+            const own = valueOp(
+                { op: "createToken", token, controller: "controller" },
+                cf
+            ).points;
+            expect(own).toBeGreaterThan(0);
+            for (const controller of [
+                { controllerOf: { target: 0 } },
+                "opponent" as const,
+            ]) {
+                const theirs = valueOp(
+                    { op: "createToken", token, controller },
+                    cf
+                ).points;
+                expect(theirs).toBeCloseTo(-own, 6);
+            }
+        });
     });
 
     describe("addMana (CR 106.1)", () => {
