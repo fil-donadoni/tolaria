@@ -5335,6 +5335,16 @@ export function emitPermanentEntered(
         );
         if (controller) controller.qualifyingActionThisTurn = true;
     }
+    // Landfall, an ability word (CR 207.2c) — "if you had a land enter the
+    // battlefield under your control this turn". Every entry (play, effect,
+    // token) emits here, so the flag is set once for all of them; nothing
+    // clears it when the land leaves again, only `advanceTurn`.
+    if (card.types.includes("Land")) {
+        const controller = state.players.find(
+            (p) => p.id === card.controllerId
+        );
+        if (controller) controller.landEnteredUnderYourControlThisTurn = true;
+    }
     // CR 603.2 / 613.4 (issue #1965 review F1) — snapshot EFFECTIVE P/T
     // (post-layer-pipeline), not the raw stored characteristic, for an
     // entering CREATURE. A trigger condition like "a 1/1 creature enters"
@@ -22786,6 +22796,15 @@ export function buildSpellContext(
             return (
                 getPlayer(state, playerId)
                     .permanentYouControlledLeftThisTurn === true
+            );
+        },
+        // Landfall, an ability word (CR 207.2c): true when a land entered the
+        // battlefield under the given player's control this turn. Set by
+        // emitPermanentEntered, reset at turn start (advanceTurn).
+        hasLandEnteredThisTurn(playerId: string): boolean {
+            return (
+                getPlayer(state, playerId)
+                    .landEnteredUnderYourControlThisTurn === true
             );
         },
         // CR 708.2 / 707 — Illusionary Mask. Move the chosen card hand → stack,

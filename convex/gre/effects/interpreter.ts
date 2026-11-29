@@ -871,6 +871,15 @@ function evalPredicate(ctx: SpellContext, pred: EffectPredicate): boolean {
         if (!playerId) return false;
         return ctx.hasCityBlessing(playerId);
     }
+    // landEnteredThisTurn — Landfall, an ability word (CR 207.2c): true iff a
+    // land entered the battlefield under the resolved player's control this
+    // turn, even one that has since left it. A pure per-turn player-state read;
+    // `false` for an unresolvable player ref.
+    if ("landEnteredThisTurn" in pred) {
+        const playerId = resolvePlayerRef(ctx, pred.landEnteredThisTurn);
+        if (!playerId) return false;
+        return ctx.hasLandEnteredThisTurn(playerId);
+    }
     // castFromZone (issue #2097, Delayed Blast Fireball) — CR 601.2a: "if this
     // spell was cast from exile" reads the zone stamped on the stack item at
     // cast commit, never a mechanism flag. Not cast (ability/copy) -> false.

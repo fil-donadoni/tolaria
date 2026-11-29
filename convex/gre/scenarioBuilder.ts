@@ -1163,6 +1163,13 @@ export function buildStateFromScenario(
     }
 
     state.pendingEvents = basePendingEvents;
+    // Landfall, an ability word (CR 207.2c) — the per-turn "a land entered
+    // under your control" flag, cleared AFTER placement: a placed land token
+    // enters through `emitPermanentEntered` and would raise it, and a rebuild
+    // must not inherit the loaded game's copy either. Same family and reason
+    // as the Revolt clear above.
+    p1.landEnteredUnderYourControlThisTurn = undefined;
+    p2.landEnteredUnderYourControlThisTurn = undefined;
 
     // Add lands (only if explicitly requested)
     const landCount = spec.landCount ?? 0;
