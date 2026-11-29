@@ -1806,6 +1806,16 @@ const EVENT_PLAYER_BUILDERS: Partial<
             isCombat: true,
         }),
     },
+    // CR 603.2b / 503.1a — "at the beginning of each player's upkeep, … that
+    // player": the active player of the step that began. The step is read by
+    // the trigger's own `matches`, never by its effects, so any step serves.
+    PHASE_BEGIN: {
+        activePlayerId: (playerId) => ({
+            type: "PHASE_BEGIN",
+            phase: "UPKEEP",
+            activePlayerId: playerId,
+        }),
+    },
 };
 
 /** The `$event.<field>` ref a player selector reads, through any number of
