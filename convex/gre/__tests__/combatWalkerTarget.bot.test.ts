@@ -14,6 +14,7 @@ import { getCardByName } from "../../cards";
 import {
     declaredBlockDelta,
     declaredCombatDelta,
+    lethalUnblockedDelta,
     permanentRealisedValue,
 } from "../evaluate";
 import { predictCombatOutcome } from "../dangerClock";
@@ -35,6 +36,7 @@ const SPIDER = getCardByName("Giant Spider").id; // 2/4 reach
 const WALKER = getCardByName("Garruk Wildspeaker").id; // loyalty 3
 const MAMMOTH = getCardByName("War Mammoth").id; // 3/3 trample
 const BIRD = getCardByName("Birds of Paradise").id; // 0/1 flying
+const ELVES = getCardByName("Llanowar Elves").id; // 1/1 ground
 
 const attacker = (cardId: string, id: string): CardInstanceState =>
     makeInstance(cardId, {
@@ -237,5 +239,70 @@ describe("isWastefulAttack — a walker attack on its own merits (issue #2798)",
             defenderCreature(SPIDER, "spider"),
         ]);
         expect(isWastefulAttack(state, atWalker)).toBe(true);
+    });
+});
+
+describe("declaredCombatDelta — the pre-resolution lookahead prices the walker it threatens (issue #2799)", () => {
+    it("credits the attacker the loyalty it removes, on the board term's own scale (CR 120.3c)", () => {
+        // 2 damage at Garruk on 3 leaves him on 1: the attacker gains exactly
+        // the realised worth the board term no longer pays the walker at 1,
+        // and the defender sees that same loss as a threat to its walker.
+        const pw = walker(3);
+        const state = declared([attacker(BEARS, "b")], [pw], ["b"]);
+        const atOne: CardInstanceState = { ...pw, counters: { loyalty: 1 } };
+        const lost =
+            permanentRealisedValue(state, pw, DEFAULT_EVAL_WEIGHTS) -
+            permanentRealisedValue(state, atOne, DEFAULT_EVAL_WEIGHTS);
+        expect(lost).toBeGreaterThan(0);
+        expect(declaredCombatDelta(state, "p1")).toBeCloseTo(lost, 6);
+        expect(declaredCombatDelta(state, "p2")).toBeCloseTo(-lost, 6);
+    });
+
+    it("grows with the damage that lands — a lethal swing above a partial one", () => {
+        const deltaWith = (cardId: string) =>
+            declaredCombatDelta(
+                declared([attacker(cardId, "a")], [walker(3)], ["a"]),
+                "p1"
+            );
+        const one = deltaWith(ELVES);
+        const two = deltaWith(BEARS);
+        const lethal = deltaWith(GIANT);
+        expect(one).toBeGreaterThan(0);
+        expect(two).toBeGreaterThan(one);
+        expect(lethal).toBeGreaterThan(two);
+    });
+
+    it("values an attack at the walker that a blocker absorbs at zero", () => {
+        // Giant Spider (2/4) neither kills nor dies to the 3/3 and takes every
+        // point: nothing reaches Garruk, nothing dies.
+        const state = declared(
+            [attacker(GIANT, "g")],
+            [walker(3), defenderCreature(SPIDER, "spider")],
+            ["g"]
+        );
+        expect(Math.abs(declaredCombatDelta(state, "p1"))).toBe(0);
+        expect(Math.abs(declaredCombatDelta(state, "p2"))).toBe(0);
+    });
+
+    it("never reads walker damage as lethal against the player (CR 704.5a)", () => {
+        // Nine power at a walker on 3, with the defender on 2 life and no
+        // creature to block: the walker dies, the player does not.
+        const giants = ["g1", "g2", "g3"].map((id) => attacker(GIANT, id));
+        const atWalker = declared(giants, [walker(3)], ["g1", "g2", "g3"]);
+        atWalker.players[1].life = 2;
+        const pw = atWalker.players[1].battlefield[0];
+        expect(lethalUnblockedDelta(atWalker, "p2")).toBe(0);
+        expect(declaredCombatDelta(atWalker, "p1")).toBeCloseTo(
+            permanentRealisedValue(atWalker, pw, DEFAULT_EVAL_WEIGHTS),
+            6
+        );
+        // The same swing at the player IS lethal — the window is open.
+        const atFace = declared(
+            ["g1", "g2", "g3"].map((id) => attacker(GIANT, id)),
+            [walker(3)],
+            []
+        );
+        atFace.players[1].life = 2;
+        expect(lethalUnblockedDelta(atFace, "p2")).toBeLessThan(0);
     });
 });
