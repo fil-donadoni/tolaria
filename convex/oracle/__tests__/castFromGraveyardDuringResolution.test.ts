@@ -8,7 +8,7 @@
 //       types with a mana-value ceiling (Daring Waverider) and one type with
 //       none (Torrential Gearhulk);
 //     - "Look at twice X cards from the top of your library. Put X cards from
-//       among them …" (CR 107.3, CR 401.4) — Stargaze, the scaled window and
+//       among them …" (CR 107.3) — Stargaze, the scaled window and
 //       the "cards from among them" spelling of the take.
 //  2. REFUSALS — the neighbours neither rule reads (ADR 0105 § 2).
 
@@ -158,7 +158,7 @@ describe("free graveyard cast during resolution (CR 608.2g, CR 118.9)", () => {
     });
 });
 
-describe("a look twice X wide (CR 107.3, CR 401.4)", () => {
+describe("a look twice X wide (CR 107.3)", () => {
     it("Stargaze: twice X looked at, X kept, the rest milled, X life lost", () => {
         const oracleText =
             "Look at twice X cards from the top of your library. Put X cards from among them into your hand and the rest into your graveyard. You lose X life.";
