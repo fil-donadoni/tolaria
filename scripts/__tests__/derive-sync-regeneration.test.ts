@@ -38,6 +38,10 @@ function fakeIo(
     } = {}
 ): RegenerationIo {
     return {
+        budget: {
+            walls: { pack: 1, refit: 1, carry: 1, play: 1, index: 1 },
+            left: () => Number.POSITIVE_INFINITY,
+        },
         pack: () => {
             if (opts.pack && !opts.pack()) return false;
             tree.disk = tree.source;

@@ -76,6 +76,7 @@ import {
     verdictCurrency,
     type Currency,
     type DriftSweepIo,
+    type RegenerationBudget,
     type GitRun,
     type ReplayRow,
 } from "../lib/derive-sync";
@@ -302,6 +303,12 @@ function mergedTip(): { lock: Lockfile; corpus: CorpusCard[] } {
     };
 }
 
+/** A budget that never runs out: every step gets its own wall. */
+const OPEN_BUDGET: RegenerationBudget = {
+    walls: { pack: 1, refit: 1, carry: 1, play: 1, index: 1 },
+    left: () => Number.POSITIVE_INFINITY,
+};
+
 /** The write path's step 1 over an in-memory lockfile: the generators are
  *  the compile driver's own sources, nothing spawned. */
 function fixtureIo(
@@ -322,6 +329,7 @@ function fixtureIo(
     let clock = 0;
     const io: DriftSweepIo = {
         head: "abcdef0123456789",
+        budget: OPEN_BUDGET,
         readRows: () => disk.cards,
         misses: () => new Set(staleOf(disk, tip.corpus).map((c) => c.oracleId)),
         carry: () => {
@@ -498,7 +506,7 @@ describe("the drift sweep — derive:sync plays the tip's Bot-verdict misses (AD
         expect(movedPack).toBeGreaterThan(move.indexOf("detachAt(newTip)"));
         expect(movedPack).toBeLessThan(move.indexOf('"--play-misses"]'));
         expect(body("packCatalogue")).toMatch(
-            /generate\("catalogue:pack", \["scripts\/catalogue-artifact\.ts"\]\)/
+            /generate\(\s*"catalogue:pack",\s*\["scripts\/catalogue-artifact\.ts"\]/
         );
     });
 
