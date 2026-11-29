@@ -11,8 +11,8 @@
 // vocabulary `lowerDecision` refuses with, looked up in `QUIZ_REFUSALS` by the
 // kind rather than carried on the record), the detail under it, the dropped
 // notes as a LIST behind a closed disclosure, and a Copy that puts the whole
-// thing — kind, title, detail, every note, and the decision's own id/seq — on
-// the clipboard as plain text.
+// thing — kind, title, detail, every note, the decision's own id/seq, the
+// game it came from and the lowered position — on the clipboard as plain text.
 //
 // THE HEIGHT IS BOUNDED ON PURPOSE. A real capture runs to twenty-odd dropped
 // entries: expanded inside the 293px debug sheet they pushed Close off the
@@ -23,6 +23,7 @@ import { useEffect, useRef, useState } from "react";
 import {
     formatRefusalReport,
     QUIZ_REFUSALS,
+    type RefusalGame,
     type VerdictQuizRefusal,
 } from "~/lib/ai/verdict-quiz";
 import { copyText } from "~/lib/clipboard";
@@ -32,11 +33,14 @@ import AiDecisionDroppedNotes from "./ai-decision-dropped-notes";
 export default function AiDecisionQuizRefusal({
     refusal,
     decision,
+    game,
     onClose,
 }: {
     refusal: VerdictQuizRefusal;
     /** The ring entry this refusal is about — what a pasted report names. */
     decision: { id: number; seq?: number; proposal?: boolean };
+    /** The game it was taken in, as far as the panel knows it. */
+    game?: RefusalGame;
     onClose: () => void;
 }) {
     const [copied, setCopied] = useState(false);
@@ -53,7 +57,7 @@ export default function AiDecisionQuizRefusal({
         // "Copied!" only once the write RESOLVED: an insecure context or a
         // denied permission rejects, and claiming success over an empty
         // clipboard is the one failure a tester cannot see (PR review).
-        copyText(formatRefusalReport(refusal, decision))
+        copyText(formatRefusalReport(refusal, decision, game))
             .then(() => {
                 setCopied(true);
                 resetAt.current = setTimeout(() => setCopied(false), 1500);
