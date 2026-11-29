@@ -1052,8 +1052,9 @@ describe("gameStates serialize round-trip", () => {
         state.players[0].library[1].imagePrintId = "custom-mountain-print";
         state.players[0].library[1].knownTo = ["p1"];
         const inline = expandState(compactState(state));
-        const { hot, libraries } = splitCompactState(state);
-        const split = expandState(hot, libraries);
+        const { hot, libraries, outsideGame, cardIds } =
+            splitCompactState(state);
+        const split = expandState(hot, libraries, { cardIds, outsideGame });
         for (const expanded of [inline, split]) {
             const [first, second, bolt] = expanded.players[0].library;
             expect(first.imagePrintId).toBe("custom-mountain-print");
@@ -1752,8 +1753,9 @@ describe("chosen printing survives game setup + save (issue #10461)", () => {
             },
         });
         const state = createInitialGameState([player("p1"), player("p2")], 7);
-        const { hot, libraries } = splitCompactState(state);
-        const reloaded = expandState(hot, libraries);
+        const { hot, libraries, outsideGame, cardIds } =
+            splitCompactState(state);
+        const reloaded = expandState(hot, libraries, { cardIds, outsideGame });
         for (const p of reloaded.players) {
             const mountains = [...p.library, ...p.hand].filter(
                 (c) => c.card.id === mountain().id

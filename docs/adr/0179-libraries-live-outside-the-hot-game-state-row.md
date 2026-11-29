@@ -68,3 +68,36 @@ knows.
   through it. Deleting a game deletes its `gameLibraries` row.
 - While a viewer knows a library card, or a search or peek is open, the public
   view reads both rows, as before the split.
+
+## Amendment I — the rest of the cold payload (2026-11-29, issue #10897)
+
+Prod, November 2026: Database I/O 2.65 GB against 1 GB, `getPublicState`
+and `passPriority` again the two largest lines. On a late-game row the
+per-document cardId table, the outside-the-game zones and the `base*`
+fields of every permanent were most of what the hot row still carried, and
+the library companion spent 60-70% of its own bytes on a second copy of
+the cardId table.
+
+- **One cardId table per Game** (`gameCardIds`, the `v: 3` format). The hot
+  row and every companion index into it; it is append-only, so an id keeps
+  its index for the life of the Game, a companion that was not rewritten
+  still resolves, and a save that meets no new id writes nothing there. A
+  token's long content-derived id never enters it: the document holding the
+  token carries its own `tokenSpecs`, the `token:N` handle inline. This
+  overturns the "Moving the cardId table wholesale" rejection above for the
+  table, not for its reasoning: the hot row cannot expand without it, so
+  every reader reads it — the gain is the write side and the companion's
+  duplicate, not the public view's read.
+- **The outside-the-game zones are a companion** (`gameOutsideZones`, CR
+  400.11), under the library companion's rules: written only when a holder
+  changed, skipped by the public view on a stored
+  `publicViewNeedsOutsideGame === false`, proven by the same comparison
+  (projected with `OPAQUE_OUTSIDE_GAME`, on the libraries the reader will
+  hold, so the pair the reader combines is the pair proven). The owner's view
+  shows their own holder, so a Game with a sideboard reads it.
+- **`base*` fields are a definition diff.** A field equal to the card
+  definition (the owner, for `baseControllerId`) is one bit of the `bd`
+  bitmask; a diverged one is written out, a base controller on another seat
+  as that seat's index.
+- **No migration.** A `v: 2` split document and a single-row document still
+  load; the next save writes `v: 3`.

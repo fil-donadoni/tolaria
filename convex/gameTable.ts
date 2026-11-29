@@ -6,6 +6,7 @@ import { getCurrentUser } from "./auth";
 import { asDbRounds, callerOwnsSeat, gameBelongsToUser } from "./gameLifecycle";
 import { applySideboard, matchBelongsToUser } from "./matches";
 import { deleteGamePrefs } from "./gamePrefs";
+import { deleteGameStateRows } from "./gameStateRows";
 import {
     deleteDefinitionManifests,
     deleteGameDecks,
@@ -49,17 +50,8 @@ export const leaveGame = mutation({
             );
         // Delete any state snapshots first, then the orphan waiting room and its
         // owning waiting Match (ADR 0029) so the user is free to start another.
-        const states = await ctx.db
-            .query("gameStates")
-            .withIndex("by_gameId", (q) => q.eq("gameId", args.gameId))
-            .collect();
-        for (const s of states) await ctx.db.delete(s._id);
-        // Library companion (ADR 0179) — keyed by the same game id.
-        const libraries = await ctx.db
-            .query("gameLibraries")
-            .withIndex("by_gameId", (q) => q.eq("gameId", args.gameId))
-            .collect();
-        for (const l of libraries) await ctx.db.delete(l._id);
+        // The hot row and its companions (ADR 0179, issue #10897).
+        await deleteGameStateRows(ctx, args.gameId);
         // Phase Stop preferences (ADR 0077) — same key.
         await deleteGamePrefs(ctx, args.gameId);
         // Tick row companion (PRD #1776 T3, issue #1778) — same defensive
