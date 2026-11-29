@@ -850,6 +850,10 @@ interface Requirements {
     /** The discard choices and the discards of their picks, by binding
      *  (`analyseChoice`). */
     choiceDiscards: Map<string, ChoiceDiscard>;
+    /** The bindings of the script's `pick-source` choices (`analyseChoice`):
+     *  the refs a chosen-source prevention shield may read as its `source`
+     *  without a card-dependent skip (`isChosenSourceShieldSource`). */
+    pickSourceBindings: Set<string>;
     /** The `$event.<field>` subject an Op acts on, and the firing event built
      *  to name the seeded permanent there (`eventSubjectFor`). */
     eventSubject?: EventSubject;
@@ -898,18 +902,26 @@ function isEffectOp(node: unknown): node is EffectOp {
 }
 
 /** CR 609.7a — a chosen-source prevention shield's `source`
- *  (`preventDamage` `"next-from-source"` / `"all-from-chosen-source"`) is
- *  never a card's own runtime binding: the validator admits only the bare
- *  picks ref of a `pick-source` choice there, the Op's one form. The pair is
- *  already skipped as op-covered — the choice suspends for input, the shield
- *  is dormant — and the Op's own tests author exactly that pair, so the ref
- *  adds no card-dependent skip of its own — the one object ref the
- *  fail-closed walk below does not read, because no card can vary it. */
-function isChosenSourceShieldSource(op: EffectOp, key: string): boolean {
+ *  (`preventDamage` `"next-from-source"` / `"all-from-chosen-source"`) that
+ *  names the binding of one of the script's own `pick-source` choices is the
+ *  Op's authored form, not a card-dependent subject. The pair is already
+ *  skipped as op-covered — the choice suspends for input, the shield is
+ *  dormant — and the Op's own tests author exactly that pair, so the ref adds
+ *  no skip of its own. The validator admits any bare picks ref there, so the
+ *  provenance is checked HERE: a source bound by any other Op
+ *  (`selectAtRandom`, a `bindAll`, a non-source choice) stays walked,
+ *  fail-closed. */
+function isChosenSourceShieldSource(
+    op: EffectOp,
+    key: string,
+    req: Requirements
+): boolean {
     return (
         op.op === "preventDamage" &&
         key === "source" &&
-        (op.mode === "next-from-source" || op.mode === "all-from-chosen-source")
+        (op.mode === "next-from-source" ||
+            op.mode === "all-from-chosen-source") &&
+        req.pickSourceBindings.has(op.source.ref)
     );
 }
 
@@ -994,7 +1006,7 @@ function analyseOwnArguments(op: EffectOp, req: Requirements): void {
         // future body refers to; nothing acts on them at resolution, so a
         // `$source` there is not a subject the canned scenario must seed.
         if (op.op === "delayedTrigger" && key === "capture") continue;
-        if (isChosenSourceShieldSource(op, key)) continue;
+        if (isChosenSourceShieldSource(op, key, req)) continue;
         walk(value, key);
     }
 }
@@ -3266,6 +3278,7 @@ export interface SeededChoiceAnswer {
  * picks names the ref rather than the binding as what holds it.
  */
 function analyseChoice(op: ChoiceOp, req: Requirements): void {
+    if (op.kind === "pick-source") req.pickSourceBindings.add(op.bind);
     const pairable =
         op.kind === "discard-hand" &&
         op.zone === "hand" &&
@@ -7827,6 +7840,7 @@ function emptyRequirements(
         sourceSacrificeAdmitted: false,
         randomPicks: new Map(),
         choiceDiscards: new Map(),
+        pickSourceBindings: new Set(),
         handCounts: [],
         slotBindings: new Map(),
     };
