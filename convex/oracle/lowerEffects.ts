@@ -8510,7 +8510,11 @@ function lowerOptionalChosenMove(
     // Breach's "That creature gains haste"): none picked, the `bind` holds
     // nothing and every reader skips (CR 608.2b).
     const move = ops[ops.length - 1]!;
-    if (frame.to.zone === "battlefield" && move.op === "moveZone")
+    if (
+        frame.to.zone === "battlefield" &&
+        move.op === "moveZone" &&
+        "cards" in move
+    )
         walk.introduced = {
             op: move,
             creature: frame.object.filter.type === "Creature",
