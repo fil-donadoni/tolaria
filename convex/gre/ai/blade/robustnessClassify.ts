@@ -22,6 +22,11 @@ export type RobustnessLeg = {
     /** `RootDecisionMechanism` → runs it settled. `material-tiebreak` on a
      *  failing entry is the usual noise signature (a near-tie). */
     mechanisms: Record<string, number>;
+    /** The smallest root margin gap over the leg's runs (`marginGap` of
+     *  `BladeSeedResult`): how thin the leg's closest pick was, passing or
+     *  failing. `null` when no run carried a gap. A measurement, never part
+     *  of the verdict. */
+    minMarginGap: number | null;
     /** The failing seeds with the move chosen, for the report line. */
     failures: { seed: number; move: string }[];
 };

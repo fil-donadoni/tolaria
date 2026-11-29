@@ -27,6 +27,7 @@ import { DEFAULT_BLADE_SEED, runBladeScenario } from "../runner";
 import {
     DEFAULT_CENSUS_SEED,
     buildCensusJobs,
+    rootMarginFields,
     selectCensusEntries,
     sliceCensusJobs,
     type CensusConfig,
@@ -207,6 +208,7 @@ describe.runIf(DIR !== undefined && DIR !== "")("blade census (worker)", () => {
                         move: seed.moveDescription,
                         reason: seed.reason,
                         mechanism: seed.mechanism ?? null,
+                        ...rootMarginFields(seed),
                         ms: Date.now() - started,
                         width,
                     };

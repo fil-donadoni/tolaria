@@ -15,6 +15,7 @@ import {
     classifyRobustness,
     compareRobustness,
     describeRobustnessFindings,
+    formatRobustnessRow,
     JITTER_FRACTION,
     ROBUSTNESS_SEEDS,
     robustnessVectors,
@@ -27,6 +28,7 @@ const leg = (passed: number, seeds = 10): RobustnessLeg => ({
     seeds,
     passed,
     mechanisms: {},
+    minMarginGap: null,
     failures: [],
 });
 
@@ -157,6 +159,11 @@ describe("auditBladeScenario — a real audit (issue #4875)", () => {
         expect(
             Object.values(result.legs[0].mechanisms).reduce((a, b) => a + b, 0)
         ).toBe(ROBUSTNESS_SEEDS.length);
+        // The leg reads its smallest root margin gap off the searches' traces.
+        expect(typeof result.legs[0].minMarginGap).toBe("number");
+        expect(formatRobustnessRow(result)).toContain(
+            `min gap ${result.legs[0].minMarginGap!.toFixed(1)}`
+        );
     });
 });
 

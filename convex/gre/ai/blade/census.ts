@@ -72,6 +72,13 @@ export type CensusRow = CensusJob & {
     /** The search's rollout width (issue #10631): absent on a skipped row
      *  and on rows written before it. A measurement, never a verdict. */
     width?: RolloutWidth;
+    /** The root margin gap (`rootMarginReading`): absent on a row with no
+     *  gap (one candidate, no trace, a skip) and on rows written before it —
+     *  "unknown", never zero. A measurement, never a verdict. */
+    marginGap?: number;
+    /** Every root candidate at the same mean reward; absent with no trace
+     *  and on rows written before it. */
+    saturated?: boolean;
     /** Present on a Line's row (`line.ts`): how far the seed followed it,
      *  decision by decision. `ok` is then "followed to its end". */
     line?: CensusLineReading;
@@ -120,6 +127,66 @@ export type CensusLineReading = {
      *  ended first. A consult with no trace (one legal move) is not recorded. */
     decisions: CensusLineDecision[];
 };
+
+/** What `rootMarginReading` reads of a search trace (`DecisionTrace`),
+ *  structurally: this module cannot import the search. */
+export type RootMarginTrace = {
+    /** The chosen candidate's label. */
+    chosen: string;
+    candidates: readonly {
+        label: string;
+        meanReward: number;
+        meanMargin: number;
+    }[];
+};
+
+/** How far the chosen root move led, read off one search's trace. */
+export type RootMarginReading = {
+    /** The chosen candidate's mean margin minus the best other candidate's;
+     *  null with no trace, one candidate, or a chosen label no candidate
+     *  carries. A `material-tiebreak` pick on a small gap is a coin flip
+     *  between seeds, whatever it picked. */
+    marginGap: number | null;
+    /** Every candidate at the same mean reward (within `SATURATION_EPSILON`):
+     *  the outcome cannot rank them, only the margin can. Null with no
+     *  trace; false with one candidate, which ties nothing. */
+    saturated: boolean | null;
+};
+
+/** Mean rewards closer than this are the same reward. */
+export const SATURATION_EPSILON = 1e-9;
+
+export function rootMarginReading(
+    trace: RootMarginTrace | null | undefined
+): RootMarginReading {
+    if (!trace) return { marginGap: null, saturated: null };
+    const cs = trace.candidates;
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let i = 0; i < cs.length; i++) {
+        lo = Math.min(lo, cs[i].meanReward);
+        hi = Math.max(hi, cs[i].meanReward);
+    }
+    const saturated = cs.length > 1 && hi - lo <= SATURATION_EPSILON;
+    const chosenAt = cs.findIndex((c) => c.label === trace.chosen);
+    if (chosenAt < 0 || cs.length < 2) return { marginGap: null, saturated };
+    let bestOther = -Infinity;
+    for (let i = 0; i < cs.length; i++) {
+        if (i !== chosenAt) bestOther = Math.max(bestOther, cs[i].meanMargin);
+    }
+    return { marginGap: cs[chosenAt].meanMargin - bestOther, saturated };
+}
+
+/** The reading as `CensusRow` fields: a null field is left off the row, so
+ *  a missing gap reads "unknown" exactly as on a row written before it. */
+export function rootMarginFields(
+    r: RootMarginReading
+): Pick<CensusRow, "marginGap" | "saturated"> {
+    return {
+        ...(r.marginGap === null ? {} : { marginGap: r.marginGap }),
+        ...(r.saturated === null ? {} : { saturated: r.saturated }),
+    };
+}
 
 /** The iterations a row ran: a Line row sums its decisions. */
 export function rowIterations(r: CensusRow): number {
@@ -467,6 +534,22 @@ export type CensusFlip = {
     moves: string[];
 };
 
+/** A row's margin gap under which a `material-tiebreak` pick is thin: the
+ *  coin-flip bound of the reward-saturation research note
+ *  (`docs/research/reward-saturation-selection.md`). Report-only. */
+export const CENSUS_THIN_GAP = 5;
+
+/** One (entry, seed) row both arms settled by `material-tiebreak` on the
+ *  same pick, whose gap fell under the threshold from at or above it. */
+export type CensusThinRow = {
+    label: string;
+    iterations: number;
+    seed: number;
+    move: string;
+    baseGap: number;
+    variantGap: number;
+};
+
 export type CensusDiff = {
     /** Green in the base arm, red in the variant: the census's answer. */
     newReds: CensusFlip[];
@@ -476,12 +559,22 @@ export type CensusDiff = {
     stillRed: CensusFlip[];
     /** Entries only one arm ran (a different selection): never compared. */
     unmatched: string[];
+    /** Rows made thin without flipping (`CensusThinRow`). */
+    madeThin: CensusThinRow[];
+    /** The threshold `madeThin` was read at. */
+    thinGap: number;
+    /** Rows both arms settled by `material-tiebreak` on the same pick whose
+     *  gap one arm does not carry (a result file written before the field):
+     *  unknown, never compared as zero. */
+    gapUnknown: number;
 };
 
-/** The flips between a base arm and a variant arm, by (label, iterations). */
+/** The flips between a base arm and a variant arm, by (label, iterations),
+ *  and the rows made thin, by (label, iterations, seed). */
 export function diffCensus(
     base: CensusResult,
-    variant: CensusResult
+    variant: CensusResult,
+    thinGap: number = CENSUS_THIN_GAP
 ): CensusDiff {
     const key = (v: CensusEntryVerdict) => `${v.label}\u0000${v.iterations}`;
     const baseBy = new Map(censusVerdicts(base.rows).map((v) => [key(v), v]));
@@ -491,6 +584,8 @@ export function diffCensus(
         fixed: [],
         stillRed: [],
         unmatched: [],
+        thinGap,
+        ...thinRows(base.rows, variant.rows, thinGap),
     };
     const flip = (v: CensusEntryVerdict): CensusFlip => ({
         label: v.label,
@@ -512,6 +607,49 @@ export function diffCensus(
         if (!varBy.has(k)) diff.unmatched.push(`${b.label} @${b.iterations}`);
     });
     return diff;
+}
+
+const TIEBREAK = "material-tiebreak";
+
+/** The made-thin half of the diff: rows matched by (label, iterations, seed),
+ *  both decided by `material-tiebreak`, the same pick on both arms. */
+function thinRows(
+    baseRows: readonly CensusRow[],
+    variantRows: readonly CensusRow[],
+    thinGap: number
+): Pick<CensusDiff, "madeThin" | "gapUnknown"> {
+    const key = (r: CensusRow) =>
+        `${r.label}\u0000${r.iterations}\u0000${r.seed}`;
+    const baseBy = new Map<string, CensusRow>();
+    for (let i = 0; i < baseRows.length; i++) {
+        const r = baseRows[i];
+        if (!r.skipped) baseBy.set(key(r), r);
+    }
+    const madeThin: CensusThinRow[] = [];
+    let gapUnknown = 0;
+    const vList = variantRows.slice().sort((a, b) => a.id - b.id);
+    for (let i = 0; i < vList.length; i++) {
+        const v = vList[i];
+        const b = baseBy.get(key(v));
+        if (!b || v.skipped) continue;
+        if (b.mechanism !== TIEBREAK || v.mechanism !== TIEBREAK) continue;
+        if (b.move !== v.move) continue;
+        if (b.marginGap === undefined || v.marginGap === undefined) {
+            gapUnknown++;
+            continue;
+        }
+        if (b.marginGap >= thinGap && v.marginGap < thinGap) {
+            madeThin.push({
+                label: v.label,
+                iterations: v.iterations,
+                seed: v.seed,
+                move: v.move,
+                baseGap: b.marginGap,
+                variantGap: v.marginGap,
+            });
+        }
+    }
+    return { madeThin, gapUnknown };
 }
 
 function formatMs(ms: number): string {
@@ -646,13 +784,30 @@ export function formatCensusDiff(diff: CensusDiff): string {
                   )
               );
     const newSeeds = diff.newReds.reduce((n, f) => n + f.redSeeds.length, 0);
+    const thin = diff.madeThin;
+    const t = diff.thinGap;
     return [
-        `new reds ${diff.newReds.length} (${newSeeds} seeds), fixed ${diff.fixed.length}, still red ${diff.stillRed.length}, unmatched ${diff.unmatched.length}`,
+        `new reds ${diff.newReds.length} (${newSeeds} seeds), fixed ${diff.fixed.length}, still red ${diff.stillRed.length}, unmatched ${diff.unmatched.length}, made thin ${thin.length}`,
     ]
         .concat(
             section("NEW RED (green in base)", diff.newReds),
             section("FIXED (red in base)", diff.fixed),
             section("STILL RED", diff.stillRed),
+            thin.length === 0
+                ? []
+                : [
+                      `MADE THIN (${thin.length}; material-tiebreak on both arms, same pick, root margin gap under ${t}, was ${t} or more):`,
+                  ].concat(
+                      thin.map(
+                          (r) =>
+                              `  ${r.label} @${r.iterations} seed ${r.seed} — ${r.move}: gap ${r.baseGap.toFixed(1)} → ${r.variantGap.toFixed(1)}`
+                      )
+                  ),
+            diff.gapUnknown
+                ? [
+                      `gap unknown on ${diff.gapUnknown} same-pick tie-break rows (an arm written without the field): not compared`,
+                  ]
+                : [],
             diff.unmatched.length
                 ? [
                       `unmatched (run by one arm only): ${diff.unmatched.join("; ")}`,

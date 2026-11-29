@@ -18,6 +18,11 @@
  * field's clock for the performance and saturation readings, default
  * `BRAIN_CONSULT_TIMEOUT_MS`; accepted anywhere, `--merge` included).
  *
+ * `--diff` lists the flips, then the rows made thin: (entry, seed) rows both
+ * arms settled by `material-tiebreak` on the same pick whose root margin gap
+ * fell under `CENSUS_THIN_GAP` from at or above it. A file written before
+ * rows carried the gap reads "unknown" there, never zero. Report-only.
+ *
  * Thin by design, like `blade-audit-census.ts`: the registry cannot be loaded
  * from a `scripts/` entry (it drags `lib.dom` into the scripts project), so
  * each worker is a vitest run of `census.spec.ts` that claims jobs from a
