@@ -34717,9 +34717,9 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // turn stays tapped (CR 502.3), keeping it home was a fair answer.
         // Every line here is behind on board, so the root means sit within
         // `outcomeEps` of each other and the subtree margin decides; at 800
-        // iterations the tie-break settled 18 of 20 wide seeds and one jittered
-        // audit run flipped, at 1600 the mean alone settles half the seeds and
-        // every audit leg holds (issue #10715).
+        // iterations the tie-break settled 18 of 20 wide seeds and, on an
+        // earlier tree, one jittered audit run flipped; at 1600 the mean alone
+        // settles half the seeds and every audit leg holds (issue #10715).
         label: "wide board, one attacker: only the shadow creature attacks, killing the planeswalker, while three ground bodies stay home against a lethal crack-back (issue #10631)",
         classification: { kind: "absolute" },
         spec: {
