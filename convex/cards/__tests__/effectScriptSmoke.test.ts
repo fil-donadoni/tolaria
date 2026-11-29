@@ -303,6 +303,17 @@ function isUnguarded(
     );
 }
 
+/** Pushes and resolves one run plan at its site. */
+function resolveSite(
+    site: DslSite,
+    plan: Extract<Plan, { kind: "run" }>,
+    effects: EffectOp[],
+    id: string
+): void {
+    if (site.pushes === "spell") runSpellSite(plan, effects, id);
+    else runAbilitySite(plan, effects, id);
+}
+
 /** Pushes and resolves one run plan at its site, then checks each assertion. */
 function runAndAssert(
     site: DslSite,
@@ -311,8 +322,7 @@ function runAndAssert(
     id: string,
     label: string
 ): void {
-    if (site.pushes === "spell") runSpellSite(plan, effects, id);
-    else runAbilitySite(plan, effects, id);
+    resolveSite(site, plan, effects, id);
     const post = plan.scenario.state;
     for (const assertion of plan.assertions) {
         const result = assertion.check(post);
@@ -444,6 +454,54 @@ describe("DSL Effect Script smoke sweep (ADR 0045, issue #804)", () => {
             UNGUARDED_SMOKE_SITES_CEILING
         );
         expect(baseline.size).toBe(UNGUARDED_SMOKE_SITES.length);
+    });
+
+    it("the pre-fix Wandering Emperor −2 — `moveZone` to exile on a battlefield slot — is RED in the sweep (issue #10978)", () => {
+        // CR 701.13a — exiling a permanent is the `exile` Op; the
+        // announced-slot `moveZone` executor takes a battlefield permanent
+        // only to a hand or a library, so this script gained 2 life and
+        // exiled nothing. The sweep now models the slot (a tapped-creature
+        // requirement names no zone: a battlefield permanent), resolves it,
+        // and the exile assertion fails while the life gain beside it holds.
+        const emperor = getAllCards().find(
+            (card) => card.id === "fab2d8a9-ab4c-4225-a570-22636293c17d"
+        )!;
+        const preFix = {
+            ...emperor,
+            activatedAbilities: emperor.activatedAbilities!.map((ability) =>
+                ability.id === "the-wandering-emperor-minus2"
+                    ? {
+                          ...ability,
+                          effects: [
+                              {
+                                  op: "moveZone",
+                                  target: { target: 0 },
+                                  to: "exile",
+                              },
+                              {
+                                  op: "gainLife",
+                                  player: "controller",
+                                  amount: 2,
+                              },
+                          ] as EffectOp[],
+                      }
+                    : ability
+            ),
+        };
+        const site = collectDslSites([preFix]).find((s) =>
+            s.label.endsWith('"the-wandering-emperor-minus2"')
+        )!;
+        const [plan] = verdictOf(site).plans;
+        expect(plan?.kind).toBe("run");
+        if (plan?.kind !== "run") return;
+        resolveSite(site, plan, site.effects, "smoke-emperor-pre-fix");
+        const failed = plan.assertions
+            .filter((a) => !a.check(plan.scenario.state).ok)
+            .map((a) => a.label);
+        expect(failed).toEqual([
+            expect.stringMatching(/^moveZone moves target .* to exile$/),
+        ]);
+        expect(plan.assertions).toHaveLength(2);
     });
 
     it("a kicker-gated `if` script runs both its branches (issue #1707)", () => {
