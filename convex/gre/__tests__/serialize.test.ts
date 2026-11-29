@@ -2761,6 +2761,18 @@ describe("optional field round-trip smoke tests", () => {
         expect(got.players[1].qualifyingActionThisTurn).toBeUndefined();
     });
 
+    // Landfall, an ability word (CR 207.2c) — a save between the land entering
+    // and a landfall spell resolving must not answer "no land entered".
+    it("landEnteredUnderYourControlThisTurn on PlayerState (CR 207.2c)", () => {
+        const state = freshState();
+        state.players[1].landEnteredUnderYourControlThisTurn = true;
+        const got = roundTrip(state);
+        expect(got.players[1].landEnteredUnderYourControlThisTurn).toBe(true);
+        expect(
+            got.players[0].landEnteredUnderYourControlThisTurn
+        ).toBeUndefined();
+    });
+
     it("lastDrawnCardId on PlayerState (Jandor's Ring discard cost)", () => {
         const state = freshState();
         state.players[0].lastDrawnCardId = "drawn-instance-id";

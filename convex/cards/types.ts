@@ -8884,6 +8884,13 @@ export interface SpellContext {
      *  word (Fatal Push). */
     hasRevolt: (playerId: string) => boolean;
 
+    /** Landfall, an ability word (CR 207.2c): true when a land entered the
+     *  battlefield under the given player's control this turn — played, put
+     *  there by an effect, or a token, and whether or not it is still there
+     *  (`PlayerState.landEnteredUnderYourControlThisTurn`). Powers the
+     *  `landEnteredThisTurn` Effect Script predicate. */
+    hasLandEnteredThisTurn: (playerId: string) => boolean;
+
     /** Casts a card from the caster's hand face down as a 2/2 colourless
      *  creature spell paying no mana cost (CR 708.2 / 707; Illusionary Mask).
      *  The card is moved hand → stack, turned face down (its real id retained
@@ -23948,6 +23955,7 @@ export type EffectPredicate =
     | EffectSameColorsPredicate
     | EffectSharesMostCommonColorPredicate
     | EffectHasCityBlessingPredicate
+    | EffectLandEnteredThisTurnPredicate
     | EffectTargetMatchesGraveyardFilterPredicate
     | EffectCostVictimMatchesFilterPredicate
     | EffectCastFromZonePredicate
@@ -24236,6 +24244,20 @@ export interface EffectObjectMatchesFilterPredicate {
  *  predicates. */
 export interface EffectHasCityBlessingPredicate {
     hasCityBlessing: EffectPlayerRef;
+}
+
+/** Landfall predicate — an ability word (CR 207.2c: no rules meaning of its
+ *  own): true iff a land entered the battlefield under the resolved player's
+ *  control this turn. "If you had a land enter the battlefield under your
+ *  control this turn" (Searing Blaze): `{ landEnteredThisTurn: "controller" }`.
+ *  Reads the per-turn `PlayerState.landEnteredUnderYourControlThisTurn` flag,
+ *  so it counts a land played (CR 305.1), one put onto the battlefield by an
+ *  effect and a land token alike, and stays true after that land leaves the
+ *  battlefield (a sacrificed fetch land) — which a battlefield filter such as
+ *  `PermanentFilter.enteredThisTurn` cannot see. Reads `false` for an
+ *  unresolvable player ref. */
+export interface EffectLandEnteredThisTurnPredicate {
+    landEnteredThisTurn: EffectPlayerRef;
 }
 
 /** Target-matches-graveyard-filter predicate (issue #2385, Tamiyo, Seasoned

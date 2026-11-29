@@ -4090,6 +4090,9 @@ function advanceTurn(state: GameState): void {
     for (let j = 0; j < pList12.length; j++) {
         const p = pList12[j];
         p.permanentYouControlledLeftThisTurn = undefined;
+        // Landfall, an ability word (CR 207.2c) — the per-turn "a land
+        // entered under your control" flag, same lifetime.
+        p.landEnteredUnderYourControlThisTurn = undefined;
     }
     // Island Sanctuary: clear protection when the protected player's turn starts
     if (
