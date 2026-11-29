@@ -55,6 +55,17 @@ export const SOURCE_CHOSEN_X_ON_CAST_REF = "$source.chosenXOnCast";
  *  rejection rather than a silent `undefined` at runtime. */
 export const TARGET_NAME_PROPERTY = "name";
 
+/** CR 208.1 + CR 608.2h (issue #10361) — the second property the reserved
+ *  target ref supports: the announced target's LIVE power, read in a NUMERIC
+ *  position as the Op resolves ("Target creature you control deals damage
+ *  equal to its power to target creature you don't control" — Rabid Bite).
+ *  The effect reads the object's current information (CR 608.2h), so this is
+ *  the layer-computed power at that moment, never a snapshot taken earlier in
+ *  the script. Resolved on the NUMBER path (`resolveValue`), as `.name` is on
+ *  the string path; a slot blanked by the CR 608.2b legality gate, or one
+ *  whose object has left the battlefield, reads nothing and the Op skips. */
+export const TARGET_POWER_PROPERTY = "power";
+
 /** `$target<N>` → N, or null when `binding` is not the reserved shape.
  *  Fail-closed on everything else: `$targets`, `$target`, `$target1x` and
  *  `$targetX` are ordinary (undeclared) binding names, not slot refs. */
@@ -109,4 +120,17 @@ export function parseTargetNameRef(ref: string): number | null {
     const slot = parseTargetBinding(ref.slice(0, dot));
     if (slot === null) return null;
     return ref.slice(dot + 1) === TARGET_NAME_PROPERTY ? slot : null;
+}
+
+/** `$target<N>.power` → N, or null when `ref` is not that exact reserved ref
+ *  (issue #10361). Disjoint from {@link parseTargetNameRef} by construction —
+ *  each accepts one property — so a caller dispatches on exactly one: a
+ *  `.power` ref in a `name` position stays a static error, and a `.name` ref
+ *  in a numeric position likewise. */
+export function parseTargetPowerRef(ref: string): number | null {
+    const dot = ref.indexOf(".");
+    if (dot < 0) return null;
+    const slot = parseTargetBinding(ref.slice(0, dot));
+    if (slot === null) return null;
+    return ref.slice(dot + 1) === TARGET_POWER_PROPERTY ? slot : null;
 }

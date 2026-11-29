@@ -3564,6 +3564,63 @@ function lowerSentenceBody(
                 { op: "fight", creature: creature.value, other: other.value },
             ]);
         }
+        // CR 120.1 + CR 208.1 + CR 608.2h — one creature deals damage equal
+        // to (twice) its own power to another (Rabid Bite, Polliwallop). The
+        // DEALER is the damage source (`source`), so deathtouch, lifelink and
+        // infect key off it, and its power is read live as the damage is dealt
+        // (`$target<N>.power`). Each side is ONE creature: the dealer an
+        // announced creature target or the "It" naming one an earlier
+        // sentence announced, the recipient a creature target. A dealer slot
+        // the legality gate blanks deals nothing (CR 608.2b).
+        case "deal-damage-by-power": {
+            const oneCreatureTarget = (side: SubjectIR): boolean =>
+                side.kind === "target" &&
+                side.requirement.type === "Creature" &&
+                namesAtMostOneObject(side.requirement.count);
+            const announced = slots.requirements();
+            const announcedCreatureDealer =
+                sentence.dealer.kind === "announced-pronoun" &&
+                announced.length === 1 &&
+                announced[0]!.type === "Creature" &&
+                (announced[0]!.zone === undefined ||
+                    announced[0]!.zone === "battlefield") &&
+                namesAtMostOneObject(announced[0]!.count);
+            if (
+                !(
+                    announcedCreatureDealer ||
+                    oneCreatureTarget(sentence.dealer)
+                ) ||
+                !oneCreatureTarget(sentence.to)
+            )
+                return unlowerable(
+                    "damage equal to a creature's power is read from a single creature target to a single creature target (CR 120.1)"
+                );
+            const dealer = objectSelector(sentence.dealer, slots, site);
+            if (!dealer.ok) return dealer;
+            if (!("target" in dealer.value))
+                return unlowerable(
+                    "the dealer of damage equal to its power is an announced target (CR 120.1)"
+                );
+            const to = objectSelector(sentence.to, slots, site, "damage");
+            if (!to.ok) return to;
+            const power = { ref: `$target${dealer.value.target}.power` };
+            return lowered([
+                {
+                    op: "dealDamage",
+                    amount:
+                        sentence.times === 1
+                            ? power
+                            : {
+                                  scaled: {
+                                      value: power,
+                                      times: sentence.times,
+                                  },
+                              },
+                    to: to.value,
+                    source: dealer.value,
+                },
+            ]);
+        }
         // CR 615.1a + CR 510.2 — the one-way source-side combat shield on an
         // announced object (Kor Haven's "target attacking creature"). The
         // ability's own source is a shape no corpus card prints here.

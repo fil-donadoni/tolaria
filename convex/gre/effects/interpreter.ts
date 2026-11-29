@@ -131,6 +131,7 @@ import { parseProtectionFromColor } from "../protection";
 import {
     parseSnapshotNameRef,
     parseTargetNameRef,
+    parseTargetPowerRef,
     SOURCE_CHOSEN_SUBTYPE_REF,
     SOURCE_CHOSEN_X_ON_CAST_REF,
 } from "./targetRef";
@@ -956,6 +957,12 @@ function resolveValue(
             const event = resolveEventRef(ctx, value.ref);
             return event?.family === "number" ? Number(event.id) : undefined;
         }
+        // CR 208.1 + CR 608.2h (issue #10361) — `{ ref: "$target<N>.power" }`:
+        // the announced target's live power as the Op resolves (Rabid Bite's
+        // "deals damage equal to its power"). Reserved, so no binding can
+        // shadow it; read before the binding store, which never holds it.
+        const powerSlot = parseTargetPowerRef(value.ref);
+        if (powerSlot !== null) return announcedTargetPower(ctx, powerSlot);
         // CR 107.1b / 107.3f (issue #1701) — a BARE ref in a numeric position
         // reads a NUMERIC binding: the amount a `payVariableMana` nomination
         // paid (`count: { ref: "$paid" }`). Tried first because a bare ref has
@@ -1389,6 +1396,21 @@ function resolveDifferenceOperand(
  *  doc comment in `cards/types.ts` for why `difference` stays X-free). `X` is
  *  read the same one way every other X site reads it (`ctx.getX()`); a count
  *  that cannot resolve its player is already 0 in `countSet` (CR 608.2b). */
+/** CR 208.1 + CR 608.2h (issue #10361) — the live power of the object in
+ *  announced target slot `slot`, or `undefined` when there is none to read:
+ *  a slot the CR 608.2b legality gate blanked, a player target, or an object
+ *  no longer on the battlefield (`getOwnerId` is battlefield-scoped). The
+ *  reading Op then skips, never deals 0 from a guessed power. */
+function announcedTargetPower(
+    ctx: SpellContext,
+    slot: number
+): number | undefined {
+    const target = ctx.targets[slot];
+    if (!target || target.type !== "permanent") return undefined;
+    if (ctx.getOwnerId(target.id) === undefined) return undefined;
+    return ctx.getPower(target);
+}
+
 function resolveScaledOperand(
     ctx: SpellContext,
     operand: EffectScaledOperand
@@ -1398,7 +1420,13 @@ function resolveScaledOperand(
     // issue #3813 (ADR 0144) — a bare NUMERIC-binding ref ("two cards for
     // each flip"). An uncaptured binding stays `undefined`, so the reading Op
     // skips (CR 608.2b) rather than multiplying a missing count into 0.
-    if ("ref" in operand) return readNumberBinding(ctx, operand.ref);
+    // CR 208.1 (issue #10361) — or the reserved `$target<N>.power`: "twice
+    // its power" (Polliwallop) scales the announced target's live power.
+    if ("ref" in operand) {
+        const powerSlot = parseTargetPowerRef(operand.ref);
+        if (powerSlot !== null) return announcedTargetPower(ctx, powerSlot);
+        return readNumberBinding(ctx, operand.ref);
+    }
     return countSet(ctx, operand.count);
 }
 

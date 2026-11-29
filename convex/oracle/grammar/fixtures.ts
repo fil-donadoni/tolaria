@@ -46,6 +46,9 @@ const GORYOS_VENGEANCE_TEXT =
 const THROUGH_THE_BREACH_TEXT =
     "You may put a creature card from your hand onto the battlefield. That creature gains haste. Sacrifice that creature at the beginning of the next end step.\nSplice onto Arcane {2}{R}{R} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)";
 
+const POLLIWALLOP_TEXT =
+    "Affinity for Frogs (This spell costs {1} less to cast for each Frog you control.)\nTarget creature you control deals damage equal to twice its power to target creature you don't control.";
+
 // Frozen: `fixtureForms` caches by array identity, so the registry may never
 // change in place.
 export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
@@ -20742,6 +20745,91 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     player: "controller",
                     amount: { X: true },
                 },
+            ],
+        },
+    },
+    // CR 120.1 + CR 208.1 + CR 608.2h (issue #10361) — "Target creature you
+    // control deals damage equal to its power to target creature you don't
+    // control": a one-sided bite. The announced dealer is the damage SOURCE and
+    // its live power the amount (`$target0.power`), a runtime read the canned
+    // smoke scenario does not size.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "6d5dc34b-3eea-4b77-8db7-94bc30b14c4c",
+            name: "Rabid Bite",
+            manaCost: "{1}{G}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Target creature you control deals damage equal to its power to target creature you don't control.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Rabid Bite",
+            types: ["Sorcery"],
+            manaCost: { X: 1, G: 1 },
+            oracleText:
+                "Target creature you control deals damage equal to its power to target creature you don't control.",
+            effects: [
+                {
+                    op: "dealDamage",
+                    amount: { ref: "$target0.power" },
+                    to: { target: 1 },
+                    source: { target: 0 },
+                },
+            ],
+            targetRequirement: {
+                type: "Creature",
+                count: 1,
+                controller: "you",
+            },
+            additionalTargetRequirements: [
+                { type: "Creature", count: 1, controller: "opponent" },
+            ],
+        },
+    },
+    // CR 120.1 + CR 208.1 (issue #10361) — the bite at "twice its power":
+    // the dealer's live power SCALED by 2, a runtime amount the canned smoke
+    // scenario does not size either.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "efd2a4ca-1bd0-4762-a997-f099326b1746",
+            name: "Polliwallop",
+            manaCost: "{3}{G}",
+            typeLine: "Instant",
+            oracleText: POLLIWALLOP_TEXT,
+            layout: "normal",
+        },
+        expected: {
+            name: "Polliwallop",
+            types: ["Instant"],
+            manaCost: { X: 3, G: 1 },
+            oracleText: POLLIWALLOP_TEXT,
+            staticAbilities: ["affinityforfrogs"],
+            selfCostReduction: {
+                costReduction: {
+                    perCount: { X: 1 },
+                    countFilter: { subtypes: "Frog" },
+                },
+            },
+            effects: [
+                {
+                    op: "dealDamage",
+                    amount: {
+                        scaled: { value: { ref: "$target0.power" }, times: 2 },
+                    },
+                    to: { target: 1 },
+                    source: { target: 0 },
+                },
+            ],
+            targetRequirement: {
+                type: "Creature",
+                count: 1,
+                controller: "you",
+            },
+            additionalTargetRequirements: [
+                { type: "Creature", count: 1, controller: "opponent" },
             ],
         },
     },
