@@ -18,6 +18,7 @@ import { describe, it, expect } from "vitest";
 import { buildBladeState } from "@convex/gre/ai/blade/runner";
 import {
     buildSetupFreeVerdictState,
+    buildVerdictPosition,
     candidateMoves,
 } from "@convex/gre/ai/verdicts/candidates";
 import { evalPairsOf } from "@convex/gre/ai/verdicts/evalPairs";
@@ -43,7 +44,13 @@ import {
     QUIZ_REFUSAL_KINDS,
     QUIZ_REFUSALS,
 } from "../verdict-quiz";
-import { VERDICT_REFUSAL_KINDS } from "@convex/gre/ai/verdicts/lowering";
+import {
+    QUIZ_SEAT,
+    VERDICT_REFUSAL_KINDS,
+} from "@convex/gre/ai/verdicts/lowering";
+import { seatPlayerId } from "@convex/gre/ai/blade/matcher";
+import { normalizeScenarioSpec } from "@convex/debugScenarioSpec";
+import { tryGetDefinition } from "@convex/cards";
 import type { AiTraceSource } from "../trace-store";
 
 const SEQ = 42;
@@ -735,6 +742,106 @@ describe("the refusal a panel renders (issue #3457)", () => {
                 id: 1,
             })
         ).not.toContain("tracked by");
+    });
+});
+
+/** A board on which the Bot can only pass: the lowering runs, then refuses
+ *  as `single-candidate` — a refusal raised AFTER `specFromState`. */
+const ONLY_PASS: ScenarioSpec = {
+    cards: [{ name: "Grizzly Bears", owner: "opp", zone: "battlefield" }],
+    phase: "PRECOMBAT_MAIN",
+    turn: 3,
+    landCount: 0,
+    libraryCount: 20,
+};
+
+/** The `json` fence a copied refusal ends with, parsed — or `null`. */
+function copiedPosition(
+    report: string
+): { label: string; spec: unknown } | null {
+    const match = /```json\n([\s\S]*?)\n```/.exec(report);
+    return match ? JSON.parse(match[1]) : null;
+}
+
+describe("the copied refusal names the game and carries the position (issue #10981)", () => {
+    it("adds a game line under the decision line: id, format and deployment", () => {
+        const report = formatRefusalReport(
+            quizRefusal("different-decision", "the detail"),
+            { id: 20, seq: 157 },
+            { gameId: "game-7", format: "modern", deployment: "prod" }
+        );
+        expect(report).toContain(
+            "decision #20 at seq 157\ngame game-7 · format modern · deployment prod"
+        );
+    });
+
+    it("omits each unknown field, and the whole line when none is known", () => {
+        const idOnly = formatRefusalReport(
+            quizRefusal("different-decision", "x"),
+            { id: 1 },
+            { gameId: "game-7" }
+        );
+        expect(idOnly).toContain("decision #1\ngame game-7");
+        expect(idOnly).not.toContain("format");
+        expect(idOnly).not.toContain("deployment");
+        expect(idOnly).not.toContain("undefined");
+
+        const formatOnly = formatRefusalReport(
+            quizRefusal("different-decision", "x"),
+            { id: 1 },
+            { format: "modern" }
+        );
+        expect(formatOnly).toContain("decision #1\nformat modern");
+        expect(formatOnly).not.toContain("game ");
+
+        const none = formatRefusalReport(
+            quizRefusal("different-decision", "x"),
+            { id: 1 },
+            {}
+        );
+        expect(none).not.toMatch(/^(game|format|deployment) /m);
+        expect(none).not.toContain("undefined");
+    });
+
+    it("a refusal raised after the lowering ran copies a spec block that rebuilds the refused board", () => {
+        const { state, botId, source } = position(ONLY_PASS);
+        const pass = candidateMoves(state, botId).find(
+            (m) => m.kind === "pass"
+        );
+        expect(pass).toBeDefined();
+        const result = quizOfTrace(traceFor(state, botId, pass!), source);
+        expect(result.ok).toBe(false);
+        if (result.ok) return;
+        expect(result.refusal.kind).toBe("single-candidate");
+
+        const copied = copiedPosition(
+            formatRefusalReport(result.refusal, { id: 4, seq: SEQ })
+        );
+        expect(copied).not.toBeNull();
+        expect(copied!.label).toContain("single-candidate");
+        // What the debug-scenario panel does with a pasted spec.
+        const spec = normalizeScenarioSpec(copied!.spec);
+        const rebuilt = buildVerdictPosition(spec);
+        const opponent = rebuilt.players.find(
+            (p) => p.id !== seatPlayerId(rebuilt, QUIZ_SEAT)
+        );
+        expect(
+            opponent?.battlefield.map(
+                (c) => tryGetDefinition(String(c.card.id))?.name
+            )
+        ).toEqual(["Grizzly Bears"]);
+        // And it is the position the lowering refused, not a re-derivation.
+        expect(spec).toEqual(normalizeScenarioSpec(result.refusal.spec));
+    });
+
+    it("a refusal raised before the lowering ran copies no spec block", () => {
+        const report = formatRefusalReport(
+            quizRefusal("position-not-held", "gone"),
+            { id: 3 },
+            { gameId: "game-7" }
+        );
+        expect(report).not.toContain("```");
+        expect(copiedPosition(report)).toBeNull();
     });
 });
 

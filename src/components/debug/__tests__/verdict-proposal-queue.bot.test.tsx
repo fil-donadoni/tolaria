@@ -50,6 +50,7 @@ vi.mock("@convex/_generated/api", () => ({
     api: {
         users: { currentUser: "users:currentUser" },
         verdicts: { submit: "verdicts:submit" },
+        gameReads: { getJoinInfo: "gameReads:getJoinInfo" },
     },
 }));
 vi.mock("~/lib/session", () => ({

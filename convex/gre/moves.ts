@@ -22,6 +22,7 @@ import { outsideGamePlaysRemaining, outsideGamePool } from "./outsideGame";
 import { isAlreadySelectedTarget } from "./targetFilters";
 import { activationEvidenceUnpayable } from "./collectEvidence";
 import { findPermanent } from "./lookup";
+import { canonicalMoveKeyer } from "./canonicalMoveKey";
 import { targetConditionalCostPricings } from "./targetConditionalCostPricing";
 import type {
     ActivatedAbility,
@@ -916,26 +917,53 @@ export type ModeCombinationTruncation = {
     dropped: number;
 };
 
-/** Per-combination admission for {@link modeCombinationBudget}. `admit` says
- *  whether one more move of combination `ids` fits; `report` hands every
- *  combination that refused at least one move to `sink`. */
+/** Per-combination admission for {@link modeCombinationBudget}. `offer` takes
+ *  every move a combination could emit; `settle` returns the ones kept, in the
+ *  order they were offered; `report` hands every combination that refused at
+ *  least one move to `sink`.
+ *
+ *  WHICH moves a cut combination keeps is decided by `canonicalMoveKey`, never
+ *  by offer order (issue #10981). Offer order follows the board's own walk —
+ *  absolute `players[]` index, zone position, instance ids — which differs
+ *  between a live game and that game rebuilt from its `ScenarioSpec`, so a
+ *  first-come cut kept a different subset of the SAME legal moves on each
+ *  board. The canonical key is the frame both builds share (seat relative to
+ *  the decider, card by definition), so the lowest `budget` keys are the same
+ *  moves on both. A combination within its budget keeps every move in offer
+ *  order, exactly as before, and pays for no key at all. */
 function modeCombinationLedger(combinationCount: number) {
     const budget = modeCombinationBudget(combinationCount);
-    const counts = new Map<
-        string,
-        { ids: string[]; emitted: number; dropped: number }
-    >();
+    const counts = new Map<string, { ids: string[]; moves: Move[] }>();
+    const offered: Move[] = [];
+    const dropped = (row: { moves: Move[] }) =>
+        Math.max(0, row.moves.length - budget);
     return {
-        admit(ids: string[]): boolean {
+        offer(ids: string[], move: Move): void {
             const key = ids.join("+");
-            const row = counts.get(key) ?? { ids, emitted: 0, dropped: 0 };
+            const row = counts.get(key) ?? { ids, moves: [] };
             counts.set(key, row);
-            if (row.emitted >= budget) {
-                row.dropped++;
-                return false;
-            }
-            row.emitted++;
-            return true;
+            row.moves.push(move);
+            offered.push(move);
+        },
+        settle(state: GameState, deciderId: string): Move[] {
+            const cut = new Set<Move>();
+            let keyOf: ((move: Move) => string) | undefined;
+            counts.forEach((row) => {
+                if (dropped(row) === 0) return;
+                keyOf ??= canonicalMoveKeyer(state, deciderId);
+                const key = keyOf;
+                const ranked = row.moves
+                    .map((move) => ({ move, key: key(move) }))
+                    .sort((a, b) =>
+                        a.key < b.key ? -1 : a.key > b.key ? 1 : 0
+                    );
+                for (let i = budget; i < ranked.length; i++) {
+                    cut.add(ranked[i].move);
+                }
+            });
+            return cut.size === 0
+                ? offered
+                : offered.filter((move) => !cut.has(move));
         },
         report(
             sink: ((t: ModeCombinationTruncation) => void) | undefined,
@@ -947,12 +975,13 @@ function modeCombinationLedger(combinationCount: number) {
         ): void {
             if (!sink) return;
             counts.forEach((row) => {
-                if (row.dropped === 0) return;
+                const refused = dropped(row);
+                if (refused === 0) return;
                 sink({
                     ...base,
                     chosenModeIds: row.ids,
-                    emitted: row.emitted,
-                    dropped: row.dropped,
+                    emitted: budget,
+                    dropped: refused,
                 });
             });
         },
@@ -4880,13 +4909,6 @@ function enumerateCastMovesFromZone(
                         lastGroupPrior,
                         modeTargetCounts,
                     } = entries4[i3];
-                    if (
-                        perModeCombination &&
-                        chosenModeIds &&
-                        !modeLedger.admit(chosenModeIds)
-                    ) {
-                        continue;
-                    }
                     // CR 601.2f — the tap plan above was priced for ONE
                     // answer to "do the targets earn the target-conditional
                     // self reduction?"; a tuple answering the other way is
@@ -4903,7 +4925,7 @@ function enumerateCastMovesFromZone(
                     ) {
                         continue;
                     }
-                    moves.push({
+                    const castMove: Move = {
                         kind: "cast-spell",
                         cardInstanceId: card.id,
                         ...(chosenModeIds ? { chosenModeIds } : {}),
@@ -4931,13 +4953,19 @@ function enumerateCastMovesFromZone(
                         ...(improviseArtifactIds
                             ? { improviseArtifactIds }
                             : {}),
-                    });
+                    };
+                    if (perModeCombination && chosenModeIds) {
+                        modeLedger.offer(chosenModeIds, castMove);
+                        continue;
+                    }
+                    moves.push(castMove);
                     if (!perModeCombination && moves.length >= MAX_COMBINATIONS)
                         return moves;
                 }
             }
         }
     }
+    moves.push(...modeLedger.settle(state, player.id));
     modeLedger.report(opts?.onTruncated, {
         cardInstanceId: card.id,
         cardName: def?.name ?? card.id,
@@ -6156,14 +6184,7 @@ function enumerateAbilityMoves(
                     if (tupleTapPlan === null) continue;
                     for (let i4 = 0; i4 < pickVariants.length; i4++) {
                         const costPicks = pickVariants[i4];
-                        if (
-                            abilityPerModeCombination &&
-                            chosenModeIds &&
-                            !abilityModeLedger.admit(chosenModeIds)
-                        ) {
-                            continue;
-                        }
-                        moves.push({
+                        const abilityMove: Move = {
                             kind: "activate-ability",
                             cardInstanceId: perm.id,
                             abilityId: ability.id,
@@ -6187,7 +6208,12 @@ function enumerateAbilityMoves(
                                 ? { phyrexianLifePips: tupleLifePips }
                                 : {}),
                             ...(costPicks ? { costPicks } : {}),
-                        });
+                        };
+                        if (abilityPerModeCombination && chosenModeIds) {
+                            abilityModeLedger.offer(chosenModeIds, abilityMove);
+                            continue;
+                        }
+                        moves.push(abilityMove);
                         if (
                             !abilityPerModeCombination &&
                             moves.length >= MAX_COMBINATIONS
@@ -6197,6 +6223,7 @@ function enumerateAbilityMoves(
                 }
             }
         }
+        moves.push(...abilityModeLedger.settle(state, player.id));
         abilityModeLedger.report(opts?.onTruncated, {
             cardInstanceId: perm.id,
             cardName:

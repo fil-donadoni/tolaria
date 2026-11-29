@@ -18,7 +18,11 @@
 // pending decision comes from a real activation is replayable here too. `verdictStatesAgree` (its test) still pins
 // it to `buildVerdictState`, so a future re-fork reds.
 
-import { enumerateMoves, type Move } from "../../moves";
+import {
+    enumerateMoves,
+    type ModeCombinationTruncation,
+    type Move,
+} from "../../moves";
 import type { GameState } from "../../state";
 import { beginDominanceDecision, endDominanceDecision } from "../dominance";
 import { buildPositionFromSpec } from "../blade/build";
@@ -36,12 +40,21 @@ import type { ScenarioSpec } from "../../../debugScenarioSpec";
  *  issue #3588 were exactly that. A verdict recorded BEFORE the collapse may
  *  name a copy this set no longer offers; `evalPairsOf` resolves such a key to
  *  the representative rather than letting the whole verdict go stale. */
-export function candidateMoves(state: GameState, playerId: string): Move[] {
+export function candidateMoves(
+    state: GameState,
+    playerId: string,
+    opts?: {
+        /** Every capped mode-combination window the enumeration cut — what
+         *  the lowering names when two builds still disagree. */
+        onTruncated?: (t: ModeCombinationTruncation) => void;
+    }
+): Move[] {
     beginDominanceDecision();
     try {
         return enumerateMoves(state, playerId, {
             pruneDominatedNoOps: true,
             collapseInterchangeable: true,
+            ...(opts?.onTruncated ? { onTruncated: opts.onTruncated } : {}),
         });
     } finally {
         endDominanceDecision();

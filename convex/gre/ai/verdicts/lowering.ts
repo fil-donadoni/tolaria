@@ -57,6 +57,7 @@ import { moveKey, decidingPlayer } from "../../search";
 import { seatPlayerId } from "../blade/matcher";
 import { buildVerdictPosition, candidateMoves } from "./candidates";
 import { stackRebuildMismatch, type SeatOf } from "./stackFingerprint";
+import type { ModeCombinationTruncation } from "../../moves";
 import type { VerdictCandidate } from "./types";
 import type { StackBlocker } from "../../scenarioBuilder";
 import type { ScenarioSpec } from "../../../debugScenarioSpec";
@@ -109,6 +110,10 @@ export const QUIZ_SEAT = "me" as const;
  *  - `single-candidate` — one legal move, so a verdict would state no
  *    preference (`collectVerdictReport`'s UNCONSTRAINING).
  *  - `different-decision` — the rebuilt candidate list is not the live one.
+ *  - `truncated-window` — the two lists differ AND an enumeration window was
+ *    cut on either board (`ModeCombinationTruncation`): the refusal names the
+ *    cut card and mode combination rather than claiming the rebuild lost a
+ *    fact, because a cap can differ where the board was captured perfectly.
  *  - `pick-not-offered` — the move that was played is not among the candidates:
  *    the LIVE position never offered it (the live site), or the rebuild does
  *    not (the invariant assertion behind the list comparison).
@@ -122,6 +127,7 @@ export const VERDICT_REFUSAL_KINDS = [
     "no-decision-owed",
     "single-candidate",
     "different-decision",
+    "truncated-window",
     "pick-not-offered",
 ] as const;
 
@@ -162,6 +168,11 @@ export type LoweringOutcome =
           /** What the lowering had managed to drop before it refused — empty
            *  for the refusals that fire before `specFromState` ever runs. */
           dropped: string[];
+          /** The position as lowered, on every refusal raised after
+           *  `specFromState` ran; absent before it. The live board at that
+           *  `seq` is overwritten in place, so this is the only copy a later
+           *  session can rebuild the refused position from. */
+          spec?: ScenarioSpec;
       };
 
 /**
@@ -293,6 +304,7 @@ export function lowerDecision(
             ok: false,
             kind: "stack-not-lowerable",
             dropped,
+            spec,
             error: `the stack could not be declared in the scenario — ${blockers
                 .map(formatStackBlocker)
                 .join("; ")}`,
@@ -318,6 +330,7 @@ export function lowerDecision(
             ok: false,
             kind: "combat-not-captured",
             dropped,
+            spec,
             error: `this decision's combat did not survive the lowering (${combatLost.length} fact(s)) — the rebuilt board is a different combat, and a candidate list can match move for move while it is`,
         };
     }
@@ -344,6 +357,7 @@ export function lowerDecision(
             ok: false,
             kind: "lowering-threw",
             dropped,
+            spec,
             error: `this position holds ${unnamed.join(", ")} whose real identity the lowered state does not carry (CR 406.3 / 708.2 / 708.5), so no scenario spec can place it`,
         };
     }
@@ -366,6 +380,7 @@ export function lowerDecision(
             ok: false,
             kind: "lowering-threw",
             dropped,
+            spec,
             error: `${unattached.join(", ")} is attached to a face-down permanent the scenario spec cannot reference (CR 708.2), so the rebuilt board would lose the attachment`,
         };
     }
@@ -386,6 +401,7 @@ export function lowerDecision(
             ok: false,
             kind: stackFault ? "stack-rebuild-mismatch" : "rebuild-threw",
             dropped,
+            spec,
             error: stackFault
                 ? `the declared stack could not be placed on the rebuilt board: ${message(error)}`
                 : `the lowered position could not be rebuilt: ${message(error)}`,
@@ -419,6 +435,7 @@ export function lowerDecision(
             ok: false,
             kind: "stack-rebuild-mismatch",
             dropped,
+            spec,
             error: `the declared stack rebuilt a different stack: ${stackDiffers}`,
         };
     }
@@ -430,11 +447,15 @@ export function lowerDecision(
             ok: false,
             kind: "no-decision-owed",
             dropped,
+            spec,
             error: 'the rebuilt position owes the Bot no decision — what it was deciding did not survive the lowering (see the "not captured" notes for what it lost)',
         };
     }
 
-    const moves = candidateMoves(rebuilt, seatId);
+    const rebuiltCuts: ModeCombinationTruncation[] = [];
+    const moves = candidateMoves(rebuilt, seatId, {
+        onTruncated: (cut) => rebuiltCuts.push(cut),
+    });
     if (moves.length < 2) {
         // A one-candidate list is what `collectVerdictReport` calls
         // UNCONSTRAINING: every decider takes the only legal line, so the
@@ -445,6 +466,7 @@ export function lowerDecision(
             ok: false,
             kind: "single-candidate",
             dropped,
+            spec,
             error: "the rebuilt position offers only one move — a verdict there would state no preference",
         };
     }
@@ -481,7 +503,10 @@ export function lowerDecision(
     // invariant either, so the comparison runs in the one vocabulary both
     // builds can produce. A mismatch means the lowering lost something the
     // decision depended on, whatever `dropped[]` did or did not manage to name.
-    const liveCandidates = candidateMoves(position, botId).map((move) => ({
+    const liveCuts: ModeCombinationTruncation[] = [];
+    const liveCandidates = candidateMoves(position, botId, {
+        onTruncated: (cut) => liveCuts.push(cut),
+    }).map((move) => ({
         key: canonicalMoveKey(move, position, botId),
         description: describeMove(move, position),
     }));
@@ -490,11 +515,27 @@ export function lowerDecision(
         description: candidates[index].description,
     }));
     const difference = candidateSetsDiffer(liveCandidates, rebuiltCandidates);
+    if (difference !== null && liveCuts.length + rebuiltCuts.length > 0) {
+        // A capped window keeps its representatives in the frame both builds
+        // share (`modeCombinationLedger`), so a cut alone no longer differs.
+        // When the lists differ anyway, the cut is the first suspect and the
+        // sentence names it: "the rebuild offers a different decision" would
+        // send the reader hunting a lowering gap on a board that may have been
+        // captured perfectly.
+        return {
+            ok: false,
+            kind: "truncated-window",
+            dropped,
+            spec,
+            error: `the candidate lists differ where an enumeration window was cut — ${describeCuts(liveCuts, rebuiltCuts)} (${difference}) — this one cannot be captured as a scenario`,
+        };
+    }
     if (difference !== null) {
         return {
             ok: false,
             kind: "different-decision",
             dropped,
+            spec,
             error: `the rebuilt position offers a different decision (${difference}) — this one cannot be captured as a scenario`,
         };
     }
@@ -519,6 +560,7 @@ export function lowerDecision(
             ok: false,
             kind: "pick-not-offered",
             dropped,
+            spec,
             error: `the Bot played "${chosenDescription}", which is not one of the moves the live position offered — this decision cannot be captured as a scenario`,
         };
     }
@@ -537,6 +579,7 @@ export function lowerDecision(
             ok: false,
             kind: "pick-not-offered",
             dropped,
+            spec,
             error: `the Bot played "${chosenDescription}", which the rebuilt position does not offer — this decision cannot be captured as a scenario`,
         };
     }
@@ -571,6 +614,30 @@ function nameSeatsByRole(state: GameState, seatId: string): void {
                   ? "the opponent"
                   : `opponent ${seat}`;
     }
+}
+
+/** The cut windows of both boards, one clause per distinct card + mode
+ *  combination: `Kozilek's Command [spawn+exile-graveyards] kept 10, cut 2 in
+ *  play / kept 10, cut 2 on the rebuild`. A side that cut nothing there says
+ *  so, which is itself the clue. */
+export function describeCuts(
+    live: ModeCombinationTruncation[],
+    rebuilt: ModeCombinationTruncation[]
+): string {
+    const label = (cut: ModeCombinationTruncation) =>
+        `${cut.cardName}${cut.abilityId ? ` (${cut.abilityId})` : ""} [${cut.chosenModeIds.join("+")}]`;
+    const side = (cut: ModeCombinationTruncation | undefined, where: string) =>
+        cut
+            ? `kept ${cut.emitted}, cut ${cut.dropped} ${where}`
+            : `not cut ${where}`;
+    const labels = [...new Set(live.concat(rebuilt).map(label))];
+    return labels
+        .map((name) => {
+            const inPlay = live.find((cut) => label(cut) === name);
+            const onRebuild = rebuilt.find((cut) => label(cut) === name);
+            return `${name} ${side(inPlay, "in play")} / ${side(onRebuild, "on the rebuild")}`;
+        })
+        .join("; ");
 }
 
 function rebuildsWithoutStack(spec: ScenarioSpec): boolean {

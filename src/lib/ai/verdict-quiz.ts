@@ -213,6 +213,12 @@ export const QUIZ_REFUSALS: Record<QuizRefusalKind, RefusalPresentation> = {
         title: "The rebuild offers a DIFFERENT decision",
         trackedBy: null,
     },
+    "truncated-window": {
+        // The board may well have been captured perfectly: an enumeration
+        // window was cut, and the detail names which card and mode combination.
+        title: "A capped move window was cut differently on the two boards",
+        trackedBy: null,
+    },
     "pick-not-offered": {
         title: "The rebuild does not offer the move the Bot played",
         trackedBy: null,
@@ -259,7 +265,27 @@ export type VerdictQuizRefusal = {
     /** What the lowering could not carry, one note per line. Empty for the
      *  refusals that fire before `specFromState` ever runs. */
     dropped: string[];
+    /** The position as lowered, when the refusal came after `specFromState`
+     *  ran — copied as a `{ "label", "spec" }` block, the only way to rebuild a
+     *  board `gameStates` has since overwritten. */
+    spec?: ScenarioSpec;
 };
+
+/** Which game a copied refusal came from. Every field is optional: one the
+ *  panel cannot resolve is left out of the report, never printed blank. */
+export type RefusalGame = {
+    gameId?: string;
+    /** The Match Format (`modern`, `limited`, …). */
+    format?: string;
+    /** `prod` or `dev` — {@link refusalDeployment}. */
+    deployment?: string;
+};
+
+/** The deployment a refusal is copied on, from the bundle's build mode: a
+ *  production bundle talks to the production deployment. */
+export function refusalDeployment(): "prod" | "dev" {
+    return import.meta.env.PROD ? "prod" : "dev";
+}
 
 /** A thrown value as a refusal detail: the raw message AND the head of its
  *  stack. A minified React error carries only a code in its message; the stack
@@ -280,33 +306,42 @@ export function describeCause(cause: unknown, stackLines = 8): string {
 export function quizRefusal(
     kind: QuizRefusalKind,
     detail: string,
-    dropped: string[] = []
+    dropped: string[] = [],
+    spec?: ScenarioSpec
 ): VerdictQuizRefusal {
-    return { kind, detail, dropped };
+    return { kind, detail, dropped, ...(spec ? { spec } : {}) };
 }
 
 /**
  * The refusal as plain text, for the Copy button (issue #3457).
  *
  * Carries the decision's own identity — the ring `id` and the state version
- * the search ran on — because a pasted refusal with no `seq` names no board,
- * and the report exists to be pasted into an issue.
+ * the search ran on — and the GAME's (id, format, deployment), because a
+ * pasted refusal that names no game names no board, and the report exists to
+ * be pasted into an issue. When the lowering ran, it ends with the lowered
+ * position as a `json` block in the `{ "label", "spec" }` shape the
+ * debug-scenario panel loads: `gameStates` is patched in place, so the board
+ * at that `seq` exists nowhere else.
  */
 export function formatRefusalReport(
     refusal: VerdictQuizRefusal,
-    decision: { id: number; seq?: number; proposal?: boolean }
+    decision: { id: number; seq?: number; proposal?: boolean },
+    game: RefusalGame = {}
 ): string {
     const { title, trackedBy } = QUIZ_REFUSALS[refusal.kind];
+    const decisionLine = `${decision.proposal ? "proposal" : "decision"} #${decision.id}${
+        decision.seq === undefined ? "" : ` at seq ${decision.seq}`
+    }`;
     const lines = [
         `verdict quiz refusal: ${refusal.kind}`,
         title,
         "",
         refusal.detail,
         "",
-        `${decision.proposal ? "proposal" : "decision"} #${decision.id}${
-            decision.seq === undefined ? "" : ` at seq ${decision.seq}`
-        }`,
+        decisionLine,
     ];
+    const gameLine = formatGameLine(game);
+    if (gameLine !== null) lines.push(gameLine);
     if (trackedBy !== null) {
         lines.push(`tracked by issue #${trackedBy}`);
     }
@@ -314,7 +349,31 @@ export function formatRefusalReport(
         lines.push("", `not captured (${refusal.dropped.length}):`);
         for (const note of refusal.dropped) lines.push(`- ${note}`);
     }
+    if (refusal.spec) {
+        const block = {
+            label: `quiz refusal ${refusal.kind} — ${decisionLine}`,
+            spec: refusal.spec,
+        };
+        lines.push(
+            "",
+            "position (debug-scenario JSON):",
+            "```json",
+            JSON.stringify(block, null, 2),
+            "```"
+        );
+    }
     return lines.join("\n");
+}
+
+/** `game <id> · format modern · deployment prod`, each part only when known;
+ *  `null` when none is. */
+function formatGameLine(game: RefusalGame): string | null {
+    const parts = [
+        game.gameId ? `game ${game.gameId}` : null,
+        game.format ? `format ${game.format}` : null,
+        game.deployment ? `deployment ${game.deployment}` : null,
+    ].filter((part): part is string => part !== null);
+    return parts.length > 0 ? parts.join(" · ") : null;
 }
 
 export type VerdictQuizResult =
@@ -346,7 +405,12 @@ export function buildVerdictQuiz(feed: QuizFeed): VerdictQuizResult {
     if (!outcome.ok) {
         return {
             ok: false,
-            refusal: quizRefusal(outcome.kind, outcome.error, outcome.dropped),
+            refusal: quizRefusal(
+                outcome.kind,
+                outcome.error,
+                outcome.dropped,
+                outcome.spec
+            ),
         };
     }
     if (feed.kind === "trace") return { ok: true, quiz: outcome.lowered };
