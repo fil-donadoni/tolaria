@@ -3,8 +3,9 @@
 // player" is a `forEach` over the players naming `$each` (a discard is
 // `simultaneous`, CR 101.4a); "each opponent" is the one opponent of the
 // two-player engine. Golden fixtures (`GOLDEN_FIXTURES`, the `$each` smoke
-// forms): Maggot Carrier (life), Vision Skeins (draw), Sibsig Icebreakers
-// (discard), Sibsig Host (mill).
+// forms): Sibsig Icebreakers (discard), Sibsig Host (mill); the life and draw
+// sweeps the smoke scenario stages are the last describe (Maggot Carrier,
+// Vision Skeins).
 //
 //  1. GOLDENS — "each opponent" for a drain and for a discard.
 //  2. REFUSALS — the player verbs outside the four, which keep refusing the
@@ -151,6 +152,91 @@ describe("player fan-out — refused neighbours", () => {
         if (outcome.state !== "unparsed") return;
         expect(outcome.gaps.map((g) => g.reason)).toContainEqual(
             expect.stringMatching(/"each player" is not in grammar v0/)
+        );
+    });
+});
+
+describe("player fan-out — each player's own life and draw (CR 101.4)", () => {
+    // CR 101.4 + CR 119.3 — "When this creature enters, each player loses 1
+    // life": a `forEach` over the players whose loss names the member,
+    // `$each`, a players sweep the canned smoke scenario seeds and runs.
+    it("Maggot Carrier — each player's life loss", () => {
+        const outcome = compileCard({
+            oracleId: "e4ad4b81-3685-4f95-84c0-755263b9d3b1",
+            name: "Maggot Carrier",
+            manaCost: "{B}",
+            typeLine: "Creature — Zombie",
+            oracleText: "When this creature enters, each player loses 1 life.",
+            power: "1",
+            toughness: "1",
+            layout: "normal",
+        });
+        expect(outcome.state).toBe("ready");
+        if (outcome.state === "unparsed") return;
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys({
+                name: "Maggot Carrier",
+                types: ["Creature"],
+                subtypes: ["Zombie"],
+                manaCost: { B: 1 },
+                power: 1,
+                toughness: 1,
+                oracleText:
+                    "When this creature enters, each player loses 1 life.",
+                compiledTriggeredAbilities: [
+                    {
+                        id: "maggot-carrier-trigger",
+                        oracleText:
+                            "When this creature enters, each player loses 1 life.",
+                        head: { kind: "entered", scope: "self" },
+                        effects: [
+                            {
+                                op: "forEach",
+                                select: { set: "players" },
+                                effects: [
+                                    {
+                                        op: "loseLife",
+                                        player: { ref: "$each" },
+                                        amount: 1,
+                                    },
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            })
+        );
+    });
+
+    // CR 101.4 + CR 121.1 — "Each player draws two cards": the draw fanned
+    // out over the players, its player the iterated `$each`.
+    it("Vision Skeins — each player's draw", () => {
+        const outcome = compileCard({
+            oracleId: "6d42dff5-97ec-4768-b112-84a3584d0b87",
+            name: "Vision Skeins",
+            manaCost: "{1}{U}",
+            typeLine: "Instant",
+            oracleText: "Each player draws two cards.",
+            layout: "normal",
+        });
+        expect(outcome.state).toBe("ready");
+        if (outcome.state === "unparsed") return;
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys({
+                name: "Vision Skeins",
+                types: ["Instant"],
+                manaCost: { X: 1, U: 1 },
+                oracleText: "Each player draws two cards.",
+                effects: [
+                    {
+                        op: "forEach",
+                        select: { set: "players" },
+                        effects: [
+                            { op: "draw", player: { ref: "$each" }, count: 2 },
+                        ],
+                    },
+                ],
+            })
         );
     });
 });

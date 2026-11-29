@@ -319,6 +319,100 @@ describe("a mass effect's declared outcome holds on the seeded board (CR 608.2)"
     });
 });
 
+describe("each player's own life total and hand move by the body (CR 119.3, CR 121.1)", () => {
+    const eachPlayer = (body: object): EffectOp =>
+        ({
+            op: "forEach",
+            select: { set: "players" },
+            effects: [body],
+        }) as unknown as EffectOp;
+    const SHAPES: [string, EffectOp[]][] = [
+        [
+            "each player gains life",
+            [
+                eachPlayer({
+                    op: "gainLife",
+                    player: { ref: "$each" },
+                    amount: 4,
+                }),
+            ],
+        ],
+        [
+            "each player loses life",
+            [
+                eachPlayer({
+                    op: "loseLife",
+                    player: { ref: "$each" },
+                    amount: 1,
+                }),
+            ],
+        ],
+        [
+            "each player draws a card",
+            [eachPlayer({ op: "draw", player: { ref: "$each" }, count: 1 })],
+        ],
+        [
+            "each player draws X cards",
+            [
+                eachPlayer({
+                    op: "draw",
+                    player: { ref: "$each" },
+                    count: { X: true },
+                }),
+            ],
+        ],
+    ];
+
+    it.each(SHAPES)("%s", (_label, effects) => {
+        const plan = runPlan(effects);
+        // Unresolved, no seat moved — a green below is the body's.
+        expect(failures(plan)).not.toEqual([]);
+        resolveSpell(plan, effects);
+        expect(failures(plan)).toEqual([]);
+    });
+
+    it("a body reading more than its player and amount keeps the skip", () => {
+        const plan = planSmokeTest([
+            eachPlayer({
+                op: "draw",
+                player: { ref: "$each" },
+                count: 1,
+                optional: true,
+            }),
+        ]);
+        expect(plan.kind).toBe("skip");
+    });
+
+    it("a draw past the seeded library keeps the skip", () => {
+        const plan = planSmokeTest([
+            eachPlayer({ op: "draw", player: { ref: "$each" }, count: 9 }),
+        ]);
+        expect(plan.kind).toBe("skip");
+    });
+
+    // The nested walk of a body the planner did not seed: `$each` is the
+    // iteration's player, not a runtime snapshot.
+    it("an unseeded body names its $each player as a forEach iteration", () => {
+        expect(
+            skipReasons([
+                eachPlayer({
+                    op: "dealDamage",
+                    amount: {
+                        count: {
+                            zone: "battlefield",
+                            controller: { ref: "$each" },
+                            filter: { type: "Land" },
+                        },
+                    },
+                    to: { player: { ref: "$each" } },
+                }),
+            ])
+        ).toContain(
+            'player ref "$each" — recipient depends on a forEach iteration'
+        );
+    });
+});
+
 describe("a sweep that reads wider than its selector breaks the plan (CR 608.2)", () => {
     const CLAUSES: [string, EffectOp, EffectOp][] = [
         [

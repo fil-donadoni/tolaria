@@ -5,11 +5,11 @@
 // player) (issue #4131, CR 120.3 / 303.4b / 603.2).
 //
 //  1. GOLDENS — every accepted form is a real corpus card, compiled whole and
-//     compared with `sortKeys` equality. The three whose scripts the canned
-//     smoke scenario cannot stage (Hypnotic Specter, Fungal Shambler, Spirit
-//     Link) are `GOLDEN_FIXTURES` rows, compared whole by
-//     `goldenFixtures.test.ts`; `triggerAnaphora.test.ts` requires each to
-//     reach `ready`.
+//     compared with `sortKeys` equality. Spirit Link, whose script the canned
+//     smoke scenario cannot stage, is a `GOLDEN_FIXTURES` row, compared whole
+//     by `goldenFixtures.test.ts`; Hypnotic Specter and Fungal Shambler, which
+//     it now stages, are the last describe. `triggerAnaphora.test.ts`
+//     requires each to reach `ready`.
 //  2. REFUSALS — the neighbours the rules must NOT read: a recipient the table
 //     does not carry, an Aura head on a recipient it has no row for, "that
 //     much" behind a head that carries no magnitude, "that opponent" behind a
@@ -395,5 +395,122 @@ describe("damage trigger heads — refusals (fail-closed, ADR 0105)", () => {
         ]) {
             expect(refused(creature("Test K", head + body)), body).toBe(true);
         }
+    });
+});
+
+describe("damage trigger heads — goldens behind the damaged player (CR 120.3)", () => {
+    // CR 120.3 + CR 603.2 — "Whenever this creature deals damage to an
+    // opponent, that player discards a card at random": "that player" is the
+    // damaged player, `DAMAGE_DEALT.damagedPlayer`: a discard by an `$event`
+    // player, which the canned smoke scenario seeds and runs.
+    it("Hypnotic Specter — a random discard by the damaged player", () => {
+        const outcome = compileCard({
+            oracleId: "759af941-f6a3-4726-91f2-9b1e4e55ea71",
+            name: "Hypnotic Specter",
+            manaCost: "{1}{B}{B}",
+            typeLine: "Creature — Specter",
+            oracleText:
+                "Flying\nWhenever this creature deals damage to an opponent, that player discards a card at random.",
+            power: "2",
+            toughness: "2",
+            layout: "normal",
+        });
+        expect(outcome.state).toBe("ready");
+        if (outcome.state === "unparsed") return;
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys({
+                name: "Hypnotic Specter",
+                types: ["Creature"],
+                subtypes: ["Specter"],
+                manaCost: { X: 1, B: 2 },
+                power: 2,
+                toughness: 2,
+                oracleText:
+                    "Flying\nWhenever this creature deals damage to an opponent, that player discards a card at random.",
+                staticAbilities: ["flying"],
+                compiledTriggeredAbilities: [
+                    {
+                        id: "hypnotic-specter-trigger",
+                        oracleText:
+                            "Whenever this creature deals damage to an opponent, that player discards a card at random.",
+                        head: {
+                            kind: "damage-dealt",
+                            source: "self",
+                            recipient: "opponent",
+                        },
+                        effects: [
+                            {
+                                op: "discardAtRandom",
+                                player: { ref: "$event.damagedPlayer" },
+                                count: 1,
+                            },
+                        ],
+                    },
+                ],
+            })
+        );
+    });
+
+    // CR 120.3 + CR 608.2c — "Whenever this creature deals damage to an
+    // opponent, you draw a card and that opponent discards a card": the
+    // damaged player CHOOSES the discard (CR 701.9b): a `choice` raised for an
+    // `$event` player and the `discard` that consumes its binding, which the
+    // canned smoke scenario answers and runs.
+    it("Fungal Shambler — a draw and the damaged opponent's chosen discard", () => {
+        const outcome = compileCard({
+            oracleId: "9991941e-436f-42d4-8b0c-1ee84234774b",
+            name: "Fungal Shambler",
+            manaCost: "{4}{B}{G}{U}",
+            typeLine: "Creature — Fungus Beast",
+            oracleText:
+                "Trample\nWhenever this creature deals damage to an opponent, you draw a card and that opponent discards a card.",
+            power: "6",
+            toughness: "4",
+            layout: "normal",
+        });
+        expect(outcome.state).toBe("ready");
+        if (outcome.state === "unparsed") return;
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys({
+                name: "Fungal Shambler",
+                types: ["Creature"],
+                subtypes: ["Fungus", "Beast"],
+                manaCost: { X: 4, U: 1, B: 1, G: 1 },
+                power: 6,
+                toughness: 4,
+                oracleText:
+                    "Trample\nWhenever this creature deals damage to an opponent, you draw a card and that opponent discards a card.",
+                staticAbilities: ["trample"],
+                compiledTriggeredAbilities: [
+                    {
+                        id: "fungal-shambler-trigger",
+                        oracleText:
+                            "Whenever this creature deals damage to an opponent, you draw a card and that opponent discards a card.",
+                        head: {
+                            kind: "damage-dealt",
+                            source: "self",
+                            recipient: "opponent",
+                        },
+                        effects: [
+                            { op: "draw", player: "controller", count: 1 },
+                            {
+                                op: "choice",
+                                kind: "discard-hand",
+                                player: { ref: "$event.damagedPlayer" },
+                                zone: "hand",
+                                count: 1,
+                                prompt: "Discard a card.",
+                                bind: "$discard1",
+                            },
+                            {
+                                op: "discard",
+                                player: { ref: "$event.damagedPlayer" },
+                                cards: { ref: "$discard1" },
+                            },
+                        ],
+                    },
+                ],
+            })
+        );
     });
 });
