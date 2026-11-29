@@ -371,8 +371,9 @@ describe("Threshold statics in the engine (CR 611.3a, CR 509.1b)", () => {
     const bears = getCardByName("Grizzly Bears")!.id;
 
     function board(source: string, graveyardSize: number) {
-        // CR 613.7a — a source applies from its timestamp; the entry paths
-        // stamp one, a hand-built fixture must.
+        // CR 613.7a — a static ability's effect carries the timestamp of the
+        // object it is on; the entry paths stamp one, a hand-built fixture
+        // must.
         const permanent = makeInstance(source, {
             id: "source",
             controllerId: "p1",
