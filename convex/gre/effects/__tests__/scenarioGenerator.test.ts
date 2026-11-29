@@ -2692,3 +2692,112 @@ describe("each skip class names its guard (issue #11077)", () => {
         expect(smokeSkipGuard("choice-binding")).toBe("unguarded");
     });
 });
+
+describe("a filter-only graveyard moveZone sweep (CR 400.7, CR 105.2)", () => {
+    const sweep = (fields: Record<string, unknown>): EffectOp[] => [
+        {
+            op: "moveZone",
+            player: "opponent",
+            fromZones: ["graveyard"],
+            filter: { color: ["B", "R"] },
+            to: "exile",
+            ...fields,
+        } as EffectOp,
+    ];
+
+    /** Resolves `effects` as an untargeted sorcery the caster cast. */
+    function resolveSweep(
+        plan: Extract<Plan, { kind: "run" }>,
+        effects: EffectOp[],
+        id: string
+    ): void {
+        registerTokenDefinition({
+            id,
+            name: id,
+            rarity: "common",
+            manaCost: { W: 1 },
+            types: ["Sorcery"],
+            effects,
+        });
+        plan.scenario.state.stack.push({
+            ...makeInstance(id, {
+                controllerId: CASTER_ID,
+                ownerId: CASTER_ID,
+                zone: "hand",
+            }),
+            castById: CASTER_ID,
+            targets: [],
+        });
+        resolveTopOfStack(plan.scenario.state);
+    }
+
+    it("seeds one member per listed colour and a bystander of another colour, and exiles exactly the members", () => {
+        const effects = sweep({});
+        const plan = planSmokeTest(effects);
+        expect(plan.kind).toBe("run");
+        if (plan.kind !== "run") return;
+        const seeded = plan.scenario.sweeps![0]!;
+        const graveyard = (id: string) =>
+            plan.scenario.state.players.find((p) => p.id === id)!.graveyard;
+        // Black and red members in the swept graveyard; a white bystander
+        // beside them, and the same two colours in the caster's graveyard,
+        // which only the player clause spares.
+        expect(seeded.memberIds).toHaveLength(2);
+        expect(
+            seeded.memberIds.every((id) =>
+                graveyard(OPPONENT_ID).some((c) => c.id === id)
+            )
+        ).toBe(true);
+        expect(seeded.bystanderIds).toHaveLength(3);
+        expect(graveyard(CASTER_ID)).toHaveLength(2);
+        expect(plan.assertions.map((a) => a.label)).toEqual([
+            "moveZone exile hits 2 member(s), spares 3",
+        ]);
+        expect(failedAssertions(plan)).toHaveLength(1);
+        resolveSweep(plan, effects, "gen-graveyard-sweep");
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
+    it("reds a run that ignores the filter or sweeps the wrong graveyard", () => {
+        const wrong: Record<string, unknown>[] = [
+            { filter: {} },
+            { filter: { color: "B" } },
+            { player: "controller" },
+        ];
+        wrong.forEach((fields, i) => {
+            const plan = planSmokeTest(sweep({}));
+            if (plan.kind !== "run") throw new Error("expected a run");
+            resolveSweep(plan, sweep(fields), `gen-graveyard-sweep-wrong-${i}`);
+            expect(failedAssertions(plan)).toHaveLength(1);
+        });
+    });
+
+    it("a pair sweeping both graveyards reads one board twice: skipped as proven alone, an op-covered skip", () => {
+        const plan = planSmokeTest([
+            ...sweep({ player: "controller" }),
+            ...sweep({}),
+        ]);
+        expect(plan.kind).toBe("skip");
+        if (plan.kind !== "skip") return;
+        expect(plan.skips.length).toBeGreaterThan(0);
+        expect(
+            plan.skips.every((s) => smokeSkipGuard(s.code) === "op-test")
+        ).toBe(true);
+    });
+
+    it("keeps the moveZone skip for a shape it does not seed", () => {
+        const shapes: Record<string, unknown>[] = [
+            { fromZones: ["graveyard", "hand"] },
+            { to: "hand" },
+            { player: { target: 0 } },
+        ];
+        shapes.forEach((fields) => {
+            const plan = planSmokeTest(sweep(fields));
+            expect(plan.kind).toBe("skip");
+            if (plan.kind !== "skip") return;
+            expect(plan.skips.map((s) => s.code)).toContain(
+                "unmodelled-object-or-zone"
+            );
+        });
+    });
+});

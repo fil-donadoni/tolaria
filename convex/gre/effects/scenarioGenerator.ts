@@ -3015,7 +3015,43 @@ function analyseMoveZone(op: MoveZoneOp, req: Requirements): void {
         req.movedSlots.set(slot, op);
         return;
     }
+    const sweep = graveyardSweepPlan(op);
+    if (sweep !== null) {
+        if (req.sweepsRun) req.sweeps.push(sweep);
+        else
+            skipBecause(
+                req,
+                "op-own-tests",
+                `Op "moveZone" sweeps a graveyard the canned run seeds — its shape is proven where it runs`
+            );
+        return;
+    }
     skipBecause(req, MOVE_ZONE_SKIP.code, MOVE_ZONE_SKIP.reason);
+}
+
+/** CR 400.7 — "exile all cards that are black or red from <a player's>
+ *  graveyard": a filter-only `moveZone` out of ONE graveyard into exile is a
+ *  sweep over the cards its filter fixes. It is seeded like a `forEach` over
+ *  permanents — members, one bystander per filter clause, and the scoped-out
+ *  graveyard holding the same members as bystanders — in graveyards instead
+ *  of on boards. Null for any other `moveZone` shape. */
+function graveyardSweepPlan(op: MoveZoneOp): SweepPlan | null {
+    if (!("fromZones" in op) || !("filter" in op)) return null;
+    if (!holdsOnlyKeys(op, ["player", "fromZones", "filter", "to"]))
+        return null;
+    if (op.fromZones.length !== 1 || op.fromZones[0] !== "graveyard")
+        return null;
+    if (op.to !== "exile") return null;
+    if (op.player !== "controller" && op.player !== "opponent") return null;
+    const specs = sweepFilterSpecs(op.filter);
+    if (specs === null) return null;
+    const seat = op.player === "controller" ? CASTER_ID : OPPONENT_ID;
+    return {
+        op,
+        outcome: { kind: "exile" },
+        seats: sweepSeats({ set: "permanents", specs, seats: [seat] }, null),
+        excludesSource: false,
+    };
 }
 
 /** The skip every `choice` the canned run cannot answer raises. Spelled once,
@@ -4362,7 +4398,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
                   ])
               );
     const sweeps = req.sweeps.map((plan, index) =>
-        seedSweep(plan, index, p1Bf, p2Bf)
+        seedSweep(plan, index, p1Bf, p2Bf, p1Gy, p2Gy)
     );
     if (req.sourceSubject && source !== undefined) {
         const specList2 = req.countSets;
@@ -4558,7 +4594,9 @@ type SweepOutcome =
       }
     | { readonly kind: "damage"; readonly amount: EffectValue }
     | { readonly kind: "life"; readonly amount: EffectValue }
-    | { readonly kind: "grant"; readonly ability: string };
+    | { readonly kind: "grant"; readonly ability: string }
+    /** CR 400.7 — a graveyard card the sweep moves to exile. */
+    | { readonly kind: "exile" };
 
 /** The characteristics of one seeded card; `sweepCardId` hydrates a definition
  *  from them, the only place a filter clause can read them back from. */
@@ -4577,7 +4615,9 @@ interface SweepSeat {
 }
 
 interface SweepPlan {
-    readonly op: ForEachOp;
+    /** A `forEach` over permanents or players, or a filter-only graveyard
+     *  `moveZone` (`graveyardSweepPlan`). */
+    readonly op: ForEachOp | MoveZoneOp;
     readonly outcome: SweepOutcome;
     readonly seats: readonly SweepSeat[];
     readonly excludesSource: boolean;
@@ -4596,7 +4636,7 @@ type SweepSelector =
 
 /** A sweep as the built scenario holds it, by seeded instance id. */
 export interface SeededSweep {
-    readonly op: ForEachOp;
+    readonly op: ForEachOp | MoveZoneOp;
     readonly outcome: SweepOutcome;
     readonly memberIds: readonly string[];
     readonly bystanderIds: readonly string[];
@@ -4737,7 +4777,16 @@ function sweepFilterSpecs(filter: EffectCardFilter | undefined): {
     const f = filter ?? {};
     if (!Object.keys(f).every((key) => SWEEP_FILTER_KEYS.has(key))) return null;
     if (typeof f.subtype === "object" && !Array.isArray(f.subtype)) return null;
-    if (f.color !== undefined && typeof f.color !== "string") return null;
+    if (
+        f.color !== undefined &&
+        typeof f.color !== "string" &&
+        !Array.isArray(f.color)
+    )
+        return null;
+    // CR 105.2 — "black or red": a colour list is an OR, so each listed colour
+    // seats a member and one colour outside the list seats the bystander
+    // (colourless when all five are listed, CR 105.2c).
+    const colors = asList<string>(f.color as string | string[] | undefined);
     // CR 105.2 — "nonwhite": a colour the member must NOT be. Every member
     // takes the first colour left open (colourless when all five are
     // excluded, CR 105.2c — nothing to exclude), and each excluded colour
@@ -4746,9 +4795,9 @@ function sweepFilterSpecs(filter: EffectCardFilter | undefined): {
     const noColors = asList<string>(
         f.excludeColor as string | string[] | undefined
     );
-    if (noColors.length > 0 && f.color !== undefined) return null;
+    if (noColors.length > 0 && colors.length > 0) return null;
     const memberColor =
-        f.color ??
+        colors[0] ??
         (noColors.length > 0
             ? COLORED_MANA_COLORS.find((c) => !noColors.includes(c))
             : undefined);
@@ -4798,8 +4847,18 @@ function sweepFilterSpecs(filter: EffectCardFilter | undefined): {
     }
     if (subtypes.length > 0)
         bystanders.push({ ...base, subtypes: [otherSubtype] });
-    if (f.color !== undefined)
-        bystanders.push({ ...base, color: f.color === "W" ? "U" : "W" });
+    if (colors.length > 0) {
+        const outside = COLORED_MANA_COLORS.find((c) => !colors.includes(c));
+        bystanders.push(
+            outside === undefined
+                ? {
+                      types: base.types,
+                      subtypes: base.subtypes,
+                      ...(ceiling === undefined ? {} : { manaValue: ceiling }),
+                  }
+                : { ...base, color: outside }
+        );
+    }
     if (f.excludeAbility !== undefined)
         bystanders.push({ ...base, ability: f.excludeAbility });
     if (ceiling !== undefined)
@@ -4808,7 +4867,8 @@ function sweepFilterSpecs(filter: EffectCardFilter | undefined): {
     return {
         members: [base].concat(
             types.slice(1).map((t) => ({ ...base, types: [t] })),
-            subtypes.slice(1).map((s) => ({ ...base, subtypes: [s] }))
+            subtypes.slice(1).map((s) => ({ ...base, subtypes: [s] })),
+            colors.slice(1).map((c) => ({ ...base, color: c }))
         ),
         bystanders,
     };
@@ -5093,7 +5153,11 @@ function analyseSweepCompanions(
     if (req.sweeps.length === 0) return;
     const kinds = req.sweeps.map((sweep) => sweep.outcome.kind);
     if (
-        effects.every((op) => SWEEP_COMPANION_OPS.has(op.op)) &&
+        effects.every(
+            (op) =>
+                SWEEP_COMPANION_OPS.has(op.op) ||
+                req.sweeps.some((sweep) => sweep.op === op)
+        ) &&
         new Set(kinds).size === kinds.length
     )
         return;
@@ -5151,19 +5215,25 @@ function seedSweep(
     plan: SweepPlan,
     index: number,
     p1Bf: CardInstanceState[],
-    p2Bf: CardInstanceState[]
+    p2Bf: CardInstanceState[],
+    p1Gy: CardInstanceState[],
+    p2Gy: CardInstanceState[]
 ): SeededSweep {
+    // A graveyard sweep seeds its cards in graveyards (CR 404), every other
+    // sweep on the battlefield.
+    const inGraveyard = plan.outcome.kind === "exile";
     const memberIds: string[] = [];
     const bystanderIds: string[] = [];
     plan.seats.forEach((seat, i) => {
         const id = `gen-sweep-${index}-${seat.role}-${seat.owner}-${i}`;
         (seat.role === "member" ? memberIds : bystanderIds).push(id);
-        (seat.owner === CASTER_ID ? p1Bf : p2Bf).push(
+        const mine = seat.owner === CASTER_ID;
+        (inGraveyard ? (mine ? p1Gy : p2Gy) : mine ? p1Bf : p2Bf).push(
             makeInstance(sweepCardId(seat.spec), {
                 id,
                 controllerId: seat.owner,
                 ownerId: seat.owner,
-                zone: "battlefield",
+                zone: inGraveyard ? "graveyard" : "battlefield",
                 isTapped: plan.outcome.kind === "untap",
             })
         );
@@ -5255,6 +5325,16 @@ function sweepCheckFor(
                 );
             };
         }
+        case "exile":
+            return (post, hit) => {
+                const exiled = post.players
+                    .flatMap((p) => p.exile)
+                    .some((c) => c.id === id);
+                const stayed = post.players
+                    .flatMap((p) => p.graveyard)
+                    .some((c) => c.id === id);
+                return hit ? exiled && !stayed : stayed && !exiled;
+            };
         case "life":
             return () => false;
     }
@@ -5304,7 +5384,7 @@ function sweepAssertion(
         (id) => [id, sweepCheckFor(outcome, id, pre, amount)] as const
     );
     return {
-        label: `forEach ${outcome.kind} hits ${sweep.memberIds.length} member(s), spares ${untouched.length}`,
+        label: `${rawOp.op} ${outcome.kind} hits ${sweep.memberIds.length} member(s), spares ${untouched.length}`,
         check: (post) => {
             const bad = hits
                 .filter(([, holds]) => !holds(post, true))
@@ -6413,9 +6493,12 @@ const OP_ASSERTORS: AssertorTable = {
     // CR 400.7 — the forced pick's cards leave the caster's graveyard for
     // their hand: exactly `count` of the `count + 1` seeded matching cards,
     // whichever the seeded PRNG drew, and never the card the filter passes
-    // over. Only the forced-pick form reaches here (`analyseMoveZone`).
-    moveZone(rawOp, scenario) {
+    // over. A graveyard sweep reads its seeded cards, an announced slot its
+    // object; the forced pick is the remaining form (`analyseMoveZone`).
+    moveZone(rawOp, scenario, pre) {
         const op = rawOp as MoveZoneOp;
+        const sweep = sweepAssertion(rawOp, scenario, pre);
+        if (sweep !== null) return sweep;
         const slotMove = slotMoveAssertion(op, scenario);
         if (slotMove !== null) return slotMove;
         if (!("cards" in op) || !("ref" in op.cards)) return null;
