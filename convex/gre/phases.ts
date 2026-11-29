@@ -2692,23 +2692,33 @@ export function effectiveMaxHandSize(
         }
     }
 
-    // Chosen-player overrides (Cursed Rack) live on a permanent ANY player may
-    // control; the override caps the instance's stored `chosenPlayerId`. Scan
-    // every battlefield and apply only the ones aimed at this player.
+    // Overrides aimed past the controller live on a permanent ANY player may
+    // control: a chosen-player override (Cursed Rack) caps the instance's
+    // stored `chosenPlayerId`; an each-player override ("Players have no
+    // maximum hand size", CR 402.2) reaches every player — the player's own
+    // permanents were already read above, so only the other battlefields are
+    // scanned for it.
     if (state) {
         const ownerList = state.players;
         for (let i = 0; i < ownerList.length; i++) {
             const owner = ownerList[i];
+            const othersBattlefield = owner.id !== player.id;
             const cardList2 = owner.battlefield;
             for (let j = 0; j < cardList2.length; j++) {
                 const card = cardList2[j];
-                if (card.chosenPlayerId !== player.id) continue;
+                const chosen = card.chosenPlayerId === player.id;
+                if (!chosen && !othersBattlefield) continue;
                 const def = liveStaticDefinition(card);
                 const effectList2 = def?.staticEffects ?? [];
                 for (let k = 0; k < effectList2.length; k++) {
                     const effect = effectList2[k];
                     if (effect.kind !== "hand-size-override") continue;
-                    if (effect.appliesTo !== "chosen-player") continue;
+                    const reaches =
+                        effect.appliesTo === "chosen-player"
+                            ? chosen
+                            : effect.appliesTo === "each-player" &&
+                              othersBattlefield;
+                    if (!reaches) continue;
                     if (consider(effect.value)) return Infinity;
                 }
             }

@@ -3051,6 +3051,11 @@
         },
         {
             "kind": "grammar",
+            "key": "static › static clause › Players have no maximum hand size",
+            "issue": 9939
+        },
+        {
+            "kind": "grammar",
             "key": "static › static clause › Players skip their untap steps",
             "issue": 4561
         },
@@ -3242,7 +3247,7 @@
         {
             "kind": "grammar",
             "key": "static › static clause › You have no maximum hand size",
-            "issue": 8493
+            "issue": 9939
         },
         {
             "kind": "grammar",

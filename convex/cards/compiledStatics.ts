@@ -65,6 +65,7 @@ import type {
     StaticEffect,
     StaticEffectContext,
     StaticEffectStateView,
+    StaticHandSizeOverride,
     StaticKeywordGrant,
     StaticPlayerGuard,
     StaticTargetChoiceRequirement,
@@ -642,7 +643,14 @@ export type CompiledStaticEffect =
      * `StaticActivationRestriction` is a declarative `PermanentFilter` read
      * live by `activationRestrictionViolation`, with no predicate to rebuild.
      */
-    | StaticActivationRestriction;
+    | StaticActivationRestriction
+    /**
+     * CR 402.2 / 514.1 — "You have / Players have no maximum hand size": the
+     * fifth member that is the engine's own effect verbatim. A
+     * `StaticHandSizeOverride` is a value and a scope read at cleanup by
+     * `effectiveMaxHandSize` (`gre/phases.ts`), with no predicate to rebuild.
+     */
+    | StaticHandSizeOverride;
 
 /**
  * One descriptor's filter as a live predicate.
@@ -1294,6 +1302,9 @@ export function resolveCompiledStatic(
             return descriptor;
         // CR 602.5 — verbatim, by the same argument.
         case "activation-restriction":
+            return descriptor;
+        // CR 402.2 — verbatim, by the same argument.
+        case "hand-size-override":
             return descriptor;
         default: {
             const never: never = descriptor;
