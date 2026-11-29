@@ -7331,6 +7331,11 @@
         },
         {
             "kind": "scenario",
+            "key": "smoke-scenario › player ref \"$each\" — recipient depends on a forEach iteration",
+            "issue": 11222
+        },
+        {
+            "kind": "scenario",
             "key": "smoke-scenario › script mixes player and permanent target slots",
             "issue": 4234
         },
