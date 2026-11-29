@@ -21130,6 +21130,49 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #11026. Proof-of-failure: the `exile` valuer pricing a temporary exile as removal (`temporaryExileValue` unused, `opValuers.ts`) — the held Flickerwisp's enters trigger reads 312 instead of 52, and the Bot passes (`blade:probe`: 0/20 at 800 broken, 20/20 fixed). A `moves` matcher, so `mustCoveredCards` credits Flickerwisp's never-chosen sweep verdict.",
     },
     {
+        // CR 111.2 — a token is its creator's: Strix Serenade counters the
+        // opponent's Craw Wurm and its controller creates a 2/2 flying Bird.
+        // A 6/4 answered for {U} at the price of a 2/2 flier is the obvious
+        // counter. The Bot held it, pricing the Bird as its OWN token: the
+        // held counter read as a counter PLUS a 2/2 flier, worth more in
+        // hand than the Wurm it answers.
+        label: "token for another player: Strix Serenade counters the Craw Wurm, its controller gets the Bird",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Strix Serenade", owner: "me", zone: "hand" },
+                { name: "Island", owner: "me", zone: "battlefield", count: 2 },
+                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
+                {
+                    name: "Forest",
+                    owner: "opp",
+                    zone: "battlefield",
+                    count: 6,
+                    tapped: true,
+                },
+                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            activePlayer: "opp",
+            turn: 6,
+            priority: "me",
+            passCount: 1,
+            landsPlayed: { opp: 1 },
+            libraryCount: 20,
+            // The opponent tapped out for Craw Wurm and passed: the bot
+            // holds priority over it.
+            stack: [{ kind: "spell", name: "Craw Wurm", controller: "opp" }],
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "cast-spell", card: "Strix Serenade" }],
+        },
+        note: "Issue #11109. Proof-of-failure: `tokenRecipientSign` returning 1 (`opValuers.ts`) prices the Bird as the caster's token and the Bot passes. A `moves` matcher, so `mustCoveredCards` credits Strix Serenade's never-chosen sweep verdict.",
+    },
+    {
         // CR 701.12b — Gilded Drake's enters trigger exchanges control of
         // the Drake and up to one target creature an opponent controls; with
         // no exchange the Drake is sacrificed. Every answer moves permanents

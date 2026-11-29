@@ -49,6 +49,17 @@ describe("stackPose", () => {
         ]);
     });
 
+    // CR 111.2 — "Its controller creates a 2/2 blue Bird creature token with
+    // flying": against the plain 2/2 creature spell the counter trades it for
+    // a 2/2 flier, a play a player declines, so the position stacks a threat
+    // worth more than the compensation (issue #11109).
+    it("stacks a threat for a counter that gives the countered spell's controller a token", () => {
+        const pose = stackPose(getCardByName("Strix Serenade")!, "Island");
+        expect(pose?.stack).toEqual([
+            { kind: "spell", name: "Craw Wurm", controller: "opp" },
+        ]);
+    });
+
     it("poses nothing for a card with no spell target", () => {
         expect(stackPose(getCardByName("Lightning Bolt")!, "Mountain")).toBe(
             undefined
