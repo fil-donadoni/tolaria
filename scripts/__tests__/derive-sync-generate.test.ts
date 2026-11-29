@@ -4,7 +4,13 @@
  * reparented to pid 1, recording pins into a tree the run had already put back
  * to HEAD and was about to commit from.
  */
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+    existsSync,
+    mkdtempSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -57,5 +63,23 @@ spawnSync("sh", ["-c", ${JSON.stringify(`sleep 300 & echo $! > ${pidFile}; wait`
 
         writeFileSync(script, "process.exit(3);\n");
         expect(generate("a failing generator", [script], 20_000)).toBe(false);
+    }, 60_000);
+
+    it("a spent budget (a wall of 0 or less) starts nothing — spawnSync's timeout 0 is no wall at all (issue #11001)", () => {
+        const marker = join(dir, "ran");
+        const script = join(dir, "generator.ts");
+        writeFileSync(
+            script,
+            `require("node:fs").writeFileSync(${JSON.stringify(marker)}, "");\n`
+        );
+        for (const signal of ["SIGKILL", "SIGTERM"] as const) {
+            expect(generate("a starved generator", [script], 0, signal)).toBe(
+                false
+            );
+            expect(generate("a starved generator", [script], -1, signal)).toBe(
+                false
+            );
+        }
+        expect(existsSync(marker)).toBe(false);
     }, 60_000);
 });

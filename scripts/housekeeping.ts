@@ -364,14 +364,14 @@ export const PRUNE_REGRESSIONS_STEP: Step = {
  *  (`oracle:compile --check` 3.7 s, `catalogue:check` 1.0 s measured), a
  *  cold worktree pays its module graph once, and the push has its own
  *  deadline (`GIT_NET_TIMEOUT_MS`) — the common run. A tip with Bot-verdict
- *  misses plays them first (the drift sweep, ADR 0158 § 2b, issue #6687):
- *  `derive:sync` gives the refit 25 min, the compile the replay's 120-min
- *  sweep wall (the carry, its no-miss path and its fallback, 10 min — issue
- *  #10865) and `oracle:index` 30, and kills its own children by SIGTERM so
- *  the heavy gate reaps a sweep — this SIGKILL must never reach it first, so
- *  the ceiling sits above the refit's wall plus the sweep's plus the
- *  fallback carry's (155 min). A
- *  sweep is minutes on a tip a PR played (a few misses, the merge's own), a
+ *  misses plays them first (the drift sweep, ADR 0158 § 2b, issue #6687),
+ *  and kills its own children by SIGTERM so the heavy gate reaps a sweep —
+ *  this SIGKILL must never reach it first. So `derive:sync` spends ONE
+ *  budget, `WRITE_PATH_BUDGET_MS` (issue #11001): each generator gets its
+ *  own wall or what the budget has left, the carry and the final pack held
+ *  in reserve; the ceiling sits above that budget plus the push's worst
+ *  case plus slack, a sum `derive-sync-budget.test.ts` pins. A sweep is
+ *  minutes on a tip a PR played (a few misses, the merge's own), a
  *  whole-catalogue one only after a re-pin. */
 export const DERIVE_SYNC_TIMEOUT_MS = 160 * 60_000;
 
