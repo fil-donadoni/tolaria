@@ -101,9 +101,25 @@ describe("proliferate pick — choose-permanents candidates (CR 701.34a)", () =>
     });
 
     it("offers each side whole on an any-number pick spanning both sides", () => {
-        const keys = answers(raised()).map(key);
-        expect(keys).toContain("mine,p1,p2");
-        expect(keys).toContain("p1,p2,theirs");
+        // Equal worth on both sides (a -1/-1 Bears each): every worth-ordered
+        // prefix of size one leads with the chooser's own (ownership breaks
+        // the tie) and the max prefix is both, so "theirs alone" exists only
+        // as the side-whole candidate.
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    battlefield: [bears("mine", "p1", { "-1/-1": 1 })],
+                }),
+                makePlayer("p2", {
+                    battlefield: [bears("theirs", "p2", { "-1/-1": 1 })],
+                }),
+            ],
+        });
+        pushSpell(state, SPELL, "p1");
+        resolveTopOfStack(state);
+        const keys = answers(state).map(key);
+        expect(keys).toContain("mine");
+        expect(keys).toContain("theirs");
     });
 
     it("never favours the chooser's own poison or the opponent's energy", () => {
