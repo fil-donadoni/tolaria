@@ -4496,163 +4496,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 120.3 + CR 603.2 — "Whenever this creature deals damage to an
-    // opponent, that player discards a card at random": "that player" is the
-    // damaged player, `DAMAGE_DEALT.damagedPlayer`. Exhibits a discard by an
-    // `$event` player, a recipient the canned smoke scenario cannot pick
-    // (issue #4131).
-    {
-        rule: "trigger head",
-        card: {
-            oracleId: "759af941-f6a3-4726-91f2-9b1e4e55ea71",
-            name: "Hypnotic Specter",
-            manaCost: "{1}{B}{B}",
-            typeLine: "Creature — Specter",
-            oracleText:
-                "Flying\nWhenever this creature deals damage to an opponent, that player discards a card at random.",
-            power: "2",
-            toughness: "2",
-            layout: "normal",
-        },
-        expected: {
-            name: "Hypnotic Specter",
-            types: ["Creature"],
-            subtypes: ["Specter"],
-            manaCost: { X: 1, B: 2 },
-            power: 2,
-            toughness: 2,
-            oracleText:
-                "Flying\nWhenever this creature deals damage to an opponent, that player discards a card at random.",
-            staticAbilities: ["flying"],
-            compiledTriggeredAbilities: [
-                {
-                    id: "hypnotic-specter-trigger",
-                    oracleText:
-                        "Whenever this creature deals damage to an opponent, that player discards a card at random.",
-                    head: {
-                        kind: "damage-dealt",
-                        source: "self",
-                        recipient: "opponent",
-                    },
-                    effects: [
-                        {
-                            op: "discardAtRandom",
-                            player: { ref: "$event.damagedPlayer" },
-                            count: 1,
-                        },
-                    ],
-                },
-            ],
-        },
-    },
-    // CR 119.7 + CR 611.2a — "Whenever this creature deals damage to a
-    // player, that player can't gain life for the rest of the game": the
-    // `restrictLifeGain` frame on the damaged player,
-    // `DAMAGE_DEALT.damagedPlayer` — a recipient the canned smoke scenario
-    // cannot pick (issue #3239).
-    {
-        rule: "verb frame",
-        card: {
-            oracleId: "7e4a1286-cac6-491f-a32d-64fb98d35de2",
-            name: "Stigma Lasher",
-            manaCost: "{R}{R}",
-            typeLine: "Creature — Elemental Shaman",
-            oracleText:
-                "Wither (This deals damage to creatures in the form of -1/-1 counters.)\nWhenever this creature deals damage to a player, that player can't gain life for the rest of the game.",
-            power: "2",
-            toughness: "2",
-            layout: "normal",
-        },
-        expected: {
-            name: "Stigma Lasher",
-            types: ["Creature"],
-            subtypes: ["Elemental", "Shaman"],
-            manaCost: { R: 2 },
-            power: 2,
-            toughness: 2,
-            oracleText:
-                "Wither (This deals damage to creatures in the form of -1/-1 counters.)\nWhenever this creature deals damage to a player, that player can't gain life for the rest of the game.",
-            staticAbilities: ["wither"],
-            compiledTriggeredAbilities: [
-                {
-                    id: "stigma-lasher-trigger",
-                    oracleText:
-                        "Whenever this creature deals damage to a player, that player can't gain life for the rest of the game.",
-                    head: {
-                        kind: "damage-dealt",
-                        source: "self",
-                        recipient: "player",
-                    },
-                    effects: [
-                        {
-                            op: "restrictLifeGain",
-                            player: { ref: "$event.damagedPlayer" },
-                        },
-                    ],
-                },
-            ],
-        },
-    },
-    // CR 120.3 + CR 608.2c — "Whenever this creature deals damage to an
-    // opponent, you draw a card and that opponent discards a card": the
-    // damaged player CHOOSES the discard (CR 701.9b). Exhibits the two forms
-    // the canned smoke scenario cannot build — a `choice` raised for an
-    // `$event` player, and the `discard` that consumes its binding
-    // (issue #4131).
-    {
-        rule: "trigger head",
-        card: {
-            oracleId: "9991941e-436f-42d4-8b0c-1ee84234774b",
-            name: "Fungal Shambler",
-            manaCost: "{4}{B}{G}{U}",
-            typeLine: "Creature — Fungus Beast",
-            oracleText:
-                "Trample\nWhenever this creature deals damage to an opponent, you draw a card and that opponent discards a card.",
-            power: "6",
-            toughness: "4",
-            layout: "normal",
-        },
-        expected: {
-            name: "Fungal Shambler",
-            types: ["Creature"],
-            subtypes: ["Fungus", "Beast"],
-            manaCost: { X: 4, U: 1, B: 1, G: 1 },
-            power: 6,
-            toughness: 4,
-            oracleText:
-                "Trample\nWhenever this creature deals damage to an opponent, you draw a card and that opponent discards a card.",
-            staticAbilities: ["trample"],
-            compiledTriggeredAbilities: [
-                {
-                    id: "fungal-shambler-trigger",
-                    oracleText:
-                        "Whenever this creature deals damage to an opponent, you draw a card and that opponent discards a card.",
-                    head: {
-                        kind: "damage-dealt",
-                        source: "self",
-                        recipient: "opponent",
-                    },
-                    effects: [
-                        { op: "draw", player: "controller", count: 1 },
-                        {
-                            op: "choice",
-                            kind: "discard-hand",
-                            player: { ref: "$event.damagedPlayer" },
-                            zone: "hand",
-                            count: 1,
-                            prompt: "Discard a card.",
-                            bind: "$discard1",
-                        },
-                        {
-                            op: "discard",
-                            player: { ref: "$event.damagedPlayer" },
-                            cards: { ref: "$discard1" },
-                        },
-                    ],
-                },
-            ],
-        },
-    },
     // Overload's "each" iterates the announced set, and its `pump` reads `$each`:
     // the body form the canned scenario cannot seed on an announced set.
     {
@@ -11195,81 +11038,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             },
         },
     },
-    // CR 101.4 + CR 119.3 — "When this creature enters, each player loses 1
-    // life": a `forEach` over the players whose loss names the member,
-    // `$each` — a player parameter that is a `ref` the canned smoke scenario
-    // cannot size.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "e4ad4b81-3685-4f95-84c0-755263b9d3b1",
-            name: "Maggot Carrier",
-            manaCost: "{B}",
-            typeLine: "Creature — Zombie",
-            oracleText: "When this creature enters, each player loses 1 life.",
-            power: "1",
-            toughness: "1",
-            layout: "normal",
-        },
-        expected: {
-            name: "Maggot Carrier",
-            types: ["Creature"],
-            subtypes: ["Zombie"],
-            manaCost: { B: 1 },
-            power: 1,
-            toughness: 1,
-            oracleText: "When this creature enters, each player loses 1 life.",
-            compiledTriggeredAbilities: [
-                {
-                    id: "maggot-carrier-trigger",
-                    oracleText:
-                        "When this creature enters, each player loses 1 life.",
-                    head: { kind: "entered", scope: "self" },
-                    effects: [
-                        {
-                            op: "forEach",
-                            select: { set: "players" },
-                            effects: [
-                                {
-                                    op: "loseLife",
-                                    player: { ref: "$each" },
-                                    amount: 1,
-                                },
-                            ],
-                        },
-                    ],
-                },
-            ],
-        },
-    },
-    // CR 101.4 + CR 121.1 — "Each player draws two cards": the draw fanned
-    // out over the players, its player the iterated `$each`.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "6d42dff5-97ec-4768-b112-84a3584d0b87",
-            name: "Vision Skeins",
-            manaCost: "{1}{U}",
-            typeLine: "Instant",
-            oracleText: "Each player draws two cards.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Vision Skeins",
-            types: ["Instant"],
-            manaCost: { X: 1, U: 1 },
-            oracleText: "Each player draws two cards.",
-            effects: [
-                {
-                    op: "forEach",
-                    select: { set: "players" },
-                    effects: [
-                        { op: "draw", player: { ref: "$each" }, count: 2 },
-                    ],
-                },
-            ],
-        },
-    },
     // CR 101.4 + CR 701.9a — "each player discards a card": every player
     // chooses in APNAP order, then the discards happen together
     // (`simultaneous`), each by the iterated `$each`.
@@ -15679,6 +15447,160 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     ],
                 },
             ],
+        },
+    },
+    // The may-sacrifice gate over a combat-damage head whose "if you do" body
+    // acts on "that player", the damaged player (`$event.damagedPlayer`). The
+    // gate never runs in the canned scenario and its nested walk is spell-site,
+    // so these fixtures are the evidence that the recipient the grammar emits
+    // is right: a damage recipient (Furnace Scamp) and a discarding player
+    // (Haunted Cadaver).
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "d0868a52-5b19-4429-acf1-399f3ae8308c",
+            name: "Furnace Scamp",
+            manaCost: "{R}",
+            typeLine: "Creature — Phyrexian Beast",
+            oracleText:
+                "Whenever this creature deals combat damage to a player, you may sacrifice it. If you do, this creature deals 3 damage to that player.",
+            power: "1",
+            toughness: "1",
+            layout: "normal",
+        },
+        expected: {
+            name: "Furnace Scamp",
+            types: ["Creature"],
+            subtypes: ["Phyrexian", "Beast"],
+            manaCost: { R: 1 },
+            power: 1,
+            toughness: 1,
+            oracleText:
+                "Whenever this creature deals combat damage to a player, you may sacrifice it. If you do, this creature deals 3 damage to that player.",
+            compiledTriggeredAbilities: [
+                {
+                    id: "furnace-scamp-trigger",
+                    oracleText:
+                        "Whenever this creature deals combat damage to a player, you may sacrifice it. If you do, this creature deals 3 damage to that player.",
+                    head: { kind: "combat-damage-to-player" },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Sacrifice it?",
+                            bind: "$may1",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$may1" },
+                            then: [
+                                {
+                                    op: "sacrifice",
+                                    target: { ref: "$source" },
+                                    bind: "$did2",
+                                },
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        boundMatchesFilter: { ref: "$did2" },
+                                        filter: {},
+                                    },
+                                    then: [
+                                        {
+                                            op: "dealDamage",
+                                            amount: 3,
+                                            to: {
+                                                player: {
+                                                    ref: "$event.damagedPlayer",
+                                                },
+                                            },
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "7f46839f-175d-4292-8057-c3e0da206075",
+            name: "Haunted Cadaver",
+            manaCost: "{3}{B}",
+            typeLine: "Creature — Zombie",
+            oracleText:
+                "Whenever this creature deals combat damage to a player, you may sacrifice it. If you do, that player discards three cards.\nMorph {1}{B} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)",
+            power: "2",
+            toughness: "2",
+            layout: "normal",
+        },
+        expected: {
+            name: "Haunted Cadaver",
+            types: ["Creature"],
+            subtypes: ["Zombie"],
+            manaCost: { X: 3, B: 1 },
+            power: 2,
+            toughness: 2,
+            oracleText:
+                "Whenever this creature deals combat damage to a player, you may sacrifice it. If you do, that player discards three cards.\nMorph {1}{B} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)",
+            compiledTriggeredAbilities: [
+                {
+                    id: "haunted-cadaver-trigger",
+                    oracleText:
+                        "Whenever this creature deals combat damage to a player, you may sacrifice it. If you do, that player discards three cards.",
+                    head: { kind: "combat-damage-to-player" },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Sacrifice it?",
+                            bind: "$may1",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$may1" },
+                            then: [
+                                {
+                                    op: "sacrifice",
+                                    target: { ref: "$source" },
+                                    bind: "$did2",
+                                },
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        boundMatchesFilter: { ref: "$did2" },
+                                        filter: {},
+                                    },
+                                    then: [
+                                        {
+                                            op: "choice",
+                                            kind: "discard-hand",
+                                            player: {
+                                                ref: "$event.damagedPlayer",
+                                            },
+                                            zone: "hand",
+                                            count: 3,
+                                            prompt: "Discard three cards.",
+                                            bind: "$discard3",
+                                        },
+                                        {
+                                            op: "discard",
+                                            player: {
+                                                ref: "$event.damagedPlayer",
+                                            },
+                                            cards: { ref: "$discard3" },
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+            morph: { X: 1, B: 1 },
         },
     },
     // Verb Frames (issue #6623, CR 701.21a) — the same may-sacrifice gate with a targeted "if you do" body. The announced target slot adds a form facet, so the targeted shape needs its own fixture.

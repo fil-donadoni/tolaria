@@ -478,6 +478,9 @@ export interface Scenario {
      *  firing event carries for it (`SMOKE_EVENT_AMOUNT`); present only with
      *  `triggerEvent`. What `predictAmount` answers that ref with. */
     eventAmount?: { readonly ref: string; readonly amount: number };
+    /** The PLAYER `$event.<field>` ref the script reads and the player the
+     *  firing event names for it; present only with `triggerEvent`. */
+    eventPlayer?: { readonly ref: string; readonly playerId: string };
     /** The per-Kicker payment record a branch scenario announces (CR 702.33),
      *  keyed by Kicker id; absent when the scenario casts unkicked. The caller
      *  snapshots it onto the stack item as `kickerPayments`, which
@@ -642,21 +645,39 @@ export interface Assertion {
  *  using them for a PLAYER position is skipped (its outcome would be
  *  unpredictable without simulating the bind). Relative and target players are
  *  fine. */
-function resolveScenarioPlayer(ref: EffectPlayerRef): string | "skip" | "ref" {
+function resolveScenarioPlayer(
+    ref: EffectPlayerRef,
+    req: Requirements
+): string | "target" | "ref" {
     if (ref === "controller") return CASTER_ID;
     if (ref === "opponent") return OPPONENT_ID;
     if ("target" in ref) return "target"; // a targeted player slot
-    // `{ controllerOf }` — the controller of a targeted object, unknown until
-    // the object is set up; treated like a ref (runtime-dependent).
-    return "ref"; // { ref } / { controllerOf } — depends on runtime state
+    // A player `$event.<field>` the seeded firing event names (ADR 0049).
+    if ("ref" in ref && eventPlayerFor(req, ref.ref) !== undefined)
+        return EVENT_PLAYER_ID;
+    // CR 102.2 — the other seat of a resolved player (`opponentOf`, two-player).
+    if ("opponentOf" in ref) {
+        const inner = resolveScenarioPlayer(ref.opponentOf, req);
+        if (inner === CASTER_ID) return OPPONENT_ID;
+        if (inner === OPPONENT_ID) return CASTER_ID;
+    }
+    // `{ controllerOf }` / `{ ownerOf }` — a targeted object's player, unknown
+    // until the object is set up; any other `{ ref }` — a runtime binding.
+    return "ref";
 }
 
 /** Reads player id for the ASSERTION (post-run) — same rules, but a targeted
  *  player is always the opponent in the generator's canned setup (the only
- *  player we announce as a target). */
+ *  player we announce as a target), and so is the player a seeded firing
+ *  event names (`EVENT_PLAYER_ID`). Called only for refs the analysis
+ *  accepted, so every other ref never reaches it. */
 function assertionPlayerId(ref: EffectPlayerRef): string {
     if (ref === "controller") return CASTER_ID;
-    return OPPONENT_ID; // "opponent" and { target } both resolve to p2 here
+    if (typeof ref === "object" && "opponentOf" in ref)
+        return assertionPlayerId(ref.opponentOf) === CASTER_ID
+            ? OPPONENT_ID
+            : CASTER_ID;
+    return OPPONENT_ID; // "opponent", { target } and an $event player: p2
 }
 
 function findPlayer(state: GameState, id: string) {
@@ -831,6 +852,9 @@ interface Requirements {
     /** The NUMBER `$event.<field>` an amount reads, and the firing event built
      *  to carry `SMOKE_EVENT_AMOUNT` there (`eventAmountFor`). */
     eventAmount?: EventSubject;
+    /** The PLAYER `$event.<field>` a player parameter reads, and the firing
+     *  event built to name `EVENT_PLAYER_ID` there (`eventPlayerFor`). */
+    eventPlayer?: EventSubject;
     /** The hand count sets, by the player whose hand is banked
      *  (`settleHandCounts`). */
     handCounts: HandCount[];
@@ -1485,7 +1509,17 @@ function analysePlayer(
     slotUse: Requirements,
     forDraw: boolean
 ): void {
-    const resolved = resolveScenarioPlayer(ref);
+    // `{ ref: "$each" }` — only reachable inside a forEach body the sweep
+    // planner did not seed; the player twin of the object `$each` skip.
+    if (isEachRef(ref)) {
+        skipBecause(
+            slotUse,
+            "source-or-each-subject",
+            `player ref "$each" — recipient depends on a forEach iteration`
+        );
+        return;
+    }
+    const resolved = resolveScenarioPlayer(ref, slotUse);
     if (resolved === "ref") {
         skipBecause(
             slotUse,
@@ -1494,6 +1528,9 @@ function analysePlayer(
         );
         return;
     }
+    const eventRef = eventPlayerRefOf(ref);
+    if (eventRef !== undefined)
+        recordEventPlayer(slotUse, eventPlayerFor(slotUse, eventRef)!);
     if (resolved === "target") {
         // A targeted player slot — record it as a player slot.
         const slot = (ref as { target: number }).target;
@@ -1678,6 +1715,106 @@ function recordEventAmount(req: Requirements, eventAmount: EventSubject): void {
         return;
     }
     req.eventAmount = eventAmount;
+}
+
+/** The player a seeded firing event names for a PLAYER `$event.<field>`: the
+ *  seat that is NOT the resolving controller, so a ref the interpreter
+ *  resolved to the controller instead mispredicts. */
+const EVENT_PLAYER_ID = OPPONENT_ID;
+
+/** The spell a seeded `SPELL_CAST` names: an id on no stack. Nothing reads it —
+ *  a script reading `$event.spell` has no builder here. */
+const EVENT_SPELL_ID = "gen-event-spell";
+
+/**
+ * The firing events the canned scenario can build to name a PLAYER
+ * `$event.<field>` (ADR 0049), per event type and field: each names `playerId`
+ * there. Every other field only keeps the event well-formed, naming objects on
+ * no board; `eventPlayerFor` round-trips every build through the field's own
+ * `EVENT_FIELD_REGISTRY` row.
+ */
+const EVENT_PLAYER_BUILDERS: Partial<
+    Record<
+        GameEventType,
+        Readonly<Record<string, (playerId: string) => GameEvent>>
+    >
+> = {
+    // CR 601.2i — "whenever a player casts a spell, that player …": the
+    // player who cast it.
+    SPELL_CAST: {
+        caster: (playerId) => ({
+            type: "SPELL_CAST",
+            casterId: playerId,
+            spellInstanceId: EVENT_SPELL_ID,
+            spellCardId: FILLER_CARD_ID,
+            spellTypes: FILLER_CARD_DEFINITION.types,
+            spellSubtypes: FILLER_CARD_DEFINITION.subtypes ?? [],
+            spellColors: [],
+        }),
+    },
+    // CR 120.3 — "whenever ~ deals damage to a player, that player …": the
+    // damaged player. Like `EVENT_AMOUNT_BUILDERS`' row, the source is an id
+    // on no board.
+    DAMAGE_DEALT: {
+        damagedPlayer: (playerId) => ({
+            type: "DAMAGE_DEALT",
+            sourceInstanceId: EVENT_DAMAGE_SOURCE_ID,
+            sourceControllerId: CASTER_ID,
+            target: { type: "player", id: playerId },
+            amount: SMOKE_EVENT_AMOUNT,
+            isCombat: true,
+        }),
+    },
+};
+
+/** The `$event.<field>` ref a player selector reads, through any number of
+ *  `opponentOf` wrappers; undefined for any other selector. */
+function eventPlayerRefOf(ref: EffectPlayerRef): string | undefined {
+    if (typeof ref !== "object") return undefined;
+    if ("opponentOf" in ref) return eventPlayerRefOf(ref.opponentOf);
+    if ("ref" in ref && ref.ref.startsWith("$event.")) return ref.ref;
+    return undefined;
+}
+
+/** The firing event the scenario seeds for the PLAYER `$event.<field>` `ref`,
+ *  naming `EVENT_PLAYER_ID`, when it is read at a triggered host one of whose
+ *  event types has a builder for that field; undefined otherwise. */
+function eventPlayerFor(
+    req: Requirements,
+    ref: string
+): EventSubject | undefined {
+    if (!ref.startsWith("$event.")) return;
+    if (req.host.site !== "ability") return;
+    const field = ref.slice("$event.".length);
+    const typeList = req.host.triggerEvents ?? [];
+    for (let i = 0; i < typeList.length; i++) {
+        const type = typeList[i];
+        const build = EVENT_PLAYER_BUILDERS[type]?.[field];
+        const row = getEventFieldRow(type, field);
+        if (build === undefined || row?.family !== "player") continue;
+        const event = build(EVENT_PLAYER_ID);
+        if (row.resolve(event) !== EVENT_PLAYER_ID) continue;
+        return { ref, event };
+    }
+    return undefined;
+}
+
+/** Records a player `eventPlayerFor` accepted. One stack item carries one
+ *  firing event: a second `$event` player field is a skip here, an object
+ *  subject or an amount beside it one in `buildScenario`. */
+function recordEventPlayer(req: Requirements, eventPlayer: EventSubject): void {
+    if (
+        req.eventPlayer !== undefined &&
+        req.eventPlayer.ref !== eventPlayer.ref
+    ) {
+        skipBecause(
+            req,
+            "runtime-amount",
+            `players read two different $event fields (${req.eventPlayer.ref}, ${eventPlayer.ref}) — the canned scenario seeds one`
+        );
+        return;
+    }
+    req.eventPlayer = eventPlayer;
 }
 
 /** True when the canned scenario can seed the object `selector` names: an
@@ -3129,7 +3266,7 @@ function analyseChoice(op: ChoiceOp, req: Requirements): void {
         ]);
     const modelled =
         pairable &&
-        resolveScenarioPlayer(op.player) !== "ref" &&
+        resolveScenarioPlayer(op.player, req) !== "ref" &&
         ![...req.choiceDiscards.values()].some((pick) => pick.modelled);
     if (!modelled) skipBecause(req, CHOICE_SKIP.code, CHOICE_SKIP.reason);
     if (!pairable) return;
@@ -3163,7 +3300,7 @@ function analyseDiscard(op: DiscardOp, req: Requirements): void {
     if (pick.modelled) return;
     // The binding is the shape the run answers; what holds this pair is the
     // chooser, a runtime ref the canned scenario does not resolve.
-    if (resolveScenarioPlayer(op.player) === "ref")
+    if (resolveScenarioPlayer(op.player, req) === "ref")
         analysePlayer(op.player, req, false);
     else skipBecause(req, DISCARD_SKIP.code, DISCARD_SKIP.reason);
 }
@@ -3531,7 +3668,7 @@ function analyseOp(op: EffectOp, req: Requirements): void {
             // player id landing in state.graveyardBoundRedirectThisTurn
             // (asserted below).
             analysePlayer(op.player, req, false);
-            if (resolveScenarioPlayer(op.player) !== "ref")
+            if (resolveScenarioPlayer(op.player, req) !== "ref")
                 req.redirectedPlayers.add(assertionPlayerId(op.player));
             return;
         case "addMana":
@@ -3555,7 +3692,7 @@ function analyseOp(op: EffectOp, req: Requirements): void {
             // seeded with floating mana so the emptying is observable; a ref
             // player is unmodelable (analysePlayer records the skip).
             analysePlayer(op.player, req, false);
-            if (resolveScenarioPlayer(op.player) !== "ref")
+            if (resolveScenarioPlayer(op.player, req) !== "ref")
                 req.floatingManaPlayers.add(assertionPlayerId(op.player));
             return;
         }
@@ -3592,7 +3729,7 @@ function analyseOp(op: EffectOp, req: Requirements): void {
             // deterministic, so the count (an announced X included) is sized.
             analysePlayer(op.player, req, false);
             analyseValue(op.count, req);
-            if (resolveScenarioPlayer(op.player) === "ref") return;
+            if (resolveScenarioPlayer(op.player, req) === "ref") return;
             // One seeded hand serves one hand-size assertion, read off the
             // pre-resolution state: a second discard from the same hand would
             // see the first one's remainder. Not on the nested walk of a
@@ -4448,6 +4585,18 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
             ],
         };
     }
+    const eventPlayer = req.eventPlayer;
+    const otherEventRead = eventSubject ?? eventAmount;
+    if (eventPlayer !== undefined && otherEventRead !== undefined) {
+        return {
+            skip: [
+                {
+                    code: "source-or-each-subject",
+                    reason: `the script reads both ${eventPlayer.ref} and ${otherEventRead.ref} — the canned scenario builds one firing event for one of them`,
+                },
+            ],
+        };
+    }
     if (eventSubject !== undefined) {
         if (req.countSets.length > 0 || sweeps.length > 0) {
             return {
@@ -4517,6 +4666,15 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
                   eventAmount: {
                       ref: eventAmount.ref,
                       amount: SMOKE_EVENT_AMOUNT,
+                  },
+              }),
+        ...(eventPlayer === undefined
+            ? {}
+            : {
+                  triggerEvent: eventPlayer.event,
+                  eventPlayer: {
+                      ref: eventPlayer.ref,
+                      playerId: EVENT_PLAYER_ID,
                   },
               }),
         ...(sourceCounters === undefined ? {} : { sourceCounters }),
@@ -4593,7 +4751,15 @@ type SweepOutcome =
           readonly toughness: number;
       }
     | { readonly kind: "damage"; readonly amount: EffectValue }
-    | { readonly kind: "life"; readonly amount: EffectValue }
+    /** CR 119.3 — each player's life total moves by `amount`, down for
+     *  damage or a loss (`sign: -1`), up for a gain (`sign: 1`). */
+    | {
+          readonly kind: "life";
+          readonly amount: EffectValue;
+          readonly sign: 1 | -1;
+      }
+    /** CR 121.1 — each player draws `amount` cards. */
+    | { readonly kind: "draw"; readonly amount: EffectValue }
     | { readonly kind: "grant"; readonly ability: string }
     /** CR 400.7 — a graveyard card the sweep moves to exile. */
     | { readonly kind: "exile" };
@@ -4742,6 +4908,47 @@ function permanentBodyOutcome(body: EffectOp): SweepOutcome | null {
                 typeof body.ability === "string" &&
                 holdsOnlyKeys(body, ["target", "ability", "duration"])
                 ? { kind: "grant", ability: body.ability }
+                : null;
+        default:
+            return null;
+    }
+}
+
+/** The body's effect on each player of a players sweep, or null for a body the
+ *  seeded seats cannot predict: one Op on `$each` with a literal or announced
+ *  amount, and nothing else. */
+function playerBodyOutcome(
+    body: EffectOp
+): Extract<SweepOutcome, { kind: "life" | "draw" }> | null {
+    switch (body.op) {
+        case "dealDamage":
+            return "player" in body.to &&
+                isEachRef(body.to.player) &&
+                isLiteralOrX(body.amount) &&
+                holdsOnlyKeys(body, ["to", "amount"])
+                ? { kind: "life", amount: body.amount, sign: -1 }
+                : null;
+        case "gainLife":
+        case "loseLife":
+            return isEachRef(body.player) &&
+                isLiteralOrX(body.amount) &&
+                holdsOnlyKeys(body, ["player", "amount"])
+                ? {
+                      kind: "life",
+                      amount: body.amount,
+                      sign: body.op === "gainLife" ? 1 : -1,
+                  }
+                : null;
+        // A literal count past the seeded library would deck the seat, not
+        // show the draw.
+        case "draw":
+            return isEachRef(body.player) &&
+                isLiteralOrX(body.count) &&
+                !(
+                    typeof body.count === "number" && body.count > LIBRARY_DEPTH
+                ) &&
+                holdsOnlyKeys(body, ["player", "count"])
+                ? { kind: "draw", amount: body.count }
                 : null;
         default:
             return null;
@@ -5022,17 +5229,15 @@ function planSweep(
     if (op.effects.length !== 1 || op.simultaneous === true) return null;
     const body = op.effects[0]!;
     if (selector.set === "players") {
-        if (body.op !== "dealDamage" || !holdsOnlyKeys(body, ["to", "amount"]))
-            return null;
-        if (!("player" in body.to) || !isLiteralOrX(body.amount)) return null;
-        if (!isEachRef(body.to.player)) return null;
-        analyseValue(body.amount, req);
-        return {
-            op,
-            outcome: { kind: "life", amount: body.amount },
-            seats: [],
-            excludesSource: false,
-        };
+        const outcome = playerBodyOutcome(body);
+        if (outcome === null) return null;
+        analyseValue(outcome.amount, req);
+        // CR 121.1 — every seat draws, so every seat's library is stocked.
+        if (outcome.kind === "draw") {
+            req.drawingPlayers.add(CASTER_ID);
+            req.drawingPlayers.add(OPPONENT_ID);
+        }
+        return { op, outcome, seats: [], excludesSource: false };
     }
     const select = op.select as Extract<
         ForEachOp["select"],
@@ -5336,6 +5541,7 @@ function sweepCheckFor(
                 return hit ? exiled && !stayed : stayed && !exiled;
             };
         case "life":
+        case "draw":
             return () => false;
     }
 }
@@ -5351,23 +5557,54 @@ function sweepAssertion(
     if (sweep === undefined) return null;
     const { outcome } = sweep;
     const amount =
-        outcome.kind === "damage" || outcome.kind === "life"
+        outcome.kind === "damage" ||
+        outcome.kind === "life" ||
+        outcome.kind === "draw"
             ? predictAmount(outcome.amount, scenario)
             : null;
     if (outcome.kind === "life") {
         if (amount === null) return null;
         const ids = [CASTER_ID, OPPONENT_ID];
         const before = new Map(ids.map((id) => [id, findPlayer(pre, id).life]));
+        const delta = outcome.sign * amount;
         return {
-            label: `forEach player loses ${amount} life`,
+            label: `forEach player ${outcome.sign === 1 ? "gains" : "loses"} ${amount} life`,
             check: (post) => {
                 const bad = ids.filter(
                     (id) =>
-                        findPlayer(post, id).life !== before.get(id)! - amount
+                        findPlayer(post, id).life !== before.get(id)! + delta
                 );
                 return {
                     ok: bad.length === 0,
                     detail: `life delta wrong for [${bad.join(", ")}]`,
+                };
+            },
+        };
+    }
+    // CR 121.1 — each seat's hand grows by the count, drawn off its library.
+    if (outcome.kind === "draw") {
+        if (amount === null) return null;
+        const ids = [CASTER_ID, OPPONENT_ID];
+        const before = new Map(
+            ids.map((id) => {
+                const player = findPlayer(pre, id);
+                return [id, [player.hand.length, player.library.length]];
+            })
+        );
+        return {
+            label: `forEach player draws ${amount}`,
+            check: (post) => {
+                const bad = ids.filter((id) => {
+                    const player = findPlayer(post, id);
+                    const [hand, library] = before.get(id)!;
+                    return (
+                        player.hand.length !== hand + amount ||
+                        player.library.length !== library - amount
+                    );
+                });
+                return {
+                    ok: bad.length === 0,
+                    detail: `hand/library delta wrong for [${bad.join(", ")}]`,
                 };
             },
         };
