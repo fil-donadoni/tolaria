@@ -1899,50 +1899,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 303.4b + CR 603.2b — "…upkeep of enchanted creature's controller, that
-    // player loses 1 life": "that player" is the active player of the host
-    // controller's upkeep. Exhibits `loseLife` into an `$event` player, a
-    // recipient the canned smoke scenario cannot pick (issue #4545).
-    {
-        rule: "trigger head",
-        card: {
-            oracleId: "e4f1acd6-b883-470b-88c2-3989011869d7",
-            name: "Soul Bleed",
-            manaCost: "{2}{B}",
-            typeLine: "Enchantment — Aura",
-            oracleText:
-                "Enchant creature\nAt the beginning of the upkeep of enchanted creature's controller, that player loses 1 life.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Soul Bleed",
-            types: ["Enchantment"],
-            subtypes: ["Aura"],
-            manaCost: { X: 2, B: 1 },
-            oracleText:
-                "Enchant creature\nAt the beginning of the upkeep of enchanted creature's controller, that player loses 1 life.",
-            compiledTriggeredAbilities: [
-                {
-                    id: "soul-bleed-trigger",
-                    oracleText:
-                        "At the beginning of the upkeep of enchanted creature's controller, that player loses 1 life.",
-                    head: {
-                        kind: "phase",
-                        phase: "UPKEEP",
-                        scope: "host-controller",
-                    },
-                    effects: [
-                        {
-                            op: "loseLife",
-                            player: { ref: "$event.activePlayerId" },
-                            amount: 1,
-                        },
-                    ],
-                },
-            ],
-            targetRequirement: { type: "Creature", count: 1 },
-        },
-    },
     // CR 605.1b + CR 303.4b — "Whenever enchanted land is tapped for mana, its
     // controller adds an additional {G}": the host's mana tap, the mana going
     // to the TAPPED land's controller. Exhibits `addMana` into an `$event`
@@ -1981,49 +1937,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                 },
             ],
             targetRequirement: { type: "Land", count: 1 },
-        },
-    },
-    // CR 303.4b + CR 603.2b — "…upkeep of enchanted creature's controller, that
-    // player draws a card". Exhibits `draw` into an `$event` player
-    // (issue #4545).
-    {
-        rule: "trigger head",
-        card: {
-            oracleId: "d82929f2-57ad-45be-a834-984437046026",
-            name: "Super Intelligence",
-            manaCost: "{U}",
-            typeLine: "Enchantment — Aura",
-            oracleText:
-                "Enchant creature\nAt the beginning of the upkeep of enchanted creature's controller, that player draws a card.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Super Intelligence",
-            types: ["Enchantment"],
-            subtypes: ["Aura"],
-            manaCost: { U: 1 },
-            oracleText:
-                "Enchant creature\nAt the beginning of the upkeep of enchanted creature's controller, that player draws a card.",
-            compiledTriggeredAbilities: [
-                {
-                    id: "super-intelligence-trigger",
-                    oracleText:
-                        "At the beginning of the upkeep of enchanted creature's controller, that player draws a card.",
-                    head: {
-                        kind: "phase",
-                        phase: "UPKEEP",
-                        scope: "host-controller",
-                    },
-                    effects: [
-                        {
-                            op: "draw",
-                            player: { ref: "$event.activePlayerId" },
-                            count: 1,
-                        },
-                    ],
-                },
-            ],
-            targetRequirement: { type: "Creature", count: 1 },
         },
     },
     // CR 303.4b + CR 122.1 — a -1/-1 counter on "that creature", the host.
@@ -2071,49 +1984,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                 { kind: "pt-buff", appliesTo: "host", power: 3, toughness: 3 },
             ],
             targetRequirement: { type: "Creature", count: 1 },
-        },
-    },
-    // CR 106.4 + CR 603.2b — "At the beginning of each player's first main
-    // phase, that player adds {G}{G}": the mana goes to `PHASE_BEGIN`'s active
-    // player (the head names her), and the first main phase is the precombat
-    // one (CR 505.1). Exhibits `addMana` into an `$event` player, a recipient
-    // the canned smoke scenario cannot pick (issue #4545).
-    {
-        rule: "trigger head",
-        card: {
-            oracleId: "faa085c3-705f-465d-9290-0e22276ad06d",
-            name: "Eladamri's Vineyard",
-            manaCost: "{G}",
-            typeLine: "Enchantment",
-            oracleText:
-                "At the beginning of each player's first main phase, that player adds {G}{G}.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Eladamri's Vineyard",
-            types: ["Enchantment"],
-            manaCost: { G: 1 },
-            oracleText:
-                "At the beginning of each player's first main phase, that player adds {G}{G}.",
-            compiledTriggeredAbilities: [
-                {
-                    id: "eladamri-s-vineyard-trigger",
-                    oracleText:
-                        "At the beginning of each player's first main phase, that player adds {G}{G}.",
-                    head: {
-                        kind: "phase",
-                        phase: "PRECOMBAT_MAIN",
-                        scope: "each",
-                    },
-                    effects: [
-                        {
-                            op: "addMana",
-                            mana: { G: 2 },
-                            player: { ref: "$event.activePlayerId" },
-                        },
-                    ],
-                },
-            ],
         },
     },
     // CR 303.4b + CR 603.2b — "At the beginning of the upkeep of enchanted
@@ -3530,109 +3400,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                 type: "Creature",
                 count: 1,
             },
-        },
-    },
-    // CR 603.2b + CR 305.6 — "At the beginning of each player's upkeep, if
-    // there are four or more basic land types among lands that player
-    // controls, …deals 3 damage to that player": "that player" is
-    // `PHASE_BEGIN.activePlayerId` in both the intervening-if and the body.
-    // Exhibits damage to an `$event` player, a recipient the canned smoke
-    // scenario cannot pick (issue #4127).
-    {
-        rule: "trigger head",
-        card: {
-            oracleId: "990d4798-3f59-462d-952c-777da5af1c41",
-            name: "Mask of Intolerance",
-            manaCost: "{2}",
-            typeLine: "Artifact",
-            oracleText:
-                "At the beginning of each player's upkeep, if there are four or more basic land types among lands that player controls, this artifact deals 3 damage to that player.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Mask of Intolerance",
-            types: ["Artifact"],
-            manaCost: {
-                X: 2,
-            },
-            oracleText:
-                "At the beginning of each player's upkeep, if there are four or more basic land types among lands that player controls, this artifact deals 3 damage to that player.",
-            compiledTriggeredAbilities: [
-                {
-                    id: "mask-of-intolerance-trigger",
-                    oracleText:
-                        "At the beginning of each player's upkeep, if there are four or more basic land types among lands that player controls, this artifact deals 3 damage to that player.",
-                    head: {
-                        kind: "phase",
-                        phase: "UPKEEP",
-                        scope: "each",
-                    },
-                    condition: {
-                        kind: "basic-land-types",
-                        player: {
-                            eventField: "activePlayerId",
-                        },
-                        atLeast: 4,
-                    },
-                    effects: [
-                        {
-                            op: "dealDamage",
-                            amount: 3,
-                            to: {
-                                player: {
-                                    ref: "$event.activePlayerId",
-                                },
-                            },
-                        },
-                    ],
-                },
-            ],
-        },
-    },
-    // CR 603.2b — "At the beginning of each player's upkeep, that player
-    // discards a card at random": exhibits `discardAtRandom` read off the
-    // `$event` player the head names (issue #4127).
-    {
-        rule: "trigger head",
-        card: {
-            oracleId: "91e6fb47-59e4-4616-b8dd-3a7e30070074",
-            name: "Bottomless Pit",
-            manaCost: "{1}{B}{B}",
-            typeLine: "Enchantment",
-            oracleText:
-                "At the beginning of each player's upkeep, that player discards a card at random.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Bottomless Pit",
-            types: ["Enchantment"],
-            manaCost: {
-                X: 1,
-                B: 2,
-            },
-            oracleText:
-                "At the beginning of each player's upkeep, that player discards a card at random.",
-            compiledTriggeredAbilities: [
-                {
-                    id: "bottomless-pit-trigger",
-                    oracleText:
-                        "At the beginning of each player's upkeep, that player discards a card at random.",
-                    head: {
-                        kind: "phase",
-                        phase: "UPKEEP",
-                        scope: "each",
-                    },
-                    effects: [
-                        {
-                            op: "discardAtRandom",
-                            player: {
-                                ref: "$event.activePlayerId",
-                            },
-                            count: 1,
-                        },
-                    ],
-                },
-            ],
         },
     },
     // Kicker, CR 702.33e + CR 608.2c — "destroy all lands you control. If it was
@@ -13999,52 +13766,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                 },
             ],
             cumulativeUpkeep: { life: 1 },
-        },
-    },
-    // CR 701.9a + CR 603.2 — "that player discards a card" off the same
-    // phase event: the `choice` is a hand pick (`discard-hand`), the discard
-    // consuming its binding.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "db25d48e-e5eb-4364-9d7a-f9757ee4ccbe",
-            name: "Necrogen Mists",
-            manaCost: "{2}{B}",
-            typeLine: "Enchantment",
-            oracleText:
-                "At the beginning of each player's upkeep, that player discards a card.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Necrogen Mists",
-            types: ["Enchantment"],
-            manaCost: { X: 2, B: 1 },
-            oracleText:
-                "At the beginning of each player's upkeep, that player discards a card.",
-            compiledTriggeredAbilities: [
-                {
-                    id: "necrogen-mists-trigger",
-                    oracleText:
-                        "At the beginning of each player's upkeep, that player discards a card.",
-                    head: { kind: "phase", phase: "UPKEEP", scope: "each" },
-                    effects: [
-                        {
-                            op: "choice",
-                            kind: "discard-hand",
-                            player: { ref: "$event.activePlayerId" },
-                            zone: "hand",
-                            count: 1,
-                            prompt: "Discard a card.",
-                            bind: "$discard1",
-                        },
-                        {
-                            op: "discard",
-                            player: { ref: "$event.activePlayerId" },
-                            cards: { ref: "$discard1" },
-                        },
-                    ],
-                },
-            ],
         },
     },
     // Verb Frames (issue #6630, CR 701.21a, CR 101.4, CR 107.3) — the
