@@ -16,6 +16,7 @@ import {
 } from "./verdictForward";
 import type { OutboxStoreResult } from "./verdictsOutbox";
 import type { ResolutionStoreResult } from "./verdictResolutionsOutbox";
+import type { DecompositionStoreResult } from "./rationaleDecompositionsOutbox";
 
 const refs = {
     forwardAdmissible: makeFunctionReference<
@@ -33,6 +34,11 @@ const refs = {
         { row: unknown },
         ResolutionStoreResult
     >("verdictsDrain:storeForwardedResolution"),
+    storeForwardedDecomposition: makeFunctionReference<
+        "action",
+        { row: unknown },
+        DecompositionStoreResult
+    >("verdictsDrain:storeForwardedDecomposition"),
 };
 
 export const forwardVerdicts = httpAction(async (ctx, request) => {
@@ -56,6 +62,8 @@ export const forwardVerdicts = httpAction(async (ctx, request) => {
                 ctx.runAction(refs.storeForwardedVerdict, { row }),
             storeResolution: (row) =>
                 ctx.runAction(refs.storeForwardedResolution, { row }),
+            storeDecomposition: (row) =>
+                ctx.runAction(refs.storeForwardedDecomposition, { row }),
         },
         request.headers.get("authorization"),
         body

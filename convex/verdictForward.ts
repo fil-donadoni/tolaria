@@ -19,7 +19,8 @@
 //  - it cannot name an object: the writer derives every object name from the
 //    content, exactly as its own drain does, and never overwrites;
 //  - it cannot skip validation: the judgement passes the checks `submit` runs,
-//    a resolution the checks `record` runs;
+//    a resolution the checks `record` runs, a Rationale decomposition the
+//    checks `decide` runs;
 //  - it is revoked by deleting its entry on the writer.
 //
 // The write key itself never leaves the cloud deployments.
@@ -44,11 +45,22 @@ import {
     resolutionIdOf,
     resolutionProblems,
 } from "./gre/ai/verdicts/resolution";
+import {
+    decompositionIdOf,
+    decompositionProblems,
+} from "./gre/ai/verdicts/decomposition";
 import { sha256Hex } from "./gre/ai/verdicts/sha256";
 import type {
+    DecompositionReading,
+    RationaleDecomposition,
     VerdictAttestation,
     VerdictResolution,
 } from "./gre/ai/verdicts/types";
+import {
+    decompositionOfRow,
+    type DecompositionOutboxRow,
+    type DecompositionRowStore,
+} from "./rationaleDecompositionsOutbox";
 import {
     resolutionOfRow,
     type ResolutionOutboxRow,
@@ -185,6 +197,11 @@ export type ForwardRequest =
           kind: "resolution";
           resolutionId: string;
           resolution: VerdictResolution;
+      }
+    | {
+          kind: "decomposition";
+          decompositionId: string;
+          decomposition: RationaleDecomposition;
       };
 
 export type ForwardResponse =
@@ -201,6 +218,12 @@ export type ForwardResponse =
           status: "stored";
           kind: "resolution";
           resolutionId: string;
+          outcome: VerdictStorePutOutcome;
+      }
+    | {
+          status: "stored";
+          kind: "decomposition";
+          decompositionId: string;
           outcome: VerdictStorePutOutcome;
       }
     /** The writer will not store it as sent: a re-send changes nothing. */
@@ -228,6 +251,9 @@ export interface ForwardWriterPorts {
     storeVerdict: OutboxRowStore;
     /** Upload + re-read with the write key (`storeResolutionRow`). */
     storeResolution: ResolutionRowStore;
+    /** Upload + re-read with the write key (`storeDecompositionRow`), which
+     *  also checks the attestation is stored and carries a Rationale. */
+    storeDecomposition: DecompositionRowStore;
 }
 
 function messageOf(error: unknown): string {
@@ -355,6 +381,67 @@ function resolutionOfBody(raw: Fields): VerdictResolution | null {
     };
 }
 
+/** A reading's own fields, or `null` when it is not even shaped like one —
+ *  what it SAYS is `decompositionProblems`' to judge. */
+function readingOfBody(raw: unknown): DecompositionReading | null {
+    if (
+        !isObject(raw) ||
+        !Array.isArray(raw.factors) ||
+        !raw.factors.every(isObject) ||
+        typeof raw.dominant !== "string" ||
+        !isObject(raw.condition)
+    ) {
+        return null;
+    }
+    return {
+        factors: (raw.factors as Fields[]).map((f) => ({
+            name: f.name as string,
+            dependsOnDeckNeeds: f.dependsOnDeckNeeds as boolean,
+        })),
+        dominant: raw.dominant,
+        condition: {
+            kind: raw.condition.kind,
+            detail: raw.condition.detail,
+        } as DecompositionReading["condition"],
+    };
+}
+
+function decompositionOfBody(raw: Fields): RationaleDecomposition | null {
+    const proposal = readingOfBody(raw.proposal);
+    const correction =
+        raw.correction === undefined
+            ? undefined
+            : readingOfBody(raw.correction);
+    if (
+        typeof raw.verdictId !== "string" ||
+        typeof raw.attestationAuthor !== "string" ||
+        typeof raw.proposer !== "string" ||
+        proposal === null ||
+        correction === null ||
+        typeof raw.state !== "string" ||
+        typeof raw.proposedAt !== "number" ||
+        !optional(raw.decidedAt, "number") ||
+        typeof raw.deployment !== "string" ||
+        (raw.deploymentKind !== "cloud" && raw.deploymentKind !== "local")
+    ) {
+        return null;
+    }
+    return {
+        verdictId: raw.verdictId,
+        attestationAuthor: raw.attestationAuthor,
+        proposer: raw.proposer,
+        proposal,
+        state: raw.state as RationaleDecomposition["state"],
+        ...(correction === undefined ? {} : { correction }),
+        proposedAt: raw.proposedAt,
+        ...(raw.decidedAt === undefined
+            ? {}
+            : { decidedAt: raw.decidedAt as number }),
+        deployment: raw.deployment,
+        deploymentKind: raw.deploymentKind,
+    };
+}
+
 /** Why an origin is outside the token's deployment, or `null` when it is
  *  inside. The author, the named deployment and its kind must ALL be the
  *  token's: a token bound to `local-3210` attests as `local-3210:<userId>`
@@ -417,6 +504,9 @@ export async function acceptForward(
             );
         }
         return acceptForwardedResolution(ports, entry.deployment, body);
+    }
+    if (body.kind === "decomposition") {
+        return acceptForwardedDecomposition(ports, entry.deployment, body);
     }
     return refused(400, `unknown forward kind ${JSON.stringify(body.kind)}`);
 }
@@ -591,6 +681,77 @@ async function acceptForwardedResolution(
     }
 }
 
+async function acceptForwardedDecomposition(
+    ports: ForwardWriterPorts,
+    deployment: string,
+    body: Fields
+): Promise<ForwardAnswer> {
+    const decomposition = isObject(body.decomposition)
+        ? decompositionOfBody(body.decomposition)
+        : null;
+    if (decomposition === null || typeof body.decompositionId !== "string") {
+        return refused(400, "not a forwarded decomposition");
+    }
+    // Only the attestation's author decides (`rationaleDecompositions.decide`),
+    // on the deployment they attest from: that author IS the origin.
+    const outside = originOutsideDeployment(
+        { ...decomposition, author: decomposition.attestationAuthor },
+        deployment
+    );
+    if (outside !== null) return refused(403, outside);
+    if (decomposition.state === "proposed") {
+        return refused(422, "an open proposal is not stored, only a decision");
+    }
+    if (decomposition.decidedAt !== undefined) {
+        const future = futureCreatedAt(ports, decomposition.decidedAt);
+        if (future !== null) return refused(422, future);
+    }
+    const problems = decompositionProblems(decomposition);
+    if (problems.length > 0) {
+        return refused(422, `not a decomposition: ${problems.join("; ")}`);
+    }
+    const decompositionId = decompositionIdOf(decomposition);
+    if (decompositionId !== body.decompositionId) {
+        return refused(
+            422,
+            `the decision hashes to ${decompositionId}, not the recorded ${body.decompositionId}`
+        );
+    }
+    const row: DecompositionOutboxRow = {
+        _id: `forward:${decompositionId}`,
+        verdictId: decomposition.verdictId,
+        attestationAuthor: decomposition.attestationAuthor,
+        proposer: decomposition.proposer,
+        proposal: decomposition.proposal,
+        state: decomposition.state,
+        ...(decomposition.correction === undefined
+            ? {}
+            : { correction: decomposition.correction }),
+        proposedAt: decomposition.proposedAt as number,
+        ...(decomposition.decidedAt === undefined
+            ? {}
+            : { decidedAt: decomposition.decidedAt }),
+        decompositionId,
+        deployment: decomposition.deployment as string,
+        deploymentKind: decomposition.deploymentKind as "cloud" | "local",
+    };
+    try {
+        const result = await ports.storeDecomposition(row);
+        if (result.status === "pending") return pendingAnswer(result.reason);
+        return {
+            httpStatus: 200,
+            response: {
+                status: "stored",
+                kind: "decomposition",
+                decompositionId: result.decompositionId,
+                outcome: result.outcome,
+            },
+        };
+    } catch (error) {
+        return pendingAnswer(`the writer could not store: ${messageOf(error)}`);
+    }
+}
+
 function futureCreatedAt(
     ports: ForwardWriterPorts,
     createdAt: number
@@ -754,6 +915,52 @@ export function forwardResolutionStore(
             status: "stored",
             rowId: row._id,
             resolutionId: confirmed.resolutionId,
+            outcome: confirmed.outcome,
+        };
+    };
+}
+
+/** Store a decided decomposition row by forwarding it. An open proposal is
+ *  never sent: the store keeps decisions. Never throws. */
+export function forwardDecompositionStore(
+    transport: ForwardTransport
+): DecompositionRowStore {
+    return async (row) => {
+        const pending = (reason: string) => ({
+            status: "pending" as const,
+            rowId: row._id,
+            reason,
+        });
+        const decompositionId = row.decompositionId;
+        if (row.state === "proposed" || decompositionId === undefined) {
+            return pending("an open proposal is not stored, only a decision");
+        }
+        let answer: ForwardAnswer;
+        try {
+            answer = await transport({
+                kind: "decomposition",
+                decompositionId,
+                decomposition: decompositionOfRow(row),
+            });
+        } catch (error) {
+            return pending(`forward failed: ${messageOf(error)}`);
+        }
+        const refusal = notStored(answer);
+        if (refusal !== null) return pending(refusal);
+        const confirmed = answer.response;
+        if (
+            confirmed.status !== "stored" ||
+            confirmed.kind !== "decomposition" ||
+            confirmed.decompositionId !== decompositionId
+        ) {
+            return pending(
+                `the writer confirmed something other than ${decompositionId}`
+            );
+        }
+        return {
+            status: "stored",
+            rowId: row._id,
+            decompositionId: confirmed.decompositionId,
             outcome: confirmed.outcome,
         };
     };

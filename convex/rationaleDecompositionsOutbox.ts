@@ -120,11 +120,22 @@ export async function storeDecompositionRow(
     return { status: "stored", rowId, decompositionId, outcome };
 }
 
+/** How a drain stores one decomposition row: uploaded here, or forwarded to
+ *  the deployment holding the write key (`verdictForward.ts`). */
+export type DecompositionRowStore = (
+    row: DecompositionOutboxRow
+) => Promise<DecompositionStoreResult>;
+
+/** The direct way: this deployment holds the write key. */
+export function directDecompositionStore(
+    store: VerdictStoreWriter
+): DecompositionRowStore {
+    return (row) => storeDecompositionRow(store, row);
+}
+
 /** Everything a decomposition drain needs, injected. */
 export interface DecompositionDrainPorts {
-    storeRow: (
-        row: DecompositionOutboxRow
-    ) => Promise<DecompositionStoreResult>;
+    storeRow: DecompositionRowStore;
     now: () => number;
     pendingDecompositions: () => Promise<DecompositionOutboxRow[]>;
     markDecompositionStored: (args: {
