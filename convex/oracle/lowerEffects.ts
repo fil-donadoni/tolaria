@@ -35,6 +35,7 @@ import type {
     EffectCaptureSource,
     EffectSignedValue,
     EffectTokenSpec,
+    DurationSpec,
     EffectValue,
     KickerCost,
     ManaCost,
@@ -56,7 +57,7 @@ import { empowerJaceOps } from "../cards/abilities/empowerJace";
 import { adaptOps } from "../cards/abilities/adapt";
 import type { KickedRefIR } from "./grammar/shared/condition";
 import type { PermanentSweepSelector } from "./grammar/shared/massSubject";
-import { durationSpec } from "./grammar/shared/duration";
+import { durationSpec, type DurationIR } from "./grammar/shared/duration";
 import {
     capitalise,
     type ActedOnCharacteristicIR,
@@ -2601,6 +2602,27 @@ function movedCreatureSite(
     walk: SentenceWalk,
     site: SiteOptions
 ): SiteOptions {
+    const moved = soleMovedCreature(walk);
+    if (moved === null || !mentionsThatCreature(sentence)) return site;
+    const bind = moved.op.bind ?? walk.nextBind("that");
+    moved.op.bind = bind;
+    return {
+        ...site,
+        antecedents: {
+            ...site.antecedents,
+            creature: { ref: bind },
+            creatureAfterSlots: 1,
+        },
+    };
+}
+
+/**
+ * CR 608.2c + CR 400.7j — the ungated move that put the script's ONE announced
+ * creature card onto the battlefield, shaped as `SentenceWalk.introduced` (the
+ * one target slot announced before the referent): what a later "that
+ * creature" or delayed "it" names. Null on every other walk.
+ */
+function soleMovedCreature(walk: SentenceWalk): SentenceWalk["introduced"] {
     const actedOn = walk.actedOn;
     if (
         actedOn === null ||
@@ -2611,20 +2633,10 @@ function movedCreatureSite(
         walk.gatedRemoval ||
         !announcedTypes(actedOn.requirement).every(
             (type) => type === "Creature"
-        ) ||
-        !mentionsThatCreature(sentence)
+        )
     )
-        return site;
-    const bind = actedOn.op.bind ?? walk.nextBind("that");
-    actedOn.op.bind = bind;
-    return {
-        ...site,
-        antecedents: {
-            ...site.antecedents,
-            creature: { ref: bind },
-            creatureAfterSlots: 1,
-        },
-    };
+        return null;
+    return { op: actedOn.op, creature: true, slots: 1 };
 }
 
 /**
@@ -2951,7 +2963,7 @@ function lowerSentenceBody(
                     op: "grantAbility",
                     target,
                     ability: sentence.keyword.ability,
-                    duration: durationSpec(sentence.duration),
+                    ...grantDuration(sentence.duration),
                 }));
             const target = objectSelector(sentence.subject, slots, site);
             if (!target.ok) return target;
@@ -2973,9 +2985,7 @@ function lowerSentenceBody(
                                         op: "grantAbility" as const,
                                         target: target.value,
                                         ability,
-                                        duration: durationSpec(
-                                            sentence.duration
-                                        ),
+                                        ...grantDuration(sentence.duration),
                                     },
                                 ],
                             })
@@ -2987,7 +2997,7 @@ function lowerSentenceBody(
                     op: "grantAbility",
                     target: target.value,
                     ability: sentence.keyword.ability,
-                    duration: durationSpec(sentence.duration),
+                    ...grantDuration(sentence.duration),
                 },
             ]);
         }
@@ -4275,7 +4285,7 @@ function lowerSentenceBody(
             const pick = optionalChosenMove(sentence.effect);
             if (pick !== null)
                 return sentence.then === undefined
-                    ? lowerOptionalChosenMove(pick, sentence.clause)
+                    ? lowerOptionalChosenMove(pick, sentence.clause, walk)
                     : unlowerable(
                           '"If you do" behind an optional pick from a zone is not a printed form'
                       );
@@ -5117,7 +5127,13 @@ function lowerSentenceBody(
             // object's id now, re-bound when the trigger fires; gone by then,
             // the body skips, CR 608.2b). To sacrifice it is its controller's
             // act (CR 701.21a), so the body names no player.
-            const introduced = walk.introduced;
+            //
+            // CR 608.2c + CR 400.7 — the object is either one put there
+            // without a target (`introduced`) or the ONE announced creature
+            // card an earlier sentence returned there (Goryo's Vengeance): the
+            // slot still points at the card that left, so the move is given
+            // the `bind` naming the permanent it became.
+            const introduced = walk.introduced ?? soleMovedCreature(walk);
             if (introduced === null)
                 return unlowerable(
                     '"it" names no object an earlier sentence put onto the battlefield (CR 608.2h)'
@@ -5125,6 +5141,12 @@ function lowerSentenceBody(
             if (slots.requirements().length > introduced.slots)
                 return unlowerable(
                     '"it" follows an announced target, which is the nearer antecedent (CR 608.2h)'
+                );
+            // CR 608.2h — "that creature" names a creature, never a token or
+            // card of another type an earlier sentence put there.
+            if (sentence.printedThatCreature === true && !introduced.creature)
+                return unlowerable(
+                    '"that creature" names no creature an earlier sentence put onto the battlefield (CR 608.2h)'
                 );
             // The site's own object (a head whose subject is the source, a
             // per-creature combat head) is a second candidate: refused.
@@ -5135,11 +5157,13 @@ function lowerSentenceBody(
             const bind = introduced.op.bind ?? walk.nextBind("that");
             introduced.op.bind = bind;
             const verb = sentence.verb === "exile" ? "Exile" : "Sacrifice";
+            const referent =
+                sentence.printedThatCreature === true ? "that creature" : "it";
             return lowered([
                 {
                     op: "delayedTrigger",
                     timing: "next-end-step",
-                    oracleText: `${verb} it at the beginning of the next end step.`,
+                    oracleText: `${verb} ${referent} at the beginning of the next end step.`,
                     capture: { $captured: { ref: bind } },
                     effects: [
                         { op: sentence.verb, target: { ref: "$captured" } },
@@ -8469,19 +8493,30 @@ function optionalChosenMove(
  */
 function lowerOptionalChosenMove(
     frame: Extract<FrameIR, { frame: "moveZone" }>,
-    clause: string
+    clause: string,
+    walk: SentenceWalk
 ): Lowered<EffectOp[]> {
     if (frame.object.kind !== "chosen") return unlowerable("not a chosen pick");
-    return lowered(
-        chosenMoveOps(
-            frame.object,
-            frame.to,
-            frame.tapped,
-            "$picked",
-            `You may ${clause}.`,
-            { min: 0, max: 1 }
-        )
+    const ops = chosenMoveOps(
+        frame.object,
+        frame.to,
+        frame.tapped,
+        "$picked",
+        `You may ${clause}.`,
+        { min: 0, max: 1 }
     );
+    // CR 400.7j — the at-most-one card the pick put onto the battlefield is
+    // an object later sentences of this effect can find (Through the
+    // Breach's "That creature gains haste"): none picked, the `bind` holds
+    // nothing and every reader skips (CR 608.2b).
+    const move = ops[ops.length - 1]!;
+    if (frame.to.zone === "battlefield" && move.op === "moveZone")
+        walk.introduced = {
+            op: move,
+            creature: frame.object.filter.type === "Creature",
+            slots: walk.targets.requirements().length,
+        };
+    return lowered(ops);
 }
 
 /**
@@ -9412,4 +9447,15 @@ function lowerChooseOnePerCategory(
             true
         ),
     ];
+}
+
+/**
+ * CR 611.2 — a grant's printed duration, or none: an omitted `duration` is
+ * the indefinite grant of CR 611.2a ("If no duration is stated, it lasts until
+ * the end of the game").
+ */
+function grantDuration(duration: DurationIR | undefined): {
+    readonly duration?: DurationSpec;
+} {
+    return duration === undefined ? {} : { duration: durationSpec(duration) };
 }
