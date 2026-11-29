@@ -23398,6 +23398,16 @@
         "source": "compiled"
     },
     {
+        "name": "Denizen of the Deep",
+        "scryfallId": "620478b8-47b7-48c5-ac22-1ba4d234c794",
+        "oracleId": "fc1bb5b9-5e36-4154-b683-e62f4f66f2b6",
+        "firstSet": "p02",
+        "firstPrintId": "620478b8-47b7-48c5-ac22-1ba4d234c794",
+        "firstPrintSet": "p02",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Deny Entry",
         "scryfallId": "9c6a20a8-7869-4b5d-aa22-acf232cc2d41",
         "oracleId": "a7dad8fe-b0b8-4c6d-ad11-76b402952799",
@@ -82401,6 +82411,16 @@
         "firstSet": "drk",
         "firstPrintId": "06900a71-34ca-48c6-94ac-fca744356829",
         "firstPrintSet": "drk"
+    },
+    {
+        "name": "Season of Weaving",
+        "scryfallId": "f5713bb4-bdd9-4253-b6b9-e590532ed773",
+        "oracleId": "4b473a42-a0c5-43d5-93f9-c599e963a06b",
+        "firstSet": "blb",
+        "firstPrintId": "f5713bb4-bdd9-4253-b6b9-e590532ed773",
+        "firstPrintSet": "blb",
+        "rarity": "mythic",
+        "source": "compiled"
     },
     {
         "name": "Seasoned Cryomancer",
