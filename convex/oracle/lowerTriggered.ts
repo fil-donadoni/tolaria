@@ -553,6 +553,10 @@ function lowerCondition(
             return { kind: "you-are-monarch" };
         case "you-have-max-speed":
             return { kind: "you-have-max-speed" };
+        case "graveyard-count":
+            // CR 603.4 + CR 109.5 — "your graveyard" is the ability
+            // controller's, re-read as the trigger resolves.
+            return { kind: "graveyard-count", atLeast: condition.atLeast };
         case "controls-more": {
             // CR 603.4 — "that player" must be a player the head introduced,
             // or the comparison is about nobody.

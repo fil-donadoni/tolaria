@@ -20088,6 +20088,16 @@
         "source": "compiled"
     },
     {
+        "name": "Crypt Feaster",
+        "scryfallId": "3b072811-998a-4a71-b59c-6afecc0dc4b6",
+        "oracleId": "4c22257e-8a00-40b7-a29b-55fcec7ddbd4",
+        "firstSet": "fdn",
+        "firstPrintId": "3b072811-998a-4a71-b59c-6afecc0dc4b6",
+        "firstPrintSet": "fdn",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Crypt of the Eternals",
         "scryfallId": "cab5b199-e79d-4ca9-970c-cfd9df8fd1e4",
         "oracleId": "cc78776b-822b-4f11-8982-0805a25a9d36",
@@ -55611,6 +55621,16 @@
         "source": "compiled"
     },
     {
+        "name": "Locked in the Cemetery",
+        "scryfallId": "68593c6d-8d1b-4c36-84a1-f1144669825e",
+        "oracleId": "035f0aae-9c23-4b22-8c87-0d66b84b7962",
+        "firstSet": "mid",
+        "firstPrintId": "68593c6d-8d1b-4c36-84a1-f1144669825e",
+        "firstPrintSet": "mid",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Locthwain Gargoyle",
         "scryfallId": "02551bee-335c-4bf7-b38e-67dd71d1d567",
         "oracleId": "d8a04142-1d28-4c2e-b2d5-da88b2199678",
@@ -64748,6 +64768,16 @@
         "firstPrintId": "193289c9-837d-4d18-9ef1-720e8e335e62",
         "firstPrintSet": "grn",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Nightwhorl Hermit",
+        "scryfallId": "0928e04f-2568-41e8-b603-7a25cf5f94d0",
+        "oracleId": "99007c40-1eb5-4c3a-9889-6d12417d8191",
+        "firstSet": "blb",
+        "firstPrintId": "0928e04f-2568-41e8-b603-7a25cf5f94d0",
+        "firstPrintSet": "blb",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -99677,6 +99707,16 @@
         "firstSet": "mh2",
         "firstPrintId": "2ff414bc-6736-428b-bb60-9d62793a5ae5",
         "firstPrintSet": "mh2"
+    },
+    {
+        "name": "Tidecaller Mentor",
+        "scryfallId": "fa10ffac-7cc2-41ef-b8a0-9431923c0542",
+        "oracleId": "e75e40a5-a9ae-4789-96c1-0e19d1ce59c5",
+        "firstSet": "blb",
+        "firstPrintId": "fa10ffac-7cc2-41ef-b8a0-9431923c0542",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Tidehollow Sculler",

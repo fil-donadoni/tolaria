@@ -164,7 +164,13 @@ export type TriggerConditionIR =
      * the per-turn life tallies of the ability's controller or of any one of
      * its opponents, re-read as the trigger resolves.
      */
-    | LifeChangedThisTurnIR;
+    | LifeChangedThisTurnIR
+    /**
+     * CR 603.4 + CR 404.1 — "if there are seven or more cards in your
+     * graveyard" (Threshold, an ability word, CR 207.2c): a count over the
+     * ability controller's graveyard, re-read as the trigger resolves.
+     */
+    | GraveyardCountIR;
 
 /** CR 119.3 — which per-turn life tally a condition reads. */
 export type LifeChangeDirectionIR = "gained" | "lost";
@@ -314,6 +320,8 @@ export const conditionRule: Rule<TriggerConditionIR> = subGrammar(
             return comparativeControlsRule.run(clause, ctx);
         const none = clause.match(CONTROLS_NONE);
         if (none !== null) return readControlsNone(none, span, ctx);
+        if (GRAVEYARD_COUNT.test(clause))
+            return graveyardCountRule.run(clause, ctx);
         const counted = countedConditionRule.run(clause, ctx);
         if (counted.ok) return counted;
         return controlsRule.run(clause, ctx);
