@@ -34395,6 +34395,7 @@
         {"id":"608.2b","line":"it(\"resolution: Cromat that left through the departure funnel still partners by last-known information (CR 608.2b, issue #6333)\", () => {","sites":1,"status":"confirmed","ruleHash":"f664a824528a8dfe"},
         {"id":"119.4","line":"// trigger + CR 119.4 pay-life face-down exile + CR 603.7a next-end-step return.","sites":1,"status":"baseline"},
         {"id":"106.6","line":"// CR 106.6 riders (issues #1559 / #3354) — mana spent on this cast","sites":1,"status":"confirmed","ruleHash":"02766bfce30bc2c6"},
+        {"id":"601.2c","line":"/** The host's later target groups (CR 601.2c), when it announces more","sites":1,"status":"confirmed","ruleHash":"6209ab42af526807"},
         {"id":"401","line":"// (CR 601.2c variable target count, CR 400.7 zone change, CR 401 library","sites":1,"status":"baseline"},
         {"id":"608.2f","line":"// Cast/Decline offer (CR 608.2f — not priority; the parent is on stack).","sites":1,"status":"baseline"},
         {"id":"702.62a","line":"// CR 702.62a — the suspend cost {R}, not the mana cost {2}{R}.","sites":1,"status":"confirmed","ruleHash":"ec3de4272530d0f5"},
