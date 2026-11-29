@@ -119,8 +119,8 @@ proof is catalogue-wide and automatic:
    refs, vocabulary, JSON purity, mutual-exclusivity.
 2. The generated canned-scenario smoke test (`scenarioGenerator.ts` via
    `effectScriptSmoke.test.ts`), resolving through the real
-   `resolveTopOfStack`. An un-scenarioizable script surfaces as an explicit
-   skip — the signal to hand-write a test after all.
+   `resolveTopOfStack`. A script it cannot model is an explicit skip; a
+   `card-dependent` one is ratcheted (`effectScriptSmoke.baseline.ts`).
 
 A card introducing a **new Op** gets the full regime as that Op's permanent
 test (interpreter unit + one wire-format assertion through

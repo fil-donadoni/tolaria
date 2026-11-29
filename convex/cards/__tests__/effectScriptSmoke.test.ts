@@ -11,23 +11,43 @@
 // (issue #804 acceptance criteria). The sweep also fails if it becomes vacuous
 // (no DSL card ran), so deleting the last DSL card can't hide a regression.
 //
+// A skip is only as good as the guard its reason names. An `op-covered` skip
+// leans on the Op's own test, and the sweep checks one exists; a
+// `card-dependent` one leans on a per-card test the per-Op regime never owes,
+// so every such site is UNGUARDED and listed in a baseline that only shrinks
+// (`effectScriptSmoke.baseline.ts`) — a new one reds the sweep. A skipped
+// script still runs the top-level Ops the planner can model
+// (`planSmokePartial`), so one unmodelled Op no longer hides its siblings.
+//
 // The generator's own construction / derivation / skip-reporting logic is unit
 // tested in `convex/gre/effects/__tests__/scenarioGenerator.test.ts`; this file
 // is only the end-to-end wiring over the live catalogue.
 
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, it, expect } from "vitest";
 import { getAllCards, registerTokenDefinition } from "..";
 import type { EffectOp, TargetRequirement } from "../types";
 import {
+    announcedSlotZone,
     CASTER_ID,
     FILLER_CARD_DEFINITION,
     planSmokeBranches,
+    planSmokePartial,
     SMOKE_SKIP_CLASS,
+    smokeSkipGuard,
     type Plan,
+    type SmokeSkip,
 } from "../../gre/effects/scenarioGenerator";
-import { collectDslSites } from "./smokeSites.helper";
+import { collectDslSites, type DslSite } from "./smokeSites.helper";
 import { makeInstance } from "./setup.helper";
 import { resolveAnsweringChoices } from "./smokeChoices.helper";
+import { UnsupportedEffectShapeError } from "../../gre/effects/unsupportedShape";
+import {
+    UNGUARDED_SMOKE_SITES,
+    UNGUARDED_SMOKE_SITES_CEILING,
+} from "./effectScriptSmoke.baseline";
 
 // The filler card the generated scenarios use for targets / library / zones.
 // Register the ONE canonical definition (`scenarioGenerator.ts`) — do not
@@ -45,6 +65,8 @@ function requirementFor(
     const kind = plan.scenario.targetKind;
     if (kind === "none") return undefined;
     if (kind === "player") return { type: "player", count: 1 };
+    if (kind === "graveyard-card")
+        return { type: "card", count: 1, zone: "graveyard" };
     return { type: "any", count: 1 };
 }
 
@@ -197,17 +219,146 @@ function runAbilitySite(
     resolveAnsweringChoices(state, plan.scenario);
 }
 
+/** The planner's verdicts for one site: its plans, and the run its skipped
+ *  script still gets when every plan is a skip. */
+interface SiteVerdict {
+    readonly site: DslSite;
+    readonly plans: Plan[];
+    readonly skipped: SmokeSkip[];
+    readonly partial: ReturnType<typeof planSmokePartial>;
+}
+
+/** Where the site's announced slot object is, off its host's requirement. */
+function slotZoneOf(site: DslSite): ReturnType<typeof announcedSlotZone> {
+    return announcedSlotZone(
+        site.targetRequirement,
+        site.additionalTargetRequirements
+    );
+}
+
+function verdictOf(site: DslSite): SiteVerdict {
+    const slotZone = slotZoneOf(site);
+    const { plans, skipped } = planSmokeBranches(
+        site.effects,
+        site.host,
+        slotZone
+    );
+    const partial = plans.every((plan) => plan.kind === "skip")
+        ? planSmokePartial(site.effects, site.host, slotZone)
+        : null;
+    return { site, plans, skipped, partial };
+}
+
+/** Test files that are the sweep or the planner's own — a script they author
+ *  is a planner fixture, not a test of the Op it names. */
+const NOT_AN_OP_TEST = new Set([
+    "effectScriptSmoke.test.ts",
+    "scenarioGenerator.test.ts",
+    "scenarioForEachSweep.test.ts",
+]);
+
+/** Every Op name some test under `convex/` authors a script with
+ *  (`op: "<name>"`) — what an `op-covered` skip's guard is checked against. */
+function opsExercisedByTests(): ReadonlySet<string> {
+    const root = fileURLToPath(new URL("../..", import.meta.url));
+    const found = new Set<string>();
+    const visit = (dir: string): void => {
+        const entries = readdirSync(dir, { withFileTypes: true });
+        for (let i = 0; i < entries.length; i++) {
+            const entry = entries[i];
+            const path = join(dir, entry.name);
+            if (entry.isDirectory()) {
+                if (
+                    entry.name !== "_generated" &&
+                    entry.name !== "node_modules"
+                )
+                    visit(path);
+                continue;
+            }
+            if (!entry.name.endsWith(".test.ts")) continue;
+            if (NOT_AN_OP_TEST.has(entry.name)) continue;
+            const text = readFileSync(path, "utf8");
+            const matches = text.matchAll(/\bop:\s*"([A-Za-z]+)"/g);
+            for (const match of matches) found.add(match[1]!);
+        }
+    };
+    visit(root);
+    return found;
+}
+
+/** Whether a skip's guard exists: an `op-covered` skip raised by an Op some
+ *  test exercises. A card-dependent skip, or an op-covered one with no Op or
+ *  no test, is unguarded. */
+function skipIsGuarded(
+    skip: SmokeSkip,
+    exercised: ReadonlySet<string>
+): boolean {
+    return (
+        smokeSkipGuard(skip.code) === "op-test" &&
+        skip.op !== undefined &&
+        exercised.has(skip.op.op)
+    );
+}
+
+/** A site every plan of which is a skip, with at least one unguarded skip. */
+function isUnguarded(
+    verdict: SiteVerdict,
+    exercised: ReadonlySet<string>
+): boolean {
+    return verdict.plans.every(
+        (plan) =>
+            plan.kind === "skip" &&
+            plan.skips.some((skip) => !skipIsGuarded(skip, exercised))
+    );
+}
+
+/** Pushes and resolves one run plan at its site. */
+function resolveSite(
+    site: DslSite,
+    plan: Extract<Plan, { kind: "run" }>,
+    effects: EffectOp[],
+    id: string
+): void {
+    if (site.pushes === "spell") runSpellSite(plan, effects, id);
+    else runAbilitySite(plan, effects, id);
+}
+
+/** Pushes and resolves one run plan at its site, then checks each assertion. */
+function runAndAssert(
+    site: DslSite,
+    plan: Extract<Plan, { kind: "run" }>,
+    effects: EffectOp[],
+    id: string,
+    label: string
+): void {
+    resolveSite(site, plan, effects, id);
+    const post = plan.scenario.state;
+    for (const assertion of plan.assertions) {
+        const result = assertion.check(post);
+        expect(
+            result.ok,
+            `${label}: ${assertion.label} — ${result.detail ?? ""}`
+        ).toBe(true);
+    }
+}
+
 describe("DSL Effect Script smoke sweep (ADR 0045, issue #804)", () => {
     const sites = collectDslSites(getAllCards());
     const skips: string[] = [];
     const branchSkips: string[] = [];
-    let ran = 0;
-    let branchesRan = 0;
 
     it("every DSL-only Effect Script's declared outcomes hold under canned resolution", () => {
+        const exercised = opsExercisedByTests();
+        let ran = 0;
+        let skipped = 0;
+        let partiallyRan = 0;
+        let unguarded = 0;
+        let plansRan = 0;
+        let branchesRan = 0;
         sites.forEach((s, i) => {
-            const { plans, skipped } = planSmokeBranches(s.effects, s.host);
-            for (const skip of skipped)
+            const verdict = verdictOf(s);
+            const { plans } = verdict;
+            for (const skip of verdict.skipped)
                 branchSkips.push(`SKIP-BRANCH ${s.label}: ${skip.reason}`);
             plans.forEach((plan, p) => {
                 if (plan.kind === "skip") {
@@ -215,19 +366,13 @@ describe("DSL Effect Script smoke sweep (ADR 0045, issue #804)", () => {
                     return;
                 }
                 const id = `smoke-${s.pushes}-${i}-${p}`;
-                if (s.pushes === "spell") {
-                    runSpellSite(plan, s.effects, id);
-                } else {
-                    runAbilitySite(plan, s.effects, id);
-                }
-                const post = plan.scenario.state;
-                for (const assertion of plan.assertions) {
-                    const result = assertion.check(post);
-                    expect(
-                        result.ok,
-                        `${s.label}${plan.branch ? ` ${plan.branch}` : ""}: ${assertion.label} — ${result.detail ?? ""}`
-                    ).toBe(true);
-                }
+                runAndAssert(
+                    s,
+                    plan,
+                    s.effects,
+                    id,
+                    `${s.label}${plan.branch ? ` ${plan.branch}` : ""}`
+                );
                 if (plan.branch !== undefined) {
                     branchesRan++;
                     const flipped = flippedPayments(plans, plan);
@@ -236,8 +381,11 @@ describe("DSL Effect Script smoke sweep (ADR 0045, issue #804)", () => {
                         // re-run the original script in the opposite kicker
                         // world on a fresh scenario; if every assertion still
                         // holds, the run proves nothing about the branch.
-                        const fresh = planSmokeBranches(s.effects, s.host)
-                            .plans[p];
+                        const fresh = planSmokeBranches(
+                            s.effects,
+                            s.host,
+                            slotZoneOf(s)
+                        ).plans[p];
                         if (fresh?.kind === "run") {
                             const probe = {
                                 ...fresh,
@@ -260,16 +408,108 @@ describe("DSL Effect Script smoke sweep (ADR 0045, issue #804)", () => {
                         }
                     }
                 }
-                ran++;
+                plansRan++;
             });
+            if (plans.some((plan) => plan.kind === "run")) {
+                ran++;
+                return;
+            }
+            skipped++;
+            if (isUnguarded(verdict, exercised)) unguarded++;
+            // A skipped script's modelled Ops still run, as a script of
+            // their own; the site stays counted as skipped.
+            if (verdict.partial !== null) {
+                partiallyRan++;
+                runAndAssert(
+                    s,
+                    verdict.partial.plan,
+                    verdict.partial.effects,
+                    `smoke-${s.pushes}-${i}-partial`,
+                    `${s.label} (without ${verdict.partial.dropped.map((op) => op.op).join(", ")})`
+                );
+            }
         });
-        // Report skips explicitly — never silently green (issue #804). A
-        // script whose `if` branches only partly ran is listed per branch.
-        if (skips.length > 0 || branchSkips.length > 0) {
-            console.info(
-                `[DSL smoke sweep] ${ran} ran (${branchesRan} as an \`if\` branch), ${skips.length} scripts skipped, ${branchSkips.length} branches skipped:\n${[...skips, ...branchSkips].join("\n")}`
-            );
-        }
+        // Report the coverage on every run, and each skip explicitly — never
+        // silently green (issue #804). A script whose `if` branches only
+        // partly ran is listed per branch.
+        console.info(
+            `[DSL smoke sweep] ${sites.length} sites: ${ran} ran / ${skipped} skipped (${partiallyRan} of them partially ran) / ${unguarded} unguarded — ${plansRan} plans ran (${branchesRan} as an \`if\` branch), ${branchSkips.length} branches skipped` +
+                (skips.length + branchSkips.length > 0
+                    ? `:\n${[...skips, ...branchSkips].join("\n")}`
+                    : "")
+        );
+    });
+
+    it("no unguarded skipped site outside the shrink-only baseline (issue #11077)", () => {
+        // An unguarded site is a script the sweep cannot run whose skip names
+        // no guard that exists. The baseline lists each one by label; it may
+        // only shrink: a new unguarded site reds here (model its form in the
+        // generator), and a listed site that runs or became guarded is a
+        // stale row to delete.
+        const exercised = opsExercisedByTests();
+        const found = new Set<string>();
+        for (const s of sites)
+            if (isUnguarded(verdictOf(s), exercised)) found.add(s.label);
+        const baseline = new Set(UNGUARDED_SMOKE_SITES);
+        expect(
+            [...found].filter((label) => !baseline.has(label)).sort(),
+            "unguarded smoke sites missing from the baseline — the baseline never grows (effectScriptSmoke.baseline.ts)"
+        ).toEqual([]);
+        expect(
+            [...baseline].filter((label) => !found.has(label)).sort(),
+            "stale baseline rows: these sites now run or are guarded — delete them and lower UNGUARDED_SMOKE_SITES_CEILING"
+        ).toEqual([]);
+        expect(UNGUARDED_SMOKE_SITES.length).toBeLessThanOrEqual(
+            UNGUARDED_SMOKE_SITES_CEILING
+        );
+        expect(baseline.size).toBe(UNGUARDED_SMOKE_SITES.length);
+    });
+
+    it("the pre-fix Wandering Emperor −2 — `moveZone` to exile on a battlefield slot — is RED in the sweep (issue #10978)", () => {
+        // CR 701.13a — exiling a permanent is the `exile` Op; the
+        // announced-slot `moveZone` executor takes a battlefield permanent
+        // only to a hand or a library, so this script gained 2 life and
+        // exiled nothing. The sweep now models the slot (a tapped-creature
+        // requirement names no zone: a battlefield permanent) and resolves
+        // it, and the executor refuses the shape out loud under test.
+        const emperor = getAllCards().find(
+            (card) => card.id === "fab2d8a9-ab4c-4225-a570-22636293c17d"
+        )!;
+        const preFix = {
+            ...emperor,
+            activatedAbilities: emperor.activatedAbilities!.map((ability) =>
+                ability.id === "the-wandering-emperor-minus2"
+                    ? {
+                          ...ability,
+                          effects: [
+                              {
+                                  op: "moveZone",
+                                  target: { target: 0 },
+                                  to: "exile",
+                              },
+                              {
+                                  op: "gainLife",
+                                  player: "controller",
+                                  amount: 2,
+                              },
+                          ] as EffectOp[],
+                      }
+                    : ability
+            ),
+        };
+        const site = collectDslSites([preFix]).find((s) =>
+            s.label.endsWith('"the-wandering-emperor-minus2"')
+        )!;
+        const [plan] = verdictOf(site).plans;
+        expect(plan?.kind).toBe("run");
+        if (plan?.kind !== "run") return;
+        expect(plan.assertions.map((a) => a.label)).toEqual([
+            expect.stringMatching(/^moveZone moves target .* to exile$/),
+            expect.stringMatching(/^gainLife 2/),
+        ]);
+        expect(() =>
+            resolveSite(site, plan, site.effects, "smoke-emperor-pre-fix")
+        ).toThrow(UnsupportedEffectShapeError);
     });
 
     it("a kicker-gated `if` script runs both its branches (issue #1707)", () => {
@@ -278,7 +518,7 @@ describe("DSL Effect Script smoke sweep (ADR 0045, issue #804)", () => {
         // asserts the branch the interpreter really took.
         const both = sites.filter(
             (s) =>
-                planSmokeBranches(s.effects, s.host).plans.filter(
+                verdictOf(s).plans.filter(
                     (plan) => plan.kind === "run" && plan.branch !== undefined
                 ).length >= 2
         );
@@ -289,16 +529,14 @@ describe("DSL Effect Script smoke sweep (ADR 0045, issue #804)", () => {
         // Recompute independently so this assertion doesn't depend on test
         // ordering (vitest may isolate `it` state).
         const runnable = sites.filter((s) =>
-            planSmokeBranches(s.effects, s.host).plans.some(
-                (plan) => plan.kind === "run"
-            )
+            verdictOf(s).plans.some((plan) => plan.kind === "run")
         );
         expect(runnable.length).toBeGreaterThanOrEqual(1);
     });
 
     it("every skip carries a non-empty reason and a known class (never silently green)", () => {
         for (const s of sites) {
-            const { plans, skipped } = planSmokeBranches(s.effects, s.host);
+            const { plans, skipped } = verdictOf(s);
             for (const plan of plans)
                 if (plan.kind === "skip") {
                     expect(plan.reason.length, s.label).toBeGreaterThan(0);
