@@ -1,6 +1,6 @@
 # Bot strength is held-out agreement with player Verdicts; the ladder keeps no objective
 
-**Amended by ADR 0186 (2026-11-26):** until its Prototype gate is read, every player Verdict not yet in the Verdict Lock lands on the held-out side and no Promotion runs; the permanent ratio is decided at that reading.
+**Amended by ADR 0186 (2026-11-26):** until its Prototype gate is read, every player Verdict not yet in the Verdict Lock lands on the held-out side and no Promotion runs; the permanent ratio is decided at that reading. **Read on 2026-11-29 (ADR 0186 Amendment I, issue #10864):** the owner ruled the direction continues; the marker is deliberately not committed, so no Promotion runs and the ratio stays undecided until the record that amendment names.
 
 **Amended by ADR 0148 (2026-11-08, issue #8726):** the split rule and paired Verdicts.
 

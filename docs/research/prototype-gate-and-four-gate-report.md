@@ -31,7 +31,8 @@ Beside the rule: **8 `must` entries turn red** under the prototype (35 of
 noise. And the table carries **no weight on any `need.*` column**, so the
 Tron Line, which the Ceiling gate handed to this gate, is not moved.
 
-**Recommendation: stop** — § 6. The ruling is the owner's.
+**Recommendation: stop** — § 6. **Ruling, 2026-11-29: the owner rules
+"continue"** — § 8, and ADR 0186 Amendment I.
 
 ## 1. The pass rule
 
@@ -350,6 +351,21 @@ not this table.
   read the same 558 Verdicts as today's weights.
 - The cost figures are ratios on a loaded machine; the absolute columns do
   not compare across runs.
+
+## 8. The ruling
+
+The owner read this note's findings on 2026-11-29 and ruled against its
+recommendation: **continue**. A miss of one pair of 449 counts as a pass;
+eight `must` entries are an acceptable cost of a new Evaluation; and the
+exam is to be read again once the examples have grown by one to three orders
+of magnitude, with labels the owner validates. The fitted table of this
+reading is not adopted. The freeze stands and no Promotion runs yet, so the
+next reading is on the same 111 Verdicts.
+
+The same conversation showed that the owner's intent from the start was a
+store of cases queried by similarity (a vector database), which is not what
+ADR 0186 specifies or what these gates measured. ADR 0186 Amendment I
+records both, and hands the second to a grill of its own.
 
 ## Reproduce
 

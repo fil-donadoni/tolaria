@@ -8,6 +8,9 @@ Accepted as a direction (2026-11-26, owner grill "riflessione sul game bot").
 Nothing is rebuilt until four gates are read, in order; a gate that fails
 ends the direction at that point and lifts the freeze of Decision 8.
 
+**Amended 2026-11-29 (issue #10864): the four gates are read, and the owner
+rules that the direction continues.** See § Amendment I, at the end.
+
 Amends [ADR 0102](0102-combos-via-cr-732-loop-shortcut-not-combo-registry.md)
 (a learned per-card correction is admitted as an escape hatch),
 [ADR 0124](0124-evaluation-weights-are-fitted-from-player-verdicts.md) (§ 1
@@ -152,3 +155,58 @@ second PRD, written only if the gates pass.
 - **Labels without a gate, or only with a player's confirmation.** The first
   cannot tell teaching from mis-teaching; the second keeps today's eleven
   Verdicts a week.
+
+## Amendment I (2026-11-29, issue #10864): the Prototype gate is read; the owner rules "continue"
+
+The four gates are read
+(`docs/research/prototype-gate-and-four-gate-report.md`). The Prototype
+gate's pass rule, confirmed by the owner before the run, was missed on one
+of three conditions by one Eval Pair of 449: eval agreement on the exam rose
+2.9 points against the 3.0 required (370 → 383 of 449), pick agreement was
+not below (43 → 48 of 111 strict, 272 → 271 of 555 seeds), and a leaf costs
+at most 2.4% more in any engine. Eight `must` entries turn red under the
+fitted table.
+
+**The ruling is the owner's, and it overrides the rule's letter:** a miss of
+one pair counts as a pass. The eight `must` reds are accepted as the cost of
+moving to a new Evaluation. The exam is to be read again after the examples
+have grown by one to three orders of magnitude, with labels the owner
+validates.
+
+What the ruling changes and what it leaves:
+
+1. **The direction continues.** No gate ended it. The fitted table of this
+   reading is not adopted: it lives on `exp/prototype-gate-10864` and the
+   committed table stays empty.
+2. **The freeze of Decision 8 stands.** It was written to hold "while the
+   gates are read"; it now holds until the record named in point 5 decides.
+3. **No Promotion yet, on purpose.** The marker `data/prototype-gate-read.json`
+   is NOT written by this change, although the gate is read: a Promotion
+   would hand the exam to the fit, and the owner wants the next reading on
+   the same 111 player Verdicts. Wherever a text says "until the Prototype
+   gate is read", read "until that marker is committed". The permanent share
+   of player Verdicts that stays on the exam (Decision 7, an amendment to ADR 0138) is decided with the marker, in the record of point 5.
+4. **What the next prototype starts from**, named by this reading:
+    - the Deck Needs family reads zero at every leaf, because the Evaluation
+      is handed no Deck Knowledge, and no fit-side pair loads it: a missing
+      wire (code, admitted by Decision 8 as a missing quantity) and examples
+      taken from Lines. More labels alone do not move the Tron Line;
+    - the `must` tier inside the fit: five of the eight reds are predicate
+      entries or unfitted Minimal Pair halves the fit never saw;
+    - a pass rule registered before the run, as here.
+5. **The owner meant a store of cases, and this record describes a table.**
+   Asked on 2026-11-29 where "the vector" lives, the owner said the intent
+   from the start was a vector database: thousands of stored positions, each
+   with its right move, queried by similarity, so that a lookup proposes the
+   move and the search shrinks, in the long run to nothing. What Decisions
+   1–2 specify, and what the four gates measured, is one table of weights
+   over a vector computed per position; no stored case is consulted in play.
+   The two are not the same design and no record has weighed the second. It
+   is to be settled in a grill of its own, which writes its own ADR and
+   decides points 2 and 3 with it. What carries over unchanged: the generated
+   vector (a position as comparable numbers — the key of such a store), the
+   fitted weights as a candidate metric, the exam, and the Judge gate.
+   Sources the owner named for examples at volume: public logs of strong
+   players' games (17Lands for Limited, Magic Online), and positions read
+   off video — demonstrations, a class apart from both an Attestation and a
+   Synthetic Verdict.
