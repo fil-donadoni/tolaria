@@ -5189,8 +5189,9 @@ function foldLibraryRoute(
         return window.reveal
             ? '"reveal it" picks from a window that was looked at, not revealed'
             : "a pick from a looked-at window reveals the card it takes";
-    // CR 701.20a — the per-type pick names "the revealed cards": a window that
-    // was only looked at has none.
+    // CR 701.20a — every per-category pick reads a REVEALED window ("the
+    // revealed cards", or "them" after a reveal); a look is a form no fixture
+    // pins.
     if (
         route.kind === "pick-per-category" &&
         route.rest !== "bottom-random-order"
