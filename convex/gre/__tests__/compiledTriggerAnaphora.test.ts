@@ -37,20 +37,38 @@ import {
 import type { CardDefinition } from "../../cards/types";
 import { compileCard } from "../../oracle/compile";
 import { GOLDEN_FIXTURES } from "../../oracle/grammar/fixtures";
+import type { OracleCard } from "../../oracle/types";
+
+/** The compiled definition of a REAL Oracle row. */
+function compiledRow(card: OracleCard): CardDefinition {
+    const outcome = compileCard(card);
+    if (outcome.state !== "ready")
+        throw new Error(`${card.name} compiled ${outcome.state}`);
+    return {
+        ...outcome.definition,
+        id: `test-4127-${card.oracleId}`,
+        rarity: "common",
+    } as CardDefinition;
+}
 
 /** The compiled definition of a golden fixture's REAL Oracle row. */
 function compiled(name: string): CardDefinition {
     const fixture = GOLDEN_FIXTURES.find((f) => f.card.name === name);
     if (fixture === undefined) throw new Error(`no fixture for ${name}`);
-    const outcome = compileCard(fixture.card);
-    if (outcome.state !== "ready")
-        throw new Error(`${name} compiled ${outcome.state}`);
-    return {
-        ...outcome.definition,
-        id: `test-4127-${fixture.card.oracleId}`,
-        rarity: "common",
-    } as CardDefinition;
+    return compiledRow(fixture.card);
 }
+
+/** Mask of Intolerance's Oracle row. Its golden fixture retired once the smoke
+ *  sweep could seed `PHASE_BEGIN.activePlayerId` itself, so the row lives here. */
+const MASK_OF_INTOLERANCE_ROW: OracleCard = {
+    oracleId: "990d4798-3f59-462d-952c-777da5af1c41",
+    name: "Mask of Intolerance",
+    manaCost: "{2}",
+    typeLine: "Artifact",
+    oracleText:
+        "At the beginning of each player's upkeep, if there are four or more basic land types among lands that player controls, this artifact deals 3 damage to that player.",
+    layout: "normal",
+};
 
 const lands = (owner: string, defs: CardDefinition[]) =>
     defs.map((def, i) =>
@@ -62,7 +80,7 @@ const lands = (owner: string, defs: CardDefinition[]) =>
     );
 
 describe("Mask of Intolerance — 'that player' is the player whose upkeep it is (CR 603.4 / 305.6)", () => {
-    const mask = compiled("Mask of Intolerance");
+    const mask = compiledRow(MASK_OF_INTOLERANCE_ROW);
 
     /** p1 controls the Mask; `p1Lands` / `p2Lands` set each side's domain. */
     function board(p1Lands: CardDefinition[], p2Lands: CardDefinition[]) {
