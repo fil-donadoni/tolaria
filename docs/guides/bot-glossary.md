@@ -468,7 +468,14 @@ of inputs for the [evaluation](#evaluation) that nobody writes by hand (ADR
 0186). Each column counts one class of thing the cards and the board already
 declare — an Effect Script Op by where it sits on the card, a keyword, a card
 type, a cost, mana, life, the step — per zone and per side (`self` / `opp`),
-and is named after it: `op.dealDamage.spell.hand.self`. The columns come from
+and is named after it: `op.dealDamage.spell.hand.self`. A few families read a
+choice already written into the game instead of a zone (issue #11125): what an
+object on the stack targets and which of its modes were chosen (`aim.*`,
+`mode.*`), the source a prevention shield names (`shield.*`), the mana floating
+in each pool (`mana.pool.*`) and the counters on permanents
+(`counter.permanent.*`). A pointer family reads the thing pointed at as the
+card it is and ends in two sides, whose that thing is and whose the pointer is:
+`aim.type.Creature.opp.self` is a creature of theirs my spell aims at. The columns come from
 the Mechanics Registry, so a new Op has its columns without anyone adding
 them; none names a card. The seat reads only what its own view of the game
 shows: an opponent's hidden hand is a count. One family, `need.*.self`, is read
