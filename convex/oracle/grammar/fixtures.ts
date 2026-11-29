@@ -20706,4 +20706,43 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             },
         },
     },
+    // CR 107.3 — "Look at twice X cards from the top of your
+    // library. Put X cards from among them into your hand and the rest into
+    // your graveyard.": exhibits `lookDistribute` over a window SCALED from the
+    // announced X and a take of X, both runtime amounts the canned smoke
+    // scenario does not size.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "db8b4869-f898-40ad-bbad-62390a02d1b1",
+            name: "Stargaze",
+            manaCost: "{X}{B}{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Look at twice X cards from the top of your library. Put X cards from among them into your hand and the rest into your graveyard. You lose X life.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Stargaze",
+            types: ["Sorcery"],
+            manaCost: { X: "X", B: 2 },
+            oracleText:
+                "Look at twice X cards from the top of your library. Put X cards from among them into your hand and the rest into your graveyard. You lose X life.",
+            effects: [
+                {
+                    op: "lookDistribute",
+                    keepTo: "hand",
+                    player: "controller",
+                    look: { scaled: { value: { X: true }, times: 2 } },
+                    take: { X: true },
+                    destination: "graveyard",
+                },
+                {
+                    op: "loseLife",
+                    player: "controller",
+                    amount: { X: true },
+                },
+            ],
+        },
+    },
 ]);

@@ -10805,6 +10805,15 @@ function runCastDuringResolution(
         //    the zone-scoped cast below no longer finds — a silent pass.
         sourceZone = op.source ?? "exile";
         cardInstanceId = ctx.sourceInstanceId;
+    } else if (op.card !== undefined && "target" in op.card) {
+        //  - `{ target: n }` (CR 115.1) — an announced graveyard card ("you
+        //    may cast target instant card from your graveyard"). CR 608.2b:
+        //    a slot that no longer holds a graveyard card names nothing — a
+        //    silent pass, as is a card that has left `source` below.
+        sourceZone = op.source ?? "graveyard";
+        const selection = resolveTargetRef(ctx, op.card);
+        cardInstanceId =
+            selection?.type === "graveyard-card" ? selection.id : undefined;
     } else if (op.card !== undefined) {
         sourceZone = op.source ?? "exile";
         const ids = resolvePicks(ctx, op.card);
