@@ -2629,7 +2629,7 @@ describe("a skipped Op no longer hides its siblings (issue #11077)", () => {
     });
 });
 
-describe("count-set filters the filler cannot satisfy (CR 608.2h)", () => {
+describe("count-set filters the filler cannot satisfy (issue #11077)", () => {
     it("skips a count over attacking creatures instead of predicting the seeded bank", () => {
         const plan = planSmokeTest([
             {

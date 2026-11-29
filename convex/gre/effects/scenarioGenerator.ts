@@ -4148,8 +4148,8 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
             sawPlayerSlot = true;
             targets[slot] = { type: "player", id: OPPONENT_ID };
         } else if (kind === "graveyard-card") {
-            // CR 400.7 — a card in a graveyard, owned by the opponent like
-            // the permanent slots, so its move is observable on p2.
+            // A card in a graveyard, owned by the opponent like the
+            // permanent slots, so its move is observable on p2.
             sawGraveyardSlot = true;
             const cardId = `gen-tgt-gy-${slot}`;
             targetGraveyardCardIds[slot] = cardId;
@@ -6936,9 +6936,9 @@ const OP_ASSERTORS: AssertorTable = {
 
 /** CR 400.7 — an announced slot's object leaves the zone it was seeded in for
  *  the destination the Op names: its owner's hand, library (the top for
- *  `library-top`), exile or graveyard, or the battlefield under the player the
- *  Op names (its owner by default, CR 110.2a), tapped when it says so
- *  (CR 110.5b). The executor keeps the instance id across the move. A
+ *  `library-top`), exile or graveyard, or the battlefield under the control
+ *  the effect states (CR 110.2a), else its owner's, the executor's default —
+ *  tapped when it says so (CR 110.5b). The executor keeps the instance id across the move. A
  *  destination the executor refuses leaves the object where it was, so the
  *  assertion is red — never a silent no-op. Null for any other form. */
 function slotMoveAssertion(
