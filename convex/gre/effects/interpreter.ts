@@ -6165,6 +6165,8 @@ export const OP_EXECUTORS: {
                 matchesCardFilter(ctx, card, r.filter)
             );
             const destination = route?.to ?? op.fallback;
+            // No otherwise-clause: the card stays on top, revealed (CR 701.20b).
+            if (destination === "stay") continue;
             if (destination === "battlefield") {
                 ctx.putFromLibraryOntoBattlefield(playerId, id);
             } else {

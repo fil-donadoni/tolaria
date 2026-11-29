@@ -56,6 +56,14 @@ export type RevealRouteDestination =
     | "graveyard"
     | "exile";
 
+/** The `revealTopAndRoute` Op's `fallback` — where a revealed card matching no
+ *  route goes: a `RevealRouteDestination` (the Oracle text's "Otherwise, …"),
+ *  or `"stay"` when the text has no otherwise-clause and the card is left
+ *  where it is, revealed ("If it's a land card, that player puts it into
+ *  their hand." — Goblin Guide). `"stay"` moves nothing, so it makes no
+ *  ordering choice and is not `scryReorder`'s "put it back". */
+export type RevealRouteFallback = RevealRouteDestination | "stay";
+
 /** Where `revealUntilMatch` sends every revealed card OTHER than the match:
  *  any `RevealRouteDestination`, or `"shuffleIntoLibrary"` — the cards stay in
  *  the library and the Op shuffles it once after the match is routed
@@ -20898,7 +20906,8 @@ export type EffectOp =
      *  revealed card, FIRST MATCH WINS (so a card matching two rules is routed
      *  by the earlier one — write the more specific rule first); a card
      *  matching no rule goes to `fallback`, which is the Oracle text's
-     *  "Otherwise, …" clause and is therefore required. `filter` is the same
+     *  "Otherwise, …" clause and is therefore required — `"stay"` when the
+     *  text has none and a non-matching card is left on top, revealed. `filter` is the same
      *  `EffectCardFilter` the hidden-zone `choice`/`count` constructs use,
      *  matched through the shared `matchesCardFilter`.
      *
@@ -20914,7 +20923,7 @@ export type EffectOp =
               filter: EffectCardFilter;
               to: RevealRouteDestination;
           }[];
-          fallback: RevealRouteDestination;
+          fallback: RevealRouteFallback;
       }
     /** CR 701.20a reveal + CR 400.7 zone change (issue #2707) — the
      *  "reveal cards from the top of your library UNTIL you reveal a

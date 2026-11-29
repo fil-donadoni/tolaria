@@ -5,6 +5,7 @@
 // Modern Scryfall oracle text is authoritative (ADR 0004).
 
 import { defineCard } from "../../types";
+import { attacksTrigger } from "../../abilities/triggers/attacksTrigger";
 
 // Burst Lightning — "Kicker {4}. Burst Lightning deals 2 damage to any target.
 // If this spell was kicked, it deals 4 damage instead." (CR 702.33 Kicker,
@@ -34,5 +35,41 @@ export const burstLightning = defineCard(() => ({
             then: [{ op: "dealDamage", amount: 4, to: { target: 0 } }],
             else: [{ op: "dealDamage", amount: 2, to: { target: 0 } }],
         },
+    ],
+}));
+
+// Goblin Guide — {R} 2/2 Haste. The attack trigger (CR 508.1m) reveals the top
+// card of the defending player's library; in a two-player game that player is
+// the attacker's opponent (CR 506.2). A land goes to that player's hand; any
+// other card stays where it is, revealed (CR 701.20b — revealing does not move
+// it), which is the Op's `fallback: "stay"`.
+// hand-tail: Whenever this creature attacks, defending player reveals the top card of their library. If it's a land card, that player puts it into their hand. (#10565)
+export const goblinGuide = defineCard(() => ({
+    id: "b2e2a777-0705-4a37-937d-c6e020ebc0f0",
+    name: "Goblin Guide",
+    rarity: "rare",
+    oracleText:
+        "Haste\nWhenever this creature attacks, defending player reveals the top card of their library. If it's a land card, that player puts it into their hand.",
+    manaCost: { R: 1 },
+    types: ["Creature"],
+    subtypes: ["Goblin", "Scout"],
+    power: 2,
+    toughness: 2,
+    staticAbilities: ["haste"],
+    triggeredAbilities: [
+        attacksTrigger({
+            id: "goblin-guide-attack-reveal",
+            oracleText:
+                "Whenever this creature attacks, defending player reveals the top card of their library. If it's a land card, that player puts it into their hand.",
+            scope: "self",
+            effects: [
+                {
+                    op: "revealTopAndRoute",
+                    player: "opponent",
+                    routes: [{ filter: { type: "Land" }, to: "hand" }],
+                    fallback: "stay",
+                },
+            ],
+        }),
     ],
 }));
