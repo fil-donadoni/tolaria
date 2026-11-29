@@ -1422,6 +1422,40 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "CR 702.176a preference: both cast modes affordable, the printed one strictly better. Predicate shape because `MoveMatcher` has no field for `alternativeCostId`.",
     },
     {
+        // CONDITIONAL creature (issue #11066, CR 700.5 / CR 611.3a). Xenagos
+        // below its devotion is not a creature, and its worth is the body it
+        // may become plus the recurring beginning-of-combat trigger: cast
+        // precombat, the trigger gives the Grizzly Bears haste and +2/+2 the
+        // same turn. Before the issue the hand term priced the card as a
+        // creature (body + ability scripts) and the board term as a blank
+        // non-creature (`base + MV`), so the cast read as ~200 points thrown
+        // away and the Bot passed with five lands open.
+        label: "conditional creature: casts Xenagos, God of Revels below its devotion with a creature to pump",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Xenagos, God of Revels", owner: "me", zone: "hand" },
+                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Forest", owner: "me", zone: "battlefield" },
+                { name: "Forest", owner: "me", zone: "battlefield" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        tier: "must",
+        expect: {
+            moves: [{ kind: "cast-spell", card: "Xenagos, God of Revels" }],
+        },
+        note: "Issue #11066. A conditional creature on the battlefield is priced as the creature it is in hand (`ai/conditionalCreature.ts`, the counter-clock branch of `nonCreatureBodyValue`), so the cast is no longer a value loss and the trigger's pump decides it.",
+    },
+    {
         // EMERGE reachability (CR 702.119b "emerge from artifact", issue
         // #7594). Issue #3218 taught `enumerateCastMoves` the emerge cost —
         // the victim named on the Move, the tap plan priced with the

@@ -49,8 +49,13 @@ class SearchingWorker {
     }
 }
 
-/** The human's main phase: one of two equal creatures to cast, so a small
- *  search's pick is its seed's. */
+/** The human's main phase: a menu of near-equal small creatures (three
+ *  two-drops, or the two one-drops together), so a small search's pick is its
+ *  seed's. Two two-drops alone left the split to ONE seed in eight, and a
+ *  refit of the fitted weights closed it (issue #11066's RED at
+ *  `d628853a53f8`); with five options the eight seeds answer four moves
+ *  under the base and the refit vector alike — the seed decides, not the
+ *  valuation. */
 const SPEC: ScenarioSpec = {
     cards: [
         { name: "Mountain", owner: "me", zone: "battlefield" },
@@ -58,6 +63,8 @@ const SPEC: ScenarioSpec = {
         { name: "Grizzly Bears", owner: "me", zone: "hand" },
         { name: "Balduvian Bears", owner: "me", zone: "hand" },
         { name: "Goblin Piker", owner: "me", zone: "hand" },
+        { name: "Mons's Goblin Raiders", owner: "me", zone: "hand" },
+        { name: "Scryb Sprites", owner: "me", zone: "hand" },
         { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
     ],
     phase: "PRECOMBAT_MAIN",
