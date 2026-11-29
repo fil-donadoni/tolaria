@@ -7231,6 +7231,27 @@ function lowerFrameChain(
                 });
                 break;
             }
+            // CR 608.2g + CR 118.9 — the announced graveyard card is offered
+            // during this resolution, its mana cost waived; the folded rider
+            // exiles it as it leaves the stack (CR 614.1a).
+            case "castDuringResolution": {
+                const card = objectSelector(
+                    frame.card,
+                    walk.targets,
+                    site,
+                    "zone-change"
+                );
+                if (!card.ok) return card;
+                ops.push({
+                    op: "castDuringResolution",
+                    card: card.value,
+                    player: "controller",
+                    source: "graveyard",
+                    free: true,
+                    ...(frame.exilesOnResolve ? { exilesOnResolve: true } : {}),
+                });
+                break;
+            }
             // CR 701.21a + CR 608.2b + CR 400.7 — the two announced targets
             // of a swap, acted on together only when both are still legal.
             case "sacrificeAndReturn": {

@@ -19086,8 +19086,15 @@ export type EffectOp =
      *  `resultBind`. */
     | {
           op: "castDuringResolution";
+          /** A `{ target: n }` slot is an announced graveyard card (CR 115.1)
+           *  — "you may cast target instant card from your graveyard without
+           *  paying its mana cost" — read at resolution through the slot, so
+           *  a card that left the graveyard is a silent pass (CR 608.2b).
+           *  Only with `source: "graveyard"`, and not with `anyNumber` or
+           *  `asCopy` (validator-enforced). */
           card?:
               | EffectRef
+              | EffectTargetRef
               | EffectExiledWithSourceSelector
               | EffectThisCardSelector;
           player: EffectPlayerRef;
