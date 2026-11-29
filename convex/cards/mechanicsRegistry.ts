@@ -2205,7 +2205,10 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         name: "Spectacle",
         kind: "keyword-ability",
         cr: "702.137",
-        status: "planned",
+        status: "implemented",
+        binding:
+            "convex/gre/alternativeCost.ts (alternativeCostConditionMet, opponent-lost-life-this-turn) + convex/oracle/grammar/slots/keywordLine.ts (spectacleRule)",
+        note: 'CR 702.137a — an alternative cost (CR 118.9) gated by a cast condition, issue #10529. Cost-system infra, NOT an Effect Script Op: a Spectacle card declares one `alternativeCosts` entry `{ id: "spectacle", mana, condition: { kind: "opponent-lost-life-this-turn" } }`, and `alternativeCostConditionMet` (`gre/alternativeCost.ts`) reads the CR 119.3 per-turn `GameState.lifeLostThisTurn` tally — every path that lowers a life total (damage, a lose-life effect, a paid life cost) bumps it through `recordLifeLost`. The selection, payment, cost modifiers, the client\'s alt-cost picker (`affordableAltCostsForCard`, handed the projected tally) and the Bot\'s `enumerateCastMoves` are the shared alternative-cost path, unchanged. The Oracle grammar emits it from the "Spectacle [cost]" line (`spectacleRule`, `oracle/grammar/slots/keywordLine.ts`). A card reading "if its spectacle cost was paid" (Rafter Demon) is a different card\'s effect and stays a grammar gap. Used by Skewer the Critics, Light Up the Stage, Drill Bit, Dead Revels, Hackrobat and Spikewheel Acrobat (compiled).',
     },
     // 702.138 Escape
     {

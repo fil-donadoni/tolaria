@@ -2178,18 +2178,22 @@ export function buildTriggerStateView(
  *  condition logic client-side). The projected `Player`/`CardInstance` shapes
  *  carry every field the predicate reads (`activePlayerId`, battlefield
  *  `types`/`subtypes`/`colorOverride`, own-hand `card.id`, `life`), so it
- *  evaluates correctly against the wire projection. */
+ *  evaluates correctly against the wire projection. `lifeLostThisTurn` is the
+ *  wire `GameState` tally a CR 702.137a Spectacle condition ("if an opponent
+ *  lost life this turn") reads; omitted, no player has lost life. */
 export function affordableAltCostsForCard(
     card: CardInstance,
     casterId: string,
     players: ReadonlyArray<Player>,
-    activePlayerId: string
+    activePlayerId: string,
+    lifeLostThisTurn?: Record<string, number>
 ): AlternativeCost[] {
     const caster = players.find((p) => p.id === casterId);
     if (!caster) return [];
     const state = {
         activePlayerId,
         players,
+        lifeLostThisTurn,
     } as unknown as GameState;
     // CR 118.9 — "a cost … applied to it from another effect": the union
     // authority also folds in every board `cast-permission` static's free cast

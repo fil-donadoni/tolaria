@@ -22106,6 +22106,16 @@
         "source": "compiled"
     },
     {
+        "name": "Dead Revels",
+        "scryfallId": "f5b2c21a-419d-4896-82e3-1b5cb32b158e",
+        "oracleId": "4354eb0a-28c5-4f3f-8e78-fd7eec230c7b",
+        "firstSet": "rna",
+        "firstPrintId": "f5b2c21a-419d-4896-82e3-1b5cb32b158e",
+        "firstPrintSet": "rna",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Dead Ringers",
         "scryfallId": "9b78028c-3ebd-432d-b628-e1fa284f08f3",
         "oracleId": "fb34e487-f7a9-48ad-8f42-00295a80a160",
@@ -26371,6 +26381,16 @@
         "firstPrintId": "00dcb25e-764b-47d6-bec4-225aaace77b0",
         "firstPrintSet": "m12",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Drill Bit",
+        "scryfallId": "73f8710c-9c5e-4d11-b45f-0728c54bd631",
+        "oracleId": "0dbd6e47-a8b4-4268-ba44-8924cd4963a6",
+        "firstSet": "rna",
+        "firstPrintId": "73f8710c-9c5e-4d11-b45f-0728c54bd631",
+        "firstPrintSet": "rna",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -43064,6 +43084,16 @@
         "source": "compiled"
     },
     {
+        "name": "Hackrobat",
+        "scryfallId": "a41335c2-3d11-4f95-8d9f-66b04398c10b",
+        "oracleId": "65ce903f-8c3e-4283-9b6e-ee9b3176f059",
+        "firstSet": "rna",
+        "firstPrintId": "a41335c2-3d11-4f95-8d9f-66b04398c10b",
+        "firstPrintSet": "rna",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Hada Freeblade",
         "scryfallId": "22700453-e1aa-43d1-9b51-cda8a37fc00d",
         "oracleId": "e9ad9df4-2fd6-4a22-b861-0a8d28f2fe10",
@@ -54792,6 +54822,16 @@
         "firstPrintId": "3a2fd960-c4ec-4dfa-a61d-f8577b9d3519",
         "firstPrintSet": "neo",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Light Up the Stage",
+        "scryfallId": "9287b848-2aeb-4c70-ac4a-acafb871b7a4",
+        "oracleId": "8d286376-f386-43ab-a9bd-8478fb9e2497",
+        "firstSet": "rna",
+        "firstPrintId": "9287b848-2aeb-4c70-ac4a-acafb871b7a4",
+        "firstPrintSet": "rna",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -86753,6 +86793,16 @@
         "source": "compiled"
     },
     {
+        "name": "Skewer the Critics",
+        "scryfallId": "97295660-6bea-46ae-9a3b-0fc6abba407f",
+        "oracleId": "c43b616e-ef87-4c12-810b-a1a3260168fa",
+        "firstSet": "rna",
+        "firstPrintId": "97295660-6bea-46ae-9a3b-0fc6abba407f",
+        "firstPrintSet": "rna",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Skillful Lunge",
         "scryfallId": "2a28abc1-3e75-4db4-baa1-b47abdb7453b",
         "oracleId": "bc730e60-b9c2-4c49-b97b-2878be105b04",
@@ -90585,6 +90635,16 @@
         "firstSet": "pcy",
         "firstPrintId": "9988f0fe-a7d4-44f9-b37c-fa30014ea215",
         "firstPrintSet": "pcy",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Spikewheel Acrobat",
+        "scryfallId": "58f70b8a-62ec-4ae6-97d2-3c6ae86a3602",
+        "oracleId": "e9b403db-8981-440f-a451-aa77ae3cf006",
+        "firstSet": "rna",
+        "firstPrintId": "58f70b8a-62ec-4ae6-97d2-3c6ae86a3602",
+        "firstPrintSet": "rna",
         "rarity": "common",
         "source": "compiled"
     },

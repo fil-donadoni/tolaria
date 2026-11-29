@@ -456,6 +456,17 @@ export type SlotIR =
           readonly description: string;
       }
     /**
+     * CR 702.137a — a "Spectacle [cost]" line: an alternative cost available
+     * only if an opponent lost life this turn, lowered onto one
+     * `CardDefinition.alternativeCosts` entry. `description` is the printed
+     * line.
+     */
+    | {
+          readonly kind: "spectacle";
+          readonly cost: ManaCost;
+          readonly description: string;
+      }
+    /**
      * CR 702.30a — an "Echo [cost]" line, lowered onto `CardDefinition.echo`
      * (ADR 0155): the `getDefinition` expander derives the upkeep trigger.
      */

@@ -1219,6 +1219,20 @@ function lowerLine(
             acc.staticAbilities.push("warp");
             return null;
         }
+        case "spectacle": {
+            // CR 702.137a — the alternative cost, gated on an opponent's life
+            // loss this turn. The id is the key `announceCast` names.
+            const costs = (acc.alternativeCosts ??= []);
+            if (costs.some((c) => c.id === "spectacle"))
+                return "a card declares spectacle twice (CR 702.137a)";
+            costs.push({
+                id: "spectacle",
+                description: ir.description,
+                mana: ir.cost,
+                condition: { kind: "opponent-lost-life-this-turn" },
+            });
+            return null;
+        }
         case "morph": {
             if (acc.morph !== undefined)
                 return "a card declares morph twice (CR 702.37a)";

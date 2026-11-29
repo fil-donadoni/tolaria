@@ -559,6 +559,7 @@ export default function Board({
                 mulligan,
                 cannotActivateAbilitiesThisTurn,
                 lifeGainedThisTurn: state.lifeGainedThisTurn,
+                lifeLostThisTurn: state.lifeLostThisTurn,
                 spellsCastThisTurn: state.spellsCastThisTurn,
                 controlChangedThisTurn: state.controlChangedThisTurn,
                 playerProtectionFromEverything:

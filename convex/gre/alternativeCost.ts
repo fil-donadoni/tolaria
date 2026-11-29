@@ -554,6 +554,15 @@ export function alternativeCostConditionMet(
                     ""
                 ).length === 0
             );
+        // CR 702.137a — Spectacle: "if an opponent lost life this turn", off
+        // the CR 119.3 per-turn tally `recordLifeLost` keeps. A loss of zero
+        // never reaches the tally, so any positive entry is a real loss.
+        case "opponent-lost-life-this-turn":
+            return state.players.some(
+                (p) =>
+                    p.id !== playerId &&
+                    (state.lifeLostThisTurn?.[p.id] ?? 0) > 0
+            );
     }
 }
 

@@ -24330,7 +24330,12 @@ export type AlternativeCostCondition =
     /** Only while the caster's HAND holds no card matching `filter` (Land Grant
      *  "If you have no land cards in hand"). The cast spell is on the stack
      *  when the cost is paid, never in the hand it is tested against. */
-    | { kind: "no-hand-cards"; filter: EffectCardFilter };
+    | { kind: "no-hand-cards"; filter: EffectCardFilter }
+    /** Only while an OPPONENT of the caster has lost life this turn — CR
+     *  702.137a Spectacle ("You may pay [cost] rather than pay this spell's
+     *  mana cost if an opponent lost life this turn"). Reads the CR 119.3
+     *  per-turn `GameState.lifeLostThisTurn` tally; any opponent satisfies it. */
+    | { kind: "opponent-lost-life-this-turn" };
 
 /** CR 601.3a — a card-level SELF cast condition: "Cast this spell only if
  *  <board predicate>" (Blizzard, ICE — "Cast this spell only if you control a
