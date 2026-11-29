@@ -183,6 +183,14 @@ export type AmountIR =
      *  site's X is the spell's own announced X. */
     | { readonly kind: "scaled-x"; readonly times: number }
     /**
+     * CR 120.1 + CR 208.1 + CR 608.2h — "(twice) its power" where "its" is the
+     * sentence's own DEALER, a creature other than the source (Rabid Bite,
+     * Polliwallop): read live as the damage is dealt, scaled by `times`. Only
+     * a `deal-damage` sentence naming that `dealer` binds it; every other
+     * site refuses the amount.
+     */
+    | { readonly kind: "dealer-power"; readonly times: 1 | 2 }
+    /**
      * "that much": the magnitude the trigger's own event carried (CR 120.3 —
      * the damage dealt). Read here as words, bound by the lowering SITE: a head
      * that carries no magnitude refuses the line rather than reading 0.
@@ -1080,6 +1088,16 @@ export type EffectSentenceIR =
            * information, read off the acting Op's `bind` snapshot.
            */
           readonly sourceIsActedOn?: string;
+          /**
+           * CR 120.1 + CR 608.2h — the sentence named its damage SOURCE as a
+           * creature other than the ability's own source: an announced
+           * creature target ("Target creature you control deals damage equal
+           * to its power …" — Rabid Bite) or the "It" naming one an earlier
+           * sentence announced ("Then it deals …" — Rabid Gnaw). One-sided:
+           * only the dealer deals damage, unlike a fight (CR 701.14a). Its
+           * amount is the `dealer-power` read.
+           */
+          readonly dealer?: SubjectIR;
           /**
            * CR 615.12 + CR 614.9 — the spell's own rider "If {self} would deal
            * damage to a creature, that damage can't be prevented or dealt
@@ -6299,16 +6317,35 @@ export function objectPronounListRule<T>(
  * Only an effect sentence is read: a gate or a fold opening on "It" names no
  * fixture.
  */
+/**
+ * The leading "It" of a spell sentence rewritten to
+ * {@link ANNOUNCED_PRONOUN_MARKER}, or `null` when the sentence opens on no
+ * such pronoun. CR 608.2c — "Then it …" (Rabid Gnaw: "Target creature you
+ * control gets +1/+0 until end of turn. Then it deals damage …") is the same
+ * pronoun behind the sequencing word the sentence grammar already reads
+ * (`readThenSentence`), so the "Then" is kept and only the pronoun rewritten.
+ */
+function bindAnnouncedPronoun(span: string): string | null {
+    if (span.startsWith("It "))
+        return `${ANNOUNCED_PRONOUN_MARKER} ${span.slice("It ".length)}`;
+    if (span.startsWith(THEN_IT))
+        return `${THEN_SENTENCE}${ANNOUNCED_PRONOUN_MARKER} ${span.slice(THEN_IT.length)}`;
+    return null;
+}
+
+/** The sequenced spelling of a sentence-leading "It" (see
+ *  {@link bindAnnouncedPronoun}). */
+const THEN_IT = "Then it ";
+
 export function announcedTargetPronounRule(
     inner: Rule<SentenceIR>
 ): Rule<SentenceIR> {
     return rule(`announced-target pronoun ${inner.label}`, (span, ctx) => {
         const plain = inner.run(span, ctx);
-        if (plain.ok || !span.startsWith("It ")) return plain;
-        const parsed = inner.run(
-            `${ANNOUNCED_PRONOUN_MARKER} ${span.slice("It ".length)}`,
-            ctx
-        );
+        if (plain.ok) return plain;
+        const bound = bindAnnouncedPronoun(span);
+        if (bound === null) return plain;
+        const parsed = inner.run(bound, ctx);
         // An unread bound sentence keeps the printed one's failure, so the
         // backlog still names it by its "It".
         if (!parsed.ok) return plain;
@@ -6704,7 +6741,43 @@ const DAMAGE_EQUAL_COUNT =
  * {@link DAMAGE_EQUAL_MANA_VALUE} reads "that permanent's" — an object an
  * EARLIER SENTENCE acted on — so the two patterns cannot claim one line.
  */
-const DAMAGE_EQUAL_OWN_POWER = /^(.+) deals damage equal to its power to (.+)$/;
+const DAMAGE_EQUAL_OWN_POWER =
+    /^(.+) deals damage equal to (twice )?its power to (.+)$/;
+/**
+ * CR 120.1 + CR 208.1 + CR 608.2h — "<creature> deals damage equal to (twice)
+ * its power to <recipient>" where the dealer is NOT the source: an announced
+ * creature target ("Target creature you control …" — Rabid Bite) or the "It"
+ * naming the target an earlier sentence announced ("Then it deals …" — Rabid
+ * Gnaw). Every other dealer phrase stays refused with the message the
+ * own-power branch always gave. Which recipients and which announced
+ * antecedents are legal is the lowering's (`lowerDamageByPower`).
+ */
+function readDamageByPower(
+    dealerPhrase: string,
+    twice: boolean,
+    recipient: string,
+    span: string,
+    ctx: unknown
+): RuleResult<EffectSentenceIR> {
+    const dealer = subjectRule.run(dealerPhrase, ctx);
+    if (
+        !dealer.ok ||
+        (dealer.value.kind !== "target" &&
+            dealer.value.kind !== "announced-pronoun")
+    )
+        return fail(
+            `"${dealerPhrase}" is not a damage source this grammar knows`,
+            span
+        );
+    const to = subjectRule.run(recipient, ctx);
+    if (!to.ok) return to;
+    return ok({
+        kind: "deal-damage" as const,
+        amount: { kind: "dealer-power" as const, times: twice ? 2 : 1 },
+        to: to.value,
+        dealer: dealer.value,
+    } satisfies EffectSentenceIR);
+}
 /**
  * CR 608.2c — a drain: "Target player loses 2 life and you gain 2 life". The
  * loss reads through `LIFE` like any other, and the gain is pinned to exactly
@@ -10121,12 +10194,23 @@ function effectSentence(
     if (damageOwnPower !== null) {
         const dealer = uncapitalise(damageOwnPower[1]!);
         const dealerIsPronoun = dealer === PRONOUN_MARKER;
+        const twice = damageOwnPower[2] !== undefined;
         if (!dealerIsPronoun && !isSelfPhrase(dealer))
+            return readDamageByPower(
+                damageOwnPower[1]!,
+                twice,
+                damageOwnPower[3]!,
+                span,
+                ctx
+            );
+        // "twice its power" is printed only with a creature-target dealer
+        // (Polliwallop): no fixture reads it off the source.
+        if (twice)
             return fail(
-                `"${damageOwnPower[1]}" is not a damage source this grammar knows`,
+                '"twice its power" is read only for a creature target dealer',
                 span
             );
-        const to = subjectRule.run(damageOwnPower[2]!, ctx);
+        const to = subjectRule.run(damageOwnPower[3]!, ctx);
         if (!to.ok) return to;
         return ok({
             kind: "deal-damage" as const,
