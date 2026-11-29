@@ -175,6 +175,10 @@ const AND_EACH_PLAYER = " and each player";
 export type AmountIR =
     | { readonly kind: "fixed"; readonly value: number }
     | { readonly kind: "x" }
+    /** CR 107.3 — "twice X": the announced X times a printed multiplier.
+     *  Read only by the look window; `lowerAmount` accepts it only where the
+     *  site's X is the spell's own announced X. */
+    | { readonly kind: "scaled-x"; readonly times: number }
     /**
      * "that much": the magnitude the trigger's own event carried (CR 120.3 —
      * the damage dealt). Read here as words, bound by the lowering SITE: a head
@@ -6855,6 +6859,10 @@ const INSTEAD = /^If (you control .+?), (?:instead (.+)|(.+) instead)$/;
 
 /** The window: "Look at [or Reveal] the top four cards of your library". */
 const LIBRARY_LOOK = /^(Look at|Reveal) the top (\S+) cards of your library$/;
+/** CR 107.3 — the window twice the announced X wide: "Look at twice X cards
+ *  from the top of your library". */
+const LIBRARY_LOOK_TWICE_X =
+    /^Look at twice X cards from the top of your library$/;
 /** CR 701.20a — "Reveal the top card of your library and put that card into your hand". */
 const REVEAL_TOP_TO_HAND =
     /^Reveal the top card of your library and put that card into your hand$/;
@@ -6976,9 +6984,10 @@ const LIBRARY_REORDER_THAT_PLAYER =
 /** The routing half, every matching card: "Put all Goblin cards revealed …". */
 const ROUTE_ALL_OF_SUBTYPE =
     /^Put all (\S+) cards revealed this way into your hand and the rest on the bottom of your library in any order$/;
-/** The routing half, a pick: "Put one of them into your hand and the rest …". */
+/** The routing half, a pick: "Put one of them into your hand and the rest …",
+ *  or the count spelled "Put X cards from among them …". */
 const ROUTE_TAKE =
-    /^Put (\S+) of (?:them|those cards) into your hand and the rest (on the bottom of your library in any order|on the bottom of your library in a random order|into your graveyard)$/;
+    /^Put (\S+) (?:of (?:them|those cards)|cards from among them) into your hand and the rest (on the bottom of your library in any order|on the bottom of your library in a random order|into your graveyard)$/;
 
 /** The last of the three-sentence routing: "Put the rest on the bottom …". */
 const ROUTE_REST_ALONE =
@@ -8919,6 +8928,12 @@ function libraryHalf(span: string, ctx: unknown) {
             count,
         } satisfies SentenceIR);
     }
+    if (LIBRARY_LOOK_TWICE_X.test(span))
+        return ok({
+            role: "library-look" as const,
+            reveal: false,
+            count: { kind: "scaled-x" as const, times: 2 },
+        } satisfies SentenceIR);
     if (REVEAL_TOP_WINDOW.test(span))
         return ok({ role: "reveal-top-window" as const } satisfies SentenceIR);
     const topIf = span.match(REVEAL_TOP_IF);
