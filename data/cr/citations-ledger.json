@@ -58371,6 +58371,7 @@
         {"id":"611.1","line":"describe(\"enumerateMoves — self-animate guard (issue #546, CR 611.1)\", () => {","sites":1,"status":"baseline"},
         {"id":"723.5","line":"// CR 723.5 (ADR 0181) — outside Solo Mode (one user owns both seats), a","sites":1,"status":"confirmed","ruleHash":"64f8024f1702a31b"},
         {"id":"707.10c","line":"// is changing the targets of a spell already on the stack (CR 115.7 / 707.10c)","sites":1,"status":"confirmed","ruleHash":"c3a057dc786440a2"},
+        {"id":"609.7a","line":"/** CR 609.7a — a chosen-source prevention shield's `source`","sites":1,"status":"confirmed","ruleHash":"c4b346bfd25f7b0e"},
         {"id":"115.10","line":"// is you\" — frontend clickability gate (CR 115.7 / 115.10).","sites":1,"status":"baseline"},
         {"id":"105.1","line":"// The five true colors a Auto-Built deck can be built in (CR 105.1) — never","sites":1,"status":"baseline"},
         {"id":"614.9","line":"\"a redirection shield names two announced targets (CR 614.9)\"","sites":1,"status":"confirmed","ruleHash":"4cab8e383b51ec69"},
