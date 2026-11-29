@@ -35,6 +35,11 @@ const SPELL_CANDIDATES = [
     "Ornithopter",
     "Lightning Bolt",
 ] as const;
+/** The spell a counter that COMPENSATES the countered spell's controller is
+ *  posed against ("Its controller creates a 2/2 blue Bird creature token with
+ *  flying"): a threat worth more than the compensation. Against the base
+ *  spell the counter trades a 2/2 for a 2/2 flier, and a player holds it. */
+const THREAT_SPELL = "Craw Wurm";
 /** A spell that targets a creature, for a requirement on what the stacked
  *  object targets when it names no Land (CR 601.2c), and the instant
  *  candidate for a requirement on the spell's card types. */
@@ -68,6 +73,20 @@ function spellRequirement(def: CardDefinition): TargetRequirement | undefined {
                 (t) => t === "spell" || t === "spell-or-permanent"
             )
         );
+}
+
+/** CR 111.2 — does the script create a token under a player other than its
+ *  controller, at any depth? (The compensation a counter or a removal spell
+ *  pays the player it answers.) */
+function givesAnotherPlayerAToken(node: unknown): boolean {
+    if (Array.isArray(node)) return node.some(givesAnotherPlayerAToken);
+    if (node === null || typeof node !== "object") return false;
+    const rec = node as Record<string, unknown>;
+    return (
+        ((rec.op === "createToken" || rec.op === "createTokenCopy") &&
+            rec.controller !== "controller") ||
+        Object.values(rec).some(givesAnotherPlayerAToken)
+    );
 }
 
 /** Does the named spell's card type line satisfy the requirement's filters? */
@@ -144,7 +163,10 @@ export function stackPose(
             ],
         };
     }
-    const name = SPELL_CANDIDATES.find((n) => spellFits(n, req)) ?? BASE_SPELL;
+    const candidates = givesAnotherPlayerAToken(def.effects ?? [])
+        ? [THREAT_SPELL, ...SPELL_CANDIDATES]
+        : SPELL_CANDIDATES;
+    const name = candidates.find((n) => spellFits(n, req)) ?? BASE_SPELL;
     return {
         cards: [],
         stack: [

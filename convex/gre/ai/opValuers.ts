@@ -2340,6 +2340,23 @@ const moveZone: Valuer<"moveZone"> = (op, ctx, scope) => {
     return { points, tags };
 };
 
+/** CR 111.2 — "The player who creates a token is its owner. The token enters
+ *  the battlefield under that player's control." A token created by a player
+ *  other than the caster is THEIR board, so it prices as the caster's loss:
+ *  "Its controller creates a 2/2 Bird" on a counterspell, a gift's token. The
+ *  `controllerOf` shape names the controller of the object the script acts
+ *  on — read, like every removal's victim, as the opponent's when nothing is
+ *  chosen yet; an announced player slot keeps the caster's own assumption
+ *  ("target player creates", most often the caster). */
+function tokenRecipientSign(
+    ref: EffectPlayerRef,
+    ctx: GroundingContext
+): 1 | -1 {
+    const assumption =
+        typeof ref === "object" && "controllerOf" in ref ? "opponent" : "self";
+    return ctx.isSelf(ref, assumption) ? 1 : -1;
+}
+
 const createToken: Valuer<"createToken"> = (op, ctx) => {
     const { amount: count, scaling } = op.count
         ? ctx.value(op.count)
@@ -2366,7 +2383,7 @@ const createToken: Valuer<"createToken"> = (op, ctx) => {
           )
         : NONCREATURE_TOKEN_VALUE; // a utility token (Clue, Treasure) — flat presence
     return {
-        points: per * count,
+        points: tokenRecipientSign(op.controller, ctx) * per * count,
         tags: tagScaling(scaling || ptScaling, "tokens"),
     };
 };
@@ -2397,7 +2414,10 @@ const createTokenCopy: Valuer<"createTokenCopy"> = (op, ctx) => {
         );
     const tags = tagScaling(true, "tokens");
     if (isAnnouncedTarget(op.source)) tags.push("targeted");
-    return { points: per * count, tags };
+    return {
+        points: tokenRecipientSign(op.controller, ctx) * per * count,
+        tags,
+    };
 };
 
 // CR 707.2 / 611.2a (issue #3236) — an EXISTING permanent becomes a copy of
