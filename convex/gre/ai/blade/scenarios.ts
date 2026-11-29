@@ -3543,6 +3543,179 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #10992. Countering the destroy trigger keeps the Craw Wurm; choosing no target lets it die. No judgement involved.",
     },
     {
+        // Issue #11136 — the entries above with a trigger that destroys
+        // nothing: the opponent's Floodpits Drowner taps the bot's only
+        // creature and puts a stun counter on it (CR 122.1d). Tapped in the
+        // opponent's precombat main, the Dreadnought cannot block, and the
+        // opponent's Craw Wurm attacks a bot at 6 life. The board keeps that
+        // lethal attack in front on purpose. With no attacker, the trigger's
+        // only cost is the attack the Dreadnought skips on the bot's turn.
+        // The search still casts there, but no feature of the 1-ply leaves
+        // sees a skipped attack, so that verdict pulled the refit until it
+        // flipped "counterspell: Mana Drain holds against a Savannah Lions".
+        // While only the Drowner spell is on the stack there is no trigger
+        // yet (CR 603.6a), and a Tidebinder flashed now is the Craw Wurm's
+        // chump blocker instead of the counter that keeps the Dreadnought
+        // blocking.
+        label: "counter-ability ETB (tap and stun): holds the flash creature while only the creature spell is on the stack",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "sequence",
+                detail: "both seats pass: the Drowner spell resolves and its tap-and-stun trigger is on the stack",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Floodpits Drowner", owner: "opp", zone: "hand" },
+                {
+                    name: "Island",
+                    owner: "opp",
+                    zone: "battlefield",
+                    count: 2,
+                },
+                { name: "Craw Wurm", owner: "opp", zone: "battlefield" },
+                {
+                    name: "Phyrexian Dreadnought",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                { name: "Tishana's Tidebinder", owner: "me", zone: "hand" },
+                {
+                    name: "Island",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 3,
+                },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            activePlayer: "opp",
+            priority: "opp",
+            life: { me: 6 },
+        },
+        setup: [{ kind: "cast", card: "Floodpits Drowner", by: "opp" }],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "pass" }] },
+        note: "Issue #11136. Passing lets the Drowner resolve and its tap-and-stun trigger go on the stack, the one window the Tidebinder's counter has a target in (next entry). `blade:probe`: ROBUST, 20/20 at 400 and 800 iterations by `mean-reward`; 9/20 at 200, where `material-tiebreak` casts.",
+    },
+    {
+        label: "counter-ability ETB (tap and stun): flashes the creature in to answer the Drowner's trigger",
+        pairOf: {
+            anchor: "counter-ability ETB (tap and stun): holds the flash creature while only the creature spell is on the stack",
+            discriminant: {
+                kind: "sequence",
+                detail: "both seats pass: the Drowner spell resolves and its tap-and-stun trigger is on the stack",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Floodpits Drowner", owner: "opp", zone: "hand" },
+                {
+                    name: "Island",
+                    owner: "opp",
+                    zone: "battlefield",
+                    count: 2,
+                },
+                { name: "Craw Wurm", owner: "opp", zone: "battlefield" },
+                {
+                    name: "Phyrexian Dreadnought",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                { name: "Tishana's Tidebinder", owner: "me", zone: "hand" },
+                {
+                    name: "Island",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 3,
+                },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            activePlayer: "opp",
+            priority: "opp",
+            life: { me: 6 },
+        },
+        // The bot's pass resolves the Drowner (CR 117.4); its ETB trigger
+        // takes the Dreadnought, the only creature the bot controls, and the
+        // opponent's pass hands the bot the window.
+        setup: [
+            { kind: "cast", card: "Floodpits Drowner", by: "opp" },
+            { kind: "pass", seat: "me" },
+            { kind: "pass", seat: "opp" },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "cast-spell", card: "Tishana's Tidebinder" }],
+        },
+        note: "Issue #11136. Countered, the trigger never taps the Dreadnought, which blocks the Craw Wurm; passed, the Craw Wurm attacks unblocked for lethal. `blade:probe`: ROBUST, 20/20 at 200, 400 and 800 iterations, by `mean-reward`. Refit with this entry in the registry: the whole `must` tier stays green.",
+    },
+    {
+        label: "counter-ability ETB (tap and stun): the flashed creature's trigger targets the Drowner's trigger",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Floodpits Drowner", owner: "opp", zone: "hand" },
+                {
+                    name: "Island",
+                    owner: "opp",
+                    zone: "battlefield",
+                    count: 2,
+                },
+                { name: "Craw Wurm", owner: "opp", zone: "battlefield" },
+                {
+                    name: "Phyrexian Dreadnought",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                { name: "Tishana's Tidebinder", owner: "me", zone: "hand" },
+                {
+                    name: "Island",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 3,
+                },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            activePlayer: "opp",
+            priority: "opp",
+            life: { me: 6 },
+        },
+        // The entry above's position, then its answer: the Tidebinder is
+        // cast and the opponent's pass resolves it, so its ETB announces
+        // its "up to one" target (CR 603.3d) with the tap-and-stun trigger
+        // beneath it.
+        setup: [
+            { kind: "cast", card: "Floodpits Drowner", by: "opp" },
+            { kind: "pass", seat: "me" },
+            { kind: "pass", seat: "opp" },
+            { kind: "cast", card: "Tishana's Tidebinder", by: "me" },
+            { kind: "pass", seat: "opp" },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "submit-target", target: "Floodpits Drowner" }],
+        },
+        note: "Issue #11136. Countering the trigger keeps the Dreadnought untapped to block the Craw Wurm; choosing no target lets it be tapped and stunned.",
+    },
+    {
         // CR 701.67a — floating mana covers the waterbend cost with bodies to
         // spare, so the live commit parks on `genericSubstitutionOffer`. The
         // move stays reachable and the owed-payment seam spends that mana.
