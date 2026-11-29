@@ -270,13 +270,30 @@ describe("closing the Factor vocabulary (PRD issue #10083)", () => {
     });
 
     it("reads the closed list once closed, and refuses to close it twice", () => {
-        const closed = closedFromSample();
+        // A list that is not the sample's: "tempo" is in it, "factor 9" not,
+        // and "plan fit" depends on Deck Needs.
+        const closed: FactorVocabulary = {
+            state: "closed",
+            closedOver: 50,
+            factors: [
+                ...Array.from({ length: 9 }, (_, i) => ({
+                    name: `factor ${i}`,
+                    dependsOnDeckNeeds: false,
+                })),
+                { name: "plan fit", dependsOnDeckNeeds: true },
+                { name: "tempo", dependsOnDeckNeeds: false },
+            ],
+        };
         const records = judgeSample(50, 17);
-        records.push(confirmed(80, OTTO, reading(["tempo"], true)));
+        records.push(
+            confirmed(80, OTTO, reading(["tempo"], true)),
+            confirmed(81, OTTO, reading(["factor 9"], true))
+        );
         const report = gate1Report(input(records, { vocabulary: closed }));
-        expect(report.vocabulary).toMatchObject({ state: "closed", size: 10 });
+        expect(report.vocabulary).toMatchObject({ state: "closed", size: 11 });
+        expect(report.deckNeeds).toEqual({ dependent: 1, disputed: 0, of: 11 });
         expect(report.testing).toEqual([
-            { who: OTTO, rationales: 1, expressible: 0, residue: 0 },
+            { who: OTTO, rationales: 2, expressible: 1, residue: 0 },
         ]);
         expect(() => closeVocabulary(report)).toThrow(/already closed/);
     });
