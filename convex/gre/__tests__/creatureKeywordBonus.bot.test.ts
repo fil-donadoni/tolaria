@@ -108,6 +108,9 @@ const NOT_A_BODY_KEYWORD = new Set([
     "gift",
     "escalate",
     "warp",
+    // CR 702.137a — an alternative cost gated on an opponent's life loss; its
+    // worth is the cheaper cast the search reaches, never the body.
+    "spectacle",
     // CR 702.176a — a cast mode; the not-yet-a-creature body is priced by
     // the counter-clock valuation (`ai/counterClockCreature.ts`), not here.
     "impending",
