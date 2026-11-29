@@ -7216,6 +7216,11 @@
         },
         {
             "kind": "scenario",
+            "key": "smoke-scenario › Op \"sacrifice\" consumes a choice binding — covered by the card's own suspension/resume tests",
+            "issue": 11149
+        },
+        {
+            "kind": "scenario",
             "key": "smoke-scenario › Op \"setSubtype\" acts on $source — covered by the card's own per-card test",
             "issue": 6668
         },
