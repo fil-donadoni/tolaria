@@ -3882,6 +3882,13 @@ function isPredicate(value: unknown): boolean {
     if (keys.length === 1 && keys[0] === "hasCityBlessing") {
         return isPlayerRef(obj.hasCityBlessing);
     }
+    // landEnteredThisTurn form — Landfall, an ability word (CR 207.2c): a
+    // single key holding the player whose per-turn land-entry flag to read
+    // (normally "controller"). A pure player-state predicate like the one
+    // above.
+    if (keys.length === 1 && keys[0] === "landEnteredThisTurn") {
+        return isPlayerRef(obj.landEnteredThisTurn);
+    }
     // sharesColor form (issue #1955, CR 105.2 / 202.2) — two OBJECT SELECTORS
     // whose live, layer-materialised colours are intersected (Guard Dogs).
     // Binding existence/family is checked by the ordered ref pass below, like

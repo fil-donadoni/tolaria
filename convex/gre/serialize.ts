@@ -817,6 +817,7 @@ type CompactPlayer = {
     energyCounters?: number;
     experienceCounters?: number;
     permanentYouControlledLeftThisTurn?: boolean;
+    landEnteredUnderYourControlThisTurn?: boolean;
     /** Companion slot (CR 702.139, ADR 0064). `instance` is a fat
      *  `CardInstanceState` outside every real zone array, so it needs the
      *  SAME `compactCard`/`expandCard` coalescing as a hand/battlefield card
@@ -952,6 +953,12 @@ function compactPlayer(player: PlayerState, ctx: CompactCtx): CompactPlayer {
     if (player.permanentYouControlledLeftThisTurn) {
         out.permanentYouControlledLeftThisTurn = true;
     }
+    // Landfall, an ability word (CR 207.2c) — the same per-turn flag shape,
+    // persisted so a save between the land entering and the spell resolving
+    // does not answer "no land entered".
+    if (player.landEnteredUnderYourControlThisTurn) {
+        out.landEnteredUnderYourControlThisTurn = true;
+    }
     if (player.companion) {
         out.companion = {
             instance: compactCard(
@@ -1069,6 +1076,9 @@ function expandPlayer(
     }
     if (player.permanentYouControlledLeftThisTurn) {
         result.permanentYouControlledLeftThisTurn = true;
+    }
+    if (player.landEnteredUnderYourControlThisTurn) {
+        result.landEnteredUnderYourControlThisTurn = true;
     }
     if (player.companion) {
         result.companion = {

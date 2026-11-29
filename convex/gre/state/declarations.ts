@@ -2454,6 +2454,17 @@ export type PlayerState = {
      *  Reset to false at the start of each turn (`advanceTurn`). Read by
      *  cards with the Revolt ability word (Fatal Push). */
     permanentYouControlledLeftThisTurn?: boolean;
+    /** Landfall — an ability word (CR 207.2c: no rules meaning of its own, no
+     *  Comprehensive Rules entry of its own). True when a land entered the
+     *  battlefield under this player's control this turn, however it got
+     *  there: played, put onto the battlefield by an effect, or created as a
+     *  token. Set by `emitPermanentEntered`, the one funnel every battlefield
+     *  entry emits through, and NEVER cleared when that land leaves again — an
+     *  Evolving Wilds sacrificed the turn it entered still counts. Not
+     *  `landsPlayedThisTurn`, which counts land PLAYS only (CR 305.2). Reset
+     *  at the start of each turn (`advanceTurn`). Read by the
+     *  `landEnteredThisTurn` Effect Script predicate. */
+    landEnteredUnderYourControlThisTurn?: boolean;
     /** Companion (CR 702.139, ADR 0064) — a SINGLE per-player slot, NOT a
      *  general "outside the game" zone. Auto-declared at game init
      *  (`buildPlayerState`, game.ts) by scanning the player's SIDEBOARD
