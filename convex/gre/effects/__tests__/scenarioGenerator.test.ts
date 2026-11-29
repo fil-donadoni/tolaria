@@ -2548,6 +2548,9 @@ describe("announced-slot moveZone (CR 400.7, issue #11077)", () => {
             expect(plan.assertions.map((a) => a.label)).toEqual([
                 expect.stringMatching(/^moveZone moves target/),
             ]);
+            // Unresolved, the object still sits where it was seeded: the
+            // assertion reads the destination, not merely the run.
+            expect(failedAssertions(plan)).toHaveLength(1);
             resolveSlotPlan(plan, effects, `gen-slot-move-${i}`);
             expect(failedAssertions(plan)).toEqual([]);
             expect(lands(plan.scenario.state, id)).toBe(true);
