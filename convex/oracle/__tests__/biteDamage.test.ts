@@ -143,6 +143,19 @@ describe("one-sided bite damage (CR 120.1, CR 208.1)", () => {
         ).toBeTruthy();
     });
 
+    // Venom Blast: "other" must exclude the dealer's slot; the recipient
+    // phrase reads it as the SOURCE exclusion, which on a spell excludes
+    // nothing — so the line stays refused.
+    it('refuses "other target creature" — it would not exclude the dealer', () => {
+        expect(
+            unparsedReason(
+                "Venom Blast",
+                "Instant",
+                "Put two +1/+1 counters on target creature you control. It deals damage equal to its power to up to one other target creature."
+            )
+        ).toMatch(/exclude the source, not the dealer/);
+    });
+
     it('refuses "Then it" whose announced antecedent is not a creature', () => {
         expect(
             unparsedReason(
