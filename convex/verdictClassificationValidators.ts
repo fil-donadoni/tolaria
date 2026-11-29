@@ -58,3 +58,21 @@ export const readingFields = {
     grade: v.optional(gradeValidator),
     acceptedIndexes: v.optional(v.array(v.number())),
 };
+
+/** A Rationale decomposition's reading (`DecompositionReading`, PRD issue
+ *  #10083): the Factors weighed, the dominant one, and the condition — a
+ *  Discriminant, `other` carrying free text. */
+export const decompositionReadingValidator = v.object({
+    factors: v.array(
+        v.object({ name: v.string(), dependsOnDeckNeeds: v.boolean() })
+    ),
+    dominant: v.string(),
+    condition: discriminantValidator,
+});
+
+export const decompositionStateValidator = v.union(
+    v.literal("proposed"),
+    v.literal("confirmed"),
+    v.literal("corrected"),
+    v.literal("rejected")
+);

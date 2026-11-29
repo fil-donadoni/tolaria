@@ -169,6 +169,32 @@ The same page opens any single verdict by id to judge it cold. That judgement
 goes through `verdicts:submit` like a quiz answer: agreeing attests the
 verdict, disagreeing contests the position.
 
+## Rationale decompositions
+
+A judge's verbatim Rationale on an [attestation](#g-attestation) is broken
+down later, in a separate record: a [decomposition](#g-decomposition) (PRD
+issue #10083). The attestation is written once and never changes, so the
+decomposition is linked to it rather than written into it.
+
+1. `rationaleDecompositions.propose` (internal, for the proposal step) queues
+   a proposal in the `rationaleDecompositions` table. It holds the Factors,
+   the dominant one, the condition under which the judgement would flip, and
+   who proposed it. It is refused for an attestation without a Rationale, and
+   while that attestation already has an open or counted decomposition.
+2. `rationaleDecompositions.decide` confirms, corrects or rejects the
+   proposal. Only the attestation's author can call it. A correction keeps
+   the proposal beside it.
+3. A decided record is stored at
+   `decompositions/<verdictId>/<attestationAuthor>/<decompositionId>`. The
+   store refuses it unless it already holds the attestation and that
+   attestation carries a Rationale. An open proposal is never stored. The
+   drain that uploads decided rows is issue #11212.
+
+Only a confirmed or corrected record counts. The newest one per attestation
+is the one read. `rationaleDecompositions.listFactors` lists the Factors in
+use, with their Deck Needs dependency. A condition of kind `other` is
+residue: no Discriminant kind names it.
+
 ## Local backend: the forward token
 
 A local backend never holds the write [key](#g-key). With a
@@ -528,6 +554,15 @@ An admin's decision about a contested position, at
 `resolutions/<positionKey>/<resolutionId>`: the accepted verdict (or none), a
 reason for each rejected one, and who decided. Named by the decision itself,
 so it is immutable like every other object in the [bucket](#g-bucket).
+
+### <a id="g-decomposition"></a>Decomposition
+
+The breakdown of one [attestation](#g-attestation)'s Rationale, at
+`decompositions/<verdictId>/<attestationAuthor>/<decompositionId>`. It holds
+the Factors, the dominant one, the condition under which the judgement would
+flip, who proposed it, and the author's decision: confirmed, corrected (the
+proposal kept beside the correction) or rejected. Only a decided record is
+stored, and only a confirmed or corrected one counts.
 
 ### <a id="g-reader"></a>Reader account
 

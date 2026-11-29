@@ -24,6 +24,7 @@ export * from "./promotion";
 export * from "./minimalPair";
 export * from "./weightsLiteral";
 export * from "./resolution";
+export * from "./decomposition";
 export * from "./testerQuality";
 export * from "./grade";
 export * from "./promotionStreak";
