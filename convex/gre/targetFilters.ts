@@ -365,6 +365,10 @@ type StructuralKey =
     // never itself checked against a candidate.
     | "zoneOwnerOfPriorPlayerTarget"
     | "zoneOwnerOfPriorPermanentController"
+    // CR 601.2c (issue #11230) — the battlefield sibling: lowered at the same
+    // hand-off into `controlledByPlayerId` (the real, registered filter) —
+    // never itself checked against a candidate.
+    | "controlledByPriorTarget"
     // CR 702.33g / 601.2c (issue #4220) — a declaration read at ANNOUNCEMENT,
     // deciding whether this group is announced AT ALL on this cast
     // (`castAnnouncedTargetGroups`, `gre/kicker.ts`). A group it drops is
@@ -1183,6 +1187,22 @@ const zoneOwnerIdDescriptor = defineFilter<string>({
     },
 });
 
+// CR 601.2c + CR 110.2 (issue #11230) — cross-slot controller constraint:
+// "target creature that player or that planeswalker's controller controls"
+// (Searing Blaze). The value is the player an EARLIER group named, lowered
+// into the requirement at the group hand-off (`controlledByPriorTarget`,
+// `controlledByPriorTargetPlayer` in `gre/targetGroupWalk.ts`). Permanent kind
+// only: the candidate's LIVE controller must be that player.
+const controlledByPlayerIdDescriptor = defineFilter<string>({
+    lower: (req) => req.controlledByPlayerId,
+    checks: {
+        permanent: (card, value) =>
+            card.controllerId === value
+                ? null
+                : "Must target a permanent the announced player controls",
+    },
+});
+
 // Issue #7209 — "that was put there from anywhere this turn": a look-back at
 // the graveyard object itself, stamped by `noteGraveyardArrival` (CR 400.7).
 // Card kind only: a battlefield candidate is no graveyard object.
@@ -1684,6 +1704,7 @@ export const PERMANENT_FILTER_KEYS = [
     "powerOrToughnessFilter",
     "mvFilter",
     "sameController",
+    "controlledByPlayerId",
     "isToken",
     "hasCounter",
     "controlledSinceTurnStart",
@@ -1794,6 +1815,8 @@ export const REGISTRY = {
         playerControlsMoreThanDescriptor as FilterDescriptor<unknown>,
     sameController: sameControllerDescriptor as FilterDescriptor<unknown>,
     zoneOwnerId: zoneOwnerIdDescriptor as FilterDescriptor<unknown>,
+    controlledByPlayerId:
+        controlledByPlayerIdDescriptor as FilterDescriptor<unknown>,
     putIntoGraveyardThisTurn:
         putIntoGraveyardThisTurnDescriptor as FilterDescriptor<unknown>,
     isToken: isTokenDescriptor as FilterDescriptor<unknown>,
@@ -1833,6 +1856,7 @@ export type PermanentFilterValues = Partial<{
     powerOrToughnessFilter: { max: number };
     mvFilter: { min?: number; max?: number; equals?: number };
     sameController: boolean;
+    controlledByPlayerId: string;
     isToken: boolean;
     hasCounter: { type: string };
     controlledSinceTurnStart: boolean;

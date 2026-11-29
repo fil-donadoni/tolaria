@@ -4587,6 +4587,10 @@ export type PendingTarget = {
      *  must sit in, lowered from `zoneOwnerOfPriorPlayerTarget` at the group
      *  hand-off. Propagated from TargetRequirement.zoneOwnerId. */
     zoneOwnerId?: string;
+    /** CR 601.2c (issue #11230) — the player who must control a permanent
+     *  candidate, lowered from `controlledByPriorTarget` at the group
+     *  hand-off. Propagated from TargetRequirement.controlledByPlayerId. */
+    controlledByPlayerId?: string;
     /** Issue #7209 — propagated from
      *  TargetRequirement.putIntoGraveyardThisTurn; the graveyard card must
      *  wear the stamp of the same name. */
