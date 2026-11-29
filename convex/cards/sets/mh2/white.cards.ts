@@ -108,3 +108,71 @@ export const solitude = defineCard(() => ({
 }));
 
 export {};
+
+// Sanctifier en-Vec — {W}{W} Creature — Human Cleric 2/2 (MH2 rare).
+// "Protection from black and from red" is two protection instances (CR
+// 702.16a). The ETB (CR 603.6a) is one colour-filtered `moveZone` sweep per
+// seat, graveyard → exile; a filter colour array matches a card of ANY of its
+// colours (CR 105.2), so a black-red card goes once. The last line is a
+// graveyard-bound replacement (CR 614.1a — "instead" marks a replacement
+// effect), unscoped by owner like Rest in Peace's, gated on the colours the
+// event carries: a permanent's effective colours as it leaves, a spell's, or
+// a card's elsewhere.
+// hand-tail: If a black or red permanent, spell, or card not on the battlefield would be put into a graveyard, exile it instead. (#10549)
+export const sanctifierEnVec = defineCard(() => ({
+    id: "f8c3cca4-23c0-4c14-ab56-51ba011f5974", // MH2 27
+    name: "Sanctifier en-Vec",
+    rarity: "rare",
+    oracleText:
+        "Protection from black and from red\nWhen this creature enters, exile all cards that are black or red from all graveyards.\nIf a black or red permanent, spell, or card not on the battlefield would be put into a graveyard, exile it instead.",
+    manaCost: { W: 2 },
+    types: ["Creature"],
+    subtypes: ["Human", "Cleric"],
+    power: 2,
+    toughness: 2,
+    staticAbilities: ["protection from black", "protection from red"],
+    triggeredAbilities: [
+        enteredTrigger({
+            id: "sanctifier-en-vec-etb",
+            oracleText:
+                "When this creature enters, exile all cards that are black or red from all graveyards.",
+            scope: "self",
+            effects: [
+                {
+                    op: "moveZone",
+                    player: "controller",
+                    fromZones: ["graveyard"],
+                    filter: { color: ["B", "R"] },
+                    to: "exile",
+                },
+                {
+                    op: "moveZone",
+                    player: "opponent",
+                    fromZones: ["graveyard"],
+                    filter: { color: ["B", "R"] },
+                    to: "exile",
+                },
+            ],
+        }),
+    ],
+    replacementEffects: [
+        {
+            id: "sanctifier-en-vec-graveyard-exile",
+            oracleText:
+                "If a black or red permanent, spell, or card not on the battlefield would be put into a graveyard, exile it instead.",
+            eventKind: "graveyard-bound",
+            appliesTo: (event) =>
+                event.kind === "graveyard-bound" &&
+                event.colors.some((c) => c === "B" || c === "R"),
+            replace: (event) => {
+                if (event.kind !== "graveyard-bound") {
+                    throw new Error("unexpected event kind");
+                }
+                return {
+                    kind: "modified",
+                    event: { ...event, destination: "exile" },
+                };
+            },
+        },
+    ],
+}));
