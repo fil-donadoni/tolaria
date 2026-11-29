@@ -4,6 +4,8 @@ import { v } from "convex/values";
 import { matchClockConfigValidator, tickClockValidator } from "./matchClock";
 import {
     classificationValidator,
+    decompositionReadingValidator,
+    decompositionStateValidator,
     pairOfValidator,
     readingFields,
 } from "./verdictClassificationValidators";
@@ -1780,6 +1782,36 @@ export default defineSchema({
         // When the drain confirmed the object by re-reading it.
         storedAt: v.optional(v.number()),
     }).index("by_storedAt", ["storedAt"]),
+
+    // The decomposition queue and outbox (PRD issue #10083). A proposed
+    // decomposition of one attestation's Rationale — the Factors it weighed,
+    // the dominant one, the condition that would flip it — written by
+    // `rationaleDecompositions.propose`, then decided by that attestation's
+    // author alone (`decide`): confirmed, corrected (the proposal kept beside
+    // the correction) or rejected. Only a decided row is uploaded to the
+    // Verdict Store and marked `storedAt`; small, so never slimmed.
+    rationaleDecompositions: defineTable({
+        // The attestation decomposed: its verdict id and its author.
+        verdictId: v.string(),
+        attestationAuthor: v.string(),
+        // Who proposed it — an author, or the proposing tool's name.
+        proposer: v.string(),
+        proposal: decompositionReadingValidator,
+        state: decompositionStateValidator,
+        // On `corrected` only: the author's own reading.
+        correction: v.optional(decompositionReadingValidator),
+        proposedAt: v.number(),
+        decidedAt: v.optional(v.number()),
+        // `v1-<sha256>` over the decided record
+        // (`gre/ai/verdicts/decomposition.ts`). Absent on an open proposal.
+        decompositionId: v.optional(v.string()),
+        deployment: v.string(),
+        deploymentKind: v.union(v.literal("cloud"), v.literal("local")),
+        // When the drain confirmed the object by re-reading it.
+        storedAt: v.optional(v.number()),
+    })
+        .index("by_attestation", ["verdictId", "attestationAuthor"])
+        .index("by_state_storedAt", ["state", "storedAt"]),
 
     // Per-user Settings (issue #2595, PRD #2405 slice 16/16, ADR 0101). The
     // v3 tokens (density/motion) and the phase-stop store were device-local
