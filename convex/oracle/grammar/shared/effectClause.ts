@@ -56,6 +56,7 @@ import {
 import {
     frameOf,
     readFrameChain,
+    readOwnPermanentChoice,
     type FrameChainIR,
     type GateConditionIR,
     type PairFateIR,
@@ -2752,6 +2753,19 @@ export type SentenceIR =
     | { readonly role: "choose-graveyard-card"; readonly subject: SubjectIR }
     | { readonly role: "cast-chosen-card" }
     /**
+     * CR 608.2d — "Choose <a permanent> you control.": ONE untargeted
+     * permanent of the controller's, picked as the effect applies, that the
+     * next sentence ("Create a token that's a copy of it.",
+     * `copy-chosen-permanent`, CR 707.2) copies. The pair folds into one
+     * `copyTokenOfChosen` frame; either alone is refused.
+     */
+    | {
+          readonly role: "choose-own-permanent";
+          readonly filter: EffectCardFilter;
+          readonly prompt: string;
+      }
+    | { readonly role: "copy-chosen-permanent" }
+    /**
      * CR 701.21a + CR 608.2b (issue #7206) — "Choose target <type> a player
      * controls and target <type> card in that player's graveyard.": the two
      * announced targets the next sentence ("If both targets are still legal
@@ -3218,6 +3232,11 @@ export function assembleSentences(
     let chosenGraveyardCard: Extract<
         SentenceIR,
         { role: "choose-graveyard-card" }
+    > | null = null;
+    // CR 608.2d — a chosen own permanent waits for the copy that reads it.
+    let chosenOwnPermanent: Extract<
+        SentenceIR,
+        { role: "choose-own-permanent" }
     > | null = null;
     // CR 701.21a — two chosen targets wait for the swap that acts on them.
     let chosenSwap: Extract<
@@ -3877,6 +3896,29 @@ export function assembleSentences(
                 ok: false,
                 reason: '"You may cast that card this turn" follows no chosen graveyard card',
             };
+        if (chosenOwnPermanent !== null) {
+            if (sentence.role !== "copy-chosen-permanent")
+                return {
+                    ok: false,
+                    reason: "a chosen permanent is not followed by the copy it feeds",
+                };
+            effects.push({
+                frames: [
+                    {
+                        frame: "copyTokenOfChosen",
+                        filter: chosenOwnPermanent.filter,
+                        prompt: chosenOwnPermanent.prompt,
+                    },
+                ],
+            });
+            chosenOwnPermanent = null;
+            continue;
+        }
+        if (sentence.role === "copy-chosen-permanent")
+            return {
+                ok: false,
+                reason: '"Create a token that\'s a copy of it" follows no chosen permanent',
+            };
         if (chosenSwap !== null) {
             if (
                 sentence.role !== "swap-if-both-legal" ||
@@ -3929,6 +3971,20 @@ export function assembleSentences(
                     reason: "a chosen graveyard card follows an unfinished sentence run",
                 };
             chosenGraveyardCard = sentence;
+            continue;
+        }
+        if (sentence.role === "choose-own-permanent") {
+            if (
+                window !== null ||
+                awaitingColorChoice ||
+                restrictions.length > 0 ||
+                coinFlip.length > 0
+            )
+                return {
+                    ok: false,
+                    reason: "a chosen permanent follows an unfinished sentence run",
+                };
+            chosenOwnPermanent = sentence;
             continue;
         }
         if (sentence.role === "creature-damage-lock") {
@@ -5021,6 +5077,11 @@ export function assembleSentences(
         return {
             ok: false,
             reason: "a chosen graveyard card is not followed by the cast it feeds",
+        };
+    if (chosenOwnPermanent !== null)
+        return {
+            ok: false,
+            reason: "a chosen permanent is not followed by the copy it feeds",
         };
     if (chosenSwap !== null)
         return {
@@ -6883,6 +6944,10 @@ const SEARCH_TARGET_LIBRARY =
 /** CR 608.2c — "If you control <A> and <B>, <body> instead" (either order). */
 /** CR 601.2 — the announcing half of a chosen graveyard card's cast grant. */
 const CHOOSE_GRAVEYARD_CARD = /^Choose (target .+ card in your graveyard)$/;
+/** CR 608.2d — "Choose <a|an> <permanent> you control" (untargeted). */
+const CHOOSE_OWN_PERMANENT = /^Choose (an? .+ you control)$/;
+/** CR 707.2 — the copy of the permanent the choose sentence picked. */
+const COPY_CHOSEN_PERMANENT = "Create a token that's a copy of it";
 /**
  * CR 701.21a + CR 608.2b (issue #7206) — the announcing half of a swap:
  * "Choose target <type> a player controls and target <type> card in that
@@ -7852,6 +7917,24 @@ export const sentenceRule: Rule<SentenceIR> = subGrammar(
         }
         if (span === "You may cast that card this turn")
             return ok({ role: "cast-chosen-card" as const });
+
+        // CR 608.2d + CR 707.2 — "Choose <a permanent> you control." and its
+        // "Create a token that's a copy of it." (the roles' doc comments).
+        // A phrase that is not one own permanent ("Choose a color of a
+        // permanent you control") falls through to the readers after this.
+        const chosenOwn = span.match(CHOOSE_OWN_PERMANENT);
+        const filter =
+            chosenOwn === null
+                ? null
+                : readOwnPermanentChoice(chosenOwn[1]!.toLowerCase(), ctx);
+        if (filter !== null && filter.ok)
+            return ok({
+                role: "choose-own-permanent" as const,
+                filter: filter.value,
+                prompt: `${span}.`,
+            });
+        if (span === COPY_CHOSEN_PERMANENT)
+            return ok({ role: "copy-chosen-permanent" as const });
 
         // CR 701.21a + CR 608.2b + CR 400.7 (issue #7206) — "Choose target
         // <type> a player controls and target <type> card in that player's
