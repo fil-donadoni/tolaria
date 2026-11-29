@@ -1,0 +1,4 @@
+{
+    "$comment": "The Factor vocabulary (PRD issue #10083, GLOSSARY.md § Factor), written ONLY by `bun run verdicts:gate1 -- --close`, the owner's explicit action once the Gate 1 report is evaluable. `open`: a proposed decomposition may name a new Factor. `closed`: `factors` is the closed, named list, and the proposal door (`convex/rationaleDecompositions.ts` `propose`) refuses a proposal naming a Factor outside it or giving one a different Deck Needs dependency; an author's correction is never refused, so a Rationale the list cannot express is counted rather than hidden. Parsed by convex/gre/ai/verdicts/factorVocabulary.ts ONLY.",
+    "state": "open"
+}
