@@ -55,6 +55,7 @@ function riderScript(): EffectOp[] {
 const PROBE: CardDefinition = {
     id: "test-prevention-rider-probe",
     name: "Prevention Rider Probe",
+    rarity: "common",
     oracleText: RIDER_ORACLE,
     manaCost: { R: 1, W: 1 },
     types: ["Instant"],
