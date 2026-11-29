@@ -182,6 +182,14 @@ export type AmountIR =
      *  site's X is the spell's own announced X. */
     | { readonly kind: "scaled-x"; readonly times: number }
     /**
+     * CR 120.1 + CR 208.1 + CR 608.2h — "(twice) its power" where "its" is the
+     * sentence's own DEALER, a creature other than the source (Rabid Bite,
+     * Polliwallop): read live as the damage is dealt, scaled by `times`. Only
+     * a `deal-damage` sentence naming that `dealer` binds it; every other
+     * site refuses the amount.
+     */
+    | { readonly kind: "dealer-power"; readonly times: 1 | 2 }
+    /**
      * "that much": the magnitude the trigger's own event carried (CR 120.3 —
      * the damage dealt). Read here as words, bound by the lowering SITE: a head
      * that carries no magnitude refuses the line rather than reading 0.
@@ -1080,6 +1088,16 @@ export type EffectSentenceIR =
            */
           readonly sourceIsActedOn?: string;
           /**
+           * CR 120.1 + CR 608.2h — the sentence named its damage SOURCE as a
+           * creature other than the ability's own source: an announced
+           * creature target ("Target creature you control deals damage equal
+           * to its power …" — Rabid Bite) or the "It" naming one an earlier
+           * sentence announced ("Then it deals …" — Rabid Gnaw). One-sided:
+           * only the dealer deals damage, unlike a fight (CR 701.14a). Its
+           * amount is the `dealer-power` read.
+           */
+          readonly dealer?: SubjectIR;
+          /**
            * CR 615.12 + CR 614.9 — the spell's own rider "If {self} would deal
            * damage to a creature, that damage can't be prevented or dealt
            * instead to another permanent or player." Folded onto the preceding
@@ -1088,22 +1106,6 @@ export type EffectSentenceIR =
            * creature: aimed at a player it is ordinary damage.
            */
           readonly creatureDamageLock?: true;
-      }
-    | {
-          /**
-           * CR 120.1 + CR 208.1 + CR 608.2h — a creature OTHER than the
-           * source deals damage equal to its own power ("Target creature you
-           * control deals damage equal to its power to target creature you
-           * don't control" — Rabid Bite; "twice its power" — Polliwallop).
-           * One-sided: only the dealer deals damage, unlike a fight (CR
-           * 701.14a). The dealer is an announced creature target, or the "It"
-           * naming one an earlier sentence announced; its power is read live
-           * as the damage is dealt (CR 608.2h), scaled by `times`.
-           */
-          readonly kind: "deal-damage-by-power";
-          readonly dealer: SubjectIR;
-          readonly times: 1 | 2;
-          readonly to: SubjectIR;
       }
     | {
           /**
@@ -6687,7 +6689,7 @@ const DAMAGE_EQUAL_OWN_POWER =
  * naming the target an earlier sentence announced ("Then it deals …" — Rabid
  * Gnaw). Every other dealer phrase stays refused with the message the
  * own-power branch always gave. Which recipients and which announced
- * antecedents are legal is the lowering's (`deal-damage-by-power`).
+ * antecedents are legal is the lowering's (`lowerDamageByPower`).
  */
 function readDamageByPower(
     dealerPhrase: string,
@@ -6709,10 +6711,10 @@ function readDamageByPower(
     const to = subjectRule.run(recipient, ctx);
     if (!to.ok) return to;
     return ok({
-        kind: "deal-damage-by-power" as const,
-        dealer: dealer.value,
-        times: twice ? 2 : 1,
+        kind: "deal-damage" as const,
+        amount: { kind: "dealer-power" as const, times: twice ? 2 : 1 },
         to: to.value,
+        dealer: dealer.value,
     } satisfies EffectSentenceIR);
 }
 /**

@@ -448,6 +448,11 @@ function lowerAmount(
             : unlowerable(
                   '"the exiled card" names a card this ability\'s cost did not exile (CR 608.2h)'
               );
+    // CR 120.1 — "its power" of a dealer only that dealer's sentence reads.
+    if (amount.kind === "dealer-power")
+        return unlowerable(
+            '"its power" names a dealer this site does not announce (CR 120.1)'
+        );
     if (
         amount.kind === "counted" ||
         amount.kind === "counted-difference" ||
@@ -2353,6 +2358,85 @@ function damageTarget(
     return objectSelector(subject, slots, site, "damage");
 }
 
+/**
+ * CR 120.1 + CR 208.1 + CR 608.2h — one creature deals damage equal
+ * to (twice) its own power to another (Rabid Bite, Polliwallop). The
+ * DEALER is the damage source (`source`), so deathtouch, lifelink and
+ * infect key off it, and its power is read live as the damage is dealt
+ * (`$target<N>.power`). Each side is ONE creature: the dealer an
+ * announced creature target or the "It" naming one an earlier
+ * sentence announced, the recipient a creature target. A dealer slot
+ * the legality gate blanks deals nothing (CR 608.2b).
+ */
+function lowerDamageByPower(
+    sentence: Extract<EffectSentenceIR, { kind: "deal-damage" }> & {
+        dealer: SubjectIR;
+    },
+    slots: TargetSlots,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    if (sentence.amount.kind !== "dealer-power")
+        return unlowerable(
+            "a creature dealer deals damage equal to its own power only (CR 120.1)"
+        );
+    const times = sentence.amount.times;
+    const oneCreatureTarget = (side: SubjectIR): boolean =>
+        side.kind === "target" &&
+        side.requirement.type === "Creature" &&
+        namesAtMostOneObject(side.requirement.count);
+    const announced = slots.requirements();
+    const announcedCreatureDealer =
+        sentence.dealer.kind === "announced-pronoun" &&
+        announced.length === 1 &&
+        announced[0]!.type === "Creature" &&
+        (announced[0]!.zone === undefined ||
+            announced[0]!.zone === "battlefield") &&
+        namesAtMostOneObject(announced[0]!.count);
+    if (
+        !(announcedCreatureDealer || oneCreatureTarget(sentence.dealer)) ||
+        !oneCreatureTarget(sentence.to)
+    )
+        return unlowerable(
+            "damage equal to a creature's power is read from a single creature target to a single creature target (CR 120.1)"
+        );
+    // CR 115.3 — "other target creature" (Venom Blast) must exclude the
+    // DEALER's slot, but reads here as `excludeSource`: the spell
+    // itself, which excludes nothing. Refused until it lowers to the
+    // dealer exclusion.
+    if (
+        sentence.to.kind === "target" &&
+        sentence.to.requirement.excludeSource === true
+    )
+        return unlowerable(
+            '"other target creature" would exclude the source, not the dealer (CR 115.3)'
+        );
+    const dealer = objectSelector(sentence.dealer, slots, site);
+    if (!dealer.ok) return dealer;
+    if (!("target" in dealer.value))
+        return unlowerable(
+            "the dealer of damage equal to its power is an announced target (CR 120.1)"
+        );
+    const to = objectSelector(sentence.to, slots, site, "damage");
+    if (!to.ok) return to;
+    const power = { ref: `$target${dealer.value.target}.power` };
+    return lowered([
+        {
+            op: "dealDamage",
+            amount:
+                times === 1
+                    ? power
+                    : {
+                          scaled: {
+                              value: power,
+                              times,
+                          },
+                      },
+            to: to.value,
+            source: dealer.value,
+        },
+    ]);
+}
+
 export function lowerSentence(
     sentence: EffectSentenceIR,
     walk: SentenceWalk,
@@ -3065,6 +3149,13 @@ function lowerSentenceBody(
             );
         }
         case "deal-damage": {
+            // CR 120.1 — a creature other than the source is the dealer.
+            if (sentence.dealer !== undefined)
+                return lowerDamageByPower(
+                    { ...sentence, dealer: sentence.dealer },
+                    slots,
+                    site
+                );
             // CR 120.1 / 608.2h — `dealDamage` deals from the ability's own
             // source and has no field for another dealer, so "IT deals N
             // damage" is readable exactly when the site's "it" IS that source
@@ -3562,74 +3653,6 @@ function lowerSentenceBody(
             if (!other.ok) return other;
             return lowered([
                 { op: "fight", creature: creature.value, other: other.value },
-            ]);
-        }
-        // CR 120.1 + CR 208.1 + CR 608.2h — one creature deals damage equal
-        // to (twice) its own power to another (Rabid Bite, Polliwallop). The
-        // DEALER is the damage source (`source`), so deathtouch, lifelink and
-        // infect key off it, and its power is read live as the damage is dealt
-        // (`$target<N>.power`). Each side is ONE creature: the dealer an
-        // announced creature target or the "It" naming one an earlier
-        // sentence announced, the recipient a creature target. A dealer slot
-        // the legality gate blanks deals nothing (CR 608.2b).
-        case "deal-damage-by-power": {
-            const oneCreatureTarget = (side: SubjectIR): boolean =>
-                side.kind === "target" &&
-                side.requirement.type === "Creature" &&
-                namesAtMostOneObject(side.requirement.count);
-            const announced = slots.requirements();
-            const announcedCreatureDealer =
-                sentence.dealer.kind === "announced-pronoun" &&
-                announced.length === 1 &&
-                announced[0]!.type === "Creature" &&
-                (announced[0]!.zone === undefined ||
-                    announced[0]!.zone === "battlefield") &&
-                namesAtMostOneObject(announced[0]!.count);
-            if (
-                !(
-                    announcedCreatureDealer ||
-                    oneCreatureTarget(sentence.dealer)
-                ) ||
-                !oneCreatureTarget(sentence.to)
-            )
-                return unlowerable(
-                    "damage equal to a creature's power is read from a single creature target to a single creature target (CR 120.1)"
-                );
-            // CR 115.3 — "other target creature" (Venom Blast) must exclude the
-            // DEALER's slot, but reads here as `excludeSource`: the spell
-            // itself, which excludes nothing. Refused until it lowers to the
-            // dealer exclusion.
-            if (
-                sentence.to.kind === "target" &&
-                sentence.to.requirement.excludeSource === true
-            )
-                return unlowerable(
-                    '"other target creature" would exclude the source, not the dealer (CR 115.3)'
-                );
-            const dealer = objectSelector(sentence.dealer, slots, site);
-            if (!dealer.ok) return dealer;
-            if (!("target" in dealer.value))
-                return unlowerable(
-                    "the dealer of damage equal to its power is an announced target (CR 120.1)"
-                );
-            const to = objectSelector(sentence.to, slots, site, "damage");
-            if (!to.ok) return to;
-            const power = { ref: `$target${dealer.value.target}.power` };
-            return lowered([
-                {
-                    op: "dealDamage",
-                    amount:
-                        sentence.times === 1
-                            ? power
-                            : {
-                                  scaled: {
-                                      value: power,
-                                      times: sentence.times,
-                                  },
-                              },
-                    to: to.value,
-                    source: dealer.value,
-                },
             ]);
         }
         // CR 615.1a + CR 510.2 — the one-way source-side combat shield on an
