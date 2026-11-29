@@ -40,6 +40,12 @@ const VEIL_OF_SUMMER_TEXT =
 const SEASON_OF_THE_BURROW_TEXT =
     "Choose up to five {P} worth of modes. You may choose the same mode more than once.\n{P} — Create a 1/1 white Rabbit creature token.\n{P}{P} — Exile target nonland permanent. Its controller draws a card.\n{P}{P}{P} — Return target permanent card with mana value 3 or less from your graveyard to the battlefield with an indestructible counter on it.";
 
+const GORYOS_VENGEANCE_TEXT =
+    "Return target legendary creature card from your graveyard to the battlefield. That creature gains haste. Exile it at the beginning of the next end step.\nSplice onto Arcane {2}{B} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)";
+
+const THROUGH_THE_BREACH_TEXT =
+    "You may put a creature card from your hand onto the battlefield. That creature gains haste. Sacrifice that creature at the beginning of the next end step.\nSplice onto Arcane {2}{R}{R} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)";
+
 // Frozen: `fixtureForms` caches by array identity, so the registry may never
 // change in place.
 export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
@@ -20575,6 +20581,129 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                 },
             ],
             flashback: { X: 3, U: 1 },
+        },
+    },
+    // CR 611.2a + CR 603.7a — "Return target legendary creature card from your
+    // graveyard to the battlefield. That creature gains haste. Exile it at the
+    // beginning of the next end step." (issue #11116): the returned card is a
+    // new object (CR 400.7), so the move binds it, the grant reads the binding
+    // with no duration (none printed: indefinite), and the delayed exile
+    // captures it. Exhibits the "grantAbility targets a ref" form over a
+    // graveyard slot and the delayed body's captured-ref exile, which the
+    // canned smoke scenario cannot stage (sets/bok/black.cards.ts).
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "3ea3c681-f0ad-45a2-bc25-2813efd8d560",
+            name: "Goryo's Vengeance",
+            manaCost: "{1}{B}",
+            typeLine: "Instant — Arcane",
+            oracleText: GORYOS_VENGEANCE_TEXT,
+            layout: "normal",
+        },
+        expected: {
+            name: "Goryo's Vengeance",
+            types: ["Instant"],
+            subtypes: ["Arcane"],
+            manaCost: { X: 1, B: 1 },
+            oracleText: GORYOS_VENGEANCE_TEXT,
+            effects: [
+                {
+                    op: "moveZone",
+                    target: { target: 0 },
+                    to: "battlefield",
+                    bind: "$that1",
+                },
+                {
+                    op: "grantAbility",
+                    target: { ref: "$that1" },
+                    ability: "haste",
+                },
+                {
+                    op: "delayedTrigger",
+                    timing: "next-end-step",
+                    oracleText:
+                        "Exile it at the beginning of the next end step.",
+                    capture: { $captured: { ref: "$that1" } },
+                    effects: [{ op: "exile", target: { ref: "$captured" } }],
+                },
+            ],
+            targetRequirement: {
+                type: "Creature",
+                count: 1,
+                supertypeFilter: ["Legendary"],
+                zone: "graveyard",
+                controller: "you",
+            },
+            splice: {
+                subtype: "Arcane",
+                cost: { mana: { X: 2, B: 1 } },
+                description: "Splice onto Arcane {2}{B}",
+            },
+        },
+    },
+    // CR 611.2a + CR 603.7a — "You may put a creature card from your hand onto
+    // the battlefield. That creature gains haste. Sacrifice that creature at
+    // the beginning of the next end step." (issue #11116): the 0..1 pick's
+    // move binds the creature it put there, read by the indefinite grant and
+    // captured by the delayed sacrifice. Exhibits the "grantAbility targets a
+    // ref" form with no target slot (sets/chk/red.cards.ts).
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "c207aaee-0b67-4520-ad02-2c289228be2a",
+            name: "Through the Breach",
+            manaCost: "{4}{R}",
+            typeLine: "Instant — Arcane",
+            oracleText: THROUGH_THE_BREACH_TEXT,
+            layout: "normal",
+        },
+        expected: {
+            name: "Through the Breach",
+            types: ["Instant"],
+            subtypes: ["Arcane"],
+            manaCost: { X: 4, R: 1 },
+            oracleText: THROUGH_THE_BREACH_TEXT,
+            effects: [
+                {
+                    op: "choice",
+                    kind: "choose-hand-card",
+                    player: "controller",
+                    zone: "hand",
+                    filter: { type: "Creature" },
+                    count: { min: 0, max: 1 },
+                    prompt: "You may put a creature card from your hand onto the battlefield.",
+                    bind: "$picked",
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$picked" },
+                    player: "controller",
+                    from: "hand",
+                    to: "battlefield",
+                    bind: "$that1",
+                },
+                {
+                    op: "grantAbility",
+                    target: { ref: "$that1" },
+                    ability: "haste",
+                },
+                {
+                    op: "delayedTrigger",
+                    timing: "next-end-step",
+                    oracleText:
+                        "Sacrifice that creature at the beginning of the next end step.",
+                    capture: { $captured: { ref: "$that1" } },
+                    effects: [
+                        { op: "sacrifice", target: { ref: "$captured" } },
+                    ],
+                },
+            ],
+            splice: {
+                subtype: "Arcane",
+                cost: { mana: { X: 2, R: 2 } },
+                description: "Splice onto Arcane {2}{R}{R}",
+            },
         },
     },
 ]);
