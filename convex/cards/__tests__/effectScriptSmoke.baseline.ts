@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 693;
+export const UNGUARDED_SMOKE_SITES_CEILING = 691;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -289,7 +289,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Glaciers (b86e159b-ecf1-4b4a-9041-4e97fdf935e5) ability "glaciers-upkeep"',
     'Glimmer Lens (c9262000-e6f3-4da1-ad1c-038f65d3bef6) ability "glimmer-lens-equip"',
     'Glimmer Lens (c9262000-e6f3-4da1-ad1c-038f65d3bef6) ability "glimmer-lens-for-mirrodin"',
-    "Glistening Deluge (83ca46ac-0698-4651-940d-3fd20c266b74)",
     "Global Ruin (336474b4-2cf5-44c0-b72c-f75f1a7ed928)",
     "Glyph of Destruction (8e9c153c-9224-491b-bc84-8a9f0a83ee5a)",
     'Goblin Artisans (6669d96e-9a7b-4427-a477-f4e76831f593) ability "goblin-artisans-flip"',
@@ -505,7 +504,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Remand (581f3780-c480-48c6-b15c-1618f2feccb9)",
     "Remove Soul (63de147c-2e62-41b9-8ada-93406387f08b)",
     "Replenish (7fd2fe13-bbc0-42b7-bc42-3b51910ce118)",
-    'Rest in Peace (37c2b1d1-faa0-40fd-82f4-216604ce7635) ability "rest-in-peace-etb"',
     "Reviving Vapors (47a23c32-e122-400b-b252-e636ea2e684b)",
     'Ring of Renewal (a532d38a-809b-4132-8690-be15fe23afab) ability "ring-of-renewal"',
     'Rishadan Cutpurse (947fc270-11e3-46cd-9086-e880a5845c79) ability "rishadan-cutpurse-etb"',
