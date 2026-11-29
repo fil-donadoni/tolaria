@@ -448,6 +448,10 @@ export interface Scenario {
      *  indexed by target slot — assertors reading a destroy/exile outcome look
      *  the permanent up by these. */
     targetPermanentIds: Record<number, string>;
+    /** The announced permanent slot each `bind` name snapshots
+     *  (`recordSlotBinding`); absent when no analysed Op binds one. The
+     *  `delayedTrigger` assertor predicts a `$b.controller` capture from it. */
+    slotBindings?: Readonly<Record<string, number>>;
     /** Ids of the filler cards seeded in the opponent's graveyard as announced
      *  graveyard-card targets, indexed by target slot; absent when no slot is
      *  one. The `moveZone` assertor looks the moved card up by these. */
@@ -858,6 +862,10 @@ interface Requirements {
     /** The hand count sets, by the player whose hand is banked
      *  (`settleHandCounts`). */
     handCounts: HandCount[];
+    /** The `bind` names an analysed Op snapshots an announced permanent slot
+     *  under, by binding (`recordSlotBinding`) — what a delayed trigger's
+     *  `$b.controller` capture is predicted from. */
+    slotBindings: Map<string, number>;
     /** The Op `analyseOp` is walking — stamped on each skip it raises. */
     currentOp?: EffectOp;
 }
@@ -980,6 +988,7 @@ function analyseOpFully(op: EffectOp, req: Requirements): void {
     const before = req.skips.length;
     req.currentOp = op;
     analyseOp(op, req);
+    recordSlotBinding(op, req);
     const raised = req.skips.slice(before);
     if (
         raised.length > 0 &&
@@ -2464,16 +2473,6 @@ const SCENARIO_SKIPS = {
         code: "op-own-tests",
         reason: `Op "setSubtype" is new — covered by the Op's own interpreter + wire-format tests`,
     },
-    // CR 603.7 (ADR 0048) — the Op schedules a FUTURE trigger whose
-    // body fires at a phase boundary the canned scenario never
-    // reaches; the only same-resolution outcome is the queued
-    // instance. Explicit skip — scheduling, payload capture and
-    // fire-time body execution are covered by the Op's own
-    // interpreter tests (per-Op regime, issue #838).
-    delayedTrigger: {
-        code: "later-outcome",
-        reason: `Op "delayedTrigger" fires at a future phase boundary — covered by the Op's interpreter tests`,
-    },
     // CR 603.12 — the Op's only same-resolution outcome is a QUEUED
     // trigger; the body's effects land only after the reflexive
     // ability is placed on the stack, its targets are announced
@@ -3513,6 +3512,165 @@ function analyseAnimate(
 
 /** Walks a single Op, recording what the scenario must provide. Unknown Op
  *  kinds (no analyser branch) force a skip so a new Op cannot silently pass. */
+/** The `later-outcome` skip every `delayedTrigger` form the canned run cannot
+ *  observe raises. Spelled once, and never reworded: `smokeSkipForm` hashes
+ *  the reason, so a golden fixture's form names it. */
+const DELAYED_TRIGGER_SKIP_REASON = `Op "delayedTrigger" fires at a future phase boundary — covered by the Op's interpreter tests`;
+
+/** CR 603.7a — the instance-scoped "this object" timings the canned run can
+ *  observe: the watched object is an announced permanent, so the queued
+ *  instance names it. Every other timing (a phase boundary, a combat or
+ *  player-scoped watch) keeps the `later-outcome` skip. */
+const MODELLED_DELAYED_TIMINGS: ReadonlySet<string> = new Set([
+    "dies",
+    "leaves-battlefield",
+    "leaves-battlefield-indefinite",
+]);
+
+type DelayedTriggerOp = Extract<EffectOp, { op: "delayedTrigger" }>;
+
+/** One `delayedTrigger` capture the canned run predicts: the payload `key`
+ *  (the binding name less its `$`, as the executor stores it) holds the
+ *  announced permanent in `slot` (`read: "id"`) or that permanent's
+ *  controller (`read: "controller"`). */
+interface DelayedCapture {
+    readonly name: string;
+    readonly key: string;
+    readonly slot: number;
+    readonly read: "id" | "controller";
+}
+
+/** The Ops whose `bind` snapshots the announced object they act on, and the
+ *  selector naming it. */
+function boundSubjectOf(op: EffectOp): EffectObjectSelector | undefined {
+    switch (op.op) {
+        case "dealDamage":
+            return "target" in op.to ? op.to : undefined;
+        case "destroy":
+        case "exile":
+        case "tapUntap":
+            return op.target;
+        default:
+            return undefined;
+    }
+}
+
+/** Records the announced permanent slot an analysed Op's `bind` snapshots
+ *  (CR 608.2h — the snapshot is the object as it last existed). */
+function recordSlotBinding(op: EffectOp, req: Requirements): void {
+    if (!("bind" in op) || typeof op.bind !== "string") return;
+    const subject = boundSubjectOf(op);
+    if (subject === undefined || !("target" in subject)) return;
+    if (req.targetSlots.get(subject.target) !== "permanent") return;
+    req.slotBindings.set(op.bind, subject.target);
+}
+
+/** Every capture of a `delayedTrigger` as a predicted payload row, or null
+ *  when one is a shape the canned run does not predict (a literal, a list
+ *  `select`, `$source`, an `$event` field, an unbound or non-slot binding). */
+function delayedTriggerCaptures(
+    op: DelayedTriggerOp,
+    slotBindings: Readonly<Record<string, number>> | ReadonlyMap<string, number>
+): DelayedCapture[] | null {
+    const slotOf = (name: string): number | undefined =>
+        slotBindings instanceof Map
+            ? slotBindings.get(name)
+            : (slotBindings as Readonly<Record<string, number>>)[name];
+    const captures: DelayedCapture[] = [];
+    const entries2 = Object.entries(op.capture ?? {});
+    for (let i = 0; i < entries2.length; i++) {
+        const [name, source] = entries2[i];
+        const key = name.slice(1);
+        if (typeof source !== "object") return null;
+        if ("target" in source) {
+            captures.push({ name, key, slot: source.target, read: "id" });
+            continue;
+        }
+        if (!("ref" in source)) return null;
+        const match = /^(\$[A-Za-z0-9_]+)\.controller$/.exec(source.ref);
+        const slot = match === null ? undefined : slotOf(match[1]!);
+        if (slot === undefined) return null;
+        captures.push({ name, key, slot, read: "controller" });
+    }
+    return captures;
+}
+
+/** Every `ref` string an Op reads, at any depth. */
+function refsReadBy(op: EffectOp): string[] {
+    const refs: string[] = [];
+    const walk = (node: unknown): void => {
+        if (Array.isArray(node)) {
+            for (let i = 0; i < node.length; i++) walk(node[i]);
+            return;
+        }
+        if (node === null || typeof node !== "object") return;
+        const entries2 = Object.entries(node);
+        for (let i = 0; i < entries2.length; i++) {
+            const [key, value] = entries2[i];
+            if (key === "ref" && typeof value === "string") refs.push(value);
+            else walk(value);
+        }
+    };
+    walk(op);
+    return refs;
+}
+
+/**
+ * CR 603.7a — a delayed triggered ability is created as the spell or ability
+ * resolves; its body happens later, when the trigger event occurs. The one
+ * outcome a canned single resolution can observe is the queued instance, so
+ * the form modelled is the one whose instance is fully predictable: an
+ * instance-scoped timing watching an announced permanent, every capture an
+ * announced permanent or the controller an earlier `bind` snapshotted
+ * (CR 608.2h). The assertor pins the instance — timing, watched object and
+ * each payload value; the body's firing and re-binding are the Op's own
+ * interpreter tests.
+ *
+ * The body is still read: a body Op whose every ref is a capture acts on the
+ * pinned payload, but any other card-dependent clause in it (a `$source`
+ * subject, an unmodelled zone of its own) is raised here, so the container
+ * never hides it.
+ */
+function analyseDelayedTrigger(op: DelayedTriggerOp, req: Requirements): void {
+    const captures = delayedTriggerCaptures(op, req.slotBindings);
+    if (
+        !MODELLED_DELAYED_TIMINGS.has(op.timing) ||
+        op.targetPlayer !== undefined ||
+        op.blockerColors !== undefined ||
+        op.watch === undefined ||
+        !("target" in op.watch) ||
+        captures === null
+    ) {
+        skipBecause(req, "later-outcome", DELAYED_TRIGGER_SKIP_REASON);
+        return;
+    }
+    recordSlot(req, op.watch.target, "permanent");
+    for (let i = 0; i < captures.length; i++) {
+        const capture = captures[i];
+        if (capture.read === "id") recordSlot(req, capture.slot, "permanent");
+    }
+    const names = new Set(captures.map((capture) => capture.name));
+    const nested = emptyRequirements(SPELL_HOST);
+    nested.sweepsRun = false;
+    const body = op.effects.concat(nestedOps(op.effects));
+    for (let i = 0; i < body.length; i++) {
+        const bodyOp = body[i];
+        const before = nested.skips.length;
+        analyseOpFully(bodyOp, nested);
+        const refs = refsReadBy(bodyOp);
+        if (
+            refs.length > 0 &&
+            refs.every((ref) => names.has(ref.split(".")[0]!))
+        )
+            continue;
+        const raised = nested.skips.slice(before);
+        for (let j = 0; j < raised.length; j++) {
+            if (SMOKE_SKIP_CLASS[raised[j].code] === "card-dependent")
+                req.skips.push(raised[j]);
+        }
+    }
+}
+
 function analyseOp(op: EffectOp, req: Requirements): void {
     if (isScenarioSkipped(op)) {
         const row: ScenarioSkipRow = SCENARIO_SKIPS[op.op];
@@ -3548,6 +3706,9 @@ function analyseOp(op: EffectOp, req: Requirements): void {
                     `object ref "${op.to.ref}" — recipient depends on a forEach iteration`
                 );
             }
+            return;
+        case "delayedTrigger":
+            analyseDelayedTrigger(op, req);
             return;
         case "dealDamageToEach":
             analyseValue(op.amount, req);
@@ -4684,6 +4845,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         ...(sweeps.length === 0 ? {} : { sweeps }),
         ...(randomPools === undefined ? {} : { randomPools }),
         ...(Object.keys(choiceAnswers).length === 0 ? {} : { choiceAnswers }),
+        ...(req.slotBindings.size === 0
+            ? {}
+            : { slotBindings: Object.fromEntries(req.slotBindings) }),
         targetKind: sawPlayerSlot
             ? "player"
             : sawPermanentSlot
@@ -5743,6 +5907,55 @@ function predictAmount(value: EffectValue, scenario: Scenario): number | null {
 
 const OP_ASSERTORS: AssertorTable = {
     forEach: sweepAssertion,
+    // CR 603.7a — the queued delayed trigger: its timing, the announced
+    // permanent it watches, and each capture's payload value (CR 608.2h — a
+    // `$b.controller` capture is the bound permanent's controller before the
+    // script ran).
+    delayedTrigger(rawOp, scenario, pre) {
+        const op = rawOp as DelayedTriggerOp;
+        if (op.watch === undefined || !("target" in op.watch)) return null;
+        const captures = delayedTriggerCaptures(
+            op,
+            scenario.slotBindings ?? {}
+        );
+        if (captures === null) return null;
+        const watchId = scenario.targetPermanentIds[op.watch.target];
+        const expected: Record<string, string | undefined> = {};
+        for (let i = 0; i < captures.length; i++) {
+            const capture = captures[i];
+            const permId = scenario.targetPermanentIds[capture.slot];
+            expected[capture.key] =
+                capture.read === "id"
+                    ? permId
+                    : pre.players
+                          .flatMap((p) => p.battlefield)
+                          .find((c) => c.id === permId)?.controllerId;
+        }
+        const want = JSON.stringify(expected, Object.keys(expected).sort());
+        return {
+            label: `delayedTrigger "${op.timing}" queued watching ${watchId}, payload ${want}`,
+            check: (post) => {
+                const queued = (post.delayedTriggers ?? []).find(
+                    (t) =>
+                        t.timing === op.timing &&
+                        t.watchInstanceId === watchId &&
+                        t.oracleText === op.oracleText
+                );
+                if (!queued) return { ok: false, detail: "no queued instance" };
+                const got = JSON.stringify(
+                    queued.payload,
+                    Object.keys(queued.payload).sort()
+                );
+                return {
+                    ok:
+                        got === want &&
+                        Object.keys(queued.payload).length ===
+                            Object.keys(expected).length,
+                    detail: `payload ${got}, expected ${want}`,
+                };
+            },
+        };
+    },
     // CR 120.3 — a players-only sweep is an observable life delta on each
     // scoped player (the creature half is skipped in analysis).
     dealDamageToEach(rawOp, scenario, pre) {
@@ -7599,6 +7812,7 @@ function emptyRequirements(
         randomPicks: new Map(),
         choiceDiscards: new Map(),
         handCounts: [],
+        slotBindings: new Map(),
     };
 }
 
