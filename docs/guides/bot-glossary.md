@@ -501,8 +501,12 @@ clock. The one term that looks past the [horizon](#horizon).
 
 <a id="policy-value"></a>**Policy value** — the cheap one-ply score used inside
 [rollouts](#rollout) to pick the next move, and the natural source of a
-[prior](#prior) for the action space. Code: `policyValue` in
-`convex/gre/search.ts`.
+[prior](#prior) for the action space. A cast or an activation is read
+resolved, with the triggers its resolution puts on the stack settled; a
+RESPONSE is read at the same horizon as the `pass` beside it — the item that
+pass would resolve (CR 117.4) is resolved in the response's leaf too (issue
+#10992).
+Code: `policyValue` / `policyProbeState` in `convex/gre/search.ts`.
 
 ## Measuring the Bot
 
