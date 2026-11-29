@@ -1279,9 +1279,6 @@
             "opp": 20
         }
     },
-    "counter-ability ETB: flashes the creature in to answer the creature's ETB trigger": null,
-    "counter-ability ETB: holds the flash creature while only the creature spell is on the stack": null,
-    "counter-ability ETB: the flashed creature's trigger targets the opponent's ETB trigger": null,
     "counterspell: Force of Will pitches against a lethal Lightning Bolt": null,
     "counterspell: Mana Drain counters the Craw Wurm": null,
     "counterspell: Mana Drain counters the Craw Wurm with an Angel in play": null,
