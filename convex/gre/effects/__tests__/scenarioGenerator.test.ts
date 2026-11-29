@@ -11,6 +11,7 @@ import { registerTokenDefinition } from "../../../cards";
 import {
     abilityHost,
     activatedAbilitySourceOnBattlefield,
+    announcedSlotZone,
     ASSERTED_OP_KINDS,
     compiledTriggerSourceOnBattlefield,
     CASTER_ID,
@@ -20,9 +21,11 @@ import {
     OPPONENT_ID,
     opCoverageGaps,
     planSmokeBranches,
+    planSmokePartial,
     planSmokeTest,
     SMOKE_SKIP_CLASS,
     SMOKE_SKIP_CODES,
+    smokeSkipGuard,
     SKIPPED_OP_KINDS,
     SOURCE_PERMANENT_ID,
     SPELL_HOST,
@@ -35,6 +38,7 @@ import { resolveTopOfStack } from "../../state";
 import { applyPendingChoiceSubmit } from "../../pendingChoiceSubmit";
 import { resolveAnsweringChoices } from "../../../cards/__tests__/smokeChoices.helper";
 import OP_DISPOSITION_SNAPSHOT from "./scenarioOpDisposition.json";
+import { UnsupportedEffectShapeError } from "../unsupportedShape";
 
 // The generator references FILLER_CARD_ID by id; register the ONE canonical
 // definition (the catalogue sweep in `effectScriptSmoke.test.ts` registers the
@@ -2414,5 +2418,277 @@ describe("$event number amounts — the magnitude a trigger's firing event carri
         expect(plan.scenario.sourcePermanentId).toBeUndefined();
         resolveAsTrigger(plan, loseThatMuch, "gen-test-event-amount-departed");
         expect(failedAssertions(plan)).toEqual([]);
+    });
+});
+
+/** Resolves a spell-site plan whose announced slot may be a graveyard card:
+ *  the synthetic host announces a requirement of the slot's kind. */
+function resolveSlotPlan(
+    plan: Extract<Plan, { kind: "run" }>,
+    effects: EffectOp[],
+    id: string
+): void {
+    registerTokenDefinition({
+        id,
+        name: id,
+        rarity: "common",
+        manaCost: { R: 1 },
+        types: ["Sorcery"],
+        effects,
+        targetRequirement:
+            plan.scenario.targetKind === "graveyard-card"
+                ? { type: "card", count: 1, zone: "graveyard" }
+                : { type: "any", count: 1 },
+    });
+    plan.scenario.state.stack.push({
+        ...makeInstance(id, {
+            controllerId: CASTER_ID,
+            ownerId: CASTER_ID,
+            zone: "hand",
+        }),
+        castById: CASTER_ID,
+        targets: plan.scenario.targets,
+    });
+    resolveTopOfStack(plan.scenario.state);
+}
+
+describe("announced-slot moveZone (CR 400.7, issue #11077)", () => {
+    const move = (fields: Record<string, unknown>): EffectOp[] => [
+        { op: "moveZone", target: { target: 0 }, ...fields } as EffectOp,
+    ];
+
+    it("reads the slot's zone off the host's requirement — battlefield unless it names a graveyard", () => {
+        expect(announcedSlotZone(undefined)).toBeUndefined();
+        expect(announcedSlotZone({ type: "Creature" })).toBe("battlefield");
+        expect(announcedSlotZone({ type: "spell-or-permanent" })).toBe(
+            "battlefield"
+        );
+        expect(announcedSlotZone({ type: "card", zone: "graveyard" })).toBe(
+            "graveyard"
+        );
+    });
+
+    it("names no zone for a requirement that can hold no permanent, or a host with a later target group", () => {
+        expect(announcedSlotZone({ type: "player" })).toBeUndefined();
+        expect(announcedSlotZone({ type: "spell" })).toBeUndefined();
+        expect(
+            announcedSlotZone({ type: "Creature" }, [
+                { type: "card", count: 1, zone: "graveyard" },
+            ])
+        ).toBeUndefined();
+    });
+
+    it("stays a skip when the caller names no requirement (fail-closed)", () => {
+        const plan = planSmokeTest(move({ to: "hand" }));
+        expect(plan.kind).toBe("skip");
+        if (plan.kind !== "skip") return;
+        expect(plan.skips[0]!.code).toBe("unmodelled-object-or-zone");
+    });
+
+    const cases: {
+        name: string;
+        zone: "battlefield" | "graveyard";
+        fields: Record<string, unknown>;
+        lands: (
+            state: Extract<Plan, { kind: "run" }>["scenario"]["state"],
+            id: string
+        ) => boolean;
+    }[] = [
+        {
+            name: "a battlefield permanent to its owner's hand",
+            zone: "battlefield",
+            fields: { to: "hand" },
+            lands: (state, id) =>
+                state.players
+                    .find((p) => p.id === OPPONENT_ID)!
+                    .hand.some((c) => c.id === id),
+        },
+        {
+            name: "a battlefield permanent into its owner's library",
+            zone: "battlefield",
+            fields: { to: "library", position: 3 },
+            lands: (state, id) =>
+                state.players
+                    .find((p) => p.id === OPPONENT_ID)!
+                    .library.some((c) => c.id === id),
+        },
+        {
+            name: "a graveyard card to exile",
+            zone: "graveyard",
+            fields: { to: "exile" },
+            lands: (state, id) =>
+                state.players
+                    .find((p) => p.id === OPPONENT_ID)!
+                    .exile.some((c) => c.id === id),
+        },
+        {
+            name: "a graveyard card to its owner's hand",
+            zone: "graveyard",
+            fields: { to: "hand" },
+            lands: (state, id) =>
+                state.players
+                    .find((p) => p.id === OPPONENT_ID)!
+                    .hand.some((c) => c.id === id),
+        },
+        {
+            name: "a graveyard card onto the battlefield under the caster's control, tapped",
+            zone: "graveyard",
+            fields: {
+                to: "battlefield",
+                controller: "controller",
+                tapped: true,
+            },
+            lands: (state, id) =>
+                state.players
+                    .find((p) => p.id === CASTER_ID)!
+                    .battlefield.some((c) => c.id === id && c.isTapped),
+        },
+    ];
+
+    cases.forEach(({ name, zone, fields, lands }, i) => {
+        it(`runs ${name} and asserts the destination`, () => {
+            const effects = move(fields);
+            const plan = planSmokeTest(effects, SPELL_HOST, zone);
+            expect(plan.kind).toBe("run");
+            if (plan.kind !== "run") return;
+            const id =
+                zone === "graveyard"
+                    ? plan.scenario.targetGraveyardCardIds![0]!
+                    : plan.scenario.targetPermanentIds[0]!;
+            expect(plan.scenario.targets[0]).toEqual(
+                zone === "graveyard"
+                    ? { type: "graveyard-card", id, playerId: OPPONENT_ID }
+                    : { type: "permanent", id }
+            );
+            expect(plan.assertions.map((a) => a.label)).toEqual([
+                expect.stringMatching(/^moveZone moves target/),
+            ]);
+            // Unresolved, the object still sits where it was seeded: the
+            // assertion reads the destination, not merely the run.
+            expect(failedAssertions(plan)).toHaveLength(1);
+            resolveSlotPlan(plan, effects, `gen-slot-move-${i}`);
+            expect(failedAssertions(plan)).toEqual([]);
+            expect(lands(plan.scenario.state, id)).toBe(true);
+        });
+    });
+
+    it("a destination the executor refuses for a battlefield permanent is a failing run, never a skip (CR 701.13a)", () => {
+        // Exiling a permanent is the `exile` Op: the announced-slot executor
+        // refuses the shape, so the canned run fails instead of skipping.
+        const effects = move({ to: "exile" });
+        const plan = planSmokeTest(effects, SPELL_HOST, "battlefield");
+        expect(plan.kind).toBe("run");
+        if (plan.kind !== "run") return;
+        expect(() =>
+            resolveSlotPlan(plan, effects, "gen-slot-move-refused")
+        ).toThrow(UnsupportedEffectShapeError);
+    });
+
+    it("keeps the skip when another Op reads the moved slot (a new object, CR 400.7)", () => {
+        const plan = planSmokeTest(
+            [...move({ to: "hand" }), { op: "destroy", target: { target: 0 } }],
+            SPELL_HOST,
+            "battlefield"
+        );
+        expect(plan.kind).toBe("skip");
+        if (plan.kind !== "skip") return;
+        expect(plan.skips.map((s) => s.code)).toEqual([
+            "unmodelled-object-or-zone",
+        ]);
+    });
+
+    it("keeps the skip for a field the canned run does not model", () => {
+        const plan = planSmokeTest(
+            move({ to: "battlefield", entersWithCounters: { "-1/-1": 1 } }),
+            SPELL_HOST,
+            "graveyard"
+        );
+        expect(plan.kind).toBe("skip");
+    });
+});
+
+describe("a skipped Op no longer hides its siblings (issue #11077)", () => {
+    const unmodelled: EffectOp = {
+        op: "moveZone",
+        target: { target: 0 },
+        to: "hand",
+    } as EffectOp;
+    const gain: EffectOp = { op: "gainLife", player: "controller", amount: 2 };
+
+    it("plans the script without its skipped top-level Op and asserts the rest", () => {
+        const effects = [unmodelled, gain];
+        expect(planSmokeTest(effects).kind).toBe("skip");
+        const partial = planSmokePartial(effects);
+        expect(partial).not.toBeNull();
+        if (partial === null) return;
+        expect(partial.dropped).toEqual([unmodelled]);
+        expect(partial.effects).toEqual([gain]);
+        resolveSlotPlan(partial.plan, partial.effects, "gen-partial-gain");
+        expect(failedAssertions(partial.plan)).toEqual([]);
+        expect(partial.plan.assertions.map((a) => a.label)).toEqual([
+            expect.stringMatching(/^gainLife 2/),
+        ]);
+    });
+
+    it("is not attempted when a dropped Op binds what a later Op could read", () => {
+        expect(
+            planSmokePartial([
+                { ...unmodelled, bind: "$moved" } as EffectOp,
+                gain,
+            ])
+        ).toBeNull();
+    });
+
+    it("is not attempted when nothing, or everything, is dropped", () => {
+        expect(planSmokePartial([gain])).toBeNull();
+        expect(planSmokePartial([unmodelled])).toBeNull();
+    });
+});
+
+describe("count-set filters the filler cannot satisfy (issue #11077)", () => {
+    it("skips a count over attacking creatures instead of predicting the seeded bank", () => {
+        const plan = planSmokeTest([
+            {
+                op: "gainLife",
+                player: "controller",
+                amount: {
+                    count: {
+                        zone: "battlefield",
+                        controller: "controller",
+                        filter: { type: "Creature", isAttacking: true },
+                    },
+                },
+            },
+        ]);
+        expect(plan.kind).toBe("skip");
+        if (plan.kind !== "skip") return;
+        expect(plan.reason).toMatch(/filters by isAttacking/);
+    });
+
+    it("still sizes a nontoken creature count — the filler is a nontoken card", () => {
+        const plan = planSmokeTest([
+            {
+                op: "gainLife",
+                player: "controller",
+                amount: {
+                    count: {
+                        zone: "battlefield",
+                        controller: "controller",
+                        filter: { type: "Creature", isToken: false },
+                    },
+                },
+            },
+        ]);
+        expect(plan.kind).toBe("run");
+    });
+});
+
+describe("each skip class names its guard (issue #11077)", () => {
+    it("a skip from the Op's own mechanism leans on the Op's test; one from the card's clause is unguarded", () => {
+        expect(smokeSkipGuard("suspends-for-input")).toBe("op-test");
+        expect(smokeSkipGuard("runtime-branch")).toBe("op-test");
+        expect(smokeSkipGuard("unmodelled-object-or-zone")).toBe("unguarded");
+        expect(smokeSkipGuard("runtime-amount")).toBe("unguarded");
+        expect(smokeSkipGuard("choice-binding")).toBe("unguarded");
     });
 });

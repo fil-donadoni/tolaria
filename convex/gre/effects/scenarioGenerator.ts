@@ -37,6 +37,7 @@ import type {
     EffectChoiceCount,
     EffectChoiceCountRange,
     EffectCountSpec,
+    EffectMoveZone,
     EffectObjectSelector,
     EffectOp,
     EffectPlayerRef,
@@ -44,6 +45,7 @@ import type {
     EffectValue,
     GameEvent,
     GameEventType,
+    TargetRequirement,
     TargetSelection,
     TriggeredAbility,
 } from "../../cards/types";
@@ -446,6 +448,10 @@ export interface Scenario {
      *  indexed by target slot — assertors reading a destroy/exile outcome look
      *  the permanent up by these. */
     targetPermanentIds: Record<number, string>;
+    /** Ids of the filler cards seeded in the opponent's graveyard as announced
+     *  graveyard-card targets, indexed by target slot; absent when no slot is
+     *  one. The `moveZone` assertor looks the moved card up by these. */
+    targetGraveyardCardIds?: Record<number, string>;
     /** The seeded source permanent (`SOURCE_PERMANENT_ID`) when an ability
      *  script acts on `$source`; absent otherwise. The caller pushes the stack
      *  item under this id instead of placing a source of its own. */
@@ -494,9 +500,10 @@ export interface Scenario {
      *  submits its `picks` through the real submit path and resumes; the
      *  `discard` assertor reads the hand they were picked from. */
     choiceAnswers?: Readonly<Record<string, SeededChoiceAnswer>>;
-    /** True when the script targets a player in at least one slot (drives the
-     *  synthetic card's `targetRequirement`). */
-    targetKind: "player" | "permanent" | "none";
+    /** What the script's announced slots hold (drives the synthetic card's
+     *  `targetRequirement`): a player, a battlefield permanent, a card in a
+     *  graveyard, or nothing announced. */
+    targetKind: "player" | "permanent" | "graveyard-card" | "none";
 }
 
 /** The generator's verdict for one script: either a runnable scenario +
@@ -592,6 +599,26 @@ export const SMOKE_SKIP_CLASS: Record<SmokeSkipCode, SmokeSkipClass> = {
     // vouch for a given card's pairing.
     "card-paired-mechanism": "card-dependent",
 };
+
+/**
+ * What stands behind a smoke skip — whether anything ELSE proves the clause
+ * the canned run did not.
+ *
+ * - `op-test`: an `op-covered` skip. The Op's own permanent test is the
+ *   evidence (the per-Op regime of ADR 0045), and the catalogue sweep checks
+ *   it exists: some test outside the sweep authors a script with that Op.
+ * - `unguarded`: a `card-dependent` skip. The only test that could speak for
+ *   it is a per-card one, which a DSL card on exercised Ops is never owed —
+ *   so a reason saying "covered by the card's own per-card test" names a
+ *   guard that usually does not exist. The sweep counts every such site in a
+ *   baseline that only shrinks, and a new one reds it.
+ */
+export type SmokeSkipGuard = "op-test" | "unguarded";
+
+/** The guard every skip code relies on, derived from its class. */
+export function smokeSkipGuard(code: SmokeSkipCode): SmokeSkipGuard {
+    return SMOKE_SKIP_CLASS[code] === "op-covered" ? "op-test" : "unguarded";
+}
 
 /** One reason a script could not be scenario-ized. */
 export interface SmokeSkip {
@@ -738,7 +765,17 @@ function sourceCardId(source: SmokeSourceSpec): string {
 interface Requirements {
     /** Announced target slots the script reads, keyed by slot index; value is
      *  the kind that slot must be. A slot read as both is a conflict. */
-    targetSlots: Map<number, "player" | "permanent">;
+    targetSlots: Map<number, SlotKind>;
+    /** How many Op arguments read each announced slot — a slot a `moveZone`
+     *  moves is modelled only when nothing else reads it (`movedSlots`). */
+    slotReads: Map<number, number>;
+    /** The announced slots a `moveZone` moves, and the Op that moves each
+     *  (`analyseMoveZone`). */
+    movedSlots: Map<number, MoveZoneOp>;
+    /** The zone the host's announced requirement puts its object in
+     *  (`announcedSlotZone`); absent when the caller did not say, which keeps
+     *  every announced-slot `moveZone` a skip (fail-closed). */
+    slotZone?: AnnouncedSlotZone;
     /** Players who must be able to draw (need a stocked library). */
     drawingPlayers: Set<string>;
     /** Players whose mana pool is seeded with floating mana, so an Op that
@@ -1408,7 +1445,40 @@ function analyseValue(value: EffectValue, req: Requirements): void {
             `count set filters by color "${value.count.filter.color}" — the filler doesn't model color`
         );
     }
+    // The filler is hydrated from a type and a subtype only: a filter on
+    // anything else it does not carry (an attacking creature, a token, a
+    // supertype, a power) would count a seeded card the engine does not, and
+    // mispredict instead of skipping. An allowlist, so a new filter field is
+    // unmodelled until the filler learns it. `name`, `excludeSupertype` and
+    // `color` raised their own reasons above.
+    const filter = value.count.filter;
+    if (filter !== undefined) {
+        const unmodelled = Object.keys(filter).filter(
+            (key) =>
+                !COUNT_FILTER_SEEDED_KEYS.has(key) &&
+                !(key === "isToken" && filter.isToken === false)
+        );
+        if (unmodelled.length > 0)
+            skipBecause(
+                req,
+                "runtime-amount",
+                `count set filters by ${unmodelled.join(", ")} — the filler models only a card type and subtype`
+            );
+    }
 }
+
+/** The count-set filter fields `countFillerId` seeds a matching card for, or
+ *  that raise their own skip in `analyseValue`. A filler is a nontoken card,
+ *  so `isToken: false` matches it too; `excludeSource` drops only the source,
+ *  which no banked filler is (a seeded source is `sourceContributesTo`'s). */
+const COUNT_FILTER_SEEDED_KEYS: ReadonlySet<string> = new Set([
+    "type",
+    "subtype",
+    "excludeSource",
+    "name",
+    "excludeSupertype",
+    "color",
+]);
 
 function analysePlayer(
     ref: EffectPlayerRef,
@@ -1434,11 +1504,8 @@ function analysePlayer(
     if (forDraw) slotUse.drawingPlayers.add(resolved);
 }
 
-function recordSlot(
-    req: Requirements,
-    slot: number,
-    kind: "player" | "permanent"
-): void {
+function recordSlot(req: Requirements, slot: number, kind: SlotKind): void {
+    req.slotReads.set(slot, (req.slotReads.get(slot) ?? 0) + 1);
     const existing = req.targetSlots.get(slot);
     if (existing && existing !== kind) {
         skipBecause(
@@ -2694,6 +2761,131 @@ const MOVE_ZONE_SKIP = {
     reason: `Op "moveZone" changes zones on an object/zone the canned generator does not model — covered by the card's own per-card test`,
 } as const;
 
+/** What an announced target slot holds in the canned scenario. */
+type SlotKind = "player" | "permanent" | "graveyard-card";
+
+/** The zone a host's announced requirement puts its object in — the two zones
+ *  `TargetRequirement.zone` names. */
+export type AnnouncedSlotZone = "battlefield" | "graveyard";
+
+/** CR 115.1 / 601.2c — where the object an announced slot names IS: on the
+ *  battlefield unless the requirement says it is a card in a graveyard. The
+ *  caller passes the HOST's requirement (the spell's, the ability's); with no
+ *  requirement at all there is no announced object to place, so the answer
+ *  is undefined and every announced-slot `moveZone` stays a skip. So it is
+ *  for a requirement that can name no permanent (a player, a spell on the
+ *  stack), and for a host announcing more than one target group: the zone is
+ *  read off the first group only, which says nothing about a later slot. */
+export function announcedSlotZone(
+    requirement: Pick<TargetRequirement, "zone" | "type"> | undefined,
+    additionalGroups?: readonly unknown[]
+): AnnouncedSlotZone | undefined {
+    if (requirement === undefined) return undefined;
+    if (additionalGroups !== undefined && additionalGroups.length > 0)
+        return undefined;
+    const types: readonly string[] = [requirement.type].flat();
+    if (types.every((type) => type === "player" || type === "spell"))
+        return undefined;
+    return requirement.zone ?? "battlefield";
+}
+
+type SlotMoveZoneOp = MoveZoneOp & { target: { target: number } };
+
+/** The destinations an announced-slot `moveZone` is modelled to, by the zone
+ *  its object starts in. A battlefield permanent goes to a hand or a library
+ *  through the LTB-aware primitives, and to exile or a graveyard nowhere: the
+ *  executor refuses those (they are `exile` / `destroy`), so the canned run
+ *  models them anyway and a script naming one fails rather than skipping. A
+ *  graveyard card goes anywhere but back to its graveyard. */
+const SLOT_MOVE_DESTINATIONS: Record<
+    AnnouncedSlotZone,
+    ReadonlySet<SlotMoveZoneOp["to"]>
+> = {
+    battlefield: new Set([
+        "hand",
+        "library",
+        "library-top",
+        "exile",
+        "graveyard",
+    ]),
+    graveyard: new Set([
+        "hand",
+        "library",
+        "library-top",
+        "exile",
+        "battlefield",
+    ]),
+};
+
+/** The fields an announced-slot `moveZone` may carry for the canned run to
+ *  model it, by starting zone. `bind` only names the moved object for a later
+ *  Op (whose own analysis decides whether it can read it); `linkToSource`
+ *  stamps a link no assertion reads. Anything else (`entersAs`, `attachTo`,
+ *  `entersWithCounters`, `from`, `attacking`) keeps the Op's skip. */
+const SLOT_MOVE_KEYS: Record<AnnouncedSlotZone, readonly string[]> = {
+    battlefield: ["target", "to", "bind", "position"],
+    graveyard: ["target", "to", "bind", "controller", "tapped", "linkToSource"],
+};
+
+/** A library position the canned run can resolve without a runtime read: a
+ *  literal slot, the bottom, or a literal count of cards above it. */
+function isLiteralLibraryPosition(position: unknown): boolean {
+    return (
+        position === undefined ||
+        position === "bottom" ||
+        typeof position === "number" ||
+        (typeof position === "object" &&
+            position !== null &&
+            holdsOnlyKeys(position, ["beneathTop"]) &&
+            typeof (position as { beneathTop?: unknown }).beneathTop ===
+                "number")
+    );
+}
+
+/** The announced-slot `moveZone` the canned run models: "return target
+ *  creature to its owner's hand", "put target permanent into its owner's
+ *  library", "return target creature card from a graveyard to the
+ *  battlefield", "exile target card from a graveyard" (CR 400.7). The slot's
+ *  object is seeded in the zone the host's requirement names, and the
+ *  assertion reads it in the destination. */
+function isModelledSlotMove(
+    op: MoveZoneOp,
+    zone: AnnouncedSlotZone
+): op is SlotMoveZoneOp {
+    if (!("target" in op) || typeof op.target !== "object") return false;
+    if (!holdsOnlyKeys(op.target, ["target"]) || !("target" in op.target))
+        return false;
+    if (typeof op.target.target !== "number") return false;
+    if (!holdsOnlyKeys(op, SLOT_MOVE_KEYS[zone])) return false;
+    if (!SLOT_MOVE_DESTINATIONS[zone].has(op.to)) return false;
+    const fields = op as {
+        position?: unknown;
+        controller?: unknown;
+        tapped?: unknown;
+        linkToSource?: unknown;
+    };
+    if (!isLiteralLibraryPosition(fields.position)) return false;
+    if (
+        fields.position !== undefined &&
+        op.to !== "library" &&
+        op.to !== "library-top"
+    )
+        return false;
+    if (
+        fields.controller !== undefined &&
+        fields.controller !== "controller" &&
+        fields.controller !== "opponent"
+    )
+        return false;
+    if (
+        (fields.controller !== undefined || fields.tapped !== undefined) &&
+        op.to !== "battlefield"
+    )
+        return false;
+    if (fields.linkToSource !== undefined && op.to !== "exile") return false;
+    return true;
+}
+
 /** The literal characteristics a forced pick's pool is hydrated from — the
  *  two `countFillerId` can build a matching card for. */
 interface RandomPickFilter {
@@ -2783,9 +2975,11 @@ function analyseSelectAtRandom(op: SelectAtRandomOp, req: Requirements): void {
     });
 }
 
-/** CR 400.7 — `moveZone` in the one form the canned run models: the picks of
- *  a forced `selectAtRandom` (`analyseSelectAtRandom`) moved from the
- *  controller's graveyard to their hand. Every other form keeps the Op's skip. */
+/** CR 400.7 — `moveZone` in the forms the canned run models: the picks of a
+ *  forced `selectAtRandom` (`analyseSelectAtRandom`) moved from the
+ *  controller's graveyard to their hand, and an announced slot's object moved
+ *  out of the zone the host's requirement names (`isModelledSlotMove`). Every
+ *  other form keeps the Op's skip. */
 function analyseMoveZone(op: MoveZoneOp, req: Requirements): void {
     const pick =
         op.to === "hand" && "cards" in op && "ref" in op.cards
@@ -2800,6 +2994,17 @@ function analyseMoveZone(op: MoveZoneOp, req: Requirements): void {
         holdsOnlyKeys(op, ["cards", "player", "from", "to"])
     ) {
         pick.movedBy = { op, skipAt: req.skips.length };
+        return;
+    }
+    const zone = req.slotZone;
+    if (zone !== undefined && isModelledSlotMove(op, zone)) {
+        const slot = op.target.target;
+        recordSlot(
+            req,
+            slot,
+            zone === "graveyard" ? "graveyard-card" : "permanent"
+        );
+        req.movedSlots.set(slot, op);
         return;
     }
     skipBecause(req, MOVE_ZONE_SKIP.code, MOVE_ZONE_SKIP.reason);
@@ -3920,6 +4125,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     settleChoiceDiscards(req);
     settleRandomPicks(req);
     settleHandCounts(req);
+    settleSlotMoves(req);
     if (req.skips.length > 0) return { skip: req.skips };
 
     // A permanent target lives on the OPPONENT's battlefield (so destroy/exile
@@ -3929,6 +4135,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     const targets: TargetSelection[] = [];
     let sawPlayerSlot = false;
     let sawPermanentSlot = false;
+    let sawGraveyardSlot = false;
+    const targetGraveyardCardIds: Record<number, string> = {};
+    const oppGraveyard: CardInstanceState[] = [];
 
     // Target slots must be contiguous from 0 for the announce order to line up
     // (CR 601.2c). The generator only ever produces a single-slot script in the
@@ -3949,6 +4158,25 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         if (kind === "player") {
             sawPlayerSlot = true;
             targets[slot] = { type: "player", id: OPPONENT_ID };
+        } else if (kind === "graveyard-card") {
+            // A card in a graveyard, owned by the opponent like the
+            // permanent slots, so its move is observable on p2.
+            sawGraveyardSlot = true;
+            const cardId = `gen-tgt-gy-${slot}`;
+            targetGraveyardCardIds[slot] = cardId;
+            oppGraveyard.push(
+                makeInstance(FILLER_CARD_ID, {
+                    id: cardId,
+                    controllerId: OPPONENT_ID,
+                    ownerId: OPPONENT_ID,
+                    zone: "graveyard",
+                })
+            );
+            targets[slot] = {
+                type: "graveyard-card",
+                id: cardId,
+                playerId: OPPONENT_ID,
+            };
         } else {
             sawPermanentSlot = true;
             const permId = `gen-tgt-${slot}`;
@@ -3970,6 +4198,16 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
                 {
                     code: "target-slot-shape",
                     reason: "script mixes player and permanent target slots",
+                },
+            ],
+        };
+    }
+    if (sawGraveyardSlot && (sawPlayerSlot || sawPermanentSlot)) {
+        return {
+            skip: [
+                {
+                    code: "target-slot-shape",
+                    reason: "script mixes graveyard-card target slots with player or permanent ones",
                 },
             ],
         };
@@ -4036,7 +4274,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         .filter((c) => c.controllerId === OPPONENT_ID)
         .slice();
     const p1Gy: CardInstanceState[] = [];
-    const p2Gy: CardInstanceState[] = [];
+    const p2Gy: CardInstanceState[] = oppGraveyard.slice();
     const specList = req.countSets;
     for (let i = 0; i < specList.length; i++) {
         const spec = specList[i];
@@ -4214,6 +4452,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         state,
         targets,
         targetPermanentIds,
+        ...(sawGraveyardSlot ? { targetGraveyardCardIds } : {}),
         ...(sourcePermanentId === undefined
             ? {}
             : { sourcePermanentId, sourceSpec: source }),
@@ -4247,8 +4486,34 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
             ? "player"
             : sawPermanentSlot
               ? "permanent"
-              : "none",
+              : sawGraveyardSlot
+                ? "graveyard-card"
+                : "none",
     };
+}
+
+/**
+ * An announced-slot `moveZone` is modelled only where its prediction is a
+ * fact about the move alone: the moved object is read by no other Op argument
+ * (a later Op acting on the moved object would act on a new object, CR 400.7,
+ * which the canned prediction does not follow), and a graveyard-card slot sits
+ * in a graveyard no count set or sweep also counts (the seeded card would
+ * change their sizes). Either case keeps the Op's own skip.
+ */
+function settleSlotMoves(req: Requirements): void {
+    req.movedSlots.forEach((op, slot) => {
+        const sharedRead = (req.slotReads.get(slot) ?? 0) > 1;
+        const countedGraveyard =
+            req.targetSlots.get(slot) === "graveyard-card" &&
+            (req.sweeps.length > 0 ||
+                req.countSets.some((spec) => spec.zone === "graveyard"));
+        if (!sharedRead && !countedGraveyard) return;
+        req.skips.push({
+            code: MOVE_ZONE_SKIP.code,
+            reason: MOVE_ZONE_SKIP.reason,
+            op,
+        });
+    });
 }
 
 // --- `forEach` sweeps ---------------------------------------------------------
@@ -6143,6 +6408,8 @@ const OP_ASSERTORS: AssertorTable = {
     // over. Only the forced-pick form reaches here (`analyseMoveZone`).
     moveZone(rawOp, scenario) {
         const op = rawOp as MoveZoneOp;
+        const slotMove = slotMoveAssertion(op, scenario);
+        if (slotMove !== null) return slotMove;
         if (!("cards" in op) || !("ref" in op.cards)) return null;
         const pool = scenario.randomPools?.[op.cards.ref];
         if (pool === undefined) return null;
@@ -6678,6 +6945,58 @@ const OP_ASSERTORS: AssertorTable = {
     },
 };
 
+/** CR 400.7 — an announced slot's object leaves the zone it was seeded in for
+ *  the destination the Op names: its owner's hand, library (the top for
+ *  `library-top`), exile or graveyard, or the battlefield under the control
+ *  the effect states (CR 110.2a), else its owner's, the executor's default —
+ *  tapped when it says so (CR 110.5b). The executor keeps the instance id
+ *  across the move. A destination the executor refuses throws under test;
+ *  outside one it leaves the object where it was, and this assertion is red
+ *  on that too. Null for any other form. */
+function slotMoveAssertion(
+    op: MoveZoneOp,
+    scenario: Scenario
+): Assertion | null {
+    if (!("target" in op) || typeof op.target !== "object") return null;
+    if (!("target" in op.target) || typeof op.target.target !== "number")
+        return null;
+    const slot = op.target.target;
+    const fromGraveyard = scenario.targetGraveyardCardIds?.[slot];
+    const id = fromGraveyard ?? scenario.targetPermanentIds[slot];
+    if (id === undefined) return null;
+    const from = fromGraveyard === undefined ? "battlefield" : "graveyard";
+    const fields = op as { controller?: string; tapped?: boolean };
+    const controllerId =
+        fields.controller === "controller" ? CASTER_ID : OPPONENT_ID;
+    const to = op.to;
+    const destination =
+        to === "library-top" ? "library" : (to as EffectMoveZone);
+    return {
+        label: `moveZone moves target ${id} from the ${from} to ${to}`,
+        check: (post) => {
+            const stillThere = post.players.some((p) =>
+                p[from].some((c) => c.id === id)
+            );
+            const holder = findPlayer(
+                post,
+                destination === "battlefield" ? controllerId : OPPONENT_ID
+            );
+            const zone: readonly CardInstanceState[] = holder[destination];
+            const index = zone.findIndex((c) => c.id === id);
+            const arrived =
+                index >= 0 &&
+                (to !== "library-top" || index === 0) &&
+                (to !== "battlefield" ||
+                    fields.tapped !== true ||
+                    zone[index]!.isTapped === true);
+            return {
+                ok: arrived && (!stillThere || from === destination),
+                detail: `in ${from}=${stillThere} in ${holder.id}'s ${destination} at ${index}${fields.tapped === true ? ` tapped=${zone[index]?.isTapped}` : ""}`,
+            };
+        },
+    };
+}
+
 /** Op kinds the generator has an assertor for. With `SKIPPED_OP_KINDS` it
  *  partitions `EFFECT_OP_REGISTRY` — the coverage guard test keeps the two
  *  disjoint and their union equal to the registry. */
@@ -6717,9 +7036,13 @@ export function opCoverageGaps(): string[] {
  *  passing. */
 export function planSmokeTest(
     effects: readonly EffectOp[],
-    host: SmokeHost = SPELL_HOST
+    host: SmokeHost = SPELL_HOST,
+    /** The zone the host's announced requirement names
+     *  (`announcedSlotZone`). Omitted, an announced-slot `moveZone` stays a
+     *  skip: nothing says where its object is. */
+    slotZone?: AnnouncedSlotZone
 ): Plan {
-    return planWith(effects, host, undefined);
+    return planWith(effects, host, undefined, slotZone);
 }
 
 type SacrificeOp = Extract<EffectOp, { op: "sacrifice" }>;
@@ -6780,7 +7103,8 @@ function flattenSacrificeGates(
 function planWith(
     authored: readonly EffectOp[],
     host: SmokeHost,
-    kickerPayments: Readonly<Record<string, number>> | undefined
+    kickerPayments: Readonly<Record<string, number>> | undefined,
+    slotZone: AnnouncedSlotZone | undefined
 ): Plan {
     if (authored.length === 0) {
         return skipPlan([
@@ -6795,7 +7119,7 @@ function planWith(
         sacrificed === null
             ? authored
             : flattenSacrificeGates(authored, sacrificed);
-    const req = emptyRequirements(host);
+    const req = emptyRequirements(host, slotZone);
     req.sourceSacrificeAdmitted = sacrificed !== null;
     for (let i = 0; i < effects.length; i++) {
         const op = effects[i];
@@ -6866,6 +7190,53 @@ function planWith(
     return { kind: "run", scenario: built, assertions };
 }
 
+/** The run a skipped script still gets: its own top-level Ops minus the ones
+ *  that cannot be scenario-ized, planned and asserted as a script of their
+ *  own. */
+export interface PartialSmokePlan {
+    readonly plan: Plan & { kind: "run" };
+    /** The script the partial run resolves — the authored one, in order,
+     *  without `dropped`. */
+    readonly effects: EffectOp[];
+    /** The top-level Ops left out; each still counts as skipped. */
+    readonly dropped: readonly EffectOp[];
+}
+
+/**
+ * A skipped Op no longer hides its siblings. Each top-level Op of a script is
+ * analysed on its own; the ones that raise a skip are dropped, and the rest
+ * are planned as one script and resolved through the real path. Top-level Ops
+ * resolve in order and unconditionally (CR 608.2c), so each kept Op does what
+ * it does whatever a dropped one did; the partial run proves the kept clauses
+ * as the card wrote them, and the dropped ones stay counted as skipped.
+ *
+ * Not attempted — `null` — when a dropped Op binds anything (a later Op could
+ * read what it named, and without it would read nothing), when every Op or no
+ * Op is dropped, or when the kept script cannot be planned either.
+ */
+export function planSmokePartial(
+    effects: readonly EffectOp[],
+    host: SmokeHost = SPELL_HOST,
+    slotZone?: AnnouncedSlotZone
+): PartialSmokePlan | null {
+    const kept: EffectOp[] = [];
+    const dropped: EffectOp[] = [];
+    for (let i = 0; i < effects.length; i++) {
+        const op = effects[i];
+        const solo = emptyRequirements(host, slotZone);
+        analyseOpFully(op, solo);
+        settleChoiceDiscards(solo);
+        settleRandomPicks(solo);
+        settleHandCounts(solo);
+        settleSlotMoves(solo);
+        (solo.skips.length > 0 ? dropped : kept).push(op);
+    }
+    if (dropped.length === 0 || kept.length === 0) return null;
+    if (dropped.some((op) => JSON.stringify(op).includes('"bind'))) return null;
+    const plan = planWith(kept, host, undefined, slotZone);
+    return plan.kind === "run" ? { plan, effects: kept, dropped } : null;
+}
+
 /** The seeded pool for a player an Op will empty (`drainManaPool`): two green
  *  floating, so a drain has a non-zero amount to take. */
 function floatingMana(
@@ -6875,9 +7246,15 @@ function floatingMana(
     return req.floatingManaPlayers.has(id) ? { manaPool: { G: 2 } } : {};
 }
 
-function emptyRequirements(host: SmokeHost): Requirements {
+function emptyRequirements(
+    host: SmokeHost,
+    slotZone?: AnnouncedSlotZone
+): Requirements {
     return {
         targetSlots: new Map(),
+        slotReads: new Map(),
+        movedSlots: new Map(),
+        ...(slotZone === undefined ? {} : { slotZone }),
         drawingPlayers: new Set(),
         floatingManaPlayers: new Set(),
         discardingPlayers: new Set(),
@@ -7117,10 +7494,11 @@ function describePredicate(predicate: EffectPredicate): string {
  */
 export function planSmokeBranches(
     effects: readonly EffectOp[],
-    host: SmokeHost = SPELL_HOST
+    host: SmokeHost = SPELL_HOST,
+    slotZone?: AnnouncedSlotZone
 ): SmokeBranchPlans {
     const legacy = (): SmokeBranchPlans => ({
-        plans: [planSmokeTest(effects, host)],
+        plans: [planSmokeTest(effects, host, slotZone)],
         skipped: [],
     });
     const ifs = reachableIfs(effects);
@@ -7180,7 +7558,7 @@ export function planSmokeBranches(
                 });
                 break;
             }
-            const plan = planWith(flat, host, world);
+            const plan = planWith(flat, host, world, slotZone);
             if (plan.kind === "skip") {
                 if (!skips.has(key))
                     skips.set(key, {
