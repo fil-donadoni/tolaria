@@ -20806,7 +20806,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             types: ["Instant"],
             manaCost: { X: 3, G: 1 },
             oracleText: POLLIWALLOP_TEXT,
-            staticAbilities: ["affinityforfrogs"],
+            staticAbilities: ["affinity for frogs"],
             selfCostReduction: {
                 costReduction: {
                     perCount: { X: 1 },
