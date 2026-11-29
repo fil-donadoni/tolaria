@@ -4,11 +4,15 @@ import {
     buildCensusJobs,
     censusReadings,
     censusVerdicts,
+    CENSUS_THIN_GAP,
     diffCensus,
+    formatCensusDiff,
     formatCensusSummary,
     lineCensusSummaries,
     mergeCensusResults,
     parseSlice,
+    rootMarginFields,
+    rootMarginReading,
     selectCensusEntries,
     sliceCensusJobs,
     withCensusReadings,
@@ -406,5 +410,137 @@ describe("blade census — Line rows", () => {
         ]);
         const readings = censusReadings([{ ...r, ms: 800 }], 5000);
         expect(readings.performance.msPerIteration.max).toBe(1);
+    });
+});
+
+describe("blade census — root margin gap", () => {
+    const candidate = (
+        label: string,
+        meanReward: number,
+        meanMargin: number
+    ) => ({
+        label,
+        meanReward,
+        meanMargin,
+    });
+
+    it("reads the chosen candidate's margin minus the best other's off a trace", () => {
+        const reading = rootMarginReading({
+            chosen: "attack",
+            candidates: [
+                candidate("pass", 0.5, 40),
+                candidate("attack", 0.5, 55),
+                candidate("cast", 0.5, 12),
+            ],
+        });
+        expect(reading).toEqual({ marginGap: 15, saturated: true });
+    });
+
+    it("reads a negative gap when the chosen candidate trails on margin", () => {
+        const reading = rootMarginReading({
+            chosen: "pass",
+            candidates: [
+                candidate("pass", 0.7, 10),
+                candidate("cast", 0.4, 30),
+            ],
+        });
+        expect(reading).toEqual({ marginGap: -20, saturated: false });
+    });
+
+    it("has no gap with one candidate, no trace or an unknown chosen label", () => {
+        expect(
+            rootMarginReading({
+                chosen: "pass",
+                candidates: [candidate("pass", 1, 0)],
+            })
+        ).toEqual({ marginGap: null, saturated: false });
+        expect(rootMarginReading(undefined)).toEqual({
+            marginGap: null,
+            saturated: null,
+        });
+        expect(
+            rootMarginReading({
+                chosen: "gone",
+                candidates: [candidate("a", 0.5, 1), candidate("b", 0.5, 2)],
+            })
+        ).toEqual({ marginGap: null, saturated: true });
+    });
+
+    it("leaves a null reading off the row, so it reads unknown", () => {
+        expect(rootMarginFields({ marginGap: null, saturated: null })).toEqual(
+            {}
+        );
+        expect(rootMarginFields({ marginGap: 0, saturated: false })).toEqual({
+            marginGap: 0,
+            saturated: false,
+        });
+    });
+});
+
+describe("blade census — rows made thin", () => {
+    const tie = (
+        id: number,
+        label: string,
+        gap: number | undefined,
+        over: Partial<CensusRow> = {}
+    ) =>
+        row(id, label, 1, true, {
+            mechanism: "material-tiebreak",
+            ...(gap === undefined ? {} : { marginGap: gap }),
+            ...over,
+        });
+
+    it("lists a same-pick tie-break row whose gap fell under the threshold", () => {
+        const base: CensusResult = {
+            meta: meta(),
+            rows: [
+                tie(0, "made thin", 15),
+                tie(1, "stays wide", 15),
+                tie(2, "was already thin", 2),
+                tie(3, "pick changed", 15),
+                tie(4, "mean-reward", 15, { mechanism: "mean-reward" }),
+                tie(5, "at the threshold", CENSUS_THIN_GAP),
+            ],
+        };
+        const variant: CensusResult = {
+            meta: meta({ variant: "v" }),
+            rows: [
+                tie(0, "made thin", 0.4),
+                tie(1, "stays wide", CENSUS_THIN_GAP),
+                tie(2, "was already thin", 0),
+                tie(3, "pick changed", 0, { move: "attack" }),
+                tie(4, "mean-reward", 0, { mechanism: "mean-reward" }),
+                tie(5, "at the threshold", 4.9),
+            ],
+        };
+        const diff = diffCensus(base, variant);
+        expect(
+            diff.madeThin.map((r) => [r.label, r.baseGap, r.variantGap])
+        ).toEqual([
+            ["made thin", 15, 0.4],
+            ["at the threshold", CENSUS_THIN_GAP, 4.9],
+        ]);
+        expect(diff.gapUnknown).toBe(0);
+        const text = formatCensusDiff(diff);
+        expect(text).toContain("made thin 2");
+        expect(text).toContain("made thin @400 seed 1 — pass: gap 15.0 → 0.4");
+    });
+
+    it("reads a result file without the field as unknown, never as zero", () => {
+        const old: CensusResult = {
+            meta: meta(),
+            rows: [tie(0, "x", undefined)],
+        };
+        const fresh: CensusResult = {
+            meta: meta({ variant: "v" }),
+            rows: [tie(0, "x", 15)],
+        };
+        const forward = diffCensus(fresh, old);
+        expect(forward.madeThin).toEqual([]);
+        expect(forward.gapUnknown).toBe(1);
+        expect(formatCensusDiff(forward)).toContain(
+            "gap unknown on 1 same-pick tie-break rows"
+        );
+        expect(diffCensus(old, fresh).gapUnknown).toBe(1);
     });
 });

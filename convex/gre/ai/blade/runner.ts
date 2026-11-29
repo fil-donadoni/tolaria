@@ -57,6 +57,7 @@ import {
     setSearchVariant,
     type SearchVariant,
 } from "../searchVariant";
+import { rootMarginReading } from "./census";
 import { findBladeScenario } from "./registry";
 import { applyBladeRevisit, applyBladeSetup } from "./setup";
 import type { BeyondBudget, BladeScenario } from "./types";
@@ -344,6 +345,13 @@ export type BladeSeedResult = {
      *  search that returned no trace. The robustness audit (issue #4875) reads
      *  it: `material-tiebreak` on a near-tie is the noise signature. */
     mechanism: RootDecisionMechanism | null;
+    /** The root margin gap (`rootMarginReading`): the chosen candidate's
+     *  mean margin minus the best other's. `null` with no trace (greedy,
+     *  forced, controlled seat) or one candidate. A measurement, never a
+     *  verdict. */
+    marginGap: number | null;
+    /** Every root candidate at the same mean reward; `null` with no trace. */
+    saturated: boolean | null;
 };
 
 /** Result of running one blade scenario across all its seeds. */
@@ -589,6 +597,7 @@ function runBladeScenarioInner(
             ok: reason === "",
             reason,
             mechanism: searched?.trace?.mechanism ?? null,
+            ...rootMarginReading(searched?.trace),
         });
     }
 

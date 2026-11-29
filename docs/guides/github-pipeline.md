@@ -1832,8 +1832,12 @@ slices of the (entry, seed) job list run `bun run blade:census --slice i/16
 reds and the arm's performance and saturation readings in the run summary
 (hosted-runner ms: a lab proxy for the trend, never a field figure). Compare two arms locally:
 `gh run download <id> -n blade-census`, then
-`bun run blade:census --diff base.json variant.json`. A report, never a gate:
-no status, no label, no merge waits on it.
+`bun run blade:census --diff base.json variant.json`. Beside the flips, the
+diff lists the rows **made thin**: both arms decided by `material-tiebreak`
+on the same pick, the root margin gap (chosen candidate's mean margin minus
+the best other's, recorded per row) fallen under `CENSUS_THIN_GAP` from at or
+above it; a file without the field reads "unknown", never zero. A report,
+never a gate: no status, no label, no merge waits on it.
 
 ### blade-robustness
 
