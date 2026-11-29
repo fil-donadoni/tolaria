@@ -78397,6 +78397,14 @@
         "firstPrintSet": "fra"
     },
     {
+        "name": "Roiling Vortex",
+        "scryfallId": "0b057eb7-8439-4d26-89df-c345ab2773e1",
+        "oracleId": "34f83b7a-45a7-40a8-abcb-31d7aae4cea1",
+        "firstSet": "znr",
+        "firstPrintId": "0b057eb7-8439-4d26-89df-c345ab2773e1",
+        "firstPrintSet": "znr"
+    },
+    {
         "name": "Rollick of Abandon",
         "scryfallId": "3f1a80c4-8119-437d-bf5b-549c5679c90a",
         "oracleId": "ecda721d-ec5d-484b-a834-f4de96083b08",

@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 679;
+export const UNGUARDED_SMOKE_SITES_CEILING = 677;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -306,7 +306,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Homarid (d6ffeab4-83b1-4414-ae72-e59a2354ea15) ability "homarid-tide-shed"',
     'Honorable Scout (bd311758-0352-4b7d-a24f-7f3f2b5d7b0f) ability "honorable-scout-etb"',
     "Howl from Beyond (67ec17e1-174b-4d07-a27f-91a333c4b2fb)",
-    'Howling Mine (51f8f6e1-a451-4262-90d3-5107caf54175) ability "howling-mine-draw"',
     'Hunting Kavu (8943304a-89c9-48b0-97b4-3e1aa690ca4d) ability "hunting-kavu-exile"',
     'Ice Cave (fc2877c2-4426-4c07-92a2-8ba5107d5e7e) ability "ice-cave-pay-to-counter"',
     'Icy Prison (39a7e496-8d2e-49db-b298-475d9017537a) ability "icy-prison-return"',
@@ -552,7 +551,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Sphinx of False Conclusions (08ffbd51-2bd3-4262-8809-09576ce2b6f5) ability "sphinx-of-false-conclusions-attack-loot"',
     'Sphinx of False Conclusions (08ffbd51-2bd3-4262-8809-09576ce2b6f5) ability "sphinx-of-false-conclusions-dies-copy"',
     "Spinal Embrace (692ad1eb-62a3-4560-bf8e-35f7db73c7a3)",
-    'Spiritual Sanctuary (654dd1e0-a91d-44ee-af20-c025bf360c3f) ability "spiritual-sanctuary-lifegain"',
     'Splinter Twin (2f8f22fb-7291-4517-9b15-e98501f2856b) ability "splinter-twin-copy"',
     'Springheart Nantuko (54a3ea87-005e-4985-b2a5-21711d0b71c0) ability "springheart-nantuko-landfall"',
     "Squee's Revenge (2b391ee3-c1cd-47bc-9540-977cbc32913e)",
