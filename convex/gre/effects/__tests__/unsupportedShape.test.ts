@@ -62,18 +62,28 @@ const slotScript = (to: "graveyard" | "exile"): CardDefinition =>
         GAIN_TWO,
     ]);
 
-/** The same move through a `ref` the script bound to the permanent. */
-const refScript = (to: "graveyard" | "exile"): CardDefinition =>
-    scriptDef(`test-unsupported-shape-ref-${to}`, [
-        {
-            op: "tapUntap",
-            action: "tap",
-            target: { target: 0 },
-            bind: "$it",
-        },
-        { op: "moveZone", target: { ref: "$it" }, to },
-        GAIN_TWO,
-    ]);
+/** The same move through a `ref` the script bound to the permanent: the
+ *  validator refuses it when written; at resolution a ref cannot be told from
+ *  one that followed its object back (CR 400.7), so it stays a no-op there. */
+const TAP_AND_BIND: EffectOp = {
+    op: "tapUntap",
+    action: "tap",
+    target: { target: 0 },
+    bind: "$it",
+};
+const REF_TO_EXILE: EffectOp[] = [
+    TAP_AND_BIND,
+    { op: "moveZone", target: { ref: "$it" }, to: "exile" },
+    GAIN_TWO,
+];
+/** A ref that FOLLOWED its object into the hand (the delayed-return class:
+ *  a second "return it to its owner's hand" after the first already did). */
+const REF_FOLLOWED_TO_HAND: EffectOp[] = [
+    TAP_AND_BIND,
+    { op: "moveZone", target: { ref: "$it" }, to: "hand" },
+    { op: "moveZone", target: { ref: "$it" }, to: "graveyard" },
+    GAIN_TWO,
+];
 
 const AT_BEAR: TargetSelection[] = [{ type: "permanent", id: "bear" }];
 
@@ -107,8 +117,6 @@ function cast(def: CardDefinition, before?: (state: GameState) => void) {
 const SHAPES = [
     ["slot", "graveyard", slotScript("graveyard")],
     ["slot", "exile", slotScript("exile")],
-    ["ref", "graveyard", refScript("graveyard")],
-    ["ref", "exile", refScript("exile")],
 ] as const;
 
 describe("unsupported Op shapes fail closed (issue #11078)", () => {
@@ -159,6 +167,31 @@ describe("unsupported Op shapes fail closed (issue #11078)", () => {
         expect(p2.exile).toEqual([]);
         expect(state.players[0].life).toBe(22);
         expect(state.stack).toEqual([]);
+    });
+
+    it("a ref to a battlefield permanent is refused when written, and skipped at resolution", () => {
+        const def = scriptDef("test-unsupported-shape-ref-exile", REF_TO_EXILE);
+        expect(
+            validateEffectScript(def).some((e) =>
+                /names a battlefield permanent and is skipped/.test(e)
+            )
+        ).toBe(true);
+        const log = vi.spyOn(console, "error").mockImplementation(() => {});
+        const state = cast(def);
+        expect(log).not.toHaveBeenCalled();
+        expect(state.players[1].battlefield.map((c) => c.id)).toEqual(["bear"]);
+        expect(state.players[0].life).toBe(22);
+    });
+
+    it("a ref that followed its object into the hand stays silent (CR 400.7)", () => {
+        const log = vi.spyOn(console, "error").mockImplementation(() => {});
+        const state = cast(
+            scriptDef("test-unsupported-shape-followed", REF_FOLLOWED_TO_HAND)
+        );
+        expect(log).not.toHaveBeenCalled();
+        expect(state.players[1].hand.map((c) => c.id)).toEqual(["bear"]);
+        expect(state.players[1].graveyard).toEqual([]);
+        expect(state.players[0].life).toBe(22);
     });
 
     it("stays silent for a rules no-op: the target already left (CR 608.2b)", () => {

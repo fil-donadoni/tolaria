@@ -5203,19 +5203,22 @@ export const OP_EXECUTORS: {
                 if (position === undefined) return; // CR 608.2b — unresolvable
                 if (op.bind) bindSnapshot(ctx, op.bind, target);
                 ctx.putIntoLibraryFromBattlefield(target, position);
-            } else if (op.to !== "battlefield") {
-                // A battlefield permanent to the graveyard or exile needs
-                // the LTB-aware `destroy` / `sacrifice` / `exile` Op; this
-                // executor has no such move, so the script asks for
-                // something the engine cannot do.
+            } else if (op.to !== "battlefield" && "target" in op.target) {
+                // An ANNOUNCED battlefield slot to the graveyard or exile
+                // needs the LTB-aware `destroy` / `sacrifice` / `exile` Op;
+                // this executor has no such move, so the script asks for
+                // something the engine cannot do. The validator refuses the
+                // statically-battlefield `ref` form at authoring time.
                 unsupportedEffectShape(
                     ctx,
                     "moveZone",
                     `a battlefield permanent to "${op.to}"`
                 );
             }
-            // `to: "battlefield"` names a card the ref followed back onto
-            // the battlefield: no-op (CR 400.7), it is a new object.
+            // A ref (or `to: "battlefield"`) that lands here may name an
+            // object that left and came back (instance ids survive a zone
+            // change), a new object the script cannot mean (CR 400.7), so
+            // at resolution it stays a no-op.
             return;
         }
         if (target.type === "hand-card") {
@@ -5226,11 +5229,16 @@ export const OP_EXECUTORS: {
             // land drop and fires ETB triggers normally (CR 603.6).
             const owner = target.playerId;
             if (op.to !== "battlefield") {
-                unsupportedEffectShape(
-                    ctx,
-                    "moveZone",
-                    `a hand card to "${op.to}"`
-                );
+                // Only a declared `from: "hand"` asks this executor to move a
+                // hand card; a ref that found its object in hand followed it
+                // there: no-op (CR 400.7), it is a new object.
+                if (explicitFrom === "hand") {
+                    unsupportedEffectShape(
+                        ctx,
+                        "moveZone",
+                        `a hand card to "${op.to}"`
+                    );
+                }
                 return;
             }
             // no-op (CR 608.2b): the object is gone or no longer legal.
