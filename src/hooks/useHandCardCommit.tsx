@@ -552,7 +552,8 @@ export function useHandCardCommit(
             cardInstance,
             playerId,
             allPlayers,
-            activePlayerId
+            activePlayerId,
+            game.lifeLostThisTurn
         );
         const licensedLibraryAlt =
             cardInstance.zone === "library" && affordableAlts.length > 0;
