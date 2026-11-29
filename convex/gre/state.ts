@@ -321,8 +321,8 @@ import {
     totalKickerCount,
 } from "./kicker";
 import {
-    excludingPriorTargets,
-    zoneOwnedByPriorPlayerTarget,
+    lowerPriorTargetDirectives,
+    playerNamedByPriorTarget,
 } from "./targetGroupWalk";
 import { announcedTargetCount } from "./pendingTargetOrigin";
 import {
@@ -1523,6 +1523,7 @@ export const PENDING_TARGET_FILTER_KEYS = {
     mvFilter: true,
     sameController: true,
     zoneOwnerId: true,
+    controlledByPlayerId: true,
     putIntoGraveyardThisTurn: true,
     isToken: true,
     hasCounter: true,
@@ -2932,6 +2933,48 @@ function isTargetStillLegal(
     }
 }
 
+/** CR 608.2b + CR 601.2c (issue #11230) — the target SLOTS of a resolving
+ *  spell whose group declares `controlledByPriorTarget` ("target creature that
+ *  player or that planeswalker's controller controls", Searing Blaze) and
+ *  whose permanent is no longer controlled by the player the EARLIER groups'
+ *  picks name — a creature that changed control in response. The per-group
+ *  half `permanentTargetStillMeetsRestrictions` cannot run (it skips any body
+ *  with additional groups): the groups are cut off the flat target list by
+ *  the same `ownTargetGroups` / `currentTargetsByGroup` a copy's retarget
+ *  uses. Spells only (an ability's groups are not the card's). Adds only
+ *  illegality it can prove: a named player it cannot read (the planeswalker
+ *  left the battlefield) leaves the slot to the other checks. */
+function priorTargetControllerIllegalSlots(
+    state: GameState,
+    item: StackItem
+): Set<number> {
+    const illegal = new Set<number>();
+    if (!isSpellStackItem(item)) return illegal;
+    const { requirements, instances } = ownTargetGroups(item);
+    if (!requirements.some((r) => r.controlledByPriorTarget)) return illegal;
+    const groups = currentTargetsByGroup(item, requirements, instances);
+    let offset = 0;
+    groups.forEach((group, g) => {
+        if (requirements[g]?.controlledByPriorTarget) {
+            // ADR 0094 — with several mode instances, "that player" is named
+            // by an earlier group of the SAME instance.
+            const prior = groups
+                .slice(0, g)
+                .filter((_t, j) => !instances || instances[j] === instances[g])
+                .flat();
+            const playerId = playerNamedByPriorTarget(state, prior);
+            group.forEach((t, k) => {
+                if (playerId === undefined || t.type !== "permanent") return;
+                const found = findOnBattlefield(state, t.id);
+                if (found && found.card.controllerId !== playerId)
+                    illegal.add(offset + k);
+            });
+        }
+        offset += group.length;
+    });
+    return illegal;
+}
+
 /** CR 608.2b — "This ability still resolves if its target becomes illegal":
  *  the triggered ability opts out of the all-targets-illegal fizzle. */
 function resolvesDespiteIllegal(item: StackItem): boolean {
@@ -2978,8 +3021,10 @@ function targetLegalityGate(
     if (targets.length === 0) return "resolve"; // untargeted — unaffected
 
     const illegal: number[] = [];
+    const crossSlot = priorTargetControllerIllegalSlots(state, item);
     targets.forEach((t, i) => {
-        if (!isTargetStillLegal(state, t, item)) illegal.push(i);
+        if (crossSlot.has(i) || !isTargetStillLegal(state, t, item))
+            illegal.push(i);
     });
     if (illegal.length === targets.length && !resolvesDespiteIllegal(item))
         return "fizzle"; // CR 608.2b
@@ -23374,11 +23419,7 @@ export function buildSpellContext(
             // earlier groups' picks, lowered exactly as the normal walk's
             // group hand-off lowers them (`advancePendingTargetGroup`).
             const prior = query.priorTargets;
-            const requirement = zoneOwnedByPriorPlayerTarget(
-                excludingPriorTargets(base, prior),
-                prior,
-                state
-            );
+            const requirement = lowerPriorTargetDirectives(base, prior, state);
             const count = announcedTargetCount(requirement, query.chosenX, {
                 announcement: {
                     state,

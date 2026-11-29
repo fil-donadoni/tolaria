@@ -22,6 +22,7 @@ import { outsideGamePlaysRemaining, outsideGamePool } from "./outsideGame";
 import { isAlreadySelectedTarget } from "./targetFilters";
 import { activationEvidenceUnpayable } from "./collectEvidence";
 import { findPermanent } from "./lookup";
+import { playerNamedByPriorTarget } from "./targetGroupWalk";
 import { canonicalMoveKeyer } from "./canonicalMoveKey";
 import { targetConditionalCostPricings } from "./targetConditionalCostPricing";
 import type {
@@ -3342,6 +3343,26 @@ function enumerateTargetGroupTuples(
                                 t.type === "graveyard-card" &&
                                 (controller === undefined ||
                                     t.playerId !== controller)
+                        )
+                    ) {
+                        continue;
+                    }
+                }
+                // CR 601.2c + CR 110.2 (issue #11230) — "target creature THAT
+                // player or that planeswalker's controller controls": every
+                // permanent must be controlled by the player an earlier pick
+                // names (`controlledByPriorTargetPlayer`, which lowers the same
+                // directive into `controlledByPlayerId` when the walk reaches
+                // the group). No such player fails closed, as the walk does.
+                if (req?.controlledByPriorTarget) {
+                    const named = playerNamedByPriorTarget(state, priorPicks);
+                    if (
+                        tuple.some(
+                            (t) =>
+                                t.type === "permanent" &&
+                                (named === undefined ||
+                                    findPermanent(state, t.id)?.controllerId !==
+                                        named)
                         )
                     ) {
                         continue;

@@ -172,7 +172,8 @@ export function spliceTargetGroupIsAnnounceable(
         req.announcedOnlyIfKicked === undefined &&
         req.excludePriorTargets === undefined &&
         req.zoneOwnerOfPriorPlayerTarget === undefined &&
-        req.zoneOwnerOfPriorPermanentController === undefined
+        req.zoneOwnerOfPriorPermanentController === undefined &&
+        req.controlledByPriorTarget === undefined
     );
 }
 

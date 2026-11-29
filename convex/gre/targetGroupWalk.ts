@@ -130,6 +130,62 @@ export function zoneOwnedByPriorPlayerTarget(
     return { ...req, zoneOwnerId: player?.id ?? "" };
 }
 
+/** CR 601.2c (issue #11230) — the player an earlier group's pick NAMES for
+ *  "that player or that planeswalker's controller" (Searing Blaze): the
+ *  first player pick, or the LIVE controller of the first permanent pick.
+ *  `undefined` when no such pick exists or the permanent has left the
+ *  battlefield. One reader for the walk's lowering, the Bot's tuple
+ *  enumerator and the resolution re-check. */
+export function playerNamedByPriorTarget(
+    state: GameState,
+    prior: readonly TargetSelection[]
+): string | undefined {
+    const pick = prior.find(
+        (t) => t.type === "player" || t.type === "permanent"
+    );
+    if (!pick) return undefined;
+    if (pick.type === "player") return pick.id;
+    return findPermanent(state, pick.id)?.controllerId;
+}
+
+/** CR 601.2c + CR 110.2 (issue #11230) — lowers a group's
+ *  `controlledByPriorTarget` directive into the registered
+ *  `controlledByPlayerId` filter, naming the player an EARLIER group's pick
+ *  names (`playerNamedByPriorTarget`). Returns the requirement untouched when
+ *  the directive is absent. With no such player (the announcement dropped it,
+ *  or the planeswalker already left) the filter is set to a handle no player
+ *  has, so the group fails CLOSED rather than offering every permanent. */
+export function controlledByPriorTargetPlayer(
+    req: TargetRequirement,
+    prior: readonly TargetSelection[],
+    state: GameState
+): TargetRequirement {
+    if (!req.controlledByPriorTarget) return req;
+    return {
+        ...req,
+        controlledByPlayerId: playerNamedByPriorTarget(state, prior) ?? "",
+    };
+}
+
+/** CR 115.3 / 601.2c — every directive a later group reads off the earlier
+ *  groups' picks, lowered into its registered filters in one pass: the single
+ *  composition the walk's hand-off and the resolve-time cast slot both run. */
+export function lowerPriorTargetDirectives(
+    req: TargetRequirement,
+    prior: readonly TargetSelection[],
+    state: GameState
+): TargetRequirement {
+    return controlledByPriorTargetPlayer(
+        zoneOwnedByPriorPlayerTarget(
+            excludingPriorTargets(req, prior),
+            prior,
+            state
+        ),
+        prior,
+        state
+    );
+}
+
 /** After a target group's selection completes (CR 601.2c): if the spell has
  *  further INDEPENDENT groups queued, lock the current group's picks into
  *  `priorSelected` and load the next requirement, returning `"advanced"`.
@@ -158,11 +214,7 @@ export function advancePendingTargetGroup(
     // sees are its own instance's: the slots its script reads at
     // resolution.
     const instancePrior = priorTargetsOfSameModeInstance(pt, pt.priorSelected);
-    const lowered = zoneOwnedByPriorPlayerTarget(
-        excludingPriorTargets(next, instancePrior),
-        instancePrior,
-        state
-    );
+    const lowered = lowerPriorTargetDirectives(next, instancePrior, state);
     const trigger =
         pt.kind === "trigger"
             ? state.stack.find((s) => s.id === pt.cardInstanceId)

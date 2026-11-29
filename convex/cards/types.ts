@@ -1434,6 +1434,27 @@ export interface TargetRequirement {
      *  `zoneOwnerOfPriorPlayerTarget` at the group hand-off; not authored on a
      *  card. */
     zoneOwnerId?: string;
+    /** CROSS-SLOT controller constraint, battlefield flavour (CR 601.2c, issue
+     *  #11230): "target player or planeswalker and ... target creature THAT
+     *  PLAYER or that planeswalker's controller controls" (Searing Blaze)
+     *  names a player in one group and a permanent controlled by that player
+     *  in another. The battlefield sibling of `zoneOwnerOfPriorPlayerTarget` /
+     *  `zoneOwnerOfPriorPermanentController`: set on a LATER group (an
+     *  `additionalTargetRequirements` entry), the walk's hand-off
+     *  (`controlledByPriorTargetPlayer`, `gre/targetGroupWalk.ts`) lowers it
+     *  into the registered `controlledByPlayerId` filter, naming the
+     *  EARLIER group's PLAYER pick, or the CONTROLLER (live, at announcement)
+     *  of its permanent pick — so `getLegalTargets`, `selectTarget` and the
+     *  client's clickability gate all read one registry check. A directive,
+     *  never checked against a candidate; fails CLOSED (no legal permanent)
+     *  when no earlier pick names a player. Re-checked at resolution (CR
+     *  608.2b): a permanent that changed control since is no longer a legal
+     *  target. Meaningless on a primary requirement. */
+    controlledByPriorTarget?: boolean;
+    /** The player who must CONTROL a permanent candidate (CR 110.2). Registered
+     *  filter, lowered from `controlledByPriorTarget` at the group hand-off;
+     *  not authored on a card. */
+    controlledByPlayerId?: string;
     /** CR 702.33g / 601.2c — this GROUP is announced only if the spell was
      *  KICKED. "If part of a spell's ability has its effect only if that
      *  spell was kicked, and that part of the ability includes any targets,
