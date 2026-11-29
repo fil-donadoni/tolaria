@@ -1694,6 +1694,13 @@
             "needsSetup": false
         }
     ],
+    "Tishana's Tidebinder": [
+        {
+            "label": "counter-ability ETB: flashes the creature in to answer the creature's ETB trigger",
+            "tier": "must",
+            "needsSetup": true
+        }
+    ],
     "Toxic Deluge": [
         {
             "label": "life X: Toxic Deluge pays exactly what the sweep needs",
