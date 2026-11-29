@@ -358,16 +358,17 @@ describe("Threshold static — refused neighbours (fail-closed)", () => {
 });
 
 describe("Threshold statics in the engine (CR 611.3a, CR 509.1b)", () => {
-    const hermit = {
+    // Built per test, so a refused line reds its own test, not the file.
+    const hermit = () => ({
         ...compiled(NIGHTWHORL_HERMIT),
         id: "compiled-nightwhorl-hermit-10360",
         rarity: "common" as const,
-    };
-    const whisker = {
+    });
+    const whisker = () => ({
         ...compiled(MINDWHISKER_THRESHOLD),
         id: "compiled-mindwhisker-10360",
         rarity: "common" as const,
-    };
+    });
     const bears = getCardByName("Grizzly Bears")!.id;
 
     function board(source: string, graveyardSize: number) {
@@ -405,8 +406,9 @@ describe("Threshold statics in the engine (CR 611.3a, CR 509.1b)", () => {
     }
 
     it("Nightwhorl Hermit: blockable and 1 power at six, unblockable and 2 power at seven", () => {
-        withTemporaryDefinition(hermit, () => {
-            const six = board(hermit.id, 6);
+        const card = hermit();
+        withTemporaryDefinition(card, () => {
+            const six = board(card.id, 6);
             expect(getEffectivePower(six.state, six.source)).toBe(1);
             expect(
                 validateBlockerEligibility(
@@ -416,7 +418,7 @@ describe("Threshold statics in the engine (CR 611.3a, CR 509.1b)", () => {
                     six.state
                 ).eligible
             ).toBe(true);
-            const seven = board(hermit.id, 7);
+            const seven = board(card.id, 7);
             expect(getEffectivePower(seven.state, seven.source)).toBe(2);
             expect(
                 validateBlockerEligibility(
@@ -430,8 +432,9 @@ describe("Threshold statics in the engine (CR 611.3a, CR 509.1b)", () => {
     });
 
     it("Nightwhorl Hermit wire format: the gated buff and grant survive projectPublicState", () => {
-        withTemporaryDefinition(hermit, () => {
-            const { state } = board(hermit.id, 7);
+        const card = hermit();
+        withTemporaryDefinition(card, () => {
+            const { state } = board(card.id, 7);
             const projected = projectPublicState(state, 1, "p2");
             const slim = projected.players[0]?.battlefield.find(
                 (c) => c.id === "source"
@@ -443,10 +446,11 @@ describe("Threshold statics in the engine (CR 611.3a, CR 509.1b)", () => {
     });
 
     it("Mindwhisker: the opponents' creatures lose a power only at seven", () => {
-        withTemporaryDefinition(whisker, () => {
-            const six = board(whisker.id, 6);
+        const card = whisker();
+        withTemporaryDefinition(card, () => {
+            const six = board(card.id, 6);
             expect(getEffectivePower(six.state, six.blocker)).toBe(2);
-            const seven = board(whisker.id, 7);
+            const seven = board(card.id, 7);
             expect(getEffectivePower(seven.state, seven.blocker)).toBe(1);
             // CR 109.5 — "your opponents": the source's own side is untouched.
             expect(getEffectivePower(seven.state, seven.source)).toBe(3);
