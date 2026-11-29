@@ -6,7 +6,7 @@ import { getCurrentUser } from "./auth";
 import { asDbRounds, callerOwnsSeat, gameBelongsToUser } from "./gameLifecycle";
 import { applySideboard, matchBelongsToUser } from "./matches";
 import { deleteGamePrefs } from "./gamePrefs";
-import { deleteGameStateRows } from "./gameStateStore";
+import { deleteGameStateRows } from "./gameStateRows";
 import {
     deleteDefinitionManifests,
     deleteGameDecks,

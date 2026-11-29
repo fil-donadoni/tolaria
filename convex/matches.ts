@@ -5,7 +5,7 @@ import { auth } from "./auth";
 import { query } from "./_generated/server";
 import { seatBelongsToUser } from "./gameLifecycle";
 import { deleteGamePrefs } from "./gamePrefs";
-import { deleteGameStateRows } from "./gameStateStore";
+import { deleteGameStateRows } from "./gameStateRows";
 import {
     deleteDefinitionManifests,
     deleteGameDecks,

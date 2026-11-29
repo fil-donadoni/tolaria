@@ -34,6 +34,7 @@ const CARD_FREE_MODULES = [
     "convex/gameSeats.ts",
     "convex/gameLifecycle.ts",
     "convex/gamePrefs.ts",
+    "convex/gameStateRows.ts",
 ];
 
 /** The `game*` / `debug*` siblings that DO carry the engine, named so a new

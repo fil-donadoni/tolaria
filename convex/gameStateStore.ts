@@ -528,26 +528,6 @@ async function saveOutsideGameRow(
     await ctx.db.patch(row._id, { payload: outsideGame });
 }
 
-/** Delete every row of one Game's position: the hot row and each companion
- *  keyed by its id. The one list of those tables, for every cascade. */
-export async function deleteGameStateRows(
-    ctx: Pick<GenericMutationCtx<DataModel>, "db">,
-    gameId: GenericId<"games">
-): Promise<void> {
-    for (const table of [
-        "gameStates",
-        "gameLibraries",
-        "gameCardIds",
-        "gameOutsideZones",
-    ] as const) {
-        const rows = await ctx.db
-            .query(table)
-            .withIndex("by_gameId", (q) => q.eq("gameId", gameId))
-            .collect();
-        for (const row of rows) await ctx.db.delete(row._id);
-    }
-}
-
 /** Cheap wake-up-signal companion to `gameStates` (~150 bytes vs. 3-9 KB),
  *  written alongside every `gameStates` save from `saveGameState`. One row
  *  per game, patched in place. Exists so a subscriber that only needs to
