@@ -15565,6 +15565,13 @@ export interface GraveyardBoundReplacementEvent {
      *  carried for parity with `DiscardReplacementEvent`/`DestroyReplacementEvent`
      *  and future cards). */
     fromZone: Exclude<Zone, "graveyard">;
+    /** The object's colours as it would be put into the graveyard (CR 105.2):
+     *  a permanent's effective layer-5 colours, a spell's or a card's
+     *  elsewhere as the object carries them. Read by a colour-scoped
+     *  replacement ("If a black or red permanent, spell, or card … would be
+     *  put into a graveyard, exile it instead"). Empty for a colourless
+     *  object or one no zone holds any longer. */
+    colors: ReadonlyArray<Color>;
     /** Mutable: the zone the card actually lands in once the replacement
      *  loop settles. Starts as `"graveyard"`; a matching replacement
      *  rewrites this to `"exile"` to redirect the card (CR 614.1a), or to

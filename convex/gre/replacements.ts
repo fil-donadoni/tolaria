@@ -1118,6 +1118,18 @@ export function applyGraveyardBoundReplacements(
     return applyTransientGraveyardRedirects(state, settled);
 }
 
+/** CR 105.2 — the colours of the object a graveyard-bound event names, read
+ *  where it still sits (a dying permanent is still on the battlefield, so its
+ *  layer-5 colours apply) or off the lifted `departing` instance. */
+function graveyardBoundColors(
+    state: GameState,
+    cardInstanceId: string,
+    departing: CardInstanceState | undefined
+): Color[] {
+    const card = findCardInstanceAnywhere(state, cardInstanceId) ?? departing;
+    return card ? STATIC_EFFECT_CTX.getColors(card) : [];
+}
+
 /** Convenience wrapper around `applyGraveyardBoundReplacements` for the
  *  zone-change chokepoints (mill, discard-resolution, SBA/sacrifice/destroy
  *  death path, spell resolution/countering) that only need the resolved
@@ -1141,6 +1153,7 @@ export function graveyardDestinationFor(
             cardInstanceId,
             ownerId,
             fromZone,
+            colors: graveyardBoundColors(state, cardInstanceId, departing),
             destination: "graveyard",
         },
         departing
