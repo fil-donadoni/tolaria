@@ -66,7 +66,7 @@ const RESIDENT = ["CLAUDE.md", ".claude/rules"];
  * above to ~2%: the slack the old 35,500 left was room for regrowth, not for
  * norms.
  */
-const RESIDENT_CEILING_BYTES = 29_139; // +64: the `/profile-census` line in CLAUDE.md § Skills (issue #8901)
+const RESIDENT_CEILING_BYTES = 29_292; // +153: the owner-asked "Asking the owner" rule in CLAUDE.md § Collaboration Mode (issue #10864); +64: the `/profile-census` line in CLAUDE.md § Skills (issue #8901)
 
 /**
  * Measured 2026-09-28: 24,718 bytes across `convex/CLAUDE.md` (20,370) and
