@@ -159,6 +159,7 @@ import {
     openForageHalves,
 } from "../forage";
 import { announceResolveTimeCastTargets } from "./resolveTimeCastTargets";
+import { unsupportedEffectShape } from "./unsupportedShape";
 import {
     isSimultaneousPlayerMayPayBody,
     mayPayBodyPhase,
@@ -3804,8 +3805,10 @@ export const OP_EXECUTORS: {
     // a relative player.
     dealDamage(ctx, op) {
         const amount = resolveValue(ctx, op.amount);
+        // no-op (CR 107.1b): no positive amount to act with.
         if (amount === undefined || amount <= 0) return; // 0 damage is a no-op
         const recipient = damageRecipientOf(ctx, op.to);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!recipient) return;
         // CR 608.2h — the snapshot is taken BEFORE the damage: the damage
         // itself can change the recipient (wither/infect -1/-1 counters, CR
@@ -3846,6 +3849,7 @@ export const OP_EXECUTORS: {
     // walk. `controller` maps onto the primitive's controller-relative scope.
     dealDamageToEach(ctx, op) {
         const amount = resolveValue(ctx, op.amount);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (amount === undefined) return;
         let creatures: boolean | Omit<PermanentFilter, "types"> | undefined;
         if (op.creatures) {
@@ -3932,8 +3936,10 @@ export const OP_EXECUTORS: {
     // per-index marker keeps a re-walk from revealing twice.
     draw(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         const count = resolveValue(ctx, op.count);
+        // no-op (CR 107.1b): no positive amount to act with.
         if (count === undefined || count <= 0) return;
         const pos = ctx.getScriptCheckpoint() ?? 0;
         for (let i = 0; i < count; i++) {
@@ -3980,8 +3986,10 @@ export const OP_EXECUTORS: {
     // CR 119.3 — life gain.
     gainLife(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         const amount = resolveValue(ctx, op.amount);
+        // no-op (CR 107.1b): no positive amount to act with.
         if (amount === undefined || amount <= 0) return;
         ctx.gainLife(playerId, amount);
     },
@@ -3991,16 +3999,20 @@ export const OP_EXECUTORS: {
     // READ half is the `playerCounters` value member (issue #1969).
     addPlayerCounter(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         const amount = resolveValue(ctx, op.amount);
+        // no-op (CR 107.1b): no positive amount to act with.
         if (amount === undefined || amount <= 0) return;
         ctx.addPlayerCounters(playerId, op.counter, amount);
     },
     // CR 119.3 — life loss (not damage).
     loseLife(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         const amount = resolveValue(ctx, op.amount);
+        // no-op (CR 107.1b): no positive amount to act with.
         if (amount === undefined || amount <= 0) return;
         const lostBefore = ctx.getLifeLostThisTurn(playerId);
         ctx.loseLife(playerId, amount);
@@ -4032,8 +4044,10 @@ export const OP_EXECUTORS: {
     // empty hand, CR 608.2b).
     discardAtRandom(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         const count = resolveValue(ctx, op.count);
+        // no-op (CR 107.1b): no positive amount to act with.
         if (count === undefined || count <= 0) return;
         const discardedIds = ctx.discardAtRandom(playerId, count);
         if (op.bind && discardedIds.length > 0) {
@@ -4052,6 +4066,7 @@ export const OP_EXECUTORS: {
     // is still activatable with nothing exiled; it simply does nothing.
     randomExileToHand(ctx) {
         const picked = ctx.pickRandomCardExiledWith(ctx.sourceInstanceId);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!picked) return;
         ctx.moveCardById(picked.ownerId, picked.id, "exile", "hand");
     },
@@ -4064,8 +4079,10 @@ export const OP_EXECUTORS: {
     // count that is not positive, binds nothing and later refs skip.
     selectAtRandom(ctx, op) {
         const ownerId = resolvePlayerRef(ctx, op.zoneOwnerId ?? "controller");
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (ownerId === undefined) return;
         const count = resolveValue(ctx, op.count);
+        // no-op (CR 107.1b): no positive amount to act with.
         if (count === undefined || count <= 0) return;
         const remaining = randomSelectionPool(ctx, op, ownerId);
         const picks: string[] = [];
@@ -4081,6 +4098,7 @@ export const OP_EXECUTORS: {
     // Warp). Skipped when the player cannot be resolved (CR 608.2b).
     extraTurn(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         // CR 500.7 — "directly after the specified turn": that player's own
         // next turn when the Op names it, else the turn in progress.
@@ -4095,6 +4113,7 @@ export const OP_EXECUTORS: {
     // resolved (CR 608.2b).
     controlNextTurn(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         ctx.controlPlayerNextTurn(playerId);
     },
@@ -4112,6 +4131,7 @@ export const OP_EXECUTORS: {
     // rather than collapsing to one (CR 614.10a).
     skipNextTurn(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         ctx.setSkipNextTurn(playerId);
     },
@@ -4121,6 +4141,7 @@ export const OP_EXECUTORS: {
     // Skipped when the player is gone (CR 608.2b).
     restrictCasting(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         ctx.restrictSpellCasting(playerId, op.cardTypes, op.excludeCardTypes);
     },
@@ -4129,6 +4150,7 @@ export const OP_EXECUTORS: {
     // Skipped when the player is gone (CR 608.2b).
     restrictActivation(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         ctx.restrictAbilityActivation(playerId);
     },
@@ -4137,6 +4159,7 @@ export const OP_EXECUTORS: {
     // (CR 608.2b).
     restrictLandPlay(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         ctx.restrictLandPlay(playerId);
     },
@@ -4146,6 +4169,7 @@ export const OP_EXECUTORS: {
     // "if a player is dealt damage this way" that wasn't.
     restrictLifeGain(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         ctx.restrictLifeGain(playerId);
     },
@@ -4153,6 +4177,7 @@ export const OP_EXECUTORS: {
     // (Explore). Skipped when the player is gone.
     grantExtraLandDrops(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         ctx.grantExtraLandDrops(playerId, op.count);
     },
@@ -4161,6 +4186,7 @@ export const OP_EXECUTORS: {
     // is gone.
     grantOutsideGamePlays(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         ctx.grantOutsideGamePlays(playerId, op.count);
     },
@@ -4170,6 +4196,7 @@ export const OP_EXECUTORS: {
     // gone (CR 608.2b).
     skipDrawStepThisTurn(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         ctx.skipDrawStepThisTurn(playerId);
     },
@@ -4179,6 +4206,7 @@ export const OP_EXECUTORS: {
     // next turn. Skipped when the player is gone (CR 608.2b).
     grantCastTiming(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         ctx.grantCastTiming(playerId, op.cardTypes);
     },
@@ -4191,6 +4219,7 @@ export const OP_EXECUTORS: {
     // player is gone (CR 608.2b).
     reduceSpellCostThisTurn(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         // CR 611.2a (issue #9435) — "until YOUR next turn": the expiry is
         // keyed to the resolving ability's controller, not to `player`.
@@ -4207,6 +4236,7 @@ export const OP_EXECUTORS: {
     // the player is gone (CR 608.2b).
     grantSpellManaSubstitution(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         ctx.grantSpellManaSubstitution(playerId, op.breadth);
     },
@@ -4215,6 +4245,7 @@ export const OP_EXECUTORS: {
     // Skipped when the player cannot be resolved.
     grantManaSubstitution(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         ctx.grantManaSubstitution(playerId, op.from, op.breadth);
     },
@@ -4223,6 +4254,7 @@ export const OP_EXECUTORS: {
     // produce. Skipped when the player cannot be resolved.
     replaceManaProductionColor(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         ctx.replaceManaProductionColor(playerId, op.color);
     },
@@ -4232,6 +4264,7 @@ export const OP_EXECUTORS: {
     // spells when omitted. Skipped when the player is gone (CR 608.2b).
     grantGraveyardPlay(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         ctx.grantGraveyardPlay(
             playerId,
@@ -4246,6 +4279,7 @@ export const OP_EXECUTORS: {
     // gone (CR 608.2b).
     armGraveyardRedirect(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         ctx.armGraveyardRedirectThisTurn(playerId);
     },
@@ -4259,6 +4293,7 @@ export const OP_EXECUTORS: {
     // the picked card is no longer in any exile (CR 608.2b).
     grantCastFromExile(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         // CR 607 linked abilities (issue #783) — `{ exiledWithSource: true }`
         // names the card(s) THIS ability's own source permanent exiled and
@@ -4277,6 +4312,7 @@ export const OP_EXECUTORS: {
             // an exile's `bindAll` moved for "you may play those cards".
             ids = resolvePicks(ctx, op.card);
         }
+        // no-op (CR 609.3): nothing left to act on; it does what it can.
         if (!ids || ids.length === 0) return;
         const cardInstanceIdList = ids;
         for (let i = 0; i < cardInstanceIdList.length; i++) {
@@ -4334,14 +4370,17 @@ export const OP_EXECUTORS: {
     // card is no longer in that player's graveyard (CR 608.2b).
     grantCastFromGraveyard(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         let cardInstanceId: string;
         if ("target" in op.card) {
             const selection = resolveTargetRef(ctx, op.card);
+            // no-op (CR 608.2b): the object is gone or no longer legal.
             if (selection?.type !== "graveyard-card") return;
             cardInstanceId = selection.id;
         } else {
             const ids = resolvePicks(ctx, op.card);
+            // no-op (CR 609.3): nothing left to act on; it does what it can.
             if (!ids || ids.length === 0) return;
             cardInstanceId = ids[0];
         }
@@ -4374,6 +4413,7 @@ export const OP_EXECUTORS: {
                 selection = { type: "graveyard-card", id, playerId: owner };
             }
         }
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (selection?.type !== "graveyard-card") return;
         ctx.grantFlashback(selection);
     },
@@ -4533,6 +4573,7 @@ export const OP_EXECUTORS: {
     // decision (fungible pool vs a lifetime-tagged unit), not this Op.
     addMana(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player ?? "controller");
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         // Each entry is a fixed integer or an `EffectValue` read now (a `count`
         // of Islands, a `ref`); an unresolvable or non-positive amount adds
@@ -4544,6 +4585,7 @@ export const OP_EXECUTORS: {
             const n = resolveValue(ctx, amount);
             if (n !== undefined && n > 0) mana[color] = n;
         }
+        // no-op (CR 609.3): nothing left to act on; it does what it can.
         if (Object.keys(mana).length === 0) return;
         ctx.addManaTo(playerId, mana, op.persistsUntil);
     },
@@ -4554,6 +4596,7 @@ export const OP_EXECUTORS: {
     // (CR 608.2b).
     drainManaPool(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         ctx.drainManaPool(playerId);
     },
@@ -4561,6 +4604,7 @@ export const OP_EXECUTORS: {
     // indestructible / destroy replacements, ADR 0125).
     destroy(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         if (op.bind) bindSnapshot(ctx, op.bind, target);
         ctx.destroy(target, { cantBeRegenerated: op.cantBeRegenerated });
@@ -4570,6 +4614,7 @@ export const OP_EXECUTORS: {
     // refs read last-known information (CR 608.2h; Swords to Plowshares).
     exile(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         if (op.bind) bindSnapshot(ctx, op.bind, target);
         ctx.exile(target);
@@ -4590,7 +4635,9 @@ export const OP_EXECUTORS: {
     // 707.10a). A melded permanent is two cards exiled this way (CR 712.21e).
     airbend(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target || target.type === "player") return;
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (ctx.getExileCardOwner(target.id) !== undefined) return;
         if (target.type === "spell") {
             ctx.moveSpellFromStack(target, "exile");
@@ -4638,6 +4685,7 @@ export const OP_EXECUTORS: {
     // passes an EXPLICIT value rather than relying on the primitive default.
     exileWithAttachments(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         // CR 608.2h — the snapshot is taken before the move, so "that
         // creature had power N or less" reads the object as it last existed
@@ -4676,6 +4724,7 @@ export const OP_EXECUTORS: {
     // recall then finds nothing and its readers skip in turn.
     captureBinding(ctx, op) {
         const row = ctx.recallChoice(op.ref);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (!row) return;
         ctx.captureBinding(op.ref, row);
     },
@@ -4688,6 +4737,7 @@ export const OP_EXECUTORS: {
     // token".
     recallCapturedBinding(ctx, op) {
         const row = ctx.recallCapturedBinding(op.bind);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (!row) return;
         ctx.noteChoice(op.bind, row);
     },
@@ -4705,13 +4755,16 @@ export const OP_EXECUTORS: {
     // itself). Both read the LIVE characteristics (CR 613 layer 4).
     attach(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target || target.type !== "permanent") return;
         if (op.attachment === undefined) {
             ctx.attachTo(ctx.sourceInstanceId, target.id);
             return;
         }
         const attachment = resolveObjectRef(ctx, op.attachment);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!attachment || attachment.type !== "permanent") return;
+        // no-op (CR 701.3b): it can't be attached there, so it doesn't move.
         if (!canAttachTo(ctx, attachment, target)) return;
         ctx.attachTo(attachment.id, target.id);
     },
@@ -4762,6 +4815,7 @@ export const OP_EXECUTORS: {
         // whole-zone shape by its `fromZones` array + required `filter`).
         if ("fromZones" in op) {
             const playerId = resolvePlayerRef(ctx, op.player);
+            // no-op (CR 101.3): nothing it names resolves, so it is ignored.
             if (playerId === undefined) return;
             const zoneList = op.fromZones;
             for (let j = 0; j < zoneList.length; j++) {
@@ -4785,6 +4839,7 @@ export const OP_EXECUTORS: {
         }
         if ("cards" in op) {
             const playerId = resolvePlayerRef(ctx, op.player);
+            // no-op (CR 101.3): nothing it names resolves, so it is ignored.
             if (playerId === undefined) return;
             const ids = resolvePicks(ctx, op.cards);
             if (!ids) return; // binding never captured — CR 608.2b, skip
@@ -4821,6 +4876,7 @@ export const OP_EXECUTORS: {
             const controllerId = op.controller
                 ? resolvePlayerRef(ctx, op.controller)
                 : undefined;
+            // no-op (CR 101.3): nothing it names resolves, so it is ignored.
             if (op.controller && controllerId === undefined) return;
             for (let j = 0; j < ids.length; j++) {
                 const id = ids[j];
@@ -4930,6 +4986,7 @@ export const OP_EXECUTORS: {
         // ENTIRE zone with no card selector.
         if (!("target" in op)) {
             const playerId = resolvePlayerRef(ctx, op.player);
+            // no-op (CR 101.3): nothing it names resolves, so it is ignored.
             if (playerId === undefined) return;
             // issue #4302 — `bindCount` records how many cards this move takes
             // out of `from`, read BEFORE the move (afterwards the zone is
@@ -5120,6 +5177,7 @@ export const OP_EXECUTORS: {
                 }
             }
         }
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         if (target.type === "permanent") {
             // Battlefield source (CR 110). The bounce-to-hand pair (CR 400.7)
@@ -5145,7 +5203,22 @@ export const OP_EXECUTORS: {
                 if (position === undefined) return; // CR 608.2b — unresolvable
                 if (op.bind) bindSnapshot(ctx, op.bind, target);
                 ctx.putIntoLibraryFromBattlefield(target, position);
+            } else if (op.to !== "battlefield" && "target" in op.target) {
+                // An ANNOUNCED battlefield slot to the graveyard or exile
+                // needs the LTB-aware `destroy` / `sacrifice` / `exile` Op;
+                // this executor has no such move, so the script asks for
+                // something the engine cannot do. The validator refuses the
+                // statically-battlefield `ref` form at authoring time.
+                unsupportedEffectShape(
+                    ctx,
+                    "moveZone",
+                    `a battlefield permanent to "${op.to}"`
+                );
             }
+            // A ref (or `to: "battlefield"`) that lands here may name an
+            // object that left and came back (instance ids survive a zone
+            // change), a new object the script cannot mean (CR 400.7), so
+            // at resolution it stays a no-op.
             return;
         }
         if (target.type === "hand-card") {
@@ -5155,7 +5228,21 @@ export const OP_EXECUTORS: {
             // the `cards` shape's `from: "hand"` branch uses, so it consumes no
             // land drop and fires ETB triggers normally (CR 603.6).
             const owner = target.playerId;
-            if (owner === undefined || op.to !== "battlefield") return;
+            if (op.to !== "battlefield") {
+                // Only a declared `from: "hand"` asks this executor to move a
+                // hand card; a ref that found its object in hand followed it
+                // there: no-op (CR 400.7), it is a new object.
+                if (explicitFrom === "hand") {
+                    unsupportedEffectShape(
+                        ctx,
+                        "moveZone",
+                        `a hand card to "${op.to}"`
+                    );
+                }
+                return;
+            }
+            // no-op (CR 608.2b): the object is gone or no longer legal.
+            if (owner === undefined) return;
             // CR 508.4 / 110.5b — "tapped and attacking" is HOW it enters, so
             // both riders go into the entry funnel and the permanent is tapped
             // and attacking before PERMANENT_ENTERED is announced. The effect
@@ -5213,6 +5300,7 @@ export const OP_EXECUTORS: {
             let attachToId: string | undefined;
             if (op.to === "battlefield" && "attachTo" in op && op.attachTo) {
                 const host = resolveObjectRef(ctx, op.attachTo);
+                // no-op (CR 608.2b): the object is gone or no longer legal.
                 if (host?.type !== "permanent") return;
                 attachToId = host.id;
             }
@@ -5231,6 +5319,7 @@ export const OP_EXECUTORS: {
                 const controllerId = op.controller
                     ? resolvePlayerRef(ctx, op.controller)
                     : undefined;
+                // no-op (CR 101.3): nothing it names resolves, so it is ignored.
                 if (op.controller && controllerId === undefined) return;
                 // CR 205.1a / 613.1d / 603.6a (issue #2993) — `entersAs` makes
                 // the permanent ENTER with that type line ("return it to the
@@ -5320,9 +5409,11 @@ export const OP_EXECUTORS: {
     // value cannot be resolved (its binding was never captured).
     pump(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         const power = resolveValue(ctx, op.power);
         const toughness = resolveValue(ctx, op.toughness);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (power === undefined || toughness === undefined) return;
         ctx.addTemporaryPTBuff(target, power, toughness, op.duration);
     },
@@ -5335,8 +5426,10 @@ export const OP_EXECUTORS: {
     // to the counters present (CR 122.6).
     counters(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         const count = resolveValue(ctx, op.count);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (count === undefined) return;
         let moved: number;
         if (op.action === "add") {
@@ -5365,6 +5458,7 @@ export const OP_EXECUTORS: {
     // level N" trigger can never be re-armed.
     setLevel(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         ctx.setLevel(target, op.level);
     },
@@ -5375,8 +5469,10 @@ export const OP_EXECUTORS: {
     // permanent, so the counters and the event come once per object.
     monstrosity(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         const count = resolveValue(ctx, op.count);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (count === undefined) return;
         ctx.monstrosity(target, count);
     },
@@ -5386,6 +5482,7 @@ export const OP_EXECUTORS: {
     // saddled permanent is a no-op in the primitive.
     becomeSaddled(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         ctx.becomeSaddled(target);
     },
@@ -5396,6 +5493,7 @@ export const OP_EXECUTORS: {
     // act. Skipped when the permanent is gone (CR 608.2b).
     becomePrepared(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         ctx.becomePrepared(target);
     },
@@ -5412,6 +5510,7 @@ export const OP_EXECUTORS: {
     // the target is gone (CR 608.2b).
     loseAbility(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         const ability = op.ability;
         // CR 702.11e — losing hexproof loses every "hexproof from [quality]".
@@ -5431,6 +5530,7 @@ export const OP_EXECUTORS: {
     grantAbility(ctx, op) {
         const target =
             resolveObjectRef(ctx, op.target) ?? sourceSpellGrantTarget(ctx, op);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         // Keyword static grant (Berserk's trample) OR a duration-scoped
         // activated-ability grant whose template lives on the resolving
@@ -5504,6 +5604,7 @@ export const OP_EXECUTORS: {
                 ctx.grantAttackRequirement(target, op.duration);
             } else {
                 const defenderId = resolvePlayerRef(ctx, op.defender);
+                // no-op (CR 101.3): nothing it names resolves, so it is ignored.
                 if (defenderId === undefined) return;
                 ctx.grantAttackRequirement(target, op.duration, defenderId);
             }
@@ -5518,6 +5619,7 @@ export const OP_EXECUTORS: {
     // continuous static effect.
     addSubtype(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         // CR 303.4 — "it becomes an Aura with enchant creature": the enchant
         // clause is granted together with the subtype. `host` is resolved to a
@@ -5546,6 +5648,7 @@ export const OP_EXECUTORS: {
     // ignores `duration` for a non-permanent (spell) target.
     setColor(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         ctx.setColorOverride(target, op.colors, op.duration);
     },
@@ -5556,6 +5659,7 @@ export const OP_EXECUTORS: {
     // itself no-ops for a non-permanent target.
     setSubtype(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         // issue #3809 — a `{ ref }` list is a chosen type ("becomes THAT
         // type", Unnatural Selection), resolved exactly as a filter's dynamic
@@ -5577,6 +5681,7 @@ export const OP_EXECUTORS: {
                 : op.family === "land"
                   ? resolved.filter((s) => LAND_SUBTYPES.has(s))
                   : resolved;
+        // no-op (CR 609.3): nothing left to act on; it does what it can.
         if (!Array.isArray(op.subtypes) && subtypes.length === 0) return;
         // CR 611.2a (issue #1746) — an omitted `duration` REPLACES the subtypes
         // INDEFINITELY ("this creature becomes a Kithkin Spirit", Figure of
@@ -5608,6 +5713,7 @@ export const OP_EXECUTORS: {
     // execution path (ADR 0045). Skipped when the target is gone (CR 608.2b).
     animate(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         // CR 608.2h (issue #10555) — a value read off the game ("each equal
         // to its mana value") is determined once, here, when the effect is
@@ -5624,6 +5730,7 @@ export const OP_EXECUTORS: {
             (op.power !== undefined && power === undefined) ||
             (op.toughness !== undefined && toughness === undefined)
         ) {
+            // no-op (CR 101.3): nothing it names resolves, so it is ignored.
             return;
         }
         ctx.animateAsCreature(target, {
@@ -5658,6 +5765,7 @@ export const OP_EXECUTORS: {
     // when the referenced permanent is gone (CR 608.2b).
     setBasePT(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         // CR 611.2a (issue #1746) — an omitted `duration` is the primitive's
         // pre-existing `"indefinite"` sentinel (Wall of Tombstones), now
@@ -5677,6 +5785,7 @@ export const OP_EXECUTORS: {
     // non-permanent target.
     setCardTypes(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         ctx.setCardTypes(target, op.types, op.duration);
     },
@@ -5686,6 +5795,7 @@ export const OP_EXECUTORS: {
     // Skipped when the referenced permanent is gone (CR 608.2b).
     addCardType(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         ctx.addCardType(target, op.cardType, op.duration);
     },
@@ -5698,6 +5808,7 @@ export const OP_EXECUTORS: {
     // referenced permanent is gone (CR 608.2b).
     loseAllAbilities(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         ctx.loseAllAbilities(target);
     },
@@ -5725,15 +5836,18 @@ export const OP_EXECUTORS: {
     // the slot is missing (CR 608.2b) or `filter` doesn't match.
     loseAllAbilitiesWhileSourceRemains(ctx, op) {
         const target = resolveTargetRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         const sourceId = target.stackSourceId ?? target.id;
         if (op.filter) {
             const base = toPermanentFilter(ctx, op.filter);
+            // no-op (CR 101.3): nothing it names resolves, so it is ignored.
             if (base === UNMATCHABLE_FILTER) return;
             const filter = { ...(base ?? {}), instanceIds: [sourceId] };
             const onBattlefield = ctx.allPlayerIds.some(
                 (pid) => ctx.getBattlefieldIds(pid, filter).length > 0
             );
+            // no-op (CR 608.2b): the object is gone or no longer legal.
             if (!onBattlefield) return;
         }
         ctx.loseAllAbilitiesWhileSourceRemains(sourceId);
@@ -5755,9 +5869,11 @@ export const OP_EXECUTORS: {
     // is rewritten. A non-positive count or an empty library binds nothing.
     libraryLook(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         if (op.action === "look") {
             const n = resolveValue(ctx, op.count) ?? 0;
+            // no-op (CR 107.1b): no positive amount to act with.
             if (n <= 0) return; // nothing to look at
             const ids = ctx.peekLibraryTop(playerId, n);
             if (ids.length === 0) return; // CR 609.3 — empty library
@@ -5794,6 +5910,7 @@ export const OP_EXECUTORS: {
         const playerId = resolvePlayerRef(ctx, op.player);
         if (playerId === undefined) return; // CR 608.2b — player gone, skip
         const count = resolveValue(ctx, op.count);
+        // no-op (CR 107.1b): no positive amount to act with.
         if (count === undefined || count <= 0) return;
         // Fateseal (issue #1532) — when `chooser` names a player other than the
         // library owner, the CONTROLLER decides top/bottom while looking at the
@@ -5803,6 +5920,7 @@ export const OP_EXECUTORS: {
             op.chooser === undefined
                 ? undefined
                 : resolvePlayerRef(ctx, op.chooser);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (op.chooser !== undefined && chooserId === undefined) return;
         const applied = ctx.orderTop(playerId, count, {
             destination: op.destination,
@@ -5830,10 +5948,12 @@ export const OP_EXECUTORS: {
         if (playerId === undefined) return; // CR 608.2b — player gone, skip
         // "Exile the top card" with no numeral is the common shape.
         const count = op.count === undefined ? 1 : resolveValue(ctx, op.count);
+        // no-op (CR 107.1b): no positive amount to act with.
         if (count === undefined || count <= 0) return;
         // A short library exiles what is there; an empty one exiles nothing
         // and the whole Op is a clean no-op (CR 608.2b).
         const topIds = ctx.peekLibraryTop(playerId, count);
+        // no-op (CR 609.3): nothing left to act on; it does what it can.
         if (topIds.length === 0) return;
         // CR 603.3b / 608.2i — ONE instruction, ONE exile occurrence: the
         // batched primitive emits a single `CARDS_EXILED` carrying all three
@@ -5870,6 +5990,7 @@ export const OP_EXECUTORS: {
         const playerId = resolvePlayerRef(ctx, op.player);
         if (playerId === undefined) return; // CR 608.2b — player gone, skip
         const count = resolveValue(ctx, op.count);
+        // no-op (CR 107.1b): no positive amount to act with.
         if (count === undefined || count <= 0) return;
         const milledIds = millPasses(ctx, playerId, count, op.repeatWhile);
         // issue #1095 — snapshot the FIRST genuinely-milled card (CR 608.2h)
@@ -5918,6 +6039,7 @@ export const OP_EXECUTORS: {
         const playerId = resolvePlayerRef(ctx, op.player);
         if (playerId === undefined) return; // CR 608.2b — player gone, skip
         const count = op.count === undefined ? 1 : resolveValue(ctx, op.count);
+        // no-op (CR 107.1b): no positive amount to act with.
         if (count === undefined || count <= 0) return;
         const topIds = ctx.peekLibraryTop(playerId, count);
         if (topIds.length === 0) return; // CR 608.2b — empty library
@@ -5968,6 +6090,7 @@ export const OP_EXECUTORS: {
     revealUntilMatch(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
         // CR 101.3 — an instruction impossible to perform is ignored.
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return; // no such player: nothing to do
         // Characteristics of every library card, read BEFORE anything moves —
         // routing the match onto the battlefield mutates the library, and the
@@ -6096,6 +6219,7 @@ export const OP_EXECUTORS: {
         // CR 608.2b — an empty library reveals nothing; the permanent has still
         // explored (CR 701.44b), which is unobservable without an explore
         // trigger in the pool.
+        // no-op (CR 609.3): nothing left to act on; it does what it can.
         if (topIds.length === 0) return;
         const revealedId = topIds[0];
         const card = ctx
@@ -6170,12 +6294,16 @@ export const OP_EXECUTORS: {
             op.chooser === undefined
                 ? playerId
                 : resolvePlayerRef(ctx, op.chooser);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (chooserId === undefined) return;
         const look = resolveValue(ctx, op.look);
+        // no-op (CR 107.1b): no positive amount to act with.
         if (look === undefined || look <= 0) return;
         const topIds = ctx.peekLibraryTop(playerId, look);
+        // no-op (CR 609.3): nothing left to act on; it does what it can.
         if (topIds.length === 0) return; // empty library — no look, no suspend
         const take = op.take === undefined ? 1 : resolveValue(ctx, op.take);
+        // no-op (CR 107.1b): no positive amount to act with.
         if (take === undefined || take <= 0) return;
         const optional = op.optional === true;
         const randomBottom = op.randomBottom === true;
@@ -6397,8 +6525,10 @@ export const OP_EXECUTORS: {
         const playerId = resolvePlayerRef(ctx, op.player);
         if (playerId === undefined) return; // CR 608.2b — player gone, skip
         const look = resolveValue(ctx, op.look);
+        // no-op (CR 107.1b): no positive amount to act with.
         if (look === undefined || look <= 0) return;
         const topIds = ctx.peekLibraryTop(playerId, look);
+        // no-op (CR 609.3): nothing left to act on; it does what it can.
         if (topIds.length === 0) return; // empty library — no look, no suspend
         const picks = ctx.requestChoice({
             playerId,
@@ -6467,6 +6597,7 @@ export const OP_EXECUTORS: {
         const playerId = resolvePlayerRef(ctx, op.player);
         if (playerId === undefined) return; // CR 608.2b — player gone, skip
         const topIds = ctx.peekLibraryTop(playerId, 2);
+        // no-op (CR 609.3): nothing left to act on; it does what it can.
         if (topIds.length === 0) return; // empty library — no look, no suspend
         let chosen: string | undefined = topIds[0];
         if (topIds.length > 1) {
@@ -6489,6 +6620,7 @@ export const OP_EXECUTORS: {
             if (picks === undefined) return "suspend"; // enqueued — wait
             chosen = picks[0];
         }
+        // no-op (CR 609.3): nothing left to act on; it does what it can.
         if (chosen === undefined) return;
         // CR 701.40a / 708.3 — turned face down BEFORE it enters, stamped as
         // manifested so its controller may later turn it up for its mana cost
@@ -6528,8 +6660,10 @@ export const OP_EXECUTORS: {
         const playerId = resolvePlayerRef(ctx, op.player);
         if (playerId === undefined) return; // CR 608.2b — player gone, skip
         const look = resolveValue(ctx, op.look);
+        // no-op (CR 107.1b): no positive amount to act with.
         if (look === undefined || look <= 0) return;
         const topIds = ctx.peekLibraryTop(playerId, look);
+        // no-op (CR 609.3): nothing left to act on; it does what it can.
         if (topIds.length === 0) return; // empty library — no look, no suspend
         const randomBottom = op.randomBottom === true;
         const destination = op.destination ?? "library-bottom";
@@ -6652,9 +6786,11 @@ export const OP_EXECUTORS: {
         const playerId = resolvePlayerRef(ctx, op.player);
         if (playerId === undefined) return; // CR 608.2b — player gone, skip
         const count = resolveValue(ctx, op.count);
+        // no-op (CR 107.1b): no positive amount to act with.
         if (count === undefined || count <= 0) return;
         const handSize = ctx.getHandIds(playerId).length;
         const clamped = Math.min(count, handSize);
+        // no-op (CR 609.3): nothing left to act on; it does what it can.
         if (clamped <= 0) return; // empty hand — nothing to put back
         const picks = ctx.requestChoice({
             playerId,
@@ -6702,6 +6838,7 @@ export const OP_EXECUTORS: {
             // CR 615, Maze of Ith / Ebony Horse — per-instance two-way combat
             // prevention shield.
             const target = resolveObjectRef(ctx, op.target);
+            // no-op (CR 608.2b): the object is gone or no longer legal.
             if (!target) return;
             ctx.preventAllCombatDamageToAndBy(target, op.duration);
             return;
@@ -6718,6 +6855,7 @@ export const OP_EXECUTORS: {
             // source is gone (CR 608.2b) or resolves to a PLAYER, whose id
             // would key a shield that never matches any damage source.
             const source = resolveObjectRef(ctx, op.source);
+            // no-op (CR 608.2b): the object is gone or no longer legal.
             if (!source || source.type === "player") return;
             // CR 615.1a / 608.2 (issue #5410) — "dealt TO YOU": the recipient
             // player is resolved once, here; a gone player skips the shield.
@@ -6725,6 +6863,7 @@ export const OP_EXECUTORS: {
                 op.to === undefined
                     ? undefined
                     : resolvePlayerRef(ctx, op.to.player);
+            // no-op (CR 101.3): nothing it names resolves, so it is ignored.
             if (op.to !== undefined && recipientPlayerId === undefined) return;
             ctx.preventAllDamageFromSources({
                 sourceIds: [source.id],
@@ -6742,6 +6881,7 @@ export const OP_EXECUTORS: {
             // chosen source may be a spell on the stack. An uncaptured
             // binding — no legal source to choose — creates no shield.
             const sourceIds = resolvePicks(ctx, op.source);
+            // no-op (CR 609.3): nothing left to act on; it does what it can.
             if (!sourceIds || sourceIds.length === 0) return;
             // CR 615.1a / 608.2 — "dealt TO YOU": the recipient player is
             // resolved once, here; a gone player skips the shield.
@@ -6749,6 +6889,7 @@ export const OP_EXECUTORS: {
                 op.to === undefined
                     ? undefined
                     : resolvePlayerRef(ctx, op.to.player);
+            // no-op (CR 101.3): nothing it names resolves, so it is ignored.
             if (op.to !== undefined && recipientPlayerId === undefined) return;
             // CR 603.7a / 603.7b — "whenever damage … is prevented this way
             // this turn": the delayed trigger is created WITH the shield, and
@@ -6811,6 +6952,7 @@ export const OP_EXECUTORS: {
                 op.match.controller === undefined
                     ? undefined
                     : resolvePlayerRef(ctx, op.match.controller);
+            // no-op (CR 101.3): nothing it names resolves, so it is ignored.
             if (op.match.controller !== undefined && controllerId === undefined)
                 return;
             ctx.preventAllDamageToMatching({
@@ -6835,8 +6977,10 @@ export const OP_EXECUTORS: {
             // damage from that same id). An uncaptured binding — no legal
             // source was there to choose — creates no shield.
             const sourceIds = resolvePicks(ctx, op.source);
+            // no-op (CR 609.3): nothing left to act on; it does what it can.
             if (!sourceIds || sourceIds.length === 0) return;
             const playerId = resolvePlayerRef(ctx, op.to.player);
+            // no-op (CR 101.3): nothing it names resolves, so it is ignored.
             if (playerId === undefined) return;
             // CR 609.7b — the qualifier the shield rechecks, its colour
             // words read through this ability's text changes (CR 612) once,
@@ -6893,9 +7037,11 @@ export const OP_EXECUTORS: {
         // "next-n" (CR 615.1) — a prevent-the-next-N shield on a permanent or a
         // relative player. `to` mirrors dealDamage's recipient union.
         const amount = resolveValue(ctx, op.amount);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (amount === undefined) return;
         if ("player" in op.to) {
             const playerId = resolvePlayerRef(ctx, op.to.player);
+            // no-op (CR 101.3): nothing it names resolves, so it is ignored.
             if (playerId === undefined) return;
             ctx.preventNextNDamageToTarget(
                 { type: "player", id: playerId },
@@ -6905,6 +7051,7 @@ export const OP_EXECUTORS: {
             return;
         }
         const target = resolveObjectRef(ctx, op.to);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         ctx.preventNextNDamageToTarget(target, amount, op.duration);
     },
@@ -6920,10 +7067,13 @@ export const OP_EXECUTORS: {
     // on the damage path, not here, because that is when the rule asks.
     redirectDamage(ctx, op) {
         const amount = resolveValue(ctx, op.amount);
+        // no-op (CR 107.1b): no positive amount to act with.
         if (amount === undefined || amount <= 0) return;
         const from = resolveRedirectEnd(ctx, op.from);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!from) return;
         const to = resolveRedirectEnd(ctx, op.to);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!to) return;
         ctx.redirectNextNDamage(from, to, amount, op.duration);
     },
@@ -6935,6 +7085,7 @@ export const OP_EXECUTORS: {
     // and off the battlefield.
     regenerate(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         ctx.applyRegenerationShield(target);
     },
@@ -6944,6 +7095,7 @@ export const OP_EXECUTORS: {
     // permanent is gone (CR 608.2b); a non-permanent selection is a no-op.
     phaseOut(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (target?.type !== "permanent") return;
         ctx.phaseOut(target.id, { returnOn: { kind: "untap-cycle" } });
     },
@@ -6954,6 +7106,7 @@ export const OP_EXECUTORS: {
     // (CR 608.2b — the primitive checks both).
     preventRegeneration(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         ctx.setTargetCantBeRegeneratedThisTurn(target);
     },
@@ -6964,6 +7117,7 @@ export const OP_EXECUTORS: {
     fight(ctx, op) {
         const creature = resolveObjectRef(ctx, op.creature);
         const other = resolveObjectRef(ctx, op.other);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!creature || !other) return;
         ctx.fight(other, creature);
     },
@@ -6974,6 +7128,7 @@ export const OP_EXECUTORS: {
     // at a player has no creature for "that creature" to name).
     exileOnDeath(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target || target.type !== "permanent") return;
         ctx.setExileOnDeath(target);
     },
@@ -6983,6 +7138,7 @@ export const OP_EXECUTORS: {
     // put on the battlefield (CR 609.3 — a redirected reanimation).
     exileOnLeave(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target || target.type !== "permanent") return;
         ctx.setExileOnLeave(target);
     },
@@ -6993,6 +7149,7 @@ export const OP_EXECUTORS: {
     // target is gone or is not a permanent (CR 608.2b).
     lockDamage(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target || target.type !== "permanent") return;
         ctx.setDamageLockThisTurn(target);
     },
@@ -7010,6 +7167,7 @@ export const OP_EXECUTORS: {
     // target is gone (CR 608.2b — `resolveObjectRef` returns undefined).
     markAssignsNoCombatDamage(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         ctx.markAssignsNoCombatDamage(target);
     },
@@ -7022,6 +7180,7 @@ export const OP_EXECUTORS: {
     // no-ops when the permanent's current face declares no `backFace`.
     transform(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         ctx.transform(target);
     },
@@ -7035,6 +7194,7 @@ export const OP_EXECUTORS: {
     // (CR 608.2b — `resolveObjectRef` returns undefined).
     exileAndReturnTransformed(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         // `controller` omitted (every caller before issue #2399) keeps the
         // primitive's OWNER default — the ORI flip-walker wording. An
@@ -7064,19 +7224,23 @@ export const OP_EXECUTORS: {
         const doneKey = `#meld:${ctx.getScriptCheckpoint() ?? 0}`;
         if (ctx.recallChoice(doneKey) !== undefined) return;
         const holder = ctx.sourceInstanceId;
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (holder === undefined) return;
         const you = ctx.controller;
         if (
             ctx.getOwnerId(holder) !== you ||
             !ctx.getBattlefieldIds(you).includes(holder)
         ) {
+            // no-op (CR 608.2c): a step the text makes conditional is not taken.
             return;
         }
         const filter = toPermanentFilter(ctx, op.partner);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (filter === UNMATCHABLE_FILTER) return;
         const eligible = ctx
             .getBattlefieldIds(you, filter)
             .filter((id) => id !== holder && ctx.getOwnerId(id) === you);
+        // no-op (CR 609.3): nothing left to act on; it does what it can.
         if (eligible.length === 0) return;
         let partner = eligible[0];
         if (eligible.length > 1) {
@@ -7090,6 +7254,7 @@ export const OP_EXECUTORS: {
                 candidateIds: eligible,
             });
             if (picks === undefined) return "suspend";
+            // no-op (CR 609.3): nothing left to act on; it does what it can.
             if (picks[0] === undefined) return;
             partner = picks[0];
         }
@@ -7111,6 +7276,7 @@ export const OP_EXECUTORS: {
     // resolve() this wave.
     createToken(ctx, op) {
         const controllerId = resolvePlayerRef(ctx, op.controller);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (controllerId === undefined) return;
         // CR 614.12a / ADR 0100 D5 — REPLAY SAFETY. A token whose entry parks on
         // an as-enters choice suspends the resolution; resume is a RE-ENTRY, not
@@ -7140,6 +7306,7 @@ export const OP_EXECUTORS: {
             return;
         }
         const count = op.count === undefined ? 1 : resolveValue(ctx, op.count);
+        // no-op (CR 107.1b): no positive amount to act with.
         if (count === undefined || count <= 0) return;
         // CR 111.9 / 122.1 — resolve any dynamic
         // `entersWith.counters` amount (an `EffectValue` — a literal, a bound
@@ -7186,6 +7353,7 @@ export const OP_EXECUTORS: {
             (rawPower !== undefined && power === undefined) ||
             (rawToughness !== undefined && toughness === undefined)
         ) {
+            // no-op (CR 101.3): nothing it names resolves, so it is ignored.
             return;
         }
         const resolvedCounters = rawEntersWith?.counters
@@ -7269,13 +7437,16 @@ export const OP_EXECUTORS: {
     becomeCopy(ctx, op) {
         const recipient = resolveObjectRef(ctx, op.target);
         const source = resolveObjectRef(ctx, op.source);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!recipient || recipient.type !== "permanent") return;
         if (
             !source ||
             (source.type !== "permanent" && source.type !== "graveyard-card")
         ) {
+            // no-op (CR 608.2b): the object is gone or no longer legal.
             return;
         }
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (recipient.id === source.id) return;
         ctx.becomeCopyOf(source.id, copyOptionsFromExcept(ctx, op.except), {
             permanentId: recipient.id,
@@ -7287,6 +7458,7 @@ export const OP_EXECUTORS: {
     },
     createTokenCopy(ctx, op) {
         const controllerId = resolvePlayerRef(ctx, op.controller);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (controllerId === undefined) return;
         // CR 614.12a / 707.6 / ADR 0100 D5 — REPLAY SAFETY, the same marker
         // `createToken` above carries and for the same reason (issue #2558): a
@@ -7312,6 +7484,7 @@ export const OP_EXECUTORS: {
             return;
         }
         const count = op.count === undefined ? 1 : resolveValue(ctx, op.count);
+        // no-op (CR 107.1b): no positive amount to act with.
         if (count === undefined || count <= 0) return;
         let source = resolveObjectRef(ctx, op.source);
         // CR 608.2b / 702.129a (issue #2339) — `$source` recovery for an
@@ -7427,6 +7600,7 @@ export const OP_EXECUTORS: {
             !source ||
             (source.type !== "permanent" && source.type !== "graveyard-card")
         ) {
+            // no-op (CR 608.2b): the object is gone or no longer legal.
             return;
         }
         // CR 508.4 (issue #1195) — "create a TAPPED and ATTACKING token
@@ -7484,6 +7658,7 @@ export const OP_EXECUTORS: {
     // appends the pure-data instance to `GameState.emblems`.
     emblem(ctx, op) {
         const ownerId = resolvePlayerRef(ctx, op.controller ?? "controller");
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (ownerId === undefined) return;
         ctx.createEmblem(op.emblem, ownerId);
     },
@@ -7493,6 +7668,7 @@ export const OP_EXECUTORS: {
     // resolved (CR 608.2b).
     becomeMonarch(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.controller ?? "controller");
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         ctx.becomeMonarch(playerId);
     },
@@ -7507,8 +7683,10 @@ export const OP_EXECUTORS: {
     // when the target left the battlefield or is already under that controller.
     gainControl(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         const controllerId = resolvePlayerRef(ctx, op.controller);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (controllerId === undefined) return;
         ctx.gainControl(
             target,
@@ -7518,6 +7696,7 @@ export const OP_EXECUTORS: {
     },
     tapUntap(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         if (op.action === "tap") {
             ctx.tap(target);
@@ -7539,6 +7718,7 @@ export const OP_EXECUTORS: {
     // permanent has left the battlefield (CR 608.2b).
     skipNextUntap(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         ctx.skipNextUntap(target);
     },
@@ -7548,6 +7728,7 @@ export const OP_EXECUTORS: {
     // untap step performs the return. Skipped when it has left (CR 609.3).
     returnToHandAtNextUntap(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         ctx.returnToHandAtNextUntap(target, ctx.controller);
     },
@@ -7578,6 +7759,7 @@ export const OP_EXECUTORS: {
     // inconsistency, not the picker, was the defect.
     reveal(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         // issue #945 — the tutor "search …, reveal it, put it into your hand"
         // clause (CR 701.20): reveal the SPECIFIC card(s) a preceding
@@ -7590,6 +7772,7 @@ export const OP_EXECUTORS: {
         // ⇒ no-op (CR 608.2b).
         if ("cards" in op) {
             const ids = resolvePicks(ctx, op.cards);
+            // no-op (CR 609.3): nothing left to act on; it does what it can.
             if (!ids || ids.length === 0) return;
             revealToAllPlayers(ctx, playerId, ids);
             return;
@@ -7618,6 +7801,7 @@ export const OP_EXECUTORS: {
         // and its id is the binding.
         if ("random" in op) {
             const picked = ctx.revealRandomHandCard(playerId);
+            // no-op (CR 609.3): nothing left to act on; it does what it can.
             if (picked === undefined) return; // empty hand — nothing revealed
             revealToAllPlayers(ctx, playerId, [picked]);
             ctx.noteChoice(op.bind, [picked]);
@@ -7657,7 +7841,9 @@ export const OP_EXECUTORS: {
         });
         if (picks === undefined) return "suspend";
         const [picked] = picks;
+        // no-op (CR 608.2c): a step the text makes conditional is not taken.
         if (picked === undefined) return; // "you may" — declined
+        // no-op (CR 609.3): nothing left to act on; it does what it can.
         if (!ctx.bringFromOutsideGameToHand(playerId, picked)) return;
         revealToAllPlayers(ctx, playerId, [picked]);
     },
@@ -7671,8 +7857,10 @@ export const OP_EXECUTORS: {
     // public `reveal` Op above (CR 701.20, `markKnownToAll`).
     lookRandomHand(ctx, op) {
         const ownerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (ownerId === undefined) return;
         const lookerId = resolvePlayerRef(ctx, op.looker ?? "controller");
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (lookerId === undefined) return;
         const picked = ctx.lookRandomHandCard(ownerId, lookerId);
         if (picked === undefined) return; // empty hand — CR 608.2b
@@ -7694,8 +7882,10 @@ export const OP_EXECUTORS: {
     // ref (CR 608.2b).
     lookHand(ctx, op) {
         const ownerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (ownerId === undefined) return;
         const lookerId = resolvePlayerRef(ctx, op.looker ?? "controller");
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (lookerId === undefined) return;
         const ids = ctx.getHandIds(ownerId);
         if (ids.length === 0) return; // empty hand — CR 608.2b
@@ -7767,6 +7957,7 @@ export const OP_EXECUTORS: {
         const playerId = resolvePlayerRef(ctx, op.player);
         if (playerId === undefined) return; // CR 608.2b — player gone, skip
         const look = resolveValue(ctx, op.look);
+        // no-op (CR 107.1b): no positive amount to act with.
         if (look === undefined || look <= 0) return;
         const topIds = ctx.peekLibraryTop(playerId, look);
         if (topIds.length === 0) return; // empty library — no-op (CR 608.2b)
@@ -7845,6 +8036,7 @@ export const OP_EXECUTORS: {
             op.zoneOwnerId === undefined
                 ? playerId
                 : resolvePlayerRef(ctx, op.zoneOwnerId);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (zoneOwnerId === undefined) return;
         // CR 608.2b (issue #2065) — a dynamic filter field (a `{ ref }` name)
         // that resolved to nothing can match no card, so there is nothing to
@@ -7854,6 +8046,7 @@ export const OP_EXECUTORS: {
         // handing it an undefined filter there would fail open (any pick
         // accepted), which is precisely what the sentinel exists to prevent.
         const pickFilter = toPermanentFilter(ctx, op.filter);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (pickFilter === UNMATCHABLE_FILTER) return;
         const {
             available: poolSize,
@@ -7924,6 +8117,7 @@ export const OP_EXECUTORS: {
         const ceiling = isChoiceCountRange(op.count)
             ? resolveValue(ctx, op.count.max)
             : undefined;
+        // no-op (CR 107.1b): no positive amount to act with.
         if (isChoiceCountRange(op.count) && (ceiling ?? 0) <= 0) return;
         const searchWithNoHit =
             op.zone === "library" &&
@@ -7941,6 +8135,7 @@ export const OP_EXECUTORS: {
             count = { min: 0, max: 0 };
         } else if (isChoiceCountRange(op.count)) {
             const max = Math.min(ceiling ?? 0, available);
+            // no-op (CR 107.1b): no positive amount to act with.
             if (max <= 0) return;
             count = { min: Math.min(searchFloor(op.count.min), max), max };
         } else {
@@ -7948,6 +8143,7 @@ export const OP_EXECUTORS: {
             // as the choice is raised; an unresolvable or non-positive one
             // raises no choice (CR 107.1b).
             const exact = Math.min(resolveValue(ctx, op.count) ?? 0, available);
+            // no-op (CR 107.1b): no positive amount to act with.
             if (exact <= 0) return;
             count =
                 searchFloor(exact) === exact
@@ -8044,6 +8240,7 @@ export const OP_EXECUTORS: {
     // doesn't perturb the hand array mid-loop.
     discard(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         if (op.cards === undefined) {
             // issue #2713 — the filter shape ("discards all cards with that
@@ -8094,6 +8291,7 @@ export const OP_EXECUTORS: {
         const playerId = resolvePlayerRef(ctx, op.player);
         if (playerId === undefined) return; // CR 608.2b — payer gone, skip
         const resolvedCost = resolveMayPayCost(ctx, op.cost);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (resolvedCost === MAY_PAY_COST_UNRESOLVABLE) return;
         const paid = ctx.requestMayPay({
             playerId,
@@ -8115,6 +8313,7 @@ export const OP_EXECUTORS: {
     // `FORAGED` is queued and `bind` is true — the "If you do" evidence.
     forage(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player ?? "controller");
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return; // forager gone, skip
         const graveyardIds = ctx.getGraveyardCards(playerId).map((c) => c.id);
         const foodIds = ctx.getBattlefieldIds(playerId, FORAGE_FOOD_FILTER);
@@ -8276,6 +8475,7 @@ export const OP_EXECUTORS: {
             "target" in op.target
                 ? resolveTargetRef(ctx, op.target)
                 : resolveStackObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target || target.type !== "spell") return;
         // CR 608.2h — last-known name and controller, read while the spell is
         // still on the stack (nothing can look them up once it is countered).
@@ -8314,6 +8514,7 @@ export const OP_EXECUTORS: {
     // Skipped (CR 608.2b) when the player does not resolve.
     copyResolvingSpell(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (!playerId) return;
         const copyId = ctx.copyResolvingSpell({ controllerId: playerId });
         if (copyId) ctx.requestCopyRetarget(copyId);
@@ -8324,6 +8525,7 @@ export const OP_EXECUTORS: {
     // left the stack.
     copySpell(ctx, op) {
         const target = resolveTargetRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target || target.type !== "spell") return;
         const copyId = ctx.copyStackItem(target.id);
         if (copyId && op.newTargets) ctx.requestCopyRetarget(copyId);
@@ -8335,6 +8537,7 @@ export const OP_EXECUTORS: {
     // CR 115.7d offer over every target instead.
     retarget(ctx, op) {
         const target = resolveTargetRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target || target.type !== "spell") return;
         if (op.chooseNew) ctx.requestChooseNewTargets(target.id);
         else ctx.requestRetarget(target.id);
@@ -8344,8 +8547,10 @@ export const OP_EXECUTORS: {
     // resolved.
     gainControlOfSpell(ctx, op) {
         const target = resolveTargetRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target || target.type !== "spell") return;
         const controllerId = resolvePlayerRef(ctx, op.controller);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (controllerId === undefined) return;
         ctx.gainControlOfSpell(target.id, controllerId);
     },
@@ -8362,6 +8567,7 @@ export const OP_EXECUTORS: {
     // dispatch, so it always re-evaluates on a re-walk.
     if(ctx, op, cursor) {
         const branch = evalPredicate(ctx, op.predicate) ? op.then : op.else;
+        // no-op (CR 608.2c): a step the text makes conditional is not taken.
         if (!branch) return; // predicate false, no else — nothing to do
         return runOpList(ctx, branch, cursor);
     },
@@ -8415,7 +8621,14 @@ export const OP_EXECUTORS: {
                   });
         if (chosen === undefined) return "suspend"; // enqueued — wait
         const mode = op.modes.find((m, i) => optionId(m, i) === chosen);
-        if (!mode) return; // defensive — a stored id matching no mode
+        if (!mode) {
+            unsupportedEffectShape(
+                ctx,
+                "optionChoice",
+                "a recorded option id that matches no mode"
+            );
+            return;
+        }
         return runOpList(ctx, mode.effects, cursor);
     },
     // coinFlip — flip a coin, then run the win / loss branch (CR 705, issue
@@ -8517,6 +8730,7 @@ export const OP_EXECUTORS: {
         // is skipped here, before the primitive).
         if (op.target !== undefined) {
             const target = resolveObjectRef(ctx, op.target);
+            // no-op (CR 608.2b): the object is gone or no longer legal.
             if (!target) return;
             // CR 608.2h — snapshot BEFORE the zone change, so "that creature's
             // power" survives the move to the graveyard (issue: Minsc & Boo).
@@ -8526,7 +8740,14 @@ export const OP_EXECUTORS: {
         }
         // Picks form (CR 701.21 — the "each player sacrifices …" forEach
         // pattern): sacrifice every permanent a `choice` Op picked.
-        if (op.permanents === undefined) return;
+        if (op.permanents === undefined) {
+            unsupportedEffectShape(
+                ctx,
+                "sacrifice",
+                "neither a target nor a permanents binding"
+            );
+            return;
+        }
         const ids = resolvePicks(ctx, op.permanents);
         if (!ids) return; // binding never captured — CR 608.2b, skip
         // CR 608.2h — snapshot the FIRST pick before any of them leaves the
@@ -8553,8 +8774,10 @@ export const OP_EXECUTORS: {
     sacrificeAndReturn(ctx, op) {
         const sac = resolveObjectRef(ctx, op.sacrificed);
         const ret = resolveObjectRef(ctx, op.returned);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (sac?.type !== "permanent") return;
         if (ret?.type !== "graveyard-card" || ret.playerId === undefined) {
+            // no-op (CR 101.3): nothing it names resolves, so it is ignored.
             return;
         }
         ctx.sacrifice(sac.id);
@@ -8633,6 +8856,7 @@ export const OP_EXECUTORS: {
         // point is reached) — that selector resolved fine, it just found
         // nothing live, which is a meaningful outcome the scheduled body is
         // correct to encode (Venomous Breath with an unblocked target).
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (unresolvedScalarCapture) return;
         const targetPlayerId =
             op.targetPlayer !== undefined
@@ -8642,6 +8866,7 @@ export const OP_EXECUTORS: {
         // 504/505) whose player cannot be resolved would never fire correctly
         // scoped — skip scheduling entirely (CR 608.2b).
         if (op.targetPlayer !== undefined && targetPlayerId === undefined) {
+            // no-op (CR 101.3): nothing it names resolves, so it is ignored.
             return;
         }
         // Instance-scoped watch (CR 603.7a / 603.10 / 509.1h, issues #731 /
@@ -8666,6 +8891,7 @@ export const OP_EXECUTORS: {
                 op.watch !== undefined
                     ? resolveObjectRef(ctx, op.watch)
                     : undefined;
+            // no-op (CR 608.2b): the object is gone or no longer legal.
             if (!watched) return;
             watchInstanceId = watched.id;
         }
@@ -8747,6 +8973,7 @@ export const OP_EXECUTORS: {
     // guard is a no-op if the game already ended.
     winGame(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         ctx.winGame(playerId);
     },
@@ -8755,6 +8982,7 @@ export const OP_EXECUTORS: {
     // Skipped when the player cannot be resolved (CR 608.2b).
     loseGame(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         ctx.loseGame(playerId);
     },
@@ -8772,10 +9000,13 @@ export const OP_EXECUTORS: {
     // (currently unused) suspending Op inside either would resume correctly.
     divideIntoPiles(ctx, op, cursor) {
         const dividerId = resolvePlayerRef(ctx, op.divider);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (dividerId === undefined) return;
         const chooserId = resolvePlayerRef(ctx, op.chooser);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (chooserId === undefined) return;
         const resolved = resolvePileObjectSet(ctx, op.objects);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (!resolved) return;
         const { ids, zone, zoneOwnerId, filter } = resolved;
         if (ids.length === 0) return; // CR 608.2b — nothing to divide.
@@ -8833,11 +9064,13 @@ export const OP_EXECUTORS: {
             return;
         }
         const target = resolveObjectRef(ctx, op.target);
+        // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         // CR 509.1c (issue #3713) — "target creature blocks <attacker> this
         // turn if able": the blocker is `target`, the named attacker `attacker`.
         if (op.restriction === "must-block") {
             const attacker = resolveObjectRef(ctx, op.attacker);
+            // no-op (CR 608.2b): the object is gone or no longer legal.
             if (!attacker) return;
             ctx.setMustBlockAttacker(target, attacker, op.scope);
             return;
@@ -8867,6 +9100,7 @@ export const OP_EXECUTORS: {
     // when the player cannot be resolved (CR 608.2b).
     restrictAttackers(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         ctx.restrictAttackers(playerId);
     },
@@ -8877,6 +9111,7 @@ export const OP_EXECUTORS: {
     // (CR 608.2b).
     setProtectionFromEverything(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         ctx.setPlayerProtectionFromEverything(playerId);
     },
@@ -8886,6 +9121,7 @@ export const OP_EXECUTORS: {
     // Skipped when the player cannot be resolved (CR 608.2b).
     grantPlayerKeyword(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         ctx.grantPlayerKeywordUntilEndOfTurn(playerId, op.keyword);
     },
@@ -8895,6 +9131,7 @@ export const OP_EXECUTORS: {
     // Skipped when the player cannot be resolved (CR 608.2b).
     grantSpellCounterImmunity(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
         ctx.grantSpellCounterImmunityThisTurn(playerId);
     },
@@ -8914,6 +9151,7 @@ export const OP_EXECUTORS: {
         const playerId = resolvePlayerRef(ctx, op.player);
         if (playerId === undefined) return; // CR 608.2b — player gone, skip
         const max = resolveValue(ctx, op.max);
+        // no-op (CR 107.1b): no positive amount to act with.
         if (max === undefined || max <= 0) return;
         const costPerKept = resolveValue(ctx, op.costPerKept) ?? 0;
         const hand = new Set(ctx.getHandIds(playerId));
