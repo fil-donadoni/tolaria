@@ -59401,6 +59401,7 @@
         {"id":"701.46","line":"// Adapt is a keyword ACTION (CR 701.46), not a CR 702 keyword ABILITY — it's","sites":1,"status":"baseline"},
         {"id":"702.19b","line":"// CR 510.1c / 702.19b / 702.2c — the assignable targets, the","sites":1,"status":"confirmed","ruleHash":"d67034a57079bc7c"},
         {"id":"603.3b","line":"// pay-or-sacrifice decision is independent per artifact (CR 603.3b).","sites":1,"status":"baseline"},
+        {"id":"702.137a","line":"// CR 702.137a — an alternative cost gated on an opponent's life loss; its","sites":1,"status":"confirmed","ruleHash":"15f0c3c383c806a5"},
         {"id":"702.103b","line":"// CR 702.103b/400.7 — the bestow marker is the same leak shape as the","sites":1,"status":"baseline"},
         {"id":"118.5","line":"// CR 602.1 / 118.5 (issue #2398) — the cost gives up","sites":1,"status":"baseline"},
         {"id":"702.91a","line":"// `expandKeywordTriggers` injects the CR 702.91a trigger by reading the","sites":1,"status":"confirmed","ruleHash":"45b3d0c71f8b92d4"},
