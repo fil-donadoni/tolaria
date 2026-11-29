@@ -18474,7 +18474,7 @@ export type EffectOp =
      *  applies per kind) and `addPlayerCounters` for a player. The kinds are
      *  read off the object as the counters are given (`getCounterKinds`), so a
      *  chosen permanent that left the battlefield meanwhile gets nothing (CR
-     *  608.2b).
+     *  101.3).
      *
      *  No candidate at all raises no choice and does nothing. Deliberately
      *  NOT: CR 701.34b's Two-Headed Giant shared poison (no team variant is

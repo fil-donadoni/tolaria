@@ -4059,7 +4059,7 @@ export const OP_EXECUTORS: {
                 }
                 continue;
             }
-            // CR 608.2b — a chosen permanent that has left the battlefield
+            // CR 101.3 — a chosen permanent that has left the battlefield
             // since the pick has no kinds left and gets nothing. The kinds are
             // read BEFORE any counter is given, so a replacement that adds a
             // new kind (CR 614.16) does not earn it a second counter here.
