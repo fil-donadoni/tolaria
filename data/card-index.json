@@ -22570,6 +22570,16 @@
         "source": "compiled"
     },
     {
+        "name": "Decanter of Endless Water",
+        "scryfallId": "518bbc36-58ea-44c4-a857-75a3aff058f5",
+        "oracleId": "8ae98ef8-8f52-4877-a08c-1fae5514184e",
+        "firstSet": "clb",
+        "firstPrintId": "518bbc36-58ea-44c4-a857-75a3aff058f5",
+        "firstPrintSet": "clb",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Deceit",
         "scryfallId": "bd82c9e4-9871-4e6d-b691-ee00b4b9a3c6",
         "oracleId": "d7dddeac-c6ed-4111-ba40-e2830c08d480",
@@ -41219,6 +41229,16 @@
         "firstPrintId": "fab7646a-61e8-446b-9dba-ac6e0db82f10",
         "firstPrintSet": "woe",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Graceful Adept",
+        "scryfallId": "648430cc-80d1-479f-ae31-76687d2eb57c",
+        "oracleId": "684b2026-1589-4f59-bd72-5795fae44c1c",
+        "firstSet": "chk",
+        "firstPrintId": "648430cc-80d1-479f-ae31-76687d2eb57c",
+        "firstPrintSet": "chk",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -76119,6 +76139,16 @@
         "source": "compiled"
     },
     {
+        "name": "Reliquary Tower",
+        "scryfallId": "c5c0c1a5-dce7-4c7d-8a5b-0bf93ba68ace",
+        "oracleId": "c23e5b80-08d2-4e24-9908-fe2aa4f30f6f",
+        "firstSet": "con",
+        "firstPrintId": "c5c0c1a5-dce7-4c7d-8a5b-0bf93ba68ace",
+        "firstPrintSet": "con",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Remand",
         "scryfallId": "581f3780-c480-48c6-b15c-1618f2feccb9",
         "oracleId": "d71cd08e-3e84-41ff-b9db-9e343c0af6b4",
@@ -90217,6 +90247,16 @@
         "source": "compiled"
     },
     {
+        "name": "Spellbook",
+        "scryfallId": "33fb104c-f8ca-4da2-8f1f-8fe6f291407e",
+        "oracleId": "83133f51-bfbd-4db5-9be0-f660e3b66435",
+        "firstSet": "exo",
+        "firstPrintId": "33fb104c-f8ca-4da2-8f1f-8fe6f291407e",
+        "firstPrintSet": "exo",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Spellbook Seeker // Careful Study",
         "scryfallId": "cc44eaa4-59a4-419e-b1d1-d92f354ff588",
         "oracleId": "df5e4100-8c83-42d6-af96-1a1ec84a9210",
@@ -99153,6 +99193,16 @@
         "firstPrintSet": "dka"
     },
     {
+        "name": "Thought Vessel",
+        "scryfallId": "e0cd769e-1aaf-458c-849f-3b6ebc7fd8c5",
+        "oracleId": "9965d9c5-2ebf-4a6c-930e-55c5890979be",
+        "firstSet": "c15",
+        "firstPrintId": "e0cd769e-1aaf-458c-849f-3b6ebc7fd8c5",
+        "firstPrintSet": "c15",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Thought-Knot Seer",
         "scryfallId": "bffc360e-db41-48f3-9365-680d55046e04",
         "oracleId": "cef7396d-2168-4282-bf38-670ca9eebd91",
@@ -105691,6 +105741,16 @@
         "source": "compiled"
     },
     {
+        "name": "Venser's Journal",
+        "scryfallId": "2763643d-5b53-49d0-bc3d-5626bf00f3f4",
+        "oracleId": "f7907327-4df3-4bb2-a274-03d9e266af2f",
+        "firstSet": "som",
+        "firstPrintId": "2763643d-5b53-49d0-bc3d-5626bf00f3f4",
+        "firstPrintSet": "som",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Venser's Sliver",
         "scryfallId": "1e3c5a64-453b-4477-853a-9514ba326f16",
         "oracleId": "54d65915-3833-4e4d-a066-37ae9507846f",
@@ -107111,6 +107171,16 @@
         "firstSet": "s99",
         "firstPrintId": "25711022-7270-4335-a48b-9f2b8275ceeb",
         "firstPrintSet": "s99",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Vnwxt, Verbose Host",
+        "scryfallId": "893254c7-64cc-4cb9-b79f-2c41a8935ea0",
+        "oracleId": "6454c457-a278-431a-9e8d-bfd1a966bdde",
+        "firstSet": "dft",
+        "firstPrintId": "893254c7-64cc-4cb9-b79f-2c41a8935ea0",
+        "firstPrintSet": "dft",
         "rarity": "rare",
         "source": "compiled"
     },

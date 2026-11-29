@@ -11162,8 +11162,11 @@ export interface StaticHandSizeOverride {
      *  `"chosen-player"` when the override targets the player chosen as the
      *  source entered the battlefield (Cursed Rack — "an opponent of your
      *  choice... that player's maximum hand size is four"); the reader resolves
-     *  that to the source instance's stored `chosenPlayerId`. */
-    appliesTo?: "controller" | "chosen-player";
+     *  that to the source instance's stored `chosenPlayerId`. Set to
+     *  `"each-player"` when it names every player ("Players have no maximum
+     *  hand size" — Anvil of Bogardan): the reader applies it whoever
+     *  controls the source. */
+    appliesTo?: "controller" | "chosen-player" | "each-player";
 }
 
 /** Continuous static effect that widens CR 606.3's per-permanent loyalty
