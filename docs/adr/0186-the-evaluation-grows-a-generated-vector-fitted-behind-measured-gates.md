@@ -163,8 +163,7 @@ The four gates are read
 gate's pass rule, confirmed by the owner before the run, was missed on one
 of three conditions by one Eval Pair of 449: eval agreement on the exam rose
 2.9 points against the 3.0 required (370 → 383 of 449), pick agreement was
-not below (43 → 48 of 111 strict, 272 → 271 of 555 seeds), and a leaf costs
-at most 2.4% more in any engine. Eight `must` entries turn red under the
+not below (43 → 48 of 111 strict, 272 → 271 of 555 seeds), and milliseconds per iteration grow by at most 2.4% in any engine. Eight `must` entries turn red under the
 fitted table.
 
 **The ruling is the owner's, and it overrides the rule's letter:** a miss of
@@ -182,8 +181,7 @@ What the ruling changes and what it leaves:
    gates are read"; it now holds until the record named in point 5 decides.
 3. **No Promotion yet, on purpose.** The marker `data/prototype-gate-read.json`
    is NOT written by this change, although the gate is read: a Promotion
-   would hand the exam to the fit, and the owner wants the next reading on
-   the same 111 player Verdicts. Wherever a text says "until the Prototype
+   would hand the exam to the fit, and the owner wants the 111 player Verdicts of this reading still on the exam at the next one. Wherever a text says "until the Prototype
    gate is read", read "until that marker is committed". The permanent share
    of player Verdicts that stays on the exam (Decision 7, an amendment to ADR 0138) is decided with the marker, in the record of point 5.
 4. **What the next prototype starts from**, named by this reading:

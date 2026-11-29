@@ -24,7 +24,7 @@ three conditions, by one pair of 449.**
 | ---------------------------------------------------- | --------------- | -------------- | -------------------------------- |
 | eval agreement on the exam, at least 3.0 points more | 370/449, 82.4%  | 383/449, 85.3% | **fail**: +2.9, one pair short   |
 | pick agreement on the exam (strict), not below       | 43/111, 38.7%   | 48/111, 43.2%  | **pass**: seeds 272 → 271 of 555 |
-| ms per iteration, at most +10% in every engine       | 1.00            | 0.99–1.02      | **pass**: no engine above +2.4%  |
+| ms per iteration, at most +10% in every engine       | 1.00            | 0.98–1.01      | **pass**: no engine above +2.4%  |
 
 Beside the rule: **8 `must` entries turn red** under the prototype (35 of
 3,326 seeds); every one is ROBUST under today's weights, so none passed by
@@ -359,8 +359,7 @@ recommendation: **continue**. A miss of one pair of 449 counts as a pass;
 eight `must` entries are an acceptable cost of a new Evaluation; and the
 exam is to be read again once the examples have grown by one to three orders
 of magnitude, with labels the owner validates. The fitted table of this
-reading is not adopted. The freeze stands and no Promotion runs yet, so the
-next reading is on the same 111 Verdicts.
+reading is not adopted. The freeze stands and no Promotion runs yet, so the 111 Verdicts of this reading are still on the exam at the next one.
 
 The same conversation showed that the owner's intent from the start was a
 store of cases queried by similarity (a vector database), which is not what
