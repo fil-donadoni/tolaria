@@ -110,6 +110,10 @@ type GameContext = {
      *  this turn" predicate reads the SAME number the server's CR 603.4
      *  intervening-if does. */
     lifeGainedThisTurn?: Record<string, number>;
+    /** Life lost by each player this turn (CR 119.3 tally), forwarded from the
+     *  wire `GameState.lifeLostThisTurn` so the cast-option picker offers a
+     *  CR 702.137a Spectacle cost exactly when `announceCast` accepts it. */
+    lifeLostThisTurn?: Record<string, number>;
     /** Spells cast by any player this turn (CR 702.40a Storm tally), forwarded
      *  from the wire `GameState.spellsCastThisTurn` so the card preview can
      *  show how many copies a storm spell would make. */

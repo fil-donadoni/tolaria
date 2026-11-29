@@ -993,6 +993,33 @@ export const warpRule: Rule<SlotIR> = rule("warp", (span) => {
     });
 });
 
+// ── Spectacle [cost] (CR 702.137a) ────────────────────────────────────────
+
+const SPECTACLE_HEAD = "Spectacle ";
+
+/**
+ * CR 702.137a — "Spectacle [cost]": "You may pay [cost] rather than pay this
+ * spell's mana cost if an opponent lost life this turn", an alternative cost
+ * gated by a cast condition. The rule emits the cost; the lowering writes one
+ * `alternativeCosts` entry whose `condition` is
+ * `opponent-lost-life-this-turn`.
+ *
+ * Refused: every cost {@link costParameter} refuses ({X}, a Phyrexian or
+ * hybrid pip — no Spectacle card prints one), and a bare "Spectacle" with no
+ * cost.
+ */
+export const spectacleRule: Rule<SlotIR> = rule("spectacle", (span) => {
+    const cost = costParameter(SPECTACLE_HEAD, span);
+    if (!cost.ok) return cost;
+    if (KEYWORD_VOCABULARY.get("spectacle") === undefined)
+        return fail("the Mechanics Registry names no spectacle row", span);
+    return ok({
+        kind: "spectacle" as const,
+        cost: cost.value,
+        description: span,
+    });
+});
+
 // ── Equip / Ninjutsu / Offspring <mana cost>, Crew N ──────────────────────
 
 const EQUIP_HEAD = "Equip ";
@@ -1170,7 +1197,7 @@ export const giftRule: Rule<SlotIR> = rule("gift", (span) => {
 /**
  * The keyword line: a run of registry keywords, one `Enchant <descriptor>`,
  * one kicker or replicate line, or one cost-parameter keyword (cycling, madness, plot,
- * foretell, miracle, harmonize, splice, overload, morph, fading, mobilize, affinity, firebending, hideaway, ward life, impending, suspend, warp, equip,
+ * foretell, miracle, harmonize, splice, overload, morph, fading, mobilize, affinity, firebending, hideaway, ward life, impending, suspend, warp, spectacle, equip,
  * reconfigure, crew,
  * saddle, ninjutsu, transmute, offspring, gift). They are disjoint by construction — no registry keyword name
  * carries a trailing descriptor, cost or number, a bare "Enchant" names no
@@ -1204,6 +1231,7 @@ export const keywordLineRule: Rule<SlotIR> = oneOf("keyword line", [
     impendingRule,
     suspendRule,
     warpRule,
+    spectacleRule,
     equipRule,
     reconfigureRule,
     crewRule,

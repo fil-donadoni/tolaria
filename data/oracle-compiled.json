@@ -12456,15 +12456,6 @@
         {"key":"00bcc39abd60","text":"Specialize {4}","reason":"no slot consumed the line","cards":2},
         {"key":"72486b79c21c","text":"Specialize {5}","reason":"no slot consumed the line","cards":3},
         {"key":"c9a675c7df40","text":"Specialize {5}. This ability costs {3} less to activate if there are two or more instant and/or sorcery cards in your graveyard.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Specialize {5}. This ability costs {3} less to activate if there are two or more instant and/or sorcery cards in your graveyard"}},
-        {"key":"eb7190f2ce82","text":"Spectacle {1}{B}","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Spectacle {1}{B}"}},
-        {"key":"bd43b834a90f","text":"Spectacle {1}{B}{B}","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Spectacle {1}{B}{B}"}},
-        {"key":"99b95d9639c7","text":"Spectacle {2}{B}","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Spectacle {2}{B}"}},
-        {"key":"32a3dd674cde","text":"Spectacle {2}{B}{R}","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Spectacle {2}{B}{R}"}},
-        {"key":"be09c1a4ef86","text":"Spectacle {2}{R}","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Spectacle {2}{R}"}},
-        {"key":"364b512f6b7b","text":"Spectacle {3}{B}{R}","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Spectacle {3}{B}{R}"}},
-        {"key":"1bac74b7a2bf","text":"Spectacle {B}","reason":"no slot consumed the line","cards":2,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Spectacle {B}"}},
-        {"key":"47ff275a386f","text":"Spectacle {B}{R}","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Spectacle {B}{R}"}},
-        {"key":"3e914f032a21","text":"Spectacle {R}","reason":"no slot consumed the line","cards":2,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Spectacle {R}"}},
         {"key":"a955a64e68f2","text":"Spell commander","reason":"no slot consumed the line","cards":5},
         {"key":"dfcf4080477a","text":"Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard, add {B}{B}{B}.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause"],"span":"If there are two or more instant and/or sorcery cards in your graveyard, add {B}{B}{B}"}},
         {"key":"88565ebdbf3d","text":"Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard, also regenerate each other creature you control.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause"],"span":"If there are two or more instant and/or sorcery cards in your graveyard, also regenerate each other creature you control"}},
@@ -31841,7 +31832,7 @@
 
         {"oracleId":"0dbcc5d8-9533-48fd-a69d-bbc6c72aaac5","name":"Argothian Sprite","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["3300c2100eac"]},
 
-        {"oracleId":"0dbd6e47-a8b4-4268-ba44-8924cd4963a6","name":"Drill Bit","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["1bac74b7a2bf"]},
+        {"oracleId":"0dbd6e47-a8b4-4268-ba44-8924cd4963a6","name":"Drill Bit","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["choice","discard","reveal"],"definition":{"name":"Drill Bit","types":["Sorcery"],"manaCost":{"X":2,"B":1},"oracleText":"Spectacle {B} (You may cast this spell for its spectacle cost rather than its mana cost if an opponent lost life this turn.)\nTarget player reveals their hand. You choose a nonland card from it. That player discards that card.","effects":[{"op":"reveal","player":{"target":0},"zone":"hand"},{"op":"choice","kind":"choose-hand-card","player":"controller","zoneOwnerId":{"target":0},"zone":"hand","filter":{"excludeType":"Land"},"count":1,"prompt":"Choose a nonland card from that player's hand.","bind":"$picked1"},{"op":"discard","player":{"target":0},"cards":{"ref":"$picked1"}}],"targetRequirement":{"type":"player","count":1},"alternativeCosts":[{"id":"spectacle","description":"Spectacle {B}","mana":{"B":1},"condition":{"kind":"opponent-lost-life-this-turn"}}]},"botReach":"played"},
 
         {"oracleId":"0dc158ba-7ec8-4558-91f5-0a87ef8380d4","name":"High-Society Hunter","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["dc6fe8811b33"]},
 
@@ -40651,7 +40642,7 @@
 
         {"oracleId":"2e735849-1930-4f43-86b4-da660ade15bc","name":"Fire Nation Archers","state":"ready","poolIn":["legacy","vintage","commander"],"slots":["activated","keyword-line"],"opsUsed":["createToken","dealDamage"],"definition":{"name":"Fire Nation Archers","types":["Creature"],"subtypes":["Human","Archer"],"manaCost":{"X":3,"R":1},"power":3,"toughness":4,"oracleText":"Reach (This creature can block creatures with flying.)\n{5}: This creature deals 2 damage to each opponent. Create a 2/2 red Soldier creature token.","staticAbilities":["reach"],"activatedAbilities":[{"id":"fire-nation-archers-ability","oracleText":"{5}: This creature deals 2 damage to each opponent. Create a 2/2 red Soldier creature token.","cost":{"mana":{"X":5}},"useStack":true,"effects":[{"op":"dealDamage","amount":2,"to":{"player":"opponent"}},{"op":"createToken","token":{"name":"Soldier","types":["Creature"],"subtypes":["Soldier"],"power":2,"toughness":2,"colors":["R"]},"controller":"controller"}]}]},"botReach":"played"},
 
-        {"oracleId":"2e7a03ac-44bb-45f1-b209-85fc3b6e90d3","name":"Rafter Demon","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["364b512f6b7b","98e11e8a304c"]},
+        {"oracleId":"2e7a03ac-44bb-45f1-b209-85fc3b6e90d3","name":"Rafter Demon","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["98e11e8a304c"]},
 
         {"oracleId":"2e7a9ea9-f76c-4c12-950f-c613fa16cfa8","name":"Captain Sisay","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["choice","libraryLook","moveZone","reveal"],"definition":{"name":"Captain Sisay","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human","Soldier"],"manaCost":{"X":2,"W":1,"G":1},"power":2,"toughness":2,"oracleText":"{T}: Search your library for a legendary card, reveal that card, put it into your hand, then shuffle.","activatedAbilities":[{"id":"captain-sisay-ability","oracleText":"{T}: Search your library for a legendary card, reveal that card, put it into your hand, then shuffle.","cost":{"tap":true},"useStack":true,"effects":[{"op":"choice","kind":"search-library","player":"controller","zone":"library","filter":{"supertype":"Legendary"},"count":{"min":0,"max":1},"prompt":"Search your library for a legendary card.","bind":"$found1"},{"op":"reveal","player":"controller","cards":{"ref":"$found1"}},{"op":"moveZone","cards":{"ref":"$found1"},"player":"controller","from":"library","to":"hand"},{"op":"libraryLook","action":"shuffle","player":"controller"}]}]},"botReach":"played"},
 
@@ -42327,7 +42318,7 @@
 
         {"oracleId":"343fd080-c2c2-4dcd-84dd-c065addbaebe","name":"Kamahl, Heart of Krosa","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["090f235059f5","40b386d5715c"]},
 
-        {"oracleId":"34400cf5-b8c4-4cf2-9186-51f12037cc51","name":"Blade Juggler","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["0567a711cbdd","99b95d9639c7"]},
+        {"oracleId":"34400cf5-b8c4-4cf2-9186-51f12037cc51","name":"Blade Juggler","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["0567a711cbdd"]},
 
         {"oracleId":"34424168-1353-46a9-9e60-d09a344c3573","name":"Crushing Pain","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["bb0bf201d67e"]},
 
@@ -46499,7 +46490,7 @@
 
         {"oracleId":"434e82b5-abd4-41ac-a5b1-2dd01c667374","name":"Bloodline Keeper // Lord of Lineage","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["8503fbb04009"]},
 
-        {"oracleId":"4354eb0a-28c5-4f3f-8e78-fd7eec230c7b","name":"Dead Revels","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["eb7190f2ce82"]},
+        {"oracleId":"4354eb0a-28c5-4f3f-8e78-fd7eec230c7b","name":"Dead Revels","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["moveZone"],"definition":{"name":"Dead Revels","types":["Sorcery"],"manaCost":{"X":3,"B":1},"oracleText":"Spectacle {1}{B} (You may cast this spell for its spectacle cost rather than its mana cost if an opponent lost life this turn.)\nReturn up to two target creature cards from your graveyard to your hand.","effects":[{"op":"moveZone","target":{"target":0},"to":"hand"},{"op":"moveZone","target":{"target":1},"to":"hand"}],"targetRequirement":{"type":"Creature","count":{"min":0,"max":2},"zone":"graveyard","controller":"you"},"alternativeCosts":[{"id":"spectacle","description":"Spectacle {1}{B}","mana":{"X":1,"B":1},"condition":{"kind":"opponent-lost-life-this-turn"}}]},"botReach":"played"},
 
         {"oracleId":"4355507e-e3a4-4c49-a1f7-344150213a2f","name":"Power Matrix","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["0d47ef35d428"]},
 
@@ -55973,7 +55964,7 @@
 
         {"oracleId":"65c5e120-7a3d-475f-9bb2-8ddb5062e4ba","name":"Surrounded by Orcs","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["2c24d1fbad7c"]},
 
-        {"oracleId":"65ce903f-8c3e-4283-9b6e-ee9b3176f059","name":"Hackrobat","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["47ff275a386f"]},
+        {"oracleId":"65ce903f-8c3e-4283-9b6e-ee9b3176f059","name":"Hackrobat","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["activated","keyword-line"],"opsUsed":["grantAbility","pump"],"definition":{"name":"Hackrobat","types":["Creature"],"subtypes":["Human","Rogue"],"manaCost":{"X":1,"B":1,"R":1},"power":2,"toughness":3,"oracleText":"Spectacle {B}{R} (You may cast this spell for its spectacle cost rather than its mana cost if an opponent lost life this turn.)\n{B}: This creature gains deathtouch until end of turn.\n{R}: This creature gets +2/-2 until end of turn.","activatedAbilities":[{"id":"hackrobat-ability","oracleText":"{B}: This creature gains deathtouch until end of turn.","cost":{"mana":{"B":1}},"useStack":true,"effects":[{"op":"grantAbility","target":{"ref":"$source"},"ability":"deathtouch","duration":{"phase":"end-of-turn"}}]},{"id":"hackrobat-ability-2","oracleText":"{R}: This creature gets +2/-2 until end of turn.","cost":{"mana":{"R":1}},"useStack":true,"effects":[{"op":"pump","target":{"ref":"$source"},"power":2,"toughness":-2,"duration":{"phase":"end-of-turn"}}]}],"alternativeCosts":[{"id":"spectacle","description":"Spectacle {B}{R}","mana":{"B":1,"R":1},"condition":{"kind":"opponent-lost-life-this-turn"}}]},"botReach":"played"},
 
         {"oracleId":"65d257c2-b3be-4244-a74c-bc4b5d7cedc3","name":"Hezrou // Demonic Stench","state":"unparsed","poolIn":["pauper","legacy","vintage","commander"],"gaps":["1222f8b96466","27c8428fe0f5"]},
 
@@ -57299,7 +57290,7 @@
 
         {"oracleId":"6a265af8-448d-402b-b728-b7ed64521842","name":"Thought Collapse","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["4e4fd86c32f5"]},
 
-        {"oracleId":"6a290adf-7b75-451e-bb79-9c13e10b38aa","name":"Spawn of Mayhem","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["3665ddd6d8e4","bd43b834a90f"]},
+        {"oracleId":"6a290adf-7b75-451e-bb79-9c13e10b38aa","name":"Spawn of Mayhem","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["3665ddd6d8e4"]},
 
         {"oracleId":"6a291cf5-13cc-4e04-a565-f36650fbe5a1","name":"Mistform Skyreaver","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["c359c0dcb541"]},
 
@@ -66997,7 +66988,7 @@
 
         {"oracleId":"8d26b34f-2416-465c-bef1-a2511dc311d0","name":"Thoughtweft's Call","state":"unparsed","gaps":["cce2e66af420"]},
 
-        {"oracleId":"8d286376-f386-43ab-a9bd-8478fb9e2497","name":"Light Up the Stage","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["3e914f032a21"]},
+        {"oracleId":"8d286376-f386-43ab-a9bd-8478fb9e2497","name":"Light Up the Stage","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["exileTopOfLibrary","grantCastFromExile"],"definition":{"name":"Light Up the Stage","types":["Sorcery"],"manaCost":{"X":2,"R":1},"oracleText":"Spectacle {R} (You may cast this spell for its spectacle cost rather than its mana cost if an opponent lost life this turn.)\nExile the top two cards of your library. Until the end of your next turn, you may play those cards.","effects":[{"op":"exileTopOfLibrary","player":"controller","count":2,"bindAll":"$exiled1"},{"op":"grantCastFromExile","card":{"ref":"$exiled1"},"player":"controller","window":"until-end-of-your-next-turn","includesLand":true}],"alternativeCosts":[{"id":"spectacle","description":"Spectacle {R}","mana":{"R":1},"condition":{"kind":"opponent-lost-life-this-turn"}}]},"botReach":"played"},
 
         {"oracleId":"8d2b2675-19df-4f40-9e8e-196ec097b91c","name":"Sunscorched Divide","state":"ready","poolIn":["legacy","vintage","commander"],"slots":["mana-ability"],"opsUsed":[],"definition":{"name":"Sunscorched Divide","types":["Land"],"oracleText":"{1}, {T}: Add {R}{W}.","activatedAbilities":[{"id":"sunscorched-divide-mana","oracleText":"{1}, {T}: Add {R}{W}.","cost":{"mana":{"X":1},"tap":true},"useStack":false,"manaProduced":{"W":1,"R":1}}]},"botReach":"played"},
 
@@ -67831,7 +67822,7 @@
 
         {"oracleId":"903dbd51-674d-476e-b074-2954f74f435c","name":"Housemeld","state":"unparsed","gaps":["5bd8c735ce1f"]},
 
-        {"oracleId":"9041338d-b660-4fc2-922f-cdf9d1a25993","name":"Body Count","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["09aa68311a46","1bac74b7a2bf"]},
+        {"oracleId":"9041338d-b660-4fc2-922f-cdf9d1a25993","name":"Body Count","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["09aa68311a46"]},
 
         {"oracleId":"9043d8d5-b38a-406f-a44c-49f579c644f0","name":"Flood Plain","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["activated","static"],"opsUsed":["choice","libraryLook","moveZone"],"definition":{"name":"Flood Plain","types":["Land"],"oracleText":"This land enters tapped.\n{T}, Sacrifice this land: Search your library for a Plains or Island card, put it onto the battlefield, then shuffle.","activatedAbilities":[{"id":"flood-plain-ability","oracleText":"{T}, Sacrifice this land: Search your library for a Plains or Island card, put it onto the battlefield, then shuffle.","cost":{"tap":true,"sacrifice":true},"useStack":true,"effects":[{"op":"choice","kind":"search-library","player":"controller","zone":"library","filter":{"subtype":["Plains","Island"]},"count":{"min":0,"max":1},"prompt":"Search your library for a Plains or Island card.","bind":"$found1"},{"op":"moveZone","cards":{"ref":"$found1"},"player":"controller","from":"library","to":"battlefield"},{"op":"libraryLook","action":"shuffle","player":"controller"}]}],"entersTapped":true},"botReach":"played"},
 
@@ -79475,7 +79466,7 @@
 
         {"oracleId":"bad2e3b2-ad47-4e17-b35e-0fcc13e82937","name":"Konstrari Improviser // Soul Tether","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["1da891c8e79b"]},
 
-        {"oracleId":"bad5b8d4-9089-4ebd-8eaa-07552737c527","name":"Rix Maadi Reveler","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["32a3dd674cde","d642a0a3ffb4"]},
+        {"oracleId":"bad5b8d4-9089-4ebd-8eaa-07552737c527","name":"Rix Maadi Reveler","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["d642a0a3ffb4"]},
 
         {"oracleId":"bad6a5a9-7010-418d-b042-182926aa999d","name":"Norn's Choirmaster","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["5e1cf9dbdb3f"]},
 
@@ -82067,7 +82058,7 @@
 
         {"oracleId":"c43b176a-9001-4fe4-bd9b-809880134067","name":"Hexgold Halberd","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["9eec1f0ebc40"]},
 
-        {"oracleId":"c43b616e-ef87-4c12-810b-a1a3260168fa","name":"Skewer the Critics","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["3e914f032a21"]},
+        {"oracleId":"c43b616e-ef87-4c12-810b-a1a3260168fa","name":"Skewer the Critics","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["dealDamage"],"definition":{"name":"Skewer the Critics","types":["Sorcery"],"manaCost":{"X":2,"R":1},"oracleText":"Spectacle {R} (You may cast this spell for its spectacle cost rather than its mana cost if an opponent lost life this turn.)\nSkewer the Critics deals 3 damage to any target.","effects":[{"op":"dealDamage","amount":3,"to":{"target":0}}],"targetRequirement":{"type":"any","count":1},"alternativeCosts":[{"id":"spectacle","description":"Spectacle {R}","mana":{"R":1},"condition":{"kind":"opponent-lost-life-this-turn"}}]},"botReach":"played"},
 
         {"oracleId":"c43c76d5-aa11-4fce-911a-ec60cb06ce2a","name":"Kabira Vindicator","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["18ee2854b917"]},
 
@@ -92587,7 +92578,7 @@
 
         {"oracleId":"e9ad9df4-2fd6-4a22-b861-0a8d28f2fe10","name":"Hada Freeblade","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["counters","if","mayPay"],"definition":{"name":"Hada Freeblade","types":["Creature"],"subtypes":["Human","Soldier","Ally"],"manaCost":{"W":1},"power":0,"toughness":1,"oracleText":"Whenever this creature or another Ally you control enters, you may put a +1/+1 counter on this creature.","compiledTriggeredAbilities":[{"id":"hada-freeblade-trigger","oracleText":"Whenever this creature or another Ally you control enters, you may put a +1/+1 counter on this creature.","head":{"kind":"entered","scope":"yours","filter":{"subtypes":["Ally"]}},"effects":[{"op":"mayPay","player":"controller","prompt":"Put a +1/+1 counter on this creature?","bind":"$may1"},{"op":"if","predicate":{"binding":"$may1"},"then":[{"op":"counters","action":"add","counter":"+1/+1","target":{"ref":"$source"},"count":1}]}]}]},"botReach":"played"},
 
-        {"oracleId":"e9b403db-8981-440f-a451-aa77ae3cf006","name":"Spikewheel Acrobat","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["be09c1a4ef86"]},
+        {"oracleId":"e9b403db-8981-440f-a451-aa77ae3cf006","name":"Spikewheel Acrobat","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Spikewheel Acrobat","types":["Creature"],"subtypes":["Human","Rogue"],"manaCost":{"X":3,"R":1},"power":5,"toughness":2,"oracleText":"Spectacle {2}{R} (You may cast this spell for its spectacle cost rather than its mana cost if an opponent lost life this turn.)","alternativeCosts":[{"id":"spectacle","description":"Spectacle {2}{R}","mana":{"X":2,"R":1},"condition":{"kind":"opponent-lost-life-this-turn"}}]},"botReach":"played"},
 
         {"oracleId":"e9b4e857-39e5-4a06-89ad-3dd94b3f252a","name":"Paralyze","state":"unparsed","poolIn":["premodern","pauper","legacy","vintage","commander"],"gaps":["f5a739863b81"]},
 
