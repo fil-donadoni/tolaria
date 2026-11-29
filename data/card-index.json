@@ -40070,6 +40070,14 @@
         "firstPrintSet": "fem"
     },
     {
+        "name": "Goblin Guide",
+        "scryfallId": "b2e2a777-0705-4a37-937d-c6e020ebc0f0",
+        "oracleId": "51d9564b-44fc-4de1-9119-09d7b4089378",
+        "firstSet": "zen",
+        "firstPrintId": "b2e2a777-0705-4a37-937d-c6e020ebc0f0",
+        "firstPrintSet": "zen"
+    },
+    {
         "name": "Goblin Hero",
         "scryfallId": "7135a569-e5d3-4a1f-924b-bdb86926b4e1",
         "oracleId": "ee969637-a20e-4163-97c0-9fd5cb17b741",

@@ -2909,6 +2909,12 @@ function isRevealRouteDestination(value: unknown): boolean {
     );
 }
 
+/** A `revealTopAndRoute` Op's `fallback` (`RevealRouteFallback`): a
+ *  destination, or `"stay"` — the non-matching card is left where it is. */
+function isRevealRouteFallback(value: unknown): boolean {
+    return value === "stay" || isRevealRouteDestination(value);
+}
+
 /** Where a `revealUntilMatch` Op may send the revealed cards other than the
  *  match (`RevealUntilRestDestination`): a `RevealRouteDestination`, or
  *  `"shuffleIntoLibrary"` — they stay in the library, shuffled once (CR
@@ -6609,13 +6615,14 @@ const OP_SCHEMAS: OpSchemaTable = {
     // Nadu, Winged Wisdom. `player` names whose library; `routes` is the
     // ordered first-match-wins `{ filter, to }` list; `fallback` is the
     // Oracle text's "Otherwise, …" destination and is therefore REQUIRED —
-    // a script with no fallback would silently strand a non-matching card.
+    // a script with no fallback would silently strand a non-matching card;
+    // `"stay"` says so explicitly when the text has no otherwise-clause.
     // `count` (optional, default 1) is how many top cards are revealed.
     revealTopAndRoute: {
         required: {
             player: isPlayerRef,
             routes: isRevealRouteList,
-            fallback: isRevealRouteDestination,
+            fallback: isRevealRouteFallback,
         },
         optional: {
             count: isEffectValue,
