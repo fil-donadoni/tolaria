@@ -33020,6 +33020,59 @@ describe("Effect Script Op: revealTopAndRoute (CR 701.20a)", () => {
         expect(state.players[0].library.map((c) => c.id)).toEqual(["next"]);
     });
 
+    /** No otherwise-clause: land → hand, anything else stays on top. */
+    const STAY_ROUTES: EffectOp[] = [
+        {
+            op: "revealTopAndRoute",
+            player: "opponent",
+            routes: [{ filter: { type: "Land" }, to: "hand" }],
+            fallback: "stay",
+        },
+    ];
+
+    it('`fallback: "stay"` leaves a NONLAND on top of the library, revealed (CR 701.20b)', () => {
+        const id = registerScript("test-op-rtr-stay-nonland", STAY_ROUTES);
+        const state = makeState({
+            players: [
+                makePlayer("p1"),
+                makePlayer("p2", {
+                    library: libOf("p2", [
+                        ["top", BEAR_ID],
+                        ["next", LAND_ID],
+                    ]),
+                }),
+            ],
+        });
+        pushSpell(state, id, "p1");
+        resolveTopOfStack(state);
+        expect(state.players[1].library.map((c) => c.id)).toEqual([
+            "top",
+            "next",
+        ]);
+        expect(state.players[1].hand).toHaveLength(0);
+        expect(state.players[1].graveyard).toHaveLength(0);
+    });
+
+    it('`fallback: "stay"` still routes a matching LAND (the opponent\'s library)', () => {
+        const id = registerScript("test-op-rtr-stay-land", STAY_ROUTES);
+        const state = makeState({
+            players: [
+                makePlayer("p1"),
+                makePlayer("p2", {
+                    library: libOf("p2", [
+                        ["top", LAND_ID],
+                        ["next", BEAR_ID],
+                    ]),
+                }),
+            ],
+        });
+        pushSpell(state, id, "p1");
+        resolveTopOfStack(state);
+        expect(state.players[1].hand.map((c) => c.id)).toEqual(["top"]);
+        expect(state.players[1].library.map((c) => c.id)).toEqual(["next"]);
+        expect(state.players[0].hand).toHaveLength(0);
+    });
+
     it("reveals the card publicly (CR 701.20a) — it survives into the opponent's projected view", () => {
         const id = registerScript("test-op-rtr-reveal", NADU_ROUTES);
         const state = makeState({
