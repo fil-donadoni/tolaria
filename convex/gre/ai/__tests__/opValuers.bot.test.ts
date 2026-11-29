@@ -1514,6 +1514,30 @@ describe("OP_VALUERS — representative backfilled valuers (issue #1430)", () =>
             ).toBe(-64); // -(4 x 16)
         });
     });
+
+    // CR 119.7 — the life-gain lock is priced by how long it lasts: the
+    // game-long lock (CR 611.2a) denies every later gain, the "this turn" one
+    // (CR 514.2, issue #11229) only the gains of one turn — less, never
+    // neutral.
+    describe("restrictLifeGain — duration-dependent weight (issue #11229)", () => {
+        it("prices a this-turn lock below the game-long one, and above zero", () => {
+            const gameLong = valueOp(
+                { op: "restrictLifeGain", player: "opponent" },
+                cf
+            );
+            const thisTurn = valueOp(
+                {
+                    op: "restrictLifeGain",
+                    player: "opponent",
+                    duration: "turn",
+                },
+                cf
+            );
+            expect(thisTurn.points).toBeGreaterThan(0);
+            expect(thisTurn.points).toBeLessThan(gameLong.points);
+            expect(thisTurn.tags).toEqual(["disruption"]);
+        });
+    });
 });
 
 describe("walker — structural constructs (PRD #1423)", () => {

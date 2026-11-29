@@ -25,6 +25,7 @@ import {
 } from "./constants";
 import { syncLayer6 } from "./layer6";
 import { syncLayers2to5 } from "./layers2to5";
+import { endTurnScopedPlayerRestrictions } from "./playerRestrictions";
 import {
     removeLoyaltyForDamage,
     recordLifeLost,
@@ -3885,6 +3886,10 @@ function tickAllDurations(state: GameState): void {
             const p = pList3[i];
             p.keywordsUntilEndOfTurn = undefined;
         }
+        // CR 514.2 — a "this turn" player restriction (Skullcrack's "players
+        // can't gain life this turn") ends here; a game-long one in the same
+        // list (CR 611.2a) stays.
+        endTurnScopedPlayerRestrictions(state);
     }
 }
 

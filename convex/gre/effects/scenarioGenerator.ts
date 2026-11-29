@@ -63,7 +63,10 @@ import { hasPrepareSpell } from "../prepare";
 import { presentedDefId } from "../copy";
 import { STATIC_EFFECT_CTX, getEffectivePT } from "../layers";
 import { readPlayerCounters } from "../playerCounters";
-import { playerHasRestriction } from "../playerRestrictions";
+import {
+    playerHasRestriction,
+    playerRestrictionIsGameLong,
+} from "../playerRestrictions";
 import { registerTokenDefinition } from "../../cards";
 import {
     makeInstance,
@@ -3788,8 +3791,9 @@ function analyseOp(op: EffectOp, req: Requirements): void {
             return;
         case "restrictLifeGain":
             // CR 119.7 / 611.2a (issue #3239) — a game-long life-gain lock on
-            // a player; the deterministic outcome is a `cantGainLife` entry
-            // landing in state.playerRestrictions (asserted below).
+            // a player, or a "this turn" one (CR 514.2, issue #11229); the
+            // deterministic outcome is a `cantGainLife` entry landing in
+            // state.playerRestrictions (asserted below).
             analysePlayer(op.player, req, false);
             return;
         case "grantExtraLandDrops":
@@ -6346,18 +6350,28 @@ const OP_ASSERTORS: AssertorTable = {
     },
     // `restrictLifeGain` (CR 119.7 / 611.2a, issue #3239) — a deterministic
     // same-resolution state change: the named player gains a `cantGainLife`
-    // entry in state.playerRestrictions. Asserted directly.
+    // entry in state.playerRestrictions, game-long or, with `duration:
+    // "turn"` (CR 514.2, issue #11229), this turn only. Asserted directly.
     restrictLifeGain(rawOp, _scenario, pre) {
         const op = rawOp as Extract<EffectOp, { op: "restrictLifeGain" }>;
         const pid = assertionPlayerId(op.player);
-        const wasLocked = playerHasRestriction(pre, pid, "cantGainLife");
+        const gameLong = op.duration === undefined;
+        // A game-long lock over a "this turn" one is still a state change.
+        const wasLocked = gameLong
+            ? playerRestrictionIsGameLong(pre, pid, "cantGainLife")
+            : playerHasRestriction(pre, pid, "cantGainLife");
         return {
-            label: `restrictLifeGain locks player ${pid} out of gaining life for the rest of the game`,
+            label: `restrictLifeGain locks player ${pid} out of gaining life ${gameLong ? "for the rest of the game" : "this turn"}`,
             check: (post) => {
                 const locked = playerHasRestriction(post, pid, "cantGainLife");
+                const lasting = playerRestrictionIsGameLong(
+                    post,
+                    pid,
+                    "cantGainLife"
+                );
                 return {
-                    ok: locked && !wasLocked,
-                    detail: `locked=${locked} (was ${wasLocked})`,
+                    ok: locked && !wasLocked && lasting === gameLong,
+                    detail: `locked=${locked} (was ${wasLocked}), game-long=${lasting}`,
                 };
             },
         };

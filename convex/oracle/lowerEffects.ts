@@ -6987,11 +6987,45 @@ function lowerFrameChain(
                 break;
             }
             // CR 119.7 + CR 611.2a — the named player can't gain life for
-            // the rest of the game.
+            // the rest of the game, or this turn only (CR 514.2).
             case "restrictLifeGain": {
+                const duration =
+                    frame.duration === undefined
+                        ? {}
+                        : { duration: frame.duration };
+                // "Players": every player, a forEach over the player set
+                // (never a selector of its own).
+                if (frame.player.kind === "each-player") {
+                    ops.push({
+                        op: "forEach",
+                        select: { set: "players" },
+                        effects: [
+                            {
+                                op: "restrictLifeGain",
+                                player: { ref: "$each" },
+                                ...duration,
+                            },
+                        ],
+                    });
+                    break;
+                }
+                // CR 102.2 — in a two-player game "your opponents" / "each
+                // opponent" is the one other player.
+                if (frame.player.kind === "each-opponent") {
+                    ops.push({
+                        op: "restrictLifeGain",
+                        player: "opponent",
+                        ...duration,
+                    });
+                    break;
+                }
                 const player = playerRef(frame.player, walk.targets, site);
                 if (!player.ok) return player;
-                ops.push({ op: "restrictLifeGain", player: player.value });
+                ops.push({
+                    op: "restrictLifeGain",
+                    player: player.value,
+                    ...duration,
+                });
                 break;
             }
             // CR 500.8 — one more combat phase behind the one in progress.

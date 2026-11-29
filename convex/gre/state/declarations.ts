@@ -2200,11 +2200,19 @@ export type PlayerDamagePreventionShield = {
  *  still put a copy of a spell onto the stack. */
 export type PlayerRestrictionKind = "cantGainLife" | "cantCastSpells";
 
+/** How long a {@link PlayerRestriction} lasts. `"turn"` — CR 514.2: a "this
+ *  turn" / "until end of turn" lock, ended at CLEANUP with the turn's other
+ *  such effects (Skullcrack). Absent — CR 611.2a: no duration stated, so the
+ *  rest of the game (Screaming Nemesis). */
+export type PlayerRestrictionDuration = "turn";
+
 /** One `GameState.playerRestrictions` entry: `playerId` is under `kind` for
- *  the rest of the game (CR 611.2a). */
+ *  the rest of the game (CR 611.2a), or for this turn only when `duration`
+ *  is `"turn"` (CR 514.2). */
 export type PlayerRestriction = {
     playerId: string;
     kind: PlayerRestrictionKind;
+    duration?: PlayerRestrictionDuration;
 };
 
 /** A reference to an activated ability template granted to a player by

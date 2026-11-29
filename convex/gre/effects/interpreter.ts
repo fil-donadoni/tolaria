@@ -4255,14 +4255,15 @@ export const OP_EXECUTORS: {
         ctx.restrictLandPlay(playerId);
     },
     // CR 119.7 / 611.2a (issue #3239) — "can't gain life for the rest of the
-    // game": a player-scoped lock no object carries. Skipped when the player
-    // can't be resolved (CR 608.2b) — an uncaptured `$damaged` binding is the
-    // "if a player is dealt damage this way" that wasn't.
+    // game": a player-scoped lock no object carries; `duration: "turn"`
+    // (issue #11229) is "this turn", ended at CLEANUP (CR 514.2). Skipped when
+    // the player can't be resolved (CR 608.2b) — an uncaptured `$damaged`
+    // binding is the "if a player is dealt damage this way" that wasn't.
     restrictLifeGain(ctx, op) {
         const playerId = resolvePlayerRef(ctx, op.player);
         // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (playerId === undefined) return;
-        ctx.restrictLifeGain(playerId);
+        ctx.restrictLifeGain(playerId, op.duration);
     },
     // CR 305.2 (issue #7220) — grant turn-scoped additional land plays
     // (Explore). Skipped when the player is gone.

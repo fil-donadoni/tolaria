@@ -1,5 +1,7 @@
 // `restrictLifeGain` + `dealDamage { bindDamagedPlayer }` — the Op's and the
-// field's permanent test (CR 119.7 / 611.2a / 120.3, issue #3239).
+// field's permanent test (CR 119.7 / 611.2a / 120.3, issue #3239), and its
+// `duration: "turn"` form, "can't gain life this turn" (CR 514.2,
+// issue #11229).
 //
 // Driven through the real entry point: the spell is pushed and resolved by
 // `resolveTopOfStack`, and the later life gain runs through the real
@@ -22,7 +24,11 @@ import type { GameState } from "../../state";
 import { compactState, expandState } from "../../serialize";
 import { validateEffectScript } from "../validate";
 import { projectPublicState } from "../../../gameProjections";
-import { playerHasRestriction } from "../../playerRestrictions";
+import {
+    playerHasRestriction,
+    playerRestrictionIsGameLong,
+} from "../../playerRestrictions";
+import { advancePhase, finalizeCleanup } from "../../phases";
 
 const grizzlyBears = getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 const lich = getDefinition("4250caec-0e37-41be-9ec4-8938deb5f0d0");
@@ -195,6 +201,191 @@ describe("restrictLifeGain — can't gain life for the rest of the game (CR 119.
             expect(playerHasRestriction(projected, "p2", "cantGainLife")).toBe(
                 true
             );
+        }
+    });
+});
+
+/** "Players can't gain life this turn." — Skullcrack's sweep, a `forEach` over
+ *  the players, never a selector of its own. */
+const SWEEP_SCRIPT: EffectOp[] = [
+    {
+        op: "forEach",
+        select: { set: "players" },
+        effects: [
+            {
+                op: "restrictLifeGain",
+                player: { ref: "$each" },
+                duration: "turn",
+            },
+        ],
+    },
+];
+
+/** "Your opponents can't gain life this turn." — Roiling Vortex's lock. */
+const OPPONENTS_SCRIPT: EffectOp[] = [
+    { op: "restrictLifeGain", player: "opponent", duration: "turn" },
+];
+
+function untargeted(id: string, effects: EffectOp[]): CardDefinition {
+    const def = spellDef(id, effects, "player");
+    delete def.targetRequirement;
+    return def;
+}
+
+const SWEEP = untargeted("test-restrict-life-gain-sweep", SWEEP_SCRIPT);
+const OPPONENTS = untargeted(
+    "test-restrict-life-gain-opponents",
+    OPPONENTS_SCRIPT
+);
+
+/** Resolves `lock` cast by p1, then GAIN at `gainer`. */
+function castLock(state: GameState, lock: CardDefinition): void {
+    withTemporaryDefinition(lock, () => {
+        pushSpell(state, lock.id, "p1", []);
+        resolveTopOfStack(state);
+    });
+}
+
+function gain(state: GameState, gainer: string): void {
+    withTemporaryDefinition(GAIN, () => {
+        pushSpell(state, GAIN.id, "p1", [{ type: "player", id: gainer }]);
+        resolveTopOfStack(state);
+    });
+}
+
+function mainPhaseBoard(): GameState {
+    const state = board();
+    state.phase = "PRECOMBAT_MAIN";
+    return state;
+}
+
+/** Walks the real phase machinery to END_STEP — past the END_OF_COMBAT
+ *  duration tick. */
+function walkToEndStep(state: GameState): void {
+    for (let i = 0; i < 30 && state.phase !== "END_STEP"; i++)
+        advancePhase(state);
+    expect(state.phase).toBe("END_STEP");
+}
+
+/** The rest of the turn, then the CLEANUP boundary alone (CR 514.2). */
+function endTurn(state: GameState): void {
+    walkToEndStep(state);
+    state.phase = "CLEANUP";
+    finalizeCleanup(state);
+}
+
+describe('restrictLifeGain duration "turn" — can\'t gain life this turn (CR 119.7 / 514.2)', () => {
+    it("validates, and refuses a duration it does not read", () => {
+        expect(validateEffectScript(SWEEP)).toEqual([]);
+        expect(validateEffectScript(OPPONENTS)).toEqual([]);
+        const bad = untargeted("test-bad-duration", [
+            {
+                op: "restrictLifeGain",
+                player: "opponent",
+                duration: "game",
+            } as unknown as EffectOp,
+        ]);
+        expect(validateEffectScript(bad)).not.toEqual([]);
+    });
+
+    it("a sweep locks every player this turn; a gain then gives nothing (CR 119.7)", () => {
+        const state = mainPhaseBoard();
+        castLock(state, SWEEP);
+        for (const id of ["p1", "p2"]) {
+            expect(playerHasRestriction(state, id, "cantGainLife")).toBe(true);
+            expect(playerRestrictionIsGameLong(state, id, "cantGainLife")).toBe(
+                false
+            );
+        }
+        gain(state, "p2");
+        expect(life(state, "p2")).toBe(20);
+        expect(state.lifeGainedThisTurn?.p2 ?? 0).toBe(0);
+    });
+
+    it("an opponents' lock leaves the caster free to gain", () => {
+        const state = mainPhaseBoard();
+        castLock(state, OPPONENTS);
+        expect(playerHasRestriction(state, "p2", "cantGainLife")).toBe(true);
+        expect(playerHasRestriction(state, "p1", "cantGainLife")).toBe(false);
+        gain(state, "p1");
+        expect(life(state, "p1")).toBe(24);
+    });
+
+    it("lasts past END_OF_COMBAT and ends at CLEANUP; gains land again (CR 514.2)", () => {
+        const state = mainPhaseBoard();
+        castLock(state, SWEEP);
+        walkToEndStep(state);
+        expect(playerHasRestriction(state, "p2", "cantGainLife")).toBe(true);
+        endTurn(state);
+        expect(state.playerRestrictions).toBeUndefined();
+        gain(state, "p2");
+        expect(life(state, "p2")).toBe(24);
+    });
+
+    it("leaves a game-long lock standing at CLEANUP (CR 611.2a)", () => {
+        const state = mainPhaseBoard();
+        lockThenGain(state, { type: "player", id: "p2" });
+        castLock(state, SWEEP);
+        endTurn(state);
+        expect(playerHasRestriction(state, "p1", "cantGainLife")).toBe(false);
+        expect(playerRestrictionIsGameLong(state, "p2", "cantGainLife")).toBe(
+            true
+        );
+        expect(state.playerRestrictions).toEqual([
+            { playerId: "p2", kind: "cantGainLife" },
+        ]);
+    });
+
+    it("a game-long lock granted over a this-turn one still outlasts the turn", () => {
+        const state = mainPhaseBoard();
+        castLock(state, OPPONENTS);
+        lockThenGain(state, { type: "player", id: "p2" });
+        expect(playerRestrictionIsGameLong(state, "p2", "cantGainLife")).toBe(
+            true
+        );
+        endTurn(state);
+        expect(playerHasRestriction(state, "p2", "cantGainLife")).toBe(true);
+    });
+
+    it("a replacement of the gain does nothing either — Lich draws no card (CR 119.7)", () => {
+        const state = mainPhaseBoard();
+        state.players[1]!.battlefield.push(
+            makeInstance(lich.id, {
+                id: "lich",
+                controllerId: "p2",
+                ownerId: "p2",
+            })
+        );
+        state.players[1]!.library = [
+            makeInstance(grizzlyBears.id, {
+                id: "lib-1",
+                controllerId: "p2",
+                ownerId: "p2",
+                zone: "library",
+            }),
+        ];
+        const handBefore = state.players[1]!.hand.length;
+        castLock(state, OPPONENTS);
+        gain(state, "p2");
+        expect(state.players[1]!.hand.length).toBe(handBefore);
+        expect(state.players[1]!.library.map((c) => c.id)).toEqual(["lib-1"]);
+    });
+
+    it("keeps its boundary through a save/load round trip and across the wire", () => {
+        const state = mainPhaseBoard();
+        castLock(state, OPPONENTS);
+        const reloaded = expandState(compactState(state));
+        expect(reloaded.playerRestrictions).toEqual([
+            { playerId: "p2", kind: "cantGainLife", duration: "turn" },
+        ]);
+        for (const viewer of ["p1", "p2"]) {
+            const projected = projectPublicState(state, 1, viewer);
+            expect(playerHasRestriction(projected, "p2", "cantGainLife")).toBe(
+                true
+            );
+            expect(
+                playerRestrictionIsGameLong(projected, "p2", "cantGainLife")
+            ).toBe(false);
         }
     });
 });
