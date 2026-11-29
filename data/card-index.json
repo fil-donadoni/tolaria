@@ -23144,6 +23144,14 @@
         "source": "compiled"
     },
     {
+        "name": "Deflecting Palm",
+        "scryfallId": "32374918-1bcb-4516-96af-f27da752517e",
+        "oracleId": "dc5dffc8-fac5-4956-bac4-1ad2cc16f6be",
+        "firstSet": "ktk",
+        "firstPrintId": "32374918-1bcb-4516-96af-f27da752517e",
+        "firstPrintSet": "ktk"
+    },
+    {
         "name": "Deflection",
         "scryfallId": "1005a00a-6a0e-44cb-abea-37e2e53125e2",
         "oracleId": "ec7ae9ed-dc5b-47ed-a4ad-086f3c7c377c",
