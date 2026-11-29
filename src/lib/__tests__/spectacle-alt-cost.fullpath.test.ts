@@ -50,7 +50,7 @@ const probe: CardDefinition = {
             condition: { kind: "opponent-lost-life-this-turn" },
         },
     ],
-    effects: [{ op: "draw", count: 1 }],
+    effects: [{ op: "draw", player: "controller", count: 1 }],
 };
 registerTokenDefinition(probe);
 
