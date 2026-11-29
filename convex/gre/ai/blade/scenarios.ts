@@ -23998,7 +23998,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
         bot: "me",
         budget: {
-            iterations: 400,
+            iterations: 800,
         },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
@@ -24010,7 +24010,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 },
             ],
         },
-        note: "Issue #8271 — the Top first spends the only land and strands the Ring.",
+        note: "Issue #8271 — the Top first spends the only land and strands the Ring. Its gain over the Ring is one turn of mana the library cannot spend, so the root means tie and the subtree margin decides; 800 iterations read that margin on every audit leg, 400 did not (issue #11158).",
     },
     {
         label: "fast mana: casts Mana Vault for the Craw Wurm it pays for this turn",
