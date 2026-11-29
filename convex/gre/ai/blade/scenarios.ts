@@ -34715,6 +34715,11 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // shape attacked with a flyer, which CAN block a ground 3/3: once
         // the crack-back read that a creature tapped on its controller's own
         // turn stays tapped (CR 502.3), keeping it home was a fair answer.
+        // Every line here is behind on board, so the root means sit within
+        // `outcomeEps` of each other and the subtree margin decides; at 800
+        // iterations the tie-break settled 18 of 20 wide seeds and one jittered
+        // audit run flipped, at 1600 the mean alone settles half the seeds and
+        // every audit leg holds (issue #10715).
         label: "wide board, one attacker: only the shadow creature attacks, killing the planeswalker, while three ground bodies stay home against a lethal crack-back (issue #10631)",
         classification: { kind: "absolute" },
         spec: {
@@ -34775,7 +34780,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             life: { me: 3, opp: 20 },
         },
         bot: "me",
-        budget: { iterations: 800 },
+        budget: { iterations: 1600 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: declaresExactly(
