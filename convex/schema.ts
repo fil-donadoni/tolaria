@@ -132,8 +132,30 @@ export default defineSchema({
         // companion row. Absent on a single-row document, which carries its
         // libraries inline and has nothing to skip.
         publicViewNeedsLibrary: v.optional(v.boolean()),
+        // Issue #10897 — the same proof for the outside-the-game companion
+        // (`gameOutsideZones`): written with every save of a `v: 3` document,
+        // `false` lets `getPublicState` skip that row. Absent on older
+        // documents, which carry the holders inline.
+        publicViewNeedsOutsideGame: v.optional(v.boolean()),
         updatedAt: v.number(),
     }).index("by_gameId", ["gameId", "seq"]),
+    // The Game's cardId string table (issue #10897): ONE per game, shared by
+    // the `v: 3` hot row and every companion, which index into it. Append-only
+    // — an id keeps its index for the life of the Game, and a save that meets
+    // no new id writes nothing here. `convex/gameStateStore.ts` is the only
+    // module that reads or writes it.
+    gameCardIds: defineTable({
+        gameId: v.id("games"),
+        ids: v.array(v.string()),
+    }).index("by_gameId", ["gameId"]),
+    // Outside-the-game companion of a `v: 3` `gameStates` row (issue #10897,
+    // CR 400.11): every seat's holder (`CompactOutsideGame`,
+    // `convex/gre/serialize.ts`), written only on a save that changed one.
+    // `convex/gameStateStore.ts` is the only module that reads or writes it.
+    gameOutsideZones: defineTable({
+        gameId: v.id("games"),
+        payload: v.any(),
+    }).index("by_gameId", ["gameId"]),
     // Library companion of `gameStates` (ADR 0179): one row per game holding
     // every seat's library in compact form (`CompactLibraries`,
     // `convex/gre/serialize.ts`). Libraries are a third or more of a position

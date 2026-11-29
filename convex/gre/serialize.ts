@@ -165,23 +165,59 @@ function internPoolEntry(pool: CardPool, entry: string): number {
  *  compactor — layer 4 (token interning) runs first, layer 5 (cardId pool)
  *  runs on whatever layer 4 produced, so a token handle is itself pooled
  *  like any other short id. */
-type CompactCtx = { pool: CardPool; tokens: TokenSpecPool };
+type CompactCtx = {
+    pool: CardPool;
+    tokens: TokenSpecPool;
+    /** The seats, in `players` order: a base controller is stored as its
+     *  seat's index (`baseControllerId` codec). */
+    seats: readonly string[];
+    /** A v3 document (issue #10897): `pool` is the Game's SHARED, append-only
+     *  cardId table and a token handle stays inline as its `token:N` string,
+     *  so the shared table never holds a per-document handle. */
+    shared?: true;
+};
 
-function internCardIdForCompact(ctx: CompactCtx, cardId: string): number {
-    const forPool = isTokenSpecId(cardId)
-        ? internTokenSpec(ctx.tokens, cardId)
-        : cardId;
-    return internPoolEntry(ctx.pool, forPool);
+function makeCompactCtx(
+    seats: readonly string[],
+    sharedCardIds?: readonly string[]
+): CompactCtx {
+    const pool = makeCardPool();
+    if (sharedCardIds) {
+        for (let i = 0; i < sharedCardIds.length; i++) {
+            internPoolEntry(pool, sharedCardIds[i]);
+        }
+    }
+    return {
+        pool,
+        tokens: makeTokenSpecPool(),
+        seats,
+        ...(sharedCardIds ? { shared: true as const } : {}),
+    };
+}
+
+function internCardIdForCompact(
+    ctx: CompactCtx,
+    cardId: string
+): number | string {
+    if (!isTokenSpecId(cardId)) return internPoolEntry(ctx.pool, cardId);
+    const handle = internTokenSpec(ctx.tokens, cardId);
+    return ctx.shared ? handle : internPoolEntry(ctx.pool, handle);
 }
 
 /** Expansion-side context — undefined for a legacy v1 document, in which
  *  case `resolveCardId` is a no-op passthrough (the raw string IS the id,
  *  exactly like before this change). */
-type ExpandCtx = { pool: string[]; tokens: Record<string, string> };
+type ExpandCtx = {
+    pool: readonly string[];
+    tokens: Record<string, string>;
+    seats?: readonly string[];
+};
 
 function resolveCardId(raw: unknown, ctx?: ExpandCtx): string {
     if (!ctx) return raw as string;
-    const pooled = ctx.pool[raw as number] ?? "";
+    // A v3 token handle rides inline as its `token:N` string.
+    const pooled =
+        typeof raw === "string" ? raw : (ctx.pool[raw as number] ?? "");
     const spec = ctx.tokens[pooled];
     return spec !== undefined ? spec : pooled;
 }
@@ -194,7 +230,10 @@ function resolveCardId(raw: unknown, ctx?: ExpandCtx): string {
  *  over them (a `custom` row without a pair, or a pair for a non-`custom`
  *  row, reds `check:ts`). Each pair runs at its row's position in the walk, so
  *  table order stays wire order. */
-type CardCodecCtx = { def: CardDefinition | null | undefined };
+type CardCodecCtx = {
+    def: CardDefinition | null | undefined;
+    seats?: readonly string[];
+};
 type CustomCardCodec = {
     compact: (
         card: CardInstanceState,
@@ -221,6 +260,75 @@ function hasRetiredFaceDownProducer(compact: CompactCard): boolean {
         compact.faceDownBy !== undefined &&
         !isFaceDownProducer(compact.faceDownBy)
     );
+}
+
+/** Wire key of the base-from-definition bitmask (issue #10897): one bit per
+ *  `base*` field that is PRESENT on the instance and equal to what the card
+ *  definition (or, for the controller, the owner) already says. A set bit
+ *  stands for the whole value; a field that differs is written out instead. */
+const BASE_FROM_DEFINITION_KEY = "bd";
+
+type BaseFromDefinitionField =
+    | "baseStaticAbilities"
+    | "baseControllerId"
+    | "baseTypes"
+    | "baseSubtypes";
+
+const BASE_FROM_DEFINITION_BIT: Record<BaseFromDefinitionField, number> = {
+    baseStaticAbilities: 1,
+    baseControllerId: 2,
+    baseTypes: 4,
+    baseSubtypes: 8,
+};
+
+function hasBaseBit(compact: CompactCard, field: BaseFromDefinitionField) {
+    const mask = compact[BASE_FROM_DEFINITION_KEY];
+    return (
+        typeof mask === "number" &&
+        (mask & BASE_FROM_DEFINITION_BIT[field]) !== 0
+    );
+}
+
+function setBaseBit(out: CompactCard, field: BaseFromDefinitionField): void {
+    const mask = (out[BASE_FROM_DEFINITION_KEY] as number | undefined) ?? 0;
+    out[BASE_FROM_DEFINITION_KEY] = mask | BASE_FROM_DEFINITION_BIT[field];
+}
+
+/** The printed list a `base*` list field is diffed against. Compaction and
+ *  expansion resolve the SAME definition from the same card id, so a field
+ *  coalesced here expands to exactly the value it had. */
+function definitionBaseList(
+    field: "baseStaticAbilities" | "baseTypes" | "baseSubtypes",
+    def: CardDefinition | null | undefined
+): readonly string[] {
+    if (field === "baseTypes") return def?.types ?? [];
+    if (field === "baseSubtypes") return def?.subtypes ?? [];
+    return def?.staticAbilities ?? [];
+}
+
+/** A `base*` list captured from the definition is coalesced to one bit; a
+ *  diverged one (a copy, an identity swap) is written whole. */
+function baseListCodec(
+    field: "baseStaticAbilities" | "baseTypes" | "baseSubtypes"
+): CustomCardCodec {
+    return {
+        compact: (card, out, { def }) => {
+            const value = card[field] as readonly string[] | undefined;
+            if (!value) return;
+            if (eqArray(value, definitionBaseList(field, def))) {
+                setBaseBit(out, field);
+            } else {
+                out[field] = value;
+            }
+        },
+        expand: (compact, result, { def }) => {
+            const slot = result as Record<string, unknown>;
+            if (compact[field]) slot[field] = compact[field];
+            else if (hasBaseBit(compact, field)) {
+                slot[field] = definitionBaseList(field, def).slice();
+            }
+        },
+    };
 }
 
 const CARD_FIELD_CUSTOM_CODECS: {
@@ -301,6 +409,35 @@ const CARD_FIELD_CUSTOM_CODECS: {
             ).map((s) =>
                 typeof s === "string" ? { sourceId: s, seq: 0 } : s
             ) as CardInstanceState["abilitiesSuppressedBy"];
+        },
+    },
+    baseStaticAbilities: baseListCodec("baseStaticAbilities"),
+    baseTypes: baseListCodec("baseTypes"),
+    baseSubtypes: baseListCodec("baseSubtypes"),
+    // CR 613.1b — the pre-layer-2 controller. The owner (the common case) is
+    // one bit; another seat is its index in `players`, never the full handle;
+    // an id that names no seat is written as it is.
+    baseControllerId: {
+        compact: (card, out, { seats }) => {
+            const value = card.baseControllerId;
+            if (!value) return;
+            if (value === card.ownerId) {
+                setBaseBit(out, "baseControllerId");
+                return;
+            }
+            const seat = seats ? seats.indexOf(value) : -1;
+            out.baseControllerId = seat >= 0 ? seat : value;
+        },
+        expand: (compact, result, { seats }) => {
+            const stored = compact.baseControllerId;
+            if (typeof stored === "number") {
+                const seat = seats?.[stored];
+                if (seat !== undefined) result.baseControllerId = seat;
+            } else if (stored) {
+                result.baseControllerId = stored as string;
+            } else if (hasBaseBit(compact, "baseControllerId")) {
+                result.baseControllerId = result.ownerId;
+            }
         },
     },
     faceDownBy: {
@@ -431,7 +568,7 @@ function compactCard(
 ): CompactCard {
     const cardId = (card.card as { id?: string }).id ?? "";
     const def = tryGetDefinition(cardId);
-    const codecCtx: CardCodecCtx = { def };
+    const codecCtx: CardCodecCtx = { def, seats: ctx.seats };
     const out: CompactCard = {
         id: card.id,
         card: { id: internCardIdForCompact(ctx, cardId) },
@@ -473,7 +610,7 @@ function expandCard(
     const cardRef = compact.card as { id: string | number };
     const cardId = resolveCardId(cardRef.id, ctx);
     const def = tryGetDefinition(cardId);
-    const codecCtx: CardCodecCtx = { def };
+    const codecCtx: CardCodecCtx = { def, seats: ctx?.seats };
     const ownerId = (compact.ownerId as string | undefined) ?? opts.ownerId;
     const controllerId =
         (compact.controllerId as string | undefined) ?? ownerId;
@@ -1783,10 +1920,25 @@ export const TRANSIENT_KEYS = new Set<string>([
  *  (issue #1780 — token spec interning + cardId string table); there is no
  *  code path left that writes the legacy v1 shape. */
 export function compactState(state: GameState): Record<string, unknown> {
-    const ctx: CompactCtx = {
-        pool: makeCardPool(),
-        tokens: makeTokenSpecPool(),
-    };
+    const ctx = makeCompactCtx(state.players.map((p) => p.id));
+    const out = compactStateWith(state, ctx);
+    // Layers 4/5 (issue #1780) — every card compacted above ran through
+    // `ctx`, so `ctx.pool`/`ctx.tokens` are now fully populated. `v: 2` is
+    // the version marker `expandState` branches on; `tokenSpecs` is omitted
+    // entirely when the document has no tokens (the overwhelmingly common
+    // case), same convention as every other optional key in this file.
+    out.v = 2;
+    out.cardPool = ctx.pool.list;
+    if (ctx.tokens.count > 0) out.tokenSpecs = ctx.tokens.map;
+    return out;
+}
+
+/** The compact document body, every card id interned through `ctx`. The
+ *  caller stamps the version and the tables. */
+function compactStateWith(
+    state: GameState,
+    ctx: CompactCtx
+): Record<string, unknown> {
     const out: Record<string, unknown> = {
         players: state.players.map((p) => compactPlayer(p, ctx)),
         stack: state.stack.map((s) => compactStackItem(s, ctx)),
@@ -1890,34 +2042,59 @@ export function compactState(state: GameState): Record<string, unknown> {
         }
         out.lastKnownCopiable = packed;
     }
-    // Layers 4/5 (issue #1780) — every card compacted above ran through
-    // `ctx`, so `ctx.pool`/`ctx.tokens` are now fully populated. `v: 2` is
-    // the version marker `expandState` branches on; `tokenSpecs` is omitted
-    // entirely when the document has no tokens (the overwhelmingly common
-    // case), same convention as every other optional key in this file.
-    out.v = 2;
-    out.cardPool = ctx.pool.list;
-    if (ctx.tokens.count > 0) out.tokenSpecs = ctx.tokens.map;
     return out;
 }
 
 // ---------------------------------------------------------------------------
-// Split document (ADR 0179). The row every save rewrites and every public-view
-// subscriber re-reads is the HOT half: the whole compact document minus the
-// libraries, which change on a draw or a shuffle and are otherwise dead weight
-// on both paths. The libraries travel as a `CompactLibraries` companion with
-// their OWN cardId table, so the hot half's `cardPool` holds no library card
-// and the companion is byte-identical across every save that leaves the
-// libraries alone — which is what lets the writer skip it.
+// Split document (ADR 0179, issue #10897). The row every save rewrites and
+// every public-view subscriber re-reads is the HOT half: the compact document
+// minus the cold payload, each piece of which lives in its own companion row
+// written only on a save that changed it:
+//
+//  - the libraries (`CompactLibraries`), which change on a draw or a shuffle;
+//  - the outside-the-game zones (`CompactOutsideGame`, CR 400.11), which
+//    change only when a card is brought in;
+//  - the cardId string table, ONE per Game and shared by the hot half and
+//    every companion (`v: 3`). It is append-only: an id keeps its index for
+//    the life of the Game, so a companion that was not rewritten still
+//    resolves, and a save that meets no new id leaves the table alone. A
+//    token's long content-derived id never enters it — the document that
+//    holds the token carries its own `tokenSpecs`, the handle inline.
+//
+// A `v: 2` split document (libraries only, each half with its own table) and
+// a single-row document still load; the next save writes `v: 3`.
 // ---------------------------------------------------------------------------
 
 /** The libraries of a split document: one `LibraryEntry[]` per player, in
- *  `players` order, indexed into this companion's own tables. */
-export type CompactLibraries = {
-    v: 2;
-    libraries: LibraryEntry[][];
-    cardPool: string[];
+ *  `players` order. `v: 2` carries its own cardId table; `v: 3` indexes into
+ *  the Game's shared table. */
+export type CompactLibraries =
+    | {
+          v: 2;
+          libraries: LibraryEntry[][];
+          cardPool: string[];
+          tokenSpecs?: Record<string, string>;
+      }
+    | {
+          v: 3;
+          libraries: LibraryEntry[][];
+          tokenSpecs?: Record<string, string>;
+      };
+
+/** The outside-the-game zones of a `v: 3` document (CR 400.11a): one
+ *  `CompactCard[]` per player, in `players` order, indexed into the Game's
+ *  shared cardId table. */
+export type CompactOutsideGame = {
+    v: 3;
+    outsideGame: CompactCard[][];
     tokenSpecs?: Record<string, string>;
+};
+
+/** The companions a `v: 3` hot half is expanded with. */
+export type ColdParts = {
+    /** The Game's shared cardId table. */
+    cardIds?: readonly string[];
+    outsideGame?: CompactOutsideGame | typeof OPAQUE_OUTSIDE_GAME;
 };
 
 /** Expand a split document's hot half WITHOUT its libraries: every library
@@ -1927,11 +2104,26 @@ export type CompactLibraries = {
  *  contents (`gameStates.publicViewNeedsLibrary`); never persisted. */
 export const OPAQUE_LIBRARIES = "opaque-libraries" as const;
 
+/** Expand a `v: 3` hot half WITHOUT its outside-the-game zones: every seat's
+ *  holder reads as empty. Only for a reader the writer has proven indifferent
+ *  to them (`gameStates.publicViewNeedsOutsideGame`); never persisted. */
+export const OPAQUE_OUTSIDE_GAME = "opaque-outside-game" as const;
+
 const OPAQUE_LIBRARY_ID_PREFIX = "opaque-library:";
+
+/** States expanded with `OPAQUE_OUTSIDE_GAME`: an empty holder is a legal
+ *  position, so the mark cannot live in the state itself. */
+const opaqueOutsideGameStates = new WeakSet<GameState>();
 
 /** True for a hot half — a document whose libraries live in a companion. */
 export function isSplitCompactState(data: Record<string, unknown>): boolean {
     return Array.isArray(data.libraryCounts);
+}
+
+/** True for a `v: 3` hot half: its card ids index the Game's shared table
+ *  and its outside-the-game zones live in a companion. */
+export function isSharedCardIdState(data: Record<string, unknown>): boolean {
+    return data.v === 3;
 }
 
 /** True when `state` was expanded with `OPAQUE_LIBRARIES`: it is a read-only
@@ -1942,33 +2134,71 @@ export function hasOpaqueLibraries(state: GameState): boolean {
     );
 }
 
-/** Compact `state` as a split document. `expandState(hot, libraries)` is the
- *  inverse, and equals `expandState(compactState(state))`. */
-export function splitCompactState(state: GameState): {
+/** True when `state` was expanded with `OPAQUE_OUTSIDE_GAME`: persisting it
+ *  would empty every outside-the-game holder. */
+export function hasOpaqueOutsideGame(state: GameState): boolean {
+    return opaqueOutsideGameStates.has(state);
+}
+
+/** Compact `state` as a `v: 3` split document over the Game's shared cardId
+ *  table `cardIds` (the table the loader handed out; `[]` for a new Game).
+ *  The returned `cardIds` is that table with any new id appended — the same
+ *  array contents when the position met no new id.
+ *  `expandState(hot, libraries, { cardIds, outsideGame })` is the inverse,
+ *  and equals `expandState(compactState(state))`. */
+export function splitCompactState(
+    state: GameState,
+    cardIds: readonly string[] = []
+): {
     hot: Record<string, unknown>;
     libraries: CompactLibraries;
+    outsideGame: CompactOutsideGame;
+    cardIds: string[];
 } {
-    const hot = compactState({
-        ...state,
-        players: state.players.map((p) => ({ ...p, library: [] })),
+    const seats = state.players.map((p) => p.id);
+    const hotCtx = makeCompactCtx(seats, cardIds);
+    // One shared table, one token table per document: each companion stays
+    // self-contained apart from the shared ids.
+    const coldCtx = (): CompactCtx => ({
+        ...hotCtx,
+        tokens: makeTokenSpecPool(),
     });
+    const hot = compactStateWith(
+        {
+            ...state,
+            players: state.players.map((p) => {
+                const rest = { ...p, library: [] };
+                delete rest.outsideGame;
+                return rest;
+            }),
+        },
+        hotCtx
+    );
     const playerList = hot.players as CompactPlayer[];
     for (let i = 0; i < playerList.length; i++) {
         const player = playerList[i];
         delete player.library;
     }
     hot.libraryCounts = state.players.map((p) => p.library.length);
-    const ctx: CompactCtx = {
-        pool: makeCardPool(),
-        tokens: makeTokenSpecPool(),
-    };
+    hot.v = 3;
+    if (hotCtx.tokens.count > 0) hot.tokenSpecs = hotCtx.tokens.map;
+    const libCtx = coldCtx();
     const libraries: CompactLibraries = {
-        v: 2,
-        libraries: state.players.map((p) => compactLibrary(p.library, ctx)),
-        cardPool: ctx.pool.list,
+        v: 3,
+        libraries: state.players.map((p) => compactLibrary(p.library, libCtx)),
     };
-    if (ctx.tokens.count > 0) libraries.tokenSpecs = ctx.tokens.map;
-    return { hot, libraries };
+    if (libCtx.tokens.count > 0) libraries.tokenSpecs = libCtx.tokens.map;
+    const outCtx = coldCtx();
+    const outsideGame: CompactOutsideGame = {
+        v: 3,
+        outsideGame: state.players.map((p) =>
+            (p.outsideGame ?? []).map((c) =>
+                compactCard(c, { ownerId: p.id }, outCtx)
+            )
+        ),
+    };
+    if (outCtx.tokens.count > 0) outsideGame.tokenSpecs = outCtx.tokens.map;
+    return { hot, libraries, outsideGame, cardIds: hotCtx.pool.list };
 }
 
 /** The per-player libraries of a split document, or `undefined` for a
@@ -1977,7 +2207,8 @@ export function splitCompactState(state: GameState): {
  *  forgot the companion exists — refused, never silently emptied. */
 function expandSplitLibraries(
     data: Record<string, unknown>,
-    libraries: CompactLibraries | typeof OPAQUE_LIBRARIES | undefined
+    libraries: CompactLibraries | typeof OPAQUE_LIBRARIES | undefined,
+    cardIds: readonly string[] | undefined
 ): CardInstanceState[][] | undefined {
     if (!isSplitCompactState(data)) return undefined;
     const players = data.players as CompactPlayer[];
@@ -2003,35 +2234,95 @@ function expandSplitLibraries(
         );
     }
     const ctx: ExpandCtx = {
-        pool: libraries.cardPool,
+        pool:
+            libraries.v === 3
+                ? requireCardIds(cardIds)
+                : (libraries.cardPool ?? []),
         tokens: libraries.tokenSpecs ?? {},
+        seats: players.map((p) => p.id),
     };
     return players.map((p, i) =>
         expandLibrary(libraries.libraries[i] ?? [], p.id, ctx)
     );
 }
 
+function requireCardIds(
+    cardIds: readonly string[] | undefined
+): readonly string[] {
+    if (!cardIds) {
+        throw new Error(
+            "expandState: v3 document expanded without its cardId table"
+        );
+    }
+    return cardIds;
+}
+
+/** The per-player outside-the-game zones of a `v: 3` hot half, `null` when
+ *  the reader asked for `OPAQUE_OUTSIDE_GAME`, or `undefined` for an older
+ *  document (which carries them inline). Refused when forgotten, like the
+ *  libraries. */
+function expandSplitOutsideGame(
+    data: Record<string, unknown>,
+    parts: ColdParts | undefined
+): CardInstanceState[][] | null | undefined {
+    if (!isSharedCardIdState(data)) return undefined;
+    const outside = parts?.outsideGame;
+    if (outside === undefined) {
+        throw new Error(
+            "expandState: v3 document expanded without its outside-the-game zones"
+        );
+    }
+    if (outside === OPAQUE_OUTSIDE_GAME) return null;
+    const players = data.players as CompactPlayer[];
+    const ctx: ExpandCtx = {
+        pool: requireCardIds(parts?.cardIds),
+        tokens: outside.tokenSpecs ?? {},
+        seats: players.map((p) => p.id),
+    };
+    // CR 400.11 — outside the game is not a zone; `zone` is the nominal
+    // "exile" tag `expandPlayer` gives the inline holder.
+    return players.map((p, i) =>
+        (outside.outsideGame[i] ?? []).map((c) =>
+            expandCard(c, { ownerId: p.id, zone: "exile" }, ctx)
+        )
+    );
+}
+
 /** Expand the slim Convex-storage form back into a full GameState. A `v: 2`
  *  document (issue #1780) resolves `card.id` through the per-document
- *  cardPool/tokenSpecs tables; a legacy document (no `v` field) is expanded
- *  exactly as before this change — `card.id` is already the real string. */
+ *  cardPool/tokenSpecs tables; a `v: 3` hot half (issue #10897) through the
+ *  Game's shared table in `parts`; a legacy document (no `v` field) is
+ *  expanded exactly as before — `card.id` is already the real string. */
 export function expandState(
     data: Record<string, unknown>,
-    libraries?: CompactLibraries | typeof OPAQUE_LIBRARIES
+    libraries?: CompactLibraries | typeof OPAQUE_LIBRARIES,
+    parts?: ColdParts
 ): GameState {
-    const splitLibraries = expandSplitLibraries(data, libraries);
-    const ctx: ExpandCtx | undefined =
-        data.v === 2
-            ? {
-                  pool: (data.cardPool as string[] | undefined) ?? [],
-                  tokens:
-                      (data.tokenSpecs as Record<string, string> | undefined) ??
-                      {},
-              }
-            : undefined;
-    const players = (data.players as CompactPlayer[]).map((p, i) =>
-        expandPlayer(p, ctx, splitLibraries?.[i])
+    const splitLibraries = expandSplitLibraries(
+        data,
+        libraries,
+        parts?.cardIds
     );
+    const splitOutsideGame = expandSplitOutsideGame(data, parts);
+    const seats = (data.players as CompactPlayer[]).map((p) => p.id);
+    const tokens =
+        (data.tokenSpecs as Record<string, string> | undefined) ?? {};
+    const ctx: ExpandCtx | undefined =
+        data.v === 3
+            ? { pool: requireCardIds(parts?.cardIds), tokens, seats }
+            : data.v === 2
+              ? {
+                    pool: (data.cardPool as string[] | undefined) ?? [],
+                    tokens,
+                    seats,
+                }
+              : undefined;
+    const players = (data.players as CompactPlayer[]).map((p, i) => {
+        const player = expandPlayer(p, ctx, splitLibraries?.[i]);
+        const outside = splitOutsideGame?.[i];
+        if (outside?.length) player.outsideGame = outside;
+        return player;
+    });
     const result: GameState = {
         players,
         stack: (data.stack as CompactCard[]).map((s) =>
@@ -2182,6 +2473,7 @@ export function expandState(
     migrateLegacyLayer2to5Ledgers(result, data);
     migrateLegacyAbilityLossLedger(result, data);
     migrateLegacyBestowTypeLine(result);
+    if (splitOutsideGame === null) opaqueOutsideGameStates.add(result);
     return result;
 }
 

@@ -11,7 +11,11 @@
 import { getFunctionName, type FunctionReference } from "convex/server";
 import type { MutationCtx } from "../_generated/server";
 import type { GameState } from "../gre/state";
-import { expandState, type CompactLibraries } from "../gre/serialize";
+import {
+    expandState,
+    type CompactLibraries,
+    type CompactOutsideGame,
+} from "../gre/serialize";
 
 export type Row = Record<string, unknown>;
 
@@ -61,27 +65,56 @@ export interface MutationStub {
     asUser: (userId: string | null) => MutationCtx;
 }
 
-/** The library companion row (ADR 0179) of a saved `gameStates` row, among
- *  `rows` — `undefined` for a single-row document or a never-saved seed. */
-function companionOf(rows: Iterable<Row>, row: Row): Row | undefined {
+/** The companion tables of a saved `gameStates` row (ADR 0179, issue
+ *  #10897). */
+const COMPANION_TABLES = [
+    "gameLibraries",
+    "gameCardIds",
+    "gameOutsideZones",
+] as const;
+
+/** One companion row of a saved `gameStates` row, among `rows` —
+ *  `undefined` for an older document format or a never-saved seed. */
+function companionOf(
+    rows: Iterable<Row>,
+    row: Row,
+    table: (typeof COMPANION_TABLES)[number]
+): Row | undefined {
     return [...rows].find(
-        (d) => d.__table === "gameLibraries" && d.gameId === row.gameId
+        (d) => d.__table === table && d.gameId === row.gameId
     );
 }
 
 /** A persisted `gameStates` row expanded the way `getLatestGameState` does
  *  it: a saved position is a SPLIT document, the hot row joined with the
- *  game's `gameLibraries` companion found among `rows`. */
+ *  game's companions found among `rows`. */
 export function expandSavedState(rows: Iterable<Row>, row: Row): GameState {
+    const all = [...rows];
     return expandState(
         row.state as Record<string, unknown>,
-        companionOf(rows, row)?.payload as CompactLibraries | undefined
+        companionOf(all, row, "gameLibraries")?.payload as
+            | CompactLibraries
+            | undefined,
+        {
+            cardIds: companionOf(all, row, "gameCardIds")?.ids as
+                | string[]
+                | undefined,
+            outsideGame: companionOf(all, row, "gameOutsideZones")?.payload as
+                | CompactOutsideGame
+                | undefined,
+        }
     );
 }
 
 function savedRows(rows: Iterable<Row>, row: Row): Row[] {
-    const companion = companionOf(rows, row);
-    return companion ? [{ ...row }, { ...companion }] : [{ ...row }];
+    const all = [...rows];
+    return [
+        { ...row },
+        ...COMPANION_TABLES.flatMap((table) => {
+            const companion = companionOf(all, row, table);
+            return companion ? [{ ...companion }] : [];
+        }),
+    ];
 }
 
 /** A stub `MutationCtx`, authenticated as `userId` (or unauthenticated when

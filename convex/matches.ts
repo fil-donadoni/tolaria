@@ -5,6 +5,7 @@ import { auth } from "./auth";
 import { query } from "./_generated/server";
 import { seatBelongsToUser } from "./gameLifecycle";
 import { deleteGamePrefs } from "./gamePrefs";
+import { deleteGameStateRows } from "./gameStateStore";
 import {
     deleteDefinitionManifests,
     deleteGameDecks,
@@ -791,17 +792,8 @@ export async function deleteGameCascade(
     ctx: GenericMutationCtx<DataModel>,
     gameId: Id<"games">
 ): Promise<void> {
-    const snapshots = await ctx.db
-        .query("gameStates")
-        .withIndex("by_gameId", (q) => q.eq("gameId", gameId))
-        .collect();
-    for (const s of snapshots) await ctx.db.delete(s._id);
-    // Library companion (ADR 0179) — keyed by the same game id.
-    const libraries = await ctx.db
-        .query("gameLibraries")
-        .withIndex("by_gameId", (q) => q.eq("gameId", gameId))
-        .collect();
-    for (const l of libraries) await ctx.db.delete(l._id);
+    // The hot row and its companions (ADR 0179, issue #10897).
+    await deleteGameStateRows(ctx, gameId);
     // Phase Stop preferences (ADR 0077) — same key.
     await deleteGamePrefs(ctx, gameId);
     // Tick row companion (PRD #1776 T3, issue #1778) — deleted alongside

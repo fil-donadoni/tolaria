@@ -88,13 +88,7 @@
               "seq": 7
             }
           ],
-          "baseControllerId": "p1",
-          "baseTypes": [
-            "Creature"
-          ],
-          "baseSubtypes": [
-            "Bear"
-          ],
+          "bd": 14,
           "textChangeHolds": [
             {
               "change": {
@@ -584,13 +578,7 @@
           "seq": 7
         }
       ],
-      "baseControllerId": "p1",
-      "baseTypes": [
-        "Creature"
-      ],
-      "baseSubtypes": [
-        "Bear"
-      ],
+      "bd": 14,
       "textChangeHolds": [
         {
           "change": {
