@@ -56,6 +56,7 @@ import {
     defersPastStack,
     moveKey,
     passEndsStep,
+    passResolvedItemId,
     policyProbeState,
 } from "../../search";
 import { DEFAULT_EVAL_WEIGHTS, type EvalWeights } from "../evalWeights";
@@ -154,7 +155,8 @@ export function candidateSettledState(
         weights,
         botId,
         passEndsStep(state, botId),
-        answeredStackItemId(state, botId, move)
+        answeredStackItemId(state, botId, move),
+        passResolvedItemId(state, botId)
     );
 }
 
