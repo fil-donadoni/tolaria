@@ -8966,21 +8966,38 @@ function lowerLookDistribute(
         };
         return lowered([withLibraryRest(op, route.rest)]);
     }
-    if (route.kind === "pick-per-type") {
-        // CR 205.2a + CR 608.2c — one keep per card type out of the revealed
-        // window; a card of several types is kept for only one of them.
-        const op: Extract<EffectOp, { op: "revealAndCategorize" }> = {
-            op: "revealAndCategorize",
-            player: "controller",
-            look: look.value,
-            reveal: "window",
-            optional: true,
-            categories: CARD_TYPES.map((type) => ({
-                label: type,
-                filter: { type },
-            })),
-            prompt: "Put up to one card of each card type into your hand.",
-        };
+    if (route.kind === "pick-per-category") {
+        // CR 608.2c — one keep per category out of the revealed window; a
+        // card matching several categories is kept for only one of them.
+        const op: Extract<EffectOp, { op: "revealAndCategorize" }> =
+            route.axis === "card-type"
+                ? {
+                      // CR 205.2a — "you may put a card of that type": each
+                      // card type is a category, and the pick may take none.
+                      op: "revealAndCategorize",
+                      player: "controller",
+                      look: look.value,
+                      reveal: "window",
+                      optional: true,
+                      categories: CARD_TYPES.map((type) => ({
+                          label: type,
+                          filter: { type },
+                      })),
+                      prompt: "Put up to one card of each card type into your hand.",
+                  }
+                : {
+                      // CR 105.5 — "choose a card that's exactly those
+                      // colors": mandatory, one per color pair.
+                      op: "revealAndCategorize",
+                      player: "controller",
+                      look: look.value,
+                      reveal: "window",
+                      categories: COLOR_PAIR_CATEGORIES.map((pair) => ({
+                          label: pair.label,
+                          filter: exactColorsFilter(pair.colors),
+                      })),
+                      prompt: "Choose a card of each color pair to put into your hand.",
+                  };
         if (route.rest === "graveyard") op.destination = "graveyard";
         if (route.rest === "bottom-random-order") op.randomBottom = true;
         return lowered([op]);
@@ -8995,6 +9012,40 @@ function lowerLookDistribute(
         take: take.value,
     };
     return lowered([withLibraryRest(op, route.rest)]);
+}
+
+/**
+ * CR 105.5 — "a color pair … means exactly two of the five colors", the ten
+ * pairs in the order the rule lists them.
+ */
+const COLOR_PAIR_CATEGORIES: readonly {
+    readonly label: string;
+    readonly colors: readonly [Color, Color];
+}[] = [
+    { label: "White and blue", colors: ["W", "U"] },
+    { label: "White and black", colors: ["W", "B"] },
+    { label: "Blue and black", colors: ["U", "B"] },
+    { label: "Blue and red", colors: ["U", "R"] },
+    { label: "Black and red", colors: ["B", "R"] },
+    { label: "Black and green", colors: ["B", "G"] },
+    { label: "Red and green", colors: ["R", "G"] },
+    { label: "Red and white", colors: ["R", "W"] },
+    { label: "Green and white", colors: ["G", "W"] },
+    { label: "Green and blue", colors: ["G", "U"] },
+];
+
+/**
+ * CR 105.2 + CR 105.2b — a card that is EXACTLY the two `colors`: none of the
+ * other three, and at least two colors, so both of the pair (a mono-coloured
+ * card of either colour and a colourless card both fail the count).
+ */
+function exactColorsFilter(colors: readonly [Color, Color]): EffectCardFilter {
+    return {
+        excludeColor: (["W", "U", "B", "R", "G"] as const).filter(
+            (color) => !colors.includes(color)
+        ),
+        colorCountAtLeast: 2,
+    };
 }
 
 /**
