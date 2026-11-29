@@ -22,6 +22,7 @@ import { planBotDeadline, type BotDeadlineTick } from "./botDeadline";
 import { botSeatId } from "./matches";
 import { seedBotSkipPrefs } from "./gamePrefs";
 import { loadAutoOrderSeatIds } from "./autoOrderSeats";
+import { noteEngineGameId } from "./gre/effects/unsupportedShape";
 import {
     advanceClock,
     clockExpiresAt,
@@ -91,6 +92,9 @@ async function loadGameStateRows(
 ): Promise<LoadedGameState | null> {
     const doc = await readGameStateRow(ctx, gameId);
     if (!doc) return null;
+    // The game an unsupported Effect Script shape's log line names, should
+    // this function resolve one (`gre/effects/unsupportedShape.ts`).
+    noteEngineGameId(gameId);
     const stored = doc.state as Record<string, unknown>;
     if (!isSplitCompactState(stored)) {
         return { ...doc, state: expandState(stored), libraryRow: null };
