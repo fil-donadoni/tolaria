@@ -897,6 +897,22 @@ function isEffectOp(node: unknown): node is EffectOp {
     );
 }
 
+/** CR 609.7a — a chosen-source prevention shield's `source`
+ *  (`preventDamage` `"next-from-source"` / `"all-from-chosen-source"`) is
+ *  never a card's own runtime binding: the validator admits only the bare
+ *  picks ref of a `pick-source` choice there, the Op's one form. The pair is
+ *  already skipped as op-covered — the choice suspends for input, the shield
+ *  is dormant — and the Op's own tests author exactly that pair, so the ref
+ *  adds no card-dependent skip of its own — the one object ref the
+ *  fail-closed walk below does not read, because no card can vary it. */
+function isChosenSourceShieldSource(op: EffectOp, key: string): boolean {
+    return (
+        op.op === "preventDamage" &&
+        key === "source" &&
+        (op.mode === "next-from-source" || op.mode === "all-from-chosen-source")
+    );
+}
+
 /**
  * ADR 0105 § 7.1 — what an `op-covered` skip must NOT hide: the card-dependent
  * parts of the Op's OWN arguments. An op-covered branch of `analyseOp` stops
@@ -978,6 +994,7 @@ function analyseOwnArguments(op: EffectOp, req: Requirements): void {
         // future body refers to; nothing acts on them at resolution, so a
         // `$source` there is not a subject the canned scenario must seed.
         if (op.op === "delayedTrigger" && key === "capture") continue;
+        if (isChosenSourceShieldSource(op, key)) continue;
         walk(value, key);
     }
 }

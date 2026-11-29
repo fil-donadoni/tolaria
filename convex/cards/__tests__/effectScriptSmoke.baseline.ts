@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 687;
+export const UNGUARDED_SMOKE_SITES_CEILING = 679;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -107,12 +107,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Chain of Vapor (30f6b4a2-5780-46e9-b239-459d2cf37743)",
     'Chalice of the Void (1a02ca71-5e39-4a5f-aaba-a1e3e10a6a3e) ability "chalice-of-the-void-counter"',
     'Chromium (8cd7d7e1-f928-4429-9a59-ba0590a78e98) ability "chromium-upkeep"',
-    'Circle of Protection: Artifacts (22ebd5a3-fef8-4097-b038-89a6cb38227d) ability "cop-prevent"',
-    'Circle of Protection: Black (fa47b4cd-8da4-4544-b011-ba92b7009203) ability "cop-prevent"',
-    'Circle of Protection: Blue (848b1a7f-e8ba-40b5-92b7-af1e963a0319) ability "cop-prevent"',
-    'Circle of Protection: Green (1ae32d20-b438-4f43-b603-e8f706ecfb03) ability "cop-prevent"',
-    'Circle of Protection: Red (b3dd94c5-42f6-4148-be6e-2a3a4226cc0e) ability "cop-prevent"',
-    'Circle of Protection: White (92df19c9-e127-42d9-8dd2-7fa5a7095428) ability "cop-prevent"',
     "Circular Logic (cd9198d6-201d-4175-8f70-eef92d7d5bb5)",
     'Cloak and Dagger, Entwined (fa01d35f-1064-4a7c-9475-4504566df850) ability "cloak-and-dagger-entwined-exile"',
     'Cloak and Dagger, Entwined (fa01d35f-1064-4a7c-9475-4504566df850) ability "cloak-and-dagger-entwined-return"',
@@ -298,7 +292,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Goblin Tinkerer (e6529852-8b3e-4a70-a4a1-029e012231c6) ability "goblin-tinkerer-destroy-artifact"',
     'Goblin Wizard (9b73dfb4-d930-4a89-b621-129dd9f6328c) ability "goblin-wizard-put-goblin"',
     "Goryo's Vengeance (3027e6c5-eed3-44e7-bb12-67569721af99)",
-    'Greater Realm of Preservation (5e236816-0c49-4b48-b18b-03add5a80d72) ability "cop-prevent"',
     "Green Sun's Zenith (02335747-54e3-4827-ae19-4e362863da9b)",
     'Grief (e6befbc4-1320-4f26-bd9f-b1814fedda10) ability "grief-etb"',
     'Grist, the Hunger Tide (69af2825-18c2-4463-b6ba-42eaa070ccc1) ability "grist-the-hunger-tide-minus2"',
@@ -452,7 +445,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Paradoxical Outcome (17e50157-bf49-4c5f-9b8a-bf73484e63a5)",
     "Part Water (4b659475-c8b7-493d-af63-04f34d8cc3b1)",
     "Past in Flames (23af6033-4930-48e4-821d-14cbbe1754b4)",
-    'Pentagram of the Ages (b8d889a5-f6c7-410d-97f9-acf08b9091c8) ability "pentagram-of-the-ages-prevent"',
     "Pest Infestation (4720b4f2-e6af-4223-9250-a0ed21ed5693)",
     'Petra Sphinx (5ef99f07-c987-451a-b18a-2719eea654cd) ability "petra-sphinx-name-card"',
     'Phantasmal Image (98e7bf8f-dba7-4005-8cee-634c9153931d) ability "phantasmal-image-sacrifice"',
