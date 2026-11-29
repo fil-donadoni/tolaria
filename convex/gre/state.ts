@@ -575,6 +575,7 @@ export type {
     PileChoiceNotice,
     ChoiceAnnouncement,
     PlayerRestriction,
+    PlayerRestrictionDuration,
     PlayerRestrictionKind,
 } from "./state/declarations";
 import type {
@@ -612,6 +613,7 @@ import type {
     MayPayHandCard,
     PreventionRider,
     DamageSourceLki,
+    PlayerRestrictionDuration,
 } from "./state/declarations";
 
 /** Converts a card-facing DurationSpec into the stored shape by resolving
@@ -19731,11 +19733,16 @@ export function buildSpellContext(
             state.cannotPlayLandsThisTurn = list;
         },
 
-        restrictLifeGain(playerId: string): void {
+        restrictLifeGain(
+            playerId: string,
+            duration?: PlayerRestrictionDuration
+        ): void {
             // CR 119.7 / 611.2a — "can't gain life for the rest of the game":
             // a player-scoped entry no object carries, read by
-            // `gainLifeEmitting`. Idempotent; never cleared.
-            addPlayerRestriction(state, playerId, "cantGainLife");
+            // `gainLifeEmitting`. Idempotent; never cleared. With `duration`
+            // "turn" (CR 514.2) — "can't gain life this turn" — the entry
+            // ends at CLEANUP (`endTurnScopedPlayerRestrictions`).
+            addPlayerRestriction(state, playerId, "cantGainLife", duration);
         },
 
         grantExtraLandDrops(playerId: string, count: number): void {

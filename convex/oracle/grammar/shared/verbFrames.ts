@@ -516,12 +516,14 @@ export type FrameIR =
           /**
            * CR 119.7 + CR 611.2a — "<player> can't gain life for the rest of
            * the game": a game-long lock on the named player (Stigma Lasher's
-           * "that player", the damaged one). Only the game-long duration is
-           * read; "this turn" (Skullcrack) is a different boundary the Op
-           * does not express, and is refused by name.
+           * "that player", the damaged one). `duration: "turn"` is "<player>
+           * can't gain life this turn" (CR 514.2, issue #11229 — Skullcrack's
+           * "Players", Roiling Vortex's "Your opponents"); no other duration
+           * is read.
            */
           readonly frame: "restrictLifeGain";
           readonly player: PlayerRefIR;
+          readonly duration?: "turn";
       }
     | {
           /**
@@ -1091,6 +1093,21 @@ const KEYWORD_ALTERNATION = [...keywordVocabulary().keys()]
     .join("|");
 
 /**
+ * The plural subjects only the life-gain lock reads ("Players can't gain
+ * life this turn", "Your opponents can't …"; CR 102.2 — in a two-player game
+ * the opponent is the other player): a sweep of the player set, outside the
+ * shared `PLAYER_PHRASES` so no other frame starts reading a plural subject
+ * unannounced.
+ */
+const LIFE_GAIN_LOCK_SWEEPS: ReadonlyMap<string, PlayerRefIR> = new Map<
+    string,
+    PlayerRefIR
+>([
+    ["players", { kind: "each-player" }],
+    ["your opponents", { kind: "each-opponent" }],
+]);
+
+/**
  * The frames, each with the words that OPEN it — the one table the chain
  * reader dispatches on and `oracle:report --families` classifies by. A member
  * matching none is not a frame; a member matching one and failing inside is
@@ -1159,7 +1176,7 @@ export const VERB_FRAMES: readonly {
         name: "restrictLifeGain",
         // A player reference the shared sub-grammar reads, then the lock.
         opens: new RegExp(
-            `^(?:${PLAYER_PHRASES.join("|")}) can't gain life\\b`,
+            `^(?:${[...PLAYER_PHRASES, ...LIFE_GAIN_LOCK_SWEEPS.keys()].join("|")}) can't gain life\\b`,
             "i"
         ),
     },
@@ -1420,8 +1437,10 @@ const EXTRA_TURN =
 /** CR 723.1 — the one player-control spelling; nothing trails "next turn". */
 const CONTROL_NEXT_TURN =
     /^you control (target player|target opponent) during that player's next turn$/;
-/** CR 119.7 + CR 611.2a — the game-long life-gain lock; nothing trails "game". */
-const RESTRICT_LIFE_GAIN = /^(.+?) can't gain life for the rest of the game$/;
+/** CR 119.7 — the life-gain lock, game-long (CR 611.2a) or "this turn"
+ *  (CR 514.2); nothing trails either duration. */
+const RESTRICT_LIFE_GAIN =
+    /^(.+?) can't gain life (for the rest of the game|this turn)$/;
 /** CR 500.8 — the combat-anchored spellings, each ending at the phase noun. */
 const EXTRA_COMBAT =
     /^(?:after this phase, there is an additional combat phase)$/;
@@ -2894,12 +2913,23 @@ function readMember(
         const locked = lower.match(RESTRICT_LIFE_GAIN);
         if (locked === null)
             return {
-                refused: `"${member}" — only "<player> can't gain life for the rest of the game" is read`,
+                refused: `"${member}" — only "<player> can't gain life for the rest of the game" and "<player> can't gain life this turn" are read`,
             };
-        const player = playerRefRule.run(locked[1]!, ctx);
+        const duration = locked[2] === "this turn" ? "turn" : undefined;
+        const sweep = LIFE_GAIN_LOCK_SWEEPS.get(locked[1]!);
+        const player =
+            sweep === undefined
+                ? playerRefRule.run(locked[1]!, ctx)
+                : ({ ok: true, value: sweep } as const);
         if (!player.ok) return { refused: player.reason, failure: player };
         return {
-            frames: [{ frame: "restrictLifeGain", player: player.value }],
+            frames: [
+                {
+                    frame: "restrictLifeGain",
+                    player: player.value,
+                    ...(duration === undefined ? {} : { duration }),
+                },
+            ],
             referent,
         };
     }

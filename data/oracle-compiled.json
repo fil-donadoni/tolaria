@@ -10992,8 +10992,6 @@
         {"key":"c99f7e1b8836","text":"Players can't cycle cards.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Players can't cycle cards"}},
         {"key":"bdcd9b129bc7","text":"Players can't draw cards or gain life.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Players can't draw cards or gain life"}},
         {"key":"b09dbfb7d5a4","text":"Players can't draw cards.","reason":"no slot consumed the line","cards":2,"attribution":{"slot":"static","path":["static clause"],"span":"Players can't draw cards"}},
-        {"key":"a8a46283b48a","text":"Players can't gain life this turn. Damage can't be prevented this turn. {self} deals 3 damage to any target.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause"],"span":"Players can't gain life this turn"}},
-        {"key":"d52f61f23f93","text":"Players can't gain life this turn. Damage can't be prevented this turn. {self} deals 3 damage to target player or planeswalker.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause"],"span":"Players can't gain life this turn"}},
         {"key":"ac1b724ce583","text":"Players can't gain life.","reason":"no slot consumed the line","cards":11,"attribution":{"slot":"static","path":["static clause"],"span":"Players can't gain life"}},
         {"key":"971ae76111d6","text":"Players can't get counters.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Players can't get counters"}},
         {"key":"f6c39e053f06","text":"Players can't lose the game or win the game.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Players can't lose the game or win the game"}},
@@ -26080,7 +26078,6 @@
         {"key":"26bc55cce07e","text":"{R}: This creature gets +2/+0 until end of turn. Activate only during the declare blockers step, only if at least one creature is blocking this creature, and only once each turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"activated","path":["effect clause"],"span":"Activate only during the declare blockers step, only if at least one creature is blocking this creature, and only once each turn"}},
         {"key":"0c9fdfefa069","text":"{R}: Until end of turn, another target Goblin you control gains flying and \"When this creature deals combat damage, sacrifice it.\"","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"{R}: Until end of turn, another target Goblin you control gains flying and \"When this creature deals combat damage, sacrifice it.\""}},
         {"key":"3e793e0ed837","text":"{R}: You may put a creature card from your hand onto the battlefield. That creature gains haste. Sacrifice the creature at the beginning of the next end step.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"activated","path":["effect clause","verb frame"],"span":"Sacrifice the creature at the beginning of the next end step"}},
-        {"key":"453428109a14","text":"{R}: Your opponents can't gain life this turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"activated","path":["effect clause"],"span":"Your opponents can't gain life this turn"}},
         {"key":"829a30ad5fef","text":"{R}: {self} gets +1/+0 until end of turn. When its power becomes 20 this way, it deals 20 damage to any target.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"activated","path":["effect clause"],"span":"When its power becomes 20 this way, it deals 20 damage to any target"}},
         {"key":"22e824ac36ab","text":"{R}{G}, Eat some food: Regenerate {self}.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"activated","path":["activation cost"],"span":"Eat some food"}},
         {"key":"b4b82062779d","text":"{R}{G}: Each blocked creature gets +1/+0 and gains trample until end of turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"activated","path":["effect clause"],"span":"Each blocked creature"}},
@@ -42503,7 +42500,7 @@
 
         {"oracleId":"34f5383b-21fe-45f5-9598-7382ee4c5b12","name":"Goring Ceratops","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["cb0b1b8cbdd5"]},
 
-        {"oracleId":"34f83b7a-45a7-40a8-abcb-31d7aae4cea1","name":"Roiling Vortex","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["453428109a14","612c2ccb54e9","db05826b4fd4"]},
+        {"oracleId":"34f83b7a-45a7-40a8-abcb-31d7aae4cea1","name":"Roiling Vortex","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["612c2ccb54e9","db05826b4fd4"]},
 
         {"oracleId":"34f9a03e-ca95-4d3e-9e63-7297b5513481","name":"Final Flare","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["dealDamage"],"definition":{"name":"Final Flare","types":["Instant"],"manaCost":{"X":2,"R":1},"oracleText":"As an additional cost to cast this spell, sacrifice a creature or enchantment.\nFinal Flare deals 5 damage to target creature.","effects":[{"op":"dealDamage","amount":5,"to":{"target":0}}],"targetRequirement":{"type":"Creature","count":1},"additionalCosts":{"sacrificeFilter":{"types":["Creature","Enchantment"]}}},"botReach":"played"},
 
@@ -74033,7 +74030,7 @@
 
         {"oracleId":"a6fa840a-817c-4e84-9dd3-d28a011f2214","name":"Molderhulk","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["749f6ebf525a"]},
 
-        {"oracleId":"a6fc0b0c-9ba2-47f2-ab92-26fd20d0f86d","name":"Skullcrack","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["d52f61f23f93"]},
+        {"oracleId":"a6fc0b0c-9ba2-47f2-ab92-26fd20d0f86d","name":"Skullcrack","state":"quarantine","poolIn":["modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["dealDamage","forEach","restrictLifeGain","suppressDamagePrevention"],"quarantineReasons":[{"kind":"smoke-scenario","detail":"player ref \"$each\" — recipient depends on a forEach iteration"}],"definition":{"name":"Skullcrack","types":["Instant"],"manaCost":{"X":1,"R":1},"oracleText":"Players can't gain life this turn. Damage can't be prevented this turn. Skullcrack deals 3 damage to target player or planeswalker.","effects":[{"op":"forEach","select":{"set":"players"},"effects":[{"op":"restrictLifeGain","player":{"ref":"$each"},"duration":"turn"}]},{"op":"suppressDamagePrevention"},{"op":"dealDamage","amount":3,"to":{"target":0}}],"targetRequirement":{"type":["player","Planeswalker"],"count":1}}},
 
         {"oracleId":"a6fd90dc-0ec3-4dce-a77a-4d04f5e254bf","name":"Winds of Rath","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["fb31c9d9b894"]},
 
@@ -83743,7 +83740,7 @@
 
         {"oracleId":"ca514283-c58b-4108-82b2-3b6b15b467f4","name":"Vineshaper Mystic","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["5d0ffeb3ed79"]},
 
-        {"oracleId":"ca54e14c-67ee-4de2-bc0f-19a5f9461d37","name":"Call In a Professional","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["a8a46283b48a"]},
+        {"oracleId":"ca54e14c-67ee-4de2-bc0f-19a5f9461d37","name":"Call In a Professional","state":"quarantine","poolIn":["modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["dealDamage","forEach","restrictLifeGain","suppressDamagePrevention"],"quarantineReasons":[{"kind":"smoke-scenario","detail":"player ref \"$each\" — recipient depends on a forEach iteration"}],"definition":{"name":"Call In a Professional","types":["Instant"],"manaCost":{"X":2,"R":1},"oracleText":"Players can't gain life this turn. Damage can't be prevented this turn. Call In a Professional deals 3 damage to any target. (Shield counters don't prevent this damage as they're removed.)","effects":[{"op":"forEach","select":{"set":"players"},"effects":[{"op":"restrictLifeGain","player":{"ref":"$each"},"duration":"turn"}]},{"op":"suppressDamagePrevention"},{"op":"dealDamage","amount":3,"to":{"target":0}}],"targetRequirement":{"type":"any","count":1}}},
 
         {"oracleId":"ca5711d1-8cc9-4540-a567-778b56d51f50","name":"Cyclops Gladiator","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["3e070be30ed7"]},
 

@@ -1,11 +1,15 @@
-import { playerHasRestriction } from "@convex/gre/playerRestrictions";
+import {
+    playerHasRestriction,
+    playerRestrictionIsGameLong,
+} from "@convex/gre/playerRestrictions";
 import { useGameContext } from "~/hooks/useGameContext";
 
 /** "Can't gain life" badge shown beside the life total in
  *  {@link PlayerNameplate} — CR 119.7 / 611.2a: the player is under a
- *  game-long life-gain lock (Screaming Nemesis, Stigma Lasher), a
- *  player-scoped effect no permanent carries, so nothing on the battlefield
- *  would otherwise tell anyone it is there. Reads `playerRestrictions` from the
+ *  game-long life-gain lock (Screaming Nemesis, Stigma Lasher) or a "this
+ *  turn" one (CR 514.2 — Skullcrack), a player-scoped effect no permanent
+ *  carries, so nothing on the battlefield would otherwise tell anyone it is
+ *  there. The tooltip names the boundary that ends it. Reads `playerRestrictions` from the
  *  shared {@link useGameContext} (never prop-drilled GameState) through the
  *  engine's own reader, and renders nothing for an unlocked player. The glyph
  *  is a crossed-out heart in the semantic `danger` token (ADR 0007 — no
@@ -24,11 +28,20 @@ export default function PlayerLifeGainLock({
     const { playerRestrictions } = useGameContext();
     if (!playerHasRestriction({ playerRestrictions }, playerId, "cantGainLife"))
         return null;
+    const gameLong = playerRestrictionIsGameLong(
+        { playerRestrictions },
+        playerId,
+        "cantGainLife"
+    );
 
     return (
         <div
             className={`${compact ? "" : "mt-0.5"} inline-flex items-center leading-none text-danger-strong`}
-            title="Can't gain life for the rest of the game"
+            title={
+                gameLong
+                    ? "Can't gain life for the rest of the game"
+                    : "Can't gain life this turn"
+            }
             aria-label="Can't gain life"
             data-testid={`life-gain-lock-${playerId}`}
         >

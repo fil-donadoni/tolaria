@@ -12,13 +12,14 @@ import { projectPublicState } from "@convex/gameProjections";
 import { makePlayer, makeState } from "@convex/cards/__tests__/setup.helper";
 import PlayerLifeGainLock from "../player-life-gain-lock";
 
-function renderBadges(locked: string[]) {
+function renderBadges(locked: string[], duration?: "turn") {
     const state = makeState({
         players: [makePlayer("me"), makePlayer("opp")],
     });
     state.playerRestrictions = locked.map((playerId) => ({
         playerId,
         kind: "cantGainLife" as const,
+        ...(duration === undefined ? {} : { duration }),
     }));
     const projected = projectPublicState(state, 1, "me");
     const value = {
@@ -52,6 +53,24 @@ describe("PlayerLifeGainLock (CR 119.7 can't-gain-life badge)", () => {
         renderBadges(["opp"]);
         const badge = screen.getByTestId("life-gain-lock-opp");
         expect(badge.getAttribute("aria-label")).toBe("Can't gain life");
+        expect(screen.queryByTestId("life-gain-lock-me")).toBeNull();
+    });
+
+    it("names the game-long boundary in the tooltip (CR 611.2a)", () => {
+        renderBadges(["opp"]);
+        expect(
+            screen.getByTestId("life-gain-lock-opp").getAttribute("title")
+        ).toBe("Can't gain life for the rest of the game");
+    });
+
+    // CR 514.2 (issue #11229) — a "this turn" lock (Skullcrack) survives the
+    // projection and badges the player like the game-long one, its tooltip
+    // naming the cleanup boundary instead.
+    it("badges a this-turn lock and names its boundary (CR 514.2)", () => {
+        renderBadges(["opp"], "turn");
+        const badge = screen.getByTestId("life-gain-lock-opp");
+        expect(badge.getAttribute("aria-label")).toBe("Can't gain life");
+        expect(badge.getAttribute("title")).toBe("Can't gain life this turn");
         expect(screen.queryByTestId("life-gain-lock-me")).toBeNull();
     });
 

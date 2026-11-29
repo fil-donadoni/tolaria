@@ -11,7 +11,11 @@ import type {
     PendingChoiceZone,
     FlipRecord,
 } from "../gre/types";
-import type { CastFromZone, ExileUntilEvent } from "../gre/state/declarations";
+import type {
+    CastFromZone,
+    ExileUntilEvent,
+    PlayerRestrictionDuration,
+} from "../gre/state/declarations";
 import type { FlipSequenceRequest } from "../gre/flipSequence";
 
 // A hand-written Card Definition as a memoised factory (issue #4857): Set
@@ -7353,8 +7357,13 @@ export interface SpellContext {
      *  `GameState.playerRestrictions` entry that no object carries, so it
      *  outlasts the source leaving the battlefield. Enforced at the single
      *  life-gain choke point (`gainLifeEmitting`), ahead of the replacement
-     *  pass. Never cleared. Idempotent. */
-    restrictLifeGain: (playerId: string) => void;
+     *  pass. Never cleared — unless `duration` is `"turn"` (CR 514.2, "can't
+     *  gain life this turn" — Skullcrack, Roiling Vortex), which ends the
+     *  entry at CLEANUP. Idempotent per boundary. */
+    restrictLifeGain: (
+        playerId: string,
+        duration?: PlayerRestrictionDuration
+    ) => void;
     /** CR 305.2 / 514.2 — grants `playerId` `count` additional land plays for
      *  the remainder of this turn (Explore). Appends to
      *  `state.extraLandDropsThisTurn`, read by `getExtraLandDrops` beside the
@@ -18650,11 +18659,18 @@ export type EffectOp =
      *  path (ADR 0045): the player gains a `cantGainLife`
      *  `GameState.playerRestrictions` entry that no object carries, so it
      *  survives the source leaving the battlefield, and every later gain is
-     *  stopped at `gainLifeEmitting` before replacements run. Game-scoped
-     *  only — a "this turn" lock (Skullcrack) is a different boundary this
-     *  Op does not express. Skipped when the player cannot be resolved
+     *  stopped at `gainLifeEmitting` before replacements run. `duration`
+     *  absent = the rest of the game (CR 611.2a); `"turn"` (issue #11229) =
+     *  "can't gain life this turn" (Skullcrack, Roiling Vortex), ended at
+     *  CLEANUP (CR 514.2) and read at the same choke point. A sweep of players
+     *  ("Players can't …") is a `forEach` over `{ set: "players" }`, never a
+     *  selector of its own. Skipped when the player cannot be resolved
      *  (CR 608.2b). */
-    | { op: "restrictLifeGain"; player: EffectPlayerRef }
+    | {
+          op: "restrictLifeGain";
+          player: EffectPlayerRef;
+          duration?: PlayerRestrictionDuration;
+      }
     /** CR 305.2 / 514.2 (issue #7220 — Explore's "You may play an additional
      *  land this turn"). A thin declarative skin over
      *  `SpellContext.grantExtraLandDrops`, one execution path (ADR 0045):

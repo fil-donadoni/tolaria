@@ -191,6 +191,7 @@ const RESTRICT_LAND_PLAY_VALUE = 15; // a turn-scoped "can't play lands" denial
 const EXTRA_LAND_DROP_VALUE = 15; // one more land play this turn — the mirror of the denial above (a land in hand is not checked: the hand is the planner's, not the valuer's)
 const RESTRICT_ACTIVATION_VALUE = 15; // a turn-scoped "can't activate" denial
 const RESTRICT_LIFE_GAIN_VALUE = 15; // a game-long "can't gain life" denial — lasting, but worth only the gains the player would have made
+const RESTRICT_LIFE_GAIN_THIS_TURN_VALUE = 5; // the same denial for one turn only (CR 514.2) — the gains of a single turn, a third of the game-long lock
 const GRANT_CAST_TIMING_VALUE = 8; // a "cast as though flash" self-grant (tempo)
 const GRANT_SPELL_MANA_SUBSTITUTION_VALUE = 8; // one spell's colours fixed
 const GRANT_MANA_SUBSTITUTION_VALUE = 10; // a whole turn's colours fixed
@@ -3511,8 +3512,13 @@ const restrictLandPlay: Valuer<"restrictLandPlay"> = () => ({
     tags: ["disruption"],
 });
 
-const restrictLifeGain: Valuer<"restrictLifeGain"> = () => ({
-    points: RESTRICT_LIFE_GAIN_VALUE,
+// CR 119.7 — a game-long lock (CR 611.2a) outweighs a "this turn" one
+// (CR 514.2, issue #11229), which denies only the gains of one turn.
+const restrictLifeGain: Valuer<"restrictLifeGain"> = (op) => ({
+    points:
+        op.duration === "turn"
+            ? RESTRICT_LIFE_GAIN_THIS_TURN_VALUE
+            : RESTRICT_LIFE_GAIN_VALUE,
     tags: ["disruption"],
 });
 
