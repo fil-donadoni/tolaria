@@ -11,14 +11,15 @@
 // it: the caller is `${deployment}:${userId}` from `ctx.auth`, compared with
 // the attestation's author, never taken from an argument.
 //
-// Nothing schedules the drain yet: a decided row waits, unstored, until the
-// drain binds `pendingDecompositions` / `markDecompositionStored` (issue
-// #11212).
+// `decide` schedules the drain (`verdictsDrain.ts`), which uploads the decided
+// row — directly with the write key, or forwarded — reads it back, and only
+// then marks it `storedAt`; the hourly drain retries a row it left pending.
 //
 // The decisions — what a decomposition is, its id, what counts — live in
 // `gre/ai/verdicts/decomposition.ts` and `rationaleDecompositionsOutbox.ts`;
 // this file binds them to the table.
 
+import { makeFunctionReference } from "convex/server";
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import {
@@ -48,6 +49,13 @@ import { VERDICT_AUTHOR_PATTERN, verdictAuthorOf } from "./verdictStore";
 import { verdictDeploymentOf } from "./verdictsOutbox";
 
 type DecompositionRow = Doc<"rationaleDecompositions">;
+
+/** The drain, by name — it is a `"use node"` module. */
+const DRAIN_OUTBOX = makeFunctionReference<
+    "action",
+    Record<string, never>,
+    unknown
+>("verdictsDrain:drain");
 
 function recordOfRow(row: DecompositionRow): RationaleDecomposition {
     return decompositionOfRow(row as unknown as DecompositionOutboxRow);
@@ -171,6 +179,7 @@ export const decide = mutation({
             decidedAt: decided.decidedAt,
             decompositionId,
         });
+        await ctx.scheduler.runAfter(0, DRAIN_OUTBOX, {});
         return decompositionId;
     },
 });

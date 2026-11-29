@@ -21,12 +21,32 @@ import {
     type VerdictJudgement,
 } from "../gre/ai/verdicts/identity";
 import { LANE_FIXTURE_NOTE } from "../gre/ai/verdicts/laneFixture";
+import {
+    decideDecomposition,
+    decompositionIdOf,
+} from "../gre/ai/verdicts/decomposition";
 import { resolutionIdOf } from "../gre/ai/verdicts/resolution";
 import { sha256Hex } from "../gre/ai/verdicts/sha256";
-import type { VerdictResolution } from "../gre/ai/verdicts/types";
+import type {
+    RationaleDecomposition,
+    VerdictResolution,
+} from "../gre/ai/verdicts/types";
+import {
+    decide,
+    markDecompositionStored,
+    pendingDecompositions,
+    propose,
+} from "../rationaleDecompositions";
+import {
+    directDecompositionStore,
+    drainDecompositionOutbox,
+    storeDecompositionRow,
+    type DecompositionOutboxRow,
+} from "../rationaleDecompositionsOutbox";
 import { forwardAdmissible, markStored, submit } from "../verdicts";
 import {
     acceptForward,
+    forwardDecompositionStore,
     forwardTokenEntryOf,
     forwardOutboxStore,
     forwardResolutionStore,
@@ -45,6 +65,7 @@ import {
     putAttestation,
     putVerdict,
     readAttestation,
+    readDecomposition,
     readResolution,
     readStoredCorpus,
     readVerdict,
@@ -137,6 +158,7 @@ function writerPorts(
         },
         storeVerdict: directOutboxStore(store, WRITER),
         storeResolution: directResolutionStore(store),
+        storeDecomposition: directDecompositionStore(store),
     };
 }
 
@@ -506,6 +528,381 @@ describe("a local resolution forwards the same way (issue #3745)", () => {
         );
         expect(marked).toEqual([]);
         expect(store.objects.size).toBe(0);
+    });
+});
+
+describe("a local decomposition forwards the same way (issue #11212)", () => {
+    const RATIONALE = "bolt the blocker, they have no other answer";
+    const PROPOSED: RationaleDecomposition = {
+        verdictId: VERDICT_ID,
+        attestationAuthor: LOCAL_AUTHOR,
+        proposer: "claude-opus-5-5",
+        proposal: {
+            factors: [{ name: "exposure", dependsOnDeckNeeds: false }],
+            dominant: "exposure",
+            condition: { kind: "step", detail: "before their combat step" },
+        },
+        state: "proposed",
+        proposedAt: 1_700_000_000_000,
+        deployment: "local-3210",
+        deploymentKind: "local",
+    };
+    const CONFIRMED = decideDecomposition(
+        PROPOSED,
+        { kind: "confirm" },
+        1_700_000_001_000
+    );
+    const row = (
+        record: RationaleDecomposition,
+        decompositionId: string | undefined = record.state === "proposed"
+            ? undefined
+            : decompositionIdOf(record)
+    ): DecompositionOutboxRow => ({
+        _id: "dec-1",
+        verdictId: record.verdictId,
+        attestationAuthor: record.attestationAuthor,
+        proposer: record.proposer,
+        proposal: record.proposal,
+        state: record.state,
+        ...(record.correction === undefined
+            ? {}
+            : { correction: record.correction }),
+        proposedAt: record.proposedAt as number,
+        ...(record.decidedAt === undefined
+            ? {}
+            : { decidedAt: record.decidedAt }),
+        ...(decompositionId === undefined ? {} : { decompositionId }),
+        deployment: record.deployment as string,
+        deploymentKind: record.deploymentKind as "cloud" | "local",
+    });
+
+    /** The writer's bucket, holding the local judgement and its attestation
+     *  — what the verdict forward stored before the decision was taken. */
+    async function attestedWriter(rationale: string | null = RATIONALE) {
+        const store = createMemoryVerdictStore();
+        await putVerdict(store, JUDGEMENT);
+        await putAttestation(store, {
+            verdictId: VERDICT_ID,
+            author: LOCAL_AUTHOR,
+            sourceAxis: "explicit",
+            createdAt: 1_700,
+            deployment: "local-3210",
+            deploymentKind: "local",
+            ...(rationale === null ? {} : { rationale, grade: "clear" }),
+        });
+        return store;
+    }
+
+    it("is stored with its origin and marked only after the writer's read-back", async () => {
+        const store = await attestedWriter();
+        const marked: unknown[] = [];
+
+        const report = await drainDecompositionOutbox({
+            storeRow: forwardDecompositionStore(wire(writerPorts(store))),
+            now: () => 42,
+            pendingDecompositions: async () => [row(CONFIRMED)],
+            markDecompositionStored: async (args) => {
+                marked.push(args);
+            },
+        });
+
+        expect(report).toEqual({ stored: 1, pending: [] });
+        expect(marked).toEqual([
+            {
+                rowId: "dec-1",
+                decompositionId: decompositionIdOf(CONFIRMED),
+                storedAt: 42,
+            },
+        ]);
+        expect(
+            await readDecomposition(
+                store,
+                VERDICT_ID,
+                LOCAL_AUTHOR,
+                decompositionIdOf(CONFIRMED)
+            )
+        ).toEqual(CONFIRMED);
+    });
+
+    it("an open proposal is never sent, and the writer refuses one sent anyway", async () => {
+        const store = await attestedWriter();
+        const transport = vi.fn(wire(writerPorts(store)));
+
+        const local = await forwardDecompositionStore(transport)(row(PROPOSED));
+        expect(local).toMatchObject({
+            status: "pending",
+            reason: "an open proposal is not stored, only a decision",
+        });
+        expect(transport).not.toHaveBeenCalled();
+
+        const answer = await acceptForward(
+            writerPorts(store),
+            `Bearer ${TOKEN}`,
+            {
+                kind: "decomposition",
+                decompositionId: decompositionIdOf(PROPOSED),
+                decomposition: PROPOSED,
+            }
+        );
+        expect(answer).toEqual({
+            httpStatus: 422,
+            response: {
+                status: "refused",
+                reason: "an open proposal is not stored, only a decision",
+            },
+        });
+        expect(
+            [...store.objects.keys()].some((k) =>
+                k.startsWith("decompositions/")
+            )
+        ).toBe(false);
+    });
+
+    it("the writer refuses an attestation author outside the token's deployment", async () => {
+        const store = await attestedWriter();
+        const foreign = decideDecomposition(
+            {
+                ...PROPOSED,
+                attestationAuthor: "jovial-guineapig-250:u-tester",
+                deployment: "jovial-guineapig-250",
+                deploymentKind: "cloud",
+            },
+            { kind: "confirm" },
+            1_700_000_001_000
+        );
+
+        const result = await forwardDecompositionStore(
+            wire(writerPorts(store))
+        )(row(foreign));
+
+        expect(result.status).toBe("pending");
+        expect((result as { reason: string }).reason).toMatch(
+            /^forward refused \(403\): author "jovial-guineapig-250:u-tester" is outside local-3210/
+        );
+    });
+
+    it("the writer refuses a forward that is not a decomposition, or not the one it names", async () => {
+        const store = await attestedWriter();
+        const ports = writerPorts(store);
+        const send = (body: unknown) =>
+            acceptForward(ports, `Bearer ${TOKEN}`, body);
+
+        expect(
+            await send({
+                kind: "decomposition",
+                decompositionId: decompositionIdOf(CONFIRMED),
+                decomposition: { ...CONFIRMED, proposal: "exposure" },
+            })
+        ).toMatchObject({
+            httpStatus: 400,
+            response: { reason: "not a forwarded decomposition" },
+        });
+        const unnamed = await send({
+            kind: "decomposition",
+            decompositionId: decompositionIdOf(CONFIRMED),
+            decomposition: {
+                ...CONFIRMED,
+                proposal: { ...CONFIRMED.proposal, dominant: "tempo" },
+            },
+        });
+        expect(unnamed.httpStatus).toBe(422);
+        expect(unnamed.response).toMatchObject({
+            reason: expect.stringMatching(/^not a decomposition: .*dominant/),
+        });
+        const renamed = await send({
+            kind: "decomposition",
+            decompositionId: `v1-${"0".repeat(64)}`,
+            decomposition: CONFIRMED,
+        });
+        expect(renamed).toMatchObject({
+            httpStatus: 422,
+            response: {
+                reason: `the decision hashes to ${decompositionIdOf(CONFIRMED)}, not the recorded v1-${"0".repeat(64)}`,
+            },
+        });
+        expect(store.objects.size).toBe(2);
+    });
+
+    it("the store's own check applies to a forwarded row: an attestation with no Rationale is not decomposed", async () => {
+        const store = await attestedWriter(null);
+
+        const result = await forwardDecompositionStore(
+            wire(writerPorts(store))
+        )(row(CONFIRMED));
+
+        expect(result).toMatchObject({
+            status: "pending",
+            reason: expect.stringMatching(
+                /^forward pending \(503\): upload failed: .*no Rationale/
+            ),
+        });
+        expect(store.objects.size).toBe(2);
+    });
+
+    it("a decision taken on the local backend reaches the writer through the registered drain, and only then is marked stored", async () => {
+        // Local end: the REGISTERED propose + decide on local-3210.
+        const stub = makeMutationCtx("u-tester", [TESTER]);
+        const rowId = (await runMutation(propose, stub.ctx, {
+            attestation: {
+                verdictId: VERDICT_ID,
+                author: LOCAL_AUTHOR,
+                rationale: RATIONALE,
+            },
+            proposer: "claude-opus-5-5",
+            proposal: PROPOSED.proposal,
+        })) as string;
+        const decompositionId = (await runMutation(decide, stub.ctx, {
+            rowId,
+            decision: { kind: "confirm" },
+        })) as string;
+        expect(stub.scheduled.map((job) => job.name)).toEqual([
+            "verdictsDrain:drain",
+        ]);
+
+        const store = await attestedWriter();
+        vi.stubEnv("VERDICT_STORE_WRITE_KEY", "");
+        vi.stubEnv("VERDICT_STORE_FORWARD_TOKEN", TOKEN);
+        vi.stubEnv("VERDICT_STORE_FORWARD_URL", WRITER_SITE);
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async (_url: string, init: RequestInit) => {
+                const headers = init.headers as Record<string, string>;
+                const answer = await acceptForward(
+                    writerPorts(store),
+                    headers.authorization,
+                    JSON.parse(init.body as string)
+                );
+                return new Response(JSON.stringify(answer.response), {
+                    status: answer.httpStatus,
+                });
+            })
+        );
+        const ctx = {
+            runQuery: async (ref: never, args: unknown) => {
+                const name = getFunctionName(ref);
+                if (name === "verdicts:pendingPage") {
+                    return { rows: [], cursor: "", isDone: true };
+                }
+                if (name === "rationaleDecompositions:pendingDecompositions") {
+                    return runMutation(pendingDecompositions, stub.ctx, args);
+                }
+                return [];
+            },
+            runMutation: async (ref: never, args: unknown) => {
+                expect(getFunctionName(ref)).toBe(
+                    "rationaleDecompositions:markDecompositionStored"
+                );
+                return runMutation(markDecompositionStored, stub.ctx, args);
+            },
+        };
+
+        const report = await (drain as unknown as Handler)._handler(ctx, {});
+
+        expect(report).toMatchObject({
+            decompositions: { stored: 1, pending: [] },
+        });
+        expect(stub.doc(rowId).storedAt).toEqual(expect.any(Number));
+        expect(
+            await readDecomposition(
+                store,
+                VERDICT_ID,
+                LOCAL_AUTHOR,
+                decompositionId
+            )
+        ).toMatchObject({
+            state: "confirmed",
+            deployment: "local-3210",
+            deploymentKind: "local",
+        });
+    });
+
+    it("with the write key the drain uploads a decided row directly, never forwarding it", async () => {
+        vi.stubEnv(
+            "CONVEX_CLOUD_URL",
+            "https://jovial-guineapig-250.convex.cloud"
+        );
+        vi.stubEnv(
+            "VERDICT_STORE_WRITE_KEY",
+            JSON.stringify({
+                type: "service_account",
+                client_email:
+                    "verdict-store-writer@tolaria.iam.gserviceaccount.com",
+                private_key: "not a key",
+            })
+        );
+        vi.stubEnv("VERDICT_STORE_FORWARD_TOKEN", TOKEN);
+        vi.stubEnv("VERDICT_STORE_FORWARD_URL", WRITER_SITE);
+        const fetchSpy = vi.fn(async () => new Response("{}", { status: 500 }));
+        vi.stubGlobal("fetch", fetchSpy);
+        const marked: unknown[] = [];
+        const ctx = {
+            runQuery: async (ref: never) =>
+                getFunctionName(ref) === "verdicts:pendingPage"
+                    ? { rows: [], cursor: "", isDone: true }
+                    : getFunctionName(ref) ===
+                        "rationaleDecompositions:pendingDecompositions"
+                      ? [row(CONFIRMED)]
+                      : [],
+            runMutation: async (_ref: never, args: unknown) => {
+                marked.push(args);
+                return null;
+            },
+        };
+
+        const report = (await (drain as unknown as Handler)._handler(
+            ctx,
+            {}
+        )) as { decompositions: { pending: { reason: string }[] } };
+
+        expect(report.decompositions.pending).toHaveLength(1);
+        expect(report.decompositions.pending[0].reason).toMatch(
+            /^upload failed: /
+        );
+        expect(marked).toEqual([]);
+        expect(
+            fetchSpy.mock.calls.some((call: unknown[]) =>
+                String(call[0]).includes("/verdicts/forward")
+            )
+        ).toBe(false);
+    });
+
+    it("the writer's registered route stores a forwarded decomposition through storeForwardedDecomposition", async () => {
+        vi.stubEnv("VERDICT_STORE_FORWARD_TOKENS", REGISTRY);
+        const store = await attestedWriter();
+        let sent: unknown;
+        await forwardDecompositionStore(async (request) => {
+            sent = request;
+            throw new Error("captured");
+        })(row(CONFIRMED));
+        const ctx = {
+            runQuery: async () => null,
+            runAction: (ref: never, args: { row: unknown }) => {
+                expect(getFunctionName(ref)).toBe(
+                    "verdictsDrain:storeForwardedDecomposition"
+                );
+                return storeDecompositionRow(
+                    store,
+                    args.row as DecompositionOutboxRow
+                );
+            },
+        };
+
+        const answer = (await (forwardVerdicts as unknown as Handler)._handler(
+            ctx,
+            new Request(`${WRITER_SITE}/verdicts/forward`, {
+                method: "POST",
+                headers: { authorization: `Bearer ${TOKEN}` },
+                body: JSON.stringify(sent),
+            })
+        )) as Response;
+
+        expect(answer.status).toBe(200);
+        expect(await answer.json()).toEqual({
+            status: "stored",
+            kind: "decomposition",
+            decompositionId: decompositionIdOf(CONFIRMED),
+            outcome: "created",
+        });
     });
 });
 

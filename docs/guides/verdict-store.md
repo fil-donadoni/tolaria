@@ -187,8 +187,11 @@ decomposition is linked to it rather than written into it.
 3. A decided record is stored at
    `decompositions/<verdictId>/<attestationAuthor>/<decompositionId>`. The
    store refuses it unless it already holds the attestation and that
-   attestation carries a Rationale. An open proposal is never stored. The
-   drain that uploads decided rows is issue #11212.
+   attestation carries a Rationale. An open proposal is never stored.
+   `decide` schedules the drain, which uploads the decided row, reads it back
+   and only then marks it `storedAt`; the drain report counts it under
+   `decompositions`. A row whose attestation is not in the store yet stays
+   pending, and the hourly drain retries it.
 
 Only a confirmed or corrected record counts. The newest one per attestation
 is the one read. `rationaleDecompositions.listFactors` lists the Factors in
@@ -198,15 +201,18 @@ residue: no Discriminant kind names it.
 ## Local backend: the forward token
 
 A local backend never holds the write [key](#g-key). With a
-[forward token](#g-forward-token), its drain sends each judgement and each
-[resolution](#g-resolution) to the deployment that does, so the local and the
+[forward token](#g-forward-token), its drain sends each judgement, each
+[resolution](#g-resolution) and each decided
+[decomposition](#g-decomposition) to the deployment that does, so the local and the
 production judgements end up in the same [bucket](#g-bucket) with no manual
 step (issue #3745, ADR 0128 § Amendment).
 
-**What the token can do.** It can ask the writer to store a judgement or a
-resolution authored `<its deployment>:<userId>`, from that deployment. The
-writer runs `verdicts:submit`'s checks again, and it refuses any other author
-and any other deployment. The token cannot name an object, cannot overwrite
+**What the token can do.** It can ask the writer to store a judgement, a
+resolution or a decomposition authored `<its deployment>:<userId>`, from that
+deployment (a decomposition's author is the attestation's author, the only
+one who may decide it). The writer runs `verdicts:submit`'s checks again, and
+a decomposition's own checks, and it refuses any other author and any other
+deployment. The token cannot name an object, cannot overwrite
 one, and is not the write [key](#g-key).
 
 **Mint one** for a local backend, on the machine that runs it. Its
@@ -248,7 +254,8 @@ The next drain forwards every fat row, including rows written before the
 outbox. The hourly cron runs one anyway. A refused row stays fat, and the
 drain report gives the reason: `forward refused (401)` means the token,
 `(403)` an author or deployment outside it, or a resolution from a token
-without `"resolutions": true`, and `(422)` a judgement `submit` would refuse or
+without `"resolutions": true`, and `(422)` a judgement `submit` would refuse,
+a decomposition that is an open proposal or does not hash to its id, or
 a date past the writer's clock. A writer outage, or one that takes longer than 30 s,
 leaves the rows fat for the next hour's retry.
 
@@ -512,8 +519,8 @@ attestation and pack (ADR 0128 §1). Private, shared by every deployment.
 
 The third credential (issue #3745). It is a random secret bound to one
 deployment name on the writer deployment, which keeps only its sha256. It
-lets a deployment without the write [key](#g-key) have its own judgements and
-resolutions stored, and nothing else.
+lets a deployment without the write [key](#g-key) have its own judgements,
+resolutions and decompositions stored, and nothing else.
 
 ### <a id="g-key"></a>Key
 

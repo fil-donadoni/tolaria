@@ -31,7 +31,7 @@ import { verdictAuthorOf } from "./verdictStore";
 import { verdictDeploymentOf, verdictStampOf } from "./verdictsOutbox";
 
 /** The drain, by name — it is a `"use node"` module (`verdicts.ts` does the
- *  same). One drain uploads verdicts and resolutions alike. */
+ *  same). One drain uploads verdicts, resolutions and decompositions. */
 const DRAIN_OUTBOX = makeFunctionReference<
     "action",
     Record<string, never>,

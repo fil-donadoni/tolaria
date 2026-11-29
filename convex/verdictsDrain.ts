@@ -9,7 +9,8 @@
 // A deployment WITHOUT the key (every local backend) drains by FORWARDING
 // (issue #3745): with a forward token and the writer's URL, each fat row goes
 // to the writer's HTTP route (`verdictForwardHttp.ts`), which re-validates and
-// stores it through `storeForwardedVerdict` / `storeForwardedResolution` below.
+// stores it through `storeForwardedVerdict` / `storeForwardedResolution` /
+// `storeForwardedDecomposition` below.
 //
 // It decides nothing. `verdictsOutbox.ts` decides what is uploaded, what counts
 // as confirmed and when a row may slim; `verdicts.ts` owns the table. This
@@ -30,6 +31,7 @@ import {
 import {
     VERDICT_STORE_FORWARD_TOKEN_ENV,
     VERDICT_STORE_FORWARD_URL_ENV,
+    forwardDecompositionStore,
     forwardOutboxStore,
     forwardResolutionStore,
     httpForwardTransport,
@@ -54,6 +56,15 @@ import {
     type ResolutionOutboxRow,
     type ResolutionRowStore,
 } from "./verdictResolutionsOutbox";
+import {
+    directDecompositionStore,
+    drainDecompositionOutbox,
+    storeDecompositionRow,
+    type DecompositionDrainPorts,
+    type DecompositionDrainReport,
+    type DecompositionOutboxRow,
+    type DecompositionRowStore,
+} from "./rationaleDecompositionsOutbox";
 
 const refs = {
     pendingPage: makeFunctionReference<
@@ -79,6 +90,16 @@ const refs = {
         Parameters<ResolutionDrainPorts["markResolutionStored"]>[0],
         null
     >("verdictResolutions:markResolutionStored"),
+    pendingDecompositions: makeFunctionReference<
+        "query",
+        Record<string, never>,
+        DecompositionOutboxRow[]
+    >("rationaleDecompositions:pendingDecompositions"),
+    markDecompositionStored: makeFunctionReference<
+        "mutation",
+        Parameters<DecompositionDrainPorts["markDecompositionStored"]>[0],
+        null
+    >("rationaleDecompositions:markDecompositionStored"),
 };
 
 const pendingValidator = v.array(
@@ -98,13 +119,24 @@ const drainReportValidator = v.object({
     resolutions: v.optional(
         v.object({ stored: v.number(), pending: pendingValidator })
     ),
+    // The decomposition outbox (PRD issue #10083), drained last. A decided
+    // decomposition uploads only beside its attestation in the store
+    // (`putDecomposition`), so one whose verdict row is still pending stays
+    // pending too, and the next drain stores it.
+    decompositions: v.optional(
+        v.object({ stored: v.number(), pending: pendingValidator })
+    ),
 });
 
 /** How this deployment stores a row, decided by the credentials its
  *  environment holds: the write key uploads directly; a forward token and the
  *  writer's URL forward; neither stores nothing, and says why. */
 type DrainStores =
-    | { storeRow: OutboxRowStore; storeResolution: ResolutionRowStore }
+    | {
+          storeRow: OutboxRowStore;
+          storeResolution: ResolutionRowStore;
+          storeDecomposition: DecompositionRowStore;
+      }
     | { cannot: string };
 
 export function drainStoresFromEnv(
@@ -118,6 +150,7 @@ export function drainStoresFromEnv(
                 verdictDeploymentOf(env.CONVEX_CLOUD_URL)
             ),
             storeResolution: directResolutionStore(store),
+            storeDecomposition: directDecompositionStore(store),
         };
     }
     const token = env[VERDICT_STORE_FORWARD_TOKEN_ENV];
@@ -130,6 +163,7 @@ export function drainStoresFromEnv(
                 verdictDeploymentOf(env.CONVEX_CLOUD_URL)
             ),
             storeResolution: forwardResolutionStore(transport),
+            storeDecomposition: forwardDecompositionStore(transport),
         };
     }
     return {
@@ -142,7 +176,12 @@ export function drainStoresFromEnv(
 async function runDrain(
     ctx: ActionCtx,
     stores: Exclude<DrainStores, { cannot: string }>
-): Promise<OutboxDrainReport & { resolutions: ResolutionDrainReport }> {
+): Promise<
+    OutboxDrainReport & {
+        resolutions: ResolutionDrainReport;
+        decompositions: DecompositionDrainReport;
+    }
+> {
     const verdicts = await drainOutbox({
         storeRow: stores.storeRow,
         now: () => Date.now(),
@@ -157,7 +196,16 @@ async function runDrain(
             await ctx.runMutation(refs.markResolutionStored, args);
         },
     });
-    return { ...verdicts, resolutions };
+    const decompositions = await drainDecompositionOutbox({
+        storeRow: stores.storeDecomposition,
+        now: () => Date.now(),
+        pendingDecompositions: () =>
+            ctx.runQuery(refs.pendingDecompositions, {}),
+        markDecompositionStored: async (args) => {
+            await ctx.runMutation(refs.markDecompositionStored, args);
+        },
+    });
+    return { ...verdicts, resolutions, decompositions };
 }
 
 /**
@@ -266,6 +314,34 @@ export const storeForwardedResolution = internalAction({
         return await storeResolutionRow(
             verdictStoreWriterFromDeploymentEnv(),
             args.row as ResolutionOutboxRow
+        );
+    },
+});
+
+/** The writer's upload of ONE forwarded Rationale decomposition — called only
+ *  by the forward route, after the token, the origin and the record have been
+ *  checked. Stores through the same `storeDecompositionRow` a direct drain
+ *  uses, so the store's own check (the attestation is held and carries a
+ *  Rationale) applies to a forwarded row too. */
+export const storeForwardedDecomposition = internalAction({
+    args: { row: v.any() },
+    returns: v.union(
+        v.object({
+            status: v.literal("stored"),
+            rowId: v.string(),
+            decompositionId: v.string(),
+            outcome: putOutcomeValidator,
+        }),
+        v.object({
+            status: v.literal("pending"),
+            rowId: v.string(),
+            reason: v.string(),
+        })
+    ),
+    handler: async (_ctx, args) => {
+        return await storeDecompositionRow(
+            verdictStoreWriterFromDeploymentEnv(),
+            args.row as DecompositionOutboxRow
         );
     },
 });
