@@ -28,4 +28,13 @@ import type { RobustnessBaselineRow } from "./robustness";
 // per tree, and a fragile entry flips between ROBUST and NOISE-PINNED as
 // unrelated Bot changes move its root visits. History of each row lives in
 // git and in its owning issue.
-export const ROBUSTNESS_BASELINE: readonly RobustnessBaselineRow[] = [];
+export const ROBUSTNESS_BASELINE: readonly RobustnessBaselineRow[] = [
+    {
+        label: "self-harm: Fatal Push still destroys the opponent's mana value 4 creature beside the Bot's own",
+        issue: 11126,
+    },
+    {
+        label: "fast mana: Sol Ring before the Sensei's Divining Top",
+        issue: 11158,
+    },
+];
