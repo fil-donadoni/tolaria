@@ -797,6 +797,18 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 608.2g + CR 118.9 — "you may cast target <card> from your
+           * graveyard without paying its mana cost": no window is printed, so
+           * the cast happens during this resolution or never, its mana cost
+           * waived. `exilesOnResolve` is the same folded "If that spell would
+           * be put into your graveyard, exile it instead." (CR 614.1a).
+           */
+          readonly frame: "castDuringResolution";
+          readonly card: SubjectIR;
+          readonly exilesOnResolve?: true;
+      }
+    | {
+          /**
            * CR 701.38a — "Starting with you, each player votes for <a
            * permanent descriptor>": each player, the controller first and
            * then in turn order, votes for one permanent the descriptor
@@ -1331,6 +1343,9 @@ const BECOME_COPY =
     /^(.+?) becomes a copy of (.+?)(?: (until end of turn|until your next turn))?$/;
 const CAST_FROM_GRAVEYARD_THIS_TURN =
     /^you may cast target (.+?) from your graveyard this turn$/;
+/** CR 608.2g + CR 118.9 — the windowless grant, its mana cost waived. */
+const CAST_FROM_GRAVEYARD_FREE =
+    /^you may cast target (.+?) from your graveyard without paying its mana cost$/;
 /**
  * CR 701.71a — "empower Jace N", a printed count, or "empower Jace X, where X
  * is <quantity>" (CR 107.3): the tail defining X is the shared one.
@@ -3128,25 +3143,35 @@ function readMember(
     }
     if (opensFrame("grantCastFromGraveyard", lower)) {
         // CR 601.2 + CR 400.7 — only the announced card of the controller's
-        // own graveyard, for this turn: "from a graveyard", a window-less
-        // grant (cast during resolution) and a "without paying" waiver are
-        // other effects.
+        // own graveyard, cast this turn or — CR 608.2g + CR 118.9 — during
+        // this resolution for free. "From a graveyard", a paid window-less
+        // grant and a waiver beside a window are other effects.
         const grant = lower.match(CAST_FROM_GRAVEYARD_THIS_TURN);
-        if (grant === null)
+        const free = lower.match(CAST_FROM_GRAVEYARD_FREE);
+        const phrase = (grant ?? free)?.[1];
+        if (phrase === undefined)
             return {
-                refused: `"${member}" — only "you may cast target <card> from your graveyard this turn" is read`,
+                refused: `"${member}" — only "you may cast target <card> from your graveyard" this turn or without paying its mana cost is read`,
             };
         const card = subjectRule.run(
-            `target ${grant[1]!} from your graveyard`,
+            `target ${phrase} from your graveyard`,
             ctx
         );
         if (!card.ok) return { refused: card.reason, failure: card };
         if (card.value.kind !== "target" || isLandOnlyTarget(card.value))
             return {
-                refused: `"${grant[1]!}" is not an announced castable card`,
+                refused: `"${phrase}" is not an announced castable card`,
             };
         return {
-            frames: [{ frame: "grantCastFromGraveyard", card: card.value }],
+            frames: [
+                {
+                    frame:
+                        grant !== null
+                            ? "grantCastFromGraveyard"
+                            : "castDuringResolution",
+                    card: card.value,
+                },
+            ],
             referent,
         };
     }

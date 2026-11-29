@@ -2830,8 +2830,9 @@ export type SentenceIR =
     /**
      * CR 614.1 + CR 400.7 — "If that spell would be put into your graveyard,
      * exile it instead.": the replacement behind a graveyard cast grant.
-     * Folded onto the `grantCastFromGraveyard` frame before it by
-     * `assembleSentences`; alone "that spell" names nothing.
+     * Folded onto the `grantCastFromGraveyard` or `castDuringResolution`
+     * frame before it by `assembleSentences`; alone "that spell" names
+     * nothing.
      */
     | { readonly role: "cast-exile-rider" }
     /** CR 401.4 — "Put the rest <where>.", the last of the three. */
@@ -4433,7 +4434,8 @@ export function assembleSentences(
             if (
                 previous === undefined ||
                 previous.kind !== undefined ||
-                last?.frame !== "grantCastFromGraveyard" ||
+                (last?.frame !== "grantCastFromGraveyard" &&
+                    last?.frame !== "castDuringResolution") ||
                 last.exilesOnResolve !== undefined
             )
                 return {
