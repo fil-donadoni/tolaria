@@ -124,6 +124,11 @@ rules in `sba.ts`; cards declare only `sbaMods` exceptions.
 features and strategy. Ask only on significant architecture choices or genuine
 CR ambiguity affecting behavior — or an **undecided `check:ui` scope** (attended: ask once, encode a scoper rule; AFK: walk nothing, #6144).
 
+**Present before you ask** (issue #10864): an owner decision gets the picture
+FIRST, in a plain message — what is decided, the finding in plain words (few
+numbers, in a table), each option's consequence, your recommendation — and a
+short question AFTER. Never data inside the question dialog.
+
 ### Subagent model routing (cost)
 
 - **`model: sonnet` for read-only/mechanical work** (locate, map, survey,
