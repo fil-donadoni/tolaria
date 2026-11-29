@@ -8462,6 +8462,14 @@
         "source": "compiled"
     },
     {
+        "name": "Birthing Ritual",
+        "scryfallId": "4820d223-4ea1-4850-931c-3d2ab5eb003b",
+        "oracleId": "37a5ab64-12e4-4aad-9a09-46a26fe9953b",
+        "firstSet": "mh3",
+        "firstPrintId": "4820d223-4ea1-4850-931c-3d2ab5eb003b",
+        "firstPrintSet": "mh3"
+    },
+    {
         "name": "Bishop of Rebirth",
         "scryfallId": "3d654bec-4eb2-4df6-b71e-ce59a718f903",
         "oracleId": "05058594-608f-4046-bf44-b736a7072f0a",
