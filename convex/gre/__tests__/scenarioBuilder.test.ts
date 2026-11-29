@@ -2937,6 +2937,24 @@ describe("buildStateFromScenario — per-seat turn history (issue #3450)", () =>
         expect(state.players[0].turnsTaken).toBe(7);
     });
 
+    // Landfall, an ability word (CR 207.2c) — the same per-turn family: a
+    // rebuilt position must not inherit the loaded game's "a land entered
+    // under your control this turn".
+    it("clears the landfall flag the spec does not set", () => {
+        const base = makeState();
+        base.players[0].landEnteredUnderYourControlThisTurn = true;
+        base.players[1].landEnteredUnderYourControlThisTurn = true;
+
+        const state = buildStateFromScenario(base, { cards: [] });
+
+        expect(
+            state.players[0].landEnteredUnderYourControlThisTurn
+        ).toBeUndefined();
+        expect(
+            state.players[1].landEnteredUnderYourControlThisTurn
+        ).toBeUndefined();
+    });
+
     // ACCEPTANCE CRITERION — Arboria (CR 508.1c): "Creatures can't attack a
     // player unless that player cast a spell or put a nontoken permanent onto
     // the battlefield during their last turn." Asserted through
