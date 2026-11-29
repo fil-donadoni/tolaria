@@ -2441,6 +2441,24 @@ describe("optional field round-trip smoke tests", () => {
                 playerId: "p1",
                 duration: { phase: "end-of-turn" },
             },
+            // CR 615.5 — a shield carrying its rider and the dealer's LKI.
+            {
+                sourceInstanceId: "s2",
+                playerId: "p1",
+                duration: { phase: "end-of-turn" },
+                then: {
+                    dealPreventedAmountTo: "source-controller",
+                    dealer: {
+                        instanceId: "palm",
+                        controllerId: "p1",
+                        ownerId: "p1",
+                        cardId: "palm-card",
+                        types: ["Instant"],
+                        subtypes: [],
+                        staticAbilities: [],
+                    },
+                },
+            },
         ];
         expect(roundTrip(state).preventionEffects).toEqual(
             state.preventionEffects

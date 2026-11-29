@@ -1914,6 +1914,10 @@ export const TRANSIENT_KEYS = new Set<string>([
     // loader (`gameStateStore.ts`), so the saved row never carries it and a
     // settings change takes effect on the next load.
     "autoOrderSeatIds",
+    // CR 608.2h — a damage source's last known information, set and restored
+    // around one CR 615.5 prevention rider's damage (`firePreventionRider`);
+    // never present at a stable point.
+    "damageSourceLki",
 ]);
 
 /** Pack a GameState into the slim Convex-storage form. Always writes v2

@@ -4541,6 +4541,16 @@ function isWhenPreventedTrigger(value: unknown): boolean {
     );
 }
 
+/** CR 615.5 — `preventDamage`'s `then`: the closed rider shape, exactly
+ *  `{ dealPreventedAmountTo: "source-controller" }`. */
+function isPreventionRiderSpec(value: unknown): boolean {
+    if (value === null || typeof value !== "object") return false;
+    const v = value as Record<string, unknown>;
+    const keyList = Object.keys(v);
+    if (keyList.length !== 1) return false;
+    return v.dealPreventedAmountTo === "source-controller";
+}
+
 function isDelayedTiming(value: unknown): boolean {
     return typeof value === "string" && DELAYED_TIMINGS.has(value);
 }
@@ -6897,6 +6907,8 @@ const OP_SCHEMAS: OpSchemaTable = {
             // with itself ("whenever damage … is prevented this way this
             // turn"); its body is walked by the nested-script passes.
             whenPrevented: isWhenPreventedTrigger,
+            // CR 615.5 — the `"next-from-source"` shield's additional effect.
+            then: isPreventionRiderSpec,
         },
         check: (entry) => {
             const errors: string[] = [];
@@ -6923,6 +6935,7 @@ const OP_SCHEMAS: OpSchemaTable = {
                     "combatOnly",
                     "total",
                     "whenPrevented",
+                    "then",
                 ];
                 for (let i = 0; i < fList.length; i++) {
                     const f = fList[i];
@@ -6998,7 +7011,7 @@ const OP_SCHEMAS: OpSchemaTable = {
                 // bare picks ref (a `pick-source` choice's binding; its family
                 // is checked by the ordered ref pass), the recipient a PLAYER;
                 // `match` is the CR 609.7b recheck, a SOURCE match.
-                requireFields(["source", "to", "duration"], ["match"]);
+                requireFields(["source", "to", "duration"], ["match", "then"]);
                 if (has("match") && !isSourceShieldMatch(entry.match)) {
                     errors.push(
                         'mode "next-from-source" takes a SOURCE match ' +

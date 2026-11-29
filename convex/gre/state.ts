@@ -26,6 +26,7 @@ import {
     type DrawReplacementOutcome,
     type DrawStepPlan,
     type DurationSpec,
+    type PreventionRiderSpec,
     type EffectCardFilter,
     type EffectOp,
     type EnchantRestriction,
@@ -519,6 +520,8 @@ export type {
     PendingMeldArrangement,
     PendingGraveyardArrangement,
     PreventionEffect,
+    PreventionRider,
+    DamageSourceLki,
     TargetPreventionShield,
     PlayerDamagePreventionShield,
     GrantedAbilityInstance,
@@ -607,6 +610,8 @@ import type {
     StaticAdditionalSacrifice,
     NormalizedMayPayCost,
     MayPayHandCard,
+    PreventionRider,
+    DamageSourceLki,
 } from "./state/declarations";
 
 /** Converts a card-facing DurationSpec into the stored shape by resolving
@@ -1585,11 +1590,21 @@ function preventionMatchHolds(
  *  it. Called from every damage-dealing path (spell/ability, combat), after
  *  the CR 614 layer — see `applyTargetPrevention` for that CR 616.1 ordering
  *  choice. CR 609.7b — a shield whose `match` the source no longer meets
- *  prevents nothing and is NOT used up. */
+ *  prevents nothing and is NOT used up.
+ *
+ *  `prevented` is the event the shield just prevented — its size and its
+ *  source's controller — which a shield's CR 615.5 rider (`then`) reads. The
+ *  rider runs after the shield bookkeeping is committed, so damage it deals
+ *  re-enters the pipeline against a settled `preventionEffects`. A caller
+ *  inside a simultaneous damage instance (CR 510.2, combat) passes
+ *  `deferRiders` and fires them with `firePreventionRider` once the whole
+ *  instance is dealt — "immediately afterward" the original event. */
 export function consumePreventionIfAny(
     state: GameState,
     sourceInstanceId: string,
-    playerId: string
+    playerId: string,
+    prevented: { amount: number; sourceControllerId: string },
+    deferRiders?: PendingPreventionRider[]
 ): boolean {
     if (!state.preventionEffects || state.preventionEffects.length === 0) {
         return false;
@@ -1601,11 +1616,82 @@ export function consumePreventionIfAny(
             preventionMatchHolds(state, sourceInstanceId, e.match)
     );
     if (idx === -1) return false;
-    state.preventionEffects.splice(idx, 1);
+    const [used] = state.preventionEffects.splice(idx, 1);
     if (state.preventionEffects.length === 0) {
         state.preventionEffects = undefined;
     }
+    if (used.then !== undefined && prevented.amount > 0) {
+        const pending: PendingPreventionRider = {
+            rider: used.then,
+            sourceControllerId: prevented.sourceControllerId,
+            amount: prevented.amount,
+        };
+        if (deferRiders) deferRiders.push(pending);
+        else firePreventionRider(state, pending);
+    }
     return true;
+}
+
+/** A CR 615.5 rider waiting to take place: the shield's `then`, with what it
+ *  reads off the prevented event. */
+export type PendingPreventionRider = {
+    rider: PreventionRider;
+    /** The prevented damage source's controller, read as it was prevented. */
+    sourceControllerId: string;
+    amount: number;
+};
+
+/** CR 608.2h — the object "as it most recently existed": a card object
+ *  rebuilt from a damage source's last known information, for the damage
+ *  sinks that read a source's characteristics off a card (protection,
+ *  CR 702.16e). Its zone is the stack it was resolving on. */
+function lkiDamageSource(lki: DamageSourceLki): CardInstanceState {
+    return {
+        id: lki.instanceId,
+        card: lki.cardId === undefined ? {} : { id: lki.cardId },
+        controllerId: lki.controllerId,
+        ownerId: lki.ownerId,
+        zone: "stack",
+        types: lki.types.slice(),
+        subtypes: lki.subtypes.slice(),
+        staticAbilities: lki.staticAbilities.slice(),
+        isTapped: false,
+    };
+}
+
+/** CR 615.5 / 608.2h — runs one prevention rider: the shield's creator (by
+ *  its last known information) deals the prevented amount to the prevented
+ *  source's controller. Real damage (CR 120): it takes the whole pipeline —
+ *  CR 614 replacement, CR 615 prevention, `DAMAGE_DEALT`. The creator's LKI
+ *  is published on `state.damageSourceLki` for the duration of that damage,
+ *  so every `describeDamageSource` read in it sees its colours and types,
+ *  and the previous value is restored after (a rider's damage can itself be
+ *  prevented by a shield with a rider). */
+export function firePreventionRider(
+    state: GameState,
+    pending: PendingPreventionRider
+): void {
+    const { rider, sourceControllerId, amount } = pending;
+    if (amount <= 0) return;
+    if (!state.players.some((p) => p.id === sourceControllerId)) return;
+    const dealer = rider.dealer;
+    const previous = state.damageSourceLki;
+    state.damageSourceLki = {
+        ...(previous ?? {}),
+        [dealer.instanceId]: dealer,
+    };
+    try {
+        dealDamageFromPermanentToPlayer(
+            state,
+            lkiDamageSource(dealer),
+            dealer.controllerId,
+            sourceControllerId,
+            amount
+        );
+    } finally {
+        if (previous === undefined) delete state.damageSourceLki;
+        else state.damageSourceLki = previous;
+    }
 }
 
 /** CR 615 / 510.1c — true when a SOURCE-scoped prevention shield on `state`
@@ -7004,7 +7090,10 @@ export function dealDamageFromPermanentToPlayer(
     // damage that can't be prevented").
     if (
         !unpreventable &&
-        consumePreventionIfAny(state, source.id, finalTarget.id)
+        consumePreventionIfAny(state, source.id, finalTarget.id, {
+            amount: finalAmount,
+            sourceControllerId,
+        })
     )
         return;
     const desc = describeDamageSource(state, source.id);
@@ -7176,7 +7265,10 @@ function markDamageFromPermanentSource(
         // than consuming it.
         if (
             !unpreventable &&
-            consumePreventionIfAny(state, source.id, finalTarget.id)
+            consumePreventionIfAny(state, source.id, finalTarget.id, {
+                amount: finalAmount,
+                sourceControllerId,
+            })
         )
             return;
         let reduced = unpreventable
@@ -15104,7 +15196,10 @@ export function buildSpellContext(
                 // (the spell/ability dealing the damage).
                 if (
                     !unpreventable &&
-                    consumePreventionIfAny(state, item.id, target.id)
+                    consumePreventionIfAny(state, item.id, target.id, {
+                        amount,
+                        sourceControllerId: item.controllerId,
+                    })
                 )
                     return;
                 const desc = describeDamageSource(state, item.id);
@@ -15392,19 +15487,46 @@ export function buildSpellContext(
             sourceInstanceId: string,
             playerId: string,
             duration: DurationSpec,
-            match?: { colors?: Color[]; cardType?: CardType }
+            match?: { colors?: Color[]; cardType?: CardType },
+            then?: PreventionRiderSpec
         ): void {
             // CR 615.1, 615.6: "The next time a [source] would deal damage
             // to [player], prevent that damage." Stored as a one-shot
             // replacement effect and consumed by the first matching damage
             // event. `duration` scopes the unconsumed remainder; `match`
             // is the CR 609.7b recheck (`consumePreventionIfAny`).
+            //
+            // CR 615.5 / 608.2h — a rider's damage is dealt by THIS resolving
+            // object, long gone from the stack when the shield is used: its
+            // last known information is snapshotted here, as it resolves.
+            const rider: PreventionRider | undefined =
+                then === undefined
+                    ? undefined
+                    : {
+                          dealPreventedAmountTo: then.dealPreventedAmountTo,
+                          dealer: {
+                              instanceId: item.id,
+                              controllerId: item.controllerId,
+                              ownerId: item.ownerId,
+                              ...((item.card as { id?: string }).id ===
+                              undefined
+                                  ? {}
+                                  : {
+                                        cardId: (item.card as { id: string })
+                                            .id,
+                                    }),
+                              types: item.types.slice(),
+                              subtypes: item.subtypes.slice(),
+                              staticAbilities: item.staticAbilities.slice(),
+                          },
+                      };
             state.preventionEffects = (state.preventionEffects ?? []).concat([
                 {
                     sourceInstanceId,
                     playerId,
                     duration: resolveDuration(duration, item.castById, state),
                     ...(match === undefined ? {} : { match }),
+                    ...(rider === undefined ? {} : { then: rider }),
                 },
             ]);
         },

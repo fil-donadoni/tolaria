@@ -2113,6 +2113,38 @@ export type PreventionEffect = {
      *  shield is not used up. Colours are an OR-set (CR 202.2 — "a black or
      *  red source"). Absent for "a source of your choice". */
     match?: { colors?: Color[]; cardType?: CardType };
+    /** CR 615.5 — the prevention effect's additional effect, taking place
+     *  immediately after this shield prevents an event of N > 0 damage: the
+     *  object that created the shield deals N damage to the player
+     *  controlling the damage source (read as the damage is prevented). Not a
+     *  triggered ability (no stack object, no response window). Absent for a
+     *  bare shield (Circle of Protection). */
+    then?: PreventionRider;
+};
+
+/** CR 615.5 — the additional effect a {@link PreventionEffect} carries.
+ *  `dealer` is the object that "deals that much damage": the resolving spell
+ *  or ability, which has usually left the stack by the time the shield is
+ *  used, so its characteristics are its last known information (CR 608.2h),
+ *  snapshotted when the shield is created. */
+export type PreventionRider = {
+    dealPreventedAmountTo: "source-controller";
+    dealer: DamageSourceLki;
+};
+
+/** CR 608.2h — the last known information of a damage source that may no
+ *  longer be on the battlefield or the stack when it deals damage: what
+ *  `describeDamageSource` reads for it (colours from `cardId`'s definition,
+ *  the rest as recorded) and the controller that deals it. */
+export type DamageSourceLki = {
+    instanceId: string;
+    controllerId: string;
+    ownerId: string;
+    /** Definition id, for the source's colours (CR 202.2). */
+    cardId?: string;
+    types: CardType[];
+    subtypes: string[];
+    staticAbilities: string[];
 };
 
 /** A damage-prevention shield on a specific target (CR 615.1). Absorbs up to
@@ -5417,6 +5449,13 @@ export type GameState = {
      *  consumed the first time a matching (source, player) damage event
      *  occurs. Cleared at CLEANUP for "end-of-turn" effects (CR 514.2). */
     preventionEffects?: PreventionEffect[];
+    /** CR 608.2h — the last known information of damage sources dealing
+     *  damage RIGHT NOW from outside the battlefield and the stack, keyed by
+     *  instance id: set around a {@link PreventionRider}'s damage and
+     *  restored after it, so every `describeDamageSource` read in that damage
+     *  pipeline sees the source's colours and types. Transient: never set at
+     *  a stable point, never persisted. */
+    damageSourceLki?: Record<string, DamageSourceLki>;
     /** Active damage-absorption shields on specific targets (CR 615.1).
      *  Decremented per damage event; entry purged at 0 or at `duration`
      *  expiry. Source-agnostic — any source's damage is reduced. */

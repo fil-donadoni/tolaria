@@ -1191,6 +1191,25 @@ describe("OP_VALUERS — representative backfilled valuers (issue #1430)", () =>
             );
             expect(v.tags).toContain("protection");
         });
+
+        it("`next-from-source` with a CR 615.5 rider is the shield plus the same damage dealt back", () => {
+            const bare: EffectOp = {
+                op: "preventDamage",
+                mode: "next-from-source",
+                source: { ref: "$chosen" },
+                to: { player: "controller" },
+                duration: { phase: "end-of-turn" },
+            };
+            const rider: EffectOp = {
+                ...bare,
+                then: { dealPreventedAmountTo: "source-controller" },
+            };
+            const shield = valueOp(bare, cf).points;
+            expect(valueOp(rider, cf).points).toBe(
+                shield + (DEFAULT_EVAL_WEIGHTS.latent.damage * 7) / 6
+            );
+            expect(valueOp(rider, cf).tags).toContain("protection");
+        });
     });
 
     describe("castDuringResolution (CR 608.2f) — issue #1515 backfill", () => {

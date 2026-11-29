@@ -3287,6 +3287,23 @@ const preventDamage: Valuer<"preventDamage"> = (op, ctx, scope) => {
         ),
         tags: ["protection"],
     };
+    // CR 615.5 — a "next-from-source" shield whose rider deals the prevented
+    // amount back to the source's controller is worth both halves, as a
+    // redirect is (`redirectDamage`): the damage stopped AND the same damage
+    // dealt. Neither half has a printed number, so the dealt half is the
+    // shield's own flat magnitude, priced as damage.
+    if (op.mode === "next-from-source" && op.then !== undefined) {
+        return {
+            points:
+                shield.points +
+                pricedFraction(
+                    ctx,
+                    "damage",
+                    PROTECTION_COMPLETENESS.flatPrevent
+                ),
+            tags: ["protection"],
+        };
+    }
     // CR 603.7b — a shield that also triggers on its own preventions
     // ("whenever damage … is prevented this way, you gain that much life")
     // is worth the shield PLUS its trigger body, valued like a
