@@ -70131,6 +70131,16 @@
         "source": "compiled"
     },
     {
+        "name": "Planebound Accomplice",
+        "scryfallId": "85fb9418-a22b-4f92-b494-f68c29bcb92a",
+        "oracleId": "01076e04-3106-4968-8ef4-b26fc3786699",
+        "firstSet": "mh1",
+        "firstPrintId": "85fb9418-a22b-4f92-b494-f68c29bcb92a",
+        "firstPrintSet": "mh1",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Planeswalker's Favor",
         "scryfallId": "b3387540-93bf-451e-8e7a-fc78caab42b0",
         "oracleId": "1990753c-06a7-4e1f-bc0e-905a9ba6e293",
