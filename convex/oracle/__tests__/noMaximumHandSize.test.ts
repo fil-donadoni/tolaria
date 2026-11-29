@@ -241,7 +241,7 @@ describe("a compiled hand-size override at the cleanup step (CR 514.1)", () => {
             name: "Anvil of Bogardan",
             subtypes: [],
             oracleText: ANVIL_LINE,
-            compiledStaticEffects: lowered.lowered.effects,
+            compiledStaticEffects: [...(lowered.lowered.effects ?? [])],
         };
         withTemporaryDefinition(anvil, () => {
             const state = endStep("compiled-anvil-9939", "p2");
