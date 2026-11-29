@@ -132,11 +132,13 @@ import {
 } from "./tokenSpec";
 import {
     printsAmongPick,
-    printsTypePick,
+    printsCategoryPick,
     readAmongBattlefieldSentence,
     readAmongPickSentence,
+    readCategoryPick,
     type AmongPickIR,
     type AmongPickSentenceIR,
+    type CategoryAxis,
 } from "./fromAmong";
 import { readImpulsePlaySentence, type ImpulsePlayIR } from "./impulsePlay";
 
@@ -2506,12 +2508,16 @@ export type LibraryRouteIR =
       }
     | {
           /**
-           * CR 205.2a — "For each card type, you may put a card of that type
-           * from among the revealed cards into your hand. Put the rest on the
-           * bottom of your library in a random order." — a categorized pick
-           * of the revealed window (`revealAndCategorize`), then the rest.
+           * A categorized pick of the revealed window (`revealAndCategorize`),
+           * then the rest — one keep per category of `axis` (see
+           * `CategoryAxis`): CR 205.2a "For each card type, you may put a card
+           * of that type from among the revealed cards into your hand. Put the
+           * rest …", CR 105.5 "For each color pair, choose a card that's
+           * exactly those colors from among them. Put the chosen cards into
+           * your hand and the rest …".
            */
-          readonly kind: "pick-per-type";
+          readonly kind: "pick-per-category";
+          readonly axis: CategoryAxis;
           readonly rest: LibraryRestIR;
       };
 
@@ -2841,9 +2847,12 @@ export type SentenceIR =
     | { readonly role: "cast-exile-rider" }
     /** CR 401.4 — "Put the rest <where>.", the last of the three. */
     | { readonly role: "library-rest"; readonly rest: LibraryRestIR }
-    /** CR 205.2a — the per-card-type pick of a revealed window (see
-     *  `LibraryRouteIR` `pick-per-type`). */
-    | { readonly role: "type-pick" }
+    /** The per-category pick of a revealed window (see `LibraryRouteIR`
+     *  `pick-per-category`). */
+    | { readonly role: "category-pick"; readonly axis: CategoryAxis }
+    /** CR 401.4 — "Put the chosen cards into your hand and the rest <where>.":
+     *  the route of a pick that only chose (the `color-pair` axis). */
+    | { readonly role: "chosen-route"; readonly rest: LibraryRestIR }
     /** CR 701.20a — "Reveal the top card of your library", the window of a `reveal-top-route`. */
     | { readonly role: "reveal-top-window" }
     /** CR 400.7 — "If it's a <type> card, put it <where>", its matching route. */
@@ -3174,7 +3183,10 @@ export function assembleSentences(
     // CR 608.2c — a library window waits for the sentence that routes it.
     let window: Extract<SentenceIR, { role: "library-look" }> | null = null;
     // The pick "from among them" of a window, waiting for "Put the rest …".
-    let windowPick: AmongPickSentenceIR | "per-type" | null = null;
+    let windowPick:
+        | AmongPickSentenceIR
+        | { readonly axis: CategoryAxis }
+        | null = null;
     // CR 105.1 — a "Choose a color." marker waits for the ONE sentence that
     // reads its pick (`choose-color-grant-protection`); every other
     // follower, including a second marker or the end of the list, has no
@@ -4300,24 +4312,44 @@ export function assembleSentences(
                 windowPick = sentence.pick;
                 continue;
             }
-            if (sentence.role === "type-pick" && windowPick === null) {
-                windowPick = "per-type";
+            if (sentence.role === "category-pick" && windowPick === null) {
+                windowPick = { axis: sentence.axis };
                 continue;
             }
             let route: LibraryRouteIR;
             if (windowPick !== null) {
-                if (sentence.role !== "library-rest")
+                // CR 401.4 — a pick that put its cards into the hand is
+                // followed by where the REST go; a pick that only chose
+                // (`color-pair`) by where the chosen cards AND the rest go.
+                const expects =
+                    "axis" in windowPick && windowPick.axis === "color-pair"
+                        ? "chosen-route"
+                        : "library-rest";
+                if (sentence.role !== expects)
                     return {
                         ok: false,
-                        reason: "a pick from among them is not followed by where the rest go",
+                        reason:
+                            expects === "chosen-route"
+                                ? "a choice from among them is not followed by where the chosen cards and the rest go"
+                                : "a pick from among them is not followed by where the rest go",
                     };
+                const rest = (
+                    sentence as Extract<
+                        SentenceIR,
+                        { role: "library-rest" | "chosen-route" }
+                    >
+                ).rest;
                 route =
-                    windowPick === "per-type"
-                        ? { kind: "pick-per-type", rest: sentence.rest }
+                    "axis" in windowPick
+                        ? {
+                              kind: "pick-per-category",
+                              axis: windowPick.axis,
+                              rest,
+                          }
                         : {
                               kind: "pick-from-among",
                               pick: windowPick,
-                              rest: sentence.rest,
+                              rest,
                           };
                 windowPick = null;
             } else if (sentence.role === "library-route")
@@ -4377,10 +4409,15 @@ export function assembleSentences(
             };
             continue;
         }
-        if (sentence.role === "type-pick")
+        if (sentence.role === "category-pick")
             return {
                 ok: false,
-                reason: '"the revealed cards" follows no reveal of a library window',
+                reason: "a per-category pick follows no reveal of a library window",
+            };
+        if (sentence.role === "chosen-route")
+            return {
+                ok: false,
+                reason: '"the chosen cards" follows no choice from a library window',
             };
 
         if (sentence.role === "impulse-play") {
@@ -5154,10 +5191,13 @@ function foldLibraryRoute(
             : "a pick from a looked-at window reveals the card it takes";
     // CR 701.20a — the per-type pick names "the revealed cards": a window that
     // was only looked at has none.
-    if (route.kind === "pick-per-type" && route.rest !== "bottom-random-order")
-        return "a per-type pick of a revealed window is read only with the rest on the bottom in a random order";
-    if (route.kind === "pick-per-type" && !window.reveal)
-        return '"the revealed cards" follows a look, not a reveal (CR 701.20a)';
+    if (
+        route.kind === "pick-per-category" &&
+        route.rest !== "bottom-random-order"
+    )
+        return "a per-category pick of a revealed window is read only with the rest on the bottom in a random order";
+    if (route.kind === "pick-per-category" && !window.reveal)
+        return "a per-category pick follows a look, not a reveal (CR 701.20a)";
     if (
         route.kind === "take" &&
         route.other === true &&
@@ -5679,7 +5719,7 @@ export function optionalSentenceRule(
         // it is folded onto the window or mill before it, and the marker
         // says the pick may take nothing, not that a whole effect is optional.
         // A pick with no such antecedent is refused by `assembleSentences`.
-        if (printsAmongPick(capitalise(probe)) || printsTypePick(probe))
+        if (printsAmongPick(capitalise(probe)) || printsCategoryPick(probe))
             return inner.run(capitalise(probe), ctx);
         // CR 601.2 — a graveyard cast grant carries its own "You may": the
         // permission IS the option, so the marker is read by the grant itself
@@ -6988,6 +7028,10 @@ const ROUTE_ALL_OF_SUBTYPE =
  *  or the count spelled "Put X cards from among them …". */
 const ROUTE_TAKE =
     /^Put (\S+) (?:of (?:them|those cards)|cards from among them) into your hand and the rest (on the bottom of your library in any order|on the bottom of your library in a random order|into your graveyard)$/;
+
+/** The route of a pick that only chose: "Put the chosen cards into your hand and the rest …". */
+const ROUTE_CHOSEN =
+    /^Put the chosen cards into your hand and the rest (on the bottom of your library in any order|on the bottom of your library in a random order|into your graveyard)$/;
 
 /** The last of the three-sentence routing: "Put the rest on the bottom …". */
 const ROUTE_REST_ALONE =
@@ -8895,7 +8939,18 @@ function handPickSentence(span: string, ctx: unknown) {
 }
 
 function libraryHalf(span: string, ctx: unknown) {
-    if (printsTypePick(span)) return ok({ role: "type-pick" as const });
+    const axis = readCategoryPick(span);
+    if (axis !== null)
+        return ok({
+            role: "category-pick" as const,
+            axis,
+        } satisfies SentenceIR);
+    const chosen = span.match(ROUTE_CHOSEN);
+    if (chosen !== null)
+        return ok({
+            role: "chosen-route" as const,
+            rest: ROUTE_REST.get(chosen[1]!)!,
+        } satisfies SentenceIR);
     const onto = readAmongBattlefieldSentence(span, ctx);
     if (onto !== null) {
         if (!onto.ok) return onto;
