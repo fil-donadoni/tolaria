@@ -2601,7 +2601,10 @@ export type StackItem = Omit<CardInstanceState, "chosenModeId"> & {
      *  `SpellContext.getAdditionalCostSubtypes` (subtypes — e.g. Soul
      *  Exchange's "if the exiled creature was a Thrull"). */
     additionalSacrificeSnapshot?: {
-        cardInstanceId: string;
+        /** The victim's instance id at commit. Nothing resolves through it
+         *  (the victim has left, CR 608.2h), so a scenario rebuild that can
+         *  place no matching card omits it rather than dangle it. */
+        cardInstanceId?: string;
         mv: number;
         subtypes?: string[];
         /** Effective POWER of the permanent at the moment it was sacrificed

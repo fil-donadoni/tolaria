@@ -146,9 +146,25 @@ export function stackFingerprint(state: GameState, seatOf: SeatOf): string[] {
             (flag) => item[flag] === true
         );
         const mode = modes.length > 0 ? ` mode=${modes.join("+")}` : "";
+        // CR 607.2q / 118.8 — the cost-payment record is read at resolution
+        // ("for each card exiled with it", "the sacrificed creature's
+        // power"). The exiled cards count only while still in exile, so only
+        // those are rendered; the victim snapshot is a value, its id aside.
+        const exiledIds = (item.castExiledCardIds ?? []).filter((id) =>
+            state.players.some((p) =>
+                p.exile.some((c) => c.id === id && !c.isToken)
+            )
+        );
+        const exiled =
+            exiledIds.length > 0
+                ? ` exiled[${exiledIds
+                      .map((id) => objectLabel(state, id, seatOf))
+                      .join(", ")}]`
+                : "";
+        const lki = costSnapshotLabel(item.additionalSacrificeSnapshot);
         return `${seat} ${nameOf(item)} ${kind} targets[${targets}] x=${
             item.chosenX ?? "-"
-        }${step}${mode}`;
+        }${step}${mode}${exiled}${lki}`;
     });
 }
 
@@ -242,6 +258,20 @@ function objectLabel(
     }
     const index = state.stack.findIndex((s) => s.id === instanceId);
     return index === -1 ? "(gone)" : `stack#${index}`;
+}
+
+/** CR 608.2h — a cost victim's last-known characteristics, keys sorted so
+ *  two equal snapshots render alike; empty when there is none. */
+function costSnapshotLabel(
+    snapshot: StackItem["additionalSacrificeSnapshot"]
+): string {
+    if (!snapshot) return "";
+    const keys = (Object.keys(snapshot) as (keyof typeof snapshot)[])
+        .filter((k) => k !== "cardInstanceId" && snapshot[k] !== undefined)
+        .sort();
+    return ` lki{${keys
+        .map((k) => `${k}=${JSON.stringify(snapshot[k])}`)
+        .join(" ")}}`;
 }
 
 /** The per-instance facts two same-named permanents can differ by. Empty for a

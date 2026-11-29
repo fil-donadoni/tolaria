@@ -134,6 +134,8 @@ import {
     type ScenarioZoneObjectRef,
     type ScenarioKeywordTrigger,
     type ScenarioCastModeFlag,
+    type ScenarioCostSnapshot,
+    type ScenarioExiledCardRef,
     KEYWORD_TRIGGER_SUBJECT_ZONE,
     SCENARIO_CAST_MODE_FLAGS,
 } from "../debugScenarioSpec";
@@ -2462,10 +2464,12 @@ function seedDeclaredStack(
         if (
             entry.kind !== "spell" &&
             (entry.castFromZone !== undefined ||
+                entry.castExiled !== undefined ||
+                entry.additionalSacrificeSnapshot !== undefined ||
                 SCENARIO_CAST_MODE_FLAGS.some((f) => entry[f] !== undefined))
         ) {
             throw new Error(
-                `buildStateFromScenario: stack index ${index} is a "${entry.kind}" declaring a cast fact (castFromZone or a cast-mode flag) — only a spell is cast.`
+                `buildStateFromScenario: stack index ${index} is a "${entry.kind}" declaring a cast fact (castFromZone, a cast-mode flag or a cost-payment record) — only a spell is cast.`
             );
         }
         const targets: TargetSelection[] | undefined = entry.targets?.map(
@@ -2659,6 +2663,30 @@ function seedDeclaredStack(
             // stamped as `commitCast` stamps them, so the resolution reads the
             // same cast mode the live game did.
             ...castModeFlagsOf(entry),
+            // CR 607.2q / 118.8 — the cost-payment record, stamped with the
+            // REBUILT instances, so the resolution counts the same exiled
+            // cards and reads the same last-known victim as the live game.
+            ...(entry.castExiled && entry.castExiled.length > 0
+                ? {
+                      castExiledCardIds: entry.castExiled.map(
+                          (ref) =>
+                              pick(
+                                  seatPlayer(ref.seat).exile,
+                                  ref.name,
+                                  ref.nth ?? 0,
+                                  `a card exiled to pay the cost of stack index ${index}`
+                              ).id
+                      ),
+                  }
+                : {}),
+            ...(entry.additionalSacrificeSnapshot
+                ? {
+                      additionalSacrificeSnapshot: rebuildCostSnapshot(
+                          entry.additionalSacrificeSnapshot,
+                          (ref) => resolveObjectRef(ref, index)
+                      ),
+                  }
+                : {}),
         };
         // CR 113.6c (issue #3278) — a card that declares off-battlefield
         // characteristics IS them everywhere except the battlefield, the stack
@@ -4271,9 +4299,10 @@ export const STACK_DROPPED_PREFIX = "stack:";
  *  3. announcement — the four facts the spec lowers (`castById` → `controller`,
  *     `targets`, `chosenX` → `x`, `abilityId`) plus `castOffSorceryTiming`,
  *     which is lowered for the reason its own spec field documents. A spell's
- *     `castFromZone` and its flag-shaped cast-mode markers
- *     (`SCENARIO_CAST_MODE_FLAGS`) are lowered too, spell-only
- *     (`STACK_SPELL_ALLOWLIST`).
+ *     `castFromZone`, its flag-shaped cast-mode markers
+ *     (`SCENARIO_CAST_MODE_FLAGS`) and its cost-payment record
+ *     (`castExiledCardIds`, `additionalSacrificeSnapshot`) are lowered too,
+ *     spell-only (`STACK_SPELL_ALLOWLIST`).
  *
  * NOT here, deliberately, and each one a refusal: `triggeredAbilityId` /
  * `triggerSourceId` / `triggerEvent` (a trigger is a later slice — and since
@@ -4429,7 +4458,83 @@ function castModeFlagsOf(
 const STACK_SPELL_ALLOWLIST = new Set<string>([
     "castFromZone",
     ...SCENARIO_CAST_MODE_FLAGS,
+    // CR 607.2q / 118.8 — the cost-payment record, lowered by
+    // `lowerCastExiled` / `lowerCostSnapshot`.
+    "castExiledCardIds",
+    "additionalSacrificeSnapshot",
 ]);
+
+/**
+ * CR 607.2q — the cards exiled to pay a spell's cost, named among the cards
+ * in their owner's exile. An id no longer in exile is DROPPED: the resolution
+ * counts only the ids still there (`cardsStillExiled`), so declaring it would
+ * add a card the live game does not count. A card still in exile the spec
+ * cannot name (face down, CR 708.2; a hidden placeholder) is still counted,
+ * so it refuses instead — `undefined`.
+ */
+function lowerCastExiled(
+    state: GameState,
+    ids: readonly string[],
+    seatOf: (playerId: string) => "me" | "opp"
+): ScenarioExiledCardRef[] | undefined {
+    const refs: ScenarioExiledCardRef[] = [];
+    for (let i = 0; i < ids.length; i++) {
+        const id = ids[i];
+        const owner = state.players.find((p) =>
+            p.exile.some((c) => c.id === id)
+        );
+        if (!owner) continue;
+        const card = owner.exile.find((c) => c.id === id)!;
+        // CR 111.7 — a token in exile has ceased to exist; the next SBA
+        // sweep removes it before anything can count it.
+        if (card.isToken) continue;
+        if (
+            card.faceDown ||
+            (card.card as { id?: string }).id === PLACEHOLDER_CARD_ID
+        ) {
+            return undefined;
+        }
+        const nth = nthAmongSameNamed(owner.exile, id);
+        refs.push({
+            name: presentedName(card),
+            seat: seatOf(owner.id),
+            ...(nth > 0 ? { nth } : {}),
+        });
+    }
+    return refs;
+}
+
+/** CR 118.8 / 608.2h — the cost victim's last-known characteristics, as
+ *  data. Its `card` is named only where the spec can place it; nothing reads
+ *  the id at resolution, so an unnameable victim simply loses it. */
+function lowerCostSnapshot(
+    state: GameState,
+    snapshot: NonNullable<StackItem["additionalSacrificeSnapshot"]>,
+    seatOf: (playerId: string) => "me" | "opp"
+): ScenarioCostSnapshot {
+    const { cardInstanceId, ...characteristics } = snapshot;
+    const card =
+        cardInstanceId !== undefined
+            ? lowerZoneObjectRef(state, cardInstanceId, seatOf)
+            : undefined;
+    return {
+        ...(card !== undefined && card !== "absent" ? { card } : {}),
+        ...structuredClone(characteristics),
+    };
+}
+
+/** CR 118.8 / 608.2h — the rebuild's half of {@link lowerCostSnapshot}: the
+ *  declared values verbatim, the victim's id remapped to the rebuilt card. */
+function rebuildCostSnapshot(
+    declared: ScenarioCostSnapshot,
+    resolve: (ref: ScenarioZoneObjectRef) => string
+): NonNullable<StackItem["additionalSacrificeSnapshot"]> {
+    const { card, ...characteristics } = declared;
+    return {
+        ...(card !== undefined ? { cardInstanceId: resolve(card) } : {}),
+        ...structuredClone(characteristics),
+    };
+}
 
 /**
  * The CLONE keys an `ability` item may additionally carry, because its item is
@@ -4893,6 +4998,30 @@ function lowerStack(
             }
         }
 
+        // CR 607.2q / 118.8 — a spell's cost-payment record. Only a spell
+        // reaches here with either key: on an ability or a trigger both are
+        // residue, refused above.
+        let castExiled: ScenarioExiledCardRef[] | undefined;
+        if (!isClone && !keyword && item.castExiledCardIds !== undefined) {
+            castExiled = lowerCastExiled(state, item.castExiledCardIds, seatOf);
+            if (castExiled === undefined) {
+                refuse(
+                    index,
+                    label,
+                    "castExiledCardIds",
+                    "a card exiled to pay its cost is still in exile but is one the spec cannot name (face down, CR 708.2) — the resolution counts it (CR 607.2q)"
+                );
+            }
+        }
+        const costSnapshot =
+            !isClone && !keyword && item.additionalSacrificeSnapshot
+                ? lowerCostSnapshot(
+                      state,
+                      item.additionalSacrificeSnapshot,
+                      seatOf
+                  )
+                : undefined;
+
         let source: CardInstanceState | undefined;
         let sourceBattlefield: CardInstanceState[] | undefined;
         let sourceSeat: "me" | "opp" | undefined;
@@ -5178,6 +5307,12 @@ function lowerStack(
             // resolution (CR 702.176a: an impended permanent enters with
             // time counters and is not a creature).
             ...(!isClone && !keyword ? castModeFlagsOf(item) : {}),
+            ...(castExiled !== undefined && castExiled.length > 0
+                ? { castExiled }
+                : {}),
+            ...(costSnapshot !== undefined
+                ? { additionalSacrificeSnapshot: costSnapshot }
+                : {}),
         });
     });
 
