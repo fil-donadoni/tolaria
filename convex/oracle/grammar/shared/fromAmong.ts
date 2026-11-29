@@ -102,17 +102,44 @@ export const amongPickRule: Rule<AmongPickIR> = subGrammar(
 );
 
 /**
- * CR 205.2a + CR 608.2c — "For each card type, you may put a card of that type
- * from among the revealed cards into your hand": one pick PER card type out of
- * the revealed window, a card claimable by one type only. The words are fixed;
- * a narrower category list ("for each color") is a different form.
+ * The category axis of a per-category pick of a revealed window: one keep per
+ * category, a card claimable by one category only (`revealAndCategorize`).
+ *
+ * - `card-type` — CR 205.2a + CR 608.2c: "For each card type, you may put a
+ *   card of that type from among the revealed cards into your hand". The
+ *   pick puts its cards into the hand itself and may take nothing; the rest
+ *   are routed by a "Put the rest …" sentence.
+ * - `color-pair` — CR 105.5 + CR 608.2c: "For each color pair, choose a card
+ *   that's exactly those colors from among them". The pick only CHOOSES, and
+ *   is mandatory ("choose", not "you may"); the next sentence routes both
+ *   halves: "Put the chosen cards into your hand and the rest …".
+ *
+ * The words are fixed per axis; any other category list ("for each color",
+ * "for each card type among …") is a different form, refused.
  */
-const TYPE_PICK =
-    /^For each card type, you may put a card of that type from among the revealed cards into your hand$/;
+export type CategoryAxis = "card-type" | "color-pair";
 
-/** True when the sentence is the per-card-type pick. */
-export function printsTypePick(span: string): boolean {
-    return TYPE_PICK.test(span);
+const CATEGORY_PICKS: ReadonlyArray<readonly [RegExp, CategoryAxis]> = [
+    [
+        /^For each card type, you may put a card of that type from among the revealed cards into your hand$/,
+        "card-type",
+    ],
+    [
+        /^For each color pair, choose a card that's exactly those colors from among them$/,
+        "color-pair",
+    ],
+];
+
+/** The axis of a per-category pick sentence, or `null` if it prints none. */
+export function readCategoryPick(span: string): CategoryAxis | null {
+    for (const [pattern, axis] of CATEGORY_PICKS)
+        if (pattern.test(span)) return axis;
+    return null;
+}
+
+/** True when the sentence is a per-category pick. */
+export function printsCategoryPick(span: string): boolean {
+    return readCategoryPick(span) !== null;
 }
 
 /** True when the sentence prints a pick "from among" into the hand. */
