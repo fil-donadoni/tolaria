@@ -7095,11 +7095,15 @@ export const OP_EXECUTORS: {
                       };
             for (let i = 0; i < sourceIds.length; i++) {
                 const sourceId = sourceIds[i];
+                // CR 615.5 — `then` rides the shield: the rider is the
+                // prevention effect's own additional effect, applied as the
+                // shield is used, never a separate delayed trigger.
                 ctx.preventNextDamageFromSource(
                     sourceId,
                     playerId,
                     op.duration,
-                    match
+                    match,
+                    op.then
                 );
             }
             return;
