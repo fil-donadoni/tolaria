@@ -17384,7 +17384,10 @@ export interface EffectDifferenceValue {
  *  where the operand is a count a preceding Op bound (`coinFlipSeries`,
  *  `chooseNumber`). Still a terminal — a binding holds one integer, never an
  *  expression — so the depth-1 discipline below is unchanged. Only a bare
- *  ref is meaningful here; the validator rejects a dotted property ref. */
+ *  ref is meaningful here, plus ONE reserved dotted ref: `$target<N>.power`
+ *  (issue #10361, CR 208.1 — "twice its power", the announced target's live
+ *  power, a terminal read of one object); the validator rejects every other
+ *  dotted property ref. */
 export type EffectScaledOperand =
     | number
     | EffectCount

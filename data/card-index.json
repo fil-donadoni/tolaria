@@ -1342,6 +1342,16 @@
         "firstPrintSet": "ice"
     },
     {
+        "name": "Aggressive Instinct",
+        "scryfallId": "40ab4bcf-e6b9-4368-97d5-56862713a66a",
+        "oracleId": "d1c8f14b-7977-488a-8bd9-cefd6687f017",
+        "firstSet": "gs1",
+        "firstPrintId": "40ab4bcf-e6b9-4368-97d5-56862713a66a",
+        "firstPrintSet": "gs1",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Aggressive Mammoth",
         "scryfallId": "323f3c76-5e79-43e6-ae78-f555810edbc3",
         "oracleId": "032b5fc4-5aca-41b6-9bf6-2c1ed0018968",
@@ -2409,6 +2419,16 @@
         "firstPrintId": "0e0b1613-e879-4c28-b27e-f3997b9ebccd",
         "firstPrintSet": "ptk",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Ambuscade",
+        "scryfallId": "cfc06303-cb35-4feb-b23d-7ac0a2fa7ce3",
+        "oracleId": "5e419975-e054-4c35-8845-a08589ebb08f",
+        "firstSet": "hou",
+        "firstPrintId": "cfc06303-cb35-4feb-b23d-7ac0a2fa7ce3",
+        "firstPrintSet": "hou",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -5096,6 +5116,16 @@
         "firstSet": "dis",
         "firstPrintId": "12bf6443-c941-418a-a766-05bba088a117",
         "firstPrintSet": "dis",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Assert Perfection",
+        "scryfallId": "6995b308-5582-4ca1-ab10-a536d5ca0a6d",
+        "oracleId": "ecf574a5-6410-466d-a726-732134f904b2",
+        "firstSet": "ecl",
+        "firstPrintId": "6995b308-5582-4ca1-ab10-a536d5ca0a6d",
+        "firstPrintSet": "ecl",
         "rarity": "common",
         "source": "compiled"
     },
@@ -15692,6 +15722,16 @@
         "source": "compiled"
     },
     {
+        "name": "Chelonian Tackle",
+        "scryfallId": "a82a4d8c-4105-4923-85a2-ef58241f725c",
+        "oracleId": "8c1c519a-6edd-4204-b825-b0feca5afa42",
+        "firstSet": "sos",
+        "firstPrintId": "a82a4d8c-4105-4923-85a2-ef58241f725c",
+        "firstPrintSet": "sos",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Chemister's Insight",
         "scryfallId": "0e13a295-0d51-4b56-8c58-0896eb41c567",
         "oracleId": "a2cb30d7-c0a9-4f79-bc19-fc88c4986725",
@@ -16617,6 +16657,16 @@
         "firstPrintId": "8a8f904b-a9a3-4bae-9284-4e9cbe7592ee",
         "firstPrintSet": "dgm",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Clear Shot",
+        "scryfallId": "12fa1d34-7e32-45b7-9f6f-68f152f75d1a",
+        "oracleId": "0b8defd2-8530-47d7-a0c6-27aa5162dff6",
+        "firstSet": "emn",
+        "firstPrintId": "12fa1d34-7e32-45b7-9f6f-68f152f75d1a",
+        "firstPrintSet": "emn",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -22164,6 +22214,16 @@
         "source": "compiled"
     },
     {
+        "name": "Deadshot",
+        "scryfallId": "55d212c5-1642-456f-829f-57f68a2116b6",
+        "oracleId": "711c10cb-7a85-417d-be24-79d4e4a89993",
+        "firstSet": "tmp",
+        "firstPrintId": "55d212c5-1642-456f-829f-57f68a2116b6",
+        "firstPrintSet": "tmp",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Deal Gone Bad",
         "scryfallId": "3359f13d-9946-49fa-b621-28b1ea714e55",
         "oracleId": "e9ede348-f1dc-45ba-9e31-3129ccc182d1",
@@ -24368,6 +24428,16 @@
         "firstSet": "mmq",
         "firstPrintId": "fb1e610e-a4a2-460b-8e4c-13674badbce3",
         "firstPrintSet": "mmq",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Diplomatic Relations",
+        "scryfallId": "e0a104c5-61fb-4733-97ab-a31a15a49443",
+        "oracleId": "57b75be4-9229-4a48-a59e-a0f812f38637",
+        "firstSet": "eoe",
+        "firstPrintId": "e0a104c5-61fb-4733-97ab-a31a15a49443",
+        "firstPrintSet": "eoe",
         "rarity": "common",
         "source": "compiled"
     },
@@ -31608,6 +31678,16 @@
         "source": "compiled"
     },
     {
+        "name": "Fall of the Hammer",
+        "scryfallId": "ed6f1a4b-db3b-4dfc-8d3a-cc73b011a5dd",
+        "oracleId": "7e3fe8e4-e56a-4109-a314-96c44bbe7d22",
+        "firstSet": "bng",
+        "firstPrintId": "ed6f1a4b-db3b-4dfc-8d3a-cc73b011a5dd",
+        "firstPrintSet": "bng",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Fallaji Chaindancer",
         "scryfallId": "4dc2da75-160d-47f9-b978-e153262ec1fc",
         "oracleId": "cb690399-0fb8-4bd8-a73d-5e0e594ff2ae",
@@ -38375,6 +38455,16 @@
         "firstPrintId": "0fa3dd33-7240-4b32-b5ee-a67f24b42e4d",
         "firstPrintSet": "shm",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Giantfall",
+        "scryfallId": "1ac52728-adb3-4220-8392-73f7bd379ab4",
+        "oracleId": "77e5e7e3-b97b-4953-9df4-1aee509fbf2a",
+        "firstSet": "ecl",
+        "firstPrintId": "1ac52728-adb3-4220-8392-73f7bd379ab4",
+        "firstPrintSet": "ecl",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -46192,6 +46282,26 @@
         "source": "compiled"
     },
     {
+        "name": "Huatli, Dinosaur Knight",
+        "scryfallId": "6a5a6f7b-149d-46d3-9814-d38a302db17c",
+        "oracleId": "04aa210a-235f-4e07-87d1-0d28cdf6888b",
+        "firstSet": "xln",
+        "firstPrintId": "6a5a6f7b-149d-46d3-9814-d38a302db17c",
+        "firstPrintSet": "xln",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
+        "name": "Huatli's Final Strike",
+        "scryfallId": "1247a5fa-b50a-4ab1-96ca-dbeb45bd0b56",
+        "oracleId": "20acb8df-2ea0-48b0-8dcf-54dd0e1f8db8",
+        "firstSet": "lci",
+        "firstPrintId": "1247a5fa-b50a-4ab1-96ca-dbeb45bd0b56",
+        "firstPrintSet": "lci",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Huatli's Raptor",
         "scryfallId": "ba680ad0-6134-46e0-8fcb-532b2052eca7",
         "oracleId": "999ece12-0f1f-4b20-a600-b7f1a584bbb4",
@@ -49199,6 +49309,16 @@
         "firstPrintId": "47c25e41-f43c-4447-81b5-b9631448bd29",
         "firstPrintSet": "tla",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "It's Clobberin' Time!",
+        "scryfallId": "7665948b-23d0-4b06-a32a-bfab8009b04f",
+        "oracleId": "4a75ef46-c5ae-4b1a-a681-d439b01f6731",
+        "firstSet": "msc",
+        "firstPrintId": "7665948b-23d0-4b06-a32a-bfab8009b04f",
+        "firstPrintSet": "msc",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -70825,6 +70945,16 @@
         "source": "compiled"
     },
     {
+        "name": "Polliwallop",
+        "scryfallId": "6bc4963c-d90b-4588-bdb7-85956e42a623",
+        "oracleId": "efd2a4ca-1bd0-4762-a997-f099326b1746",
+        "firstSet": "blb",
+        "firstPrintId": "6bc4963c-d90b-4588-bdb7-85956e42a623",
+        "firstPrintSet": "blb",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Polluted Dead",
         "scryfallId": "036c1954-37d3-4787-8df8-f2d0dd39058a",
         "oracleId": "5ffca600-5286-4086-9efe-c398babeb6ae",
@@ -72889,6 +73019,16 @@
         "firstPrintSet": "eoe"
     },
     {
+        "name": "Quarrel",
+        "scryfallId": "5900a0b4-aa89-4019-94c9-7e9ea3b4792e",
+        "oracleId": "db05b114-2eb5-46bc-81e7-7e036d8eaab3",
+        "firstSet": "hob",
+        "firstPrintId": "5900a0b4-aa89-4019-94c9-7e9ea3b4792e",
+        "firstPrintSet": "hob",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Quarry Beetle",
         "scryfallId": "69e11478-bfc7-4bcc-b65c-dc2d4449e99f",
         "oracleId": "fff66029-24bb-4354-a650-99a205fd168f",
@@ -73189,6 +73329,16 @@
         "source": "compiled"
     },
     {
+        "name": "Rabid Bite",
+        "scryfallId": "2f573622-877b-4d21-adfc-40a32b7c2e6d",
+        "oracleId": "6d5dc34b-3eea-4b77-8db7-94bc30b14c4c",
+        "firstSet": "soi",
+        "firstPrintId": "2f573622-877b-4d21-adfc-40a32b7c2e6d",
+        "firstPrintSet": "soi",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Rabid Bloodsucker",
         "scryfallId": "7335da62-3b59-4c73-a19e-b1733393ed88",
         "oracleId": "e6b0c47b-9758-4ee3-b831-0af0650660fe",
@@ -73196,6 +73346,16 @@
         "firstPrintId": "7335da62-3b59-4c73-a19e-b1733393ed88",
         "firstPrintSet": "ori",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Rabid Gnaw",
+        "scryfallId": "2f815bae-820a-49f6-8eed-46f658e7b6ff",
+        "oracleId": "077ae62d-ed94-4365-a8b7-97fd99cff028",
+        "firstSet": "blb",
+        "firstPrintId": "2f815bae-820a-49f6-8eed-46f658e7b6ff",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -77984,6 +78144,16 @@
         "firstPrintId": "d4f26025-8777-41a2-a871-ea8d1af164ae",
         "firstPrintSet": "ala",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Rocky Rebuke",
+        "scryfallId": "52fd910f-6d42-41f5-a4be-f375aa254ea2",
+        "oracleId": "fd85db70-8616-42df-9dac-bad7923f88d7",
+        "firstSet": "tla",
+        "firstPrintId": "52fd910f-6d42-41f5-a4be-f375aa254ea2",
+        "firstPrintSet": "tla",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -92475,6 +92645,16 @@
         "firstPrintSet": "ltr"
     },
     {
+        "name": "Stew the Coneys",
+        "scryfallId": "bcc7c41c-f416-457e-91ba-1f338f45eeac",
+        "oracleId": "f6f1b8da-5e7c-4121-9b0f-fd6678b04991",
+        "firstSet": "ltr",
+        "firstPrintId": "bcc7c41c-f416-457e-91ba-1f338f45eeac",
+        "firstPrintSet": "ltr",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Steward of Valeron",
         "scryfallId": "92e21ff9-0030-4e53-8ddf-86d8e78e347f",
         "oracleId": "ca5d0a56-69c1-4bdb-95f0-af0dec3604a5",
@@ -94797,6 +94977,16 @@
         "source": "compiled"
     },
     {
+        "name": "Super Combo",
+        "scryfallId": "52bed0d4-3bcf-4770-b9c9-2a1d0666d220",
+        "oracleId": "68555673-2833-459a-b415-e2805f837778",
+        "firstSet": "tmc",
+        "firstPrintId": "52bed0d4-3bcf-4770-b9c9-2a1d0666d220",
+        "firstPrintSet": "tmc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Super Intelligence",
         "scryfallId": "f26613a1-b4ad-4c7f-8dd9-8f82de995f0c",
         "oracleId": "d82929f2-57ad-45be-a834-984437046026",
@@ -95879,6 +96069,16 @@
         "firstSet": "lea",
         "firstPrintId": "60df6592-0b3b-4b87-aeb2-8fa94b4fb7be",
         "firstPrintSet": "lea"
+    },
+    {
+        "name": "Tail Slash",
+        "scryfallId": "91a59f12-8d1b-4378-abb8-e266d9b6cdba",
+        "oracleId": "69c51904-f758-4853-a86c-317c04462ea2",
+        "firstSet": "dtk",
+        "firstPrintId": "91a59f12-8d1b-4378-abb8-e266d9b6cdba",
+        "firstPrintSet": "dtk",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Tainted Strike",
@@ -97330,6 +97530,16 @@
         "firstPrintId": "6b8bfa91-adb0-4596-8c16-d8bb64fdb26d",
         "firstPrintSet": "blb",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Tenderize",
+        "scryfallId": "bc19807b-09e8-4923-abc3-d4bbe8cde5fc",
+        "oracleId": "a03fa584-ceb5-410c-9b80-f75d00215537",
+        "firstSet": "tmt",
+        "firstPrintId": "bc19807b-09e8-4923-abc3-d4bbe8cde5fc",
+        "firstPrintSet": "tmt",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -101964,6 +102174,16 @@
         "firstPrintId": "f01233c2-6df0-4f0e-8668-3855868731ea",
         "firstPrintSet": "mrd",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Troll Negotiations",
+        "scryfallId": "ca0f7bf4-b8a2-4ec4-ad7e-b639de9fa76a",
+        "oracleId": "6e275711-eb76-4924-ba38-c38a36d9d82a",
+        "firstSet": "hob",
+        "firstPrintId": "ca0f7bf4-b8a2-4ec4-ad7e-b639de9fa76a",
+        "firstPrintSet": "hob",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -110801,6 +111021,16 @@
         "firstSet": "mh3",
         "firstPrintId": "e23abf47-22fa-4dca-bd42-fafa1c8b592f",
         "firstPrintSet": "mh3",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Wing Puncture",
+        "scryfallId": "05a5188b-9ae3-4ca0-8289-b8a266a9073b",
+        "oracleId": "5de32ec7-3085-4b6b-a52e-5a1b3fdf07d3",
+        "firstSet": "som",
+        "firstPrintId": "05a5188b-9ae3-4ca0-8289-b8a266a9073b",
+        "firstPrintSet": "som",
         "rarity": "common",
         "source": "compiled"
     },

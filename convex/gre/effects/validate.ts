@@ -55,6 +55,7 @@ import {
     isReservedTargetBinding,
     parseSnapshotNameRef,
     parseTargetNameRef,
+    parseTargetPowerRef,
     SOURCE_CHOSEN_SUBTYPE_REF,
     SOURCE_CHOSEN_X_ON_CAST_REF,
 } from "./targetRef";
@@ -2221,7 +2222,23 @@ function isScaledOperand(value: unknown): boolean {
         // issue #3813 (ADR 0144) — a bare NUMERIC-binding ref ("two cards for
         // each flip" = 2 × `$flips`); its family is checked by the ordered ref
         // pass like every other bare numeric ref.
-        isBareRef(value)
+        isBareRef(value) ||
+        // issue #10361 — or the reserved `$target<N>.power` ("twice its
+        // power", Polliwallop): a terminal read of one announced object.
+        isTargetPowerRef(value)
+    );
+}
+
+/** `{ ref: "$target<N>.power" }` — SHAPE only (issue #10361), the
+ *  numeric twin of {@link isTargetNameRef}. */
+function isTargetPowerRef(value: unknown): boolean {
+    if (typeof value !== "object" || value === null) return false;
+    const keys = Object.keys(value);
+    return (
+        keys.length === 1 &&
+        keys[0] === "ref" &&
+        typeof (value as { ref: unknown }).ref === "string" &&
+        parseTargetPowerRef((value as { ref: string }).ref) !== null
     );
 }
 
@@ -8967,6 +8984,15 @@ function checkRefUse(
     // event, not a stored binding. Site / census / family are checked here.
     if (use.ref.startsWith("$event.")) {
         checkEventRef(use, eventScope, at, errors);
+        return;
+    }
+    // CR 208.1 + CR 608.2h (issue #10361) — a NUMERIC position accepts the
+    // reserved `$target<N>.power`: the announced target's live power (Rabid
+    // Bite's "equal to its power"). Undeclared like `$target<N>.name` below and
+    // for the same reason — no Op binds it, the interpreter reads it from
+    // `ctx.targets`, and an unfilled or illegal slot skips the Op (CR 608.2b).
+    // Any other position falls through and is refused by the binding rules.
+    if (use.kind === "number" && parseTargetPowerRef(use.ref) !== null) {
         return;
     }
     // `EffectCardFilter.name` (issue #2065) — the ONE position that accepts
