@@ -271,10 +271,25 @@ export function canonicalMoveKey(
     state: GameState,
     deciderId: string
 ): string {
+    return canonicalMoveKeyer(state, deciderId)(move);
+}
+
+/**
+ * {@link canonicalMoveKey} for MANY moves of one position: the seat and handle
+ * maps are walked once, not once per move. What a capped enumeration window
+ * sorts its candidates by (`moves.ts`' mode-combination ledger), so the moves
+ * it keeps are the same on a live board and on that board rebuilt from its
+ * spec.
+ */
+export function canonicalMoveKeyer(
+    state: GameState,
+    deciderId: string
+): (move: Move) => string {
     const subst = substitution(state, deciderId);
-    return JSON.stringify(
-        canonicalise(abstractOptionAnswers(move, state, subst), subst)
-    );
+    return (move) =>
+        JSON.stringify(
+            canonicalise(abstractOptionAnswers(move, state, subst), subst)
+        );
 }
 
 /** Prefix for an answer to an abstract-option choice, keyed by its label. */

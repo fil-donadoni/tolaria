@@ -19,10 +19,12 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
+import type { Id } from "@convex/_generated/dataModel";
 import {
     QUIZ_SEAT,
     describeCause,
     quizRefusal,
+    refusalDeployment,
     type QuizSubject,
 } from "~/lib/ai/verdict-quiz";
 import { getStoredSession } from "~/lib/session";
@@ -93,6 +95,16 @@ export default function AiDecisionVerdictQuiz({
     const [handRevealed, setHandRevealed] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    // The game a verdict is filed against and a copied refusal names: the
+    // subject's own, else the session's.
+    const gameId = subject.gameId ?? getStoredSession().gameId;
+    // Its Match Format, read only once there is a refusal to copy.
+    const gameInfo = useQuery(
+        api.gameReads.getJoinInfo,
+        state.status === "unbuildable" && gameId
+            ? { gameId: gameId as Id<"games"> }
+            : "skip"
+    );
 
     useEffect(() => {
         let cancelled = false;
@@ -144,7 +156,6 @@ export default function AiDecisionVerdictQuiz({
         setSubmitting(true);
         setError(null);
         try {
-            const gameId = subject.gameId ?? getStoredSession().gameId;
             await submitVerdict({
                 spec: state.quiz.spec,
                 // The seat the lowering named — one constant, so the spec
@@ -186,6 +197,13 @@ export default function AiDecisionVerdictQuiz({
                     id: subject.id,
                     ...(subject.seq === undefined ? {} : { seq: subject.seq }),
                     ...(perspective === "player" ? { proposal: true } : {}),
+                }}
+                game={{
+                    ...(gameId ? { gameId } : {}),
+                    ...(gameInfo?.matchFormat
+                        ? { format: gameInfo.matchFormat }
+                        : {}),
+                    deployment: refusalDeployment(),
                 }}
                 onClose={onClose}
             />
