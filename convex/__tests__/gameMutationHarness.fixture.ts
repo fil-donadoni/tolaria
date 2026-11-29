@@ -222,6 +222,7 @@ export function makeMutationCtx(
                 };
                 return {
                     collect: async () => rows,
+                    take: async (n: number) => rows.slice(0, n),
                     first: async () => rows[0] ?? null,
                     // Convex's `unique()`: at most one row, else it throws.
                     unique: async () => {

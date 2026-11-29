@@ -33,6 +33,12 @@ import {
     type VerdictJudgement,
 } from "./gre/ai/verdicts/identity";
 import {
+    canonicalReading,
+    decompositionIdOf,
+    decompositionProblems,
+    decompositionTargetProblem,
+} from "./gre/ai/verdicts/decomposition";
+import {
     resolutionIdOf,
     resolutionProblems,
 } from "./gre/ai/verdicts/resolution";
@@ -40,6 +46,8 @@ import { withoutLaneFixtures } from "./gre/ai/verdicts/laneFixture";
 import { readingOf, readingShapeProblem } from "./gre/ai/verdicts/reading";
 import { utf8Bytes } from "./gre/ai/verdicts/sha256";
 import type {
+    DecompositionReading,
+    RationaleDecomposition,
     VerdictAttestation,
     VerdictAuthorAlias,
     VerdictResolution,
@@ -607,6 +615,268 @@ export async function readResolution(
     return bytes === null ? null : decodeResolutionObject(name, bytes);
 }
 
+// ── Rationale decompositions (PRD issue #10083) ──────────────────────────────
+//
+// One object per DECIDED decomposition:
+// `decompositions/<verdictId>/<attestationAuthor>/<decompositionId>`, the id
+// being the record's own hash (`gre/ai/verdicts/decomposition.ts`). Grouped
+// under the attestation it decomposes, so every decision about one Rationale
+// is one listing. An open proposal is never stored — it is a question, and
+// the store keeps answers — and the attestation itself is never touched: its
+// object, its name and its verdict's id are what they were.
+
+/** Where decomposition objects live in the bucket. */
+export const DECOMPOSITION_OBJECT_PREFIX = "decompositions/";
+
+const DECOMPOSITION_CONTENT_TYPE = "application/json";
+
+/** `decompositions/<verdictId>/<author>/<decompositionId>`. Throws on a
+ *  malformed part, so an email can never become part of an object name. */
+export function decompositionObjectName(
+    verdictId: string,
+    attestationAuthor: string,
+    decompositionId: string
+): string {
+    if (!VERDICT_HASH_PATTERN.test(verdictId)) {
+        throw new Error(`Not a verdict id: ${JSON.stringify(verdictId)}`);
+    }
+    if (!VERDICT_AUTHOR_PATTERN.test(attestationAuthor)) {
+        throw new Error(
+            `Not a verdict author: ${JSON.stringify(attestationAuthor)}`
+        );
+    }
+    if (!VERDICT_HASH_PATTERN.test(decompositionId)) {
+        throw new Error(
+            `Not a decomposition id: ${JSON.stringify(decompositionId)}`
+        );
+    }
+    return `${DECOMPOSITION_OBJECT_PREFIX}${verdictId}/${attestationAuthor}/${decompositionId}`;
+}
+
+/** The record's fields, field by field, readings canonical — so one decision
+ *  has ONE byte encoding whichever form listed its Factors. */
+function decompositionPayload(
+    record: RationaleDecomposition
+): RationaleDecomposition {
+    return {
+        verdictId: record.verdictId,
+        attestationAuthor: record.attestationAuthor,
+        proposer: record.proposer,
+        proposal: canonicalReading(record.proposal),
+        state: record.state,
+        ...(record.correction === undefined
+            ? {}
+            : { correction: canonicalReading(record.correction) }),
+        ...(record.proposedAt === undefined
+            ? {}
+            : { proposedAt: record.proposedAt }),
+        ...(record.decidedAt === undefined
+            ? {}
+            : { decidedAt: record.decidedAt }),
+        ...(record.deployment === undefined
+            ? {}
+            : { deployment: record.deployment }),
+        ...(record.deploymentKind === undefined
+            ? {}
+            : { deploymentKind: record.deploymentKind }),
+    };
+}
+
+/** Every reason a decomposition cannot be STORED: not a decomposition, an
+ *  author that is not one, or an open proposal. */
+function storableDecompositionProblems(
+    record: RationaleDecomposition
+): string[] {
+    const problems = decompositionProblems(record);
+    if (!VERDICT_AUTHOR_PATTERN.test(record.attestationAuthor)) {
+        problems.push(
+            `${JSON.stringify(record.attestationAuthor)} is not an author`
+        );
+    }
+    if (record.state === "proposed") {
+        problems.push("an open proposal is not stored, only a decision");
+    }
+    return problems;
+}
+
+/** A decided decomposition as the object the store holds. Throws when it
+ *  could not be stored (`storableDecompositionProblems`). */
+export function encodeDecompositionObject(record: RationaleDecomposition): {
+    decompositionId: string;
+    name: string;
+    bytes: Uint8Array;
+} {
+    const payload = decompositionPayload(record);
+    const problems = storableDecompositionProblems(payload);
+    if (problems.length > 0) {
+        throw new Error(`Not a decomposition: ${problems.join("; ")}`);
+    }
+    const decompositionId = decompositionIdOf(payload);
+    return {
+        decompositionId,
+        name: decompositionObjectName(
+            payload.verdictId,
+            payload.attestationAuthor,
+            decompositionId
+        ),
+        bytes: utf8Bytes(canonicalJson(payload)),
+    };
+}
+
+function isReadingShaped(value: unknown): value is DecompositionReading {
+    if (value === null || typeof value !== "object" || Array.isArray(value)) {
+        return false;
+    }
+    const { factors, dominant, condition } = value as Record<string, unknown>;
+    return (
+        Array.isArray(factors) &&
+        factors.every(
+            (f) =>
+                f !== null &&
+                typeof f === "object" &&
+                typeof (f as DecompositionReading["factors"][number]).name ===
+                    "string"
+        ) &&
+        typeof dominant === "string" &&
+        condition !== null &&
+        typeof condition === "object" &&
+        !Array.isArray(condition)
+    );
+}
+
+const DECOMPOSITION_REQUIRED: ReadonlySet<string> = new Set([
+    "verdictId",
+    "attestationAuthor",
+    "proposer",
+]);
+
+/** The decomposition stored under `name`, verified: a storable decision, the
+ *  attestation and id its name carries, and exactly its canonical bytes. */
+export function decodeDecompositionObject(
+    name: string,
+    bytes: Uint8Array
+): RationaleDecomposition {
+    let record: RationaleDecomposition;
+    let canonical: Uint8Array;
+    try {
+        const raw = JSON.parse(new TextDecoder().decode(bytes)) as unknown;
+        if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+            throw new Error("not a JSON object");
+        }
+        const fields = raw as Record<string, unknown>;
+        if (
+            !isReadingShaped(fields.proposal) ||
+            (fields.correction !== undefined &&
+                !isReadingShaped(fields.correction))
+        ) {
+            throw new Error("a reading is not an object of Factors");
+        }
+        record = decompositionPayload(raw as RationaleDecomposition);
+        canonical = utf8Bytes(canonicalJson(record));
+    } catch (error) {
+        throw new VerdictStoreIntegrityError(
+            name,
+            `unreadable (${error instanceof Error ? error.message : String(error)})`
+        );
+    }
+    const mistyped = (
+        [
+            ["verdictId", "string"],
+            ["attestationAuthor", "string"],
+            ["proposer", "string"],
+            ["proposedAt", "number"],
+            ["decidedAt", "number"],
+            ["deployment", "string"],
+        ] as const
+    ).find(([field, type]) => {
+        const value = record[field];
+        return (
+            (value !== undefined || DECOMPOSITION_REQUIRED.has(field)) &&
+            typeof value !== type
+        );
+    });
+    if (
+        mistyped !== undefined ||
+        (record.deploymentKind !== undefined &&
+            record.deploymentKind !== "cloud" &&
+            record.deploymentKind !== "local")
+    ) {
+        throw new VerdictStoreIntegrityError(
+            name,
+            `field ${mistyped?.[0] ?? "deploymentKind"} has the wrong type`
+        );
+    }
+    const problems = storableDecompositionProblems(record);
+    if (problems.length > 0) {
+        throw new VerdictStoreIntegrityError(name, problems.join("; "));
+    }
+    const expected = decompositionObjectName(
+        record.verdictId,
+        record.attestationAuthor,
+        decompositionIdOf(record)
+    );
+    if (expected !== name) {
+        throw new VerdictStoreIntegrityError(
+            name,
+            `decides as ${expected}, which is not what its name promises`
+        );
+    }
+    if (!sameBytes(canonical, bytes)) {
+        throw new VerdictStoreIntegrityError(
+            name,
+            "bytes are not the canonical encoding of the decomposition they carry"
+        );
+    }
+    return record;
+}
+
+/**
+ * Store one decided decomposition. Refused unless the store already holds the
+ * attestation it decomposes AND that attestation carries a Rationale: a
+ * decomposition of words nobody attested would count for a judgement that
+ * does not exist. Idempotent: the same decision answers `"exists"`.
+ */
+export async function putDecomposition(
+    store: VerdictStoreWriter,
+    record: RationaleDecomposition
+): Promise<{
+    decompositionId: string;
+    name: string;
+    outcome: VerdictStorePutOutcome;
+}> {
+    const { decompositionId, name, bytes } = encodeDecompositionObject(record);
+    const attestation = await readAttestation(
+        store,
+        record.verdictId,
+        record.attestationAuthor
+    );
+    if (attestation === null) {
+        throw new Error(
+            `the store holds no attestation of ${record.verdictId} by ${record.attestationAuthor}`
+        );
+    }
+    const target = decompositionTargetProblem(attestation);
+    if (target !== null) throw new Error(target);
+    const outcome = await store.put(name, bytes, DECOMPOSITION_CONTENT_TYPE);
+    return { decompositionId, name, outcome };
+}
+
+/** Read one decomposition back, verified. `null` when the store has none. */
+export async function readDecomposition(
+    store: VerdictStoreReader,
+    verdictId: string,
+    attestationAuthor: string,
+    decompositionId: string
+): Promise<RationaleDecomposition | null> {
+    const name = decompositionObjectName(
+        verdictId,
+        attestationAuthor,
+        decompositionId
+    );
+    const bytes = await store.get(name);
+    return bytes === null ? null : decodeDecompositionObject(name, bytes);
+}
+
 // ── Author aliases (issue #3585, ADR 0128 §4) ────────────────────────────────
 //
 // One object per pair of authors who are one person:
@@ -778,4 +1048,14 @@ export async function readStoredCorpus(
         decodeVerdictObject
     );
     return { verdicts, attestations, resolutions };
+}
+
+/** Every decomposition in the store, each verified against its name — the
+ *  read the Factor vocabulary and the Gate 1 report are computed from. Apart
+ *  from `readStoredCorpus`, whose verdicts and attestations it never moves. */
+export async function readStoredDecompositions(
+    store: VerdictStoreReader
+): Promise<RationaleDecomposition[]> {
+    const names = await store.list(DECOMPOSITION_OBJECT_PREFIX);
+    return await readAll(store, names, decodeDecompositionObject);
 }

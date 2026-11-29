@@ -137,6 +137,64 @@ export type VerdictResolution = {
     deploymentKind?: "cloud" | "local";
 };
 
+/** The states a Rationale decomposition passes through (PRD issue #10083):
+ *  `proposed` by tooling or a person, then decided by the attestation's
+ *  author — `confirmed` as it stands, `corrected` into their own reading, or
+ *  `rejected`. Only `confirmed` and `corrected` count anywhere. */
+export const DECOMPOSITION_STATES = [
+    "proposed",
+    "confirmed",
+    "corrected",
+    "rejected",
+] as const;
+
+export type DecompositionState = (typeof DECOMPOSITION_STATES)[number];
+
+/** One Factor a Rationale weighed (`GLOSSARY.md` § Factor): a quantity
+ *  computable from the position alone — never a card, an Archetype or a fact
+ *  of one game — and whether computing it needs the deck's Deck Needs. */
+export type DecompositionFactor = { name: string; dependsOnDeckNeeds: boolean };
+
+/** What a decomposition says about a Rationale: the Factors weighed, the one
+ *  that dominated, and the condition under which the judgement would flip.
+ *  The condition is a Discriminant: a closed kind where one fits, `other`
+ *  with free text where none does — and an `other` condition is residue. */
+export type DecompositionReading = {
+    factors: DecompositionFactor[];
+    /** The `name` of the Factor that dominated; one of `factors`. */
+    dominant: string;
+    condition: Discriminant;
+};
+
+/** The decomposition of one Attestation's Rationale — a record of its own,
+ *  linked to the attestation it decomposes, because the attestation is
+ *  written once and its decomposition arrives later. Stored only once
+ *  decided, at `decompositions/<verdictId>/<attestationAuthor>/<id>`.
+ *
+ *  A correction KEEPS the proposal beside it, so how often proposals are
+ *  corrected can be measured. Nothing here enters a verdict id or changes an
+ *  attestation. */
+export type RationaleDecomposition = {
+    /** The verdict id of the attestation decomposed. */
+    verdictId: string;
+    /** That attestation's author — the only one who may decide this record. */
+    attestationAuthor: string;
+    /** Who proposed it: an author, or the proposing tool's name. */
+    proposer: string;
+    proposal: DecompositionReading;
+    state: DecompositionState;
+    /** On `corrected` only: what the attestation's author meant instead. */
+    correction?: DecompositionReading;
+    /** When the proposal was made, and when its author decided it (epoch ms). */
+    proposedAt?: number;
+    decidedAt?: number;
+    // Provenance, outside the decomposition id like an attestation's.
+    /** The deployment the decision entered the outbox on. */
+    deployment?: string;
+    /** `local` marks test traffic. */
+    deploymentKind?: "cloud" | "local";
+};
+
 /** Two authors who are one person (issue #3585, ADR 0128 §4). User ids are
  *  per-deployment, so the same human judging on dev and on production is two
  *  `${deployment}:${userId}` authors until an alias joins them. Symmetric and
