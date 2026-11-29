@@ -2140,6 +2140,14 @@ const SCENARIO_SKIPS = {
         code: "suspends-for-input",
         reason: `Op "hideaway" suspends for a look-distribute pick and exiles face down — covered by the Op's interpreter tests`,
     },
+    // CR 701.34a (issue #10532) — proliferate waits on a live
+    // choose-permanents pick (which permanents and players get a counter)
+    // that a canned scenario cannot submit. Explicit skip; execution coverage
+    // is the Op's own interpreter tests plus the wire-format assertion.
+    proliferate: {
+        code: "suspends-for-input",
+        reason: `Op "proliferate" suspends for a choose-permanents pick of the permanents and players to proliferate — covered by the Op's interpreter tests`,
+    },
     // CR 701.62a (issue #2072) — manifest dread waits on a live
     // look-distribute pick (which card to manifest) that a canned
     // scenario cannot submit, and its outcome is a FACE-DOWN permanent whose

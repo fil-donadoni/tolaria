@@ -458,7 +458,10 @@ const KEYWORD_ACTIONS: MechanicRow[] = [
         name: "Proliferate",
         kind: "keyword-action",
         cr: "701.34",
-        status: "planned",
+        status: "implemented",
+        binding:
+            "EFFECT_OP_REGISTRY `proliferate` Op + the `choose-permanents` pick's `candidatePlayerIds` (players chosen beside permanents) (issue #10532)",
+        note: 'CR 701.34a — "choose any number of permanents and/or players that have a counter, then give each one additional counter of each kind that permanent or player already has." A keyword ACTION written into an effect, so this row is the census entry and the name authority; the behaviour is the `proliferate` Op. The pick is the shipped `choose-permanents` kind widened with a player allow-list, so the submit validator, the legal-action enumerator, the Bot\'s candidate generator and the client buffer (nameplate clicks) each serve it unchanged in shape. CR 701.34b (Two-Headed Giant shared poison) has no shipped team variant; a "whenever you proliferate" trigger has no shipped consumer and no event.',
     },
     // 701.35 Detain
     {
@@ -3271,6 +3274,15 @@ export const EFFECT_OP_REGISTRY: EffectOpRow[] = [
         cr: "122.1",
         note: 'CR 122.1 — "A counter is a marker placed on an object or player": put counters of one kind on a PLAYER. The single WRITE half of the player-counter primitive, over the closed PLAYER_COUNTER_KINDS vocabulary (poison / energy / experience), each a dedicated PlayerState scalar reached through PLAYER_COUNTER_FIELD (ADR 0032, never a generic counters[type] map). Its READ half is the `playerCounters` EffectValue member (not an Op — a value-grammar member, like `counters`/`domain`/`lifeGainedThisTurn`). GENERALIZED from the energy-only `getEnergy` Op (issue #1969, primitive reuse: parametrize the almost-right primitive rather than add a third card-shaped sibling); the old name was also a footgun, since the Op `getEnergy` WROTE while SpellContext.getEnergy READS. Covers "you get {E}" (issue #697, Cube CAP), "you get an experience counter" (issue #1969, Otharri) and "target player gets N poison counters" with one executor. Experience counters have no CR rule of their own — `bun run cr grep "experience counter"` matches nothing — they are an ordinary player counter whose meaning is the card text reading them; CR 122.2 (counters lost on a zone change) is scoped to OBJECTS, so a player keeps them when the granting permanent leaves the battlefield. The SPENDING half of energy ("pay {E}") is a cost-system capability (SpellContext.payEnergy), not an Op — no registry row, same as the alt-cost mechanics (Cycling, Flashback, Escape).',
         binding: "SpellContext.addPlayerCounters",
+    },
+    {
+        op: "proliferate",
+        status: "implemented",
+        cr: "701.34",
+        mechanicId: "proliferate",
+        binding:
+            "SpellContext.getCounterKinds / getPlayerCounters / requestChoice (choose-permanents + candidatePlayerIds) / addCounter / addPlayerCounters",
+        note: 'Effect Script Op for the CR 701.34a PROLIFERATE keyword action (issue #10532): the chooser picks any number of permanents (any battlefield) and/or players that have a counter, then each chosen one gets one more counter of each kind it already has. ONE suspending `choose-permanents` pick — `allControllers`, the candidate permanents as `candidateIds`, the players with a player counter (CR 122.1) as `candidatePlayerIds`, `{ min: 0, max: all }` — then the SAME write primitives every counter Op uses (`addCounter` per kind, so CR 614.16 counter-placement replacements apply; `addPlayerCounters` per player kind). Nothing with a counter: no choice, no-op. A chosen permanent no longer on the battlefield gets nothing (CR 101.3). Emitted by the `proliferate` Verb Frame (convex/oracle/grammar/shared/verbFrames.ts) for the bare sentence "Proliferate".',
     },
     {
         op: "loseLife",

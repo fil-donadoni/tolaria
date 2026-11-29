@@ -4758,6 +4758,15 @@ const OP_SCHEMAS: OpSchemaTable = {
             amount: isEffectValue,
         },
     },
+    // CR 701.34a (issue #10532) — PROLIFERATE: the chooser picks any number of
+    // permanents and/or players with a counter, each gets one more counter of
+    // every kind it has. The candidate set and the "+1 of each kind" are the
+    // rule's own, so the only field is WHO proliferates. No `bind`: no shipped
+    // script reads the proliferated objects back.
+    proliferate: {
+        required: { player: isPlayerRef },
+        optional: { prompt: isNonEmptyString },
+    },
     loseLife: {
         required: { player: isPlayerRef, amount: isEffectValue },
         optional: {

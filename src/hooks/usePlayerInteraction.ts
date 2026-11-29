@@ -1,5 +1,6 @@
 import type { Player } from "~/types/game";
 import { isLegalPlayerTarget } from "~/lib/target-candidates";
+import { isPlayerPickableForChoice } from "~/lib/pending-choice-player-pick";
 import { useGameContext } from "~/hooks/useGameContext";
 import { usePendingChoiceBuffer } from "~/hooks/usePendingChoiceBuffer";
 import { useDivideBuffer } from "~/hooks/useDivideBuffer";
@@ -143,17 +144,12 @@ export function usePlayerInteraction(player: Player): PlayerInteraction {
     // player as the damage target — routed through the same client buffer as
     // the battlefield permanent picks (toggle then Done).
     const damageTargetChoice = pendingChoices?.[0];
+    // Every player-admitting kind (`PLAYER_PICK_KINDS` — damage target,
+    // trigger-time player, Aura host, proliferate's "permanents and/or
+    // players") is picked through the SAME player-nameplate buffer path.
     const isDamageTargetPickable =
         !!damageTargetChoice &&
-        // `choose-player` (CR 115.1a — Endurance's trigger-time player target)
-        // is picked through the SAME player-nameplate buffer path.
-        // `choose-aura-host` (CR 303.4 — an "Enchant player" Aura entering
-        // without a fixed target) offers its player hosts the same way.
-        (damageTargetChoice.kind === "choose-damage-target" ||
-            damageTargetChoice.kind === "choose-player" ||
-            damageTargetChoice.kind === "choose-aura-host") &&
-        damageTargetChoice.playerId === playerId &&
-        (damageTargetChoice.candidatePlayerIds?.includes(player.id) ?? false);
+        isPlayerPickableForChoice(damageTargetChoice, playerId, player.id);
     const isPlayerPicked =
         isDamageTargetPickable && bufferCtx.buffer.includes(player.id);
 

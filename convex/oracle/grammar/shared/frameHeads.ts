@@ -65,9 +65,9 @@ export const FRAME_HEADS: readonly FrameHead[] = [
     { verb: "manifest", op: "manifestDread", requires: "dread" },
     { verb: "manifest", op: null },
     { verb: "add", op: "addMana" },
+    { verb: "proliferate", op: "proliferate" },
     // Keyword actions the registry has no Op for: reported as `no Op`.
     { verb: "surveil", op: null },
-    { verb: "proliferate", op: null },
     { verb: "goad", op: null },
     { verb: "amass", op: null },
     { verb: "populate", op: null },

@@ -28,6 +28,20 @@ export function choiceSpansAllBattlefields(head: PendingChoice): boolean {
     return head.allControllers === true || head.kind === "choose-damage-target";
 }
 
+/** CR 701.34a (issue #10532) — the PLAYERS a `choose-permanents` pick admits
+ *  beside its permanents ("choose any number of permanents and/or players",
+ *  proliferate): its `candidatePlayerIds`, `[]` for every other producer.
+ *  Players are in no zone, so {@link eligibleZonePickCards} never sees them;
+ *  the server enumerator and the Bot's candidate generator append these ids
+ *  to that pool, and the submit validator admits them by the same list. */
+export function choosePermanentsPlayerIds(
+    head: Pick<PendingChoice, "kind" | "candidatePlayerIds">
+): string[] {
+    return head.kind === "choose-permanents"
+        ? (head.candidatePlayerIds ?? []).slice()
+        : [];
+}
+
 /** Whether a graveyard pick draws from EVERY player's graveyard (an as-enters
  *  copy "of any creature card in a graveyard", CR 707.2). The ONE reader of
  *  this scope, like {@link choiceSpansAllBattlefields}. */

@@ -17,7 +17,10 @@ import {
     type PendingChoice,
 } from "./state";
 import { combinations, MAX_COMBINATIONS } from "./moves";
-import { eligibleZonePickCards } from "./zonePickEligibility";
+import {
+    choosePermanentsPlayerIds,
+    eligibleZonePickCards,
+} from "./zonePickEligibility";
 import { offeredModeLists } from "./modeSelection";
 import type { ChoiceAction, LegalAction } from "./legalActions";
 
@@ -234,7 +237,10 @@ export function zonePickActions(
     head: PendingChoice,
     ctx: ChoiceActionContext
 ): LegalAction[] {
-    const ids = eligibleZonePickCards(state, head).map((c) => c.id);
+    // CR 701.34a — a proliferate pick's players ride beside its permanents.
+    const ids = eligibleZonePickCards(state, head)
+        .map((c) => c.id)
+        .concat(choosePermanentsPlayerIds(head));
     const min = Math.max(0, getPendingChoiceMin(head.count));
     const max = Math.min(getPendingChoiceMax(head.count), ids.length);
     const actions: LegalAction[] = [];

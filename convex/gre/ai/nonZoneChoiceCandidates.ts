@@ -74,6 +74,11 @@ export const NON_ZONE_CANDIDATE_SOURCE: Record<
     // picks and are in no zone.
     "choose-damage-target": "players",
     "choose-player": "players",
+    // CR 701.34a (issue #10532) — a proliferate pick names "permanents
+    // and/or players": the permanents are the battlefield read, its players
+    // ride `candidatePlayerIds` (absent on every other producer, so nothing
+    // is appended there).
+    "choose-permanents": "players",
     // CR 614.12 (Primal Clay) / CR 603.3c (a modal trigger's announced mode) —
     // an abstract option id. `options` already holds only the CHOOSABLE ones,
     // so every entry is a legal answer.
@@ -99,7 +104,6 @@ export const NON_ZONE_CANDIDATE_SOURCE: Record<
     "discard-hand": "none",
     "reorder-library": "none",
     "reveal-hand": "none",
-    "choose-permanents": "none",
     partition: "none",
     "choose-hand-card": "none",
     "choose-graveyard-card": "none",
