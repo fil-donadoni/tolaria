@@ -4841,8 +4841,13 @@ const OP_SCHEMAS: OpSchemaTable = {
     // CR 305.1 / 101.2 (issue #2145) — a turn-scoped per-player "can't play
     // lands" lock (Turf Wound). `player` names whom to lock.
     restrictLandPlay: { required: { player: isPlayerRef } },
-    // CR 119.7 / 611.2a — a game-long "can't gain life" lock on a player.
-    restrictLifeGain: { required: { player: isPlayerRef } },
+    // CR 119.7 / 611.2a — a game-long "can't gain life" lock on a player;
+    // `duration: "turn"` (CR 514.2, issue #11229) ends it at CLEANUP. Absent
+    // is the game-long form, so no other value is read.
+    restrictLifeGain: {
+        required: { player: isPlayerRef },
+        optional: { duration: (v) => v === "turn" },
+    },
     // CR 305.2 (issue #7220) — turn-scoped additional land plays. `count` is
     // a positive integer: zero grants nothing, so it would validate an inert
     // script.

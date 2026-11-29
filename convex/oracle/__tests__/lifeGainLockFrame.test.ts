@@ -1,11 +1,14 @@
 // The `restrictLifeGain` Verb Frame (issue #3239): "<player> can't gain life
-// for the rest of the game" (CR 119.7 + CR 611.2a) — one frame, one Op.
+// for the rest of the game" (CR 119.7 + CR 611.2a) — one frame, one Op — and
+// its "this turn" duration (CR 514.2, issue #11229).
 //
 //  1. GOLDEN — an announced player locked by a spell, compiled whole and
 //     compared against the entire Compiled Definition; the damaged-player
-//     form behind a trigger head is Stigma Lasher, the last describe.
-//  2. REFUSALS — the neighbours the frame does not read ("this turn",
-//     a sweep of players) pinned `unparsed`, so fail-closed is asserted.
+//     form behind a trigger head is Stigma Lasher, the last describe; the
+//     "this turn" lock on an announced player, on "Players" (a forEach over
+//     the players) and on "Your opponents".
+//  2. REFUSALS — the neighbours the frame does not read (another duration)
+//     pinned `unparsed`, so fail-closed is asserted.
 
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
@@ -40,11 +43,11 @@ describe("restrictLifeGain frame — can't gain life for the rest of the game (C
     });
 
     it.each([
-        ["a turn-scoped lock", "Target player can't gain life this turn."],
         [
-            "a sweep of players",
-            "Players can't gain life for the rest of the game.",
+            "a duration it does not read",
+            "Target player can't gain life until your next turn.",
         ],
+        ["a subject that is no player", "Creatures can't gain life this turn."],
     ])("refuses %s", (_label, oracleText) => {
         const outcome = compileCard(
             oracleCard({
@@ -55,6 +58,88 @@ describe("restrictLifeGain frame — can't gain life for the rest of the game (C
             })
         );
         expect(outcome.state).toBe("unparsed");
+    });
+});
+
+describe('restrictLifeGain frame — "this turn" (CR 119.7, CR 514.2)', () => {
+    const probe = (oracleText: string) =>
+        compileCard(
+            oracleCard({
+                name: "Probe",
+                manaCost: "{1}{R}",
+                typeLine: "Instant",
+                oracleText,
+            })
+        );
+
+    it("an announced player, turn-scoped", () => {
+        const oracleText = "Target player can't gain life this turn.";
+        const outcome = probe(oracleText);
+        if (outcome.state === "unparsed")
+            throw new Error(JSON.stringify(outcome.gaps));
+        expect(outcome.state).toBe("ready");
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys({
+                name: "Probe",
+                types: ["Instant"],
+                manaCost: { X: 1, R: 1 },
+                oracleText,
+                effects: [
+                    {
+                        op: "restrictLifeGain",
+                        player: { target: 0 },
+                        duration: "turn",
+                    },
+                ],
+                targetRequirement: { type: "player", count: 1 },
+            })
+        );
+    });
+
+    // "Players" is every player: a forEach over the player set.
+    it("Players — a forEach over the players", () => {
+        const oracleText = "Players can't gain life this turn.";
+        const outcome = probe(oracleText);
+        if (outcome.state === "unparsed")
+            throw new Error(JSON.stringify(outcome.gaps));
+        expect(outcome.definition.effects).toEqual([
+            {
+                op: "forEach",
+                select: { set: "players" },
+                effects: [
+                    {
+                        op: "restrictLifeGain",
+                        player: { ref: "$each" },
+                        duration: "turn",
+                    },
+                ],
+            },
+        ]);
+    });
+
+    // CR 102.2 — two players: "your opponents" is the one other player.
+    it("Your opponents — the opponent", () => {
+        const outcome = probe("Your opponents can't gain life this turn.");
+        if (outcome.state === "unparsed")
+            throw new Error(JSON.stringify(outcome.gaps));
+        expect(outcome.definition.effects).toEqual([
+            { op: "restrictLifeGain", player: "opponent", duration: "turn" },
+        ]);
+    });
+
+    it("a sweep reads the game-long lock too (CR 611.2a)", () => {
+        const outcome = probe(
+            "Players can't gain life for the rest of the game."
+        );
+        if (outcome.state === "unparsed")
+            throw new Error(JSON.stringify(outcome.gaps));
+        expect(outcome.definition.effects).toEqual([
+            {
+                op: "forEach",
+                select: { set: "players" },
+                effects: [{ op: "restrictLifeGain", player: { ref: "$each" } }],
+            },
+        ]);
     });
 });
 
