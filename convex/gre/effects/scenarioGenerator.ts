@@ -2784,8 +2784,8 @@ type SlotMoveZoneOp = MoveZoneOp & { target: { target: number } };
  *  its object starts in. A battlefield permanent goes to a hand or a library
  *  through the LTB-aware primitives, and to exile or a graveyard nowhere: the
  *  executor refuses those (they are `exile` / `destroy`), so the canned run
- *  asserts the destination anyway and a script naming one goes RED rather
- *  than green. A graveyard card goes anywhere but back to its graveyard. */
+ *  models them anyway and a script naming one fails rather than skipping. A
+ *  graveyard card goes anywhere but back to its graveyard. */
 const SLOT_MOVE_DESTINATIONS: Record<
     AnnouncedSlotZone,
     ReadonlySet<SlotMoveZoneOp["to"]>
@@ -6938,9 +6938,10 @@ const OP_ASSERTORS: AssertorTable = {
  *  the destination the Op names: its owner's hand, library (the top for
  *  `library-top`), exile or graveyard, or the battlefield under the control
  *  the effect states (CR 110.2a), else its owner's, the executor's default —
- *  tapped when it says so (CR 110.5b). The executor keeps the instance id across the move. A
- *  destination the executor refuses leaves the object where it was, so the
- *  assertion is red — never a silent no-op. Null for any other form. */
+ *  tapped when it says so (CR 110.5b). The executor keeps the instance id
+ *  across the move. A destination the executor refuses throws under test;
+ *  outside one it leaves the object where it was, and this assertion is red
+ *  on that too. Null for any other form. */
 function slotMoveAssertion(
     op: MoveZoneOp,
     scenario: Scenario

@@ -43,6 +43,7 @@ import {
 import { collectDslSites, type DslSite } from "./smokeSites.helper";
 import { makeInstance } from "./setup.helper";
 import { resolveAnsweringChoices } from "./smokeChoices.helper";
+import { UnsupportedEffectShapeError } from "../../gre/effects/unsupportedShape";
 import {
     UNGUARDED_SMOKE_SITES,
     UNGUARDED_SMOKE_SITES_CEILING,
@@ -461,8 +462,8 @@ describe("DSL Effect Script smoke sweep (ADR 0045, issue #804)", () => {
         // announced-slot `moveZone` executor takes a battlefield permanent
         // only to a hand or a library, so this script gained 2 life and
         // exiled nothing. The sweep now models the slot (a tapped-creature
-        // requirement names no zone: a battlefield permanent), resolves it,
-        // and the exile assertion fails while the life gain beside it holds.
+        // requirement names no zone: a battlefield permanent) and resolves
+        // it, and the executor refuses the shape out loud under test.
         const emperor = getAllCards().find(
             (card) => card.id === "fab2d8a9-ab4c-4225-a570-22636293c17d"
         )!;
@@ -494,14 +495,13 @@ describe("DSL Effect Script smoke sweep (ADR 0045, issue #804)", () => {
         const [plan] = verdictOf(site).plans;
         expect(plan?.kind).toBe("run");
         if (plan?.kind !== "run") return;
-        resolveSite(site, plan, site.effects, "smoke-emperor-pre-fix");
-        const failed = plan.assertions
-            .filter((a) => !a.check(plan.scenario.state).ok)
-            .map((a) => a.label);
-        expect(failed).toEqual([
+        expect(plan.assertions.map((a) => a.label)).toEqual([
             expect.stringMatching(/^moveZone moves target .* to exile$/),
+            expect.stringMatching(/^gainLife 2/),
         ]);
-        expect(plan.assertions).toHaveLength(2);
+        expect(() =>
+            resolveSite(site, plan, site.effects, "smoke-emperor-pre-fix")
+        ).toThrow(UnsupportedEffectShapeError);
     });
 
     it("a kicker-gated `if` script runs both its branches (issue #1707)", () => {

@@ -38,6 +38,7 @@ import { resolveTopOfStack } from "../../state";
 import { applyPendingChoiceSubmit } from "../../pendingChoiceSubmit";
 import { resolveAnsweringChoices } from "../../../cards/__tests__/smokeChoices.helper";
 import OP_DISPOSITION_SNAPSHOT from "./scenarioOpDisposition.json";
+import { UnsupportedEffectShapeError } from "../unsupportedShape";
 
 // The generator references FILLER_CARD_ID by id; register the ONE canonical
 // definition (the catalogue sweep in `effectScriptSmoke.test.ts` registers the
@@ -2553,19 +2554,16 @@ describe("announced-slot moveZone (CR 400.7, issue #11077)", () => {
         });
     });
 
-    it("a destination the executor refuses for a battlefield permanent is a RED run, never a skip (CR 701.13a)", () => {
+    it("a destination the executor refuses for a battlefield permanent is a failing run, never a skip (CR 701.13a)", () => {
         // Exiling a permanent is the `exile` Op: the announced-slot executor
-        // leaves the permanent where it is, and the assertion says so.
+        // refuses the shape, so the canned run fails instead of skipping.
         const effects = move({ to: "exile" });
         const plan = planSmokeTest(effects, SPELL_HOST, "battlefield");
         expect(plan.kind).toBe("run");
         if (plan.kind !== "run") return;
-        resolveSlotPlan(plan, effects, "gen-slot-move-refused");
-        expect(failedAssertions(plan)).toEqual([
-            expect.stringMatching(
-                /^moveZone moves target .* to exile: in battlefield=true/
-            ),
-        ]);
+        expect(() =>
+            resolveSlotPlan(plan, effects, "gen-slot-move-refused")
+        ).toThrow(UnsupportedEffectShapeError);
     });
 
     it("keeps the skip when another Op reads the moved slot (a new object, CR 400.7)", () => {
