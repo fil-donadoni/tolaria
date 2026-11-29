@@ -1279,6 +1279,9 @@
             "opp": 20
         }
     },
+    "counter-ability ETB (tap and stun): flashes the creature in to answer the Drowner's trigger": null,
+    "counter-ability ETB (tap and stun): holds the flash creature while only the creature spell is on the stack": null,
+    "counter-ability ETB (tap and stun): the flashed creature's trigger targets the Drowner's trigger": null,
     "counter-ability ETB: flashes the creature in to answer the creature's ETB trigger": null,
     "counter-ability ETB: holds the flash creature while only the creature spell is on the stack": null,
     "counter-ability ETB: the flashed creature's trigger targets the opponent's ETB trigger": null,

@@ -1696,6 +1696,11 @@
     ],
     "Tishana's Tidebinder": [
         {
+            "label": "counter-ability ETB (tap and stun): flashes the creature in to answer the Drowner's trigger",
+            "tier": "must",
+            "needsSetup": true
+        },
+        {
             "label": "counter-ability ETB: flashes the creature in to answer the creature's ETB trigger",
             "tier": "must",
             "needsSetup": true
