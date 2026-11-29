@@ -142,7 +142,8 @@ describe("no maximum hand size — refusals (fail-closed neighbours)", () => {
         "Your opponents have no maximum hand size.",
         "Target player has no maximum hand size.",
         "Each player has no maximum hand size.",
-        // The compounds carry a second rule change (CR 104.3c / 704.5b).
+        // The compounds carry a second rule change: the life-total loss (CR 704.5a)
+        // and the empty-library loss (CR 704.5b) are switched off too.
         "You have no maximum hand size and don't lose the game for having 0 or less life.",
         "Players have no maximum hand size and don't lose the game for drawing from an empty library.",
         // A duration makes it a one-shot effect, not a static ability.
