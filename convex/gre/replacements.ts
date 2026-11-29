@@ -1438,5 +1438,19 @@ export function describeDamageSource(
             staticAbilities: stackItem.staticAbilities,
         };
     }
+    // CR 608.2h — a source dealing damage from outside both zones (a
+    // CR 615.5 prevention rider's spell, long resolved) is its last known
+    // information.
+    const lki = state.damageSourceLki?.[sourceInstanceId];
+    if (lki) {
+        const def = lki.cardId ? tryGetDefinition(lki.cardId) : null;
+        const rawColors = def ? getCardColors(def) : [];
+        return {
+            colors: applyGhostlyFlameColorOverride(state, rawColors),
+            types: lki.types,
+            subtypes: lki.subtypes,
+            staticAbilities: lki.staticAbilities,
+        };
+    }
     return { colors: [], types: [], subtypes: [], staticAbilities: [] };
 }

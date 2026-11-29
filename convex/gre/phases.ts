@@ -41,6 +41,8 @@ import {
     recordSourceDamagedOpponent,
     recordSourceDamagedPermanent,
     consumePreventionIfAny,
+    firePreventionRider,
+    type PendingPreventionRider,
     destroyWithReplacements,
     drawCard,
     planDrawStep,
@@ -1406,6 +1408,10 @@ export function applyAllCombatDamage(
     // (Mirrorwood Treefolk's ruling: two attackers hitting it at once are both
     // redirected by one "next time" shield).
     const damageBatch = beginSimultaneousDamageBatch();
+    // CR 615.5 — riders of the shields this step's damage used up. They take
+    // place immediately after the original event, which is the WHOLE
+    // simultaneous combat damage event (CR 510.2), so they wait for it.
+    const preventionRiders: PendingPreventionRider[] = [];
 
     // Track damage received: cardId → total damage
     const damageReceived: Record<string, number> = {};
@@ -1545,7 +1551,16 @@ export function applyAllCombatDamage(
             // won't be reduced by damage that can't be prevented".
             if (
                 !unpreventable &&
-                consumePreventionIfAny(state, source.id, finalTarget.id)
+                consumePreventionIfAny(
+                    state,
+                    source.id,
+                    finalTarget.id,
+                    {
+                        amount: finalAmount,
+                        sourceControllerId: source.controllerId,
+                    },
+                    preventionRiders
+                )
             )
                 return;
             const desc = describeDamageSource(state, source.id);
@@ -2029,6 +2044,13 @@ export function applyAllCombatDamage(
         // CR 120.3d — the damage source's controller puts these on; no head
         // reads a placer of -1/-1 counters, so none is recorded.
         addCounterToCard(state, card, "-1/-1", counters, undefined);
+    }
+
+    // CR 615.5 — the prevention riders, now that the combat damage event
+    // they followed is dealt. Their damage events queue on
+    // `state.pendingEvents`, drained into this step's trigger scan below.
+    for (let j = 0; j < preventionRiders.length; j++) {
+        firePreventionRider(state, preventionRiders[j]);
     }
 
     // CR 120.3: record which sources dealt damage to each victim this turn.

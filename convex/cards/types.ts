@@ -2881,6 +2881,16 @@ export interface ActivatedAbility {
 
 // --- Temporary-effect durations (CR 611.2, 514.2, 511.3) ---
 
+/** CR 615.5 — the additional effect a "next time <source> would deal damage"
+ *  prevention shield carries, as a card writes it. `"source-controller"`:
+ *  the object creating the shield deals the prevented amount to the
+ *  controller of the source whose damage was prevented. The engine-side shape
+ *  is `PreventionRider` (`gre/state/declarations.ts`), which adds the
+ *  creating object's last known information. */
+export type PreventionRiderSpec = {
+    dealPreventedAmountTo: "source-controller";
+};
+
 /** Card-facing lifetime specification for a temporary effect. Encodes the
  *  phase boundary at which the effect expires plus optional qualifiers for
  *  "until end of your next turn"-style phrasings. The SpellContext primitive
@@ -6824,12 +6834,16 @@ export interface SpellContext {
      *  Protection's "this turn"-scoped prevent. `match` (CR 609.7b, issue
      *  #5601) is the printed "<colour|type> source" qualifier, rechecked as
      *  the source would deal damage: no longer met, the damage is dealt and
-     *  the shield stays. */
+     *  the shield stays. `then` (CR 615.5) is the shield's additional
+     *  effect: when it prevents N > 0 damage, the RESOLVING object (its last
+     *  known information, CR 608.2h, snapshotted now) immediately deals N
+     *  damage to the prevented source's controller. */
     preventNextDamageFromSource: (
         sourceInstanceId: string,
         playerId: string,
         duration: DurationSpec,
-        match?: { colors?: Color[]; cardType?: CardType }
+        match?: { colors?: Color[]; cardType?: CardType },
+        then?: PreventionRiderSpec
     ) => void;
     /** CR 609.7a (issue #5601) — the ids a player may choose as "a source of
      *  damage": every spell on the stack (topmost first), then every
@@ -21608,6 +21622,16 @@ export type EffectOp =
           to: { player: EffectPlayerRef };
           duration: DurationSpec;
           match?: { colors?: Color[]; cardType?: CardType };
+          /** CR 615.5 — the prevention effect's additional effect: "If damage
+           *  is prevented this way, <this object> deals that much damage to
+           *  that source's controller" (Deflecting Palm). Takes place
+           *  immediately after the shield prevents N > 0 damage — not a
+           *  triggered ability, no stack object. The damage is dealt by this
+           *  spell or ability (its last known information, CR 608.2h) to the
+           *  controller of the prevented source as the damage is prevented.
+           *  Unpreventable damage (CR 615.12) is not prevented, so nothing
+           *  follows. */
+          then?: PreventionRiderSpec;
       }
     /** `"all-from-chosen-source"` (CR 609.7a / 615.1a) → the same primitive as
      *  `"all-from-source"` with an id-scoped shield, but the source is the
