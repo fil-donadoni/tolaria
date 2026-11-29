@@ -428,6 +428,13 @@ describe("pawprint mode bodies (issue #11074) — the copy pair resolves (CR 608
         toughness: undefined,
     });
 
+    /** The copy mode as the COMPILER lowers it, not as the fixture records it. */
+    function compiledCopyMode() {
+        const outcome = compileCard(SEASON_OF_WEAVING.card);
+        if (outcome.state === "unparsed") throw new Error("unparsed");
+        return outcome.definition.modes![1]!.effects;
+    }
+
     it("offers only the controller's own creatures and artifacts, and the token copies the pick", () => {
         const spell = {
             id: "t11074-copy-spell",
@@ -435,7 +442,7 @@ describe("pawprint mode bodies (issue #11074) — the copy pair resolves (CR 608
             rarity: "common",
             manaCost: { U: 2 },
             types: ["Sorcery"],
-            effects: SEASON_OF_WEAVING.expected.modes![1]!.effects,
+            effects: compiledCopyMode(),
         } as unknown as CardDefinition;
         withTemporaryDefinition(spell, () => {
             const state = makeState({
