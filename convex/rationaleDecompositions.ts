@@ -6,6 +6,10 @@
 // interactive session, and hands over the attestation it read. It refuses an
 // attestation that carries no Rationale, and the store refuses again on
 // upload against the attestation it actually holds (`putDecomposition`).
+// Once the Factor vocabulary is closed (`factorVocabulary.json`), it refuses
+// a proposal naming a Factor off the closed list too; `decide` never does —
+// an author's correction is what they meant, and the Gate 1 report counts the
+// Rationales the list cannot express.
 //
 // `decide` is the one public door, and only the attestation's author passes
 // it: the caller is `${deployment}:${userId}` from `ctx.auth`, compared with
@@ -39,6 +43,10 @@ import {
     factorsInUse,
     type DecompositionDecision,
 } from "./gre/ai/verdicts/decomposition";
+import {
+    FACTOR_VOCABULARY,
+    vocabularyProblems,
+} from "./gre/ai/verdicts/factorVocabulary";
 import type { RationaleDecomposition } from "./gre/ai/verdicts/types";
 import {
     decompositionOfRow,
@@ -65,7 +73,8 @@ function recordOfRow(row: DecompositionRow): RationaleDecomposition {
  * Queue one proposed decomposition of an attestation's Rationale. Refuses an
  * attestation with no Rationale, a proposal that is not a decomposition, and
  * an attestation that already has an open proposal or a counted
- * decomposition — a rejected one may be proposed again.
+ * decomposition — a rejected one may be proposed again — and, once the Factor
+ * vocabulary is closed, a proposal naming a Factor off its list.
  */
 export const propose = internalMutation({
     args: {
@@ -99,6 +108,12 @@ export const propose = internalMutation({
         const problems = decompositionProblems(record);
         if (problems.length > 0) {
             throw new Error(`not a decomposition: ${problems.join("; ")}`);
+        }
+        const offList = vocabularyProblems(record.proposal, FACTOR_VOCABULARY);
+        if (offList.length > 0) {
+            throw new Error(
+                `the Factor vocabulary is closed: ${offList.join("; ")}`
+            );
         }
         const existing = await ctx.db
             .query("rationaleDecompositions")

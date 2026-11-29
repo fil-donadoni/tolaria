@@ -198,6 +198,34 @@ is the one read. `rationaleDecompositions.listFactors` lists the Factors in
 use, with their Deck Needs dependency. A condition of kind `other` is
 residue: no Discriminant kind names it.
 
+### Gate 1 report
+
+`bun run verdicts:gate1` prints the Gate 1 report (PRD issue #10083). It is
+read-only and needs only the reader [key](#g-key). It reads the first 50
+counted decompositions of the Reference Judge (`tolaria.config.json`
+§ `referenceJudge`, aliased accounts one person), in the order each
+attestation was first counted. Every figure prints with its sample size:
+
+- **vocabulary**: how many Factors the sample names, or the closed list's
+  size once closed.
+- **conditional**: the Rationales that weigh a second Factor against the
+  dominant one and name the flip condition with a Discriminant kind.
+- **residue**: the Rationales whose flip condition is free text (`other`).
+- **deck needs**: how many Factors depend on Deck Needs.
+- **corrections**: how many counted proposals their author corrected.
+
+The gate passes with at most 25 Factors and at least a third of the 50
+Rationales conditional. Below 50 it prints "not yet evaluable" and how many
+are missing. Other testers' Rationales, and the Reference Judge's past the
+first 50, are listed apart: how many the vocabulary can express. They never
+change it. Proposed and rejected records count nowhere.
+
+`bun run verdicts:gate1 -- --close` closes the vocabulary: it writes the
+sample's Factors to `convex/gre/ai/verdicts/factorVocabulary.json`. Commit
+that file through a PR. From then on `rationaleDecompositions.propose` refuses
+a proposal naming a Factor off the list. An author's correction is never
+refused, so a Rationale the list cannot express shows in the report.
+
 ## Local backend: the forward token
 
 A local backend never holds the write [key](#g-key). With a
