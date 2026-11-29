@@ -45,3 +45,19 @@ export function readPlayerCounters(
 ): number {
     return player[PLAYER_COUNTER_FIELD[kind]] ?? 0;
 }
+
+/** CR 122.1 — whether a player-counter kind is a RESOURCE its holder wants
+ *  (energy, CR 107.14; experience) or an ATTACK on its holder (poison, CR
+ *  122.1f — ten or more loses the game, CR 704.5c). A property of the kind
+ *  alone, never of the board: the one polarity table the Bot's valuer
+ *  (`addPlayerCounter`) and its proliferate pick (`choosePermanentsCandidates`
+ *  — which players to give one more of each) both read. Exhaustive over
+ *  {@link PlayerCounterKind}, so a new kind is a type error until its side is
+ *  decided. */
+export const PLAYER_COUNTER_IS_RESOURCE: Readonly<
+    Record<PlayerCounterKind, boolean>
+> = {
+    poison: false,
+    energy: true,
+    experience: true,
+};

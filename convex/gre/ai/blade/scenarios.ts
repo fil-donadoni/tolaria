@@ -13477,6 +13477,114 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: 'Issue #3545. `choose-permanents` had no candidate generator: the choice was no search node, so `brain.ts`\'s minimal-legal default submitted `min` — zero — for every "up to N", and the settle could not get past the suspended choice. Measured at authoring time: 5/5 seeds choose the three own Islands. Proof-of-failure: unregistering `choose-permanents` from `CHOICE_CANDIDATE_GENERATORS` reds this entry.',
     },
     {
+        // Issue #10532 — proliferate (CR 701.34a) names PLAYERS beside
+        // permanents. The opponent sits at nine poison counters: one more is
+        // ten, and CR 704.5c ends the game. The root decision is Steady
+        // Progress's live pick, reached by really casting and resolving it.
+        // The bot's own Bears with a +1/+1 counter is the distractor: any
+        // answer that names the opponent wins, whatever else it names.
+        label: "proliferate: the bot gives the opponent their tenth poison counter",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Steady Progress", owner: "me", zone: "hand" },
+                { name: "Island", owner: "me", zone: "battlefield", count: 3 },
+                {
+                    name: "Grizzly Bears",
+                    owner: "me",
+                    zone: "battlefield",
+                    counters: { "+1/+1": 1 },
+                },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            poison: { opp: 9 },
+        },
+        setup: [
+            { kind: "cast", card: "Steady Progress", by: "me" },
+            { kind: "resolve-top" },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            // A `predicate`: the claim is a PLAYER id in the pick, which a
+            // card-name `moves` matcher cannot state.
+            predicate: (move, state) => {
+                if (move?.kind !== "resolution-choice") return false;
+                const chooser = state.pendingChoices?.[0]?.playerId;
+                const opponent = state.players.find((p) => p.id !== chooser);
+                return (
+                    opponent !== undefined &&
+                    move.cardInstanceIds.includes(opponent.id)
+                );
+            },
+            describe: "the pick names the opponent (nine poison → ten)",
+        },
+        note: "Issue #10532. The `choose-permanents` generator emitted permanent sets only, so a proliferate pick could never name a player and the tenth poison counter was out of reach. Proof-of-failure: emptying `choosePermanentsPlayerIds` reds this entry.",
+    },
+    {
+        // Issue #10532 — proliferate's side-whole answer. Each side holds one
+        // Grizzly Bears with a -1/-1 counter (a 1/1): one more kills it (CR
+        // 704.5f). The right pick is THEIRS alone — never the bot's own, never
+        // both. The two Bears are equal in worth, so every worth-ordered
+        // prefix of size one leads with the bot's own (ownership breaks the
+        // tie) and the max prefix is both: without the side-whole candidates
+        // "theirs alone" was never emitted at all.
+        label: "proliferate: the bot kills the opponent's -1/-1 Bears and spares its own",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Steady Progress", owner: "me", zone: "hand" },
+                { name: "Island", owner: "me", zone: "battlefield", count: 3 },
+                {
+                    name: "Grizzly Bears",
+                    owner: "me",
+                    zone: "battlefield",
+                    counters: { "-1/-1": 1 },
+                },
+                {
+                    name: "Grizzly Bears",
+                    owner: "opp",
+                    zone: "battlefield",
+                    counters: { "-1/-1": 1 },
+                },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        setup: [
+            { kind: "cast", card: "Steady Progress", by: "me" },
+            { kind: "resolve-top" },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move, state) => {
+                if (move?.kind !== "resolution-choice") return false;
+                const chooser = state.pendingChoices?.[0]?.playerId;
+                const theirs = new Set(
+                    state.players
+                        .filter((p) => p.id !== chooser)
+                        .flatMap((p) => p.battlefield.map((c) => c.id))
+                );
+                return (
+                    move.cardInstanceIds.length === 1 &&
+                    theirs.has(move.cardInstanceIds[0]!)
+                );
+            },
+            describe: "proliferates the opponent's Bears alone",
+        },
+        note: 'Issue #10532. An "any number" pick spanning both sides now offers each side whole (`choosePermanentsCandidates`); before, "theirs alone" was no candidate. Proof-of-failure: dropping the side-whole emits reds this entry.',
+    },
+    {
         // Issue #6935 — the enters trigger's "untap up to two lands" with the
         // two Islands the cast tapped, and NOTHING to spend the mana on: the
         // position the Frantic Search entry above deliberately avoids (Onulet

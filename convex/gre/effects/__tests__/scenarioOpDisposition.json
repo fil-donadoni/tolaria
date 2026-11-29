@@ -255,6 +255,10 @@
         "reason": "Op \"preventDamage\" registers a dormant shield (no same-resolution damage event) — covered by the Op's interpreter tests"
     },
     "preventRegeneration": "runs",
+    "proliferate": {
+        "code": "suspends-for-input",
+        "reason": "Op \"proliferate\" suspends for a choose-permanents pick of the permanents and players to proliferate — covered by the Op's interpreter tests"
+    },
     "pump": "runs",
     "putBack": {
         "code": "suspends-for-input",

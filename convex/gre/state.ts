@@ -16341,6 +16341,15 @@ export function buildSpellContext(
             }
             return 0;
         },
+        getCounterKinds(permanentId: string): string[] {
+            // CR 122.1 — live battlefield counters only: a proliferate (CR
+            // 701.34a) chooses among permanents, never a departed object.
+            const found = findOnBattlefield(state, permanentId);
+            if (!found) return [];
+            return Object.entries(found.card.counters ?? {})
+                .filter(([, n]) => n > 0)
+                .map(([kind]) => kind);
+        },
         isEscaped(target: TargetSelection): boolean {
             // CR 702.138b — "escaped" is a permanent-level flag stamped at the
             // escape cast; it rides the stack item onto the battlefield.

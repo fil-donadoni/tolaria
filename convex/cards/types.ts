@@ -5326,6 +5326,13 @@ export interface SpellContext {
     /** Reads the count of a given counter type on `target` (CR 122.6). Returns
      *  0 if the target has no counters of that type or has left play. */
     getCounterCount: (target: TargetSelection, type: string) => number;
+    /** CR 122.1 — the counter KINDS a battlefield permanent currently carries
+     *  (each with a count above zero), in the order they were first put on
+     *  it. `[]` when `permanentId` names no permanent on the battlefield. The
+     *  enumeration `getCounterCount` cannot give: a proliferate (CR 701.34a)
+     *  adds one counter "of each kind that permanent already has", and the
+     *  kinds are free-form strings no caller can list in advance. */
+    getCounterKinds: (permanentId: string) => string[];
     /** CR 716.2a — sets `target`'s LEVEL to `level` ("this Class's level becomes
      *  N") and emits the `LEVEL_GAINED` event "When this Class becomes level N"
      *  triggers listen for. No-op if the target has left the battlefield
@@ -18447,6 +18454,36 @@ export type EffectOp =
           player: EffectPlayerRef;
           counter: PlayerCounterKind;
           amount: EffectValue;
+      }
+    /** CR 701.34a (issue #10532) — PROLIFERATE: "choose any number of
+     *  permanents and/or players that have a counter, then give each one
+     *  additional counter of each kind that permanent or player already has."
+     *
+     *  `player` is who proliferates — the chooser (the resolving controller
+     *  for every printed "Proliferate."). The candidates are every permanent on
+     *  ANY battlefield carrying at least one counter and every player carrying
+     *  at least one player counter (CR 122.1 — poison, energy, experience):
+     *  "any number" ranges over both sides, an opponent's -1/-1-countered
+     *  creature or poisoned self as much as one's own planeswalker. ONE
+     *  suspending `choose-permanents` pick (`allControllers`, the players
+     *  riding `candidatePlayerIds`, `{ min: 0, max: all }` — choosing none is
+     *  legal), then one counter of each kind each chosen object already has,
+     *  through the SAME write primitives every counter Op uses:
+     *  `SpellContext.addCounter` for a permanent (so a CR 614.16
+     *  counter-placement replacement — Doubling Season, Hardened Scales —
+     *  applies per kind) and `addPlayerCounters` for a player. The kinds are
+     *  read off the object as the counters are given (`getCounterKinds`), so a
+     *  chosen permanent that left the battlefield meanwhile gets nothing (CR
+     *  101.3).
+     *
+     *  No candidate at all raises no choice and does nothing. Deliberately
+     *  NOT: CR 701.34b's Two-Headed Giant shared poison (no team variant is
+     *  shipped); a "whenever you proliferate" event (no shipped consumer); a
+     *  `bind` of what was proliferated (no shipped script reads it back). */
+    | {
+          op: "proliferate";
+          player: EffectPlayerRef;
+          prompt?: string;
       }
     /** CR 119.3 — `player` loses `amount` life (not damage — no
      *  damage-replacement interaction). `bindLost` names a NUMBER binding: the

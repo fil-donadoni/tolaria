@@ -97,6 +97,9 @@ export const RAISES_RESOLUTION_CHOICE: Record<EffectOp["op"], boolean> = {
     forage: true,
     mayPay: true,
     nameCard: true,
+    // CR 701.34a (issue #10532) — waits on the choose-permanents pick of
+    // which permanents and players to proliferate.
+    proliferate: true,
     // CR 107.3f (issue #1701) — raises the `number-pick` nomination through
     // `ctx.requestNumberChoice` and returns "suspend", exactly like `mayPay`.
     payVariableMana: true,
