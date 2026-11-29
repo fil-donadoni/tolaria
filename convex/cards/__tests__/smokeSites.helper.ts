@@ -5,7 +5,7 @@
 // planner SKIPS is on the "smoke skip list" (issue #4489,
 // `scripts/purge-identity-tests.ts`).
 
-import type { CardDefinition, EffectOp } from "../types";
+import type { CardDefinition, EffectOp, TargetRequirement } from "../types";
 import {
     abilityHost,
     activatedAbilitySourceOnBattlefield,
@@ -25,6 +25,9 @@ export interface DslSite {
     label: string;
     effects: EffectOp[];
     host: SmokeHost;
+    /** The announced requirement of the spell or ability hosting the script —
+     *  where its target slot's object is (`announcedSlotZone`). */
+    targetRequirement?: TargetRequirement;
     /** Which stack item the harness pushes. This is NOT `host.site`: a GRANT
      *  template is hosted by an ability (so the harness pushes an ability
      *  item, and a body reading the implicit source still resolves against a
@@ -49,13 +52,20 @@ export function collectDslSites(cards: readonly CardDefinition[]): DslSite[] {
                 label,
                 effects: card.effects,
                 host: SPELL_HOST,
+                ...(card.targetRequirement === undefined
+                    ? {}
+                    : { targetRequirement: card.targetRequirement }),
                 pushes: "spell",
             });
         }
         // CR 113.7 — the source of one of the card's OWN abilities is the
         // permanent this card makes, so its kind is the card's own.
         const own: {
-            ability: { id: string; effects?: EffectOp[] };
+            ability: {
+                id: string;
+                effects?: EffectOp[];
+                targetRequirement?: TargetRequirement;
+            };
             host: SmokeHost;
         }[] = [
             ...(card.activatedAbilities ?? []).map((ability) => ({
@@ -97,6 +107,9 @@ export function collectDslSites(cards: readonly CardDefinition[]): DslSite[] {
                     label: `${label} ability "${ability.id}"`,
                     effects: ability.effects,
                     host,
+                    ...(ability.targetRequirement === undefined
+                        ? {}
+                        : { targetRequirement: ability.targetRequirement }),
                     pushes: "ability",
                 });
             }
