@@ -553,6 +553,14 @@ export type StaticClauseIR =
     /** CR 702.18 / 115.1 — "You have shroud": the controller can't be the
      *  target of spells or abilities. */
     | { readonly kind: "player-shroud" }
+    /** CR 402.2 / 514.1 — "You have no maximum hand size" / "Players have no
+     *  maximum hand size": the cleanup-step discard never applies to the
+     *  holder. `holders` is whose maximum hand size is removed — the source's
+     *  controller, or every player. */
+    | {
+          readonly kind: "no-maximum-hand-size";
+          readonly holders: "controller" | "each-player";
+      }
     /** CR 601.3 + CR 305.1 — "You may play lands and cast spells from the top
      *  of your library": the controller's permission to play the top land and
      *  cast the top spell of their own library. Lowered to the card-level
@@ -3723,6 +3731,33 @@ const playerShroudRule: Rule<StaticClauseIR> = pattern(
     (): RuleResult<StaticClauseIR> => ok({ kind: "player-shroud" as const })
 );
 
+// ── Frame: no maximum hand size (CR 402.2) ──────────────────────────────────
+
+/**
+ * "You have no maximum hand size." (Reliquary Tower, Spellbook, Thought
+ * Vessel.) "Players have no maximum hand size." (Anvil of Bogardan, Folio of
+ * Fancies.) CR 402.2: each player has a maximum hand size, normally seven,
+ * and discards down to it as part of their cleanup step (CR 514.1); this
+ * clause removes the cap for its holders. Only the two holders the corpus
+ * prints are read: a numeric cap ("Your maximum hand size is N"), a raise
+ * ("is increased by N"), and the compound "… and don't lose the game for …"
+ * differ from the anchored text and stay refused.
+ */
+const NO_MAXIMUM_HAND_SIZE = /^(You|Players) have no maximum hand size$/;
+
+const noMaximumHandSizeRule: Rule<StaticClauseIR> = pattern(
+    "no maximum hand size",
+    NO_MAXIMUM_HAND_SIZE,
+    (match): RuleResult<StaticClauseIR> =>
+        ok({
+            kind: "no-maximum-hand-size" as const,
+            holders:
+                match[1] === "You"
+                    ? ("controller" as const)
+                    : ("each-player" as const),
+        })
+);
+
 // ── Frame: play lands and cast spells from the top of the library ──────────
 
 /**
@@ -3843,6 +3878,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         asEntersSacrificeRule,
         asEntersExileFromGraveyardRule,
         playerShroudRule,
+        noMaximumHandSizeRule,
         playFromLibraryTopRule,
         flashCastCleanupSacrificeRule,
         shuffleFromAnywhereRule,

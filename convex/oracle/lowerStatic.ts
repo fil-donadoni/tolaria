@@ -1209,6 +1209,25 @@ export function lowerStaticClause(
                     ],
                 },
             };
+        // CR 402.2 — the hand-size override is already the engine's own
+        // JSON-pure effect (`StaticHandSizeOverride` carries no predicate).
+        // The controller's form leaves `appliesTo` at its default, the shape
+        // every hand-written "You have no maximum hand size" declares.
+        case "no-maximum-hand-size":
+            return {
+                ok: true,
+                lowered: {
+                    effects: [
+                        clause.holders === "controller"
+                            ? { kind: "hand-size-override", value: "unlimited" }
+                            : {
+                                  kind: "hand-size-override",
+                                  value: "unlimited",
+                                  appliesTo: "each-player",
+                              },
+                    ],
+                },
+            };
         case "play-from-library-top":
             return { ok: true, lowered: { playsFromLibraryTop: true } };
         case "shuffle-from-anywhere":
