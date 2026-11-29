@@ -84,7 +84,10 @@ import {
 } from "./abilities/triggers/lifeChangedTrigger";
 import { graveyardEntryTrigger } from "./abilities/triggers/graveyardEntryTrigger";
 import { libraryToGraveyardTrigger } from "./abilities/triggers/libraryToGraveyardTrigger";
-import { creatureCardDirectlyAboveInGraveyard } from "./graveyardOrder";
+import {
+    creatureCardDirectlyAboveInGraveyard,
+    graveyardSize,
+} from "./graveyardOrder";
 import { holdsExileBundle } from "./abilities/exileBundle";
 import { stateTrigger } from "./abilities/triggers/stateTrigger";
 import { phaseTrigger } from "./abilities/triggers/phaseTrigger";
@@ -268,6 +271,13 @@ export type CompiledTriggerCondition =
      * as it resolves. An absent view fails closed.
      */
     | { readonly kind: "you-have-max-speed" }
+    /**
+     * CR 603.4 + CR 404.1 — "if there are seven or more cards in your
+     * graveyard" (Threshold, CR 207.2c): at least `atLeast` cards in the
+     * ability controller's graveyard, checked as the trigger would trigger
+     * and again as it resolves. An absent view fails closed.
+     */
+    | { readonly kind: "graveyard-count"; readonly atLeast: number }
     /**
      * CR 404.2 + CR 603.4 — "if this card is in your graveyard with a
      * creature card directly above it": the card on top of the source in its
@@ -701,6 +711,8 @@ function conditionHolds(
     }
     if (condition.kind === "graveyard-creature-above")
         return creatureCardDirectlyAboveInGraveyard(state, self);
+    if (condition.kind === "graveyard-count")
+        return graveyardSize(state, self.controllerId) >= condition.atLeast;
     if (condition.kind === "no-mana-spent-to-cast")
         return event?.type === "SPELL_CAST" && event.manaSpentToCast === 0;
     if (condition.kind === "life-changed-this-turn")
