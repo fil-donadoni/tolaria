@@ -2787,18 +2787,17 @@ export const getPublicState = query({
         debugAllActions: v.optional(v.boolean()),
     },
     handler: async (ctx, args) => {
-        // ADR 0179 — the hot row alone when the writer proved no seat's
-        // projection reads library contents; the proof covers a seat's own
-        // normal view, so anything else re-reads with the libraries.
+        // ADR 0179 — each cold companion skipped when the writer proved no
+        // seat's projection reads it; the proof covers a seat's own normal
+        // view, so anything else re-reads the whole position.
         const debugAllActions = args.debugAllActions ?? false;
         const viewState = debugAllActions
             ? await getLatestGameState(ctx, args.gameId)
             : await getGameStateForPublicView(ctx, args.gameId);
         if (!viewState) return null;
-        const opaqueLibraries =
-            "opaqueLibraries" in viewState && viewState.opaqueLibraries;
+        const opaqueView = "opaqueView" in viewState && viewState.opaqueView;
         const gameState =
-            opaqueLibraries &&
+            opaqueView &&
             !(viewState.state as GameState).players.some(
                 (p) => p.id === args.playerId
             )

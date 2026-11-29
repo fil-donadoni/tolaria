@@ -149,20 +149,22 @@ describe("split document codec (ADR 0179)", () => {
             libraryCard(WURM, "p1", 1, { knownTo: ["p2"] }),
             libraryCard(FOREST, "p1", 2),
         ]);
-        const { hot, libraries } = splitCompactState(state);
-        expect(expandState(hot, libraries)).toEqual(
+        const { hot, libraries, outsideGame, cardIds } =
+            splitCompactState(state);
+        expect(expandState(hot, libraries, { cardIds, outsideGame })).toEqual(
             expandState(compactState(state))
         );
     });
 
     it("keeps every library card out of the hot half", () => {
-        const { hot, libraries } = splitCompactState(board());
+        const { hot, cardIds } = splitCompactState(board());
         expect(isSplitCompactState(hot)).toBe(true);
         expect(JSON.stringify(hot)).not.toContain("-lib-");
-        // WURM sits only in libraries: its id is in the companion's table,
-        // never in the hot half's.
-        expect(hot.cardPool).not.toContain(WURM);
-        expect(libraries.cardPool).toContain(WURM);
+        // Issue #10897 — no card id string travels on the hot half at all:
+        // WURM, which sits only in libraries, is in the Game's shared table.
+        expect(JSON.stringify(hot)).not.toContain(WURM);
+        expect(hot.cardPool).toBeUndefined();
+        expect(cardIds).toContain(WURM);
         expect(hot.libraryCounts).toEqual([4, 4]);
     });
 
@@ -172,8 +174,11 @@ describe("split document codec (ADR 0179)", () => {
     });
 
     it("opaque expansion keeps the sizes and no identity", () => {
-        const { hot } = splitCompactState(board());
-        const opaque = expandState(hot, OPAQUE_LIBRARIES);
+        const { hot, outsideGame, cardIds } = splitCompactState(board());
+        const opaque = expandState(hot, OPAQUE_LIBRARIES, {
+            cardIds,
+            outsideGame,
+        });
         expect(opaque.players.map((p) => p.library.length)).toEqual([4, 4]);
         expect(
             JSON.stringify(opaque.players.map((p) => p.library))
@@ -225,13 +230,13 @@ describe("saveGameState writes the library companion only on change (ADR 0179)",
 
     it("refuses to persist an opaque view", async () => {
         const stub = await savedGame(board());
-        const { hot } = splitCompactState(board());
+        const { hot, outsideGame, cardIds } = splitCompactState(board());
         await expect(
             saveGameState(
                 stub.ctx,
                 GAME_ID,
                 1,
-                expandState(hot, OPAQUE_LIBRARIES),
+                expandState(hot, OPAQUE_LIBRARIES, { cardIds, outsideGame }),
                 await getLatestGameState(stub.ctx, GAME_ID)
             )
         ).rejects.toThrow(/opaque libraries/);

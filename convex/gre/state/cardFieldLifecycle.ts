@@ -156,13 +156,13 @@ export const CARD_FIELD_LIFECYCLE = {
     // KEPT across a zone change, re-seated to the reset multiset (PRD #2064
     // S6b-part-2) by `resetLayer6ToBase` on EVERY departure: `[]` is a
     // meaningful base, hence `scalar` (presence).
-    baseStaticAbilities:        { codec: "scalar",  reset: ["custom:zone-change", "custom:departure"] },
+    baseStaticAbilities:        { codec: "custom",  reset: ["custom:zone-change", "custom:departure"] },
     abilityLossHolds:           { codec: "list",    reset: DEPART },
-    baseControllerId:           { codec: "scalar",  reset: ZONE },
+    baseControllerId:           { codec: "custom",  reset: ZONE },
     // Read by `revertTypeProvenance` / `revertTypeLine`, which restore the
     // printed line from them; kept in graveyard/exile, where they equal it.
-    baseTypes:                  { codec: "scalar",  reset: ZONE },
-    baseSubtypes:               { codec: "scalar",  reset: ZONE },
+    baseTypes:                  { codec: "custom",  reset: ZONE },
+    baseSubtypes:               { codec: "custom",  reset: ZONE },
     textChangeHolds:            { codec: "list",    reset: DEPART },
     typeLineHolds:              { codec: "list",    reset: DEPART },
     subtypeAddHolds:            { codec: "list",    reset: DEPART },
