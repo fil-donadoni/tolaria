@@ -95,6 +95,16 @@ function boardWith(walker: string, loyalty?: number): ScenarioSpec {
                 zone: "battlefield",
                 summoningSick: false,
             },
+            // A Dinosaur of our own, for a requirement that names the subtype
+            // (Huatli, Dinosaur Knight's "-3: Target Dinosaur you control
+            // deals damage …", CR 115.1) — same reason as the big creature
+            // below.
+            {
+                name: "Colossal Dreadmaw",
+                owner: "me",
+                zone: "battlefield",
+                summoningSick: false,
+            },
             {
                 name: "Savannah Lions",
                 owner: "opp",

@@ -18612,6 +18612,7 @@
         {"id":"113.1","line":"// CR 113.1 — anthem-granted triggers (Energy Flux) live on the granting","sites":1,"status":"baseline"},
         {"id":"608.2h","line":"// CR 608.2h — \"you may have it deal X damage to …\": \"have it deal\" is","sites":1,"status":"confirmed","ruleHash":"4020079ffa4c17c4"},
         {"id":"701.23b","line":"* made); the searcher may still find fewer (CR 701.23b). */","sites":1,"status":"confirmed","ruleHash":"26f4429a4a5f8488"},
+        {"id":"115.1","line":"// deals damage …\", CR 115.1) — same reason as the big creature","sites":1,"status":"confirmed","ruleHash":"2feba56fa1398f08"},
         {"id":"614.5","line":"// CR 614.5 — a continuous \"if this would be destroyed, regenerate it\"","sites":1,"status":"baseline"},
         {"id":"701.22","line":"* scry (CR 701.22), Surveil (CR 701.25) and order-only \"put them back in any","sites":1,"status":"baseline"},
         {"id":"702.138a","line":"describe(\"escape cast enumeration (CR 702.138a)\", () => {","sites":1,"status":"baseline"},
