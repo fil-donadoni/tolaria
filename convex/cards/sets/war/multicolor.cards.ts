@@ -2,19 +2,15 @@
 
 import { defineCard, type GameEvent, type PermanentView } from "../../types";
 
-// TODO(issue #679 stub — still blocked, but on a NARROWER gap than before.
-// The categorized shared-window half of #1364 HAS since shipped as the
-// `revealAndCategorize` Op (reveal a fixed top-N window once, then at most one
-// card per category out of that same revealed set, each card claimable by only
-// one category — Atraxa, Grand Unifier, one/multicolor.cards.ts, now implemented on
-// it). What remains for Niv-Mizzet is the CATEGORY PREDICATE: its ten
-// categories are exact colour PAIRS ("a card that's EXACTLY those colors"),
-// and `EffectCardFilter.color` is only an OR-any-of-these-colours match with
-// no exact-colours mode — a Bant card would wrongly satisfy the WU category.
-// `excludeColor` cannot fix it either (excluding the other three colours does
-// not require BOTH of W and U to be present). Needs an exact-colours filter
-// field before the card can ship; stop-and-issue per gre-development.md.
-// tracked-by: #1364.
+// TODO(stub — Niv-Mizzet Reborn enters through the Oracle compiler, not a
+// hand-written definition). Its effect body already compiles: the per-color-
+// pair Grammar Rule lowers "For each color pair, choose a card that's exactly
+// those colors from among them" to `revealAndCategorize`, each category an
+// exact pair as `excludeColor` (the other three) + `colorCountAtLeast: 2`
+// (CR 105.5). What still refuses the line is its trigger head, "When
+// Niv-Mizzet enters": the normaliser derives no shortened name for a
+// legendary name with no comma.
+// tracked-by: #11184.
 // export const nivMizzetReborn: CardDefinition = {
 //     id: "56a2609d-b535-400b-81d9-72989a33c70f",
 //     name: "Niv-Mizzet Reborn",
