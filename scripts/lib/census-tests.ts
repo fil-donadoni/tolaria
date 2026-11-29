@@ -321,6 +321,14 @@ export const CENSUS_TESTS: readonly CensusTest[] = [
         test: "convex/gre/__tests__/costLegClaims.bot.test.ts",
         admits: /^convex\/gre\//,
     },
+    // convex/**/*.test.ts — the DSL smoke sweep's ratchet reads every Op a
+    // test authors a script with (`op: "<name>"`), the guard an op-covered
+    // skip leans on; dropping the last such literal turns a site unguarded
+    // (issue #11077). ~3 s for the file.
+    {
+        test: "convex/cards/__tests__/effectScriptSmoke.test.ts",
+        admits: /^convex\/.*\.test\.ts$/,
+    },
     // .github/ workflows and actions, .mergify.yml, the job harness (issue #5636)
     {
         test: "scripts/__tests__/workflow-structure.test.ts",

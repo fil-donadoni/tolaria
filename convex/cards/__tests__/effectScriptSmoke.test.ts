@@ -228,8 +228,16 @@ interface SiteVerdict {
     readonly partial: ReturnType<typeof planSmokePartial>;
 }
 
+/** Where the site's announced slot object is, off its host's requirement. */
+function slotZoneOf(site: DslSite): ReturnType<typeof announcedSlotZone> {
+    return announcedSlotZone(
+        site.targetRequirement,
+        site.additionalTargetRequirements
+    );
+}
+
 function verdictOf(site: DslSite): SiteVerdict {
-    const slotZone = announcedSlotZone(site.targetRequirement);
+    const slotZone = slotZoneOf(site);
     const { plans, skipped } = planSmokeBranches(
         site.effects,
         site.host,
@@ -376,7 +384,7 @@ describe("DSL Effect Script smoke sweep (ADR 0045, issue #804)", () => {
                         const fresh = planSmokeBranches(
                             s.effects,
                             s.host,
-                            announcedSlotZone(s.targetRequirement)
+                            slotZoneOf(s)
                         ).plans[p];
                         if (fresh?.kind === "run") {
                             const probe = {

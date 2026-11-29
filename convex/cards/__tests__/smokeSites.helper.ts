@@ -28,6 +28,10 @@ export interface DslSite {
     /** The announced requirement of the spell or ability hosting the script —
      *  where its target slot's object is (`announcedSlotZone`). */
     targetRequirement?: TargetRequirement;
+    /** The host's later target groups (CR 601.2c), when it announces more
+     *  than one — a slot past the first is not described by
+     *  `targetRequirement`. */
+    additionalTargetRequirements?: readonly TargetRequirement[];
     /** Which stack item the harness pushes. This is NOT `host.site`: a GRANT
      *  template is hosted by an ability (so the harness pushes an ability
      *  item, and a body reading the implicit source still resolves against a
@@ -55,6 +59,12 @@ export function collectDslSites(cards: readonly CardDefinition[]): DslSite[] {
                 ...(card.targetRequirement === undefined
                     ? {}
                     : { targetRequirement: card.targetRequirement }),
+                ...(card.additionalTargetRequirements === undefined
+                    ? {}
+                    : {
+                          additionalTargetRequirements:
+                              card.additionalTargetRequirements,
+                      }),
                 pushes: "spell",
             });
         }
@@ -65,6 +75,7 @@ export function collectDslSites(cards: readonly CardDefinition[]): DslSite[] {
                 id: string;
                 effects?: EffectOp[];
                 targetRequirement?: TargetRequirement;
+                additionalTargetRequirements?: TargetRequirement[];
             };
             host: SmokeHost;
         }[] = [
@@ -110,6 +121,12 @@ export function collectDslSites(cards: readonly CardDefinition[]): DslSite[] {
                     ...(ability.targetRequirement === undefined
                         ? {}
                         : { targetRequirement: ability.targetRequirement }),
+                    ...(ability.additionalTargetRequirements === undefined
+                        ? {}
+                        : {
+                              additionalTargetRequirements:
+                                  ability.additionalTargetRequirements,
+                          }),
                     pushes: "ability",
                 });
             }

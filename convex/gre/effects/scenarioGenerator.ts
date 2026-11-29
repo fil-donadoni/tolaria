@@ -2772,11 +2772,20 @@ export type AnnouncedSlotZone = "battlefield" | "graveyard";
  *  battlefield unless the requirement says it is a card in a graveyard. The
  *  caller passes the HOST's requirement (the spell's, the ability's); with no
  *  requirement at all there is no announced object to place, so the answer
- *  is undefined and every announced-slot `moveZone` stays a skip. */
+ *  is undefined and every announced-slot `moveZone` stays a skip. So it is
+ *  for a requirement that can name no permanent (a player, a spell on the
+ *  stack), and for a host announcing more than one target group: the zone is
+ *  read off the first group only, which says nothing about a later slot. */
 export function announcedSlotZone(
-    requirement: Pick<TargetRequirement, "zone"> | undefined
+    requirement: Pick<TargetRequirement, "zone" | "type"> | undefined,
+    additionalGroups?: readonly unknown[]
 ): AnnouncedSlotZone | undefined {
     if (requirement === undefined) return undefined;
+    if (additionalGroups !== undefined && additionalGroups.length > 0)
+        return undefined;
+    const types: readonly string[] = [requirement.type].flat();
+    if (types.every((type) => type === "player" || type === "spell"))
+        return undefined;
     return requirement.zone ?? "battlefield";
 }
 

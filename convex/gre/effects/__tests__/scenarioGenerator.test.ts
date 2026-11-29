@@ -2459,8 +2459,23 @@ describe("announced-slot moveZone (CR 400.7, issue #11077)", () => {
 
     it("reads the slot's zone off the host's requirement — battlefield unless it names a graveyard", () => {
         expect(announcedSlotZone(undefined)).toBeUndefined();
-        expect(announcedSlotZone({ zone: undefined })).toBe("battlefield");
-        expect(announcedSlotZone({ zone: "graveyard" })).toBe("graveyard");
+        expect(announcedSlotZone({ type: "Creature" })).toBe("battlefield");
+        expect(announcedSlotZone({ type: "spell-or-permanent" })).toBe(
+            "battlefield"
+        );
+        expect(announcedSlotZone({ type: "card", zone: "graveyard" })).toBe(
+            "graveyard"
+        );
+    });
+
+    it("names no zone for a requirement that can hold no permanent, or a host with a later target group", () => {
+        expect(announcedSlotZone({ type: "player" })).toBeUndefined();
+        expect(announcedSlotZone({ type: "spell" })).toBeUndefined();
+        expect(
+            announcedSlotZone({ type: "Creature" }, [
+                { type: "card", count: 1, zone: "graveyard" },
+            ])
+        ).toBeUndefined();
     });
 
     it("stays a skip when the caller names no requirement (fail-closed)", () => {
@@ -2669,12 +2684,11 @@ describe("count-set filters the filler cannot satisfy (issue #11077)", () => {
 });
 
 describe("each skip class names its guard (issue #11077)", () => {
-    it("an op-covered skip leans on the Op's own test; a card-dependent one is unguarded", () => {
-        for (const code of SMOKE_SKIP_CODES)
-            expect(smokeSkipGuard(code), code).toBe(
-                SMOKE_SKIP_CLASS[code] === "op-covered"
-                    ? "op-test"
-                    : "unguarded"
-            );
+    it("a skip from the Op's own mechanism leans on the Op's test; one from the card's clause is unguarded", () => {
+        expect(smokeSkipGuard("suspends-for-input")).toBe("op-test");
+        expect(smokeSkipGuard("runtime-branch")).toBe("op-test");
+        expect(smokeSkipGuard("unmodelled-object-or-zone")).toBe("unguarded");
+        expect(smokeSkipGuard("runtime-amount")).toBe("unguarded");
+        expect(smokeSkipGuard("choice-binding")).toBe("unguarded");
     });
 });
