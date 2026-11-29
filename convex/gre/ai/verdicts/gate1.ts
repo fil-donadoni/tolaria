@@ -23,7 +23,9 @@
 //     rival Factor against the dominant one AND names, with a Discriminant
 //     kind the position states, the context in which the judgement would
 //     flip — "this term dominates only under that condition", the shape a
-//     linear sum of terms cannot express;
+//     linear sum of terms cannot express. An UPPER BOUND: a flip that is a
+//     threshold on the dominant Factor alone (a `life` or `mana` condition)
+//     counts too, though a linear term might carry it;
 //   - RESIDUE: a flip condition no Discriminant kind names (`other`, the
 //     judge's free text) — inexpressible today, so never counted conditional;
 //   - the vocabulary's Factors that depend on Deck Needs (and those whose
@@ -314,6 +316,13 @@ const share = ({ count, of }: Gate1Tally) =>
         ? `${count} of ${of}`
         : `${count} of ${of} (${Math.round((100 * count) / of)}%)`;
 
+/** On an evaluated gate over an open vocabulary: the size read is what
+ *  closing would write, and the gate holds once it is closed. */
+const openNote = (report: Gate1Report) =>
+    report.vocabulary.state === "open"
+        ? " (vocabulary still open: the gate stands once it is closed)"
+        : "";
+
 /** The report as the command prints it. */
 export function formatGate1Report(report: Gate1Report): string {
     const [num, den] = GATE1_CONDITIONAL_SHARE;
@@ -321,8 +330,8 @@ export function formatGate1Report(report: Gate1Report): string {
         report.status === "not-evaluable"
             ? `NOT YET EVALUABLE — ${report.sample} of ${GATE1_SAMPLE} Reference Judge Rationales counted, ${report.missing} missing`
             : report.status === "pass"
-              ? `PASS over ${report.sample} Reference Judge Rationales`
-              : `FAIL over ${report.sample} Reference Judge Rationales: ${report.failures.join("; ")}`;
+              ? `PASS over ${report.sample} Reference Judge Rationales${openNote(report)}`
+              : `FAIL over ${report.sample} Reference Judge Rationales: ${report.failures.join("; ")}${openNote(report)}`;
     const lines = [
         "== Gate 1 (PRD issue #10083)",
         `  gate               : ${verdict}`,
