@@ -5039,7 +5039,8 @@ const OP_SCHEMAS: OpSchemaTable = {
             card: (v: unknown) =>
                 isExiledWithSourceSelector(v) ||
                 isThisCardSelector(v) ||
-                isBarePicksRef(v),
+                isBarePicksRef(v) ||
+                isTargetRef(v),
             source: (v: unknown) =>
                 v === "graveyard" || v === "exile" || v === "hand",
             fromTopOfLibrary: (v: unknown) => v === true,
@@ -5088,6 +5089,19 @@ const OP_SCHEMAS: OpSchemaTable = {
                 );
             }
             const fromTop = entry.fromTopOfLibrary === true;
+            // CR 115.1 + CR 608.2b — an announced slot names a card in a
+            // graveyard ("target … card from your graveyard"); one card, so
+            // neither the any-number loop nor a copy of it is read.
+            if (
+                isTargetRef(entry.card) &&
+                (entry.source !== "graveyard" ||
+                    entry.anyNumber === true ||
+                    entry.asCopy === true)
+            ) {
+                errors.push(
+                    'a target "card" requires source "graveyard", without "anyNumber" or "asCopy"'
+                );
+            }
             if (
                 entry.asCopy === true &&
                 (!isBarePicksRef(entry.card) ||
@@ -5148,7 +5162,7 @@ const OP_SCHEMAS: OpSchemaTable = {
             } else {
                 if (!hasCard) {
                     errors.push(
-                        'requires "card" (a bare picks ref, { exiledWithSource: true } or { thisCard: true }) unless "fromTopOfLibrary: true" is set'
+                        'requires "card" (a bare picks ref, a target slot, { exiledWithSource: true } or { thisCard: true }) unless "fromTopOfLibrary: true" is set'
                     );
                 }
                 if (!("source" in entry)) {

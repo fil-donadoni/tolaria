@@ -457,6 +457,16 @@ function lowerAmount(
         return unlowerable(
             `a ${amount.kind} amount is read only at a life-change site`
         );
+    // CR 107.3 — "twice X": the spell's own announced X, scaled. A site whose
+    // X is a payment or the cast-time X of a permanent is not read.
+    if (amount.kind === "scaled-x")
+        return site.allowX &&
+            site.paidBind === undefined &&
+            site.sourceCastX !== true
+            ? lowered({ scaled: { value: { X: true }, times: amount.times } })
+            : unlowerable(
+                  '"twice X" is read only on a source that announces its own {X} (CR 107.3)'
+              );
     if (site.paidBind !== undefined) return lowered({ ref: site.paidBind });
     if (site.sourceCastX === true)
         return lowered({ ref: SOURCE_CHOSEN_X_ON_CAST_REF });
@@ -7227,6 +7237,27 @@ function lowerFrameChain(
                     card: card.value,
                     player: "controller",
                     window: "this-turn",
+                    ...(frame.exilesOnResolve ? { exilesOnResolve: true } : {}),
+                });
+                break;
+            }
+            // CR 608.2g + CR 118.9 — the announced graveyard card is offered
+            // during this resolution, its mana cost waived; the folded rider
+            // exiles it as it leaves the stack (CR 614.1a).
+            case "castDuringResolution": {
+                const card = objectSelector(
+                    frame.card,
+                    walk.targets,
+                    site,
+                    "zone-change"
+                );
+                if (!card.ok) return card;
+                ops.push({
+                    op: "castDuringResolution",
+                    card: card.value,
+                    player: "controller",
+                    source: "graveyard",
+                    free: true,
                     ...(frame.exilesOnResolve ? { exilesOnResolve: true } : {}),
                 });
                 break;
