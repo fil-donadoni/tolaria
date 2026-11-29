@@ -143,6 +143,19 @@ describe("rationaleDecompositions.decide", () => {
         ).toBe(id);
     });
 
+    it("schedules the drain once it settles a row, and not when it refuses (issue #11212)", async () => {
+        const { stub, rowId } = await proposed();
+        await expect(
+            decideAs(stub, "u-other", rowId, { kind: "confirm" })
+        ).rejects.toThrow(/only the attestation's author/);
+        expect(stub.scheduled).toEqual([]);
+
+        await decideAs(stub, "u-judge", rowId, { kind: "confirm" });
+        expect(stub.scheduled).toEqual([
+            { delayMs: 0, name: "verdictsDrain:drain", args: {} },
+        ]);
+    });
+
     it("corrects: the proposal stays beside the correction", async () => {
         const { stub, rowId } = await proposed();
         await decideAs(stub, "u-judge", rowId, {
