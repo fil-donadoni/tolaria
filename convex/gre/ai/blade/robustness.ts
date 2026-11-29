@@ -172,17 +172,25 @@ export function auditBladeScenario(
     const legs = vectors.map((vector): RobustnessLeg => {
         const result = runBladeScenario(wide, vector.variant);
         const mechanisms: Record<string, number> = {};
+        let minMarginGap: number | null = null;
         const sList = result.seeds;
         for (let i = 0; i < sList.length; i++) {
             const s = sList[i];
             const key = s.mechanism ?? "none";
             mechanisms[key] = (mechanisms[key] ?? 0) + 1;
+            if (s.marginGap !== null) {
+                minMarginGap =
+                    minMarginGap === null
+                        ? s.marginGap
+                        : Math.min(minMarginGap, s.marginGap);
+            }
         }
         return {
             vector: vector.name,
             seeds: result.seeds.length,
             passed: result.seeds.filter((s) => s.ok).length,
             mechanisms,
+            minMarginGap,
             failures: result.seeds
                 .filter((s) => !s.ok)
                 .map((s) => ({ seed: s.seed, move: s.moveDescription })),
@@ -205,7 +213,11 @@ export function formatRobustnessRow(row: RobustnessRow): string {
                 .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
                 .map(([m, n]) => `${m}×${n}`)
                 .join(",");
-            return `${leg.vector} ${leg.passed}/${leg.seeds} [${mech}]`;
+            const gap =
+                leg.minMarginGap === null
+                    ? ""
+                    : ` min gap ${leg.minMarginGap.toFixed(1)}`;
+            return `${leg.vector} ${leg.passed}/${leg.seeds} [${mech}]${gap}`;
         })
         .join(" · ");
     return `${row.verdict.toUpperCase().padEnd(12)} ${row.label} — own ${row.own.passed}/${row.own.seeds} @${row.iterations} · ${legs}`;
