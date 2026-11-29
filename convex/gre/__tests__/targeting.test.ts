@@ -3080,6 +3080,9 @@ describe("getLegalTargets: the OFFERED set honours EVERY PERMANENT_FILTER_KEYS e
             alreadySelected: [{ type: "permanent", id: "sibling" }],
             siblingControllerId: "p2",
         },
+        // A handle no player has — the fail-closed lowering of a group with no
+        // earlier player pick (issue #11230); SUBJECT's controller is real.
+        controlledByPlayerId: { req: { controlledByPlayerId: "nobody" } },
         isToken: { req: { isToken: true } },
         // SUBJECT carries no counters at all.
         hasCounter: { req: { hasCounter: { type: "stun" } } },

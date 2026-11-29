@@ -66,6 +66,7 @@ const SHAPE: Record<FilterKey, "array" | "other"> = {
     playerControlsMoreThan: "other",
     sameController: "other",
     zoneOwnerId: "other",
+    controlledByPlayerId: "other",
     putIntoGraveyardThisTurn: "other",
     isToken: "other",
     hasCounter: "other",
