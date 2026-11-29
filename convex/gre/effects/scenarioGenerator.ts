@@ -3595,24 +3595,31 @@ function delayedTriggerCaptures(
     return captures;
 }
 
-/** Every `ref` string an Op reads, at any depth. */
-function refsReadBy(op: EffectOp): string[] {
-    const refs: string[] = [];
-    const walk = (node: unknown): void => {
-        if (Array.isArray(node)) {
-            for (let i = 0; i < node.length; i++) walk(node[i]);
-            return;
+/** A body Op with each bare capture ref replaced by the modelled shape the
+ *  pinned payload stands for: a captured controller reads as the opponent
+ *  (the filler slots' controller), a captured permanent as its announced
+ *  slot. Any other ref — a property read, a non-capture binding — stays, so
+ *  its own card-dependent skip is still raised. */
+function withCapturesModelled(
+    op: EffectOp,
+    captures: readonly DelayedCapture[]
+): EffectOp {
+    const byName = new Map(captures.map((capture) => [capture.name, capture]));
+    const walk = (node: unknown): unknown => {
+        if (Array.isArray(node)) return node.map(walk);
+        if (node === null || typeof node !== "object") return node;
+        const record = node as Record<string, unknown>;
+        const keys = Object.keys(record);
+        if (keys.length === 1 && typeof record.ref === "string") {
+            const capture = byName.get(record.ref);
+            if (capture === undefined) return node;
+            return capture.read === "controller"
+                ? "opponent"
+                : { target: capture.slot };
         }
-        if (node === null || typeof node !== "object") return;
-        const entries2 = Object.entries(node);
-        for (let i = 0; i < entries2.length; i++) {
-            const [key, value] = entries2[i];
-            if (key === "ref" && typeof value === "string") refs.push(value);
-            else walk(value);
-        }
+        return Object.fromEntries(keys.map((key) => [key, walk(record[key])]));
     };
-    walk(op);
-    return refs;
+    return walk(op) as EffectOp;
 }
 
 /**
@@ -3626,10 +3633,10 @@ function refsReadBy(op: EffectOp): string[] {
  * each payload value; the body's firing and re-binding are the Op's own
  * interpreter tests.
  *
- * The body is still read: a body Op whose every ref is a capture acts on the
- * pinned payload, but any other card-dependent clause in it (a `$source`
- * subject, an unmodelled zone of its own) is raised here, so the container
- * never hides it.
+ * The body is still read, each capture ref standing in as the shape its
+ * pinned payload value has (`withCapturesModelled`): whatever card-dependent
+ * clause is left (a `$source` subject, a computed amount, an unmodelled zone)
+ * is raised here, so the container never hides it.
  */
 function analyseDelayedTrigger(op: DelayedTriggerOp, req: Requirements): void {
     const captures = delayedTriggerCaptures(op, req.slotBindings);
@@ -3649,20 +3656,12 @@ function analyseDelayedTrigger(op: DelayedTriggerOp, req: Requirements): void {
         const capture = captures[i];
         if (capture.read === "id") recordSlot(req, capture.slot, "permanent");
     }
-    const names = new Set(captures.map((capture) => capture.name));
     const nested = emptyRequirements(SPELL_HOST);
     nested.sweepsRun = false;
     const body = op.effects.concat(nestedOps(op.effects));
     for (let i = 0; i < body.length; i++) {
-        const bodyOp = body[i];
         const before = nested.skips.length;
-        analyseOpFully(bodyOp, nested);
-        const refs = refsReadBy(bodyOp);
-        if (
-            refs.length > 0 &&
-            refs.every((ref) => names.has(ref.split(".")[0]!))
-        )
-            continue;
+        analyseOpFully(withCapturesModelled(body[i], captures), nested);
         const raised = nested.skips.slice(before);
         for (let j = 0; j < raised.length; j++) {
             if (SMOKE_SKIP_CLASS[raised[j].code] === "card-dependent")

@@ -7,9 +7,9 @@
 // to `{ target: 0 }` only when that target is the sole candidate, and refuses
 // the line everywhere else rather than binding a guess.
 //
-//  1. READY — Whippoorwill's own Oracle card reaches `ready` with no fixture:
-//     the smoke scenario asserts its queued dies trigger, whose capture is the
-//     announced creature.
+//  1. GOLDEN — Whippoorwill is a `GOLDEN_FIXTURES` row (its delayed body moves
+//     a departed card, a zone change the smoke scenario cannot stage), compared
+//     whole by `goldenFixtures.test.ts`; here it must reach `ready`.
 //  2. REFUSALS — every neighbour: a second announced target, a target an
 //     earlier sentence destroyed, a trigger head whose subject is another
 //     creature, an "any target" slot, an announced subject
@@ -19,6 +19,7 @@
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
+import { GOLDEN_FIXTURES } from "../grammar/fixtures";
 import { oracleCard } from "./oracle.fixture";
 
 const LOCK =
@@ -38,17 +39,12 @@ function state(text: string) {
 }
 
 describe("announced-creature anaphora — golden (CR 608.2c)", () => {
-    it("Whippoorwill reaches ready — the smoke run asserts its dies trigger", () => {
-        const whippoorwill = oracleCard({
-            oracleId: "84050a10-e1f1-413e-aa21-5c1f47bb2a64",
-            name: "Whippoorwill",
-            manaCost: "{G}",
-            typeLine: "Creature — Bird",
-            oracleText: `{G}{G}, {T}: Target creature can't be regenerated this turn. ${LOCK} When the creature dies this turn, exile the creature.`,
-            power: "1",
-            toughness: "1",
-        });
-        expect(compileCard(whippoorwill).state).toBe("ready");
+    it("Whippoorwill reaches ready — its fixture clears its smoke form", () => {
+        const fixture = GOLDEN_FIXTURES.find(
+            (f) => f.card.name === "Whippoorwill"
+        )!;
+        expect(fixture.rule).toBe("effect clause");
+        expect(compileCard(fixture.card).state).toBe("ready");
     });
 
     it("binds the lock to the one creature target", () => {

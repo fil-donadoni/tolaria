@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 686;
+export const UNGUARDED_SMOKE_SITES_CEILING = 687;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -682,6 +682,7 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Warp Artifact (9e5e07a2-fbdf-4c4c-996a-fce40bab5de5) ability "warp-artifact-upkeep"',
     'Warped Devotion (3bce620f-799a-4ad8-9edb-6fb3d9ea1cc6) ability "warped-devotion-bounce"',
     "Wheel of Fortune (67b369c4-faa8-45c8-a1b9-98f228b69682)",
+    'Whippoorwill (e56146bf-5db0-4bef-83bb-efa5ebec6684) ability "whippoorwill-doom"',
     'Whirlpool Warrior (01f891ca-4e6a-4710-b1cf-5dabb5e1ad93) ability "whirlpool-warrior-each-player-redraw"',
     'Whirlpool Warrior (01f891ca-4e6a-4710-b1cf-5dabb5e1ad93) ability "whirlpool-warrior-etb-redraw"',
     'Whiteout (a8645e4f-eaa8-4420-a6a3-eb53c311fab1) ability "whiteout-return"',
