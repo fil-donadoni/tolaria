@@ -130,3 +130,82 @@ with the trigger or spell still on the stack in the first two.
 - The September census (`verdict-corpus-coverage.md`, 47 blind) read the
   whole corpus under the vector of the time; this one reads the fit side
   only. The two blind counts are not a trend.
+
+## Addendum, 2026-11-28: the holes filled (issue #11125)
+
+> **Measured at** `670565673` (2026-11-28), same command, fit side only: 557
+> of 668 Verdicts, 644 Eval Pairs. The exam side was not read. Re-run before
+> quoting a number.
+
+**Verdict: PASS, 33 of 37.** Of the 15 real blind pairs named above, 12 are
+now separated and 3 are declared below. The corpus is not the one measured
+above: it moved with the base, and it now holds the four Minimal Pairs this
+issue added, whose own ten blind pairs are all separated. Before those eight entries, and before the
+rebase onto `b1857fe8d`, the same columns read 23 of 27 (14 required), also a
+pass.
+
+```
+corpus: fit side only — 557 of 668 verdicts, 644 pairs (exam side not read)
+columns: current→current+generated (blind, contra, addressable)
+class               pairs  viol    blind   contra  addressable  vacuous  separated
+land-drop              67    24      3→1      6→4        15→19        0          2
+cast                  194    28      3→0      6→2        19→26        0          3
+activate               87    14      2→1      9→0         3→13        0          1
+declare-attackers      52     8      0→0      8→6          0→2        0          0
+declare-blockers       91     0      0→0      0→0          0→0        0          0
+targeting              21     3      3→1      0→0          0→2        0          2
+resolution-choice      54    25     24→1      1→4         0→20        0         23
+optional-payment        7     1      0→0      1→0          0→1        0          0
+pass                   71    14      2→0      6→5          6→9        0          2
+TOTAL                 644   117     37→4    37→21        43→92        0         33
+
+pass rule: separated ≥ ceil(non-vacuous blind / 2) — 33 ≥ 19 of 37: PASS
+```
+
+### The columns added
+
+| family                | reads                                                                                                                                                            | separates                                                                               |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `aim.*`               | what each target of a stack object is: a player, or an object read as the card it is (types, keywords, cost, Ops, tapped / attacking / blocking), by whose it is | Tendrils of Agony, Sowing Mycospawn (2), Counterspell, Plague Spores (2), Raise Dead: 7 |
+| `mode.*`              | the Ops of the modes chosen for a stack object (`op.*.stack` counts every mode printed)                                                                          | Territorial Kavu (2)                                                                    |
+| `shield.*`            | the source a prevention shield names, read like a target, for the side it protects                                                                               | the two source-of-your-choice pairs                                                     |
+| `counter.permanent.*` | counters on permanents, by class (+1/+1, −1/−1, loyalty, any other marker) and by the permanent's card type                                                      | Umezawa's Jitte                                                                         |
+| `mana.pool.*`         | the mana floating in each pool by type, and the units under a spending restriction                                                                               | none of the 15 (see below)                                                              |
+
+A counter's kind is free text on a card, so `counter.permanent` names the three
+kinds the rules single out and one class for the rest. Every new column is in
+the column census and in the no-card-name guard
+(`generatedVector/__tests__/`), and none carries a weight: the committed table
+is still empty.
+
+### The three not separated, and why
+
+Probing the two settled boards of each pair showed that the note above
+misread three of them. None has a choice left on the stack.
+
+| Verdict                                                       | what the two boards differ in                                                                                                                                                                                                              | why no column of this issue reads it                                                                                               |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| colour fixing: Manamorphose names green for the green spell   | nothing. The probe answers the second colour pick itself: green after white, white after green. Both boards hold `{G}{W}`                                                                                                                  | one board, not a blind column: the pair is vacuous to any vector read after the settle. `mana.now` already read the pool by colour |
+| ability variant: fateseals atop the OPPONENT's library        | the ability has resolved. What remains is which library's top card the seat has been shown (`knownTo`)                                                                                                                                     | a library is counted and never read; "cards of a library the seat knows" is no column                                              |
+| provoke target: announces the creature that dies in the block | the trigger has resolved, the probe answering its "you may" itself: accepted on Craw Wurm (untapped, bound to block), declined on Llanowar Elves (nothing changes). The boards differ in one creature's tapped state and block requirement | a permanent's status (tapped, must block) is read only for an object something points at, never for the battlefield as a whole     |
+
+So the first family is 9 of the 16, not 11. The last two are quantities a
+later slice can add: a known-card count per library, and the status of the
+permanents on each battlefield.
+
+### The Minimal Pairs added
+
+One per family, in the blade registry (`blade/scenarios.ts`), which is where
+the fit reads a Test Position. Each right move was certain, so none was put
+to the owner. `mode.*` already had the Territorial Kavu pair.
+
+| family              | anchor: the move is wrong                                                                   | half: one fact changed, the move is right                       |
+| ------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `aim`               | the Counterspell cast off Chandra counters Grizzly Bears beside a Craw Wurm                 | the other spell is a Mons's Goblin Raiders                      |
+| `shield`            | Circle of Protection: Red names the Hill Giant while the Gray Ogre attacks                  | the Hill Giant is the attacker                                  |
+| `counter.permanent` | Umezawa's Jitte spends its charge counter in a block the Gray Ogre already wins (`stretch`) | a Glorious Anthem on the blocker's side makes the block a trade |
+| `mana.pool`         | Manamorphose names green twice with Scarwood Goblins `{R}{G}` in hand                       | the spell in hand is the `{G}{G}` Keen-Eyed Curator             |
+
+The Bot plays seven of the eight at its `must` budget today. It spends the
+Jitte's counter in the anchor, the miss issue #8294 already records; under the
+freeze (ADR 0186, Decision 8) that entry is an example for the fit, not code.

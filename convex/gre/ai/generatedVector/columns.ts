@@ -12,6 +12,9 @@
 //
 //     <family>.<item…>.<zone>.<side>
 //
+// (a pointer family ends `.<whose>.<side>` instead: the side of the thing
+// pointed at, then the side the pointer belongs to)
+//
 // with `.` between segments, and every segment is drawn from a closed
 // vocabulary: a family tag, a registry name (an Op's name, a keyword row's
 // id), or an engine constant (a zone, a card type, a mana symbol, a step).
@@ -109,6 +112,45 @@ export type NeedMeasure = (typeof NEED_MEASURES)[number];
 
 /** The one side the `need` family is read for. */
 export const NEED_SIDES = ["self"] as const;
+
+/** What a POINTER can point at: a player, or an object in one of the counted
+ *  zones. A pointer is a choice already written into the game that names
+ *  another object — the target of a spell or ability on the stack, the source
+ *  a prevention shield was told to watch (issue #11125). */
+export const POINTED_KINDS = ["player", ...COUNT_ZONES] as const;
+export type PointedKind = (typeof POINTED_KINDS)[number];
+
+/** What a pointed-at permanent is doing right now — the engine's own flags. */
+export const OBJECT_STATUSES = ["tapped", "attacking", "blocking"] as const;
+export type ObjectStatus = (typeof OBJECT_STATUSES)[number];
+
+/** The kinds of pointer, each with its own grid of columns:
+ *  `aim` — an object on the stack targets it (CR 115.1); the last side is the
+ *  stack object's controller.
+ *  `shield` — a damage-prevention effect names it as the source it prevents
+ *  damage from (CR 615.1, CR 609.7); the last side is the player it
+ *  protects. */
+export const POINTER_KINDS = ["aim", "shield"] as const;
+export type PointerKind = (typeof POINTER_KINDS)[number];
+
+/** What is floating in a mana pool (CR 106.4): the six types of mana a unit
+ *  spendable on anything can be, and the units that carry a spending
+ *  restriction (CR 106.6), whatever their type. */
+export const MANA_POOL_KINDS = [...colors, "restricted"] as const;
+
+/** The classes of counter a PERMANENT carries. A counter's kind is free text
+ *  on a card (`"charge"`, `"lore"`, `"time"`), so the columns name the three
+ *  kinds the rules themselves single out and one class for all the rest:
+ *  +1/+1 and −1/−1 change power and toughness (CR 122.1a), loyalty is a
+ *  planeswalker's (CR 306.5b), and every other kind is a marker only the
+ *  card's own text reads. */
+export const PERMANENT_COUNTER_CLASSES = [
+    "plusOnePlusOne",
+    "minusOneMinusOne",
+    "loyalty",
+    "marker",
+] as const;
+export type PermanentCounterClass = (typeof PERMANENT_COUNTER_CLASSES)[number];
 
 /** Every leg an activation cost can have, as a value. A
  *  `Record<keyof cost, true>` so `tsc` reds when the cost type gains a leg
@@ -216,20 +258,142 @@ const FAMILY_ORDER = [
     "hidden",
     "step",
     "need",
+    // Issue #11125 — the holes the Census gate named. Appended, so the
+    // families above keep the indexes they had.
+    "manaPool",
+    "counterPermanent",
+    "mode",
+    "aimAt",
+    "aimOp",
+    "aimKw",
+    "aimType",
+    "aimCostMana",
+    "aimCostManaValue",
+    "aimCostActivation",
+    "aimStatus",
+    "aimHidden",
+    "shieldAt",
+    "shieldOp",
+    "shieldKw",
+    "shieldType",
+    "shieldCostMana",
+    "shieldCostManaValue",
+    "shieldCostActivation",
+    "shieldStatus",
+    "shieldHidden",
 ] as const;
 export type FamilyKey = (typeof FAMILY_ORDER)[number];
 
+/** The families that read ONE card: its Ops, keywords, types and costs, and
+ *  the count of cards that cannot be read. The zone grid (`op`, `kw`, …) and
+ *  each pointer's grid are the same seven families over different last two
+ *  axes, so one walk fills either (`generate.ts`). */
+export type CardGrid = {
+    readonly op: FamilyKey;
+    readonly kw: FamilyKey;
+    readonly type: FamilyKey;
+    readonly costMana: FamilyKey;
+    readonly costManaValue: FamilyKey;
+    readonly costActivation: FamilyKey;
+    readonly hidden: FamilyKey;
+};
+
+/** A pointer's grid: what it points at, the pointed-at card read as a card,
+ *  and what a pointed-at permanent is doing. */
+export type PointerGrid = CardGrid & {
+    readonly at: FamilyKey;
+    readonly status: FamilyKey;
+};
+
+/** The grid of the cards in a zone: the last two axes are zone and side. */
+export const ZONE_GRID: CardGrid = {
+    op: "op",
+    kw: "kw",
+    type: "type",
+    costMana: "costMana",
+    costManaValue: "costManaValue",
+    costActivation: "costActivation",
+    hidden: "hidden",
+};
+
+/** Each pointer's grid: the last two axes are whose the pointed-at thing is,
+ *  and the side the pointer belongs to. */
+export const POINTER_GRIDS: Record<PointerKind, PointerGrid> = {
+    aim: {
+        at: "aimAt",
+        op: "aimOp",
+        kw: "aimKw",
+        type: "aimType",
+        costMana: "aimCostMana",
+        costManaValue: "aimCostManaValue",
+        costActivation: "aimCostActivation",
+        status: "aimStatus",
+        hidden: "aimHidden",
+    },
+    shield: {
+        at: "shieldAt",
+        op: "shieldOp",
+        kw: "shieldKw",
+        type: "shieldType",
+        costMana: "shieldCostMana",
+        costManaValue: "shieldCostManaValue",
+        costActivation: "shieldCostActivation",
+        status: "shieldStatus",
+        hidden: "shieldHidden",
+    },
+};
+
+/** One pointer's nine families. `whose` × `by`: the side of the thing
+ *  pointed at, then the side the pointer belongs to — so "my spell aims at
+ *  their creature" and "their spell aims at my creature" are two columns. */
+function pointerFamilies(
+    kind: PointerKind,
+    ops: readonly string[],
+    keywords: readonly string[],
+    costLegs: readonly string[]
+): Record<keyof PointerGrid, ColumnFamily> {
+    return {
+        // How many pointers point at a player, or at an object in each zone.
+        at: { tag: `${kind}.at`, axes: [POINTED_KINDS, SIDES, SIDES] },
+        // The pointed-at card's own counts, as the zone grid reads a card.
+        op: { tag: `${kind}.op`, axes: [ops, CARRIERS, SIDES, SIDES] },
+        kw: { tag: `${kind}.kw`, axes: [keywords, SIDES, SIDES] },
+        type: { tag: `${kind}.type`, axes: [CARD_TYPES, SIDES, SIDES] },
+        costMana: {
+            tag: `${kind}.cost.mana`,
+            axes: [MANA_SYMBOLS, SIDES, SIDES],
+        },
+        costManaValue: { tag: `${kind}.cost.manaValue`, axes: [SIDES, SIDES] },
+        costActivation: {
+            tag: `${kind}.cost.activation`,
+            axes: [costLegs, SIDES, SIDES],
+        },
+        // A pointed-at permanent that is tapped, attacking or blocking.
+        status: {
+            tag: `${kind}.status`,
+            axes: [OBJECT_STATUSES, SIDES, SIDES],
+        },
+        // A pointed-at card the seat cannot read.
+        hidden: { tag: `${kind}.hidden`, axes: [SIDES, SIDES] },
+    };
+}
+
 function buildFamilies(): Record<FamilyKey, ColumnFamily> {
+    const ops = implementedOpNames();
+    const keywords = implementedKeywordIds();
+    const costLegs = sorted(Object.keys(ACTIVATION_COST_LEG_PRESENCE));
+    const aim = pointerFamilies("aim", ops, keywords, costLegs);
+    const shield = pointerFamilies("shield", ops, keywords, costLegs);
     return {
         // An Op a card's script declares: by Op, by where on the card the
         // script sits, by the zone the card is in, by side.
         op: {
             tag: "op",
-            axes: [implementedOpNames(), CARRIERS, READ_ZONES, SIDES],
+            axes: [ops, CARRIERS, READ_ZONES, SIDES],
         },
         // A keyword ability a card HAS in that zone, layer 6 applied (a
         // granted keyword counts, a removed one does not).
-        kw: { tag: "kw", axes: [implementedKeywordIds(), READ_ZONES, SIDES] },
+        kw: { tag: "kw", axes: [keywords, READ_ZONES, SIDES] },
         // A card type on a card's type line.
         type: { tag: "type", axes: [CARD_TYPES, READ_ZONES, SIDES] },
         // The printed mana cost, symbol by symbol, and as one mana value.
@@ -239,11 +403,7 @@ function buildFamilies(): Record<FamilyKey, ColumnFamily> {
         // that asks for that leg.
         costActivation: {
             tag: "cost.activation",
-            axes: [
-                sorted(Object.keys(ACTIVATION_COST_LEG_PRESENCE)),
-                READ_ZONES,
-                SIDES,
-            ],
+            axes: [costLegs, READ_ZONES, SIDES],
         },
         // What the seat can pay with right now, and what its mana base is
         // made of, in mana units (the engine's own census).
@@ -262,6 +422,39 @@ function buildFamilies(): Record<FamilyKey, ColumnFamily> {
         // its searches can fetch (`deckNeeds.ts`). Zero without Deck
         // Knowledge.
         need: { tag: "need", axes: [NEED_MEASURES, NEED_SIDES] },
+        // What floats in each pool, by type of mana (CR 106.4). `mana.now`
+        // already adds the pool to what the lands can still make; this is
+        // the part of it that empties when the step ends (CR 500.5).
+        manaPool: { tag: "mana.pool", axes: [MANA_POOL_KINDS, SIDES] },
+        // Counters on permanents (CR 122.1): by class of counter and by the
+        // card type of the permanent carrying them, summed over the side's
+        // battlefield. The `counter` family above is a PLAYER's counters.
+        counterPermanent: {
+            tag: "counter.permanent",
+            axes: [PERMANENT_COUNTER_CLASSES, CARD_TYPES, SIDES],
+        },
+        // The Ops of the modes CHOSEN for an object on the stack (CR 700.2):
+        // `op.….stack` counts every mode the card prints, this counts the
+        // ones that will happen.
+        mode: { tag: "mode", axes: [ops, CARRIERS, SIDES] },
+        aimAt: aim.at,
+        aimOp: aim.op,
+        aimKw: aim.kw,
+        aimType: aim.type,
+        aimCostMana: aim.costMana,
+        aimCostManaValue: aim.costManaValue,
+        aimCostActivation: aim.costActivation,
+        aimStatus: aim.status,
+        aimHidden: aim.hidden,
+        shieldAt: shield.at,
+        shieldOp: shield.op,
+        shieldKw: shield.kw,
+        shieldType: shield.type,
+        shieldCostMana: shield.costMana,
+        shieldCostManaValue: shield.costManaValue,
+        shieldCostActivation: shield.costActivation,
+        shieldStatus: shield.status,
+        shieldHidden: shield.hidden,
     };
 }
 

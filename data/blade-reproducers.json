@@ -5177,6 +5177,7 @@
     "pact: Summoner's Pact finds the creature the board needs": null,
     "pact: Summoner's Pact is cast for a flash blocker with the upkeep payable": null,
     "pay life: Griselbrand pays 7 and draws seven with life to spare": null,
+    "permanent counter: Umezawa's Jitte spends its charge counter when an anthem makes the block a trade": null,
     "phasing: casts a phasing creature rather than holding it": {
         "cards": [
             {
@@ -5380,6 +5381,7 @@
         }
     },
     "poison-lethal: chump-blocks the infect attacker whose damage is the tenth poison counter (issue #5153)": null,
+    "pool colour: Manamorphose names green twice for a double-green spell": null,
     "positive-control: plays its only land on an empty board": {
         "cards": [
             {
@@ -5437,6 +5439,7 @@
         "turn": 3,
         "libraryCount": 20
     },
+    "prevention source: the Circle's shield names the Hill Giant when it is the attacker": null,
     "protection colour choice: Mother of Runes picks the opponent's shown colour": null,
     "protection colour choice: negative control — the lethal threat's colour wins over evidence share": null,
     "protection colour choice: Thornscape Master picks the opponent's shown colour (shared seam)": null,
@@ -6369,6 +6372,7 @@
     "source of your choice: shields itself from the attacking red creature, not the first red one listed": null,
     "source of your choice: shields itself from the burn spell on the stack, not an idle red creature": null,
     "split second pair: pumps in response to Shock on the bot's creature": null,
+    "stack target: Counterspell off Chandra counters the Bears beside a smaller spell": null,
     "starved search: pumps toughness in response to damage removal": null,
     "storm: casts Tendrils of Agony when the count is lethal": {
         "phase": "PRECOMBAT_MAIN",

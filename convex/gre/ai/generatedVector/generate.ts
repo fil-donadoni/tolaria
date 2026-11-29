@@ -35,31 +35,49 @@ import { MECHANICS_REGISTRY } from "../../../cards/mechanicsRegistry";
 import {
     CARD_TYPES,
     PLAYER_COUNTER_KINDS,
+    colors,
     type CardDefinition,
     type PlayerCounterKind,
+    type TargetSelection,
 } from "../../../cards/types";
 import { knowledgeFor, type DeckKnowledgeBySeat } from "../../deckKnowledge";
 import type { ManaUnits } from "../../manaAvailability";
 import { censusOf, type ManaCensusMemo } from "../../manaCensusMemo";
-import type {
-    CardInstanceState,
-    GameState,
-    PlayerState,
-    StackItem,
+import {
+    unrestrictedFloatingMana,
+    type CardInstanceState,
+    type GameState,
+    type PlayerState,
+    type StackItem,
 } from "../../state";
 import {
     COUNT_ZONES,
+    MANA_POOL_KINDS,
     MANA_UNIT_KINDS,
     NEED_MEASURES,
+    OBJECT_STATUSES,
+    PERMANENT_COUNTER_CLASSES,
+    POINTED_KINDS,
+    POINTER_GRIDS,
     READ_ZONES,
+    ZONE_GRID,
     columnAt,
     columnLayout,
+    type CardGrid,
     type ColumnLayout,
     type CountZone,
+    type FamilyKey,
+    type PermanentCounterClass,
+    type PointerGrid,
     type ReadZone,
 } from "./columns";
 import { deckNeedMeasures } from "./deckNeeds";
-import { profileOf, siteOpCounts, type AxisCounts } from "./profile";
+import {
+    modeOpCounts,
+    profileOf,
+    siteOpCounts,
+    type AxisCounts,
+} from "./profile";
 import { vectorOf, type GeneratedVector } from "./vector";
 
 const SELF = 0;
@@ -173,24 +191,34 @@ function add(run: Run, column: number, by: number): void {
     run.counts.set(column, (run.counts.get(column) ?? 0) + by);
 }
 
-function addOps(run: Run, ops: AxisCounts, zone: number, side: number): void {
-    const { base, strides } = run.layout.families.op;
-    // `ops` is keyed by `op * CARRIERS.length + carrier`, and the family's
-    // grid is laid out [op, carrier, zone, side]: that key times the
-    // carrier axis's stride is the column of the pair at (hand, self).
+/** `ops` into an Op family laid out [op, carrier, …rest]: `rest` is the
+ *  column's offset inside one (op, carrier) cell — zone and side for the zone
+ *  grid, whose and side for a pointer's, the side alone for `mode`. */
+function addOps(
+    run: Run,
+    family: FamilyKey,
+    ops: AxisCounts,
+    rest: number
+): void {
+    const { base, strides } = run.layout.families[family];
+    // `ops` is keyed by `op * CARRIERS.length + carrier`: that key times the
+    // carrier axis's stride is the first column of the pair's cell.
     const carrierStride = strides[1];
     for (let i = 0; i < ops.length; i += 2) {
-        add(
-            run,
-            base + ops[i] * carrierStride + zone * strides[2] + side,
-            ops[i + 1]
-        );
+        add(run, base + ops[i] * carrierStride + rest, ops[i + 1]);
     }
 }
 
+/** The offset of (`a`, `b`) on the last two axes of an Op family of `grid`:
+ *  every card grid ends on two axes, the last one the side. */
+function opCell(run: Run, grid: CardGrid, a: number, b: number): number {
+    const { strides } = run.layout.families[grid.op];
+    return a * strides[2] + b * strides[3];
+}
+
 /** A card the seat cannot read: one count, and nothing of what it is. */
-function addHidden(run: Run, zone: number, side: number): void {
-    add(run, columnAt(run.layout, "hidden", zone, side), 1);
+function addHidden(run: Run, grid: CardGrid, a: number, b: number): void {
+    add(run, columnAt(run.layout, grid.hidden, a, b), 1);
 }
 
 /** What a card's INSTANCE shows: its type line and the keywords it has now.
@@ -200,6 +228,7 @@ function addHidden(run: Run, zone: number, side: number): void {
 function addCharacteristics(
     run: Run,
     card: CardInstanceState,
+    grid: CardGrid,
     zone: number,
     side: number
 ): void {
@@ -207,14 +236,14 @@ function addCharacteristics(
     for (let i = 0; i < types.length; i++) {
         const position = CARD_TYPE_POSITION.get(types[i]);
         if (position !== undefined) {
-            add(run, columnAt(run.layout, "type", position, zone, side), 1);
+            add(run, columnAt(run.layout, grid.type, position, zone, side), 1);
         }
     }
     const keywords = card.staticAbilities ?? [];
     for (let i = 0; i < keywords.length; i++) {
         const position = keywordPosition(keywords[i], run.layout);
         if (position >= 0) {
-            add(run, columnAt(run.layout, "kw", position, zone, side), 1);
+            add(run, columnAt(run.layout, grid.kw, position, zone, side), 1);
         }
     }
 }
@@ -224,29 +253,32 @@ function definitionOf(card: { card: unknown }): CardDefinition | null {
     return id ? tryGetDefinition(id) : null;
 }
 
-/** A readable card in a zone: its characteristics, and everything its
- *  definition declares. A card whose definition does not resolve — the
- *  opaque placeholder a hidden slot is rebuilt as — is a hidden card. */
+/** A readable card: its characteristics, and everything its definition
+ *  declares, into `grid` at (`zone`, `side`) — a zone and a side for the zone
+ *  grid, whose and side for a pointer's. A card whose definition does not
+ *  resolve — the opaque placeholder a hidden slot is rebuilt as — is a hidden
+ *  card. */
 function addCard(
     run: Run,
     card: CardInstanceState,
+    grid: CardGrid,
     zone: number,
     side: number
 ): void {
     const def = card.faceDown ? null : definitionOf(card);
     if (!def) {
-        addHidden(run, zone, side);
+        addHidden(run, grid, zone, side);
         return;
     }
-    addCharacteristics(run, card, zone, side);
+    addCharacteristics(run, card, grid, zone, side);
     const profile = profileOf(def);
-    addOps(run, profile.ops, zone, side);
+    addOps(run, grid.op, profile.ops, opCell(run, grid, zone, side));
     for (let i = 0; i < profile.manaSymbols.length; i += 2) {
         add(
             run,
             columnAt(
                 run.layout,
-                "costMana",
+                grid.costMana,
                 profile.manaSymbols[i],
                 zone,
                 side
@@ -256,7 +288,7 @@ function addCard(
     }
     add(
         run,
-        columnAt(run.layout, "costManaValue", zone, side),
+        columnAt(run.layout, grid.costManaValue, zone, side),
         profile.manaValue
     );
     for (let i = 0; i < profile.costLegs.length; i += 2) {
@@ -264,7 +296,7 @@ function addCard(
             run,
             columnAt(
                 run.layout,
-                "costActivation",
+                grid.costActivation,
                 profile.costLegs[i],
                 zone,
                 side
@@ -274,38 +306,370 @@ function addCard(
     }
 }
 
-/** An object on the stack. A spell is a card in the stack zone and reads as
- *  one. An ABILITY on the stack is not a card: it contributes the Ops of that
- *  one ability and nothing of the permanent it came from, which is still
- *  where it was. An ability whose script lives elsewhere (a delayed trigger's
- *  body, a granted ability's template) is counted as a stack object only. */
-function addStackItem(run: Run, item: StackItem, side: number): void {
-    const zone = READ_ZONE_POSITION.stack;
-    if (item.triggeredAbilityId !== undefined || item.abilityId !== undefined) {
-        if (item.faceDown || item.grantedSourceCardId !== undefined) return;
-        const def = definitionOf(item);
-        const ability =
-            item.triggeredAbilityId !== undefined
-                ? def?.triggeredAbilities?.find(
-                      (t) => t.id === item.triggeredAbilityId
-                  )
-                : def?.activatedAbilities?.find((a) => a.id === item.abilityId);
+/** The ability a stack object IS, when it is one whose script the object's
+ *  own definition holds — and which carrier it sits on. `undefined` for a
+ *  spell, and for an ability whose script lives elsewhere (a delayed
+ *  trigger's body, a granted ability's template). */
+function stackAbilityOf(
+    item: StackItem
+): { site: object; carrier: "activated" | "triggered" } | undefined {
+    const triggered = item.triggeredAbilityId !== undefined;
+    if (!triggered && item.abilityId === undefined) return undefined;
+    if (item.faceDown || item.grantedSourceCardId !== undefined) {
+        return undefined;
+    }
+    const def = definitionOf(item);
+    const site = triggered
+        ? def?.triggeredAbilities?.find((t) => t.id === item.triggeredAbilityId)
+        : def?.activatedAbilities?.find((a) => a.id === item.abilityId);
+    return site
+        ? { site, carrier: triggered ? "triggered" : "activated" }
+        : undefined;
+}
+
+/** True when a stack object is an ability or a delayed trigger, not a card. */
+function isAbilityOnStack(item: StackItem): boolean {
+    return (
+        item.triggeredAbilityId !== undefined ||
+        item.abilityId !== undefined ||
+        item.delayedTriggerId !== undefined
+    );
+}
+
+/** An object on the stack, into `grid` at (`zone`, `side`). A spell is a card
+ *  in the stack zone and reads as one. An ABILITY on the stack is not a card:
+ *  it contributes the Ops of that one ability and nothing of the permanent it
+ *  came from, which is still where it was. An ability whose script lives
+ *  elsewhere (a delayed trigger's body, a granted ability's template) is
+ *  counted as a stack object only. */
+function addStackItem(
+    run: Run,
+    item: StackItem,
+    grid: CardGrid,
+    zone: number,
+    side: number
+): void {
+    if (isAbilityOnStack(item)) {
+        const ability = stackAbilityOf(item);
         if (!ability) return;
         addOps(
             run,
-            siteOpCounts(
-                ability,
-                item.triggeredAbilityId !== undefined
-                    ? "triggered"
-                    : "activated"
-            ),
-            zone,
-            side
+            grid.op,
+            siteOpCounts(ability.site, ability.carrier),
+            opCell(run, grid, zone, side)
         );
         return;
     }
-    if (item.delayedTriggerId !== undefined) return;
-    addCard(run, item as unknown as CardInstanceState, zone, side);
+    addCard(run, item as unknown as CardInstanceState, grid, zone, side);
+}
+
+/** The Ops of the modes CHOSEN for a stack object (CR 700.2): one count per
+ *  chosen mode instance, so a mode chosen twice counts twice (CR 700.2d).
+ *  Nothing for an object with no chosen mode, or whose modes its own
+ *  definition does not hold. */
+function addChosenModes(run: Run, item: StackItem, side: number): void {
+    const chosen = item.chosenModeIds;
+    if (!chosen || chosen.length === 0 || item.faceDown) return;
+    let site: object | null | undefined;
+    let carrier: "spell" | "activated" | "triggered" = "spell";
+    if (isAbilityOnStack(item)) {
+        const ability = stackAbilityOf(item);
+        site = ability?.site;
+        if (ability) carrier = ability.carrier;
+    } else {
+        site = definitionOf(item);
+    }
+    const modes = (site as { modes?: readonly { id: string }[] } | null)?.modes;
+    if (!modes) return;
+    for (let i = 0; i < chosen.length; i++) {
+        const mode = modes.find((m) => m.id === chosen[i]);
+        if (mode) addOps(run, "mode", modeOpCounts(mode, carrier), side);
+    }
+}
+
+const POINTED_KIND_POSITION = new Map<string, number>(
+    POINTED_KINDS.map((kind, i) => [kind, i])
+);
+
+const STATUS_READ: readonly ((card: CardInstanceState) => boolean)[] =
+    OBJECT_STATUSES.map((status) => {
+        const read: Record<
+            (typeof OBJECT_STATUSES)[number],
+            (card: CardInstanceState) => boolean
+        > = {
+            tapped: (card) => card.isTapped === true,
+            attacking: (card) => card.isAttacking === true,
+            blocking: (card) => card.isBlocking === true,
+        };
+        return read[status];
+    });
+
+function sideOf(playerId: string, seatId: string): number {
+    return playerId === seatId ? SELF : OPP;
+}
+
+/** One pointer of `grid`, belonging to side `by`, at the thing `id` names.
+ *
+ *  `type` is the pointer's own word for what it names (a target's
+ *  `TargetSelection.type`); `"source"` is a damage source, looked for
+ *  among the permanents and then the objects on the stack — the first two
+ *  things a player may choose as one (CR 609.7a). A pointer whose object is
+ *  no longer where it was pointed at counts nothing: it points at nothing.
+ *
+ *  The pointed-at card is read exactly as far as the seat may read it where
+ *  it is — a card in another player's hand only if the seat was shown it, a
+ *  face-down card not at all. */
+function addPointer(
+    run: Run,
+    state: GameState,
+    seatId: string,
+    grid: PointerGrid,
+    type: TargetSelection["type"] | "source",
+    id: string,
+    zoneOwnerId: string | undefined,
+    by: number
+): void {
+    const { layout } = run;
+    const at = (kind: string, whose: number): void =>
+        add(
+            run,
+            columnAt(
+                layout,
+                grid.at,
+                POINTED_KIND_POSITION.get(kind) as number,
+                whose,
+                by
+            ),
+            1
+        );
+    if (type === "player") {
+        for (let p = 0; p < state.players.length; p++) {
+            if (state.players[p].id === id) at("player", sideOf(id, seatId));
+        }
+        return;
+    }
+    if (type === "permanent" || type === "source") {
+        for (let p = 0; p < state.players.length; p++) {
+            const player = state.players[p];
+            for (let i = 0; i < player.battlefield.length; i++) {
+                const card = player.battlefield[i];
+                if (card.id !== id) continue;
+                const whose = sideOf(player.id, seatId);
+                at("battlefield", whose);
+                addCard(run, card, grid, whose, by);
+                for (let s = 0; s < STATUS_READ.length; s++) {
+                    if (STATUS_READ[s](card)) {
+                        add(
+                            run,
+                            columnAt(layout, grid.status, s, whose, by),
+                            1
+                        );
+                    }
+                }
+                return;
+            }
+        }
+    }
+    if (type === "spell" || type === "source") {
+        for (let i = 0; i < state.stack.length; i++) {
+            const item = state.stack[i];
+            if (item.id !== id) continue;
+            const whose = sideOf(item.controllerId, seatId);
+            at("stack", whose);
+            addStackItem(run, item, grid, whose, by);
+            return;
+        }
+        return;
+    }
+    if (type === "graveyard-card" || type === "hand-card") {
+        const zone = type === "graveyard-card" ? "graveyard" : "hand";
+        for (let p = 0; p < state.players.length; p++) {
+            const player = state.players[p];
+            if (zoneOwnerId !== undefined && player.id !== zoneOwnerId) {
+                continue;
+            }
+            const cards = player[zone];
+            for (let i = 0; i < cards.length; i++) {
+                const card = cards[i];
+                if (card.id !== id) continue;
+                const whose = sideOf(player.id, seatId);
+                at(zone, whose);
+                if (
+                    zone === "graveyard" ||
+                    whose === SELF ||
+                    card.knownTo?.includes(seatId) === true
+                ) {
+                    addCard(run, card, grid, whose, by);
+                } else {
+                    addHidden(run, grid, whose, by);
+                }
+                return;
+            }
+        }
+    }
+}
+
+/** What a stack object points at: every target it was announced with that
+ *  is still a target (CR 115.1). A slot the resolution-time gate found
+ *  illegal, and a permanent that left since, are no longer aimed at
+ *  (CR 608.2b). */
+function addAims(
+    run: Run,
+    state: GameState,
+    seatId: string,
+    item: StackItem,
+    by: number
+): void {
+    const targets = item.targets;
+    if (!targets) return;
+    for (let i = 0; i < targets.length; i++) {
+        const target = targets[i];
+        if (!target || target.departed) continue;
+        if (item.illegalTargetSlots?.includes(i)) continue;
+        addPointer(
+            run,
+            state,
+            seatId,
+            POINTER_GRIDS.aim,
+            target.type,
+            target.id,
+            target.playerId,
+            by
+        );
+    }
+}
+
+/** The sources the damage-prevention effects in force NAME (CR 615.1): the
+ *  one a "source of your choice" shield was told to watch, read as the object
+ *  it is, for the side of the player it protects. A shield that names no
+ *  source — it prevents damage from anything, or from a class of sources —
+ *  points at nothing and is not read here. */
+function addShields(run: Run, state: GameState, seatId: string): void {
+    const grid = POINTER_GRIDS.shield;
+    const effects = state.preventionEffects;
+    if (effects) {
+        for (let i = 0; i < effects.length; i++) {
+            addPointer(
+                run,
+                state,
+                seatId,
+                grid,
+                "source",
+                effects[i].sourceInstanceId,
+                undefined,
+                sideOf(effects[i].playerId, seatId)
+            );
+        }
+    }
+    const shields = state.playerDamagePrevention;
+    if (shields) {
+        for (let i = 0; i < shields.length; i++) {
+            const source = shields[i].match.sourceInstanceId;
+            if (source === undefined) continue;
+            addPointer(
+                run,
+                state,
+                seatId,
+                grid,
+                "source",
+                source,
+                undefined,
+                sideOf(shields[i].playerId, seatId)
+            );
+        }
+    }
+}
+
+/** The class a permanent's counter kind falls in — total over the classes,
+ *  so a new class has to say which kinds it takes. */
+const COUNTER_CLASS_OF: Record<
+    PermanentCounterClass,
+    (kind: string) => boolean
+> = {
+    plusOnePlusOne: (kind) => kind === "+1/+1",
+    minusOneMinusOne: (kind) => kind === "-1/-1",
+    loyalty: (kind) => kind === "loyalty",
+    marker: (kind) =>
+        kind !== "+1/+1" && kind !== "-1/-1" && kind !== "loyalty",
+};
+
+function counterClassPosition(kind: string): number {
+    for (let c = 0; c < PERMANENT_COUNTER_CLASSES.length; c++) {
+        if (COUNTER_CLASS_OF[PERMANENT_COUNTER_CLASSES[c]](kind)) return c;
+    }
+    return -1;
+}
+
+/** The counters on one permanent (CR 122.1), under each card type on its
+ *  type line: an artifact creature's +1/+1 counter is a counter on an
+ *  artifact and a counter on a creature. Counters are public whatever the
+ *  permanent's face. */
+function addPermanentCounters(
+    run: Run,
+    card: CardInstanceState,
+    side: number
+): void {
+    const counters = card.counters;
+    if (!counters) return;
+    const types = card.types ?? [];
+    for (const kind in counters) {
+        const n = counters[kind];
+        if (!(n > 0)) continue;
+        const cls = counterClassPosition(kind);
+        if (cls < 0) continue;
+        for (let i = 0; i < types.length; i++) {
+            const position = CARD_TYPE_POSITION.get(types[i]);
+            if (position !== undefined) {
+                add(
+                    run,
+                    columnAt(
+                        run.layout,
+                        "counterPermanent",
+                        cls,
+                        position,
+                        side
+                    ),
+                    n
+                );
+            }
+        }
+    }
+}
+
+const RESTRICTED_POOL_POSITION = MANA_POOL_KINDS.indexOf("restricted");
+
+/** What floats in `player`'s pool (CR 106.4). A tagged unit that may be
+ *  spent on anything is mana of its type, as the engine's own census reads it
+ *  (`unrestrictedFloatingMana`); a unit that may not is counted as
+ *  `restricted` only — what it can pay for depends on the cost (CR 106.6). */
+function addManaPool(run: Run, player: PlayerState, side: number): void {
+    const { layout } = run;
+    for (let k = 0; k < colors.length; k++) {
+        add(
+            run,
+            columnAt(layout, "manaPool", k, side),
+            player.manaPool[colors[k]] ?? 0
+        );
+    }
+    const tagged = player.restrictedMana;
+    if (!tagged || tagged.length === 0) return;
+    let all = 0;
+    for (let i = 0; i < tagged.length; i++) {
+        if (tagged[i].amount > 0) all += tagged[i].amount;
+    }
+    const free = unrestrictedFloatingMana(player);
+    for (let i = 0; i < free.length; i++) {
+        const position = colors.indexOf(free[i].color as never);
+        if (position >= 0) {
+            add(
+                run,
+                columnAt(layout, "manaPool", position, side),
+                free[i].amount
+            );
+        }
+        all -= free[i].amount;
+    }
+    add(run, columnAt(layout, "manaPool", RESTRICTED_POOL_POSITION, side), all);
 }
 
 function addManaUnits(
@@ -356,22 +720,26 @@ function addPlayer(
         const card = player.hand[i];
         // The seat reads its own hand; of another's, only what it was shown.
         if (side === SELF || card.knownTo?.includes(seatId) === true) {
-            addCard(run, card, READ_ZONE_POSITION.hand, side);
+            addCard(run, card, ZONE_GRID, READ_ZONE_POSITION.hand, side);
         } else {
-            addHidden(run, READ_ZONE_POSITION.hand, side);
+            addHidden(run, ZONE_GRID, READ_ZONE_POSITION.hand, side);
         }
     }
     for (let i = 0; i < player.battlefield.length; i++) {
+        const card = player.battlefield[i];
+        addCard(run, card, ZONE_GRID, READ_ZONE_POSITION.battlefield, side);
+        addPermanentCounters(run, card, side);
+    }
+    for (let i = 0; i < player.graveyard.length; i++) {
         addCard(
             run,
-            player.battlefield[i],
-            READ_ZONE_POSITION.battlefield,
+            player.graveyard[i],
+            ZONE_GRID,
+            READ_ZONE_POSITION.graveyard,
             side
         );
     }
-    for (let i = 0; i < player.graveyard.length; i++) {
-        addCard(run, player.graveyard[i], READ_ZONE_POSITION.graveyard, side);
-    }
+    addManaPool(run, player, side);
 
     // What a mana source yields is a QUANTITY, and stays the engine's code
     // (ADR 0186, Decision 1): the census the castability gate itself reads.
@@ -494,8 +862,11 @@ function walk(
         const item = state.stack[i];
         const side = item.controllerId === seatId ? SELF : OPP;
         add(run, columnAt(layout, "cards", COUNT_ZONE_POSITION.stack, side), 1);
-        addStackItem(run, item, side);
+        addStackItem(run, item, ZONE_GRID, READ_ZONE_POSITION.stack, side);
+        addChosenModes(run, item, side);
+        addAims(run, state, seatId, item, side);
     }
+    addShields(run, state, seatId);
 
     const steps = layout.families.step.family.axes[0];
     const step = steps.indexOf(state.phase);

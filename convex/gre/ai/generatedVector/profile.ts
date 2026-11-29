@@ -170,6 +170,26 @@ export function siteOpCounts(
     return counts;
 }
 
+/** The Ops of ONE mode of a modal spell or ability (CR 700.2), under the
+ *  carrier its owner sits on — what a stack object whose modes were chosen
+ *  will do, as against everything it prints. */
+export function modeOpCounts(mode: object, carrier: Carrier): AxisCounts {
+    const cache = siteCaches[carrier];
+    let counts = cache.get(mode);
+    if (!counts) {
+        const into = new Map<number, number>();
+        countSite(
+            mode as ScriptSite,
+            CARRIER_POSITION[carrier],
+            columnLayout(),
+            into
+        );
+        counts = flatten(into);
+        cache.set(mode, counts);
+    }
+    return counts;
+}
+
 const SYMBOL_POSITION = new Map<string, number>(
     MANA_SYMBOLS.map((symbol, i) => [symbol, i])
 );
