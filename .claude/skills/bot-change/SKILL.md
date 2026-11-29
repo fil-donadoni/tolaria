@@ -57,9 +57,9 @@ in order, and the first is the one people skip.
 **A blunder ends up as an example, never as code** (ADR 0124 §5, ADR 0186
 §8). The order is **Verdicts → fit → report**: what the fit cannot satisfy is
 REPORTED as a missing term. `RootDecisionMechanism` is FROZEN behind
-`ROOT_RULE_ALLOWLIST` (`convex/gre/ai/decisionTelemetry.ts`). Until ADR 0186's
-Prototype gate is read the freeze covers every hand-written weight or
-preference (root rule, rollout priority, dominance prune, hand-picked
+`ROOT_RULE_ALLOWLIST` (`convex/gre/ai/decisionTelemetry.ts`). Until
+`data/prototype-gate-read.json` exists (ADR 0186 Amendment I) the freeze
+covers every hand-written weight or preference (root rule, rollout priority, dominance prune, hand-picked
 constant); a bug, a Bot Gap, a `must` forced loss and a missing QUANTITY still
 get code. Run no `verdicts:promote` (it refuses): player Verdicts outside the
 lock are the exam, taken in by `bun run verdicts:exam`.
