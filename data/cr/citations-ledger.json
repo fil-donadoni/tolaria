@@ -17746,6 +17746,7 @@
         {"id":"109.5","line":"// trigger's controller (CR 109.5: \"you\" is the triggered ability's controller).","sites":1,"status":"confirmed","ruleHash":"d6974824bdd2da4f"},
         {"id":"105.2","line":"// `excludeColors: \"B\"` on the announced requirement (CR 105.2, the same","sites":1,"status":"confirmed","ruleHash":"9850b1c075ddb126"},
         {"id":"202.3","line":"describe(\"Petra Sphinx ({T}: name a card, reveal top; match→hand else→graveyard; CR 202.3 / 701.13)\", () => {","sites":1,"status":"baseline"},
+        {"id":"514.2","line":"* turn, after the wish is paid for (the permission ends at cleanup, CR 514.2).","sites":1,"status":"confirmed","ruleHash":"4040f2df1c5ddc15"},
         {"id":"700.4","line":"// DIES (CR 700.4 / 603.2 death trigger): a plain `createToken` Op, `count:","sites":1,"status":"baseline"},
         {"id":"608.2b","line":"* item is not re-gated on target legality\" (CR 608.2b fixes it once). The","sites":1,"status":"baseline"},
         {"id":"120.3","line":"// CR 701.21a / CR 120.3).","sites":1,"status":"confirmed","ruleHash":"a0048ac1df37af37"},
