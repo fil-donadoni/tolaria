@@ -2429,53 +2429,13 @@ export function policyValue(
     move: Move,
     weights: EvalWeights = DEFAULT_EVAL_WEIGHTS,
     moverId?: string,
-    answeredItem?: string,
-    passResolvedItem?: string
+    answeredItem?: string
 ): number {
     return policyValueOfSettled(
-        policyProbeState(
-            probe,
-            move,
-            weights,
-            moverId,
-            false,
-            answeredItem,
-            passResolvedItem
-        ),
+        policyProbeState(probe, move, weights, moverId, false, answeredItem),
         botId,
         weights
     );
-}
-
-/** The stack id of the item a `pass` by `pid` from `state` would resolve —
- *  CR 117.4: every other player has already passed in succession, so this
- *  pass completes the round and the top of the stack resolves — or
- *  `undefined` when the pass resolves nothing (the stack is empty, `pid`
- *  does not hold priority, the round is not complete, or a choice or a
- *  target announcement is still owed).
- *
- *  Read on the state BEFORE the move applies, like `answeredStackItemId`:
- *  a cast or an activation resets the round, so nothing on the post-move
- *  state says whether passing would have resolved the item underneath.
- *  `policyProbeState` reads a RESPONSE's leaf at that same horizon (issue
- *  #10992): the `pass` leaf has the item resolved, so the response's leaf
- *  resolves it too. Two-player, as `passInSearch`'s round is. */
-export function passResolvedItemId(
-    state: GameState,
-    pid: string
-): string | undefined {
-    if (
-        state.priorityPlayerId !== pid ||
-        state.passCount < 1 ||
-        state.stack.length === 0 ||
-        (state.pendingChoices?.length ?? 0) > 0 ||
-        state.pendingTarget ||
-        state.pendingCast ||
-        state.pendingActivation
-    ) {
-        return undefined;
-    }
-    return state.stack[state.stack.length - 1].id;
 }
 
 /** The stack id of the item whose raised target selection `move` answers
@@ -2572,11 +2532,7 @@ export function policyProbeState(
     // `answeredStackItemId` of the move on the PRE-move state: the trigger
     // or spell copy a `submit-target` answered, the only one its probe may
     // settle.
-    answeredItem?: string,
-    // `passResolvedItemId` of the mover on the PRE-move state: the item a
-    // `pass` there would have resolved, which a response's leaf resolves too
-    // (issue #10992).
-    passResolvedItem?: string
+    answeredItem?: string
 ): GameState {
     // The depth the move's own announcement sits on — everything below it
     // belongs to somebody else. -1 when the move put nothing on the stack.
@@ -2670,45 +2626,6 @@ export function policyProbeState(
             true
         );
     } else if (
-        moverId &&
-        announcedDepth > 0 &&
-        (probe.pendingChoices?.length ?? 0) === 0
-    ) {
-        // Issue #10992 — a RESPONSE: the move's announcement sits on top of
-        // items it did not cause. Two halves, both about reading the leaf the
-        // `pass` beside it is read at.
-        //
-        // First, what the move did is settled exactly as #4758 settles it
-        // with nothing underneath — the triggers its resolution puts on the
-        // stack, and their CR 603.3d target announcements — bounded at the
-        // announcement's own depth, so nothing below it is touched. Stopping
-        // at the announcement read a flash creature whose ETB counters a
-        // triggered ability as its body alone, the counter never chosen.
-        //
-        // Second, the item a `pass` would have resolved (CR 117.4,
-        // `passResolvedItemId` on the pre-move state) is resolved here too
-        // when it is still on top. The `pass` leaf has it resolved — the
-        // opponent's creature on the battlefield, its ETB on the stack — and
-        // a response leaf that left it unresolved scored the response as if
-        // that creature never arrived: a flash creature cast in response to
-        // a creature spell read ~170 points above passing, for nothing its
-        // own effect did. A response that removed the item (a counterspell)
-        // leaves nothing to resolve.
-        const report = { complete: false };
-        settled = settleStackForBreakdown(
-            probe,
-            moverId,
-            weights,
-            0,
-            { left: MAX_CHOICE_BRANCH_WORK },
-            announcedDepth,
-            report,
-            true
-        );
-        if (report.complete && passResolvedItem !== undefined) {
-            resolvePassedItem(settled, passResolvedItem);
-        }
-    } else if (
         // CR 603.3d — a trigger's target announcement completed with the
         // trigger alone on the stack: what the answer did is the trigger's
         // resolution, so the probe reads it settled (issue #7812). A spell's
@@ -2784,28 +2701,6 @@ export function passEndsStep(state: GameState, pid: string): boolean {
         !state.pendingTarget &&
         !state.gameOver
     );
-}
-
-/** Resolve `itemId` in place when it is the top of `state`'s stack with
- *  nothing owed — the resolution a `pass` from the pre-move window would have
- *  made (CR 117.4, issue #10992) — followed, when it completes, by the CR
- *  704.3 SBA check that precedes the next priority. Anything else (the item
- *  gone or buried, a choice or announcement still owed) leaves `state`
- *  untouched. */
-function resolvePassedItem(state: GameState, itemId: string): void {
-    if (
-        state.gameOver ||
-        state.stack[state.stack.length - 1]?.id !== itemId ||
-        (state.pendingChoices?.length ?? 0) > 0 ||
-        state.pendingTarget ||
-        state.pendingCast ||
-        state.pendingActivation
-    ) {
-        return;
-    }
-    resolveTopOfStack(state);
-    if ((state.pendingChoices?.length ?? 0) === 0 && !state.pendingTarget)
-        checkStateBasedActions(state);
 }
 
 /** Read a probe at the horizon its `pass` sibling reaches (issue #7745).
@@ -2928,8 +2823,6 @@ export function selectRolloutMove(
     const held = heldInstantProbe(state, pid, memo);
     let bestScore = -Infinity;
     let best: Move[] = [];
-    // Once for the ply, like `held`: it reads the pre-move window only.
-    const passResolved = passResolvedItemId(state, pid);
     // Every candidate below is cloned, applied and evaluated: one probe each.
     rolloutProbeCount += moves.length;
     for (let i = 0; i < moves.length; i++) {
@@ -2945,8 +2838,7 @@ export function selectRolloutMove(
                 move,
                 weights,
                 pid,
-                answeredStackItemId(state, pid, move),
-                passResolved
+                answeredStackItemId(state, pid, move)
             ),
             weights
         );
@@ -4203,7 +4095,6 @@ export function computeActionPriors(
 ): Map<string, number> {
     const moverIsBot = pid === botId;
     const scores: number[] = [];
-    const passResolved = passResolvedItemId(state, pid);
     for (let j = 0; j < keyed.length; j++) {
         const k = keyed[j];
         let raw = cache?.get(k.key);
@@ -4216,8 +4107,7 @@ export function computeActionPriors(
                 k.move,
                 weights,
                 pid,
-                answeredStackItemId(state, pid, k.move),
-                passResolved
+                answeredStackItemId(state, pid, k.move)
             );
             cache?.set(k.key, raw);
         }
@@ -5175,11 +5065,10 @@ export function settleStackForBreakdown(
  *
  *  The choice arm is FLOOR-BLIND, deliberately. A trigger batch raised as the
  *  stack empties legitimately sits AT the floor, so the floor cannot gate it by
- *  depth. Every caller passes `floorDepth: 0` but two, both in
- *  `policyProbeState`: settling an answered spell copy down to the copy's
- *  depth, and settling a response down to its announcement's depth (issue
- *  #10992). Each enters with no choice queued, so every choice that settle
- *  meets was raised by an item above the floor resolving. */
+ *  depth. Every caller passes `floorDepth: 0` but one: `policyProbeState`
+ *  settling an answered spell copy down to the copy's depth, which it enters
+ *  with no choice queued, so every choice that settle meets was raised by an
+ *  item above the floor resolving. */
 function settleHasWork(state: GameState, floorDepth: number): boolean {
     return (
         state.stack.length > floorDepth ||
