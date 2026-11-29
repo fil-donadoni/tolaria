@@ -20986,6 +20986,16 @@
         "source": "compiled"
     },
     {
+        "name": "Daring Waverider",
+        "scryfallId": "19422406-0c1a-497e-bed1-708bc556491a",
+        "oracleId": "e4d52559-7624-48b2-96ba-e52ada6c507a",
+        "firstSet": "blb",
+        "firstPrintId": "19422406-0c1a-497e-bed1-708bc556491a",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Dark Banishing",
         "scryfallId": "f7dc2716-ed62-4797-ad2b-227eca5408d0",
         "oracleId": "0df450be-9bd2-45be-ae59-fa8d19f6a391",
@@ -27703,6 +27713,16 @@
         "firstPrintId": "335f3146-743c-4a25-86b5-c45e9c66eb15",
         "firstPrintSet": "dmu",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Efreet Flamepainter",
+        "scryfallId": "d9f0731c-2a3d-4613-bffa-8b967e4f142e",
+        "oracleId": "fb5e8b8c-bad2-45bb-abb4-2ed454525749",
+        "firstSet": "stx",
+        "firstPrintId": "d9f0731c-2a3d-4613-bffa-8b967e4f142e",
+        "firstPrintSet": "stx",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -39591,6 +39611,16 @@
         "firstPrintId": "da90043b-0e67-4a68-b6fb-0ca53ca7defc",
         "firstPrintSet": "s99",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Goblin Dark-Dwellers",
+        "scryfallId": "ddf91a4e-97f7-4189-823d-b619bb3b3d55",
+        "oracleId": "bab0ab8d-74d2-49a3-b258-b93d19925d99",
+        "firstSet": "ogw",
+        "firstPrintId": "ddf91a4e-97f7-4189-823d-b619bb3b3d55",
+        "firstPrintSet": "ogw",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -91449,6 +91479,16 @@
         "source": "compiled"
     },
     {
+        "name": "Stargaze",
+        "scryfallId": "777fc599-8de7-44d2-8fdd-9bddf5948a0c",
+        "oracleId": "db8b4869-f898-40ad-bbad-62390a02d1b1",
+        "firstSet": "blb",
+        "firstPrintId": "777fc599-8de7-44d2-8fdd-9bddf5948a0c",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Stark Industries",
         "scryfallId": "fe3609d8-71a2-49d9-a3fa-25e0906a1a0e",
         "oracleId": "52401cb4-1bce-4191-9220-0d93ea4108b8",
@@ -100262,6 +100302,16 @@
         "firstPrintId": "8840551f-d43a-487f-a960-9b220dec5df4",
         "firstPrintSet": "shm",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Torrential Gearhulk",
+        "scryfallId": "d52868cb-087e-4f91-91bc-455f2e2e7cd7",
+        "oracleId": "a6395447-677d-4c39-8eda-2d57e527c94e",
+        "firstSet": "kld",
+        "firstPrintId": "d52868cb-087e-4f91-91bc-455f2e2e7cd7",
+        "firstPrintSet": "kld",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {
