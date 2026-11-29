@@ -17,6 +17,7 @@ import {
     type SeatOf,
 } from "../verdicts/stackFingerprint";
 import { applyMoveInSearch } from "../../search";
+import { tryAutoCommitPendingCast } from "../../../game";
 import { getCardByName } from "../../../cards";
 import {
     getDefinition,
@@ -302,6 +303,109 @@ describe("an impended spell on the stack is judgeable (CR 702.176a, issue #10405
         );
         expect(mismatch).toContain("mode=impended");
         expect(mismatch).toContain("stack index 0");
+    });
+});
+
+describe("an evoked Solitude's cost-payment record lowers (CR 607.2q / 608.2h, issue #10906)", () => {
+    /** The reported position: the opponent casts Solitude for its evoke cost,
+     *  exiling Swords to Plowshares from hand, through the REAL cast commit
+     *  (`tryAutoCommitPendingCast`), which stamps `castExiledCardIds` and the
+     *  exiled card's `additionalSacrificeSnapshot`; the Bot, holding a Bolt,
+     *  decides whether to respond. */
+    function evokedSolitude(): { state: GameState; botId: string } {
+        const state = buildVerdictPosition({
+            cards: [
+                { name: "Solitude", owner: "opp", zone: "hand" },
+                { name: "Swords to Plowshares", owner: "opp", zone: "hand" },
+                { name: "Mountain", owner: "me" },
+                { name: "Lightning Bolt", owner: "me", zone: "hand" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            activePlayer: "opp",
+            landCount: 0,
+            libraryCount: 20,
+        });
+        const [bot, opp] = state.players;
+        const solitude = opp.hand.find(
+            (c) => c.card.id === getCardByName("Solitude").id
+        )!;
+        const swords = opp.hand.find(
+            (c) => c.card.id === getCardByName("Swords to Plowshares").id
+        )!;
+        state.priorityPlayerId = opp.id;
+        state.pendingCast = {
+            playerId: opp.id,
+            cardInstanceId: solitude.id,
+            manaCost: {},
+            tappedLandIds: [],
+            evoked: true,
+            alternativeCostHandChoice: {
+                action: "exile",
+                requirements: [{ filter: { color: "W" }, count: 1 }],
+                excludeInstanceId: solitude.id,
+                pickedCardIds: [swords.id],
+            },
+        };
+        expect(tryAutoCommitPendingCast(state, opp.id)).not.toBeNull();
+        expect(state.stack[0].castExiledCardIds).toEqual([swords.id]);
+        expect(state.stack[0].additionalSacrificeSnapshot?.cardInstanceId).toBe(
+            swords.id
+        );
+        // CR 117.3c — the caster holds priority after casting; it passes.
+        state.priorityPlayerId = bot.id;
+        return { state, botId: bot.id };
+    }
+
+    it("lowers instead of refusing stack-not-lowerable, and fingerprints the record", () => {
+        const { state, botId } = evokedSolitude();
+        const [line] = stackFingerprint(state, seatsOf(state, botId));
+        expect(line).toContain("mode=evoked");
+        expect(line).toContain("exiled[exile:opp Swords to Plowshares]");
+        expect(line).toContain("lki{");
+        expectJudgeable(state, botId);
+    });
+
+    it("rebuilds the exiled card as the REBUILT instance in exile, and the same snapshot", () => {
+        const { state, botId } = evokedSolitude();
+        const outcome = lower(state, botId);
+        if (!outcome.ok) throw new Error(outcome.error);
+        const rebuilt = buildVerdictPosition(outcome.lowered.spec);
+        const rebuiltSwords = rebuilt.players[1].exile.find(
+            (c) => c.card.id === getCardByName("Swords to Plowshares").id
+        );
+        expect(rebuiltSwords).toBeDefined();
+        const item = rebuilt.stack[0];
+        expect(item.castExiledCardIds).toEqual([rebuiltSwords!.id]);
+        const { cardInstanceId: liveId, ...liveValues } =
+            state.stack[0].additionalSacrificeSnapshot!;
+        const { cardInstanceId: rebuiltId, ...rebuiltValues } =
+            item.additionalSacrificeSnapshot!;
+        expect(liveId).toBeDefined();
+        expect(rebuiltId).toBe(rebuiltSwords!.id);
+        expect(rebuiltValues).toEqual(liveValues);
+    });
+
+    it("refuses a rebuild that LOST the exiled card or the snapshot", () => {
+        const { state, botId } = evokedSolitude();
+        const outcome = lower(state, botId);
+        if (!outcome.ok) throw new Error(outcome.error);
+        const liveSeats = seatsOf(state, botId);
+        for (const key of [
+            "castExiledCardIds",
+            "additionalSacrificeSnapshot",
+        ] as const) {
+            const rebuilt = buildVerdictPosition(outcome.lowered.spec);
+            const rebuiltSeats = seatsOf(rebuilt, rebuilt.players[0].id);
+            expect(
+                stackRebuildMismatch(state, liveSeats, rebuilt, rebuiltSeats)
+            ).toBe(null);
+            delete (rebuilt.stack[0] as StackItem)[key];
+            expect(
+                stackRebuildMismatch(state, liveSeats, rebuilt, rebuiltSeats),
+                key
+            ).toContain("stack index 0");
+        }
     });
 });
 
