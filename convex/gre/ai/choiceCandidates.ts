@@ -99,7 +99,14 @@ import {
     type NameLockBoard,
 } from "./nameLockRanking";
 import { isFaceDownExile } from "../faceDown";
-import { eligibleZonePickCards } from "../zonePickEligibility";
+import {
+    choosePermanentsPlayerIds,
+    eligibleZonePickCards,
+} from "../zonePickEligibility";
+import {
+    PLAYER_COUNTER_IS_RESOURCE,
+    readPlayerCounters,
+} from "../playerCounters";
 import { cardValueById } from "../cardValue";
 import {
     targetKey,
@@ -110,6 +117,7 @@ import {
 import { getEffectiveActivatedAbilities } from "../activatedAbilities";
 import { boardCensusFor } from "../manaAvailability";
 import type { Color, MayPayCost } from "../../cards/types";
+import { PLAYER_COUNTER_KINDS } from "../../cards/types";
 import {
     getChoicePriorGeneration,
     priorFor,
@@ -2985,6 +2993,28 @@ function sidedPickIdentity(
     return `${side}${card.isTapped ? " tapped" : ""}:${stableCardIdentity(card)}${body}${damage}${counters}`;
 }
 
+/** CR 701.34a / 122.1 (issue #10532) — whether giving `playerId` one more of
+ *  each player-counter kind they have favours `chooserId`: a resource
+ *  (energy, experience) on the chooser or an attack (poison) on an opponent
+ *  counts for, the reverse against, and the kinds present are summed. A tie
+ *  (an opponent with poison AND energy) is not favoured — the players-only
+ *  candidate with every player is still offered for the search to score. */
+function playerCountersFavour(
+    state: GameState,
+    playerId: string,
+    chooserId: string
+): boolean {
+    const player = getPlayer(state, playerId);
+    const self = playerId === chooserId;
+    let net = 0;
+    for (let i = 0; i < PLAYER_COUNTER_KINDS.length; i++) {
+        const kind = PLAYER_COUNTER_KINDS[i];
+        if (readPlayerCounters(player, kind) <= 0) continue;
+        net += PLAYER_COUNTER_IS_RESOURCE[kind] === self ? 1 : -1;
+    }
+    return net > 0;
+}
+
 /** `choose-permanents` (CR 608.2), issue #3545 — every mid-resolution
  *  "choose [up to] N permanents" the DSL `choice` Op or `ctx.requestChoice`
  *  raises (Frantic Search's untap, Magnetic Mountain's pay-per-pick, Kudzu's
@@ -3052,31 +3082,51 @@ const choosePermanentsCandidates: ChoiceCandidateGenerator = (
         pool.length
     );
 
-    const submit = (cards: CardInstanceState[]): Move => ({
+    // CR 701.34a (issue #10532) — a proliferate pick admits PLAYERS beside
+    // its permanents. Every acting set carries the players whose counters
+    // favour the chooser (`playerCountersFavour` — a property of the counter
+    // KINDS, never of the board); the decline stays empty. `[]` on every other
+    // producer, so their candidates and keys are unchanged.
+    const players = choosePermanentsPlayerIds(choice);
+    const favoured = players.filter((pid) =>
+        playerCountersFavour(state, pid, chooserId)
+    );
+
+    const submit = (cards: CardInstanceState[], playerIds: string[]): Move => ({
         kind: "resolution-choice",
         stackItemId: choice.stackItemId,
         step: choice.step,
         choiceId: choice.choiceId,
-        cardInstanceIds: cards.map((c) => c.id),
+        cardInstanceIds: cards.map((c) => c.id).concat(playerIds),
     });
 
     const out: Omit<ChoiceCandidate, "prior">[] = [];
     const seenSets = new Set<string>();
-    const emit = (cards: CardInstanceState[]): void => {
+    const emit = (
+        cards: CardInstanceState[],
+        playerIds: string[] = favoured
+    ): void => {
         if (out.length >= CHOICE_TOP_K) return;
         const setKey = cards
             .map((c) => sidedPickIdentity(state, c, chooserId))
+            .concat(playerIds.map((pid) => `player:${pid}`))
             .sort()
             .join(" | ");
         if (seenSets.has(setKey)) return;
         seenSets.add(setKey);
         out.push({
             key: `choose-permanents:${setKey || "none"}`,
-            move: submit(cards),
+            move: submit(cards, playerIds),
         });
     };
 
-    if (min <= 0) emit([]);
+    if (min <= 0) emit([], []);
+    if (players.length > 0) {
+        // The players alone, favoured first — the whole answer when no
+        // permanent carries a counter worth adding to.
+        emit([]);
+        emit([], players);
+    }
     if (max <= 0) return out;
 
     const entries = pool.map((card) => ({
@@ -3136,8 +3186,19 @@ const choosePermanentsCandidates: ChoiceCandidateGenerator = (
     const descending = rank("descending", true);
     emit(ascending.slice(0, max));
     emit(descending.slice(0, max));
-    if (entries.some((e) => !e.mine) && entries.some((e) => e.mine)) {
+    const spansSides =
+        entries.some((e) => !e.mine) && entries.some((e) => e.mine);
+    if (spansSides) {
         emit(rank("ascending", false, true).slice(0, max));
+    }
+    // CR 701.34a — an "any number" pick spanning both sides (proliferate):
+    // each SIDE whole is the answer a worth-ordered prefix rarely is — one more
+    // counter on everything of mine, or on everything of theirs (their -1/-1
+    // creatures). Sign-agnostic still: both sides are offered, the search
+    // scores them.
+    if (spansSides && min <= 0 && max >= entries.length) {
+        emit(entries.filter((e) => e.mine).map((e) => e.card));
+        emit(entries.filter((e) => !e.mine).map((e) => e.card));
     }
 
     const lo = Math.max(min, 1);

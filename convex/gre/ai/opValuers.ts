@@ -37,6 +37,7 @@ import type {
 } from "../../cards/types";
 import { isChoiceCountRange } from "../../cards/types";
 import { creatureValueRaw } from "../creatureBody";
+import { PLAYER_COUNTER_IS_RESOURCE } from "../playerCounters";
 import type { Feature, OpValue, ValueTag } from "./featureBasis";
 import { ZERO_OP_VALUE } from "./featureBasis";
 import type {
@@ -2527,6 +2528,19 @@ const monstrosity: Valuer<"monstrosity"> = (op, ctx) => {
     };
 };
 
+/** CR 701.34a (issue #10532) — PROLIFERATE: one more counter of each kind on
+ *  every permanent and player the proliferator CHOOSES. The chooser picks
+ *  only what helps them (their own +1/+1 or loyalty, an opponent's -1/-1 or
+ *  poison), so the static read is "one more counter where I want one" —
+ *  priced exactly as a single +1/+1 counter (`counters` prices one at 2
+ *  stats). Which objects carry counters is board state this valuer is never
+ *  handed; the SEARCH applies the pick through the real GRE and scores it.
+ *  Never `board-scaling`: the Op takes no `EffectValue`. */
+const proliferate: Valuer<"proliferate"> = (_op, ctx) => ({
+    points: priced(ctx, "pump", 2),
+    tags: ["pump"],
+});
+
 /** CR 702.171a/b — "becomes saddled" changes no characteristic: the
  *  designation has no rules meaning of its own (CR 702.171b). What it buys is
  *  the Mount's own "if this creature is saddled" payoff, which the SEARCH
@@ -2980,9 +2994,21 @@ const gainControl: Valuer<"gainControl"> = (op, ctx) => ({
 const PLAYER_COUNTER_WEIGHT: Readonly<
     Record<PlayerCounterKind, { points: number; gift: boolean; tag: ValueTag }>
 > = {
-    energy: { points: ENERGY_PER_POINT, gift: true, tag: "ramp" },
-    experience: { points: EXPERIENCE_PER_POINT, gift: true, tag: "ramp" },
-    poison: { points: POISON_PER_COUNTER, gift: false, tag: "lifeSwing" },
+    energy: {
+        points: ENERGY_PER_POINT,
+        gift: PLAYER_COUNTER_IS_RESOURCE.energy,
+        tag: "ramp",
+    },
+    experience: {
+        points: EXPERIENCE_PER_POINT,
+        gift: PLAYER_COUNTER_IS_RESOURCE.experience,
+        tag: "ramp",
+    },
+    poison: {
+        points: POISON_PER_COUNTER,
+        gift: PLAYER_COUNTER_IS_RESOURCE.poison,
+        tag: "lifeSwing",
+    },
 };
 
 const addPlayerCounter: Valuer<"addPlayerCounter"> = (op, ctx) => {
@@ -3920,6 +3946,7 @@ export const OP_VALUERS: {
     skipNextTurn,
     gainControl,
     addPlayerCounter,
+    proliferate,
     grantAbility,
     loseAbility,
     grantCastFromExile,
@@ -4241,6 +4268,10 @@ export const OP_BENEFICENCE: { [K in EffectOp["op"]]?: Beneficence } = {
     // under their control out of their OWN library, and only their own
     // library's two cards move. Never a downside to that player.
     manifestDread: "beneficial",
+    // CR 701.34a (issue #10532) — the proliferator CHOOSES every object that
+    // gets a counter ("any number", none included), so nothing it does is
+    // forced on them: an unwanted counter is simply not chosen.
+    proliferate: "beneficial",
     digMatchingToHand: "beneficial",
     // CR 701.44 (issue #2376) — every branch of Explore hands the exploring
     // permanent's CONTROLLER something: a land into their hand, or a +1/+1

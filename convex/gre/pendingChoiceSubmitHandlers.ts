@@ -181,6 +181,11 @@ function assertZonePickLegal(
         const idList = args.cardInstanceIds;
         for (let i = 0; i < idList.length; i++) {
             const id = idList[i];
+            // CR 701.34a (issue #10532) — a pick over "permanents and/or
+            // players" (proliferate) lists its players in
+            // `candidatePlayerIds`: such an id is legal by the allow-list
+            // alone, players being in no zone.
+            if (head.candidatePlayerIds?.includes(id)) continue;
             const card = pool.find((c: CardInstanceState) => c.id === id);
             if (!card) throw new Error("Card not on battlefield");
             // CR 202.2 — match against the effective view so color/tapped

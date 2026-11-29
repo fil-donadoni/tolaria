@@ -116,6 +116,7 @@ import {
     countGraveyardCardTypes,
     isChoiceCountRange,
     legalTargetSlots,
+    PLAYER_COUNTER_KINDS,
     tallyMostCommonColors,
 } from "../../cards/types";
 import type {
@@ -4005,6 +4006,68 @@ export const OP_EXECUTORS: {
         // no-op (CR 107.1b): no positive amount to act with.
         if (amount === undefined || amount <= 0) return;
         ctx.addPlayerCounters(playerId, op.counter, amount);
+    },
+    // CR 701.34a (issue #10532) — PROLIFERATE. One `choose-permanents` pick
+    // over every permanent and player that has a counter, then one more
+    // counter of each kind each chosen one already has.
+    proliferate(ctx, op) {
+        const playerId = resolvePlayerRef(ctx, op.player);
+        // no-op (CR 101.3): nothing it names resolves, so it is ignored.
+        if (playerId === undefined) return;
+        // CR 701.34a — "permanents and/or players that have a counter": every
+        // battlefield, both sides (an opponent's -1/-1-countered creature is
+        // as choosable as one's own planeswalker).
+        const candidateIds = ctx.allPlayerIds.flatMap((pid) =>
+            ctx
+                .getBattlefieldIds(pid)
+                .filter((id) => ctx.getCounterKinds(id).length > 0)
+        );
+        const candidatePlayerIds = ctx.allPlayerIds.filter((pid) =>
+            PLAYER_COUNTER_KINDS.some(
+                (kind) => ctx.getPlayerCounters(pid, kind) > 0
+            )
+        );
+        const available = candidateIds.length + candidatePlayerIds.length;
+        // no-op (CR 609.3): nothing has a counter, so nothing can be chosen.
+        if (available === 0) return;
+        const picks = ctx.requestChoice({
+            playerId,
+            // A fixed choiceId is unique per Op position: the pipeline keys
+            // on `step:choiceId` and `step` IS this Op's checkpointed position.
+            choiceId: "proliferate",
+            kind: "choose-permanents",
+            zone: "battlefield",
+            allControllers: true,
+            candidateIds,
+            ...(candidatePlayerIds.length > 0 ? { candidatePlayerIds } : {}),
+            // CR 701.34a — "any number": none is a legal choice.
+            count: { min: 0, max: available },
+            prompt:
+                op.prompt ??
+                "Proliferate: choose any number of permanents and/or players with counters.",
+        });
+        if (picks === undefined) return "suspend"; // enqueued — wait
+        for (let i = 0; i < picks.length; i++) {
+            const id = picks[i];
+            if (ctx.allPlayerIds.includes(id)) {
+                // CR 122.1 — "of each kind that ... player already has".
+                for (let k = 0; k < PLAYER_COUNTER_KINDS.length; k++) {
+                    const kind = PLAYER_COUNTER_KINDS[k];
+                    if (ctx.getPlayerCounters(id, kind) > 0) {
+                        ctx.addPlayerCounters(id, kind, 1);
+                    }
+                }
+                continue;
+            }
+            // CR 608.2b — a chosen permanent that has left the battlefield
+            // since the pick has no kinds left and gets nothing. The kinds are
+            // read BEFORE any counter is given, so a replacement that adds a
+            // new kind (CR 614.16) does not earn it a second counter here.
+            const kinds = ctx.getCounterKinds(id);
+            for (let k = 0; k < kinds.length; k++) {
+                ctx.addCounter({ type: "permanent", id }, kinds[k], 1);
+            }
+        }
     },
     // CR 119.3 — life loss (not damage).
     loseLife(ctx, op) {

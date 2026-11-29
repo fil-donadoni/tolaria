@@ -618,6 +618,16 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 701.34a — "proliferate": the controller chooses any number of
+           * permanents and/or players with a counter and gives each one more
+           * of each kind. Only the bare keyword action is read; "proliferate
+           * twice" / "X times" and "proliferate, then choose … this way" are
+           * other sentences.
+           */
+          readonly frame: "proliferate";
+      }
+    | {
+          /**
            * CR 701.61a — "forage": the controller exiles three cards from
            * their graveyard or sacrifices a Food. Only the bare keyword
            * action is read, and it lowers only inside "you may forage"
@@ -1143,6 +1153,7 @@ export const VERB_FRAMES: readonly {
     { name: "empowerJace", opens: /^empower jace\b/i },
     { name: "becomeMonarch", opens: /^you become the monarch\b/i },
     { name: "manifestDread", opens: /^manifest dread\b/i },
+    { name: "proliferate", opens: /^proliferate\b/i },
     { name: "forage", opens: /^forage\b/i },
     { name: "winGame", opens: /^you win the game\b/i },
     { name: "loseGame", opens: /^you lose the game\b/i },
@@ -1363,6 +1374,8 @@ const PAY_MANA = /^pay ((?:\{[^{}]+\})+)$/;
 const MANIFEST_DREAD = "manifest dread";
 /** CR 701.61a — the bare keyword action, nothing trailing. */
 const FORAGE = "forage";
+/** CR 701.34a — the bare keyword action, nothing trailing. */
+const PROLIFERATE = "proliferate";
 /** CR 701.37a — the keyword action and its count, nothing trailing. */
 const MONSTROSITY = /^monstrosity (\S+)$/;
 /** CR 701.46a — the keyword action and its count, nothing trailing. */
@@ -2941,6 +2954,13 @@ function readMember(
                 refused: `"${member}" — only the bare "Manifest dread" is read`,
             };
         return { frames: [{ frame: "manifestDread" }], referent };
+    }
+    if (opensFrame("proliferate", lower)) {
+        if (lower !== PROLIFERATE)
+            return {
+                refused: `"${member}" — only the bare "Proliferate" is read`,
+            };
+        return { frames: [{ frame: "proliferate" }], referent };
     }
     if (opensFrame("forage", lower)) {
         if (lower !== FORAGE)

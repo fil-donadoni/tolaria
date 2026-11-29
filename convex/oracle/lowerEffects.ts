@@ -6924,6 +6924,11 @@ function lowerFrameChain(
             case "manifestDread":
                 ops.push({ op: "manifestDread", player: "controller" });
                 break;
+            // CR 701.34a — the ability's controller (or the spell's) is the
+            // one who proliferates, choosing among every permanent and player.
+            case "proliferate":
+                ops.push({ op: "proliferate", player: "controller" });
+                break;
             // CR 701.61a — forage is printed only as "you may forage", read
             // whole by `lowerOptionalForage`; a bare "Forage." is no form.
             case "forage":
