@@ -2961,3 +2961,74 @@ describe("a filter-only graveyard moveZone sweep (CR 400.7, CR 105.2)", () => {
         });
     });
 });
+
+describe("instance-watch delayedTrigger — the queued instance is asserted (CR 603.7a, issue #10568)", () => {
+    // "{self} deals 2 damage to target creature. When that creature dies this
+    // turn, {self} deals 3 damage to the creature's controller." — CR 608.2h:
+    // the controller is the bound creature's, snapshotted before the damage.
+    const diesWatch = (
+        capture: Record<string, unknown>,
+        body: EffectOp[]
+    ): EffectOp[] => [
+        {
+            op: "dealDamage",
+            amount: 2,
+            to: { target: 0 },
+            bind: "$creature",
+        } as EffectOp,
+        {
+            op: "delayedTrigger",
+            timing: "dies",
+            oracleText: "When that creature dies this turn, deal 3 damage.",
+            watch: { target: 0 },
+            capture,
+            effects: body,
+        } as EffectOp,
+    ];
+    const toVictim: EffectOp[] = [
+        {
+            op: "dealDamage",
+            amount: 3,
+            to: { player: { ref: "$victim" } },
+        } as EffectOp,
+    ];
+
+    it("runs a dies watch capturing the bound creature's controller, and pins the payload", () => {
+        const script = diesWatch(
+            { $victim: { ref: "$creature.controller" } },
+            toVictim
+        );
+        const plan = planSmokeTest(script);
+        expect(plan.kind).toBe("run");
+        if (plan.kind !== "run") return;
+        expect(
+            plan.assertions.some((a) => a.label.startsWith("delayedTrigger"))
+        ).toBe(true);
+        resolveSlotPlan(plan, script, "gen-delayed-dies-controller");
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
+    it("still raises a body clause that reads something other than a capture", () => {
+        const plan = planSmokeTest(
+            diesWatch({ $victim: { ref: "$creature.controller" } }, [
+                {
+                    op: "dealDamage",
+                    amount: 3,
+                    to: { player: { ref: "$elsewhere" } },
+                } as EffectOp,
+            ])
+        );
+        expect(plan.kind).toBe("skip");
+        if (plan.kind !== "skip") return;
+        expect(plan.skips.map((s) => s.code)).toContain("runtime-amount");
+    });
+
+    it("keeps the later-outcome skip for a capture no earlier Op bound", () => {
+        const plan = planSmokeTest(
+            diesWatch({ $victim: { ref: "$unbound.controller" } }, toVictim)
+        );
+        expect(plan.kind).toBe("skip");
+        if (plan.kind !== "skip") return;
+        expect(plan.skips.map((s) => s.code)).toContain("later-outcome");
+    });
+});

@@ -82645,6 +82645,14 @@
         "source": "compiled"
     },
     {
+        "name": "Searing Blood",
+        "scryfallId": "bb43fd07-d281-447d-88bf-c53498c2cf20",
+        "oracleId": "902b82fd-bb18-4833-b427-af8c9751f870",
+        "firstSet": "bng",
+        "firstPrintId": "bb43fd07-d281-447d-88bf-c53498c2cf20",
+        "firstPrintSet": "bng"
+    },
+    {
         "name": "Searing Meditation",
         "scryfallId": "33c1fbdd-884d-467a-956e-7c28881002ab",
         "oracleId": "a6342d2c-06e3-4443-9276-b49f4a06a4da",
