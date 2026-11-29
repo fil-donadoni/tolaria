@@ -192,6 +192,25 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
                     ...Object.fromEntries(
                         SCENARIO_CAST_MODE_FLAGS.map((flag) => [flag, true])
                     ),
+                    // CR 607.2q / 118.8 (issue #10906) — the cost-payment
+                    // record, every field of the snapshot set.
+                    castExiled: [
+                        { name: "Lightning Bolt", seat: "opp", nth: 1 },
+                    ],
+                    additionalSacrificeSnapshot: {
+                        card: {
+                            zone: "exile",
+                            name: "Lightning Bolt",
+                            seat: "opp",
+                        },
+                        mv: 1,
+                        subtypes: [],
+                        power: 2,
+                        toughness: 2,
+                        colors: [],
+                        types: ["Instant"],
+                        supertypes: ["Snow"],
+                    },
                 },
             ],
             companion: { name: "Lurrus of the Dream-Den", owner: "me" },

@@ -520,6 +520,42 @@ export const scenarioObjectRefValidator = v.union(
     v.object({ zone: v.literal("stack"), index: v.number() })
 );
 
+/** CR 607.2q — one card exiled to pay a spell's cost, named among the cards in
+ *  `seat`'s exile; `nth` as a target's (0-based among same-named cards there,
+ *  omitted means 0). */
+export const scenarioExiledCardRefValidator = v.object({
+    name: v.string(),
+    seat: v.union(v.literal("me"), v.literal("opp")),
+    nth: v.optional(v.number()),
+});
+
+/** CR 118.8 / 608.2h — the last-known characteristics of the card or
+ *  permanent given up for a spell's additional or alternative cost, read at
+ *  resolution ("X is the discarded card's mana value"). A value snapshot: only
+ *  `card`, the object it was taken of, is a reference, and is omitted when the
+ *  object is in no zone the spec can name (nothing resolves through it). */
+export const scenarioCostSnapshotValidator = v.object({
+    card: v.optional(scenarioZoneObjectRefValidator),
+    mv: v.number(),
+    subtypes: v.optional(v.array(v.string())),
+    power: v.optional(v.number()),
+    toughness: v.optional(v.number()),
+    colors: v.optional(
+        v.array(
+            v.union(
+                v.literal("W"),
+                v.literal("U"),
+                v.literal("B"),
+                v.literal("R"),
+                v.literal("G"),
+                v.literal("C")
+            )
+        )
+    ),
+    types: v.optional(v.array(v.string())),
+    supertypes: v.optional(v.array(v.string())),
+});
+
 /** CR 603.2 (issue #3516) — ONE field of a firing event. The tag says how the
  *  value travels: `scalar` has no identity in it and is copied verbatim,
  *  everything else is an id the rebuild must reassign. Which tag a given field
@@ -683,6 +719,17 @@ export const scenarioStackItemValidator = v.object({
     warped: v.optional(v.boolean()),
     impended: v.optional(v.boolean()),
     overloaded: v.optional(v.boolean()),
+    /** `kind: "spell"` only — CR 607.2q, the cards exiled to pay the spell's
+     *  cost (`StackItem.castExiledCardIds`: Delve, an evoke or pitch exile, an
+     *  exile additional cost), each named among the cards `cards` places in
+     *  its seat's EXILE. Only cards still there are declared: the resolution
+     *  counts only those (CR 607.2q). */
+    castExiled: v.optional(v.array(scenarioExiledCardRefValidator)),
+    /** `kind: "spell"` only — CR 118.8 / 608.2h, the last-known
+     *  characteristics of the card or permanent given up for an additional or
+     *  alternative cost (`StackItem.additionalSacrificeSnapshot`), carried as
+     *  data. See `scenarioCostSnapshotValidator`. */
+    additionalSacrificeSnapshot: v.optional(scenarioCostSnapshotValidator),
     /** `nth` for the ability's SOURCE permanent, read exactly as a target's is:
      *  the 0-based position among same-named permanents on `sourceSeat`'s
      *  battlefield. Omitted means 0. */
@@ -1390,9 +1437,32 @@ export type ScenarioStackItem = {
     x?: number;
     castOffSorceryTiming?: boolean;
     castFromZone?: "exile" | "graveyard" | "library" | "outsideGame";
+    castExiled?: ScenarioExiledCardRef[];
+    additionalSacrificeSnapshot?: ScenarioCostSnapshot;
     sourceNth?: number;
     resolution?: ScenarioResolutionCheckpoint;
 } & { [K in ScenarioCastModeFlag]?: boolean };
+
+/** CR 607.2q — one card exiled to pay a spell's cost. See
+ *  `scenarioExiledCardRefValidator`. */
+export type ScenarioExiledCardRef = {
+    name: string;
+    seat: "me" | "opp";
+    nth?: number;
+};
+
+/** CR 118.8 / 608.2h — a cost victim's last-known characteristics. See
+ *  `scenarioCostSnapshotValidator`. */
+export type ScenarioCostSnapshot = {
+    card?: ScenarioZoneObjectRef;
+    mv: number;
+    subtypes?: string[];
+    power?: number;
+    toughness?: number;
+    colors?: Color[];
+    types?: string[];
+    supertypes?: string[];
+};
 
 /**
  * CR 601.2b (issue #10405) — how the declared stack treats each marker of
@@ -2422,16 +2492,91 @@ function normalizeStackItem(raw: unknown): ScenarioStackItem | undefined {
     const castModeFlags = SCENARIO_CAST_MODE_FLAGS.filter(
         (flag) => raw[flag] === true
     );
+    // CR 607.2q / 118.8 — the cost-payment record, also cast-only. Present
+    // and malformed drops the row: a spell rebuilt without the cards it
+    // exiled counts a different number of them at resolution.
+    let castExiled: ScenarioExiledCardRef[] | undefined;
+    if (raw.castExiled !== undefined) {
+        castExiled = normalizeExiledCardRefs(raw.castExiled);
+        if (castExiled === undefined) return undefined;
+    }
+    let costSnapshot: ScenarioCostSnapshot | undefined;
+    if (raw.additionalSacrificeSnapshot !== undefined) {
+        costSnapshot = normalizeCostSnapshot(raw.additionalSacrificeSnapshot);
+        if (costSnapshot === undefined) return undefined;
+    }
     if (
         kind !== "spell" &&
-        (castFromZone !== undefined || castModeFlags.length > 0)
+        (castFromZone !== undefined ||
+            castModeFlags.length > 0 ||
+            castExiled !== undefined ||
+            costSnapshot !== undefined)
     ) {
         return undefined;
     }
     set(item, "castFromZone", castFromZone);
     for (const flag of castModeFlags) item[flag] = true;
+    if (castExiled !== undefined && castExiled.length > 0) {
+        item.castExiled = castExiled;
+    }
+    set(item, "additionalSacrificeSnapshot", costSnapshot);
     set(item, "resolution", resolution);
     return item;
+}
+
+/** CR 607.2q — a stored list of cards exiled to pay a cost, or `undefined`
+ *  when it is not a list of well-formed exile references. */
+function normalizeExiledCardRefs(
+    raw: unknown
+): ScenarioExiledCardRef[] | undefined {
+    if (!Array.isArray(raw)) return undefined;
+    const refs: ScenarioExiledCardRef[] = [];
+    for (const entry of raw) {
+        if (!isRecord(entry)) return undefined;
+        const name = pickString(entry.name);
+        const seat = pickSeat(entry.seat);
+        if (name === undefined || seat === undefined) return undefined;
+        const nth = pickNumber(entry.nth);
+        refs.push({ name, seat, ...(nth !== undefined ? { nth } : {}) });
+    }
+    return refs;
+}
+
+/** CR 118.8 / 608.2h — a stored cost victim's snapshot, or `undefined` when
+ *  it has no mana value or a `card` that is not a zone reference. */
+function normalizeCostSnapshot(raw: unknown): ScenarioCostSnapshot | undefined {
+    if (!isRecord(raw)) return undefined;
+    const mv = pickNumber(raw.mv);
+    if (mv === undefined) return undefined;
+    const snapshot: ScenarioCostSnapshot = { mv };
+    if (raw.card !== undefined) {
+        const card = normalizeObjectRef(raw.card);
+        if (card === undefined || card.zone === "stack") return undefined;
+        snapshot.card = card;
+    }
+    // Arrays are kept as stored, EMPTY included: a snapshot is a value, and
+    // an empty list is a real answer (CR 105.2c, a colourless victim), not
+    // the field's absence.
+    set(snapshot, "subtypes", pickStringList(raw.subtypes));
+    set(snapshot, "power", pickNumber(raw.power));
+    set(snapshot, "toughness", pickNumber(raw.toughness));
+    set(
+        snapshot,
+        "colors",
+        pickStringList(raw.colors)?.filter((color): color is Color =>
+            (ALL_COLORS as readonly string[]).includes(color)
+        )
+    );
+    set(snapshot, "types", pickStringList(raw.types));
+    set(snapshot, "supertypes", pickStringList(raw.supertypes));
+    return snapshot;
+}
+
+/** The strings of a stored array, EMPTY kept; `undefined` for a non-array. */
+function pickStringList(value: unknown): string[] | undefined {
+    return Array.isArray(value)
+        ? value.filter((entry): entry is string => typeof entry === "string")
+        : undefined;
 }
 
 /** CR 601.2a — a stored Cast Provenance zone, or `undefined` (hand, the
@@ -3081,6 +3226,20 @@ export function collectUnresolvedCardNames(
             ) {
                 unresolved.add(item.subject.name);
             }
+        }
+        // CR 607.2q / 118.8 — the cost-payment record's references, vouched
+        // the same way: an exiled card is a real card (CR 111.7), and only a
+        // battlefield snapshot subject may be a token.
+        for (const exiled of item.castExiled ?? []) {
+            if (!resolves(exiled.name)) unresolved.add(exiled.name);
+        }
+        const victim = item.additionalSacrificeSnapshot?.card;
+        if (
+            victim &&
+            !resolves(victim.name) &&
+            !(victim.zone === "battlefield" && resolvesToken(victim.name))
+        ) {
+            unresolved.add(victim.name);
         }
         for (const target of item.targets ?? []) {
             if (target.kind === "permanent") {

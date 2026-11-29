@@ -1029,3 +1029,267 @@ describe("a spell's flag-shaped cast mode (CR 601.2b, issue #10405)", () => {
         }
     });
 });
+
+describe("a spell's cost-payment record (CR 607.2q / 118.8, issue #10906)", () => {
+    const MURKTIDE = getCardByName("Murktide Regent").id;
+    const DELVE_BOARD: ScenarioSpec = {
+        cards: [
+            { name: "Murktide Regent", owner: "me", zone: "hand" },
+            { name: "Island", owner: "me", count: 3 },
+            {
+                name: lightningBolt().name,
+                owner: "me",
+                zone: "graveyard",
+                count: 3,
+            },
+            { name: "Island", owner: "me", zone: "graveyard", count: 2 },
+            { name: lightningBolt().name, owner: "opp", zone: "hand" },
+            { name: "Mountain", owner: "opp" },
+        ],
+        phase: "PRECOMBAT_MAIN",
+        turn: 5,
+        landCount: 0,
+        libraryCount: 20,
+    };
+
+    /** Murktide's +1/+1 counters once it has resolved. */
+    function resolvedCounters(state: GameState): number | undefined {
+        resolveTopOfStack(state);
+        return state.players[0].battlefield.find(
+            (c) => (c.card as { id?: string }).id === MURKTIDE
+        )?.counters?.["+1/+1"];
+    }
+
+    it("a Delve cast round-trips its exiled cards: the rebuilt Murktide counts what the live one does (CR 607.2q)", () => {
+        const { live, rebuilt, lowered, dropped } = roundTrip(
+            DELVE_BOARD,
+            [{ kind: "cast", card: "Murktide Regent", by: "me" }],
+            0
+        );
+        expect(live.stack[0].castExiledCardIds?.length).toBe(4);
+        expect(
+            dropped.filter((d) => d.startsWith(STACK_DROPPED_PREFIX))
+        ).toEqual([]);
+        expect(lowered.stack?.[0].castExiled).toHaveLength(4);
+        const rebuiltExile = new Set(rebuilt.players[0].exile.map((c) => c.id));
+        expect(
+            rebuilt.stack[0].castExiledCardIds?.every((id) =>
+                rebuiltExile.has(id)
+            )
+        ).toBe(true);
+        const liveCounters = resolvedCounters(live);
+        expect(liveCounters).toBeGreaterThan(0);
+        expect(resolvedCounters(rebuilt)).toBe(liveCounters);
+    });
+
+    it("drops an exiled card that has LEFT exile before lowering — never declared (CR 607.2q)", () => {
+        const { live } = roundTrip(
+            DELVE_BOARD,
+            [{ kind: "cast", card: "Murktide Regent", by: "me" }],
+            0
+        );
+        const me = live.players[0];
+        const ids = live.stack[0].castExiledCardIds!;
+        const leaving = me.exile.find(
+            (c) =>
+                ids.includes(c.id) &&
+                (c.card as { id?: string }).id === lightningBolt().id
+        )!;
+        // CR 400.7 — returned to the graveyard: a new object, no longer
+        // "exiled with" anything.
+        me.exile = me.exile.filter((c) => c.id !== leaving.id);
+        me.graveyard.push({ ...leaving, zone: "graveyard" });
+
+        const { spec: lowered, dropped } = specFromState(live, {
+            mySeatId: me.id,
+        });
+        expect(
+            dropped.filter((d) => d.startsWith(STACK_DROPPED_PREFIX))
+        ).toEqual([]);
+        const declared = lowered.stack?.[0].castExiled ?? [];
+        expect(declared).toHaveLength(ids.length - 1);
+        const rebuilt = buildStateFromScenario(buildBladeBaseState(), lowered);
+        expect(rebuilt.stack[0].castExiledCardIds).toHaveLength(ids.length - 1);
+        expect(resolvedCounters(rebuilt)).toBe(resolvedCounters(live));
+    });
+
+    it("round-trips an additionalSacrificeSnapshot by value through rebuild → lower (CR 608.2h)", () => {
+        const snapshot = {
+            mv: 3,
+            subtypes: ["Thrull"],
+            types: ["Creature"],
+            power: 2,
+            toughness: 1,
+            colors: [] as ("W" | "U" | "B" | "R" | "G" | "C")[],
+            supertypes: ["Snow"],
+        };
+        const spec: ScenarioSpec = {
+            ...OPP_TURN,
+            cards: OPP_TURN.cards.filter((c) => c.zone !== "hand"),
+            stack: [
+                {
+                    kind: "spell",
+                    name: "Soul Exchange",
+                    controller: "opp",
+                    additionalSacrificeSnapshot: snapshot,
+                },
+            ],
+        };
+        const rebuilt = buildStateFromScenario(buildBladeBaseState(), spec);
+        expect(rebuilt.stack[0].additionalSacrificeSnapshot).toEqual(snapshot);
+        const { spec: lowered, dropped } = specFromState(rebuilt, {
+            mySeatId: rebuilt.players[0].id,
+        });
+        expect(
+            dropped.filter((d) => d.startsWith(STACK_DROPPED_PREFIX))
+        ).toEqual([]);
+        expect(lowered.stack).toEqual(spec.stack);
+    });
+
+    it("lowers a snapshot's victim by reference when the spec places it, and drops the id when it cannot", () => {
+        const { live } = roundTrip(
+            DELVE_BOARD,
+            [{ kind: "cast", card: "Murktide Regent", by: "me" }],
+            0
+        );
+        const me = live.players[0];
+        const victim = me.exile[0];
+        live.stack[0].additionalSacrificeSnapshot = {
+            cardInstanceId: victim.id,
+            mv: 1,
+            types: ["Instant"],
+        };
+        const named = specFromState(live, { mySeatId: me.id }).spec;
+        expect(named.stack?.[0].additionalSacrificeSnapshot?.card).toEqual(
+            expect.objectContaining({ zone: "exile", seat: "me" })
+        );
+        const rebuilt = buildStateFromScenario(buildBladeBaseState(), named);
+        expect(
+            rebuilt.players[0].exile.some(
+                (c) =>
+                    c.id ===
+                    rebuilt.stack[0].additionalSacrificeSnapshot?.cardInstanceId
+            )
+        ).toBe(true);
+
+        live.stack[0].additionalSacrificeSnapshot.cardInstanceId = "gone";
+        const unnamed = specFromState(live, { mySeatId: me.id }).spec;
+        expect(unnamed.stack?.[0].additionalSacrificeSnapshot).toEqual({
+            mv: 1,
+            types: ["Instant"],
+        });
+        const rebuilt2 = buildStateFromScenario(buildBladeBaseState(), unnamed);
+        expect(rebuilt2.stack[0].additionalSacrificeSnapshot).toEqual({
+            mv: 1,
+            types: ["Instant"],
+        });
+    });
+
+    it.each(["castExiledCardIds", "additionalSacrificeSnapshot"] as const)(
+        "still REFUSES `%s` on an ability item — only a spell is cast",
+        (key) => {
+            const live = buildBladeState({
+                label: "ability cost-record residue",
+                spec: BOARD,
+                setup: [
+                    {
+                        kind: "activate",
+                        card: prodigalSorcerer.name,
+                        controller: "me",
+                        target: "opp",
+                    },
+                ],
+                bot: "me",
+                budget: { iterations: 1 },
+                tier: "must",
+                expect: { moves: [] },
+            });
+            expect(live.stack[0].abilityId).toBeDefined();
+            if (key === "castExiledCardIds") {
+                live.stack[0].castExiledCardIds = [];
+            } else {
+                live.stack[0].additionalSacrificeSnapshot = { mv: 1 };
+            }
+            const { spec: lowered, dropped } = specFromState(live, {
+                mySeatId: live.players[0].id,
+            });
+            expect(lowered.stack).toBeUndefined();
+            expect(
+                dropped
+                    .filter((d) => d.startsWith(STACK_DROPPED_PREFIX))
+                    .join(" ")
+            ).toContain(`the spec has no field for "${key}"`);
+        }
+    );
+
+    it.each(["castExiledCardIds", "additionalSacrificeSnapshot"] as const)(
+        "still REFUSES `%s` on a trigger item — only a spell is cast",
+        (key) => {
+            const live = buildBladeState({
+                label: "trigger cost-record residue",
+                spec: OPP_TURN,
+                setup: [
+                    {
+                        kind: "cast",
+                        card: lightningBolt().name,
+                        by: "opp",
+                        target: grizzlyBears().name,
+                    },
+                ],
+                bot: "me",
+                budget: { iterations: 1 },
+                tier: "must",
+                expect: { moves: [] },
+            });
+            live.stack[0].triggeredAbilityId = "some-trigger";
+            live.stack[0].triggerEvent = {
+                type: "SPELL_CAST",
+            } as StackItem["triggerEvent"];
+            if (key === "castExiledCardIds") {
+                live.stack[0].castExiledCardIds = [];
+            } else {
+                live.stack[0].additionalSacrificeSnapshot = { mv: 1 };
+            }
+            const { spec: lowered, dropped } = specFromState(live, {
+                mySeatId: live.players[0].id,
+            });
+            expect(lowered.stack).toBeUndefined();
+            expect(
+                dropped
+                    .filter((d) => d.startsWith(STACK_DROPPED_PREFIX))
+                    .join(" ")
+            ).toContain(`the spec has no field for "${key}"`);
+        }
+    );
+
+    it("the builder refuses an ability or trigger ENTRY declaring a cost-payment record", () => {
+        for (const entry of [
+            {
+                kind: "ability" as const,
+                name: prodigalSorcerer.name,
+                controller: "me" as const,
+                abilityId: "x",
+                castExiled: [
+                    { name: lightningBolt().name, seat: "me" as const },
+                ],
+            },
+            {
+                kind: "trigger" as const,
+                name: prodigalSorcerer.name,
+                controller: "me" as const,
+                abilityId: "x",
+                event: { type: "SPELL_CAST" },
+                additionalSacrificeSnapshot: { mv: 1 },
+            },
+        ]) {
+            expect(() =>
+                buildStateFromScenario(buildBladeBaseState(), {
+                    ...BOARD,
+                    stack: [
+                        entry as NonNullable<ScenarioSpec["stack"]>[number],
+                    ],
+                })
+            ).toThrow(/only a spell is cast/);
+        }
+    });
+});
