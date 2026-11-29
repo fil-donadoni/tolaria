@@ -4,6 +4,8 @@
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
 import { defineCard } from "../../types";
+import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
+import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
 
 // Valakut Awakening // Valakut Stoneforge — {2}{R} Instant // Land (ZNR, issue
 // #8642, modern-metagame). "Put any number of cards from your hand on the
@@ -68,4 +70,74 @@ export const valakutAwakeningValakutStoneforge = defineCard(() => ({
         entersTapped: true,
         oracleText: "This land enters tapped.\n{T}: Add {R}.",
     },
+}));
+
+// Roiling Vortex — {1}{R} Enchantment (ZNR, issue #10566, modern Boros Burn).
+//   - CR 503.1a — "At the beginning of each player's upkeep" is an `each`-scope
+//     UPKEEP trigger; "them" is the active player, `$event.activePlayerId`
+//     (the Collapsing Borders shape, `inv/red.cards.ts`).
+//   - CR 603.4 — "if no mana was spent to cast that spell" is an intervening
+//     if, checked as the spell becomes cast and again on resolution. It reads
+//     `SpellCastEvent.manaSpentToCast` (CR 601.2h); an emitter that cannot
+//     say omits it, and an absent count fails the gate closed rather than
+//     reading as zero. "That player" is the caster, `$event.caster`.
+//   - CR 120.3a — damage to a player makes them lose that much life.
+//   - CR 119.7 / 514.2 — "{R}: Your opponents can't gain life this turn" is
+//     the turn-scoped `restrictLifeGain` lock, ended at CLEANUP.
+//
+// compiler-gap: At the beginning of each player's upkeep, this enchantment deals 1 damage to them. (#10367)
+export const roilingVortex = defineCard(() => ({
+    id: "0b057eb7-8439-4d26-89df-c345ab2773e1", // ZNR 156
+    name: "Roiling Vortex",
+    rarity: "rare",
+    oracleText:
+        "At the beginning of each player's upkeep, this enchantment deals 1 damage to them.\nWhenever a player casts a spell, if no mana was spent to cast that spell, this enchantment deals 5 damage to that player.\n{R}: Your opponents can't gain life this turn.",
+    manaCost: { X: 1, R: 1 },
+    types: ["Enchantment"],
+    triggeredAbilities: [
+        phaseTrigger({
+            id: "roiling-vortex-upkeep-damage",
+            oracleText:
+                "At the beginning of each player's upkeep, this enchantment deals 1 damage to them.",
+            phase: "UPKEEP",
+            scope: "each",
+            effects: [
+                {
+                    op: "dealDamage",
+                    amount: 1,
+                    to: { player: { ref: "$event.activePlayerId" } },
+                },
+            ],
+        }),
+        spellCastTrigger({
+            id: "roiling-vortex-free-spell-damage",
+            oracleText:
+                "Whenever a player casts a spell, if no mana was spent to cast that spell, this enchantment deals 5 damage to that player.",
+            scope: "any",
+            condition: (event) => event.manaSpentToCast === 0,
+            interveningIf: (event) => event.manaSpentToCast === 0,
+            effects: [
+                {
+                    op: "dealDamage",
+                    amount: 5,
+                    to: { player: { ref: "$event.caster" } },
+                },
+            ],
+        }),
+    ],
+    activatedAbilities: [
+        {
+            id: "roiling-vortex-life-lock",
+            oracleText: "{R}: Your opponents can't gain life this turn.",
+            cost: { mana: { R: 1 } },
+            useStack: true,
+            effects: [
+                {
+                    op: "restrictLifeGain",
+                    player: "opponent",
+                    duration: "turn",
+                },
+            ],
+        },
+    ],
 }));
