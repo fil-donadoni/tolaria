@@ -417,6 +417,52 @@ describe("smoke skip classes (ADR 0105 § 7.1, issue #3823)", () => {
         expect(plan.skips.map((s) => s.op?.op)).toEqual(["if"]);
     });
 
+    it("a chosen-source shield reading a pick-source choice's picks is op-covered only; a source bound by any other Op stays card-dependent (CR 609.7a)", () => {
+        const shield = (ref: string): EffectOp =>
+            ({
+                op: "preventDamage",
+                mode: "next-from-source",
+                source: { ref },
+                to: { player: "controller" },
+                duration: { phase: "end-of-turn" },
+            }) as EffectOp;
+        const classes = (effects: EffectOp[]) => {
+            const plan = planSmokeTest(effects);
+            expect(plan.kind).toBe("skip");
+            if (plan.kind !== "skip") return [];
+            return plan.skips.map((s) => [s.op?.op, SMOKE_SKIP_CLASS[s.code]]);
+        };
+        expect(
+            classes([
+                {
+                    op: "choice",
+                    kind: "pick-source",
+                    player: "controller",
+                    zone: "battlefield-or-stack",
+                    count: 1,
+                    prompt: "Choose a source.",
+                    bind: "$chosen",
+                },
+                shield("$chosen"),
+            ] as EffectOp[])
+        ).toEqual([
+            ["choice", "op-covered"],
+            ["preventDamage", "op-covered"],
+        ]);
+        expect(
+            classes([
+                {
+                    op: "selectAtRandom",
+                    zone: "library",
+                    top: 1,
+                    count: 1,
+                    bind: "$random",
+                },
+                shield("$random"),
+            ] as EffectOp[])
+        ).toContainEqual(["preventDamage", "card-dependent"]);
+    });
+
     it("a script that runs reports no skips at all", () => {
         const plan = planSmokeTest([
             { op: "draw", player: "controller", count: 1 },
