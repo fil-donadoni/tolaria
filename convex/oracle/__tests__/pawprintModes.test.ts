@@ -237,7 +237,9 @@ describe("pawprint mode bodies (issue #11074) — goldens", () => {
     });
 
     it('"Choose an artifact or creature you control. Create a token that\'s a copy of it." picks one own permanent, then copies it', () => {
-        const mode = SEASON_OF_WEAVING.expected.modes![1]!;
+        const outcome = compileCard(SEASON_OF_WEAVING.card);
+        if (outcome.state === "unparsed") throw new Error("unparsed");
+        const mode = outcome.definition.modes![1]!;
         expect(mode.effects).toEqual([
             {
                 op: "choice",
