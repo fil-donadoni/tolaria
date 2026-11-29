@@ -20706,7 +20706,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             },
         },
     },
-    // CR 107.3 + CR 401.4 — "Look at twice X cards from the top of your
+    // CR 107.3 — "Look at twice X cards from the top of your
     // library. Put X cards from among them into your hand and the rest into
     // your graveyard.": exhibits `lookDistribute` over a window SCALED from the
     // announced X and a take of X, both runtime amounts the canned smoke
