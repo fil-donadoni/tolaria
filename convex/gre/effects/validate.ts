@@ -11002,6 +11002,99 @@ function battlefieldMoveZoneSkipErrors(
             `${label}: moveZone { target: { target: ${slot} }, to: "${String(hit.to)}" } on a battlefield target is skipped by the executor (it moves a permanent only to hand or library) — use the exile / destroy / sacrifice Op instead`
         );
     }
+    battlefieldRefMoveZoneErrors(effects, label, errors);
+}
+
+/** The Ops whose `bind` snapshots an object that is ON the battlefield once
+ *  the Op is done: a created token, a token copy, a tapped / untapped
+ *  permanent. A `moveZone` binds one only when it moves to the battlefield. */
+const BATTLEFIELD_SNAPSHOT_BINDERS: ReadonlySet<string> = new Set([
+    "createToken",
+    "createTokenCopy",
+    "tapUntap",
+]);
+
+/** The binding names an Effect Script declares over a battlefield
+ *  permanent, statically: names are unique within a script, so one sweep
+ *  of the whole tree is enough. */
+function battlefieldSnapshotNames(effects: unknown): ReadonlySet<string> {
+    const hits: Record<string, unknown>[] = [];
+    findOpsWithNames(
+        effects,
+        new Set([...BATTLEFIELD_SNAPSHOT_BINDERS, "moveZone"]),
+        hits
+    );
+    const names = new Set<string>();
+    for (let i = 0; i < hits.length; i++) {
+        const hit = hits[i];
+        if (typeof hit.bind !== "string") continue;
+        if (hit.op === "moveZone" && hit.to !== "battlefield") continue;
+        names.add(hit.bind);
+    }
+    return names;
+}
+
+/** Every `moveZone` in the tree, each with whether a `$each` read at its
+ *  position names a battlefield permanent (it sits in the body of a
+ *  `forEach { set: "permanents" }`, the innermost such construct). */
+function collectMoveZonesWithEachZone(
+    value: unknown,
+    eachOnBattlefield: boolean,
+    out: { op: Record<string, unknown>; eachOnBattlefield: boolean }[]
+): void {
+    if (value === null || typeof value !== "object") return;
+    if (Array.isArray(value)) {
+        for (let i = 0; i < value.length; i++) {
+            collectMoveZonesWithEachZone(value[i], eachOnBattlefield, out);
+        }
+        return;
+    }
+    const obj = value as Record<string, unknown>;
+    if (obj.op === "moveZone") out.push({ op: obj, eachOnBattlefield });
+    const keys = Object.keys(obj);
+    for (let i = 0; i < keys.length; i++) {
+        const key = keys[i];
+        const select = obj.select as { set?: unknown } | undefined;
+        const inBody = obj.op === "forEach" && key === "effects";
+        collectMoveZonesWithEachZone(
+            obj[key],
+            inBody ? select?.set === "permanents" : eachOnBattlefield,
+            out
+        );
+    }
+}
+
+/** Issue #11078 — the `ref` twin of the slot gate above: a `moveZone
+ *  { target: { ref }, to: "graveyard" | "exile" }` with no `from`, whose ref
+ *  is STATICALLY a battlefield permanent (a binding from
+ *  `battlefieldSnapshotNames`, or a permanents-set `forEach`'s `$each`),
+ *  reaches the same permanent branch and the same skip. Fails open on every
+ *  ref whose zone the script does not fix: `$source` (a dies trigger's
+ *  source sits in the graveyard), a targets-set `$each`, a `bind` of an Op
+ *  whose object may have left. */
+function battlefieldRefMoveZoneErrors(
+    effects: unknown,
+    label: string,
+    errors: string[]
+): void {
+    const names = battlefieldSnapshotNames(effects);
+    const hits: { op: Record<string, unknown>; eachOnBattlefield: boolean }[] =
+        [];
+    collectMoveZonesWithEachZone(effects, false, hits);
+    for (let i = 0; i < hits.length; i++) {
+        const { op, eachOnBattlefield } = hits[i];
+        if ("from" in op) continue;
+        if (op.to !== "graveyard" && op.to !== "exile") continue;
+        const target = op.target as { ref?: unknown } | null | undefined;
+        const ref = target?.ref;
+        if (typeof ref !== "string") continue;
+        const onBattlefield =
+            ref === "$each" ? eachOnBattlefield : names.has(ref);
+        if (!onBattlefield) continue;
+        errors.push(
+            `${label}: moveZone { target: { ref: "${ref}" }, to: "${String(op.to)}" } names a battlefield permanent and is skipped by the executor (it moves a permanent only to hand or library) — use the exile / destroy / sacrifice Op instead`
+        );
+    }
 }
 
 function validateEffectOpList(
