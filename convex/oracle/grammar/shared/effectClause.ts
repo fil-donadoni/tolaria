@@ -943,7 +943,8 @@ export type EffectSentenceIR =
            * the sentence resolves. Absent for a plain grant.
            */
           readonly orKeywords?: readonly KeywordIR[];
-          readonly duration: DurationIR;
+          /** CR 611.2a — absent: no duration printed, the grant is indefinite. */
+          readonly duration?: DurationIR;
       }
     | {
           /**
@@ -1907,6 +1908,12 @@ export type EffectSentenceIR =
            */
           readonly kind: "delayed-removal";
           readonly verb: "exile" | "sacrifice";
+          /**
+           * CR 608.2h — the sentence printed "that creature", not "it": the
+           * object an earlier sentence put onto the battlefield must be a
+           * creature, and the trigger's shown text keeps the printed words.
+           */
+          readonly printedThatCreature?: true;
       }
     | {
           /**
@@ -6641,9 +6648,13 @@ const DELAYED_RETURN =
  */
 const EXILE_THEN_RETURN =
     /^Exile (.+), then return (?:it|that card) to the battlefield under its owner(?:'|’)s control$/;
-/** CR 603.7a — "Exile it at the beginning of the next end step" / "Sacrifice it …". */
+/**
+ * CR 603.7a — "Exile it at the beginning of the next end step" / "Sacrifice it
+ * …" / "Sacrifice that creature …" (Through the Breach). "Exile that creature
+ * …" has no fixture and stays refused.
+ */
 const DELAYED_REMOVAL_NEXT_END_STEP =
-    /^(Exile|Sacrifice) it at the beginning of the next end step$/;
+    /^(Exile it|Sacrifice it|Sacrifice (that creature)) at the beginning of the next end step$/;
 /** CR 201.4a — "Choose a card name" and its two printed restrictions. */
 /** CR 201.4 + CR 701.20a — the Cursed Scroll sentence, whole. */
 const NAME_THEN_REVEAL_RANDOM =
@@ -9234,10 +9245,12 @@ function effectSentence(
     if (delayedRemoval !== null) {
         return ok({
             kind: "delayed-removal" as const,
-            verb:
-                delayedRemoval[1] === "Exile"
-                    ? ("exile" as const)
-                    : ("sacrifice" as const),
+            verb: delayedRemoval[1]!.startsWith("Exile")
+                ? ("exile" as const)
+                : ("sacrifice" as const),
+            ...(delayedRemoval[2] !== undefined
+                ? { printedThatCreature: true as const }
+                : {}),
         } satisfies EffectSentenceIR);
     }
 
@@ -9588,8 +9601,26 @@ function effectSentence(
         if (!subject.ok) return subject;
         const rest = span.slice(gainsAt + " gains ".length);
         const untilAt = rest.lastIndexOf(" until ");
-        if (untilAt === -1)
-            return fail("a granted ability needs a duration", span);
+        if (untilAt === -1) {
+            // CR 611.2a — no duration stated: the grant lasts until the end of
+            // the game (the permanent's, CR 400.7). Read only on "that
+            // creature", the creature an earlier sentence of the same text put
+            // onto the battlefield (Goryo's Vengeance, Through the Breach) —
+            // every other subject printing no duration stays refused.
+            if (subject.value.kind !== "that-creature")
+                return fail("a granted ability needs a duration", span);
+            const indefinite = KEYWORDS.get(rest.toLowerCase());
+            if (indefinite === undefined)
+                return fail(
+                    `"${rest}" is not a Mechanics Registry keyword`,
+                    span
+                );
+            return ok({
+                kind: "grant-ability" as const,
+                subject: subject.value,
+                keyword: indefinite,
+            } satisfies EffectSentenceIR);
+        }
         const keyword = KEYWORDS.get(rest.slice(0, untilAt).toLowerCase());
         if (keyword === undefined)
             return fail(
