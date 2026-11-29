@@ -20,6 +20,8 @@ import { GIT_NET_TIMEOUT_MS } from "../gaps-sync";
 import { DERIVE_SYNC_TIMEOUT_MS } from "../housekeeping";
 import {
     PUSH_RETRY_BACKOFF_MS,
+    allottedWall,
+    commitReserveMs,
     pushDerivedCommit,
     pushWorstCaseMs,
     runDriftSweep,
@@ -183,6 +185,25 @@ describe("derive:sync's write path spends one budget (issue #11001)", () => {
                 .map((w) => ({ o, ...w }))
         );
         expect(starved).toEqual([]);
+    });
+
+    it("every allotted wall is whole milliseconds on a fractional clock — Bun's spawnSync throws on a fractional timeout", () => {
+        // `performance.timeOrigin` is fractional, so `left()` is too.
+        const budget: RegenerationBudget = {
+            walls: WRITE_PATH_WALLS,
+            left: () => WRITE_PATH_BUDGET_MS - 1234.567,
+        };
+        const walls = [
+            allottedWall(budget, WRITE_PATH_WALLS.play, 0),
+            allottedWall(
+                budget,
+                WRITE_PATH_WALLS.play,
+                commitReserveMs(WRITE_PATH_WALLS)
+            ),
+            allottedWall(budget, WRITE_PATH_BUDGET_MS * 2),
+        ];
+        expect(walls.filter((ms) => !Number.isInteger(ms))).toEqual([]);
+        expect(walls.every((ms) => ms > 0)).toBe(true);
     });
 
     it("a whole-catalogue play (20–40 min measured) keeps twice the slowest of it when the pack and the refit before it ran to their walls", () => {

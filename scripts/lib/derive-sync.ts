@@ -225,13 +225,16 @@ export interface RegenerationBudget {
 /** A step's wall under `budget`: its own `wallMs`, cut to what is left once
  *  `reserveMs` is kept for the steps after it that must still run. 0 when
  *  nothing is left — the caller does not start the step (a `spawnSync`
- *  timeout of 0 is NO timeout). Pure. */
+ *  timeout of 0 is NO timeout). Always a whole number of ms. Pure. */
 export function allottedWall(
     budget: RegenerationBudget,
     wallMs: number,
     reserveMs = 0
 ): number {
-    return Math.max(0, Math.min(wallMs, budget.left() - reserveMs));
+    // Whole milliseconds: `left()` reads a fractional clock
+    // (`performance.timeOrigin`) and Bun's `spawnSync` throws on a
+    // fractional timeout.
+    return Math.max(0, Math.floor(Math.min(wallMs, budget.left() - reserveMs)));
 }
 
 /** What every step before the sweep's end keeps back: the carry (the no-miss
