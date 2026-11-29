@@ -191,12 +191,12 @@ describe("which record counts, and the Factors in use", () => {
     );
 
     it("the newest counted record of one attestation is the one read; a later rejection cancels nothing", () => {
-        const counted = countedDecompositions([
+        // Both listing orders: the store's order must not pick the winner.
+        const records = [confirmedEarly, rejectedLater, correctedLate];
+        expect(countedDecompositions(records)).toEqual([correctedLate]);
+        expect(countedDecompositions([...records].reverse())).toEqual([
             correctedLate,
-            rejectedLater,
-            confirmedEarly,
         ]);
-        expect(counted).toEqual([correctedLate]);
     });
 
     it("lists each Factor once with its Deck Needs dependency, disputed where counted records disagree", () => {
