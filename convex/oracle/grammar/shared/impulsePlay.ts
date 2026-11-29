@@ -1,7 +1,8 @@
 /**
  * Shared sub-grammar: IMPULSE PLAY — "You may play that card this turn" /
  * "Until the end of your next turn, you may play that card" / "Until the end
- * of your next turn, you may play those cards" (CR 601.2 + CR 305.1).
+ * of your next turn, you may play those cards" / "… you may play them"
+ * (CR 601.2 + CR 305.1).
  *
  * The sentence after an exile that turns the just-exiled card(s) into cards
  * their controller may play from exile for a window. It points at the exile
@@ -20,7 +21,7 @@ import { fail, ok, type RuleResult } from "../../rule";
 export type ImpulseWindowIR = "this-turn" | "until-end-of-your-next-turn";
 
 /** How many exiled cards the sentence names: "that card" / "it" name one,
- *  "those cards" names every card the exile moved (CR 608.2c). */
+ *  "those cards" / "them" name every card the exile moved (CR 608.2c). */
 export type ImpulseReferentIR = "one" | "several";
 
 export interface ImpulsePlayIR {
@@ -38,10 +39,10 @@ const WINDOWS: ReadonlyMap<string, ImpulseWindowIR> = new Map([
 const TRAILING = /^You may play (?:that card|it) (.+)$/;
 /** "<Window>, you may play that card" — the window leads the clause. */
 const LEADING = /^(Until .+?|This turn), you may play (?:that card|it)$/;
-/** "Until the end of your next turn, you may play those cards" — the plural
- *  referent, in the one window the corpus prints it with. */
+/** "Until the end of your next turn, you may play those cards" / "… play
+ *  them" — the plural referent, in the one window the corpus prints it with. */
 const LEADING_PLURAL =
-    /^Until the end of your next turn, you may play those cards$/;
+    /^Until the end of your next turn, you may play (?:those cards|them)$/;
 
 /** CR 305.1 — "play" (not "cast"): a land among the exiled cards is playable too. */
 export function readImpulsePlaySentence(

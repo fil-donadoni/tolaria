@@ -37,6 +37,8 @@ const TOLARIA_WEST_TEXT =
 const VEIL_OF_SUMMER_TEXT =
     "Draw a card if an opponent has cast a blue or black spell this turn. Spells you control can't be countered this turn. You and permanents you control gain hexproof from blue and from black until end of turn. (You and they can't be the targets of blue or black spells or abilities your opponents control.)";
 
+const SEASON_OF_WEAVING_TEXT =
+    "Choose up to five {P} worth of modes. You may choose the same mode more than once.\n{P} — Draw a card.\n{P}{P} — Choose an artifact or creature you control. Create a token that's a copy of it.\n{P}{P}{P} — Return each nonland, nontoken permanent to its owner's hand.";
 const SEASON_OF_THE_BURROW_TEXT =
     "Choose up to five {P} worth of modes. You may choose the same mode more than once.\n{P} — Create a 1/1 white Rabbit creature token.\n{P}{P} — Exile target nonland permanent. Its controller draws a card.\n{P}{P}{P} — Return target permanent card with mana value 3 or less from your graveyard to the battlefield with an indestructible counter on it.";
 
@@ -20207,6 +20209,118 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                         zone: "graveyard",
                         controller: "you",
                     },
+                    pawprints: 3,
+                },
+            ],
+            modeSelection: {
+                min: 1,
+                max: 5,
+                repeats: true,
+                pawprintBudget: 5,
+            },
+        },
+    },
+    // CR 608.2d + CR 707.2 — a pawprint modal spell (Season of Weaving): its
+    // second mode picks ONE untargeted permanent the controller controls as
+    // the effect applies and copies it ("Choose an artifact or creature you
+    // control. Create a token that's a copy of it."), a pick routed through
+    // `forEach { set: "bound" }` that the canned smoke scenario cannot stage.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "4b473a42-a0c5-43d5-93f9-c599e963a06b",
+            name: "Season of Weaving",
+            manaCost: "{4}{U}{U}",
+            typeLine: "Sorcery",
+            oracleText: SEASON_OF_WEAVING_TEXT,
+            layout: "normal",
+        },
+        expected: {
+            name: "Season of Weaving",
+            types: ["Sorcery"],
+            manaCost: {
+                X: 4,
+                U: 2,
+            },
+            oracleText: SEASON_OF_WEAVING_TEXT,
+            modes: [
+                {
+                    id: "season-of-weaving-mode-1",
+                    label: "Draw a card",
+                    oracleText: "Draw a card.",
+                    effects: [
+                        {
+                            op: "draw",
+                            player: "controller",
+                            count: 1,
+                        },
+                    ],
+                    pawprints: 1,
+                },
+                {
+                    id: "season-of-weaving-mode-2",
+                    label: "Choose an artifact or creature you control. Create a token that's a copy of it",
+                    oracleText:
+                        "Choose an artifact or creature you control. Create a token that's a copy of it.",
+                    effects: [
+                        {
+                            op: "choice",
+                            kind: "choose-permanents",
+                            player: "controller",
+                            zone: "battlefield",
+                            filter: {
+                                type: ["Artifact", "Creature"],
+                            },
+                            count: 1,
+                            prompt: "Choose an artifact or creature you control.",
+                            bind: "$chosen1",
+                        },
+                        {
+                            op: "forEach",
+                            select: {
+                                set: "bound",
+                                ref: "$chosen1",
+                            },
+                            effects: [
+                                {
+                                    op: "createTokenCopy",
+                                    source: {
+                                        ref: "$each",
+                                    },
+                                    controller: "controller",
+                                },
+                            ],
+                        },
+                    ],
+                    pawprints: 2,
+                },
+                {
+                    id: "season-of-weaving-mode-3",
+                    label: "Return each nonland, nontoken permanent to its owner's hand",
+                    oracleText:
+                        "Return each nonland, nontoken permanent to its owner's hand.",
+                    effects: [
+                        {
+                            op: "forEach",
+                            select: {
+                                set: "permanents",
+                                zone: "battlefield",
+                                filter: {
+                                    excludeType: "Land",
+                                    isToken: false,
+                                },
+                            },
+                            effects: [
+                                {
+                                    op: "moveZone",
+                                    target: {
+                                        ref: "$each",
+                                    },
+                                    to: "hand",
+                                },
+                            ],
+                        },
+                    ],
                     pawprints: 3,
                 },
             ],

@@ -7206,6 +7206,38 @@ function lowerFrameChain(
                 });
                 break;
             }
+            // CR 608.2d + CR 707.2 — the controller picks one of their own
+            // permanents as the effect applies (nothing is announced), then
+            // creates a token copying it. The pick is routed through
+            // `forEach { set: "bound" }`: a `choice` Op's `bind` holds the raw
+            // picks, while `createTokenCopy.source` wants a snapshot ref.
+            case "copyTokenOfChosen": {
+                const bind = walk.nextBind("chosen");
+                ops.push(
+                    {
+                        op: "choice",
+                        kind: "choose-permanents",
+                        player: "controller",
+                        zone: "battlefield",
+                        filter: frame.filter,
+                        count: 1,
+                        prompt: frame.prompt,
+                        bind,
+                    },
+                    {
+                        op: "forEach",
+                        select: { set: "bound", ref: bind },
+                        effects: [
+                            {
+                                op: "createTokenCopy",
+                                source: { ref: "$each" },
+                                controller: "controller",
+                            },
+                        ],
+                    }
+                );
+                break;
+            }
             // CR 707.2 + CR 611.2a — the recipient is announced (or is the
             // source) BEFORE the copied object, so its slot comes first.
             case "becomeCopy": {

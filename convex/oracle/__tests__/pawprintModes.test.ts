@@ -8,10 +8,32 @@
 //     CR 608.2h) and the graveyard return "with an indestructible counter on
 //     it" (CR 122.6 + CR 122.1b).
 //  2. REFUSALS — the printed neighbours the rules must not read.
+//  3. MODE BODIES (issue #11074) — the Season mode bodies past issue #10356's
+//     cap: Season of Weaving compiled whole (its `GOLDEN_FIXTURES` row) with
+//     the untargeted "Choose <a permanent> you control. Create a token that's
+//     a copy of it." pair (CR 608.2d + CR 707.2) and the distributive sweep
+//     "Return each <permanent> to its owner's hand" (CR 400.3, also Denizen of
+//     the Deep); Season of the Bold's "Until the end of your next turn, you may
+//     play them" (CR 601.2 + CR 305.1), the card still stopped by its third
+//     mode. The copy pair is also RESOLVED through the interpreter: the pick
+//     offers only the controller's own matching permanents, and the token is
+//     a copy of the picked one.
 
 import { describe, expect, it } from "vitest";
+import { registerTokenDefinition } from "../../cards";
+import { withTemporaryDefinition } from "../../cards/registry";
+import {
+    makeInstance,
+    makePlayer,
+    makeState,
+    pushSpell,
+} from "../../cards/__tests__/setup.helper";
+import type { CardDefinition } from "../../cards/types";
+import { applyPendingChoiceSubmit } from "../../gre/pendingChoiceSubmit";
+import { getPlayer, resolveTopOfStack } from "../../gre/state";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
+import { GOLDEN_FIXTURES } from "../grammar/fixtures";
 import { oracleCard } from "./oracle.fixture";
 
 const SEASON_OF_THE_BURROW_TEXT =
@@ -197,5 +219,276 @@ describe("pawprint modal spells (CR 700.2i) — refusals", () => {
                 "Return target creature card from your graveyard to the battlefield with a +1/+1 counter on it."
             )
         ).toBe("unparsed");
+    });
+});
+
+const SEASON_OF_WEAVING = GOLDEN_FIXTURES.find(
+    (fixture) => fixture.card.name === "Season of Weaving"
+)!;
+
+describe("pawprint mode bodies (issue #11074) — goldens", () => {
+    it("Season of Weaving compiles whole and reaches ready", () => {
+        const outcome = compileCard(SEASON_OF_WEAVING.card);
+        expect(outcome.state).toBe("ready");
+        if (outcome.state === "unparsed") throw new Error("unparsed");
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys(SEASON_OF_WEAVING.expected)
+        );
+    });
+
+    it('"Choose an artifact or creature you control. Create a token that\'s a copy of it." picks one own permanent, then copies it', () => {
+        const outcome = compileCard(SEASON_OF_WEAVING.card);
+        if (outcome.state === "unparsed") throw new Error("unparsed");
+        const mode = outcome.definition.modes![1]!;
+        expect(mode.effects).toEqual([
+            {
+                op: "choice",
+                kind: "choose-permanents",
+                player: "controller",
+                zone: "battlefield",
+                filter: { type: ["Artifact", "Creature"] },
+                count: 1,
+                prompt: "Choose an artifact or creature you control.",
+                bind: "$chosen1",
+            },
+            {
+                op: "forEach",
+                select: { set: "bound", ref: "$chosen1" },
+                effects: [
+                    {
+                        op: "createTokenCopy",
+                        source: { ref: "$each" },
+                        controller: "controller",
+                    },
+                ],
+            },
+        ]);
+        expect(mode.targetRequirement).toBeUndefined();
+    });
+
+    it('Denizen of the Deep: "return each other creature you control to its owner\'s hand" is the distributive sweep', () => {
+        const text =
+            "When this creature enters, return each other creature you control to its owner's hand.";
+        const outcome = compileCard(
+            oracleCard({
+                oracleId: "fc1bb5b9-5e36-4154-b683-e62f4f66f2b6",
+                name: "Denizen of the Deep",
+                manaCost: "{6}{U}{U}",
+                typeLine: "Creature — Serpent",
+                oracleText: text,
+                power: "11",
+                toughness: "11",
+            })
+        );
+        expect(outcome.state).toBe("ready");
+        if (outcome.state === "unparsed") throw new Error("unparsed");
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys({
+                name: "Denizen of the Deep",
+                types: ["Creature"],
+                subtypes: ["Serpent"],
+                manaCost: { X: 6, U: 2 },
+                power: 11,
+                toughness: 11,
+                oracleText: text,
+                compiledTriggeredAbilities: [
+                    {
+                        id: "denizen-of-the-deep-trigger",
+                        oracleText: text,
+                        head: { kind: "entered", scope: "self" },
+                        effects: [
+                            {
+                                op: "forEach",
+                                select: {
+                                    set: "permanents",
+                                    zone: "battlefield",
+                                    controller: "controller",
+                                    filter: { type: "Creature" },
+                                    excludeSource: true,
+                                },
+                                effects: [
+                                    {
+                                        op: "moveZone",
+                                        target: { ref: "$each" },
+                                        to: "hand",
+                                    },
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            })
+        );
+    });
+
+    it('Season of the Bold: "… you may play them" reads, and only the third mode still stops the card', () => {
+        const body = compileCard(
+            sorcery(
+                "Probe",
+                "Exile the top two cards of your library. Until the end of your next turn, you may play them."
+            )
+        );
+        expect(body.state).toBe("ready");
+        if (body.state === "unparsed") throw new Error("unparsed");
+        expect(body.definition.effects).toEqual([
+            {
+                op: "exileTopOfLibrary",
+                player: "controller",
+                count: 2,
+                bindAll: "$exiled1",
+            },
+            {
+                op: "grantCastFromExile",
+                card: { ref: "$exiled1" },
+                player: "controller",
+                window: "until-end-of-your-next-turn",
+                includesLand: true,
+            },
+        ]);
+        const bold = compileCard(
+            sorcery(
+                "Season of the Bold",
+                `${PAWPRINT_HEAD}\n{P} — Create a tapped Treasure token.\n{P}{P} — Exile the top two cards of your library. Until the end of your next turn, you may play them.\n{P}{P}{P} — Until the end of your next turn, whenever you cast a spell, Season of the Bold deals 2 damage to up to one target creature.`
+            )
+        );
+        expect(bold.state).toBe("unparsed");
+        if (bold.state !== "unparsed") throw new Error("parsed");
+        expect(bold.gaps.map((gap) => gap.attribution?.span)).toEqual([
+            "Until the end of your next turn, whenever you cast a spell, {self} deals 2 damage to up to one target creature",
+        ]);
+    });
+});
+
+describe("pawprint mode bodies (issue #11074) — refusals", () => {
+    const refused = (text: string) => compileCard(sorcery("Probe", text)).state;
+
+    it('"them" after a one-card exile is not read', () => {
+        expect(
+            refused(
+                "Exile the top card of your library. Until the end of your next turn, you may play them."
+            )
+        ).toBe("unparsed");
+    });
+    it('"all <permanents>" to a singular owner\'s hand is not read', () => {
+        expect(
+            refused("Return all nonland permanents to its owner's hand.")
+        ).toBe("unparsed");
+    });
+    it("a chosen permanent with no copy after it is not read", () => {
+        expect(refused("Choose an artifact or creature you control.")).toBe(
+            "unparsed"
+        );
+        expect(refused("Choose a creature you control. Draw a card.")).toBe(
+            "unparsed"
+        );
+    });
+    it("a copy of it with no chosen permanent before it is not read", () => {
+        expect(refused("Create a token that's a copy of it.")).toBe("unparsed");
+    });
+    it("a chosen group, a target, or an opponent's permanent is not read", () => {
+        for (const head of [
+            "Choose two creatures you control",
+            "Choose target creature you control",
+            "Choose a creature an opponent controls",
+        ])
+            expect(
+                refused(`${head}. Create a token that's a copy of it.`)
+            ).toBe("unparsed");
+    });
+});
+
+describe("pawprint mode bodies (issue #11074) — the copy pair resolves (CR 608.2d + CR 707.2)", () => {
+    const BEAR = "t11074-bear";
+    const WALL = "t11074-wall";
+    const LAND = "t11074-land";
+    registerTokenDefinition({
+        id: BEAR,
+        name: BEAR,
+        rarity: "common",
+        manaCost: { G: 2 },
+        types: ["Creature"],
+        subtypes: ["Bear"],
+        power: 2,
+        toughness: 2,
+    });
+    registerTokenDefinition({
+        id: WALL,
+        name: WALL,
+        rarity: "common",
+        manaCost: { W: 1 },
+        types: ["Creature"],
+        power: 0,
+        toughness: 4,
+    });
+    registerTokenDefinition({
+        id: LAND,
+        name: LAND,
+        rarity: "common",
+        manaCost: {},
+        types: ["Land"],
+        power: undefined,
+        toughness: undefined,
+    });
+
+    /** The copy mode as the COMPILER lowers it, not as the fixture records it. */
+    function compiledCopyMode() {
+        const outcome = compileCard(SEASON_OF_WEAVING.card);
+        if (outcome.state === "unparsed") throw new Error("unparsed");
+        return outcome.definition.modes![1]!.effects;
+    }
+
+    it("offers only the controller's own creatures and artifacts, and the token copies the pick", () => {
+        const spell = {
+            id: "t11074-copy-spell",
+            name: "t11074-copy-spell",
+            rarity: "common",
+            manaCost: { U: 2 },
+            types: ["Sorcery"],
+            effects: compiledCopyMode(),
+        } as unknown as CardDefinition;
+        withTemporaryDefinition(spell, () => {
+            const state = makeState({
+                players: [
+                    makePlayer("p1", {
+                        battlefield: [
+                            makeInstance(BEAR, { id: "bear" }),
+                            makeInstance(LAND, { id: "land" }),
+                        ],
+                    }),
+                    makePlayer("p2", {
+                        battlefield: [
+                            makeInstance(WALL, {
+                                id: "wall",
+                                controllerId: "p2",
+                            }),
+                        ],
+                    }),
+                ],
+            });
+            pushSpell(state, spell.id, "p1");
+            expect(resolveTopOfStack(state)).toBeNull();
+            const head = state.pendingChoices![0]!;
+            expect(head.playerId).toBe("p1");
+            const pick = (ids: string[]) =>
+                applyPendingChoiceSubmit(state, {
+                    playerId: "p1",
+                    stackItemId: head.stackItemId,
+                    step: head.step,
+                    choiceId: head.choiceId,
+                    cardInstanceIds: ids,
+                });
+            // A land fails the filter; the opponent's creature is not in the
+            // chooser's own battlefield.
+            expect(() => pick(["land"])).toThrow();
+            expect(() => pick(["wall"])).toThrow();
+            pick(["bear"]);
+            const tokens = getPlayer(state, "p1").battlefield.filter(
+                (card) => card.isToken
+            );
+            expect(tokens).toHaveLength(1);
+            expect(tokens[0]!.card.id).toBe(BEAR);
+            expect(tokens[0]!.power).toBe(2);
+            expect(getPlayer(state, "p2").battlefield).toHaveLength(1);
+        });
     });
 });

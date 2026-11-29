@@ -781,6 +781,19 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 608.2d + CR 707.2 + CR 111.1 — "Choose <a permanent> you
+           * control. Create a token that's a copy of it.": the controller
+           * picks ONE of their own permanents `filter` matches as the effect
+           * applies (untargeted), then creates a token copying it. Folded
+           * from the two sentences by `assembleSentences`; `prompt` is the
+           * printed choose sentence.
+           */
+          readonly frame: "copyTokenOfChosen";
+          readonly filter: EffectCardFilter;
+          readonly prompt: string;
+      }
+    | {
+          /**
            * CR 707.2 + CR 611.2a — "<this permanent|target X> becomes a copy
            * of <target Y>[ until end of turn]": an EXISTING permanent takes
            * the copiable values of another. The recipient is the source or an
@@ -1444,6 +1457,11 @@ const WITH_INDESTRUCTIBLE_COUNTER = " with an indestructible counter on it";
 /** CR 400.3 — the plural owners' hands a sweep returns to. */
 const THEIR_OWNERS_HANDS = "their owners' hands";
 const THEIR_OWNERS_HAND = "their owner's hand";
+/** CR 400.3 — "Return each <permanent> to its owner's hand": the distributive
+ *  sweep names one object at a time, so its destination is the singular
+ *  owner's hand — a sweep destination behind "each" only. */
+const EACH_SWEEP = /^each /;
+const ITS_OWNERS_HAND = "its owner's hand";
 /**
  * CR 400.3 — the singular-owner spelling of a sweep bounce: "Return all
  * artifacts target player owns to their hand" (Hurkyl's Recall). The
@@ -1561,6 +1579,33 @@ function agreeing(pronoun: PronounIR, referent: Referent): string | null {
     if (SINGULAR_PRONOUNS.has(pronoun) === referent.plural)
         return `"${pronoun}" does not agree in number with the cards found`;
     return null;
+}
+
+/**
+ * CR 608.2d — "<a|an> <descriptor> you control" (lower-cased): ONE untargeted
+ * permanent of the controller's, picked as the effect applies. The filter the
+ * pick reads, or null when the span is not that phrase. Shared by the
+ * own-permanent bounce ("Return a creature you control to its owner's hand")
+ * and the "Choose <permanent> you control." marker (`effectClause.ts`).
+ */
+export function readOwnPermanentChoice(
+    span: string,
+    ctx: unknown
+): RuleResult<EffectCardFilter> | null {
+    const own = span.match(OWN_PERMANENT);
+    if (own === null) return null;
+    const quantity = readChosenQuantity(own[1]!);
+    if (typeof quantity === "string") return fail(quantity, span);
+    if (quantity.count !== 1)
+        return fail(
+            "an own-permanent choice reads exactly one permanent",
+            span
+        );
+    const descriptor = descriptorRule.run(quantity.noun, ctx);
+    if (!descriptor.ok) return descriptor;
+    if (descriptor.value.plural === true)
+        return fail(`"${span}" is not one permanent`, span);
+    return ownPermanentChoiceFilterFromDescriptor(descriptor.value);
 }
 
 /** The quantity word(s) a chosen-card or own-permanent phrase opens with. */
@@ -1695,23 +1740,9 @@ function readMoveObject(
             "only the top of your library, or of an announced player's, is a move the moveZone frame reads",
             span
         );
-    const own = span.match(OWN_PERMANENT);
-    if (own !== null) {
-        const quantity = readChosenQuantity(own[1]!);
-        if (typeof quantity === "string") return fail(quantity, span);
-        if (quantity.count !== 1)
-            return fail(
-                "an own-permanent choice reads exactly one permanent",
-                span
-            );
-        const descriptor = descriptorRule.run(quantity.noun, ctx);
-        if (!descriptor.ok) return descriptor;
-        if (descriptor.value.plural === true)
-            return fail(`"${span}" is not one permanent`, span);
-        const filter = ownPermanentChoiceFilterFromDescriptor(descriptor.value);
-        if (!filter.ok) return filter;
-        return ok({ kind: "own-permanent", filter: filter.value });
-    }
+    const own = readOwnPermanentChoice(span, ctx);
+    if (own !== null)
+        return own.ok ? ok({ kind: "own-permanent", filter: own.value }) : own;
     const from = span.match(FROM_ZONE);
     if (from !== null) {
         const zone = from[2]!;
@@ -2003,7 +2034,9 @@ function readMoveMember(
             return fail('"return" needs a destination zone ("to …")', lower);
         objectSpan = rest.slice(0, at);
         const zone = rest.slice(at + " to ".length);
-        sweepDestination = isSweepDestination(zone);
+        sweepDestination =
+            isSweepDestination(zone) ||
+            (EACH_SWEEP.test(objectSpan) && zone === ITS_OWNERS_HAND);
         to = readReturnDestination(zone);
     }
     if (!to.ok) return to;
