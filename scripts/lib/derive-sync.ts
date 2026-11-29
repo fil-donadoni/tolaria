@@ -192,24 +192,87 @@ export function sweepPoolLosses(rows: readonly ReplayRow[]): number {
         .length;
 }
 
+/** Each write-path generator's own wall, in ms (`derive:sync`'s constants):
+ *  the most a step may take when the run has time to spare. */
+export interface RegenerationWalls {
+    /** `catalogue:pack`. */
+    readonly pack: number;
+    /** `bot:refit --derive`. */
+    readonly refit: number;
+    /** `oracle:compile --carry-bot` — the no-miss path and the fallback. */
+    readonly carry: number;
+    /** `oracle:compile --play-misses` — the drift sweep's play. */
+    readonly play: number;
+    /** `oracle:index`. */
+    readonly index: number;
+}
+
+/**
+ * The ONE deadline the write path's regeneration owns (issue #11001). Fixed
+ * walls stacked past `housekeeping`'s ceiling on two paths — a second refit
+ * after a sweep that moved the catalogue (5 + 25 + 120 + 5 + 5 + 25 ≈ 185
+ * min), and an index that failed after a play (… + 30 + 10 > 160) — so
+ * housekeeping's SIGKILL could reach the run before its own SIGTERM reached
+ * the heavy gate. Under a budget each step gets its own wall or what is left,
+ * whichever is less, once the steps the run cannot do without are reserved.
+ */
+export interface RegenerationBudget {
+    readonly walls: RegenerationWalls;
+    /** Milliseconds left before the deadline (negative once past it). */
+    readonly left: () => number;
+}
+
+/** A step's wall under `budget`: its own `wallMs`, cut to what is left once
+ *  `reserveMs` is kept for the steps after it that must still run. 0 when
+ *  nothing is left — the caller does not start the step (a `spawnSync`
+ *  timeout of 0 is NO timeout). Pure. */
+export function allottedWall(
+    budget: RegenerationBudget,
+    wallMs: number,
+    reserveMs = 0
+): number {
+    return Math.max(0, Math.min(wallMs, budget.left() - reserveMs));
+}
+
+/** What every step before the sweep's end keeps back: the carry (the no-miss
+ *  path, and the fallback of a play or an index that failed) and the final
+ *  pack — without those two no commit can be built. The second refit is not
+ *  reserved: a failed refit puts its artefacts back and the commit lands. */
+export function commitReserveMs(walls: RegenerationWalls): number {
+    return walls.carry + walls.pack;
+}
+
+/** The longest the push after the regeneration can take
+ *  (`pushDerivedCommit`): every attempt a push and a fetch at `netTimeoutMs`
+ *  each, one attempt more than there are backoffs, plus every backoff. Pure. */
+export function pushWorstCaseMs(
+    netTimeoutMs: number,
+    backoffMs: readonly number[]
+): number {
+    const sleeps = backoffMs.reduce((sum, ms) => sum + ms, 0);
+    return (backoffMs.length + 1) * 2 * netTimeoutMs + sleeps;
+}
+
 /** The drift sweep's I/O, injected: the script wires the generators and the
- *  lockfile on disk, a test a fixture. */
+ *  lockfile on disk, a test a fixture. Each generator takes its wall in ms,
+ *  allotted from `budget`. */
 export interface DriftSweepIo {
     readonly head: string;
+    readonly budget: RegenerationBudget;
     /** The lockfile on disk — the tip's before the play, the sweep's after. */
     readonly readRows: () => readonly ReplayRow[];
     /** The tip's misses (`staleVerdicts`), read before anything is written. */
     readonly misses: () => ReadonlySet<string>;
     /** `oracle:compile --carry-bot`: writes, never plays. */
-    readonly carry: () => boolean;
+    readonly carry: (wallMs: number) => boolean;
     /** `oracle:compile --play-misses`: plays exactly the misses, drift
      *  and graduation alike (a bare run would carry the drift, issue #6688). */
-    readonly play: () => boolean;
+    readonly play: (wallMs: number) => boolean;
     /** Puts back the lockfile `play` found on disk: what a pool loss wrote
      *  must not be what the carry then carries (issue #8718). */
     readonly restore: () => void;
     /** `oracle:index`: a row for every card newly `ready`. */
-    readonly index: () => boolean;
+    readonly index: (wallMs: number) => boolean;
     readonly acknowledged: ReadonlySet<string>;
     readonly now: () => number;
     readonly report: (rendered: {
@@ -244,12 +307,19 @@ export interface DriftSweepResult {
  */
 export function runDriftSweep(io: DriftSweepIo): DriftSweepResult {
     const misses = io.misses();
+    const { walls } = io.budget;
+    // The play and the index leave the carry and the final pack their walls
+    // (issue #11001): either may fail into the carry, and the commit needs both.
+    const reserve = commitReserveMs(walls);
     const carried = (why: string | null): DriftSweepResult => {
         if (why !== null)
             io.warn(
                 `${why} — carrying the verdicts instead: the header and catalogue still land, the ${misses.size} miss(es) stay stale for the next run (health reports them late, never waits, ADR 0159)`
             );
-        return { ok: io.carry(), indexed: false };
+        return {
+            ok: io.carry(allottedWall(io.budget, walls.carry, walls.pack)),
+            indexed: false,
+        };
     };
     if (misses.size === 0) {
         const result = carried(null);
@@ -268,7 +338,8 @@ export function runDriftSweep(io: DriftSweepIo): DriftSweepResult {
     }
     const before = io.readRows();
     const started = io.now();
-    if (!io.play()) return carried("the drift sweep's compile failed");
+    if (!io.play(allottedWall(io.budget, walls.play, reserve)))
+        return carried("the drift sweep's compile failed");
     const after = io.readRows();
     // Over the misses only: the rows it carried are an older sweep's.
     const poolLosses = sweepPoolLosses(
@@ -292,19 +363,22 @@ export function runDriftSweep(io: DriftSweepIo): DriftSweepResult {
         })
     );
     if (outcome.gained.length === 0) return { ok: true, indexed: false };
-    if (io.index()) return { ok: true, indexed: true };
+    if (io.index(allottedWall(io.budget, walls.index, reserve)))
+        return { ok: true, indexed: true };
     return carried("`oracle:index` failed for the newly `ready` card(s)");
 }
 
 /** The write path's generators, injected: the script wires them, a test
- *  records the order. */
+ *  records the order. Each generator takes its wall in ms, allotted from
+ *  `budget` — the same budget the sweep spends. */
 export interface RegenerationIo {
+    readonly budget: RegenerationBudget;
     /** `catalogue:pack` on the tree as it stands. */
-    readonly pack: () => boolean;
+    readonly pack: (wallMs: number) => boolean;
     /** The packed catalogue's bytes, fingerprinted (`CATALOGUE_PATHS`). */
     readonly catalogue: () => string;
     /** `bot:refit --derive`; a failure puts the refit artefacts back. */
-    readonly refit: () => boolean;
+    readonly refit: (wallMs: number) => boolean;
     /** Step 1, the drift sweep (`runDriftSweep`). */
     readonly sweep: () => DriftSweepResult;
 }
@@ -330,15 +404,25 @@ export interface RegenerationResult {
  * catalogue the commit carries. A sweep that moved the catalogue (a card in
  * or out of `ready`) refits once more, so the committed weights are always
  * the fit of the committed catalogue.
+ *
+ * Every step spends one budget (issue #11001): the steps before the sweep's
+ * end keep the carry and the final pack their walls (`commitReserveMs`); the
+ * final pack and the second refit get what is left. So no outcome — a play
+ * or an index at its wall, a refit at its wall twice — runs the
+ * regeneration past the budget's deadline.
  */
 export function runRegeneration(io: RegenerationIo): RegenerationResult {
-    if (!io.pack()) return { ok: false, refitted: false, indexed: false };
+    const { budget } = io;
+    const reserve = commitReserveMs(budget.walls);
+    if (!io.pack(allottedWall(budget, budget.walls.pack, reserve)))
+        return { ok: false, refitted: false, indexed: false };
     const fitted = io.catalogue();
-    let refitted = io.refit();
+    let refitted = io.refit(allottedWall(budget, budget.walls.refit, reserve));
     const swept = io.sweep();
-    if (!swept.ok || !io.pack())
+    if (!swept.ok || !io.pack(allottedWall(budget, budget.walls.pack)))
         return { ok: false, refitted, indexed: swept.indexed };
-    if (io.catalogue() !== fitted) refitted = io.refit();
+    if (io.catalogue() !== fitted)
+        refitted = io.refit(allottedWall(budget, budget.walls.refit));
     return { ok: true, refitted, indexed: swept.indexed };
 }
 

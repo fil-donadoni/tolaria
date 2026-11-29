@@ -170,6 +170,8 @@ import {
     type Freshness,
     type LateKind,
     type LostCard,
+    type RegenerationBudget,
+    type RegenerationWalls,
 } from "./lib/derive-sync";
 import { gh } from "./lib/gh";
 import { DERIVED_GRACE_MS } from "./lib/health-step";
@@ -216,19 +218,19 @@ const GENERATOR_WALL_MS = 5 * 60_000;
  *  a compile holding ~1 GB resident slows worse under memory pressure.
  *  10 min is ~80× the measured compile, above the worst slowdown seen. Not
  *  more: the carry is the drift sweep's no-miss path AND the fallback of a
- *  play that failed or hit its wall (`runDriftSweep`), so the longest
- *  write path is refit + sweep + carry (25 + 120 + 10 = 155 min), which
- *  `housekeeping`'s `DERIVE_SYNC_TIMEOUT_MS` (160) must sit above. Each
- *  generator's elapsed seconds are logged (`generate`), so the next wall is
- *  read off the log, not guessed. */
+ *  play that failed or hit its wall (`runDriftSweep`), so every step before
+ *  it keeps its wall in reserve out of the write path's budget
+ *  (`WRITE_PATH_BUDGET_MS`, issue #11001). Each generator's elapsed seconds
+ *  are logged (`generate`), so the next wall is read off the log, not
+ *  guessed. */
 const CARRY_WALL_MS = 10 * 60_000;
 
 /** The compile that carries the committed Bot verdicts, never playing. */
-function carryCompile(): boolean {
+function carryCompile(wallMs: number = CARRY_WALL_MS): boolean {
     return generate(
         "oracle:compile --carry-bot",
         ["scripts/oracle-compile.ts", "--carry-bot"],
-        CARRY_WALL_MS
+        wallMs
     );
 }
 
@@ -531,14 +533,14 @@ function catalogueFingerprint(): string {
  *  behind — the paths go back to HEAD — and the run goes on: the header and
  *  catalogue commit must still land, and `--settled` reports the lag. False
  *  on a failure, which the run's exit then says (after its push). */
-function refit(): boolean {
+function refit(wallMs: number = REFIT_WALL_MS): boolean {
     // `--derive` drops the fit itself where the Verdict Lock's pack cannot
     // be read (`refitPlan`, issue #5675).
     if (
         generate(
             "bot:refit --derive",
             ["scripts/bot-refit.ts", "--derive"],
-            REFIT_WALL_MS
+            wallMs
         )
     )
         return true;
@@ -639,8 +641,12 @@ function ensureCorpus(): boolean {
  *  export the Set no longer has, and every play throws on it — recorded as
  *  that card's `harness-error` verdict and carried as current (issue #10080).
  *  So a sweep packs the tree it plays on first. */
-function packCatalogue(): boolean {
-    return generate("catalogue:pack", ["scripts/catalogue-artifact.ts"]);
+function packCatalogue(wallMs: number = GENERATOR_WALL_MS): boolean {
+    return generate(
+        "catalogue:pack",
+        ["scripts/catalogue-artifact.ts"],
+        wallMs
+    );
 }
 
 /** One generator, inheriting stdio: its own lines are the log. `signal` is
@@ -650,7 +656,9 @@ function packCatalogue(): boolean {
  *  had already put back to HEAD and was about to commit from (issue #8693).
  *  A generator that re-runs itself under the heavy gate (`oracle:compile`'s
  *  sweep, `lib/heavy-admission.ts`) takes SIGTERM, which it forwards to the
- *  gate and the gate reaps its group. */
+ *  gate and the gate reaps its group. A wall of 0 or less — the write
+ *  path's budget spent (`allottedWall`, issue #11001) — starts nothing and
+ *  fails: `spawnSync`'s timeout of 0 would be no wall at all. */
 export function generate(
     label: string,
     argv: string[],
@@ -671,6 +679,12 @@ export function generate(
         );
         return false;
     };
+    if (!(wallMs > 0)) {
+        complain(
+            `${label} not started: the write path's budget is spent (\`WRITE_PATH_BUDGET_MS\`, issue #11001)`
+        );
+        return false;
+    }
     if (signal === "SIGKILL") {
         const r = runBounded("bun", argv, {
             cwd: ROOT,
@@ -731,16 +745,21 @@ function appendSummary(markdown: string): void {
 
 /**
  * Step 1 (ADR 0158 § 2b, issue #6687): play the tip's misses, or carry when
- * there are none (`runDriftSweep`). The walls are the replay's
- * (`SWEEP_WALL_MS`: a re-pin's misses are the whole catalogue);
- * `housekeeping`'s `DERIVE_SYNC_TIMEOUT_MS` sits above them, so this run's
- * own SIGTERM reaches the compile first and the gate reaps the sweep.
+ * there are none (`runDriftSweep`). Each step's wall is its own (the play's
+ * is the replay's, `SWEEP_WALL_MS`: a re-pin's misses are the whole
+ * catalogue) cut to what `budget` has left; the budget ends before
+ * `housekeeping`'s `DERIVE_SYNC_TIMEOUT_MS` (`WRITE_PATH_BUDGET_MS`), so this
+ * run's own SIGTERM reaches the compile first and the gate reaps the sweep.
  */
-function driftSweep(head: string): DriftSweepResult {
+function driftSweep(
+    head: string,
+    budget: RegenerationBudget
+): DriftSweepResult {
     const lockPath = join(ROOT, LOCKFILE_PATH);
     let found: string | null = null;
     return runDriftSweep({
         head,
+        budget,
         readRows: () => readLockfile().cards,
         misses: () => {
             const ids = new Set(
@@ -758,23 +777,23 @@ function driftSweep(head: string): DriftSweepResult {
         // `--play-misses`: carries every current verdict, plays exactly the
         // misses — a bare run would carry the drift ones (issue #6688) —
         // keeps the header's Bot hash (the replay alone moves it).
-        play: () => {
+        play: (wallMs) => {
             found = readFileSync(lockPath, "utf8");
             return generate(
                 "oracle:compile --play-misses",
                 ["scripts/oracle-compile.ts", "--play-misses"],
-                SWEEP_WALL_MS,
+                wallMs,
                 "SIGTERM"
             );
         },
         restore: () => {
             if (found !== null) writeFileSync(lockPath, found);
         },
-        index: () =>
+        index: (wallMs) =>
             generate(
                 "oracle:index",
                 ["scripts/oracle-index-backfill.ts"],
-                INDEX_WALL_MS
+                wallMs
             ),
         acknowledged: acknowledgedRegressions(),
         now: Date.now,
@@ -823,11 +842,13 @@ function write(dryRun: boolean, check = false): number {
     // still lets the header and catalogue land; the run's exit says it, so
     // housekeeping files the writer's failure (review of PR for issue #7653)
     // rather than health finding it past the grace.
+    const budget = writePathBudget();
     const regenerated = runRegeneration({
+        budget,
         pack: packCatalogue,
         catalogue: catalogueFingerprint,
         refit,
-        sweep: () => driftSweep(head),
+        sweep: () => driftSweep(head, budget),
     });
     if (!regenerated.ok) return 1;
     const refitExit = (code: number): number =>
@@ -932,6 +953,41 @@ const SWEEP_WALL_MS = 120 * 60_000;
 /** `oracle:index` resolves a newly `ready` card's printing at Scryfall —
  *  network, one call per new card, 503s retried by the script itself. */
 const INDEX_WALL_MS = 30 * 60_000;
+
+/** The write path's walls (`runRegeneration`): each step's own, before the
+ *  budget cuts it. */
+export const WRITE_PATH_WALLS: RegenerationWalls = {
+    pack: GENERATOR_WALL_MS,
+    refit: REFIT_WALL_MS,
+    carry: CARRY_WALL_MS,
+    play: SWEEP_WALL_MS,
+    index: INDEX_WALL_MS,
+};
+
+/** The write path's one deadline (issue #11001), counted from the process's
+ *  start: the fetch, the corpus and every generator spend it; only the
+ *  commit and the push (`pushWorstCaseMs`, 18.5 min at today's walls) and a
+ *  few minutes of slack (`WRITE_PATH_SLACK_MS`) fall outside, and together
+ *  they stay under `housekeeping`'s `DERIVE_SYNC_TIMEOUT_MS` (160) —
+ *  `derive-sync-budget.test.ts` pins the sum. Fixed walls stacked to ~185
+ *  min on a second refit and past 160 on an index that failed into the
+ *  carry, so housekeeping's SIGKILL could beat this run's own SIGTERM to the
+ *  heavy gate. The price: a play gets what is left, not always its 120 min
+ *  — ~88 min when the pack and the refit before it ran to their walls,
+ *  still twice the slowest whole-catalogue sweep measured (40 min). */
+export const WRITE_PATH_BUDGET_MS = 135 * 60_000;
+
+/** Outside the budget and the push: the local git work after the
+ *  generators (hash-object over the ~20 MB lockfile, the scratch-index
+ *  commit), the heavy gate's TERM → KILL reap of a play stopped at its wall
+ *  (2 s, `gate.ts`), and housekeeping's own spawn. */
+export const WRITE_PATH_SLACK_MS = 3 * 60_000;
+
+/** The write path's budget, on the clock since this process started. */
+function writePathBudget(): RegenerationBudget {
+    const endsAt = performance.timeOrigin + WRITE_PATH_BUDGET_MS;
+    return { walls: WRITE_PATH_WALLS, left: () => endsAt - Date.now() };
+}
 
 /** How many times the base may move under the sweep before the run gives
  *  its work up (review of this PR, finding 8): the derive commit of the push
