@@ -27,7 +27,7 @@ function head(over: Partial<NonZoneChoiceHead>): NonZoneChoiceHead {
 }
 
 describe("NON_ZONE_CANDIDATE_SOURCE", () => {
-    it("names exactly the seven kinds whose candidates are not cards", () => {
+    it("names exactly the eight kinds whose candidates are not (only) cards", () => {
         // `tsc` guarantees every `PendingChoiceKind` has a row; it cannot
         // guarantee the row is RIGHT. This pins the split: a kind quietly moved
         // onto the "it's just cards" side is the bug `pick-pile` was.
@@ -39,6 +39,9 @@ describe("NON_ZONE_CANDIDATE_SOURCE", () => {
         ).toEqual([
             "choose-aura-host=players",
             "choose-damage-target=players",
+            // CR 701.34a (issue #10532) — proliferate's "permanents and/or
+            // players": the players are appended to the battlefield read.
+            "choose-permanents=players",
             "choose-player=players",
             "option-pick=options",
             "pick-pile=piles",

@@ -104,7 +104,13 @@ function castProliferate(state: GameState): void {
 
 describe("proliferate Op (CR 701.34a)", () => {
     it("validates as an Effect Script", () => {
-        expect(validateEffectScript(SCRIPT)).toEqual([]);
+        expect(
+            validateEffectScript({
+                id: "probe",
+                name: "Probe",
+                effects: SCRIPT,
+            })
+        ).toEqual([]);
     });
 
     it("offers every permanent and player that has a counter, any number of them", () => {
