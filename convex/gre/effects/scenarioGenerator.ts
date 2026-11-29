@@ -1469,10 +1469,12 @@ function analyseValue(value: EffectValue, req: Requirements): void {
 
 /** The count-set filter fields `countFillerId` seeds a matching card for, or
  *  that raise their own skip in `analyseValue`. A filler is a nontoken card,
- *  so `isToken: false` matches it too. */
+ *  so `isToken: false` matches it too; `excludeSource` drops only the source,
+ *  which no banked filler is (a seeded source is `sourceContributesTo`'s). */
 const COUNT_FILTER_SEEDED_KEYS: ReadonlySet<string> = new Set([
     "type",
     "subtype",
+    "excludeSource",
     "name",
     "excludeSupertype",
     "color",
