@@ -128,6 +128,7 @@ import {
     type ConditionIR,
     type YouControlAtMostIR,
     type StaticConditionIR,
+    type GraveyardCountIR,
 } from "./condition";
 import {
     assembleSentences,
@@ -666,6 +667,20 @@ export type StaticClauseIR =
           readonly kind: "max-speed";
           readonly effects: readonly PumpOrKeywordIR[];
           readonly others: readonly StaticClauseIR[];
+      }
+    /**
+     * CR 207.2c + CR 611.3a — "Threshold — As long as there are seven or more
+     * cards in your graveyard, <static ability>": the ability word heads a
+     * condition printed in FRONT of the effect. `effects` is the permanent's
+     * own buff and "can't be blocked" (CR 509.1b, "This creature gets +1/+0
+     * and can't be blocked"); `others` is a set-wide anthem ("creatures your
+     * opponents control get -1/-0"). Lowering gates every effect on the count.
+     */
+    | {
+          readonly kind: "graveyard-threshold";
+          readonly condition: GraveyardCountIR;
+          readonly effects: readonly PumpOrKeywordIR[];
+          readonly others: readonly StaticClauseIR[];
       };
 
 /** The two effects a "gets +N/+N[ and has <keyword list>]" predicate names. */
@@ -985,6 +1000,67 @@ export const selfConditionalPumpRule: Rule<StaticClauseIR> = rule(
             power: signedModifier(match[3]!),
             toughness: signedModifier(match[4]!),
             condition: condition.value,
+        });
+    }
+);
+
+// ── Frame: a static ability behind a Threshold condition (CR 611.3a) ──────
+
+const THRESHOLD_AS_LONG_AS = /^Threshold \u2014 As long as ([^,]+), (.+)$/;
+const SELF_PUMP_UNBLOCKABLE =
+    /^(.+?) gets ([+-]\d+)\/([+-]\d+)( and can't be blocked)?$/;
+
+/**
+ * CR 207.2c + CR 611.3a — "Threshold — As long as there are seven or more
+ * cards in your graveyard, <static ability>". Threshold is an ability word
+ * with no rules meaning; the condition it heads is the graveyard count, and
+ * any other condition behind the word is a line we have misread. Two bodies:
+ *  - the permanent's own buff, optionally "and can't be blocked" (CR 509.1b,
+ *    the evasion the engine reads as the `unblockable` keyword) — Mind Drill
+ *    Assailant, Nightwhorl Hermit;
+ *  - a set-wide anthem, read by the ordinary anthem frame — Mindwhisker's
+ *    "creatures your opponents control get -1/-0".
+ * Every other body ("and has flying", "and can't block", a quoted grant, "all
+ * creatures able to block this creature do so") fails whole.
+ */
+export const graveyardThresholdStaticRule: Rule<StaticClauseIR> = rule(
+    "graveyard threshold static",
+    (span, ctx): RuleResult<StaticClauseIR> => {
+        const head = span.match(THRESHOLD_AS_LONG_AS);
+        if (head === null)
+            return fail('not "Threshold — As long as <count>, <static>"', span);
+        const condition = graveyardCountRule.run(head[1]!, ctx);
+        if (!condition.ok) return condition;
+        const body = head[2]!;
+        const self = body.match(SELF_PUMP_UNBLOCKABLE);
+        if (self !== null && isSelfPhrase(uncapitalise(self[1]!))) {
+            const effects: PumpOrKeywordIR[] = [
+                {
+                    kind: "pt-buff",
+                    power: signedModifier(self[2]!),
+                    toughness: signedModifier(self[3]!),
+                },
+            ];
+            if (self[4] !== undefined) {
+                const unblockable = keywordVocabulary().get("unblockable");
+                if (unblockable === undefined)
+                    return fail('no "unblockable" keyword to grant', span);
+                effects.push({ kind: "keyword-grant", keyword: unblockable });
+            }
+            return ok({
+                kind: "graveyard-threshold" as const,
+                condition: condition.value,
+                effects,
+                others: [],
+            });
+        }
+        const anthem = anthemRule.run(capitalise(body), ctx);
+        if (!anthem.ok) return fail(anthem.reason, span);
+        return ok({
+            kind: "graveyard-threshold" as const,
+            condition: condition.value,
+            effects: [],
+            others: [anthem.value],
         });
     }
 );
@@ -3776,6 +3852,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         drawCountReplacementRule,
         damageBonusReplacementRule,
         selfConditionalPumpRule,
+        graveyardThresholdStaticRule,
         selfPumpPerGraveyardCardRule,
         abilityLossPtSetRule,
         chosenTypePumpRule,

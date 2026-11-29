@@ -57,6 +57,7 @@ import { expandHideaway } from "../cards/abilities/hideaway";
 import { expandKeywordTriggers } from "../cards/abilities/keywordTriggers";
 import {
     MATERIALISED_FILTER_FIELDS,
+    type CompiledStaticCondition,
     type CompiledStaticEffect,
 } from "../cards/compiledStatics";
 import type { CompiledReplacementEffect } from "../cards/compiledReplacements";
@@ -1290,6 +1291,8 @@ export function lowerStaticClause(
             return lowerHostClause(clause, nextId);
         case "max-speed":
             return lowerMaxSpeed(clause, oracleText, nextId, kickers);
+        case "graveyard-threshold":
+            return lowerGraveyardThreshold(clause, oracleText, nextId, kickers);
         default: {
             const never: never = clause;
             return {
@@ -1563,7 +1566,7 @@ function lowerMaxSpeed(
                 reason: `max speed cannot gate "${extra.join(", ")}" (CR 702.178a)`,
             };
         for (const effect of inner) {
-            const gated = gateOnMaxSpeed(effect, condition);
+            const gated = gateOnCondition(effect, condition);
             if (gated === undefined)
                 return {
                     ok: false,
@@ -1605,12 +1608,85 @@ function lowerMaxSpeed(
     };
 }
 
-/** The effect with the max speed gate as its condition, or `undefined` when
- *  its kind has no condition slot or already carries a condition of its own
- *  (the slot holds one condition; two are never composed into it). */
-function gateOnMaxSpeed(
+/**
+ * CR 207.2c + CR 611.3a — "Threshold — As long as there are seven or more
+ * cards in your graveyard, <static ability>": every effect the body names
+ * exists only while the source controller's graveyard holds the count. The
+ * permanent's own buff and "can't be blocked" (CR 509.1b, the `unblockable`
+ * keyword) are self-scoped; an anthem body is lowered by the ordinary clause
+ * lowering and then gated. A body lowering to anything but continuous
+ * effects (a replacement, a cast permission) has no condition slot and fails
+ * rather than shipping ungated.
+ */
+function lowerGraveyardThreshold(
+    clause: Extract<StaticClauseIR, { kind: "graveyard-threshold" }>,
+    oracleText: string,
+    nextId: (suffix: string) => string,
+    kickers: readonly KickerCost[]
+): LowerStaticResult {
+    const condition: CompiledStaticCondition = {
+        kind: "graveyard-count",
+        atLeast: clause.condition.atLeast,
+    };
+    const effects: CompiledStaticEffect[] = [];
+    const granted: { ability: string; implemented: boolean }[] = [];
+    for (const effect of clause.effects) {
+        if (effect.kind === "pt-buff") {
+            effects.push({
+                kind: "pt-buff",
+                appliesTo: "self",
+                power: effect.power,
+                toughness: effect.toughness,
+                condition,
+            });
+            continue;
+        }
+        granted.push({
+            ability: effect.keyword.ability,
+            implemented: effect.keyword.status === "implemented",
+        });
+        effects.push({
+            kind: "keyword-grant",
+            appliesTo: "self",
+            keyword: effect.keyword.ability,
+            condition,
+        });
+    }
+    for (const other of clause.others) {
+        const result = lowerStaticClause(other, oracleText, nextId, kickers);
+        if (!result.ok) return result;
+        const { effects: inner = [], ...rest } = result.lowered;
+        const extra = Object.keys(rest);
+        if (extra.length > 0)
+            return {
+                ok: false,
+                reason: `a graveyard count cannot gate "${extra.join(", ")}" (CR 611.3a)`,
+            };
+        for (const effect of inner) {
+            const gated = gateOnCondition(effect, condition);
+            if (gated === undefined)
+                return {
+                    ok: false,
+                    reason: `a graveyard count cannot gate a "${effect.kind}" effect (CR 611.3a)`,
+                };
+            effects.push(gated);
+        }
+    }
+    return {
+        ok: true,
+        lowered: {
+            effects,
+            ...(granted.length > 0 ? { grantedKeywords: granted } : {}),
+        },
+    };
+}
+
+/** The effect with `condition` as its gate, or `undefined` when its kind has
+ *  no condition slot or already carries a condition of its own (the slot
+ *  holds one condition; two are never composed into it). */
+function gateOnCondition(
     effect: CompiledStaticEffect,
-    condition: { readonly kind: "you-have-max-speed" }
+    condition: CompiledStaticCondition
 ): CompiledStaticEffect | undefined {
     switch (effect.kind) {
         case "pt-buff":
