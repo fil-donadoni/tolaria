@@ -2247,7 +2247,7 @@ function resolveAsTrigger(
         triggerEvent: event,
         targets: plan.scenario.targets,
     });
-    resolveTopOfStack(plan.scenario.state);
+    resolveAnsweringChoices(plan.scenario.state, plan.scenario);
 }
 
 describe("$event object subjects — the object a trigger's firing event names (ADR 0049)", () => {
@@ -2418,6 +2418,166 @@ describe("$event number amounts — the magnitude a trigger's firing event carri
         expect(plan.scenario.sourcePermanentId).toBeUndefined();
         resolveAsTrigger(plan, loseThatMuch, "gen-test-event-amount-departed");
         expect(failedAssertions(plan)).toEqual([]);
+    });
+});
+
+describe("$event player fields — the player a trigger's firing event names (ADR 0049)", () => {
+    const caster = { ref: "$event.caster" } as const;
+    const damaged = { ref: "$event.damagedPlayer" } as const;
+    const castHost = abilityHost(
+        { types: ["Enchantment"] },
+        true,
+        false,
+        "SPELL_CAST"
+    );
+    const damageHost = abilityHost(
+        { types: ["Creature"], subtypes: ["Snake"], power: 1, toughness: 2 },
+        true,
+        false,
+        "DAMAGE_DEALT"
+    );
+
+    // CR 601.2i — "whenever an opponent casts a spell, that player …";
+    // CR 120.3 — "whenever ~ deals damage to a player, that player …";
+    // CR 102.2 — "each of that player's opponents" is the other seat.
+    it.each<[string, EffectOp[], ReturnType<typeof abilityHost>, string]>([
+        [
+            "the caster draws",
+            [{ op: "draw", player: caster, count: 7 }],
+            castHost,
+            OPPONENT_ID,
+        ],
+        [
+            "the caster loses life",
+            [{ op: "loseLife", player: caster, amount: 1 }],
+            castHost,
+            OPPONENT_ID,
+        ],
+        [
+            "the caster's opponent draws",
+            [{ op: "draw", player: { opponentOf: caster }, count: 3 }],
+            castHost,
+            CASTER_ID,
+        ],
+        [
+            "the caster discards a card of their choice",
+            [
+                {
+                    op: "choice",
+                    kind: "discard-hand",
+                    player: caster,
+                    zone: "hand",
+                    count: 1,
+                    prompt: "Discard a card.",
+                    bind: "$discard1",
+                },
+                { op: "discard", player: caster, cards: { ref: "$discard1" } },
+            ] as EffectOp[],
+            castHost,
+            OPPONENT_ID,
+        ],
+        [
+            "the damaged player gets poison counters",
+            [
+                {
+                    op: "addPlayerCounter",
+                    player: damaged,
+                    counter: "poison",
+                    amount: 2,
+                },
+            ],
+            damageHost,
+            OPPONENT_ID,
+        ],
+        [
+            "the damaged player loses life",
+            [{ op: "loseLife", player: damaged, amount: 2 }],
+            damageHost,
+            OPPONENT_ID,
+        ],
+    ])(
+        "%s: the seeded event names the player and the outcome holds",
+        (name, effects, host, recipient) => {
+            const plan = planSmokeTest(effects, host);
+            if (plan.kind !== "run")
+                throw new Error(`expected a run, got skip: ${plan.reason}`);
+            expect(plan.scenario.eventPlayer?.playerId).toBe(OPPONENT_ID);
+            expect(plan.assertions.map((a) => a.label).join(" ")).toContain(
+                recipient
+            );
+            // Unresolved, nothing moved — a green below is the Op's.
+            expect(failedAssertions(plan)).not.toEqual([]);
+            resolveAsTrigger(
+                plan,
+                effects,
+                `gen-test-event-player-${name.replace(/\W+/g, "-")}`
+            );
+            expect(failedAssertions(plan)).toEqual([]);
+        }
+    );
+
+    const drawForCaster: EffectOp[] = [
+        { op: "draw", player: caster, count: 1 },
+    ];
+    const SNAPSHOT_REASON =
+        "player parameter is a ref — recipient depends on a runtime snapshot";
+
+    it.each<[string, ReturnType<typeof abilityHost>]>([
+        // An activated ability's item carries no firing event to read.
+        [
+            "an activated host",
+            abilityHost({ types: ["Enchantment"] }, true, true),
+        ],
+        // No builder names a caster for this event type.
+        [
+            "a trigger with no builder for the field",
+            abilityHost(
+                { types: ["Enchantment"] },
+                true,
+                false,
+                "CREATURE_DIED"
+            ),
+        ],
+    ])("%s keeps the $event player a card-dependent skip", (_name, host) => {
+        const plan = planSmokeTest(drawForCaster, host);
+        if (plan.kind !== "skip") throw new Error("expected a skip");
+        expect(plan.reason).toBe(SNAPSHOT_REASON);
+        expect(SMOKE_SKIP_CLASS["runtime-amount"]).toBe("card-dependent");
+    });
+
+    it("two different $event player fields are a skip, not a guess", () => {
+        const plan = planSmokeTest(
+            [
+                ...drawForCaster,
+                { op: "loseLife", player: damaged, amount: 1 },
+            ] as EffectOp[],
+            abilityHost({ types: ["Enchantment"] }, true, false, [
+                "SPELL_CAST",
+                "DAMAGE_DEALT",
+            ])
+        );
+        if (plan.kind !== "skip") throw new Error("expected a skip");
+        expect(plan.reason).toMatch(
+            /players read two different \$event fields/
+        );
+    });
+
+    it("an $event player beside an $event amount is a skip — one firing event carries one", () => {
+        const plan = planSmokeTest(
+            [
+                { op: "loseLife", player: damaged, amount: 1 },
+                {
+                    op: "gainLife",
+                    player: "controller",
+                    amount: { ref: "$event.amount" },
+                },
+            ] as EffectOp[],
+            damageHost
+        );
+        if (plan.kind !== "skip") throw new Error("expected a skip");
+        expect(plan.reason).toMatch(
+            /reads both \$event\.damagedPlayer and \$event\.amount/
+        );
     });
 });
 

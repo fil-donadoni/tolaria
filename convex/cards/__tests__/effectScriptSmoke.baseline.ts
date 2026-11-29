@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 691;
+export const UNGUARDED_SMOKE_SITES_CEILING = 687;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -226,7 +226,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Fable of the Mirror-Breaker (24c0d87b-0049-4beb-b9cb-6f813b7aa7dc) ability "saga-chapter-3"',
     'Fabled Passage (b841bfa8-7c17-4df2-8466-780ab9a4a53a) ability "fabled-passage-fetch"',
     "Fact or Fiction (7fd4d018-dcf3-4439-8445-02d66e44f7d3)",
-    'Faerie Mastermind (52d3005f-a1c7-4ef5-911f-ccc0752f4181) ability "faerie-mastermind-each-draws"',
     "Faithful Mending (50752ca9-ea85-4c4b-9bf5-4f8759a7dcec)",
     "Faithless Looting (a1b0da17-d595-441d-811c-a2d28d2bb232)",
     'Fallen Shinobi (900c9dfd-ece1-4b09-a801-0fa05e1994b9) ability "ninjutsu"',
@@ -388,7 +387,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Lobotomy (ee7ba92d-d327-4b1c-be40-708c5abb27df)",
     'Lórien Revealed (0ce44270-a684-4489-9077-521456e6dfaa) ability "cycling"',
     'Magda, Brazen Outlaw (079e6263-e54c-4899-a336-5315909b9322) ability "magda-treasure-tutor"',
-    'Maggot Carrier (ab2c3dc4-bb49-4ec3-a6c8-4256d1939326) ability "maggot-carrier-etb"',
     'Malcolm, Alluring Scoundrel (19d6834d-afa3-4747-a62d-0654f4d9729f) ability "malcolm-chorus"',
     "Malicious Advice (7b1547c2-ae9f-4871-a675-4026bf20e7e1)",
     'Mana Vault (19499cb7-eccb-4e69-af32-6002d447a160) ability "mana-vault-upkeep"',
@@ -468,7 +466,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Phyrexian Slayer (5fa8c604-343f-4c94-ac25-439ab1845c19) ability "phyrexian-slayer-blocked"',
     'Phyrexian Tyranny (e8440ca8-73ca-462b-a735-f6fb3d0de603) ability "phyrexian-tyranny-unless-pay"',
     "Pillage the Bog (fa3b415f-7901-4ab4-84fe-60b90d40ac90)",
-    'Pit Scorpion (cc564f84-0d6e-4e09-a58d-a694d918cf12) ability "pit-scorpion-poison"',
     "Planar Overlay (1315fef0-234e-44f5-a7a3-bf3db78943c3)",
     'Planar Portal (24315eaa-ef55-4fd6-9145-e75b3de6f492) ability "planar-portal-tutor"',
     'Planeswalker\'s Favor (b3387540-93bf-451e-8e7a-fc78caab42b0) ability "planeswalkers-favor-reveal"',
@@ -568,7 +565,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Springheart Nantuko (54a3ea87-005e-4985-b2a5-21711d0b71c0) ability "springheart-nantuko-landfall"',
     "Squee's Revenge (2b391ee3-c1cd-47bc-9540-977cbc32913e)",
     'Stand or Fall (60c34970-a106-490c-ac37-6156eb7f34ce) ability "stand-or-fall-divide"',
-    'Standstill (3ede3f6f-e642-4fe4-aa37-0f01cdf4d149) ability "standstill-cast"',
     'Sterling Grove (40b26aa3-8169-4978-9554-bd2fc8e18e3b) ability "sterling-grove-search"',
     "Stern Scolding (3ca1e1de-b916-445f-b3b2-0f4d0cc7ceeb)",
     "Stifle (2d7643c0-b2db-478f-944e-b27b77bad3eb)",
