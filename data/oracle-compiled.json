@@ -4,7 +4,7 @@
         "grammarVersion": "v0",
         "compilerHash": "sha256:ae5ea21d3ecacaf1ddc406bbb71f11f668e2e3adcf1873c86bf7342aa514ce31",
         "registryHash": "sha256:d2b23476c10b5c94215e10f508e450198a7771493ad6bf783c3bdfe1e50374dc",
-        "botHash": "sha256:75443599ee01b67d1cb1fa5ba2cbe62b12a1bfaa34136bd5074784c4057258fb",
+        "botHash": "sha256:3addc3b97344fe0b027850db029d650351ac8077e880087e4cc3e4fbc93983ff",
         "poolHash": "sha256:9009945d7512e98246fa63948d02dd64d83df5f91670fe4074ae56aa5b52b96e",
         "corpus": {
             "source": "https://api.scryfall.com/bulk-data/oracle-cards",
