@@ -2933,6 +2933,24 @@ function isTargetStillLegal(
     }
 }
 
+const CONTROLLED_BY_PRIOR_TARGET_DECLARED = new WeakMap<
+    CardDefinition,
+    boolean
+>();
+
+/** Does any target group `def` can announce (the card's or a mode's) carry
+ *  `controlledByPriorTarget`? Cached per definition object. */
+function declaresControlledByPriorTarget(def: CardDefinition): boolean {
+    const cached = CONTROLLED_BY_PRIOR_TARGET_DECLARED.get(def);
+    if (cached !== undefined) return cached;
+    const groups = (def.additionalTargetRequirements ?? []).concat(
+        ...(def.modes ?? []).map((m) => m.additionalTargetRequirements ?? [])
+    );
+    const declared = groups.some((r) => r.controlledByPriorTarget === true);
+    CONTROLLED_BY_PRIOR_TARGET_DECLARED.set(def, declared);
+    return declared;
+}
+
 /** CR 608.2b + CR 601.2c (issue #11230) — the target SLOTS of a resolving
  *  spell whose group declares `controlledByPriorTarget` ("target creature that
  *  player or that planeswalker's controller controls", Searing Blaze) and
@@ -2950,6 +2968,11 @@ function priorTargetControllerIllegalSlots(
 ): Set<number> {
     const illegal = new Set<number>();
     if (!isSpellStackItem(item)) return illegal;
+    const cardId = (item.card as { id?: string }).id;
+    const def = cardId ? tryGetDefinition(cardId) : undefined;
+    // Every resolution passes here (the Bot's rollouts included): a body that
+    // never declares the directive costs one cached lookup, not a group cut.
+    if (!def || !declaresControlledByPriorTarget(def)) return illegal;
     const { requirements, instances } = ownTargetGroups(item);
     if (!requirements.some((r) => r.controlledByPriorTarget)) return illegal;
     const groups = currentTargetsByGroup(item, requirements, instances);
