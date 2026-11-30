@@ -84,6 +84,28 @@ export type CompiledReplacementEffect =
           readonly condition?: CompiledReplacementCondition;
       }
     /**
+     * CR 614.1a / 122.6 — "If one or more +1/+1 counters would be put on a
+     * creature you control, that many plus one +1/+1 counters are put on it
+     * instead." Rebuilds into an `eventKind: "counter-placed"` replacement
+     * whose count rewrite is the draw seam's own `modify-count` outcome
+     * (`count + delta`). The event fires for counters put on a permanent AND
+     * for counters it enters with (CR 122.6), so both are rewritten.
+     * `counterType` scopes on the counter (CR 122.1), `controller` on the
+     * object's controller (CR 110.2), and the object must be a creature.
+     */
+    | {
+          readonly kind: "counter-count";
+          readonly id: string;
+          readonly oracleText: string;
+          readonly counterType: "+1/+1";
+          readonly controller: "you";
+          readonly outcome: Extract<
+              DrawReplacementOutcome,
+              { readonly kind: "modify-count" }
+          >;
+          readonly condition?: CompiledReplacementCondition;
+      }
+    /**
      * CR 614.1a — "If <object> would be put into a graveyard, exile it
      * instead." Rebuilds into an `eventKind: "graveyard-bound"` replacement
      * that rewrites the destination to exile, scoped by `scope`.
@@ -209,6 +231,37 @@ export function compiledTokenCountReplacement(
     };
 }
 
+/** CR 614.1a / 122.6 — the rebuilt counter-count replacement: counters of
+ *  the scoped type put on (or entering with) a creature the effect's
+ *  controller controls, their count rewritten. */
+export function compiledCounterCountReplacement(
+    descriptor: Extract<CompiledReplacementEffect, { kind: "counter-count" }>
+): ReplacementEffect {
+    const { counterType, condition } = descriptor;
+    const { delta } = descriptor.outcome;
+    return {
+        id: descriptor.id,
+        oracleText: descriptor.oracleText,
+        eventKind: "counter-placed",
+        appliesTo: (event, self, state) =>
+            event.kind === "counter-placed" &&
+            event.counterType === counterType &&
+            event.controllerId === self.controllerId &&
+            event.types.includes("Creature") &&
+            replacementConditionHolds(condition, self, state),
+        replace: (event) => {
+            // The event never cancels (`CounterPlacedReplacementEvent`): a
+            // foreign kind is passed through untouched rather than consumed.
+            if (event.kind !== "counter-placed")
+                return { kind: "modified", event };
+            return {
+                kind: "modified",
+                event: { ...event, count: event.count + delta },
+            };
+        },
+    };
+}
+
 /** CR 700.4 / 102.2 — the dying object as it still sits on the battlefield
  *  (the death path consults the replacement before it moves the card), read
  *  with its live types and controller. */
@@ -314,6 +367,12 @@ export function expandCompiledReplacements(
                 if (!replacementEffects.some((r) => r.id === descriptor.id))
                     replacementEffects.push(
                         compiledTokenCountReplacement(descriptor)
+                    );
+                break;
+            case "counter-count":
+                if (!replacementEffects.some((r) => r.id === descriptor.id))
+                    replacementEffects.push(
+                        compiledCounterCountReplacement(descriptor)
                     );
                 break;
             case "graveyard-exile":

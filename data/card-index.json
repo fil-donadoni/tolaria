@@ -44756,6 +44756,16 @@
         "source": "compiled"
     },
     {
+        "name": "Hardened Scales",
+        "scryfallId": "7dcdf1db-bfaf-4160-8003-1fa2e56b00dc",
+        "oracleId": "a1f3da21-af6d-450e-bf0b-985d158418e6",
+        "firstSet": "ktk",
+        "firstPrintId": "7dcdf1db-bfaf-4160-8003-1fa2e56b00dc",
+        "firstPrintSet": "ktk",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Hardened Tactician",
         "scryfallId": "86b225cb-5c45-4da1-a64e-b04091e483e8",
         "oracleId": "ca1dc6f0-3ec2-4f62-a08a-1395201bd93f",
@@ -116056,6 +116066,16 @@
         "firstPrintId": "ddbbc7dc-efdf-46e8-bf19-0daa4034f6ec",
         "firstPrintSet": "ala",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Yoshimaru, Beloved Companion",
+        "scryfallId": "384f3b7d-8d7f-41bf-bebd-64e8babe7fca",
+        "oracleId": "c00a0be5-d9a9-4263-a87e-7bf2d128ab3a",
+        "firstSet": "fra",
+        "firstPrintId": "384f3b7d-8d7f-41bf-bebd-64e8babe7fca",
+        "firstPrintSet": "fra",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
