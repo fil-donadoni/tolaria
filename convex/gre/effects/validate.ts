@@ -6577,6 +6577,10 @@ const OP_SCHEMAS: OpSchemaTable = {
     // into its owner's library instead of the graveyard (Green Sun's Zenith).
     // No fields — it always redirects the currently-resolving stack item.
     shuffleSelfIntoLibrary: { required: {} },
+    // CR 608.2n — the resolving spell returns ITSELF to its owner's hand
+    // instead of the graveyard (View from Above). No fields — it always
+    // redirects the currently-resolving stack item.
+    returnSelfToHand: { required: {} },
     // CR 401.4 / 701.22 / 701.25 (issue #885) — look at / reorder the top of a
     // library through the suspending `orderTop` primitive. `player` names whose
     // library; `count` is how many top cards to look at; `destination` is where
@@ -11021,6 +11025,7 @@ function guaranteedTargetCount(requirement: unknown): number {
 const SELF_REDIRECT_OPS: ReadonlySet<string> = new Set([
     "exileSelf",
     "shuffleSelfIntoLibrary",
+    "returnSelfToHand",
 ]);
 
 /** The destinations `moveZone`'s announced-target executor CAN take a
@@ -11439,7 +11444,7 @@ export function validateEffectScript(def: EffectScriptHost): string[] {
         for (let i = 0; i < hits.length; i++) {
             const hit = hits[i];
             errors.push(
-                `${label}: declares "${String(hit.op)}" but is a permanent card (types: ${def.types!.join("/")}) — CR 608.2m's self-redirect (graveyard→exile/library) is only ever read by finalizeSpellResolution's NON-permanent branch; a permanent spell resolves onto the battlefield instead, so this flag is silently never consumed`
+                `${label}: declares "${String(hit.op)}" but is a permanent card (types: ${def.types!.join("/")}) — CR 608.2m's self-redirect (graveyard→exile/library/hand) is only ever read by finalizeSpellResolution's NON-permanent branch; a permanent spell resolves onto the battlefield instead, so this flag is silently never consumed`
             );
         }
     }

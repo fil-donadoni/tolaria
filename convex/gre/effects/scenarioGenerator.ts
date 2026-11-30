@@ -2580,6 +2580,14 @@ const SCENARIO_SKIPS = {
     // canned generator can assert (which library slot the card lands
     // in is unwitnessed). Explicit skip — covered by the Op's own
     // interpreter tests (per-Op regime).
+    // CR 608.2n — redirects the RESOLVING spell's own destination from
+    // graveyard to its owner's hand: the same "where did the resolving
+    // spell card itself land" hole as `exileSelf` above. Explicit skip —
+    // covered by the Op's own interpreter tests (per-Op regime).
+    returnSelfToHand: {
+        code: "op-own-tests",
+        reason: `Op "returnSelfToHand" redirects the resolving spell's own destination to its owner's hand — covered by the Op's interpreter tests`,
+    },
     shuffleSelfIntoLibrary: {
         code: "randomness",
         reason: `Op "shuffleSelfIntoLibrary" shuffles the resolving spell into a library (seeded-PRNG randomization) — covered by the Op's interpreter tests`,

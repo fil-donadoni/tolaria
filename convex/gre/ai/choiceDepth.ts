@@ -231,6 +231,7 @@ export const RAISES_RESOLUTION_CHOICE: Record<EffectOp["op"], boolean> = {
     grantSpellCounterImmunity: false,
     setSubtype: false,
     shuffleSelfIntoLibrary: false,
+    returnSelfToHand: false,
     skipDrawStepThisTurn: false,
     skipNextTurn: false,
     skipNextUntap: false,

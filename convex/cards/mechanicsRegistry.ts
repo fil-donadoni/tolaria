@@ -3897,6 +3897,13 @@ export const EFFECT_OP_REGISTRY: EffectOpRow[] = [
         note: "The resolving spell shuffles ITSELF into its owner's library instead of its graveyard (CR 608.2m default / CR 701.24 shuffle, issue #898: \"Shuffle Green Sun's Zenith into its owner's library\"). A thin declarative skin over the single SpellContext primitive `shuffleSelfIntoLibrary`, one execution path (ADR 0045): the primitive flags the CURRENTLY-RESOLVING stack item (`shuffleIntoLibraryOnResolve`), which `finalizeSpellResolution` (convex/gre/state.ts) checks BEFORE the normal graveyard placement — mirroring the existing `exileSelf` self-redirect design (Recall, CR 608.2 \"Exile <this spell>\") exactly, but targeting the library (reusing the same seeded-PRNG shuffle + knowledge-clear as `shuffleLibrary`/`libraryLook`) instead of exile. Unlike `exileSelf` (which has no DSL Op — every card using it is `resolve()`), this IS exposed as an Op because Green Sun's Zenith is a DSL-first card (ADR 0045) with no other reason to fall back to `resolve()`. No parameters: it always applies to the currently-resolving spell card; no-op for an ability (no card to move) or a spell copy (CR 707.10 — a copy ceases to exist, it is never shuffled anywhere).",
     },
     {
+        op: "returnSelfToHand",
+        status: "implemented",
+        cr: "608.2n",
+        binding: "SpellContext.returnSelfToHand",
+        note: "The resolving spell returns ITSELF to its owner's hand instead of being put into its graveyard as the final part of its resolution (CR 608.2n default, issue #10786: \"If you control a white permanent, return View from Above to its owner's hand\"). The hand sibling of `exileSelf` / `shuffleSelfIntoLibrary`: a thin declarative skin over the SpellContext primitive `returnSelfToHand`, which flags the CURRENTLY-RESOLVING stack item (`returnToHandOnResolve`) for `finalizeSpellResolution` (convex/gre/state.ts) to move to the hand, public knowledge kept (CR 400.2). No-op for an ability or a spell copy (CR 707.10a); flashback's exile-instead rider still exiles it (CR 702.34a). Emitted by the moveZone frame's \"Return {self} to its owner's hand\" at a resolving-spell site (`lowerMoveFrame`).",
+    },
+    {
         op: "scryReorder",
         status: "implemented",
         cr: "701.22",

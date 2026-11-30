@@ -297,6 +297,10 @@
         "code": "op-own-tests",
         "reason": "Op \"retarget\" targets a spell on the stack — covered by the Op's interpreter tests"
     },
+    "returnSelfToHand": {
+        "code": "op-own-tests",
+        "reason": "Op \"returnSelfToHand\" redirects the resolving spell's own destination to its owner's hand — covered by the Op's interpreter tests"
+    },
     "returnToHandAtNextUntap": "runs",
     "reveal": {
         "code": "visibility-only",

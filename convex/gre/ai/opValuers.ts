@@ -3805,6 +3805,14 @@ const shuffleSelfIntoLibrary: Valuer<"shuffleSelfIntoLibrary"> = () => ({
     tags: ["recursion"],
 });
 
+// CR 608.2n — the resolving spell goes back to its owner's (= its caster's,
+// in every case the engine reaches) hand instead of the graveyard: the card
+// is cast again later, one card of advantage like `draw` 1.
+const returnSelfToHand: Valuer<"returnSelfToHand"> = (_op, ctx) => ({
+    points: priced(ctx, "cardAdvantage", 1),
+    tags: ["cardAdvantage", "recursion"],
+});
+
 const tapUntap: Valuer<"tapUntap"> = (op) => ({
     points: TAP_UNTAP_VALUE,
     tags: isAnnouncedTarget(op.target) ? ["tempo", "targeted"] : ["tempo"],
@@ -4026,6 +4034,7 @@ export const OP_VALUERS: {
     loseAllAbilities,
     loseAllAbilitiesWhileSourceRemains,
     shuffleSelfIntoLibrary,
+    returnSelfToHand,
     tapUntap,
     skipNextUntap,
     returnToHandAtNextUntap,
@@ -4560,6 +4569,11 @@ export const OP_BENEFICENCE: { [K in EffectOp["op"]]?: Beneficence } = {
     // and carries no announced slot, so there is no cross-player direction to
     // rank.
     exileSelf: "neutral",
+    // CR 608.2n — returns the resolving spell to its OWN owner's hand: it
+    // names no recipient but the resolving side and carries no announced
+    // slot, so there is no cross-player direction to rank (`exileSelf`'s
+    // hand sibling).
+    returnSelfToHand: "neutral",
     // CR 401.4 (issue #1046 family) — `player` pays `costPerKept` to keep
     // cards THEY drew this turn. Both the cost and the kept cards belong to
     // the same player, so the Op has no second side to be pointed at.
