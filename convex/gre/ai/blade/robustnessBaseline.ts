@@ -33,8 +33,4 @@ export const ROBUSTNESS_BASELINE: readonly RobustnessBaselineRow[] = [
         label: "counterspell: Mana Drain holds against a Savannah Lions",
         issue: 11226,
     },
-    {
-        label: "each-step dig: Disenchant takes the Oath of Druids that digs only the opponent's Craw Wurms, not the 2-MV artifact (issue #5627)",
-        issue: 11304,
-    },
 ];

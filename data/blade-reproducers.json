@@ -7620,6 +7620,31 @@
         "landCount": 4,
         "libraryCount": 20
     },
+    "wasted mana: casts a creature whose enters trigger adds mana with nothing to spend it on": {
+        "cards": [
+            {
+                "name": "Burning-Tree Emissary",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Mountain",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 2
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 2
+            }
+        ],
+        "phase": "POSTCOMBAT_MAIN",
+        "turn": 5,
+        "landCount": 0,
+        "libraryCount": 20
+    },
     "waterbend: floating mana pays {3} and no artifact taps": {
         "cards": [
             {

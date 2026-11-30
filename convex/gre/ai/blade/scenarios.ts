@@ -10145,6 +10145,39 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Negative control for the hold. One Swamp pays the Ritual, and its three black mana plus the three remaining lands exactly cover the 6-MV Craw Wurm, so a spender IS in the position and `isWastedManaCast` must not fire. Measured against the pre-fix tree, which casts here too: the guard provably costs this line nothing. One land fewer and the Wurm is a mana short — then holding is correct and the guard fires by design.",
     },
     {
+        // The mana a creature's enters trigger adds empties unused
+        // with nothing in hand to spend it on, but the body stays: the other
+        // half of the Dark Ritual pair above, where the card is burned FOR
+        // the mana. Same empty hand, same no-spender position; the hold
+        // must read the cast as the position stands once the mana is gone.
+        label: "wasted mana: casts a creature whose enters trigger adds mana with nothing to spend it on",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Burning-Tree Emissary", owner: "me", zone: "hand" },
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 2,
+                },
+                { name: "Forest", owner: "me", zone: "battlefield", count: 2 },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "cast-spell", card: "Burning-Tree Emissary" }],
+        },
+        note: "Issue #5297 (Bot Gap `never-chosen › Creature › addMana`). `isWastedManaCast` read any cast that left unspendable mana floating as a ritual burned for nothing, so the bot held a 2/2 whose {R}{G} was a by-product — 0/5 seeds cast at 400 and at 1200 iterations, precombat too. The predicate now also asks whether the settled position, its pool emptied, beats the position before the cast (`materialMargin`): the body does, the Dark Ritual above does not, and that entry's verdicts are unchanged.",
+    },
+    {
         // BOAST, HALF 1 — THE GATE (CR 702.142a, issue #2375). The negative
         // half of a discriminating pair: the SAME board, before combat.
         //
