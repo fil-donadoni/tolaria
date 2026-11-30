@@ -135,19 +135,19 @@ describe("issue #10242 — the judge works in the Bot's idle time", () => {
         expect(run).toHaveBeenCalledTimes(1);
     });
 
-    it("closing drops the queue: nothing queued, nor queued afterwards, starts once the Bot is idle", async () => {
+    it("closing drops the queue: nothing queued, nor queued afterwards, starts", async () => {
         const bot = botSignal();
-        const started: string[] = [];
+        const jobs = heldJobs();
         const scheduler = openJudgeScheduler(bot, 0);
-        bot.set(true);
-        for (const key of ["a", "b"]) {
-            scheduler.enqueue(key, async () => void started.push(key));
-        }
-        scheduler.close();
-        bot.set(false);
-        scheduler.enqueue("c", async () => void started.push("c"));
+        scheduler.enqueue("a", jobs.job("a"));
+        scheduler.enqueue("b", jobs.job("b"));
         await flush();
-        expect(started).toEqual([]);
+        expect(jobs.started).toEqual(["a"]);
+        scheduler.close();
+        jobs.finish("a");
+        scheduler.enqueue("c", jobs.job("c"));
+        await flush();
+        expect(jobs.started).toEqual(["a"]);
     });
 
     it("a job that throws costs itself alone", async () => {
