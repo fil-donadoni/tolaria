@@ -1,8 +1,9 @@
 // Verdict Proposal capture for a vs-Bot or a solo game (issue #3984, issue
 // #10088, GLOSSARY.md § Verdict Proposal): record the HUMAN seat's decisions
-// during play — both seats in solo, where one person plays both — judge a
-// sample of them once the game is over. The player's Plan statements and
-// comments ride with the capture (`human-decision-capture.ts`).
+// during play — both seats in solo, where one person plays both — and judge
+// them, as the game goes and for the sample's residue once it is over. The
+// player's Plan statements and comments ride with the capture
+// (`human-decision-capture.ts`).
 //
 // DURING PLAY each window the engine says the human owes (the tick's
 // `owedPlayerIds`, ADR 0047) and that is a fresh decision
@@ -11,7 +12,7 @@
 // recorded against it through a read-only tap on the Convex client. Each
 // decision that closes is judged in the Bot's idle time, on Workers of the
 // judge's own primed with the game's Manifest, and its answer is kept
-// (`verdict-judge-session.ts`, issue #10242) — never while the Bot searches.
+// (`verdict-judge-session.ts`) — never while the Bot searches.
 //
 // AT GAME END the game-end module is loaded (a lazy chunk — the sample never
 // weighs on the board's bundle), the sample is drawn as ever, the answers
