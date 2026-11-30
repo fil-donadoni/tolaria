@@ -15,9 +15,19 @@
 
 import { makeFunctionReference } from "convex/server";
 import { v } from "convex/values";
-import { internalMutation, internalQuery } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
+import {
+    internalMutation,
+    internalQuery,
+    mutation,
+    query,
+    type MutationCtx,
+} from "./_generated/server";
 import { assertIsAdmin, assertIsTester } from "./auth";
-import type { VerdictJudgement } from "./gre/ai/verdicts/identity";
+import {
+    VERDICT_HASH_PATTERN,
+    type VerdictJudgement,
+} from "./gre/ai/verdicts/identity";
 import { LANE_FIXTURE_NOTE } from "./gre/ai/verdicts/laneFixture";
 import {
     resolutionIdOf,
@@ -114,45 +124,237 @@ export const record = internalMutation({
     returns: v.string(),
     handler: async (ctx, args) => {
         const user = await assertIsAdmin(ctx);
-        const here = verdictDeploymentOf(process.env.CONVEX_CLOUD_URL);
-        const resolverAuthor = verdictAuthorOf(here.name, user._id);
-        const resolution = {
-            positionKey: args.positionKey,
-            acceptedVerdictId: args.acceptedVerdictId,
-            rejected: args.rejected.map(({ verdictId, reason }) => ({
-                verdictId,
-                reason: reason.trim(),
-            })),
-            author: resolverAuthor,
-            // Part of the id: returning to an earlier decision must be a new,
-            // newer object (`gre/ai/verdicts/resolution.ts`).
-            createdAt: Date.now(),
-        };
-        const problems = resolutionProblems(resolution);
-        if (problems.length > 0) {
-            throw new Error(`not a resolution: ${problems.join("; ")}`);
-        }
-        const resolutionId = resolutionIdOf(resolution);
-        const note = args.note?.trim();
-        await ctx.db.insert("verdictResolutions", {
-            positionKey: resolution.positionKey,
-            resolutionId,
-            acceptedVerdictId: resolution.acceptedVerdictId,
-            rejected: resolution.rejected,
-            authorId: user._id,
-            author: user.nickname ?? "admin",
-            resolverAuthor,
-            // The instant the id was computed over — a second `Date.now()`
-            // here would store a row that no longer hashes to its own id.
-            createdAt: resolution.createdAt,
-            ...(note ? { note } : {}),
-            deployment: here.name,
-            deploymentKind: here.kind,
-        });
+        const resolutionId = await insertResolution(ctx, user, args);
         await ctx.scheduler.runAfter(0, DRAIN_OUTBOX, {});
         return resolutionId;
     },
 });
+
+/** Stamp, check and insert one resolution row; its id. Throws on anything
+ *  that is not a decision, so the mutation calling it writes nothing. */
+async function insertResolution(
+    ctx: MutationCtx,
+    user: Doc<"users">,
+    args: {
+        positionKey: string;
+        acceptedVerdictId: string | null;
+        rejected: { verdictId: string; reason: string }[];
+        note?: string;
+    }
+): Promise<string> {
+    const here = verdictDeploymentOf(process.env.CONVEX_CLOUD_URL);
+    const resolverAuthor = verdictAuthorOf(here.name, user._id);
+    const resolution = {
+        positionKey: args.positionKey,
+        acceptedVerdictId: args.acceptedVerdictId,
+        rejected: args.rejected.map(({ verdictId, reason }) => ({
+            verdictId,
+            reason: reason.trim(),
+        })),
+        author: resolverAuthor,
+        // Part of the id: returning to an earlier decision must be a new,
+        // newer object (`gre/ai/verdicts/resolution.ts`).
+        createdAt: Date.now(),
+    };
+    const problems = resolutionProblems(resolution);
+    if (problems.length > 0) {
+        throw new Error(`not a resolution: ${problems.join("; ")}`);
+    }
+    const resolutionId = resolutionIdOf(resolution);
+    const note = args.note?.trim();
+    await ctx.db.insert("verdictResolutions", {
+        positionKey: resolution.positionKey,
+        resolutionId,
+        acceptedVerdictId: resolution.acceptedVerdictId,
+        rejected: resolution.rejected,
+        authorId: user._id,
+        author: user.nickname ?? "admin",
+        resolverAuthor,
+        // The instant the id was computed over — a second `Date.now()`
+        // here would store a row that no longer hashes to its own id.
+        createdAt: resolution.createdAt,
+        ...(note ? { note } : {}),
+        deployment: here.name,
+        deploymentKind: here.kind,
+    });
+    return resolutionId;
+}
+
+const rulingProvenance = {
+    modelMove: v.string(),
+    modelReasoning: v.string(),
+    model: v.string(),
+    promptVersion: v.string(),
+};
+
+/**
+ * "The model was right" (PRD issue #11330 story 3), in ONE transaction: the
+ * corrected Verdict enters the outbox as the admin's own judgement, the
+ * resolution accepting it over every other explicit Verdict at the position
+ * is recorded with the reason, and the ruling is kept. Reached only through
+ * `verdictReviewActions.concedeToModel`, which built the concession against
+ * the Verdict Store (`concessionAgainst`); this re-derives the corrected
+ * Verdict's name from its content and refuses a mismatch. Nothing is
+ * deleted: the conceded Verdict stays in the store, rejected with its reason,
+ * and the next `verdicts:exam` puts the corrected one in its place.
+ */
+export const recordConcession = internalMutation({
+    args: {
+        verdictId: v.string(),
+        positionKey: v.string(),
+        // The corrected judgement, built by `concessionAgainst` from a stored
+        // Verdict — `v.any()` for the reason `reviewOutbox`'s rows are.
+        corrected: v.any(),
+        correctedId: v.string(),
+        rejected: rejectedValidator,
+        reason: v.string(),
+        ...rulingProvenance,
+    },
+    returns: v.object({
+        correctedVerdictId: v.string(),
+        resolutionId: v.string(),
+    }),
+    handler: async (ctx, args) => {
+        const user = await assertIsAdmin(ctx);
+        const corrected = args.corrected as VerdictJudgement;
+        const stamp = verdictStampOf(corrected);
+        if (
+            stamp.verdictHash !== args.correctedId ||
+            stamp.positionKey !== args.positionKey
+        ) {
+            throw new Error(
+                "the corrected Verdict does not hash to the name it was sent under"
+            );
+        }
+        const here = verdictDeploymentOf(process.env.CONVEX_CLOUD_URL);
+        const reason = args.reason.trim();
+        await ctx.db.insert("verdicts", {
+            spec: corrected.spec,
+            ...(corrected.setup === undefined
+                ? {}
+                : { setup: corrected.setup }),
+            seat: corrected.seat,
+            ...(corrected.deckKnowledge === undefined
+                ? {}
+                : { deckKnowledge: corrected.deckKnowledge }),
+            candidates: corrected.candidates,
+            answer: corrected.answer,
+            authorId: user._id,
+            author: user.nickname ?? "admin",
+            createdAt: Date.now(),
+            note: `Conceded to the model over ${args.verdictId}: ${reason}`,
+            ...stamp,
+            attestationAuthor: verdictAuthorOf(here.name, user._id),
+            deployment: here.name,
+            deploymentKind: here.kind,
+        });
+        const resolutionId = await insertResolution(ctx, user, {
+            positionKey: args.positionKey,
+            acceptedVerdictId: args.correctedId,
+            rejected: args.rejected,
+            note: `The model was right (${args.model}, ${args.promptVersion}).`,
+        });
+        await ctx.db.insert("verdictJudgeRulings", {
+            verdictId: args.verdictId,
+            ruling: "model",
+            note: reason,
+            modelMove: args.modelMove,
+            modelReasoning: args.modelReasoning,
+            model: args.model,
+            promptVersion: args.promptVersion,
+            correctedVerdictId: args.correctedId,
+            resolutionId,
+            authorId: user._id,
+            author: user.nickname ?? "admin",
+            createdAt: Date.now(),
+        });
+        await ctx.scheduler.runAfter(0, DRAIN_OUTBOX, {});
+        return { correctedVerdictId: args.correctedId, resolutionId };
+    },
+});
+
+/**
+ * "I was right" (PRD issue #11330 story 2): the Verdict is unchanged; the
+ * ruling is kept, with the model's move and reasoning, as Play Guideline
+ * material (story 7). Admin only.
+ */
+export const recordOwnerRuling = mutation({
+    args: {
+        verdictId: v.string(),
+        note: v.optional(v.string()),
+        ...rulingProvenance,
+    },
+    returns: v.id("verdictJudgeRulings"),
+    handler: async (ctx, args) => {
+        const user = await assertIsAdmin(ctx);
+        if (!VERDICT_HASH_PATTERN.test(args.verdictId)) {
+            throw new Error(`${args.verdictId} is not a verdict id`);
+        }
+        const note = args.note?.trim();
+        return await ctx.db.insert("verdictJudgeRulings", {
+            verdictId: args.verdictId,
+            ruling: "owner",
+            ...(note ? { note } : {}),
+            modelMove: args.modelMove,
+            modelReasoning: args.modelReasoning,
+            model: args.model,
+            promptVersion: args.promptVersion,
+            authorId: user._id,
+            author: user.nickname ?? "admin",
+            createdAt: Date.now(),
+        });
+    },
+});
+
+/** Every ruling on a disagreement, newest first: what the review marks as
+ *  ruled, and the "I was right" ones it lists as Guideline material. */
+export const judgeRulings = query({
+    args: {},
+    returns: v.array(
+        v.object({
+            _id: v.id("verdictJudgeRulings"),
+            verdictId: v.string(),
+            ruling: v.union(v.literal("owner"), v.literal("model")),
+            note: v.optional(v.string()),
+            modelMove: v.string(),
+            modelReasoning: v.string(),
+            model: v.string(),
+            promptVersion: v.string(),
+            correctedVerdictId: v.optional(v.string()),
+            resolutionId: v.optional(v.string()),
+            author: v.string(),
+            createdAt: v.number(),
+        })
+    ),
+    handler: async (ctx) => {
+        await assertIsAdmin(ctx);
+        const rows = await ctx.db
+            .query("verdictJudgeRulings")
+            .order("desc")
+            .take(JUDGE_RULINGS_LIMIT);
+        return rows.map((row) => ({
+            _id: row._id,
+            verdictId: row.verdictId,
+            ruling: row.ruling,
+            ...(row.note === undefined ? {} : { note: row.note }),
+            modelMove: row.modelMove,
+            modelReasoning: row.modelReasoning,
+            model: row.model,
+            promptVersion: row.promptVersion,
+            ...(row.correctedVerdictId === undefined
+                ? {}
+                : { correctedVerdictId: row.correctedVerdictId }),
+            ...(row.resolutionId === undefined
+                ? {}
+                : { resolutionId: row.resolutionId }),
+            author: row.author,
+            createdAt: row.createdAt,
+        }));
+    },
+});
+
+/** The rulings the review reads — far above the exam's size (111 Verdicts). */
+const JUDGE_RULINGS_LIMIT = 2000;
 
 /** Resolution rows per drain. Each is a few hundred bytes. */
 const RESOLUTION_DRAIN_BATCH = 100;

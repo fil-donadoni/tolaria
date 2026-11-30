@@ -11,6 +11,10 @@ import type {
     ReviewVerdict,
 } from "@convex/verdictReview";
 import type { VerdictJudgement } from "@convex/gre/ai/verdicts/identity";
+import {
+    JUDGE_BASELINE_ARM,
+    type JudgeResultRead,
+} from "@convex/gre/ai/verdicts/judgePosition";
 import type {
     Discriminant,
     VerdictAnswer,
@@ -225,4 +229,118 @@ export function carriedPairFields(
             : { classification: recorded.classification }),
         ...(recorded.pairOf === undefined ? {} : { pairOf: recorded.pairOf }),
     };
+}
+
+// ── Owner–model disagreements (PRD issue #11330, ADR 0187) ───────────────────
+
+/** One move the model made where the player made another, with why. */
+export type ModelMove = {
+    /** The pass it was given on (1-based). */
+    pass: number;
+    move: string;
+    reasoning: string;
+    /** The Verdict's candidate indexes the move stands for — interchangeable
+     *  twins are shown once and stand for all of them. */
+    rightIndexes: number[];
+};
+
+/** One exam Verdict the loaded Judge result answers differently. */
+export type JudgeDisagreement = {
+    verdictId: string;
+    decisionClass: string;
+    /** Each distinct move the model made against the player, first pass first. */
+    modelMoves: ModelMove[];
+};
+
+/** A loaded Judge result file: what the review lists, or why it cannot. */
+export type JudgeResultLoad =
+    | { ok: true; result: JudgeResultRead; disagreements: JudgeDisagreement[] }
+    | { ok: false; error: string };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** The text of a `verdicts:judge --out` file, read: refused whole when it is
+ *  not one, so a wrong file never lists a partial set of disagreements. */
+export function loadJudgeResult(text: string): JudgeResultLoad {
+    let raw: unknown;
+    try {
+        raw = JSON.parse(text);
+    } catch {
+        return { ok: false, error: "The file is not JSON." };
+    }
+    if (
+        !isRecord(raw) ||
+        !Array.isArray(raw.positions) ||
+        !Array.isArray(raw.answers) ||
+        typeof raw.model !== "string" ||
+        typeof raw.promptVersion !== "string"
+    ) {
+        return {
+            ok: false,
+            error: "The file is not a verdicts:judge result: it needs model, promptVersion, positions and answers.",
+        };
+    }
+    const result = raw as JudgeResultRead;
+    for (const answer of result.answers) {
+        if (
+            !isRecord(answer) ||
+            typeof answer.verdictId !== "string" ||
+            typeof answer.arm !== "string" ||
+            typeof answer.agrees !== "boolean" ||
+            (answer.pick !== null && typeof answer.pick !== "number")
+        ) {
+            return { ok: false, error: "An answer in the file is malformed." };
+        }
+    }
+    return { ok: true, result, disagreements: judgeDisagreementsOf(result) };
+}
+
+/**
+ * Exactly the Verdicts where the model, reading no guidance text, picked a
+ * move the player's answer does not allow — on any pass. An answer that never
+ * came (no pick) is no move, so it is no disagreement either. Sorted by
+ * Decision Class, then Verdict id.
+ */
+export function judgeDisagreementsOf(
+    result: JudgeResultRead
+): JudgeDisagreement[] {
+    const positions = new Map(result.positions.map((p) => [p.verdictId, p]));
+    const byVerdict = new Map<string, JudgeDisagreement>();
+    const answers = result.answers
+        .filter((a) => a.arm === JUDGE_BASELINE_ARM && a.pick !== null)
+        .filter((a) => !a.agrees)
+        .sort((a, b) => a.pass - b.pass);
+    for (const answer of answers) {
+        const position = positions.get(answer.verdictId);
+        const shown = position?.candidates[(answer.pick as number) - 1];
+        if (position === undefined || shown === undefined) continue;
+        const entry = byVerdict.get(answer.verdictId) ?? {
+            verdictId: answer.verdictId,
+            decisionClass: position.decisionClass,
+            modelMoves: [],
+        };
+        const rightIndexes = [...shown.verdictIndexes].sort((x, y) => x - y);
+        const seen = entry.modelMoves.some(
+            (m) => m.rightIndexes.join() === rightIndexes.join()
+        );
+        if (!seen) {
+            entry.modelMoves.push({
+                pass: answer.pass,
+                move: answer.move ?? shown.label,
+                reasoning: answer.reasoning,
+                rightIndexes,
+            });
+        }
+        byVerdict.set(answer.verdictId, entry);
+    }
+    return [...byVerdict.values()].sort((a, b) =>
+        a.decisionClass === b.decisionClass
+            ? a.verdictId < b.verdictId
+                ? -1
+                : 1
+            : a.decisionClass < b.decisionClass
+              ? -1
+              : 1
+    );
 }

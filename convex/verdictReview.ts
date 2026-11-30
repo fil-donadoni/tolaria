@@ -654,3 +654,129 @@ export function pairListOf(
     }
     return out.sort((a, b) => (a.verdictId < b.verdictId ? -1 : 1));
 }
+
+// ── Owner–model disagreements (PRD issue #11330, ADR 0187) ───────────────────
+
+/** Every explicit Verdict the sources hold, whatever its standing:
+ *  promotable, contested, or decided by a resolution. */
+function explicitVerdictsOf(sources: ReviewSources): AttestedVerdict[] {
+    const q = quarantineContestedPositions(
+        sources.verdicts,
+        sources.attestations,
+        sources.resolutions
+    );
+    return [
+        ...q.promotable,
+        ...q.contested.flatMap((c) => c.verdicts),
+        ...q.resolved.flatMap((r) => [
+            ...(r.accepted === null ? [] : [r.accepted]),
+            ...r.rejected.map((x) => x.verdict),
+        ]),
+    ];
+}
+
+/** The exam Verdicts a loaded Judge result disagrees on, opened for the
+ *  review — each found one, in the order asked; an id the sources do not
+ *  hold is left out (the page says so). */
+export function reviewVerdictsOf(
+    sources: ReviewSources,
+    verdictIds: readonly string[],
+    nicknameOf: NicknameOf
+): ReviewVerdict[] {
+    const byId = new Map(
+        explicitVerdictsOf(sources).map((v) => [v.verdictId, v])
+    );
+    const full = attestationsByKey(sources.attestations);
+    return verdictIds.flatMap((id) => {
+        const verdict = byId.get(id);
+        return verdict === undefined
+            ? []
+            : [projectVerdict(verdict, full, nicknameOf)];
+    });
+}
+
+/** "The model was right", as the review submits it. */
+export type ConcessionDraft = {
+    verdictId: string;
+    /** The model's move, as the Verdict's candidate indexes. */
+    rightIndexes: number[];
+    /** Why the conceded answer is wrong — the resolution's reason. */
+    reason: string;
+};
+
+/** What one concession writes: the corrected Verdict, and the resolution
+ *  accepting it over every other explicit Verdict at the position. */
+export type Concession = {
+    positionKey: string;
+    corrected: VerdictJudgement;
+    correctedId: string;
+    rejected: { verdictId: string; reason: string }[];
+};
+
+/**
+ * The concession `draft` asks for, or why it cannot be one. The corrected
+ * Verdict is the conceded one's position and candidates with the model's move
+ * as the right answer — no classification and no pair link, since it says
+ * nothing about a pair. Its resolution decides over every explicit Verdict at
+ * the position once it is written, so it applies at once (`quarantine.ts`):
+ * the corrected one accepted, every other rejected with the reason.
+ *
+ * Refused for a Minimal Pair member: the unit's halves stand or fall
+ * together (ADR 0148), and a correction of one half would leave the other
+ * arguing alone.
+ */
+export function concessionAgainst(
+    sources: ReviewSources,
+    draft: ConcessionDraft
+): Concession | string {
+    const reason = draft.reason.trim();
+    if (reason === "") return "Say why the answer on record is wrong.";
+    const explicit = explicitVerdictsOf(sources);
+    const old = explicit.find((v) => v.verdictId === draft.verdictId);
+    if (old === undefined) {
+        return `no explicit Verdict has the id ${draft.verdictId}`;
+    }
+    const { judgement } = old;
+    if (
+        judgement.pairOf !== undefined ||
+        sources.verdicts.some((j) => j.pairOf?.anchorId === draft.verdictId)
+    ) {
+        return "a Minimal Pair member is not corrected here: its halves stand or fall together (ADR 0148)";
+    }
+    const indexes = [...new Set(draft.rightIndexes)].sort((a, b) => a - b);
+    const bound = judgement.candidates.length;
+    if (
+        indexes.length === 0 ||
+        indexes.some((i) => !Number.isInteger(i) || i < 0 || i >= bound)
+    ) {
+        return `the model's move is not one of the position's ${bound} candidates`;
+    }
+    const corrected: VerdictJudgement = {
+        spec: judgement.spec,
+        ...(judgement.setup === undefined ? {} : { setup: judgement.setup }),
+        seat: judgement.seat,
+        ...(judgement.deckKnowledge === undefined
+            ? {}
+            : { deckKnowledge: judgement.deckKnowledge }),
+        candidates: judgement.candidates,
+        answer: { kind: "right", rightIndexes: indexes },
+    };
+    const correctedId = verdictIdOf(corrected);
+    if (correctedId === draft.verdictId) {
+        return "the answer on record already names the model's move as right";
+    }
+    const rejected = explicit
+        .filter(
+            (v) =>
+                v.positionKey === old.positionKey && v.verdictId !== correctedId
+        )
+        .map((v) => v.verdictId)
+        .sort()
+        .map((verdictId) => ({ verdictId, reason }));
+    return {
+        positionKey: old.positionKey,
+        corrected,
+        correctedId,
+        rejected,
+    };
+}

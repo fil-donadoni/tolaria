@@ -9,7 +9,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { positionKeyOf, verdictIdOf } from "../gre/ai/verdicts/identity";
 import { resolutionIdOf } from "../gre/ai/verdicts/resolution";
-import { markResolutionStored, record } from "../verdictResolutions";
+import {
+    markResolutionStored,
+    record,
+    recordConcession,
+    recordOwnerRuling,
+} from "../verdictResolutions";
 import {
     makeMutationCtx,
     runMutation,
@@ -145,5 +150,99 @@ describe("verdictResolutions.markResolutionStored", () => {
             })
         ).rejects.toThrow(/records/);
         expect(stub.doc("r-1").storedAt).toBeUndefined();
+    });
+});
+
+const PROVENANCE = {
+    modelMove: "cast Lightning Bolt",
+    modelReasoning: "Bolt removes the only blocker.",
+    model: "claude-opus-5-5",
+    promptVersion: "judge-2",
+};
+
+describe("verdictResolutions.recordConcession (PRD issue #11330)", () => {
+    const CONCESSION = {
+        verdictId: verdictIdOf(PASS),
+        positionKey: positionKeyOf(PASS),
+        corrected: BOLT,
+        correctedId: verdictIdOf(BOLT),
+        rejected: [{ verdictId: verdictIdOf(PASS), reason: "Bolt is lethal" }],
+        reason: "  Bolt is lethal  ",
+        ...PROVENANCE,
+    };
+
+    it("writes the corrected Verdict, the resolution accepting it and the ruling, in one act", async () => {
+        const stub = makeMutationCtx("u-admin", [ADMIN]);
+        const out = await runMutation<
+            typeof CONCESSION,
+            { correctedVerdictId: string; resolutionId: string }
+        >(recordConcession, stub.ctx, CONCESSION);
+        expect(stub.writes.map((w) => w.table)).toEqual([
+            "verdicts",
+            "verdictResolutions",
+            "verdictJudgeRulings",
+        ]);
+        const [verdict, resolution, ruling] = stub.writes.map((w) =>
+            stub.doc(w.id)
+        );
+        expect(verdict).toMatchObject({
+            answer: BOLT.answer,
+            verdictHash: verdictIdOf(BOLT),
+            positionKey: positionKeyOf(PASS),
+            authorId: "u-admin",
+            attestationAuthor: "jovial-guineapig-250:u-admin",
+        });
+        expect(resolution).toMatchObject({
+            resolutionId: out.resolutionId,
+            acceptedVerdictId: verdictIdOf(BOLT),
+            rejected: CONCESSION.rejected,
+        });
+        expect(ruling).toMatchObject({
+            verdictId: verdictIdOf(PASS),
+            ruling: "model",
+            note: "Bolt is lethal",
+            correctedVerdictId: verdictIdOf(BOLT),
+            resolutionId: out.resolutionId,
+            ...PROVENANCE,
+        });
+    });
+
+    it("refuses a corrected Verdict sent under another name, writing nothing", async () => {
+        const stub = makeMutationCtx("u-admin", [ADMIN]);
+        await expect(
+            runMutation(recordConcession, stub.ctx, {
+                ...CONCESSION,
+                correctedId: verdictIdOf(PASS),
+            })
+        ).rejects.toThrow(/does not hash/);
+        expect(stub.writes).toEqual([]);
+    });
+
+    it("refuses a tester", async () => {
+        const stub = makeMutationCtx("u-tester", [TESTER]);
+        await expect(
+            runMutation(recordConcession, stub.ctx, CONCESSION)
+        ).rejects.toThrow();
+        expect(stub.writes).toEqual([]);
+    });
+});
+
+describe("verdictResolutions.recordOwnerRuling (PRD issue #11330)", () => {
+    it('records "I was right" with its note and leaves the Verdict alone', async () => {
+        const stub = makeMutationCtx("u-admin", [ADMIN]);
+        await runMutation(recordOwnerRuling, stub.ctx, {
+            verdictId: verdictIdOf(PASS),
+            note: "  holding Bolt for the flier  ",
+            ...PROVENANCE,
+        });
+        expect(stub.writes.map((w) => w.table)).toEqual([
+            "verdictJudgeRulings",
+        ]);
+        expect(stub.doc(stub.writes[0].id)).toMatchObject({
+            verdictId: verdictIdOf(PASS),
+            ruling: "owner",
+            note: "holding Bolt for the flier",
+            authorId: "u-admin",
+        });
     });
 });

@@ -57,3 +57,34 @@ export type JudgePositionsFile = {
     positions: JudgePosition[];
     errors: JudgePositionError[];
 };
+
+/** The arm that read no guidance text — the model's own judgement, which the
+ *  disagreement review compares with the player's. */
+export const JUDGE_BASELINE_ARM = "none";
+
+/**
+ * What the disagreement review reads of the instrument's result file
+ * (`verdicts:judge --out`, ADR 0187): the positions asked and every answer.
+ * A subset of the file the instrument writes — the writer checks it
+ * `satisfies` this shape, so the two cannot drift apart unseen.
+ */
+export type JudgeResultRead = {
+    promptVersion: string;
+    builtAt: string;
+    model: string;
+    effort: string;
+    positions: JudgePosition[];
+    answers: {
+        verdictId: string;
+        arm: string;
+        /** 1-based. */
+        pass: number;
+        model: string;
+        promptVersion: string;
+        /** The 1-based number of the shown candidate picked, or `null`. */
+        pick: number | null;
+        move: string | null;
+        reasoning: string;
+        agrees: boolean;
+    }[];
+};
