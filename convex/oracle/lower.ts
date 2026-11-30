@@ -20,6 +20,7 @@ import type {
     AbilityMode,
     Color,
     DamageLifeFloor,
+    DeckConstructionAbility,
     EffectOp,
     KickerCost,
     ManaCost,
@@ -238,6 +239,8 @@ interface Accumulator {
     cantBeCountered?: true;
     /** CR 103.6a — the card's opening-hand action. */
     openingHandAction?: OpeningHandAction;
+    /** CR 113.6n — the card's deck-construction ability. */
+    deckConstructionAbility?: DeckConstructionAbility;
     /** Every id this card has handed out, so a second one is never minted. */
     mintedIds: Set<string>;
     spellModes?: SpellMode[];
@@ -803,6 +806,13 @@ function lowerLine(
             ];
             if (draws.filter((r) => r.kind === "draw-count").length > 1)
                 return "a second draw replacement on one card (one drawReplacement slot)";
+            // A card holds ONE `deckConstructionAbility`, so a second line
+            // declaring one has no slot to land in.
+            if (
+                out.deckConstructionAbility !== undefined &&
+                acc.deckConstructionAbility !== undefined
+            )
+                return "a second deck-construction ability on one card (one deckConstructionAbility slot)";
             if (templates.length > 0) acc.grantTemplates.push(...templates);
             if (triggeredTemplates.length > 0)
                 acc.triggeredGrantTemplates.push(...triggeredTemplates);
@@ -813,6 +823,8 @@ function lowerLine(
             if (out.cantBeCountered === true) acc.cantBeCountered = true;
             if (out.openingHandAction !== undefined)
                 acc.openingHandAction = out.openingHandAction;
+            if (out.deckConstructionAbility !== undefined)
+                acc.deckConstructionAbility = out.deckConstructionAbility;
             // CR 702.1 — see `lowerStatic.ts`: a granted keyword is censused
             // exactly like a printed one, so an unimplemented grant
             // quarantines instead of shipping an inert card.
@@ -2093,6 +2105,8 @@ export function lowerCard(
     if (acc.cantBeCountered === true) definition.cantBeCountered = true;
     if (acc.openingHandAction !== undefined)
         definition.openingHandAction = acc.openingHandAction;
+    if (acc.deckConstructionAbility !== undefined)
+        definition.deckConstructionAbility = acc.deckConstructionAbility;
     if (acc.enchantRequirement !== undefined) {
         // CR 702.5a / 303.4a — enchant restricts an AURA; on any other object
         // it restricts nothing the engine would ever ask about, so a card that

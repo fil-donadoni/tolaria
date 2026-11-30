@@ -3898,6 +3898,15 @@ export interface OffBattlefieldCharacteristics {
  *  the delayed trigger {@link CardDefinition.openingHandReveal} declares. */
 export type OpeningHandAction = "begin-on-battlefield" | "reveal";
 
+/** CR 903.3a / 113.6n — an ability that modifies the rules for DECK
+ *  CONSTRUCTION and functions before the game begins, declared by
+ *  {@link CardDefinition.deckConstructionAbility}. `"can-be-your-commander"`
+ *  is CR 903.3a: "Some cards have an ability that states the card can be your
+ *  commander." No game this engine plays builds a Commander deck, so nothing
+ *  in a game reads it: the declaration is the card's ability, kept (never
+ *  dropped as text) so the compiled card is the printed card. */
+export type DeckConstructionAbility = "can-be-your-commander";
+
 /** CR 103.6a — the terms a card's "begin the game with it on the battlefield"
  *  carries beyond the bare Leyline template, declared by
  *  {@link CardDefinition.openingHandBegin} beside
@@ -24611,6 +24620,9 @@ export interface CardDefinition {
     /** CR 103.6b — required with `openingHandAction: "reveal"`: the delayed
      *  trigger a reveal sets up. See {@link OpeningHandRevealTrigger}. */
     openingHandReveal?: OpeningHandRevealTrigger;
+    /** CR 113.6n — an ability that modifies the rules for deck construction
+     *  and functions before the game begins. See {@link DeckConstructionAbility}. */
+    deckConstructionAbility?: DeckConstructionAbility;
     /** CR 702.122b — "This creature crews Vehicles as though its power were N
      *  greater" (Shorikai's Pilot token, the Pilot/Vehicle cycle). A static
      *  characteristic of the CREW-ING creature, not of the Vehicle: it is added

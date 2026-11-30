@@ -101,7 +101,13 @@ export type MechanicKind =
      *  declared through `CardDefinition.openingHandAction`. Not a keyword and
      *  never in `staticAbilities[]`; censused because the registry is the NAME
      *  authority for the field's values. See `OPENING_HAND_ACTIONS`. */
-    | "opening-hand-action";
+    | "opening-hand-action"
+    /** CR 113.6n — an ability that modifies the rules for deck construction
+     *  and functions before the game begins, declared through
+     *  `CardDefinition.deckConstructionAbility`. Not a keyword and never in
+     *  `staticAbilities[]`; censused because the registry is the NAME
+     *  authority for the field's values. See `DECK_CONSTRUCTION_ABILITIES`. */
+    | "deck-construction";
 export type MechanicStatus = "implemented" | "planned" | "out-of-scope";
 
 export interface MechanicRow {
@@ -3046,6 +3052,21 @@ const OPENING_HAND_ACTIONS: MechanicRow[] = [
     },
 ];
 
+/** CR 113.6n deck-construction abilities, one row per
+ *  `DeckConstructionAbility` value. */
+const DECK_CONSTRUCTION_ABILITIES: MechanicRow[] = [
+    {
+        id: "can-be-your-commander",
+        name: "Can Be Your Commander",
+        kind: "deck-construction",
+        cr: "903.3a",
+        status: "implemented",
+        binding:
+            'CardDefinition.deckConstructionAbility: "can-be-your-commander" (cards/types.ts DeckConstructionAbility) + oracle/grammar/shared/staticClause.ts (canBeYourCommanderRule) + oracle/lowerStatic.ts',
+        note: 'CR 903.3a: "Some cards have an ability that states the card can be your commander. This ability modifies the rules for deck construction, and it functions before the game begins." (issue #9941). Inert in every game this engine plays, BY THE RULE rather than by omission: the ability acts on deck construction (CR 113.6n), and no deck this engine builds is a Commander deck, so no in-game reader exists or is owed. Declared on the card so the compiled definition carries the printed ability (Guard C round-trips it) instead of a dropped line. Only the bare "<self> can be your commander." is read; a rider naming a second commander or widening the deck ("If it is, …") is another ability and stays refused.',
+    },
+];
+
 export const MECHANICS_REGISTRY: MechanicRow[] = KEYWORD_ACTIONS.concat(
     KEYWORD_ABILITIES,
     ABILITY_WORDS,
@@ -3053,7 +3074,8 @@ export const MECHANICS_REGISTRY: MechanicRow[] = KEYWORD_ACTIONS.concat(
     CAST_RIDERS,
     RULES_MODIFIERS,
     CHARACTERISTIC_EFFECTS,
-    OPENING_HAND_ACTIONS
+    OPENING_HAND_ACTIONS,
+    DECK_CONSTRUCTION_ABILITIES
 );
 
 /** Engine-internal `staticAbilities` markers that are NOT CR 701/702
