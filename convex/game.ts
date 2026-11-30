@@ -13051,6 +13051,9 @@ export const submitMayPay = mutation({
         // CR 118.3 / 118.12a — the payer's chosen graveyard card id(s) when
         // the accepted cost carries a graveyard leg (always a real choice).
         graveyardIds: v.optional(v.array(v.string())),
+        // CR 701.4a — the hand card id(s) revealed to behold, when the
+        // may-pay's behold leg asks a pick.
+        beholdIds: v.optional(v.array(v.string())),
     },
     handler: async (ctx, args) => {
         // SECURITY (issue #1645 review): seat-addressed mutation — the
@@ -13073,6 +13076,7 @@ export const submitMayPay = mutation({
             sacrificeIds: args.sacrificeIds,
             discardIds: args.discardIds,
             graveyardIds: args.graveyardIds,
+            beholdIds: args.beholdIds,
         });
 
         const nextSeq = gameState.seq + 1;
@@ -13119,15 +13123,19 @@ export const submitMiracleReveal = mutation({
 });
 
 /** Answers a suspended `land-entry-tapped` pay-choice (CR 614.12, ADR 0051 —
- *  shock lands). `accept: true` pays the cost (e.g. 2 life) so the land enters
- *  untapped; `false` declines and it enters tapped. Completes the entry that
- *  `applyPlayLand` suspended before the zone move. Separate entry point from
- *  `submitMayPay` because a played land has no stack item to resume through. */
+ *  shock lands; CR 701.4a — behold lands). `accept: true` pays the cost (e.g.
+ *  2 life) or beholds so the land enters untapped; `false` declines and it
+ *  enters tapped. Completes the entry that `applyPlayLand` suspended before
+ *  the zone move. Separate entry point from `submitMayPay` because a played
+ *  land has no stack item to resume through. */
 export const submitLandEntryChoice = mutation({
     args: {
         gameId: v.id("games"),
         playerId: v.string(),
         accept: v.boolean(),
+        // CR 701.4a — the hand card id(s) revealed to behold, when the
+        // behold clause asks a pick.
+        beholdIds: v.optional(v.array(v.string())),
     },
     handler: async (ctx, args) => {
         // SECURITY (issue #1645 review): seat-addressed mutation — the
@@ -13146,6 +13154,7 @@ export const submitLandEntryChoice = mutation({
         applyLandEntrySubmit(state, {
             playerId: args.playerId,
             accept: args.accept,
+            beholdIds: args.beholdIds,
         });
 
         const nextSeq = gameState.seq + 1;
