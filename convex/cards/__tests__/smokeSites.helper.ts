@@ -32,9 +32,10 @@ export function isWardFactorySite(
     site: Pick<DslSite, "effects" | "targetRequirement">
 ): boolean {
     const effects = site.effects;
-    const pay = effects[0];
-    if (effects.length !== 2 || pay?.op !== "mayPay") return false;
-    const ward = wardAbility({ cost: pay.cost, costLabel: "" });
+    if (effects.length !== 2 || effects[0]?.op !== "mayPay") return false;
+    // Any cost stands in: the cost and the prompt are what varies between
+    // wards, and both are left out of the comparison below.
+    const ward = wardAbility({ cost: { life: 1 }, costLabel: "" });
     if (
         JSON.stringify(site.targetRequirement) !==
         JSON.stringify(ward.targetRequirement)
@@ -42,19 +43,17 @@ export function isWardFactorySite(
         return false;
     }
     const reference = ward.effects;
-    const withoutPrompt = (ops: readonly EffectOp[]) =>
+    const shape = (ops: readonly EffectOp[]) =>
         JSON.stringify(
             ops.map((op) => {
                 if (op.op !== "mayPay") return op;
                 const rest: Partial<typeof op> = { ...op };
                 delete rest.prompt;
+                delete rest.cost;
                 return rest;
             })
         );
-    return (
-        reference !== undefined &&
-        withoutPrompt(effects) === withoutPrompt(reference)
-    );
+    return reference !== undefined && shape(effects) === shape(reference);
 }
 
 /** A DSL Effect Script found in the catalogue, tagged by host so the harness
