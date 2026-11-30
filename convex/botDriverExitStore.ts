@@ -21,7 +21,11 @@
 // it saves the next version with no client having acted, so a player who left
 // version N is just as gone from N + 1. Without the carry, a closed tab whose
 // opponent seat passes until it can act — the Bot owed again at N + 1, N + 2…
-// — filed one P0 per chained window after the first silent one.
+// — filed one P0 per chained window after the first silent one. The cost is
+// the hook's known limit widened: a player who comes back to a version the
+// server reached from the exit with no client acting, and finds the driver
+// dead, gets the advance unreported (a lost report, never a lost move; the
+// chain ends at the first advance that leaves the Bot not owed).
 //
 // ONE row per game, patched in place; no consent-gated payload (the seq and a
 // timestamp, both the server's own coordinates). Deleted with its game by
