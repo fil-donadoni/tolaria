@@ -137,11 +137,53 @@ const WARD_TRIGGER_ID = "ward";
 const WARD_MANA = /^ward \{([1-9]\d*)\}$/;
 /** `"ward—pay N life"` — the dashed form. */
 const WARD_LIFE = /^ward—pay ([1-9]\d*) life$/;
+/** `"ward—discard a card"` — the dashed discard form (CR 701.9a). */
+const WARD_DISCARD = "ward—discard a card";
+/** `"ward—sacrifice a food"` — the dashed sacrifice form (CR 701.21a); the
+ *  keyword string is lowercase, so the subtype is matched lowercase. */
+const WARD_SACRIFICE_FOOD = "ward—sacrifice a food";
+
+/** The reminder text of a dashed ward whose cost is an action, not a payment
+ *  ("unless that player discards a card"). */
+function dashedWardReminder(cost: string, unless: string): string {
+    return `Ward—${cost} (Whenever this permanent becomes the target of a spell or ability an opponent controls, counter it unless that player ${unless}.)`;
+}
 
 /** A printed ward's cost, read from its keyword string, or null for any string
- *  that is not one of the two forms above: the one authority on what those
- *  forms mean, read by the expander and by the Oracle keyword line. */
+ *  that is not one of the forms above: the one authority on what those forms
+ *  mean, read by the expander and by the Oracle keyword line. The discard and
+ *  sacrifice forms are paid by "that player" (CR 702.21a) from their own hand
+ *  and battlefield — the `mayPay` payer is the targeting object's controller. */
 export function parseWard(keyword: string): WardArgs | null {
+    if (keyword === WARD_DISCARD)
+        return {
+            cost: {
+                hand: {
+                    action: "discard",
+                    requirements: [{ filter: {}, count: 1 }],
+                },
+            },
+            costLabel: "discard a card",
+            oracleText: dashedWardReminder(
+                "Discard a card.",
+                "discards a card"
+            ),
+        };
+    if (keyword === WARD_SACRIFICE_FOOD)
+        return {
+            cost: {
+                permanent: {
+                    action: "sacrifice",
+                    filter: { subtypes: ["Food"] },
+                    count: 1,
+                },
+            },
+            costLabel: "sacrifice a Food",
+            oracleText: dashedWardReminder(
+                "Sacrifice a Food.",
+                "sacrifices a Food"
+            ),
+        };
     const mana = WARD_MANA.exec(keyword);
     if (mana !== null) {
         const amount = Number(mana[1]);

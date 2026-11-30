@@ -61,6 +61,36 @@ const TERRAVORE = oracleCard({
         "Trample\nTerravore's power and toughness are each equal to the number of land cards in all graveyards.",
 });
 
+const PATCHWORK_BANNER = oracleCard({
+    name: "Patchwork Banner",
+    manaCost: "{3}",
+    typeLine: "Artifact",
+    power: undefined,
+    toughness: undefined,
+    oracleText:
+        "As this artifact enters, choose a creature type.\nCreatures you control of the chosen type get +1/+1.\n{T}: Add one mana of any color.",
+});
+
+const BURROWGUARD_MENTOR = oracleCard({
+    name: "Burrowguard Mentor",
+    manaCost: "{G}{W}",
+    typeLine: "Creature — Rabbit Soldier",
+    power: "*",
+    toughness: "*",
+    oracleText:
+        "Trample\nBurrowguard Mentor's power and toughness are each equal to the number of creatures you control.",
+});
+
+const MOLIMO = oracleCard({
+    name: "Molimo, Maro-Sorcerer",
+    manaCost: "{4}{G}{G}{G}",
+    typeLine: "Legendary Creature — Elemental Sorcerer",
+    power: "*",
+    toughness: "*",
+    oracleText:
+        "Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)\nMolimo's power and toughness are each equal to the number of lands you control.",
+});
+
 const SKYSHROUD_ELITE = oracleCard({
     name: "Skyshroud Elite",
     manaCost: "{G}",
@@ -106,6 +136,133 @@ describe("characteristic-setting statics — goldens (CR 613)", () => {
                 { kind: "subtypes", from: [...CREATURE_SUBTYPES], count: 1 },
             ],
         });
+    });
+
+    it("Patchwork Banner: +1/+1 over the chosen creature type you control (CR 607.2d, 109.5)", () => {
+        expect(compiled(PATCHWORK_BANNER).definition).toEqual({
+            name: "Patchwork Banner",
+            types: ["Artifact"],
+            manaCost: { X: 3 },
+            oracleText:
+                "As this artifact enters, choose a creature type.\nCreatures you control of the chosen type get +1/+1.\n{T}: Add one mana of any color.",
+            activatedAbilities: [
+                {
+                    id: "patchwork-banner-mana",
+                    oracleText: "{T}: Add one mana of any color.",
+                    cost: { tap: true },
+                    useStack: false,
+                    manaChoices: [
+                        { W: 1 },
+                        { U: 1 },
+                        { B: 1 },
+                        { R: 1 },
+                        { G: 1 },
+                    ],
+                },
+            ],
+            compiledStaticEffects: [
+                {
+                    kind: "pt-buff",
+                    appliesTo: "chosen-subtype",
+                    youControl: true,
+                    power: 1,
+                    toughness: 1,
+                },
+            ],
+            entersWith: {
+                asEnters: [
+                    {
+                        kind: "subtypes",
+                        from: [...CREATURE_SUBTYPES],
+                        count: 1,
+                    },
+                ],
+            },
+        });
+    });
+
+    it("Burrowguard Mentor: a star P/T defined by the creatures you control (CR 604.3)", () => {
+        expect(compiled(BURROWGUARD_MENTOR).definition).toEqual({
+            name: "Burrowguard Mentor",
+            types: ["Creature"],
+            subtypes: ["Rabbit", "Soldier"],
+            manaCost: { W: 1, G: 1 },
+            power: 0,
+            toughness: 0,
+            oracleText:
+                "Trample\nBurrowguard Mentor's power and toughness are each equal to the number of creatures you control.",
+            staticAbilities: ["trample"],
+            compiledStaticEffects: [
+                {
+                    kind: "pt-cda",
+                    appliesTo: "self",
+                    count: {
+                        kind: "controlled-permanents",
+                        filter: {
+                            types: ["Creature"],
+                            controllerRelation: "you",
+                        },
+                    },
+                },
+            ],
+        });
+    });
+
+    it("Molimo: the legend's shortened name defines its P/T from the lands you control (CR 201.5c, 604.3)", () => {
+        expect(compiled(MOLIMO).definition).toEqual({
+            name: "Molimo, Maro-Sorcerer",
+            types: ["Creature"],
+            supertypes: ["Legendary"],
+            subtypes: ["Elemental", "Sorcerer"],
+            manaCost: { X: 4, G: 3 },
+            power: 0,
+            toughness: 0,
+            oracleText:
+                "Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)\nMolimo's power and toughness are each equal to the number of lands you control.",
+            staticAbilities: ["trample"],
+            compiledStaticEffects: [
+                {
+                    kind: "pt-cda",
+                    appliesTo: "self",
+                    count: {
+                        kind: "controlled-permanents",
+                        filter: { types: ["Land"], controllerRelation: "you" },
+                    },
+                },
+            ],
+        });
+    });
+
+    it("Eluge's line: a subtype count reads the lands of that type you control", () => {
+        const outcome = compileCard(
+            oracleCard({
+                name: "Eluge, the Shoreless Sea",
+                manaCost: "{1}{U}{U}{U}",
+                typeLine: "Legendary Creature — Elemental Fish",
+                power: "*",
+                toughness: "*",
+                oracleText:
+                    "Eluge's power and toughness are each equal to the number of Islands you control.",
+            })
+        );
+        expect(
+            outcome.state === "unparsed"
+                ? outcome.gaps
+                : outcome.definition.compiledStaticEffects
+        ).toEqual([
+            {
+                kind: "pt-cda",
+                appliesTo: "self",
+                count: {
+                    kind: "controlled-permanents",
+                    filter: {
+                        types: ["Land"],
+                        subtypes: ["Island"],
+                        controllerRelation: "you",
+                    },
+                },
+            },
+        ]);
     });
 
     it("Opalescence: type-add Creature + P/T equal to the affected permanent's mana value", () => {
@@ -240,6 +397,39 @@ describe("characteristic-setting statics — refusals (fail-closed)", () => {
         ).toBe(true);
     });
 
+    it("REFUSES a chosen-type pump you control with a tail, or over another player's creatures", () => {
+        for (const line of [
+            "Creatures you control of the chosen type get +1/+1 and have first strike and trample.",
+            "Creatures you control of the chosen type get +1/+1 for each charge counter on this artifact.",
+            "Creatures your opponents control of the chosen type get -1/-1.",
+        ])
+            expect(
+                unparsed({
+                    typeLine: "Artifact",
+                    oracleText: `As this artifact enters, choose a creature type.\n${line}`,
+                })
+            ).toBe(true);
+    });
+
+    it("REFUSES a controlled-count P/T over a set you do not control, a non-permanent count, a multiplier, or another legend's name", () => {
+        for (const text of [
+            "Test Star's power and toughness are each equal to the number of creatures your opponents control.",
+            "Test Star's power and toughness are each equal to the number of cards in your hand you control.",
+            "Test Star's power and toughness are each equal to twice the number of creatures you control.",
+            "Test Star's power and toughness are each equal to the number of a creature you control.",
+            "Lumra's power and toughness are each equal to the number of lands you control.",
+        ])
+            expect(
+                unparsed({
+                    name: "Test Star, the Counted",
+                    typeLine: "Legendary Creature — Lhurgoyf",
+                    power: "*",
+                    toughness: "*",
+                    oracleText: text,
+                })
+            ).toBe(true);
+    });
+
     it("REFUSES a mana-value P/T line that names a different type or drops the source exclusion's subject", () => {
         expect(
             unparsed({
@@ -359,5 +549,7 @@ describe("characteristic-setting statics — expansion", () => {
         expect(kinds(TERRAVORE)).toEqual(["pt-cda"]);
         expect(kinds(SKYSHROUD_ELITE)).toEqual(["pt-buff"]);
         expect(kinds(ENGINEERED_PLAGUE)).toEqual(["pt-buff"]);
+        expect(kinds(PATCHWORK_BANNER)).toEqual(["pt-buff"]);
+        expect(kinds(BURROWGUARD_MENTOR)).toEqual(["pt-cda"]);
     });
 });

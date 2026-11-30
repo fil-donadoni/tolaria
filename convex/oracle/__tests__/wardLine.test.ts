@@ -1,5 +1,6 @@
 // Ward keyword lines (CR 702.21a, issue #7769): "Ward {N}" alone or inside a
-// keyword run, and the dashed "Ward—Pay N life." line.
+// keyword run, and the dashed "Ward—Pay N life.", "Ward—Discard a card." and
+// "Ward—Sacrifice a Food." lines.
 //
 //  1. GOLDEN fixtures — a real corpus card compiled whole produces the keyword
 //     string and nothing else; the trigger is `expandWard`'s (ADR 0054).
@@ -23,6 +24,7 @@ import {
     processPendingActionTriggers,
     resolveTopOfStack,
 } from "../../gre/state";
+import { parseWard } from "../../cards/abilities/ward";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
 import { keywordLineSlot } from "../grammar/slots/keywordLine";
@@ -45,6 +47,8 @@ const TOMAKUL_TEXT =
     "Ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)";
 const LORD_OF_CHANGE_TEXT =
     "Flying, ward {3}\nArchitect of Deception — When this creature enters, draw three cards.";
+const SUNSET_SABOTEUR_TEXT =
+    "Menace\nWard—Discard a card.\nWhenever this creature attacks, put a +1/+1 counter on target creature an opponent controls.";
 const SIRE_TEXT =
     "Reach, first strike\nVigilance, menace\nTrample, lifelink\nWard—Pay 7 life.";
 
@@ -153,6 +157,84 @@ describe("Ward keyword lines — goldens (CR 702.21a)", () => {
     });
 });
 
+describe("Ward dashed action costs — goldens (CR 702.21a)", () => {
+    it('reads a dashed "Ward—Discard a card." line (Sunset Saboteur)', () => {
+        expect(
+            sortKeys(
+                compiled(
+                    oracleCard({
+                        name: "Sunset Saboteur",
+                        manaCost: "{1}{B}",
+                        typeLine: "Creature — Human Rogue",
+                        oracleText: SUNSET_SABOTEUR_TEXT,
+                        power: "4",
+                        toughness: "1",
+                    })
+                )
+            )
+        ).toEqual(
+            sortKeys({
+                name: "Sunset Saboteur",
+                types: ["Creature"],
+                subtypes: ["Human", "Rogue"],
+                manaCost: { X: 1, B: 1 },
+                power: 4,
+                toughness: 1,
+                oracleText: SUNSET_SABOTEUR_TEXT,
+                staticAbilities: ["menace", "ward—discard a card"],
+                compiledTriggeredAbilities: [
+                    {
+                        id: "sunset-saboteur-trigger",
+                        oracleText:
+                            "Whenever this creature attacks, put a +1/+1 counter on target creature an opponent controls.",
+                        head: { kind: "attacks" },
+                        targetRequirement: {
+                            type: "Creature",
+                            count: 1,
+                            controller: "opponent",
+                        },
+                        effects: [
+                            {
+                                op: "counters",
+                                action: "add",
+                                counter: "+1/+1",
+                                target: { target: 0 },
+                                count: 1,
+                            },
+                        ],
+                    },
+                ],
+            })
+        );
+    });
+
+    // Ygra, Eater of All prints the line beside clauses outside this rule, so
+    // the slot is read on its real line alone.
+    it('reads a dashed "Ward—Sacrifice a Food." line (Ygra, Eater of All)', () => {
+        const read = readLine("Ward—Sacrifice a Food.");
+        expect(read.ok && read.value).toMatchObject({
+            kind: "keywords",
+            keywords: [{ ability: "ward—sacrifice a food" }],
+        });
+    });
+
+    it("expands each dashed action cost into the payment `that player` makes", () => {
+        expect(parseWard("ward—discard a card")?.cost).toEqual({
+            hand: {
+                action: "discard",
+                requirements: [{ filter: {}, count: 1 }],
+            },
+        });
+        expect(parseWard("ward—sacrifice a food")?.cost).toEqual({
+            permanent: {
+                action: "sacrifice",
+                filter: { subtypes: ["Food"] },
+                count: 1,
+            },
+        });
+    });
+});
+
 describe("a compiled ward counters in the engine (CR 702.21a)", () => {
     const REMOVAL_ID = "ward-line-removal";
     registerTokenDefinition({
@@ -165,12 +247,38 @@ describe("a compiled ward counters in the engine (CR 702.21a)", () => {
         effects: [{ op: "destroy", target: { target: 0 } }],
     });
 
+    const FOOD_ID = "ward-line-food-token";
+    registerTokenDefinition({
+        id: FOOD_ID,
+        name: "Food",
+        rarity: "common",
+        types: ["Artifact"],
+        subtypes: ["Food"],
+    });
+
+    /** What the targeting player holds that could pay the cost: an action
+     *  cost nobody can pay never asks (CR 118.3), so the decline is a choice
+     *  only with something to give up. */
+    function targeter(form: string) {
+        if (form === "discard")
+            return makePlayer("p1", {
+                hand: [makeInstance(REMOVAL_ID, { id: "spare1" })],
+            });
+        if (form === "sacrifice")
+            return makePlayer("p1", {
+                battlefield: [makeInstance(FOOD_ID, { id: "food1" })],
+            });
+        return makePlayer("p1");
+    }
+
     it.each([
         ["mana", "ward-line-mana", "Ward {2}"],
         ["life", "ward-line-life", "Ward—Pay 2 life."],
+        ["discard", "ward-line-discard", "Ward—Discard a card."],
+        ["sacrifice", "ward-line-food", "Ward—Sacrifice a Food."],
     ])(
         "the %s form: declined, the targeting spell is countered",
-        (_form, id, oracleText) => {
+        (form, id, oracleText) => {
             registerTokenDefinition({
                 ...compiled(oracleCard({ name: id, oracleText })),
                 id,
@@ -183,7 +291,7 @@ describe("a compiled ward counters in the engine (CR 702.21a)", () => {
             });
             const state = makeState({
                 players: [
-                    makePlayer("p1"),
+                    targeter(form),
                     makePlayer("p2", { battlefield: [warded] }),
                 ],
             });
@@ -211,6 +319,72 @@ describe("a compiled ward counters in the engine (CR 702.21a)", () => {
     );
 });
 
+describe("a compiled dashed action ward is paid by the targeting player (CR 702.21a)", () => {
+    const REMOVAL_ID = "ward-line-paid-removal";
+    const FOOD_ID = "ward-line-paid-food";
+    registerTokenDefinition({
+        id: REMOVAL_ID,
+        name: REMOVAL_ID,
+        rarity: "common",
+        manaCost: { X: 1 },
+        types: ["Instant"],
+        targetRequirement: { type: "Creature", count: 1 },
+        effects: [{ op: "destroy", target: { target: 0 } }],
+    });
+    registerTokenDefinition({
+        id: FOOD_ID,
+        name: "Food",
+        rarity: "common",
+        types: ["Artifact"],
+        subtypes: ["Food"],
+    });
+
+    it.each([
+        ["discard", "ward-paid-discard", "Ward—Discard a card.", "spare1"],
+        ["sacrifice", "ward-paid-food", "Ward—Sacrifice a Food.", "food1"],
+    ])(
+        "the %s form: accepted, the payer gives the card up and the spell stays",
+        (_form, id, oracleText, paidId) => {
+            registerTokenDefinition({
+                ...compiled(oracleCard({ name: id, oracleText })),
+                id,
+                rarity: "common",
+            });
+            const warded = makeInstance(id, {
+                id: "warded1",
+                controllerId: "p2",
+                ownerId: "p2",
+            });
+            const state = makeState({
+                players: [
+                    makePlayer("p1", {
+                        hand: [makeInstance(REMOVAL_ID, { id: "spare1" })],
+                        battlefield: [makeInstance(FOOD_ID, { id: "food1" })],
+                    }),
+                    makePlayer("p2", { battlefield: [warded] }),
+                ],
+            });
+            const spell = pushSpell(state, REMOVAL_ID, "p1", [
+                { type: "permanent", id: "warded1" },
+            ]);
+            emitBecameTargetEvents(
+                state,
+                spell.targets,
+                "p1",
+                spell.id,
+                "spell"
+            );
+            processPendingActionTriggers(state);
+            expect(resolveTopOfStack(state)).toBeNull();
+            applyMayPaySubmit(state, { playerId: "p1", accept: true });
+            expect(state.players[0].graveyard.map((c) => c.id)).toContain(
+                paidId
+            );
+            expect(state.stack.map((item) => item.id)).toEqual([spell.id]);
+        }
+    );
+});
+
 describe("Ward refusals — no `MayPayCost` reading (ADR 0105 § 2)", () => {
     it.each([
         ["a coloured mana ward", "Ward {W}"],
@@ -218,8 +392,10 @@ describe("Ward refusals — no `MayPayCost` reading (ADR 0105 § 2)", () => {
         ["a variable mana ward", "Ward {X}"],
         ["a free ward", "Ward {0}"],
         ["an unbraced number", "Ward 2"],
-        ["a discard ward", "Ward—Discard a card."],
-        ["a sacrifice ward", "Ward—Sacrifice a creature."],
+        ["a random discard ward", "Ward—Discard a card at random."],
+        ["a discard-or-pay ward", "Ward—Discard a card or pay {3}."],
+        ["a sacrifice ward of another kind", "Ward—Sacrifice a creature."],
+        ["a two-Food sacrifice ward", "Ward—Sacrifice two Foods."],
         ["a mana-and-life pair", "Ward—{2}, Pay 2 life."],
         [
             "a life amount the card computes",
@@ -236,7 +412,7 @@ describe("Ward refusals — no `MayPayCost` reading (ADR 0105 § 2)", () => {
         const outcome = compileCard(
             oracleCard({
                 name: "Discard Warded",
-                oracleText: "Ward—Discard a card.",
+                oracleText: "Ward—Discard a card at random.",
             })
         );
         expect(outcome.state).toBe("unparsed");
