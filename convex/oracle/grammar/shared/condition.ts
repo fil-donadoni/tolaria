@@ -746,6 +746,44 @@ export function atMostControlledFilter(
     return ok({ kind: "controls" as const, filter: filter.value, atMost });
 }
 
+const AT_LEAST_OTHER_CONTROLLED = /^(\S+) or more (other .+)$/;
+
+/**
+ * `"three or more other Mountains"`, `"two or more other lands"` — the object
+ * of a controls clause counted from below, the source itself excluded: a
+ * number word, "or more other", then a PLURAL descriptor with no controller
+ * clause of its own. The mirror of {@link atMostControlledFilter}, read at the
+ * same static gate (`controlsHolds`), which honours `excludeSource`. Only the
+ * "other" form: the bare count has no reading here.
+ */
+export function atLeastOtherControlledFilter(
+    rest: string,
+    span: string,
+    ctx: RuleContext,
+    /** `supertypes: true` — as {@link singularControlledFilter}. */
+    allow: { readonly supertypes?: true } = {}
+): RuleResult<ConditionIR> {
+    const match = AT_LEAST_OTHER_CONTROLLED.exec(rest);
+    if (match === null) return fail('not an "or more other" count', span);
+    const atLeast = /^[a-z]+$/.test(match[1]!)
+        ? readNumberWord(match[1]!)
+        : null;
+    if (atLeast === null || atLeast < 2)
+        return fail(`"${match[1]}" is not a permanent-count threshold`, span);
+    const descriptor = descriptorRule.run(match[2]!, ctx);
+    if (!descriptor.ok) return descriptor;
+    if (!readsPlural(descriptor.value))
+        return fail('"or more" introduces a plural descriptor', span);
+    const filter = controlledFilter(descriptor.value, span, {
+        ...allow,
+        excludeSource: true,
+    });
+    if (!filter.ok) return filter;
+    if (filter.value.excludeSource !== true)
+        return fail('"or more other" excludes the source', span);
+    return ok({ kind: "controls" as const, filter: filter.value, atLeast });
+}
+
 /**
  * The descriptor of a controls clause as the `PermanentFilter` its count
  * reads — whatever article or quantifier introduced it.
