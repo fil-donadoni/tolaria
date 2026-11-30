@@ -24,6 +24,7 @@ an agent's context automatically — these are read on demand.
 | [Runner machines](huawei-runner.md)                   | Set up the Huawei for the batch gates (logind, Playwright, GNU time), its Convex unit and the crons                                                                                                                |
 | [Oracle compiler](oracle-compiler.md)                 | Read the grammar backlog: `oracle:report --frames`, the one class-keyed table of what unlocks how many cards, its `--delta` and dated snapshot                                                                     |
 | [GitHub pipeline](github-pipeline.md)                 | The GitHub-native AFK stack (ADR 0156, PRD #5620): self-hosted runners and their labels, `bun run runner install` / `pause` / `resume`, the repository settings checklist — updated by every slice of the PRD      |
+| [Playbook repository](playbook-repo.md)               | Work a ticket that changes the private `tolaria-playbook` repository: its gate, the `land` label, closing the issue here, what never crosses back; where the service and its database run                          |
 | [Judge instrument](verdicts-judge.md)                 | `bun run verdicts:judge`: ask a language model its move on every exam Verdict, agreement per Decision Class with and without each guidance text, the admission rule; about $2–5 per pass with Opus on 111 Verdicts |
 
 ## The rest of the map

@@ -1,0 +1,284 @@
+# The Playbook repository
+
+How a [pass](#g-pass) works on a ticket that lives in this tracker but changes
+the [private repository](#g-private-repository), what never
+[crosses back](#g-crossing), and where the [Playbook](#g-playbook) service and
+its database run. The decision record is ADR 0187; the PRD is issue #11330;
+this guide was written by issue #11333.
+
+## What exists
+
+| Thing                                       | Where                                                                                                                                       |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Private repository](#g-private-repository) | `fil-donadoni/tolaria-playbook` (GitHub, private)                                                                                           |
+| [Primary checkout](#g-primary-checkout)     | `tolaria-playbook/`, a sibling of Tolaria's [primary checkout](#g-primary-checkout) (on the MacBook `~/code/mtg/tolaria-playbook`)          |
+| The service                                 | `crates/playbook-service/` — Rust, answers `GET /health` on `$PORT` (default 8080)                                                          |
+| Play Guidelines                             | `guidelines/<decision-class>.md`, conventions in `guidelines/README.md`                                                                     |
+| Archetype Primers                           | `primers/<archetype>.md`, conventions in `primers/README.md`                                                                                |
+| [The gate](#g-gate)                         | `./scripts/check.sh` — `cargo fmt --check`, `clippy -D warnings`, build, test, all `--locked`                                               |
+| CI                                          | workflow `check`, GitHub-hosted, runs the [gate](#g-gate) on every PR and every push to `main`                                              |
+| [Land workflow](#g-land-workflow)           | workflow `land`, triggered by the [`land` label](#g-land-label): gates the [merge result](#g-merge-result), squash-merges the head it gated |
+| Agent norms                                 | `CLAUDE.md` in that repository — the invariants of this page, loaded when a session works there                                             |
+
+Rust is pinned by `rust-toolchain.toml` (rustup installs the pinned version on
+first use); `Cargo.lock` is committed.
+
+## Hosting — the owner's decision of 2026-11-30
+
+| Question                  | Decision                                                                                                                                 |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Where the service runs    | Google [Cloud Run](#g-cloud-run), region `us-east4`, in the owner's GCP project (the Verdict Store's), `max-instances=1`                 |
+| How warm it is kept       | `min-instances=0` while nobody plays against it; `min-instances=1` from the slice where the Bot consults it in real games (issue #11341) |
+| Where its database runs   | [Neon](#g-neon), free plan, region `aws-us-east-1`, for as long as the free plan holds the entries; the paid plan after that             |
+| Who holds the credentials | The owner: the GCP project, the [Neon](#g-neon) account, and every key below. No agent holds a deploy credential                         |
+
+**Who calls the service: Convex, never the browser.** The Brain runs in the
+player's browser, but its question goes to a Convex action, which holds the
+service key and the per-account limit and calls the service (ADR 0187
+Decision 3). So the service must sit next to **Convex prod**, not next to the
+players: the browser→Convex leg is already paid on every move today, and the
+[Playbook](#g-playbook) adds only the Convex→service leg. Convex prod answers on its
+region-less host, i.e. Convex's default AWS US-east region; `us-east4` and
+`aws-us-east-1` are both in northern Virginia.
+
+**The region follows Convex prod.** If Convex prod ever moves (to `eu-west-1`,
+say), the service and the database move with it, in the same change.
+
+**Why one instance.** Each [Cloud Run](#g-cloud-run) instance would hold its own copy of the
+in-memory index; an entry written through one would be invisible to the
+others until they rebuilt. `max-instances=1` makes the service a
+[single writer](#g-single-writer), which is what ADR 0187's "one machine"
+means on [Cloud Run](#g-cloud-run).
+
+**Why scale to zero now and one warm instance later.** A
+[cold start](#g-cold-start) rebuilds the index from [Neon](#g-neon) (itself suspended
+after 5 minutes idle); while the store is small that costs about a second and
+nothing, and no game is waiting. Once real games consult it, a [cold start](#g-cold-start)
+would make the first question after a pause answer "absent" (the Bot plays as
+today, weaker); one warm instance removes that for the cost of [Cloud Run](#g-cloud-run)'s
+idle-instance rate.
+
+**Why [Neon](#g-neon) and not Cloud SQL.** The owner's choice: free while the store is
+small. The database is touched only on a write and at a
+[cold start](#g-cold-start) (the index lives in memory), so [Neon](#g-neon)'s compute
+quota is not the limit; its storage cap (1 GB per project on the free plan
+today) is. When it is reached, writes fail rather than bill — the trigger to
+move to the paid plan.
+
+**Where the credentials live.** The database connection string: only in the
+[Cloud Run](#g-cloud-run) service's secret configuration. The key Convex presents to the
+service: only in the Convex deployment's environment (its name is set by
+issue #11341). Neither is ever in either repository, a PR, an issue, a log or
+a test fixture. Tests use a local Postgres (`DATABASE_URL` on the machine, a
+service container in CI), never [Neon](#g-neon).
+
+## How a pass works on a private-repository ticket
+
+A ticket lives in this tracker whatever repository it changes (PRD issue
+#11330: one tracker, one queue). It says it changes the
+[private repository](#g-private-repository) by listing that repository's paths
+in its `## Target files` prefixed `tolaria-playbook/` (for example
+`tolaria-playbook/crates/**`) — a top-level directory Tolaria does not have,
+so the planner's overlap check sees two private tickets collide and never
+mistakes one for a Tolaria path.
+
+### 0. Prerequisites on the machine
+
+Checked first; a missing one is an abort (`/next-ticket`'s `abort.md`), never
+a workaround:
+
+- `cargo --version` answers (rustup on `PATH`; on the MacBook, Homebrew's
+  keg-only `rustup` lives in `/opt/homebrew/opt/rustup/bin`).
+- The [primary checkout](#g-primary-checkout) exists, on `main`, clean.
+- `gh` can read the repository: `gh repo view fil-donadoni/tolaria-playbook`.
+- For a ticket that touches the database: a local Postgres to point
+  `DATABASE_URL` at.
+
+### 1. Pick, claim, model check
+
+Exactly as `/next-ticket` §§ 0–2, in this tracker: the claim is the
+`in-progress` label on the Tolaria issue. A Tolaria worktree (`wt:new N`) is
+still created when the ticket also changes Tolaria files (a research note, the
+[contract fixture](#g-contract-fixture)); a ticket that changes only the [private repository](#g-private-repository) needs
+none.
+
+### 2. Worktree in the private repository
+
+The [primary checkout](#g-primary-checkout) is read-only, as Tolaria's is (the
+`deny-guard` hook refuses a write in any repository's main checkout):
+
+```bash
+P="$(dirname "$TOLARIA_PRIMARY_CHECKOUT")/tolaria-playbook"   # or the path above
+git -C "$P" fetch origin
+git -C "$P" worktree add "$P-issue-N" -b feat/issue-N origin/main
+cd "$P-issue-N"
+```
+
+### 3. Implement and test
+
+Iterate with `cargo test`; before the review, `./scripts/check.sh` exits 0.
+Proof-of-failure applies unchanged: every new guarding test is seen red (break
+the code, run, revert) and the PR says how.
+
+### 4. Review
+
+`/next-ticket` §4 unchanged: one `model: opus` reviewer on the private diff.
+The reviewer runs locally and reads the private worktree; nothing it reads
+leaves the machine.
+
+### 5. PR and hand-off
+
+```bash
+git push -u origin feat/issue-N
+gh pr create -R fil-donadoni/tolaria-playbook --base main \
+  --head feat/issue-N --title "…" --body-file /abs/path/body.md
+```
+
+- The body refers to the issue as `fil-donadoni/tolaria#N` and never with a
+  closing keyword (the merge is made by the
+  [land workflow](#g-land-workflow)'s token, which cannot touch this tracker).
+- Tolaria's `pr:body-check` is Tolaria's: run in the private worktree it finds
+  no Tolaria base and lets the body through. Nothing it asks for (preset
+  scenario, `Docs:`, `check:ui`) applies here.
+- **Hand-off** = the [`land` label](#g-land-label):
+  `gh pr edit <PR#> -R fil-donadoni/tolaria-playbook --add-label land`.
+- **A PR that owes the owner's approval** (a Guideline or a Primer text,
+  issues #11343 and #11344) is handed off WITHOUT the label: the owner reads
+  it, approves, and adds the [`land` label](#g-land-label).
+
+### 6. Closing the Tolaria issue
+
+The private merge cannot close an issue here, so:
+
+- **The ticket also has a Tolaria PR** (a research note, the contract
+  fixture): the private PR lands (or is handed to the owner) FIRST; then the
+  Tolaria PR goes through `land:ready` as usual and closes the issue.
+- **The ticket changes only the [private repository](#g-private-repository)**: the [pass](#g-pass) watches the
+  [land workflow](#g-land-workflow) run in the foreground — it is minutes,
+  and nothing else would close the issue —
+
+    ```bash
+    RID=$(gh run list -R fil-donadoni/tolaria-playbook --workflow land.yml \
+      --limit 1 --json databaseId --jq '.[0].databaseId')
+    gh run watch "$RID" -R fil-donadoni/tolaria-playbook --exit-status
+    ```
+
+    then closes the Tolaria issue with a comment naming the private PR number
+    and its merge sha (numbers only), and removes `in-progress`. A red run
+    removes the label and comments its link on the private PR: fix, push,
+    re-label.
+
+### 7. Clean up
+
+`git -C "$P" worktree remove "$P-issue-N"`, then
+`git -C "$P" pull --ff-only` on `main`.
+
+## What never crosses back
+
+The [private repository](#g-private-repository) holds the project's
+non-replicable asset; Tolaria is public. **Nothing below is ever written into
+this repository** — code, issue, PR, commit message, research note, log,
+fixture or chat summary pasted into one:
+
+- a [Playbook](#g-playbook) entry, or anything derived from a single entry;
+- the words of a Play Guideline or an Archetype Primer (its file name, its
+  Decision Class or Archetype and its measured delta may be quoted; the PRD
+  allows one example sentence per class in a research note, issue #11343);
+- the service's URL, any key, the database connection string, any credential;
+- the service's source code beyond the request/response contract.
+
+What may cross: the [contract fixture](#g-contract-fixture), aggregate
+measurements (agreement per Decision Class, latency, memory, cost, entry counts
+per class and source), file and class names, private PR numbers and merge
+shas.
+
+## Owner actions outstanding
+
+- **The Huawei**: `sudo pacman -S rustup && rustup default stable`, and clone
+  the repository as the sibling of Tolaria's [primary checkout](#g-primary-checkout) there. Until
+  then a [pass](#g-pass) on the Huawei aborts at step 0 for a private ticket.
+- **The MacBook's runner `PATH`**: add `/opt/homebrew/opt/rustup/bin` to the
+  shell profile and to the Actions runner's `.path`, so an unattended [pass](#g-pass)
+  finds `cargo` (rustup is installed; only the `PATH` line is missing).
+- **The first deploy** to [Cloud Run](#g-cloud-run) and the [Neon](#g-neon) project: owner's, with the
+  slice that first needs a running service (issues #11338 / #11341).
+
+## Glossary
+
+### <a id="g-cloud-run"></a>Cloud Run
+
+Google's managed container service: it starts instances of the service on
+demand, can scale them to zero when idle, and bills by use; a minimum number
+of instances can be kept warm at a lower idle rate.
+
+### <a id="g-cold-start"></a>Cold start
+
+The first request after the service had no running instance: the container
+starts and the in-memory index is rebuilt from the database before the
+question can be answered.
+
+### <a id="g-contract-fixture"></a>Contract fixture
+
+One request and its expected answer, committed in both repositories and
+checked on each side (PRD issue #11330, Testing Decisions): the only artefact
+of the service's interface that lives in Tolaria.
+
+### <a id="g-crossing"></a>Crossing back
+
+Any write into the public Tolaria repository or tracker of something that
+belongs to the [private repository](#g-private-repository).
+
+### <a id="g-gate"></a>Gate
+
+`./scripts/check.sh` in the [private repository](#g-private-repository): the
+one command that runs format check, lints, build and tests; CI and the
+[land workflow](#g-land-workflow) run exactly it.
+
+### <a id="g-land-label"></a>`land` label
+
+The hand-off of a private PR: adding it starts the
+[land workflow](#g-land-workflow). Removed by the workflow when the gate is
+red.
+
+### <a id="g-land-workflow"></a>Land workflow
+
+`.github/workflows/land.yml` in the [private repository](#g-private-repository):
+the repository's merge queue of one. It runs the [gate](#g-gate) on the
+[merge result](#g-merge-result) and squash-merges the PR head it gated, one PR
+at a time. It exists because GitHub's free plan gives a private repository no
+branch protection.
+
+### <a id="g-merge-result"></a>Merge result
+
+`refs/pull/N/merge`: the PR applied on today's `main`, which is what lands —
+so the tree gated is the tree merged.
+
+### <a id="g-neon"></a>Neon
+
+A hosted Postgres with a free plan whose compute suspends after 5 minutes
+idle; the Playbook's durable store of entries.
+
+### <a id="g-pass"></a>Pass
+
+One `/next-ticket` session working one issue to hand-off, attended or
+unattended.
+
+### <a id="g-playbook"></a>Playbook
+
+The private store of judged positions the Brain consults by likeness (ADR
+0187, `GLOSSARY.md`).
+
+### <a id="g-primary-checkout"></a>Primary checkout
+
+The clone a machine keeps of a repository, on `main`, never written to;
+every change is made in a worktree created from it.
+
+### <a id="g-private-repository"></a>Private repository
+
+`fil-donadoni/tolaria-playbook`: the Playbook's service, data, Play Guidelines
+and Archetype Primers. Its issues live in this tracker.
+
+### <a id="g-single-writer"></a>Single writer
+
+One running process owns the in-memory index and every write to it, so a
+query never misses an entry another process wrote.
