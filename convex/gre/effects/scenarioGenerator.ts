@@ -51,7 +51,12 @@ import type {
 } from "../../cards/types";
 import { isChoiceCountRange, PERMANENT_TYPES } from "../../cards/types";
 import type { CompiledTriggerHead } from "../../cards/compiledTriggers";
-import type { CardInstanceState, GameState, PlayerState } from "../state";
+import type {
+    CardInstanceState,
+    GameState,
+    PlayerState,
+    StackItem,
+} from "../state";
 import { EFFECT_OP_REGISTRY } from "../../cards/mechanicsRegistry";
 import { getEventFieldRow } from "../../cards/eventFields";
 // issue #4451 — the amount fields, derived from the tagged Op Schema.
@@ -73,6 +78,12 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
+import {
+    seededSpellViolation,
+    seedStackSpell,
+    stackSpellSeedFor,
+    type StackSpellSeed,
+} from "./scenarioStackSpell";
 
 /** The two fixed seats every generated scenario uses: p1 casts, p2 is the
  *  opponent / target owner. CR 102.2 — a two-player game. */
@@ -462,6 +473,10 @@ export interface Scenario {
      *  graveyard-card targets, indexed by target slot; absent when no slot is
      *  one. The `moveZone` assertor looks the moved card up by these. */
     targetGraveyardCardIds?: Record<number, string>;
+    /** Ids of the spells seeded on the stack as announced spell targets
+     *  (CR 114.1), indexed by target slot; absent when no slot is one. The
+     *  `counter` assertor looks the countered spell up by these. */
+    targetSpellIds?: Record<number, string>;
     /** The seeded source permanent (`SOURCE_PERMANENT_ID`) when an ability
      *  script acts on `$source`; absent otherwise. The caller pushes the stack
      *  item under this id instead of placing a source of its own. */
@@ -515,8 +530,8 @@ export interface Scenario {
     choiceAnswers?: Readonly<Record<string, SeededChoiceAnswer>>;
     /** What the script's announced slots hold (drives the synthetic card's
      *  `targetRequirement`): a player, a battlefield permanent, a card in a
-     *  graveyard, or nothing announced. */
-    targetKind: "player" | "permanent" | "graveyard-card" | "none";
+     *  graveyard, a spell on the stack, or nothing announced. */
+    targetKind: "player" | "permanent" | "graveyard-card" | "spell" | "none";
 }
 
 /** The generator's verdict for one script: either a runnable scenario +
@@ -827,6 +842,13 @@ interface Requirements {
      *  (`announcedTargetTypes`); absent when the caller did not say, which
      *  keeps a "destroyed this way" target sweep a skip (fail-closed). */
     announcedTypes?: readonly string[];
+    /** The host's announced requirement when it names a spell on the stack
+     *  (`announcedSpellRequirement`); absent when the caller did not say,
+     *  which keeps every `counter` a skip (fail-closed). */
+    announcedSpell?: TargetRequirement;
+    /** The spell `analyseCounter` seeds on the stack for the announced spell
+     *  slots, derived from `announcedSpell`. */
+    stackSpellSeed?: StackSpellSeed;
     /** Players who must be able to draw (need a stocked library). */
     drawingPlayers: Set<string>;
     /** Players whose mana pool is seeded with floating mana, so an Op that
@@ -2388,14 +2410,6 @@ const SCENARIO_SKIPS = {
         code: "suspends-for-input",
         reason: `Op "chooseCategorized" suspends for a choose-categorized pick — covered by the Op's interpreter tests`,
     },
-    // `counter` targets a SPELL on the stack (issue #806); the canned
-    // generator seeds only players and battlefield permanents, not a
-    // spell to counter, so it is reported as an explicit skip. Counter
-    // execution is proved by the card's own resolution test.
-    counter: {
-        code: "unmodelled-object-or-zone",
-        reason: `Op "counter" targets a spell on the stack — covered by the card's own resolution test`,
-    },
     // `moveSpellFromStack` (issue #2605) targets a SPELL on the stack,
     // same as `counter`: the canned generator seeds only players and
     // battlefield permanents, never a second spell to move, so it is
@@ -2971,7 +2985,7 @@ const MOVE_ZONE_SKIP = {
 } as const;
 
 /** What an announced target slot holds in the canned scenario. */
-type SlotKind = "player" | "permanent" | "graveyard-card";
+type SlotKind = "player" | "permanent" | "graveyard-card" | "spell";
 
 /** The zone a host's announced requirement puts its object in — the two zones
  *  `TargetRequirement.zone` names. */
@@ -3012,6 +3026,63 @@ export function announcedSlotZone(
     if (types.every((type) => type === "player" || type === "spell"))
         return undefined;
     return requirement.zone ?? "battlefield";
+}
+
+/** CR 114.1 — the host's ONE announced requirement when it names only a spell
+ *  on the stack ("counter target spell"), else undefined: a requirement that
+ *  also admits a permanent or a player, or a host announcing more than one
+ *  group, says nothing certain about what slot 0 holds. */
+export function announcedSpellRequirement(
+    requirement: TargetRequirement | undefined,
+    additionalGroups?: readonly unknown[]
+): TargetRequirement | undefined {
+    if (requirement === undefined) return undefined;
+    if (additionalGroups !== undefined && additionalGroups.length > 0)
+        return undefined;
+    const types: readonly string[] = [requirement.type].flat();
+    return types.every((type) => type === "spell") ? requirement : undefined;
+}
+
+type CounterOp = Extract<EffectOp, { op: "counter" }>;
+
+/** A `counter` the canned scenario cannot aim: an `$event` stack-object ref
+ *  (a cast trigger announces no target, CR 603.2) or a host whose requirement
+ *  the caller did not pass. */
+const COUNTER_SKIP: ScenarioSkipRow = {
+    code: "unmodelled-object-or-zone",
+    reason: `Op "counter" targets a spell on the stack — covered by the card's own resolution test`,
+};
+
+/** CR 701.6a — "counter target spell": the announced slot holds a spell the
+ *  scenario seeds on the stack, one the host's own requirement admits
+ *  (`stackSpellSeedFor`). `bind` only snapshots it for a later Op, whose own
+ *  analysis decides whether it can read that; `bindSource` names a countered
+ *  ABILITY's permanent (CR 113.7a), which a seeded spell never has. */
+function analyseCounter(op: CounterOp, req: Requirements): void {
+    const spell = req.announcedSpell;
+    if (!("target" in op.target) || spell === undefined) {
+        skipBecause(req, COUNTER_SKIP.code, COUNTER_SKIP.reason);
+        return;
+    }
+    if (op.bindSource !== undefined) {
+        skipBecause(
+            req,
+            "unmodelled-object-or-zone",
+            `Op "counter" binds the countered ability's source — the canned generator seeds a spell, never an ability`
+        );
+        return;
+    }
+    const seed = stackSpellSeedFor(spell);
+    if ("unmodelled" in seed) {
+        skipBecause(
+            req,
+            "unmodelled-object-or-zone",
+            `Op "counter" cannot be aimed: ${seed.unmodelled}`
+        );
+        return;
+    }
+    req.stackSpellSeed = seed;
+    recordSlot(req, op.target.target, "spell");
 }
 
 type SlotMoveZoneOp = MoveZoneOp & { target: { target: number } };
@@ -3761,6 +3832,9 @@ function analyseOp(op: EffectOp, req: Requirements): void {
     switch (op.op) {
         case "forEach":
             analyseForEach(op, req);
+            return;
+        case "counter":
+            analyseCounter(op, req);
             return;
         case "dealDamage":
             analyseValue(op.amount, req);
@@ -4562,6 +4636,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     let sawGraveyardSlot = false;
     const targetGraveyardCardIds: Record<number, string> = {};
     const oppGraveyard: CardInstanceState[] = [];
+    const targetSpellIds: Record<number, string> = {};
 
     // Target slots must be contiguous from 0 for the announce order to line up
     // (CR 601.2c). The generator only ever produces a single-slot script in the
@@ -4582,6 +4657,12 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         if (kind === "player") {
             sawPlayerSlot = true;
             targets[slot] = { type: "player", id: OPPONENT_ID };
+        } else if (kind === "spell") {
+            // CR 114.1 — a spell on the stack, seeded once the state exists
+            // (below): it sits beneath the item the caller pushes on top.
+            const spellId = `gen-tgt-spell-${slot}`;
+            targetSpellIds[slot] = spellId;
+            targets[slot] = { type: "spell", id: spellId };
         } else if (kind === "graveyard-card") {
             // A card in a graveyard, owned by the opponent like the
             // permanent slots, so its move is observable on p2.
@@ -4622,6 +4703,20 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
                 {
                     code: "target-slot-shape",
                     reason: "script mixes player and permanent target slots",
+                },
+            ],
+        };
+    }
+    const sawSpellSlot = Object.keys(targetSpellIds).length > 0;
+    if (
+        sawSpellSlot &&
+        (sawPlayerSlot || sawPermanentSlot || sawGraveyardSlot)
+    ) {
+        return {
+            skip: [
+                {
+                    code: "target-slot-shape",
+                    reason: "script mixes spell target slots with player, permanent or graveyard-card ones",
                 },
             ],
         };
@@ -4753,7 +4848,14 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     // contributes to (`sourceContributesTo` below), instead of predicting the
     // bank size and reading one more.
     let sourcePermanentId: string | undefined;
-    const source = seedableSource(req);
+    // CR 702.21a — a seeded spell that must target the countering ability's
+    // own permanent (ward) needs that permanent on the battlefield even when
+    // no Op acts on `$source`; a host whose kind the planner does not know (a
+    // granted ability) is stood in for by the filler.
+    const spellSeed = sawSpellSlot ? req.stackSpellSeed : undefined;
+    const targetsSource = spellSeed?.targetsSource === true;
+    const source =
+        seedableSource(req) ?? (targetsSource ? STAND_IN_SOURCE : undefined);
     // A count the same script changes before reading it would resolve to the
     // seed plus whatever the Op put on — the static prediction reads the seed.
     // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
@@ -4820,7 +4922,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         sweeps.push(seedSweep(plan, index, boards, req.sweeps, sweeps))
     );
     if (announcing) sawPermanentSlot = true;
-    if (req.sourceSubject && source !== undefined) {
+    if ((req.sourceSubject || targetsSource) && source !== undefined) {
         const specList2 = req.countSets;
         for (let i = 0; i < specList2.length; i++) {
             const spec = specList2[i];
@@ -4903,6 +5005,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     }
 
     const state = makeState({
+        stack: stackSpells(spellSeed, targetSpellIds),
         players: [
             makePlayer(CASTER_ID, {
                 hand: p1Hand,
@@ -4924,11 +5027,15 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         ],
     });
 
+    if (spellSeed !== undefined)
+        assertSeededSpellsLegal(req, state, targetSpellIds);
+
     return {
         state,
         targets,
         targetPermanentIds,
         ...(sawGraveyardSlot ? { targetGraveyardCardIds } : {}),
+        ...(sawSpellSlot ? { targetSpellIds } : {}),
         ...(sourcePermanentId === undefined
             ? {}
             : { sourcePermanentId, sourceSpec: source }),
@@ -4976,8 +5083,64 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
               ? "permanent"
               : sawGraveyardSlot
                 ? "graveyard-card"
-                : "none",
+                : sawSpellSlot
+                  ? "spell"
+                  : "none",
     };
+}
+
+/** The source a ward-shaped seed targets when the host's own kind is unknown
+ *  (a granted ability): the filler creature, on the caster's battlefield. */
+const STAND_IN_SOURCE: SmokeSourceSpec = Object.freeze({
+    types: Object.freeze([...FILLER_CARD_DEFINITION.types]),
+    subtypes: Object.freeze([FILLER_SUBTYPE]),
+    power: FILLER_CARD_DEFINITION.power,
+    toughness: FILLER_CARD_DEFINITION.toughness,
+    onBattlefieldAtResolution: true,
+});
+
+/** The spells seeded on the stack for the announced spell slots, bottom
+ *  first: each its seed's controller's, targeting the seeded source when the
+ *  seed asks for it. */
+function stackSpells(
+    seed: StackSpellSeed | undefined,
+    targetSpellIds: Readonly<Record<number, string>>
+): StackItem[] {
+    if (seed === undefined) return [];
+    const controllerId = seed.controller === "caster" ? CASTER_ID : OPPONENT_ID;
+    return Object.values(targetSpellIds).map((id) =>
+        seedStackSpell(seed, id, controllerId, SOURCE_PERMANENT_ID)
+    );
+}
+
+/** A seeded spell the host's own requirement refuses would be countered in
+ *  a run that proves nothing about the card: `stackSpellSeedFor` drifted from
+ *  a filter. Loud, never a skip — it is a generator defect. */
+function assertSeededSpellsLegal(
+    req: Requirements,
+    state: GameState,
+    targetSpellIds: Readonly<Record<number, string>>
+): void {
+    const requirement = req.announcedSpell;
+    if (requirement === undefined) return;
+    const chosenX = req.readsChosenX ? SMOKE_CHOSEN_X : undefined;
+    const ids = Object.values(targetSpellIds);
+    for (let i = 0; i < ids.length; i++) {
+        const id = ids[i]!;
+        const spell = state.stack.find((item) => item.id === id)!;
+        const violation = seededSpellViolation(
+            state,
+            spell,
+            requirement,
+            CASTER_ID,
+            SOURCE_PERMANENT_ID,
+            chosenX
+        );
+        if (violation !== null)
+            throw new Error(
+                `scenario generator: seeded spell ${id} is not a legal target of ${JSON.stringify(requirement)} — ${violation}`
+            );
+    }
 }
 
 /**
@@ -8176,6 +8339,37 @@ const OP_ASSERTORS: AssertorTable = {
             },
         };
     },
+    // CR 701.6a — a countered spell leaves the stack for its owner's
+    // graveyard, or the zone the Op names instead: the hand (Remand), the top
+    // of the library (Memory Lapse) or exile. The engine keeps the instance
+    // id across the move.
+    counter(rawOp, scenario, pre) {
+        const op = rawOp as CounterOp;
+        if (!("target" in op.target)) return null; // `$event` ref — skipped upstream
+        const id = scenario.targetSpellIds?.[op.target.target];
+        const ownerId = pre.stack.find((item) => item.id === id)?.ownerId;
+        if (id === undefined || ownerId === undefined) return null;
+        const to = op.destination ?? "graveyard";
+        const zone = to === "library-top" ? "library" : to;
+        return {
+            label: `counter moves target spell ${id} from the stack to its owner's ${to}`,
+            check: (post) => {
+                const onStack = post.stack.some((item) => item.id === id);
+                const cards: readonly CardInstanceState[] = findPlayer(
+                    post,
+                    ownerId
+                )[zone];
+                const index = cards.findIndex((card) => card.id === id);
+                return {
+                    ok:
+                        !onStack &&
+                        index >= 0 &&
+                        (to !== "library-top" || index === 0),
+                    detail: `onStack=${onStack} in ${ownerId}'s ${zone} at ${index}`,
+                };
+            },
+        };
+    },
     // Zone change: exile moves the target to its owner's exile zone (CR 701.13).
     exile(rawOp, scenario) {
         const op = rawOp as Extract<EffectOp, { op: "exile" }>;
@@ -8299,9 +8493,20 @@ export function planSmokeTest(
      *  (`announcedTargetTypes`). Omitted, a "destroyed this way" sweep over
      *  the announced targets stays a skip: nothing says which survivor the
      *  gate must spare. */
-    announcedTypes?: readonly string[]
+    announcedTypes?: readonly string[],
+    /** The host's requirement when it names a spell on the stack
+     *  (`announcedSpellRequirement`). Omitted, a `counter` stays a skip:
+     *  nothing says what spell it may target. */
+    announcedSpell?: TargetRequirement
 ): Plan {
-    return planWith(effects, host, undefined, slotZone, announcedTypes);
+    return planWith(
+        effects,
+        host,
+        undefined,
+        slotZone,
+        announcedTypes,
+        announcedSpell
+    );
 }
 
 type SacrificeOp = Extract<EffectOp, { op: "sacrifice" }>;
@@ -8364,7 +8569,8 @@ function planWith(
     host: SmokeHost,
     kickerPayments: Readonly<Record<string, number>> | undefined,
     slotZone: AnnouncedSlotZone | undefined,
-    announcedTypes?: readonly string[]
+    announcedTypes?: readonly string[],
+    announcedSpell?: TargetRequirement
 ): Plan {
     if (authored.length === 0) {
         return skipPlan([
@@ -8379,7 +8585,12 @@ function planWith(
         sacrificed === null
             ? authored
             : flattenSacrificeGates(authored, sacrificed);
-    const req = emptyRequirements(host, slotZone, announcedTypes);
+    const req = emptyRequirements(
+        host,
+        slotZone,
+        announcedTypes,
+        announcedSpell
+    );
     req.sourceSacrificeAdmitted = sacrificed !== null;
     for (let i = 0; i < effects.length; i++) {
         const op = effects[i];
@@ -8404,7 +8615,15 @@ function planWith(
         // them, and accepting a `$source` subject here would let an op-covered
         // container (`mayPay` + `if`) hide a body acting on `$source`. That is
         // the very fail-open this walk exists to close (ADR 0105 § 7.1).
-        const nested = emptyRequirements(SPELL_HOST);
+        // The announced spell requirement does carry over: it says what the
+        // slot holds, not what hosts the script, so a `counter` under a
+        // `mayPay` + `if` (ward) is read against the spell it would target.
+        const nested = emptyRequirements(
+            SPELL_HOST,
+            undefined,
+            undefined,
+            announcedSpell
+        );
         nested.sweepsRun = false;
         // A nested clause reading a top-level Op's announced-slot snapshot
         // (`$b.controller`) names the same recipient it would at top level.
@@ -8483,13 +8702,19 @@ export function planSmokePartial(
     effects: readonly EffectOp[],
     host: SmokeHost = SPELL_HOST,
     slotZone?: AnnouncedSlotZone,
-    announcedTypes?: readonly string[]
+    announcedTypes?: readonly string[],
+    announcedSpell?: TargetRequirement
 ): PartialSmokePlan | null {
     const kept: EffectOp[] = [];
     const dropped: EffectOp[] = [];
     for (let i = 0; i < effects.length; i++) {
         const op = effects[i];
-        const solo = emptyRequirements(host, slotZone, announcedTypes);
+        const solo = emptyRequirements(
+            host,
+            slotZone,
+            announcedTypes,
+            announcedSpell
+        );
         analyseOpFully(op, solo);
         settleChoiceDiscards(solo);
         settleRandomPicks(solo);
@@ -8499,7 +8724,14 @@ export function planSmokePartial(
     }
     if (dropped.length === 0 || kept.length === 0) return null;
     if (dropped.some((op) => JSON.stringify(op).includes('"bind'))) return null;
-    const plan = planWith(kept, host, undefined, slotZone, announcedTypes);
+    const plan = planWith(
+        kept,
+        host,
+        undefined,
+        slotZone,
+        announcedTypes,
+        announcedSpell
+    );
     return plan.kind === "run" ? { plan, effects: kept, dropped } : null;
 }
 
@@ -8515,10 +8747,12 @@ function floatingMana(
 function emptyRequirements(
     host: SmokeHost,
     slotZone?: AnnouncedSlotZone,
-    announcedTypes?: readonly string[]
+    announcedTypes?: readonly string[],
+    announcedSpell?: TargetRequirement
 ): Requirements {
     return {
         ...(announcedTypes === undefined ? {} : { announcedTypes }),
+        ...(announcedSpell === undefined ? {} : { announcedSpell }),
         targetSlots: new Map(),
         slotReads: new Map(),
         movedSlots: new Map(),
@@ -8766,10 +9000,19 @@ export function planSmokeBranches(
     effects: readonly EffectOp[],
     host: SmokeHost = SPELL_HOST,
     slotZone?: AnnouncedSlotZone,
-    announcedTypes?: readonly string[]
+    announcedTypes?: readonly string[],
+    announcedSpell?: TargetRequirement
 ): SmokeBranchPlans {
     const legacy = (): SmokeBranchPlans => ({
-        plans: [planSmokeTest(effects, host, slotZone, announcedTypes)],
+        plans: [
+            planSmokeTest(
+                effects,
+                host,
+                slotZone,
+                announcedTypes,
+                announcedSpell
+            ),
+        ],
         skipped: [],
     });
     const ifs = reachableIfs(effects);
@@ -8829,7 +9072,14 @@ export function planSmokeBranches(
                 });
                 break;
             }
-            const plan = planWith(flat, host, world, slotZone, announcedTypes);
+            const plan = planWith(
+                flat,
+                host,
+                world,
+                slotZone,
+                announcedTypes,
+                announcedSpell
+            );
             if (plan.kind === "skip") {
                 if (!skips.has(key))
                     skips.set(key, {
