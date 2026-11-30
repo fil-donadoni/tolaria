@@ -830,6 +830,8 @@ describe("issue #10242 — the judge works during the game, in the Bot's idle ti
         closeLandDrop(state, human);
         await waitFor(() => expect(judgedRows()).toHaveLength(1));
         reload();
+        // The left session is closed: what comes back is storage's alone.
+        await settle();
 
         h.tick = { gameOver: true };
         render(gameOver(GAME, [human]));
@@ -847,6 +849,7 @@ describe("issue #10242 — the judge works during the game, in the Bot's idle ti
         await humanCaptureReady(GAME);
         closeLandDrop(state, human);
         reload();
+        await settle();
         setBotBusy(false);
 
         renderInPlay(GAME, human);

@@ -113,7 +113,22 @@ describe("issue #10242 — the judge works in the Bot's idle time", () => {
         expect(run).toHaveBeenCalledTimes(1);
     });
 
-    it("closing drops the queue: nothing queued starts, a job waiting for the Bot never resumes", async () => {
+    it("closing drops the queue: nothing queued, nor queued afterwards, starts once the Bot is idle", async () => {
+        const bot = botSignal();
+        const started: string[] = [];
+        const scheduler = openJudgeScheduler(bot);
+        bot.set(true);
+        for (const key of ["a", "b"]) {
+            scheduler.enqueue(key, async () => void started.push(key));
+        }
+        scheduler.close();
+        bot.set(false);
+        scheduler.enqueue("c", async () => void started.push("c"));
+        await flush();
+        expect(started).toEqual([]);
+    });
+
+    it("closing ends a job waiting for the Bot: its next step never runs", async () => {
         const bot = botSignal();
         const steps: string[] = [];
         const scheduler = openJudgeScheduler(bot);
@@ -122,16 +137,9 @@ describe("issue #10242 — the judge works in the Bot's idle time", () => {
             await idle();
             steps.push("a consulted");
         });
-        scheduler.enqueue("b", async () => {
-            steps.push("b started");
-        });
         await flush();
         scheduler.close();
         bot.set(false);
-        await flush();
-        scheduler.enqueue("c", async () => {
-            steps.push("c started");
-        });
         await flush();
         expect(steps).toEqual([]);
     });
