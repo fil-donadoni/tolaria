@@ -218,9 +218,12 @@ turn realizes in the rollouts — 3/5 seeds at 400 iterations, 0/5 at 1000.
 interest (§ The Bot), and the standing-spend hold stands aside for an
 activation that creates a Turn Control over another player
 (`createsTurnControl`). No new root rule, no new constant: a rule's reach
-narrows where its probe is blind, and the search decides. The Mindslaver
-discriminating pair is `must` — fire when the opponent's next turn holds
-plays, keep it when it holds nothing.
+narrows where its probe is blind, and the search decides. Two Mindslaver
+entries are `must` — fire when the opponent's next turn holds plays, keep it
+when it holds nothing. They are twins, not a Minimal Pair: they differ by the
+opponent's whole next turn, and the hidden hand is re-sampled from the deck
+knowledge a pair's halves must share, so both stay conditional debt until a
+single visible card carries the difference.
 
 **Not covered.** Worst Fears in a postcombat main is held for another reason:
 at the horizon an 8-mana card held with 8 lands is worth its latent `hand`

@@ -1,6 +1,6 @@
 /**
  * Issue #9541: the Bot seeks a Turn Control (CR 723.1, ADR 0181). The two
- * halves of the Mindslaver discriminating pair are the blade suite's; this
+ * Mindslaver twins (take / keep) are the blade suite's entries; this
  * file runs them alone, one case per seed, so a proof-of-failure finishes in
  * seconds rather than a blade shard.
  */
@@ -14,9 +14,9 @@ import {
 } from "..";
 
 const TAKES =
-    "discriminating pair: takes the opponent's next turn with Mindslaver at its own end step";
+    "turn control: takes the opponent's next turn with Mindslaver at its own end step";
 const KEEPS =
-    "discriminating pair: keeps Mindslaver when the opponent's next turn holds nothing to take";
+    "turn control: keeps Mindslaver when the opponent's next turn holds nothing to take";
 
 function entry(label: string) {
     const found = findBladeScenario(label);
