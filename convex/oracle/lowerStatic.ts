@@ -1406,6 +1406,26 @@ export function lowerStaticClause(
                     ],
                 },
             };
+        case "counter-count-replacement":
+            return {
+                ok: true,
+                lowered: {
+                    replacements: [
+                        {
+                            kind: "counter-count",
+                            id: nextId("counter-count"),
+                            oracleText,
+                            counterType: "+1/+1",
+                            controller: "you",
+                            // "that many plus one" — CR 614.1a.
+                            outcome: {
+                                kind: "modify-count",
+                                delta: clause.delta,
+                            },
+                        },
+                    ],
+                },
+            };
         case "graveyard-exile-replacement":
             return {
                 ok: true,
