@@ -226,3 +226,113 @@ describe("Engineered Plague — the chosen creature type (CR 607.2d)", () => {
         );
     });
 });
+
+describe("Patchwork Banner — the chosen creature type you control (CR 607.2d, 109.5)", () => {
+    const BANNER = define(
+        card({
+            oracleId: "banner-10363",
+            name: "Patchwork Banner",
+            manaCost: "{3}",
+            typeLine: "Artifact",
+            power: undefined,
+            toughness: undefined,
+            oracleText:
+                "As this artifact enters, choose a creature type.\nCreatures you control of the chosen type get +1/+1.",
+        })
+    );
+    const CAT = define(card({ oracleId: "cat-10363" }));
+    const BEAR = define(
+        card({ oracleId: "bear-10363", typeLine: "Creature — Bear" })
+    );
+
+    it("grows only the chosen type among its controller's creatures", () => {
+        withTemporaryDefinition(BANNER, () =>
+            withTemporaryDefinition(CAT, () =>
+                withTemporaryDefinition(BEAR, () => {
+                    const banner = makeInstance(BANNER.id, {
+                        id: "banner",
+                        chosenSubtypes: ["Cat"],
+                    });
+                    const cat = makeInstance(CAT.id, { id: "cat" });
+                    const bear = makeInstance(BEAR.id, { id: "bear" });
+                    const theirCat = makeInstance(CAT.id, {
+                        id: "their-cat",
+                        controllerId: "p2",
+                        ownerId: "p2",
+                    });
+                    const state = makeState({
+                        players: [
+                            makePlayer("p1", {
+                                battlefield: [banner, cat, bear],
+                            }),
+                            makePlayer("p2", { battlefield: [theirCat] }),
+                        ],
+                    });
+                    expect(getEffectivePower(state, cat)).toBe(3);
+                    expect(getEffectiveToughness(state, cat)).toBe(2);
+                    expect(getEffectivePower(state, bear)).toBe(2);
+                    expect(getEffectivePower(state, theirCat)).toBe(2);
+                    const projected = projectPublicState(state, 1, "p1");
+                    const slimCat = projected.players[0]!.battlefield.find(
+                        (c) => c.id === "cat"
+                    )!;
+                    const slimTheirs = projected.players[1]!.battlefield[0]!;
+                    expect(getEffectivePower(projected, slimCat)).toBe(3);
+                    expect(getEffectivePower(projected, slimTheirs)).toBe(2);
+                })
+            )
+        );
+    });
+});
+
+describe("Burrowguard Mentor — P/T defined by the creatures you control (CR 604.3)", () => {
+    const MENTOR = define(
+        card({
+            oracleId: "mentor-10363",
+            name: "Burrowguard Mentor",
+            manaCost: "{G}{W}",
+            typeLine: "Creature — Rabbit Soldier",
+            power: "*",
+            toughness: "*",
+            oracleText:
+                "Burrowguard Mentor's power and toughness are each equal to the number of creatures you control.",
+        })
+    );
+    const CAT = define(card({ oracleId: "cat-mentor-10363" }));
+
+    it("counts its controller's creatures, itself included, and no one else's", () => {
+        withTemporaryDefinition(MENTOR, () =>
+            withTemporaryDefinition(CAT, () =>
+                withTemporaryDefinition(FOREST, () => {
+                    const mentor = makeInstance(MENTOR.id, { id: "mentor" });
+                    const state = makeState({
+                        players: [
+                            makePlayer("p1", {
+                                battlefield: [
+                                    mentor,
+                                    makeInstance(CAT.id, { id: "cat1" }),
+                                    makeInstance(FOREST.id, { id: "forest" }),
+                                ],
+                            }),
+                            makePlayer("p2", {
+                                battlefield: [
+                                    makeInstance(CAT.id, {
+                                        id: "cat2",
+                                        controllerId: "p2",
+                                        ownerId: "p2",
+                                    }),
+                                ],
+                            }),
+                        ],
+                    });
+                    expect(getEffectivePower(state, mentor)).toBe(2);
+                    expect(getEffectiveToughness(state, mentor)).toBe(2);
+                    const projected = projectPublicState(state, 1, "p1");
+                    const slim = projected.players[0]!.battlefield[0]!;
+                    expect(getEffectivePower(projected, slim)).toBe(2);
+                    expect(getEffectiveToughness(projected, slim)).toBe(2);
+                })
+            )
+        );
+    });
+});

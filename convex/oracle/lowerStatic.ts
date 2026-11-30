@@ -768,6 +768,9 @@ export function lowerStaticClause(
                         {
                             kind: "pt-buff",
                             appliesTo: "chosen-subtype",
+                            ...(clause.youControl === true
+                                ? { youControl: true as const }
+                                : {}),
                             power: clause.power,
                             toughness: clause.toughness,
                         },
@@ -823,6 +826,23 @@ export function lowerStaticClause(
                     ],
                 },
             };
+        case "self-pt-cda-controlled":
+            return {
+                ok: true,
+                lowered: {
+                    definesPowerToughness: true,
+                    effects: [
+                        {
+                            kind: "pt-cda",
+                            appliesTo: "self",
+                            count: {
+                                kind: "controlled-permanents",
+                                filter: clause.filter,
+                            },
+                        },
+                    ],
+                },
+            };
         case "self-pt-cda-exiled-totals":
             return {
                 ok: true,
@@ -845,6 +865,11 @@ export function lowerStaticClause(
             return { ok: true, lowered: { asEntersOpponent: true } };
         case "as-enters-choose-color":
             return { ok: true, lowered: { asEntersColor: true } };
+        case "enters-tapped-choose-color":
+            return {
+                ok: true,
+                lowered: { entersTapped: true, asEntersColor: true },
+            };
         case "chosen-name-spells-cant-be-cast":
             return {
                 ok: true,

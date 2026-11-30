@@ -728,28 +728,32 @@ export const cumulativeUpkeepRule: Rule<SlotIR> = rule(
     }
 );
 
-// ── Ward—Pay N life (CR 702.21a) ───────────────────────────────────────────
+// ── Ward—<cost> (CR 702.21a) ───────────────────────────────────────────────
 
 const WARD_DASH_HEAD = "Ward—";
 
 /**
- * CR 702.21a — "Ward—Pay N life.": the dashed form, a whole line ended by its
- * own full stop, emitting the string `expandWard` reads.
+ * CR 702.21a — "Ward—Pay N life.", "Ward—Discard a card." and "Ward—Sacrifice
+ * a Food.": the dashed forms, each a whole line ended by its own full stop,
+ * emitting the string `expandWard` reads.
  *
- * Refused: every other dashed cost (discard, sacrifice, "pay life equal to …",
- * a mana-and-life pair), which `parseWard` has no `MayPayCost` reading for;
- * "Pay 0 life".
+ * Refused: every other dashed cost ("Discard a card at random", "Sacrifice a
+ * creature", "pay life equal to …", a cost pair joined by "or"/"and"), which
+ * `parseWard` has no `MayPayCost` reading for; "Pay 0 life".
  */
-export const wardLifeRule: Rule<SlotIR> = rule("ward life", (span) => {
-    if (!span.startsWith(WARD_DASH_HEAD) || !span.endsWith("."))
-        return fail('a dashed ward line is "Ward—Pay N life."', span);
-    const ability = span.slice(0, -1).toLowerCase();
-    if (parseWard(ability) === null)
-        return fail('the one dashed ward read is "Ward—Pay N life."', span);
-    const keyword = wardKeyword(ability, span);
-    if (!keyword.ok) return keyword;
-    return ok({ kind: "keywords" as const, keywords: [keyword.value] });
-});
+export const wardDashedCostRule: Rule<SlotIR> = rule(
+    "ward dashed cost",
+    (span) => {
+        if (!span.startsWith(WARD_DASH_HEAD) || !span.endsWith("."))
+            return fail('a dashed ward line is "Ward—<cost>."', span);
+        const ability = span.slice(0, -1).toLowerCase();
+        if (parseWard(ability) === null)
+            return fail("not a dashed ward cost `parseWard` reads", span);
+        const keyword = wardKeyword(ability, span);
+        if (!keyword.ok) return keyword;
+        return ok({ kind: "keywords" as const, keywords: [keyword.value] });
+    }
+);
 
 // ── Fading N (CR 702.32a) ──────────────────────────────────────────────────
 
@@ -1197,7 +1201,7 @@ export const giftRule: Rule<SlotIR> = rule("gift", (span) => {
 /**
  * The keyword line: a run of registry keywords, one `Enchant <descriptor>`,
  * one kicker or replicate line, or one cost-parameter keyword (cycling, madness, plot,
- * foretell, miracle, harmonize, splice, overload, morph, fading, mobilize, affinity, firebending, hideaway, ward life, impending, suspend, warp, spectacle, equip,
+ * foretell, miracle, harmonize, splice, overload, morph, fading, mobilize, affinity, firebending, hideaway, ward dashed cost, impending, suspend, warp, spectacle, equip,
  * reconfigure, crew,
  * saddle, ninjutsu, transmute, offspring, gift). They are disjoint by construction — no registry keyword name
  * carries a trailing descriptor, cost or number, a bare "Enchant" names no
@@ -1227,7 +1231,7 @@ export const keywordLineRule: Rule<SlotIR> = oneOf("keyword line", [
     affinityRule,
     firebendingRule,
     hideawayRule,
-    wardLifeRule,
+    wardDashedCostRule,
     impendingRule,
     suspendRule,
     warpRule,

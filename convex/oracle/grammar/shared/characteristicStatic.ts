@@ -7,8 +7,8 @@
  *
  *   "<set> lose all abilities and have base power and toughness N/N"
  *                                            → layer 6 `ability-loss` + 7b `pt-set`
- *   "All creatures of the chosen type get +N/+N"
- *                                            → layer 7c `pt-buff`, chosen-type scope
+ *   "All creatures of the chosen type get +N/+N", and "Creatures you control
+ *    of the chosen type get +N/+N"           → layer 7c `pt-buff`, chosen-type scope
  *   "Each other non-Aura enchantment is a creature in addition to its other
  *    types and has base power and base toughness each equal to its mana value"
  *                                            → layer 4 `type-add` + 7b `pt-set` (mana value)
@@ -16,6 +16,8 @@
  *    in all graveyards"                      → CR 604.3 `pt-cda`, self scope
  *   "Lands you control are every basic land type in addition to their other
  *    types"                                  → layer 4 `subtype-add`, five basics
+ *   "<self>'s power and toughness are each equal to the number of <permanents>
+ *    you control"                            → CR 604.3 `pt-cda`, controlled count
  *   "<self>'s power is equal to the total power of the exiled cards and its
  *    toughness is equal to their total toughness"
  *                                            → CR 604.3 `pt-cda`, exiled pile
@@ -27,6 +29,7 @@
  * different verb, quantity or characteristic is refused, never partly read.
  */
 
+import { shortNameOf } from "../../normalize";
 import { isSelfPhrase } from "./cost";
 import { signedModifier } from "./effectClause";
 import { descriptorRule, staticFilterFromDescriptor } from "./targetFilter";
@@ -55,6 +58,8 @@ export type CharacteristicStaticIR =
           readonly kind: "chosen-type-pt-buff";
           readonly power: number;
           readonly toughness: number;
+          /** "Creatures you control of the chosen type" (CR 109.5). */
+          readonly youControl?: true;
       }
     /** CR 613.1d / 613.4 — "<each> is a <type> in addition to its other types
      *  and has base power and toughness each equal to its mana value". */
@@ -68,6 +73,12 @@ export type CharacteristicStaticIR =
     | {
           readonly kind: "self-pt-cda-graveyards";
           readonly cardTypes: readonly CardType[];
+      }
+    /** CR 604.3 — "<self>'s power and toughness are each equal to the number
+     *  of <permanents> you control". */
+    | {
+          readonly kind: "self-pt-cda-controlled";
+          readonly filter: PermanentFilter;
       }
     /** CR 604.3 / 607.2a — "<self>'s power is equal to the total power of the
      *  exiled cards and its toughness is equal to their total toughness". */
@@ -145,6 +156,29 @@ export const chosenTypePumpRule: Rule<CharacteristicStaticIR> = pattern(
         })
 );
 
+const CHOSEN_TYPE_YOU_CONTROL_PUMP =
+    /^Creatures you control of the chosen type get ([+-]\d+)\/([+-]\d+)$/;
+
+/**
+ * Patchwork Banner. The Engineered Plague frame narrowed to the creatures the
+ * SOURCE's controller controls (CR 109.5); "the chosen type" is still the
+ * creature type the source chose as it entered (CR 607.2d), which `lower.ts`
+ * checks the card prints. A tail after the pump ("and have first strike", "for
+ * each charge counter", a second sentence) is another form and refuses.
+ */
+export const chosenTypeYouControlPumpRule: Rule<CharacteristicStaticIR> =
+    pattern(
+        "chosen type you control pump",
+        CHOSEN_TYPE_YOU_CONTROL_PUMP,
+        (match): RuleResult<CharacteristicStaticIR> =>
+            ok({
+                kind: "chosen-type-pt-buff" as const,
+                power: signedModifier(match[1]!),
+                toughness: signedModifier(match[2]!),
+                youControl: true as const,
+            })
+    );
+
 const ANIMATE_MANA_VALUE =
     /^Each (.+) is an? (\S+) in addition to its other types and has base power and base toughness each equal to its mana value$/;
 
@@ -220,6 +254,67 @@ export const selfPtCdaGraveyardsRule: Rule<CharacteristicStaticIR> = rule(
         return ok({
             kind: "self-pt-cda-graveyards" as const,
             cardTypes: [cardType],
+        });
+    }
+);
+
+const SELF_CDA_CONTROLLED =
+    /^(.+)'s power and toughness are each equal to the number of (.+ you control)$/;
+
+/**
+ * The permanent itself, by its printed name or the shortened name a legend's
+ * own text uses for it (CR 201.5, 201.5c). The possessive keeps either out of
+ * `normalize`'s substitution, so the name is compared here.
+ */
+function isOwnName(subject: string, ctx: unknown): boolean {
+    if (isSelfPhrase(subject)) return true;
+    const card = (ctx as Partial<ParseContext> | undefined)?.card;
+    if (card === undefined) return false;
+    return (
+        subject === card.name ||
+        subject === shortNameOf(card.name, card.typeLine)
+    );
+}
+
+/**
+ * Burrowguard Mentor, Lumra, Eluge. A characteristic-defining ability (CR
+ * 604.3) over a count of the permanents "you control" (CR 109.5): the counted
+ * set is the shared descriptor — "creatures", "lands", "Islands" — read as a
+ * static filter whose controller is the source's. Only a plural set the
+ * source's controller controls is a count this frame reads; "cards in your
+ * hand", "creatures your opponents control" and a count with a multiplier
+ * ("twice the number of …") are other forms and refuse.
+ */
+export const selfPtCdaControlledRule: Rule<CharacteristicStaticIR> = rule(
+    "self P/T equal to permanents you control",
+    (span, ctx): RuleResult<CharacteristicStaticIR> => {
+        const match = span.match(SELF_CDA_CONTROLLED);
+        if (match === null)
+            return fail(
+                'not "<self>\'s power and toughness are each equal to the number of … you control"',
+                span
+            );
+        const subject = match[1]!;
+        if (!isOwnName(subject, ctx))
+            return fail(`"${subject}" is not the permanent itself`, subject);
+        const descriptor = descriptorRule.run(match[2]!, undefined);
+        if (!descriptor.ok) return descriptor;
+        if (
+            descriptor.value.plural !== true ||
+            descriptor.value.controller !== "you"
+        )
+            return fail(
+                "the count is a plural set of permanents you control",
+                match[2]!
+            );
+        const filter = staticFilterFromDescriptor(
+            descriptor.value,
+            "materialised"
+        );
+        if (!filter.ok) return filter;
+        return ok({
+            kind: "self-pt-cda-controlled" as const,
+            filter: filter.value,
         });
     }
 );

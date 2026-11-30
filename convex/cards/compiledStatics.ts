@@ -203,8 +203,14 @@ export type CompiledStaticScope =
     /** CR 201.5 — "This creature gets …": the permanent itself. */
     | { readonly appliesTo: "self"; readonly filter?: never }
     /** CR 607.2d — "All creatures of the chosen type": every creature with
-     *  the creature type the SOURCE chose as it entered (`chosenSubtypes[0]`). */
-    | { readonly appliesTo: "chosen-subtype"; readonly filter?: never }
+     *  the creature type the SOURCE chose as it entered (`chosenSubtypes[0]`).
+     *  `youControl` — "Creatures you control of the chosen type": only those
+     *  the SOURCE's current controller controls (CR 109.5). */
+    | {
+          readonly appliesTo: "chosen-subtype";
+          readonly youControl?: true;
+          readonly filter?: never;
+      }
     | CompiledKickedSelfScope;
 
 /**
@@ -272,6 +278,13 @@ export type CompiledCdaCount =
       }
     /** "its mana value" — the AFFECTED permanent's (CR 202.3). */
     | { readonly kind: "mana-value" }
+    /** "the number of <permanents> you control": the battlefield permanents
+     *  matching `filter`, whose `controllerRelation: "you"` reads the SOURCE's
+     *  current controller (CR 109.5). */
+    | {
+          readonly kind: "controlled-permanents";
+          readonly filter: PermanentFilter;
+      }
     /** "the total power of the exiled cards … their total toughness": the one
      *  member whose power and toughness differ — the sums of the printed
      *  power / toughness of the cards exiled with the source (CR 607.2a). */
@@ -808,6 +821,25 @@ function spellMatches(
     return true;
 }
 
+/** CR 604.3 — the battlefield permanents matching `filter`, judged from the
+ *  SOURCE (its controller answers `controllerRelation`, CR 109.5). Every
+ *  player's battlefield is walked: the filter, not the array, says whose. */
+function countMatchingPermanents(
+    filter: PermanentFilter,
+    source: PermanentView,
+    state: StaticEffectStateView,
+    ctx: StaticEffectContext
+): number {
+    let n = 0;
+    const players = state.players;
+    for (let i = 0; i < players.length; i++) {
+        const battlefield = players[i].battlefield;
+        for (let j = 0; j < battlefield.length; j++)
+            if (filterMatches(filter, battlefield[j], source, ctx)) n++;
+    }
+    return n;
+}
+
 /** CR 509.1b — creatures the controller of `permanent` controls right now. */
 function countCreaturesControlledBy(
     state: StaticEffectStateView,
@@ -867,6 +899,8 @@ function scopePredicate(
             const chosen = source.chosenSubtypes?.[0];
             return (
                 chosen !== undefined &&
+                (scope.youControl !== true ||
+                    target.controllerId === source.controllerId) &&
                 ctx.isCreature(target) &&
                 ctx.hasSubtype(target, chosen)
             );
@@ -972,6 +1006,15 @@ export function resolveCompiledStatic(
                             toughness += card.toughness ?? 0;
                         }
                         return { power, toughness };
+                    }
+                    if (count.kind === "controlled-permanents") {
+                        const n = countMatchingPermanents(
+                            count.filter,
+                            source,
+                            state,
+                            ctx
+                        );
+                        return { power: n, toughness: n };
                     }
                     const n =
                         count.kind === "mana-value"
