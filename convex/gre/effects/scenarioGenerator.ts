@@ -49,7 +49,7 @@ import type {
     TargetSelection,
     TriggeredAbility,
 } from "../../cards/types";
-import { isChoiceCountRange } from "../../cards/types";
+import { isChoiceCountRange, PERMANENT_TYPES } from "../../cards/types";
 import type { CompiledTriggerHead } from "../../cards/compiledTriggers";
 import type { CardInstanceState, GameState, PlayerState } from "../state";
 import { EFFECT_OP_REGISTRY } from "../../cards/mechanicsRegistry";
@@ -820,6 +820,10 @@ interface Requirements {
      *  (`announcedSlotZone`); absent when the caller did not say, which keeps
      *  every announced-slot `moveZone` a skip (fail-closed). */
     slotZone?: AnnouncedSlotZone;
+    /** The card types the host's announced requirement names
+     *  (`announcedTargetTypes`); absent when the caller did not say, which
+     *  keeps a "destroyed this way" target sweep a skip (fail-closed). */
+    announcedTypes?: readonly string[];
     /** Players who must be able to draw (need a stocked library). */
     drawingPlayers: Set<string>;
     /** Players whose mana pool is seeded with floating mana, so an Op that
@@ -2978,6 +2982,22 @@ export type AnnouncedSlotZone = "battlefield" | "graveyard";
  *  for a requirement that can name no permanent (a player, a spell on the
  *  stack), and for a host announcing more than one target group: the zone is
  *  read off the first group only, which says nothing about a later slot. */
+/** The card types a host's ONE announced requirement names ("X target
+ *  artifacts and/or creatures"), or undefined for a requirement naming no card
+ *  type (a player, "any", a spell) or a host announcing more than one. */
+export function announcedTargetTypes(
+    requirement: TargetRequirement | undefined,
+    additional: readonly TargetRequirement[] | undefined
+): readonly string[] | undefined {
+    if (requirement === undefined || (additional?.length ?? 0) > 0)
+        return undefined;
+    const types = asList<string>(requirement.type as string | string[]);
+    return types.length > 0 &&
+        types.every((t) => (PERMANENT_TYPES as readonly string[]).includes(t))
+        ? types
+        : undefined;
+}
+
 export function announcedSlotZone(
     requirement: Pick<TargetRequirement, "zone" | "type"> | undefined,
     additionalGroups?: readonly unknown[]
@@ -5750,6 +5770,19 @@ function isEachControllerRef(player: EffectPlayerRef): boolean {
     );
 }
 
+function gateReadsAnnouncedTypes(
+    filter: EffectCardFilter,
+    announced: readonly string[] | undefined
+): boolean {
+    if (announced === undefined || !holdsOnlyKeys(filter, ["type"]))
+        return false;
+    const types = asList<string>(filter.type as string | string[] | undefined);
+    return (
+        types.length === announced.length &&
+        types.every((t) => announced.includes(t))
+    );
+}
+
 /**
  * CR 601.2c — a sweep over the announced targets. Each seat holds one
  * announced member and one unannounced bystander of the same kind, which only
@@ -5767,6 +5800,12 @@ function planTargetSweep(
     let spec = SWEEP_FILLER_SPEC;
     let outcome: SweepOutcome | null;
     if (destroyed !== null) {
+        // The gate must spare every target that survives, so it reads back
+        // exactly the announced types: a narrower one ("creatures" on
+        // "artifacts and/or creatures") would pay for a survivor the seeded
+        // one, built off the gate, never shows.
+        if (!gateReadsAnnouncedTypes(destroyed.filter, req.announcedTypes))
+            return null;
         const specs = sweepFilterSpecs(destroyed.filter);
         if (specs === null) return null;
         spec = specs.members[0]!;
@@ -8252,9 +8291,14 @@ export function planSmokeTest(
     /** The zone the host's announced requirement names
      *  (`announcedSlotZone`). Omitted, an announced-slot `moveZone` stays a
      *  skip: nothing says where its object is. */
-    slotZone?: AnnouncedSlotZone
+    slotZone?: AnnouncedSlotZone,
+    /** The card types the host's announced requirement names
+     *  (`announcedTargetTypes`). Omitted, a "destroyed this way" sweep over
+     *  the announced targets stays a skip: nothing says which survivor the
+     *  gate must spare. */
+    announcedTypes?: readonly string[]
 ): Plan {
-    return planWith(effects, host, undefined, slotZone);
+    return planWith(effects, host, undefined, slotZone, announcedTypes);
 }
 
 type SacrificeOp = Extract<EffectOp, { op: "sacrifice" }>;
@@ -8316,7 +8360,8 @@ function planWith(
     authored: readonly EffectOp[],
     host: SmokeHost,
     kickerPayments: Readonly<Record<string, number>> | undefined,
-    slotZone: AnnouncedSlotZone | undefined
+    slotZone: AnnouncedSlotZone | undefined,
+    announcedTypes?: readonly string[]
 ): Plan {
     if (authored.length === 0) {
         return skipPlan([
@@ -8331,7 +8376,7 @@ function planWith(
         sacrificed === null
             ? authored
             : flattenSacrificeGates(authored, sacrificed);
-    const req = emptyRequirements(host, slotZone);
+    const req = emptyRequirements(host, slotZone, announcedTypes);
     req.sourceSacrificeAdmitted = sacrificed !== null;
     for (let i = 0; i < effects.length; i++) {
         const op = effects[i];
@@ -8434,13 +8479,14 @@ export interface PartialSmokePlan {
 export function planSmokePartial(
     effects: readonly EffectOp[],
     host: SmokeHost = SPELL_HOST,
-    slotZone?: AnnouncedSlotZone
+    slotZone?: AnnouncedSlotZone,
+    announcedTypes?: readonly string[]
 ): PartialSmokePlan | null {
     const kept: EffectOp[] = [];
     const dropped: EffectOp[] = [];
     for (let i = 0; i < effects.length; i++) {
         const op = effects[i];
-        const solo = emptyRequirements(host, slotZone);
+        const solo = emptyRequirements(host, slotZone, announcedTypes);
         analyseOpFully(op, solo);
         settleChoiceDiscards(solo);
         settleRandomPicks(solo);
@@ -8450,7 +8496,7 @@ export function planSmokePartial(
     }
     if (dropped.length === 0 || kept.length === 0) return null;
     if (dropped.some((op) => JSON.stringify(op).includes('"bind'))) return null;
-    const plan = planWith(kept, host, undefined, slotZone);
+    const plan = planWith(kept, host, undefined, slotZone, announcedTypes);
     return plan.kind === "run" ? { plan, effects: kept, dropped } : null;
 }
 
@@ -8465,9 +8511,11 @@ function floatingMana(
 
 function emptyRequirements(
     host: SmokeHost,
-    slotZone?: AnnouncedSlotZone
+    slotZone?: AnnouncedSlotZone,
+    announcedTypes?: readonly string[]
 ): Requirements {
     return {
+        ...(announcedTypes === undefined ? {} : { announcedTypes }),
         targetSlots: new Map(),
         slotReads: new Map(),
         movedSlots: new Map(),
@@ -8714,10 +8762,11 @@ function describePredicate(predicate: EffectPredicate): string {
 export function planSmokeBranches(
     effects: readonly EffectOp[],
     host: SmokeHost = SPELL_HOST,
-    slotZone?: AnnouncedSlotZone
+    slotZone?: AnnouncedSlotZone,
+    announcedTypes?: readonly string[]
 ): SmokeBranchPlans {
     const legacy = (): SmokeBranchPlans => ({
-        plans: [planSmokeTest(effects, host, slotZone)],
+        plans: [planSmokeTest(effects, host, slotZone, announcedTypes)],
         skipped: [],
     });
     const ifs = reachableIfs(effects);
@@ -8777,7 +8826,7 @@ export function planSmokeBranches(
                 });
                 break;
             }
-            const plan = planWith(flat, host, world, slotZone);
+            const plan = planWith(flat, host, world, slotZone, announcedTypes);
             if (plan.kind === "skip") {
                 if (!skips.has(key))
                     skips.set(key, {

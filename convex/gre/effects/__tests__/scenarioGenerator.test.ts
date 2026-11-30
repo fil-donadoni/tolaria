@@ -12,6 +12,7 @@ import {
     abilityHost,
     activatedAbilitySourceOnBattlefield,
     announcedSlotZone,
+    announcedTargetTypes,
     ASSERTED_OP_KINDS,
     compiledTriggerSourceOnBattlefield,
     CASTER_ID,
@@ -3244,7 +3245,7 @@ describe("destroyed-this-way sweeps — announced targets, the payoff, the bound
     }
 
     function runOf(effects: EffectOp[]): Extract<Plan, { kind: "run" }> {
-        const plan = planSmokeTest(effects);
+        const plan = planSmokeTest(effects, SPELL_HOST, undefined, TYPES);
         if (plan.kind !== "run")
             throw new Error(`expected a run: ${plan.reason}`);
         return plan;
@@ -3402,6 +3403,42 @@ describe("destroyed-this-way sweeps — announced targets, the payoff, the bound
             "gen-destroyed-token-wrong"
         );
         expect(failedAssertions(wrong)).toHaveLength(1);
+    });
+
+    it("a destroyed-this-way target sweep plans only when its gate reads back exactly the announced types", () => {
+        const effects = creativity();
+        expect(planSmokeTest(effects).kind).toBe("skip");
+        expect(
+            planSmokeTest(effects, SPELL_HOST, undefined, ["Creature"]).kind
+        ).toBe("skip");
+        const narrowGate = [
+            targets([
+                destroyedThisWay(reveal())[0]!,
+                {
+                    ...(destroyedThisWay(reveal())[1] as Extract<
+                        EffectOp,
+                        { op: "if" }
+                    >),
+                    predicate: {
+                        objectMatchesFilter: { ref: "$each" },
+                        filter: { type: "Creature" },
+                    },
+                } as EffectOp,
+            ]),
+            returnHits(),
+        ];
+        expect(
+            planSmokeTest(narrowGate, SPELL_HOST, undefined, TYPES).kind
+        ).toBe("skip");
+        expect(planSmokeTest(effects, SPELL_HOST, undefined, TYPES).kind).toBe(
+            "run"
+        );
+        expect(
+            announcedTargetTypes({ type: TYPES, count: "X" } as never, [])
+        ).toEqual(TYPES);
+        expect(
+            announcedTargetTypes({ type: "any", count: 1 } as never, [])
+        ).toBeUndefined();
     });
 
     it("keeps the skip for a bound set no modelled reveal binds, and for a target sweep beside a fixed slot", () => {

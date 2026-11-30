@@ -31,6 +31,7 @@ import { getAllCards, registerTokenDefinition } from "..";
 import type { EffectOp, TargetRequirement } from "../types";
 import {
     announcedSlotZone,
+    announcedTargetTypes,
     CASTER_ID,
     FILLER_CARD_DEFINITION,
     planSmokeBranches,
@@ -228,6 +229,14 @@ interface SiteVerdict {
     readonly partial: ReturnType<typeof planSmokePartial>;
 }
 
+/** The card types the site's host announces targets of. */
+function typesOf(site: DslSite): ReturnType<typeof announcedTargetTypes> {
+    return announcedTargetTypes(
+        site.targetRequirement,
+        site.additionalTargetRequirements
+    );
+}
+
 /** Where the site's announced slot object is, off its host's requirement. */
 function slotZoneOf(site: DslSite): ReturnType<typeof announcedSlotZone> {
     return announcedSlotZone(
@@ -238,13 +247,15 @@ function slotZoneOf(site: DslSite): ReturnType<typeof announcedSlotZone> {
 
 function verdictOf(site: DslSite): SiteVerdict {
     const slotZone = slotZoneOf(site);
+    const types = typesOf(site);
     const { plans, skipped } = planSmokeBranches(
         site.effects,
         site.host,
-        slotZone
+        slotZone,
+        types
     );
     const partial = plans.every((plan) => plan.kind === "skip")
-        ? planSmokePartial(site.effects, site.host, slotZone)
+        ? planSmokePartial(site.effects, site.host, slotZone, types)
         : null;
     return { site, plans, skipped, partial };
 }
@@ -384,7 +395,8 @@ describe("DSL Effect Script smoke sweep (ADR 0045, issue #804)", () => {
                         const fresh = planSmokeBranches(
                             s.effects,
                             s.host,
-                            slotZoneOf(s)
+                            slotZoneOf(s),
+                            typesOf(s)
                         ).plans[p];
                         if (fresh?.kind === "run") {
                             const probe = {
