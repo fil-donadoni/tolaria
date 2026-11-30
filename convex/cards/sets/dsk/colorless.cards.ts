@@ -32,3 +32,15 @@ export const blazemireVerge = defineCard(() =>
         unlockedBy: ["Swamp", "Mountain"],
     })
 );
+
+// hand-tail: {T}: Add {B}. Activate only if you control an Island or a Swamp. (#10579)
+export const gloomlakeVerge = defineCard(() =>
+    makeVergeLand({
+        id: "83f510b7-4cbd-4883-9c26-c8824bc668ac",
+        name: "Gloomlake Verge",
+        rarity: "rare",
+        primary: "U",
+        secondary: "B",
+        unlockedBy: ["Island", "Swamp"],
+    })
+);
