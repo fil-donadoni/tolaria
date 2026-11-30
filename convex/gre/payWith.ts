@@ -293,17 +293,97 @@ export function creatureConvokeColors(card: CardInstanceState): Set<Color> {
     return new Set<Color>(STATIC_EFFECT_CTX.getColors(card));
 }
 
-/** Shared greedy pip-coverage primitive (CR 601.2g / 702.51 / 202.1a). Given a
- *  bag of `sources` (each the colour set it can supply — a land, a Mox, or a
+/** Anything that can answer "can you supply this colour?" — a `Set<Color>` of
+ *  a land's colours, or a planner source's `Map<Color, option>` (issue
+ *  #10325). Read-only: the matching below never mutates a source. */
+export type PipSource = { has(color: Color): boolean };
+
+function pipPayableBy(pip: readonly Color[], source: PipSource): boolean {
+    for (let k = 0; k < pip.length; k++) if (source.has(pip[k])) return true;
+    return false;
+}
+
+/** Kuhn's augmenting path from pip `p`: find it a source, re-homing the pips
+ *  already holding one when that frees a source (`owner[i]` = the pip source
+ *  `i` pays, or -1). `skip` is a source treated as absent. */
+function augmentPip(
+    p: number,
+    pips: ReadonlyArray<readonly Color[]>,
+    sources: ReadonlyArray<PipSource>,
+    skip: number,
+    owner: number[],
+    seen: boolean[]
+): boolean {
+    for (let i = 0; i < sources.length; i++) {
+        if (i === skip || seen[i] || !pipPayableBy(pips[p], sources[i])) {
+            continue;
+        }
+        seen[i] = true;
+        if (
+            owner[i] === -1 ||
+            augmentPip(owner[i], pips, sources, skip, owner, seen)
+        ) {
+            owner[i] = p;
+            return true;
+        }
+    }
+    return false;
+}
+
+/** Issue #10325 — an EXACT pip assignment: can every pip of `pips` from index
+ *  `from` on get its OWN source out of `sources` (source `skip` excluded)?
+ *  A pip is the colour list it accepts: `[c]` for a single-colour pip, the
+ *  two halves for a guild-hybrid one (CR 107.4e). A bipartite matching by
+ *  augmenting paths, so the answer never depends on the order the sources
+ *  come in — the defect of the least-flexible greedy it backs, which spent a
+ *  `{U}` on the `{U}{B}` dual and then found no `{B}` when that dual came
+ *  first on the battlefield. Pip and source counts are a handful, so the
+ *  O(pips² · sources) cost is negligible. */
+export function pipsCoverable(
+    sources: ReadonlyArray<PipSource>,
+    pips: ReadonlyArray<readonly Color[]>,
+    from = 0,
+    skip = -1
+): boolean {
+    const owner: number[] = new Array(sources.length).fill(-1);
+    for (let p = from; p < pips.length; p++) {
+        const seen: boolean[] = new Array(sources.length).fill(false);
+        if (!augmentPip(p, pips, sources, skip, owner, seen)) return false;
+    }
+    return true;
+}
+
+/** The pips of a cost in the order every payer walks them (issue #10325):
+ *  the single-colour pips in `MANA_COLORS` order, then the guild-hybrid pips.
+ *  Shared by the castability probe below and the auto-tap planner
+ *  (`planManaPaymentPass`, `gre/moves.ts`), so both look ahead over the same
+ *  sequence. */
+export function costPipSequence(
+    coloredNeed: Readonly<Record<string, number>>,
+    hybridPips: ReadonlyArray<readonly [Color, Color]>
+): (readonly Color[])[] {
+    const pips: (readonly Color[])[] = [];
+    const cList = MANA_COLORS;
+    for (let j = 0; j < cList.length; j++) {
+        const c = cList[j];
+        const need = coloredNeed[c] ?? 0;
+        for (let n = 0; n < need; n++) pips.push([c]);
+    }
+    for (let j = 0; j < hybridPips.length; j++) pips.push(hybridPips[j]);
+    return pips;
+}
+
+/** Shared pip-coverage primitive (CR 601.2g / 702.51 / 202.1a). Given a bag
+ *  of `sources` (each the colour set it can supply — a land, a Mox, or a
  *  convoke creature), assign the single-colour pips (`coloredNeed`) then the
- *  guild-hybrid pips (`hybridPips`), each time consuming the LEAST-FLEXIBLE
- *  source able to pay it (fewest colours), and return how many sources are LEFT
- *  OVER for the generic portion — or `null` when some coloured/hybrid pip cannot
- *  be covered. This is the one greedy both the castability probe
- *  (`coloredCostLeftover`, `rules.ts`) and the convoke coverage computation
- *  (`recordConvokeCreaturePick`, `game.ts`) call, so they can never diverge
- *  (primitive-reuse rule). A hybrid pip `[c1, c2]` is payable by any source
- *  holding EITHER colour. */
+ *  guild-hybrid pips (`hybridPips`), each its own source, and return how many
+ *  sources are LEFT OVER for the generic portion — or `null` when no
+ *  assignment covers every coloured/hybrid pip. This is the one primitive both
+ *  the castability probe (`coloredCostLeftover`, `rules.ts`) and the convoke
+ *  coverage computation (`recordConvokeCreaturePick`, `game.ts`) call, so they
+ *  can never diverge (primitive-reuse rule). A hybrid pip `[c1, c2]` is
+ *  payable by any source holding EITHER colour. Exact since issue #10325: see
+ *  {@link consumeColoredAndHybridPips}. */
 export function coverColoredAndHybridPips(
     sources: ReadonlyArray<ReadonlySet<Color>>,
     coloredNeed: Record<string, number>,
@@ -317,68 +397,86 @@ export function coverColoredAndHybridPips(
     return remaining === null ? null : remaining.length;
 }
 
-/** The same greedy as {@link coverColoredAndHybridPips}, returning the
+/** The same assignment as {@link coverColoredAndHybridPips}, returning the
  *  LEFTOVER source sets themselves rather than just their count (issue #4506)
  *  — what `maxAffordableDistinctColorX` (`gre/rules.ts`) needs to then match
  *  DISTINCT colours out of whatever mana survives paying the rest of a cost.
- *  `coverColoredAndHybridPips` is now a thin count-only wrapper around this;
- *  every existing caller is unaffected. */
+ *
+ *  Issue #10325 — a FEASIBILITY-PRESERVING greedy, exact by construction.
+ *  Each pip, in {@link costPipSequence} order, takes the least-flexible source
+ *  able to pay it (fewest colours, first index on a tie) — the pre-#10325
+ *  choice — PROVIDED the pips after it can still all be covered without that
+ *  source ({@link pipsCoverable}). When they cannot, it takes the
+ *  least-flexible source whose removal keeps them coverable; when no source
+ *  does, no assignment exists and the answer is `null`. So:
+ *
+ *  - the answer never depends on battlefield order (each step keeps "the rest
+ *    is coverable" true, and the matching is exact);
+ *  - WHICH sources are left over is the old greedy's, byte for byte, whenever
+ *    the old greedy succeeded — its own completion proves every one of its
+ *    picks left the rest coverable, so the lookahead never overrides it. The
+ *    leftover the distinct-colour X ceiling and the Bot's colour pick read is
+ *    therefore exactly as flexible as before on every board that was payable
+ *    before, and on a board only the matching can pay it is the one that
+ *    spends the least-flexible sources still able to pay, keeping the widest
+ *    colours for what comes after. */
 export function consumeColoredAndHybridPips(
     sources: ReadonlyArray<ReadonlySet<Color>>,
     coloredNeed: Record<string, number>,
     hybridPips: ReadonlyArray<readonly [Color, Color]>
 ): Set<Color>[] | null {
     const remaining = sources.map((s) => new Set(s));
-    const cList = MANA_COLORS;
-    for (let j = 0; j < cList.length; j++) {
-        const c = cList[j];
-        let need = coloredNeed[c] ?? 0;
-        while (need > 0) {
-            let bestIdx = -1;
-            let bestSize = Infinity;
-            for (let i = 0; i < remaining.length; i++) {
-                const s = remaining[i];
-                if (s.has(c) && s.size < bestSize) {
-                    bestIdx = i;
-                    bestSize = s.size;
-                }
-            }
-            if (bestIdx === -1) return null;
-            remaining.splice(bestIdx, 1);
-            need--;
-        }
-    }
-    for (let j = 0; j < hybridPips.length; j++) {
-        const [c1, c2] = hybridPips[j];
-        let bestIdx = -1;
-        let bestSize = Infinity;
-        for (let i = 0; i < remaining.length; i++) {
-            const s = remaining[i];
-            if ((s.has(c1) || s.has(c2)) && s.size < bestSize) {
-                bestIdx = i;
-                bestSize = s.size;
-            }
-        }
-        if (bestIdx === -1) return null;
-        remaining.splice(bestIdx, 1);
+    const pips = costPipSequence(coloredNeed, hybridPips);
+    for (let p = 0; p < pips.length; p++) {
+        const idx = pickFeasibleSource(remaining, pips, p);
+        if (idx === -1) return null;
+        remaining.splice(idx, 1);
     }
     return remaining;
 }
 
-/** CR 107.3a / 601.2h (issue #4506) — greedily match as many DISTINCT
- *  colours (up to `maxColors`, default all five — CR 105.1) as `sources` can
- *  simultaneously supply, one source per colour. Least-flexible-colour-first
- *  (the colour with the fewest eligible sources is matched before a more
- *  common one can be greedily spent on it), mirroring the
- *  least-flexible-SOURCE-first choice `consumeColoredAndHybridPips` makes for
- *  a single pip. A GREEDY approximation, not a maximum-bipartite-matching
- *  solve — like every other probe in this module (see
- *  `coloredCostLeftover`'s own doc) it can under-count a board of
- *  heavily-shared dual lands, which only makes it conservative, never
- *  optimistic. Shared by the castability CEILING
+/** The least-flexible source in `remaining` able to pay `pips[p]` (first index
+ *  on a tie), restricted — only when the unrestricted pick would strand a
+ *  later pip — to the sources whose removal leaves `pips[p+1..]` coverable.
+ *  -1 when no such source exists. */
+function pickFeasibleSource(
+    remaining: ReadonlyArray<ReadonlySet<Color>>,
+    pips: ReadonlyArray<readonly Color[]>,
+    p: number
+): number {
+    const leastFlexible = (admit?: (i: number) => boolean): number => {
+        let bestIdx = -1;
+        let bestSize = Infinity;
+        for (let i = 0; i < remaining.length; i++) {
+            const s = remaining[i];
+            if (s.size >= bestSize || !pipPayableBy(pips[p], s)) continue;
+            if (admit && !admit(i)) continue;
+            bestIdx = i;
+            bestSize = s.size;
+        }
+        return bestIdx;
+    };
+    const best = leastFlexible();
+    if (best === -1 || p === pips.length - 1) return best;
+    if (pipsCoverable(remaining, pips, p + 1, best)) return best;
+    return leastFlexible((i) => pipsCoverable(remaining, pips, p + 1, i));
+}
+
+/** CR 107.3a / 601.2h (issue #4506) — match as many DISTINCT colours (up to
+ *  `maxColors`, default all five — CR 105.1) as `sources` can simultaneously
+ *  supply, one source per colour. First the pre-#10325 greedy:
+ *  least-flexible-colour-first (the colour with the fewest eligible sources
+ *  is matched before a more common one can be greedily spent on it), each to
+ *  its least-flexible source. That greedy can under-count a board of
+ *  heavily-shared dual lands (issue #10325), so its count is checked against
+ *  the EXACT maximum matching ({@link augmentPip}, colours in the same
+ *  scarcity order, capped at `maxColors`): when the greedy reached the
+ *  maximum its colours are returned unchanged (so the Bot's colour pick is
+ *  byte-identical wherever it was already right), otherwise the matching's
+ *  colours are. Shared by the castability CEILING
  *  (`maxAffordableDistinctColorX`, `gre/rules.ts`, which only reads the
- *  returned length) and the Bot's own colour PICK (`gre/moves.ts`), so ceiling
- *  and pick can never disagree about which colours are reachable. */
+ *  returned length) and the Bot's own colour PICK (`gre/moves.ts`), so
+ *  ceiling and pick can never disagree about which colours are reachable. */
 export function greedyDistinctColorMatch(
     sources: ReadonlyArray<ReadonlySet<Color>>,
     maxColors: number = COLORED_MANA_COLORS.length
@@ -404,6 +502,29 @@ export function greedyDistinctColorMatch(
         if (bestIdx === -1) continue;
         remaining.splice(bestIdx, 1);
         matched.push(c);
+    }
+    const exact = maximumDistinctColorMatch(sources, order, maxColors);
+    return exact.length > matched.length ? exact : matched;
+}
+
+/** Issue #10325 — the exact maximum distinct-colour matching behind
+ *  {@link greedyDistinctColorMatch}: each colour of `order` in turn is given
+ *  a source by an augmenting path, until `maxColors` are matched. A matched
+ *  colour stays matched (only its source may change), so the colours kept are
+ *  a maximum set (transversal-matroid greedy), returned in `order`. */
+function maximumDistinctColorMatch(
+    sources: ReadonlyArray<ReadonlySet<Color>>,
+    order: ReadonlyArray<Color>,
+    maxColors: number
+): Color[] {
+    const pips = order.map((c) => [c] as const);
+    const owner: number[] = new Array(sources.length).fill(-1);
+    const matched: Color[] = [];
+    for (let p = 0; p < pips.length && matched.length < maxColors; p++) {
+        const seen: boolean[] = new Array(sources.length).fill(false);
+        if (augmentPip(p, pips, sources, -1, owner, seen)) {
+            matched.push(order[p]);
+        }
     }
     return matched;
 }

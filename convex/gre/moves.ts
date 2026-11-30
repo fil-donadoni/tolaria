@@ -181,10 +181,13 @@ import {
 import {
     applyGenericOffset,
     consumeColoredAndHybridPips,
+    costPipSequence,
     genericFuelCards,
     genericFuelOf,
     genericPortion,
     greedyDistinctColorMatch,
+    pipsCoverable,
+    type PipSource,
 } from "./payWith";
 import {
     PHYREXIAN_LIFE_PER_PIP,
@@ -2389,14 +2392,68 @@ function planManaPaymentPass(
         }
     };
 
-    /** The best (source, colour) to pay ONE pip payable by any of `colors`
-     *  (one colour for a plain pip, two for a guild-hybrid pip — CR 107.4e),
-     *  by the lexicographic (preference, rank, colour-count, yield) key. The
-     *  least-flexible source goes first, as `consumeColoredAndHybridPips` does
-     *  for the castability census this planner mirrors. */
+    /** Issue #10325 — the coloured + hybrid pips of `cost` in the order the
+     *  two loops below pay them, so a pick can look ahead at the pips still
+     *  owed after it (`pipIndex + 1` on). */
+    const planPips = costPipSequence(cost, normalizedHybridPips(cost));
+
+    /** Issue #10325 — can every pip after `pipIndex` still get its own source
+     *  once `remaining[skipIdx]` is spent? Each unspent source and each
+     *  floating mana counts as ONE unit — the castability probe's model
+     *  (`consumeColoredAndHybridPips`), which never credits a multi-mana
+     *  source's surplus, so a "no" here is conservative and only ever narrows
+     *  the pick below, never fails the plan. */
+    const restCoverableWithout = (
+        skipIdx: number,
+        pipIndex: number
+    ): boolean => {
+        if (pipIndex >= planPips.length - 1) return true;
+        const units: PipSource[] = [];
+        for (let i = 0; i < remaining.length; i++) {
+            if (i !== skipIdx) units.push(remaining[i].options);
+        }
+        const cList = MANA_COLORS;
+        for (let i = 0; i < cList.length; i++) {
+            const c = cList[i];
+            const n = floating[c] ?? 0;
+            for (let k = 0; k < n; k++) units.push(new Set<Color>([c]));
+        }
+        return pipsCoverable(units, planPips, pipIndex + 1);
+    };
+
+    /** The best (source, colour) to pay pip `pipIndex` of `planPips`, payable
+     *  by any of `colors` (one colour for a plain pip, two for a guild-hybrid
+     *  pip — CR 107.4e), by the lexicographic (preference, rank,
+     *  colour-count, yield) key. The least-flexible source goes first, as
+     *  `consumeColoredAndHybridPips` does for the castability census this
+     *  planner mirrors — and, like it (issue #10325), only while that source
+     *  leaves the pips after this one coverable: otherwise the best source
+     *  that does. The key's own tie-break is battlefield order, so without
+     *  the lookahead a `{U}{B}` cost spent its `{U}` on the `{U}{B}` dual
+     *  whenever that dual came first, and found no `{B}`. When no source
+     *  passes the lookahead the unrestricted pick stands (the unit model may
+     *  be the one that is short — a surplus it does not credit). */
     const pickSourceForPip = (
         colors: readonly Color[],
-        excluded: Set<PlanSource>
+        excluded: Set<PlanSource>,
+        pipIndex: number
+    ): { idx: number; color: Color } | null => {
+        const best = bestSourceForPip(colors, excluded);
+        if (best === null || restCoverableWithout(best.idx, pipIndex)) {
+            return best;
+        }
+        return (
+            bestSourceForPip(colors, excluded, (i) =>
+                restCoverableWithout(i, pipIndex)
+            ) ?? best
+        );
+    };
+
+    /** {@link pickSourceForPip}'s key, over the sources `admit` accepts. */
+    const bestSourceForPip = (
+        colors: readonly Color[],
+        excluded: Set<PlanSource>,
+        admit?: (idx: number) => boolean
     ): { idx: number; color: Color } | null => {
         let bestIdx = -1;
         let bestColor: Color = colors[0];
@@ -2407,6 +2464,9 @@ function planManaPaymentPass(
         for (let i = 0; i < remaining.length; i++) {
             const s = remaining[i];
             if (excluded.has(s)) continue;
+            if (admit && colors.some((c) => s.options.has(c)) && !admit(i)) {
+                continue;
+            }
             for (let j = 0; j < colors.length; j++) {
                 const c = colors[j];
                 const opt = s.options.get(c);
@@ -2458,11 +2518,14 @@ function planManaPaymentPass(
     // produce that color (basic land before dual, etc.) — but never one that
     // has to burn a SECOND source to fund itself while a self-sufficient one
     // is available (`planOptionRank`, issue #2420).
+    // `pipIndex` walks `planPips` in step with both loops (issue #10325).
+    let pipIndex = 0;
     const cList4 = MANA_COLORS;
     for (let j = 0; j < cList4.length; j++) {
         const c = cList4[j];
         let need = cost[c] ?? 0;
         while (need > 0) {
+            const at = pipIndex++;
             // Issue #3027 — mana a previous activation already produced pays
             // this pip before any further permanent is committed, so a source
             // is never tapped while its own surplus would cover the need.
@@ -2471,7 +2534,7 @@ function planManaPaymentPass(
                 continue;
             }
             const ok = consumeBest((excluded) =>
-                pickSourceForPip([c], excluded)
+                pickSourceForPip([c], excluded, at)
             );
             if (!ok) return null;
             // STRUCTURALLY UNREACHABLE, kept fail-closed (issue #3027 review
@@ -2492,11 +2555,12 @@ function planManaPaymentPass(
     for (let j = 0; j < entries.length; j++) {
         const [first, second] = entries[j];
         const pip: readonly Color[] = [first, second];
+        const at = pipIndex++;
         const floated = pip.find((c) => spendFloating(c));
         if (floated !== undefined) continue;
         const picked = { color: first };
         const ok = consumeBest((excluded) => {
-            const candidate = pickSourceForPip(pip, excluded);
+            const candidate = pickSourceForPip(pip, excluded, at);
             if (candidate) picked.color = candidate.color;
             return candidate;
         });

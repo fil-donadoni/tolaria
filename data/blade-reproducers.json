@@ -5177,6 +5177,32 @@
         "libraryCount": 20
     },
     "Oracle combo: responds to the Thassa's Oracle trigger with Demonic Consultation": null,
+    "Overlapping duals: casts a {U}{B} creature with the {U}/{B} dual first": {
+        "phase": "POSTCOMBAT_MAIN",
+        "turn": 4,
+        "landCount": 0,
+        "libraryCount": 20,
+        "landsPlayed": {
+            "me": 1
+        },
+        "cards": [
+            {
+                "name": "Undercity Sewers",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Hallowed Fountain",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Psychic Frog",
+                "owner": "me",
+                "zone": "hand"
+            }
+        ]
+    },
     "pact: Summoner's Pact finds the creature the board needs": null,
     "pact: Summoner's Pact is cast for a flash blocker with the upkeep payable": null,
     "pay life: Griselbrand pays 7 and draws seven with life to spare": null,

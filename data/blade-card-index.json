@@ -1162,6 +1162,11 @@
             "label": "discard pump: Psychic Frog discards the spare land to win its blocked combat",
             "tier": "must",
             "needsSetup": true
+        },
+        {
+            "label": "Overlapping duals: casts a {U}{B} creature with the {U}/{B} dual first",
+            "tier": "must",
+            "needsSetup": false
         }
     ],
     "Pyretic Ritual": [
