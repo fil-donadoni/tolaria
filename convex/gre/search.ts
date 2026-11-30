@@ -2901,6 +2901,17 @@ export function policyValueOfSettled(
  *  a search is synchronous, so the difference is that search's own. */
 let rolloutProbeCount = 0;
 
+/** The player whose INTEREST a tree node's move serves (issue #9541): the
+ *  mover's Acting Player on the world the move is made from (CR 723.5,
+ *  ADR 0181), so a seat the bot controls this turn is a bot node. The tree's
+ *  one read of the map — `Edge.interest`, the action prior and the
+ *  saturation prior all go through it; the sites that ask whose RESOURCES or
+ *  information a move is keep reading the seat. The identity on every board
+ *  with no active Turn Control. */
+function moverInterest(view: GameState, pid: string): string {
+    return actingPlayerFor(view, pid);
+}
+
 /** The reactive-aware rollout DEFAULT POLICY (ADR 0021 slice 2, issue #222): the
  *  move maximizing the mover's combat-aware immediate reward (1-ply lookahead),
  *  with an RNG tie-break. Each candidate is probed on a clone so `state` is
@@ -4208,9 +4219,9 @@ export function computeActionPriors(
     weights: EvalWeights,
     cache?: Map<string, number>
 ): Map<string, number> {
-    // CR 723.5 (ADR 0181) — the prior reads the mover's Acting Player, as
+    // The prior reads the mover's interest (`moverInterest`), as
     // `selectRolloutMove` does: a seat the bot controls is steered for it.
-    const moverIsBot = actingPlayerFor(state, pid) === botId;
+    const moverIsBot = moverInterest(state, pid) === botId;
     const scores: number[] = [];
     const passResolved = passResolvedItemId(state, pid);
     for (let j = 0; j < keyed.length; j++) {
@@ -4328,7 +4339,7 @@ function puctDescend(
 ): boolean {
     // The perspective this node's edges store and select by (`Edge.interest`),
     // read before the chosen move changes the world.
-    const interest = actingPlayerFor(world, pid);
+    const interest = moverInterest(world, pid);
     let cache = node.policyValues;
     if (!cache) {
         cache = new Map();
@@ -4794,7 +4805,7 @@ export function iterate(
                 pick.move
             );
             const exileLandTurn = exileLandPlayTurn(world, pick.move);
-            const interest = actingPlayerFor(world, pid);
+            const interest = moverInterest(world, pid);
             applyMoveInSearch(world, pid, pick.move);
             const { child, existed } = sharedChild(shared, view, pick);
             const edge: Edge = {
