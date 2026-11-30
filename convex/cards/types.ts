@@ -1538,6 +1538,16 @@ export interface TargetRequirement {
      *  it", Floodpits Drowner). The announced-target twin of
      *  `EffectCardFilter.hasCounter`; ignored for player / spell targets. */
     hasCounter?: { type: string };
+    /** CR 202.3 — "target spell/creature with mana value less than or
+     *  equal to the number of cards in its controller's graveyard" (Drown in
+     *  the Loch). The bound is PER CANDIDATE: each candidate is compared
+     *  against the graveyard of ITS OWN controller (a permanent's
+     *  `controllerId`, a spell's caster `castById`), read live — never
+     *  fixed at announcement like `mvFilter`'s `"X"`, so the CR 608.2b
+     *  resolution re-check sees a graveyard that shrank in response. Fails
+     *  CLOSED when the controller cannot be found. Honoured for permanent and
+     *  spell targets. */
+    mvAtMostControllerGraveyardSize?: true;
     /** Restricts legal permanent targets to those their CURRENT controller has
      *  controlled continuously since the beginning of the current turn — the
      *  same continuity window CR 302.6 describes for summoning sickness, but

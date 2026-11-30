@@ -3086,6 +3086,10 @@ describe("getLegalTargets: the OFFERED set honours EVERY PERMANENT_FILTER_KEYS e
         isToken: { req: { isToken: true } },
         // SUBJECT carries no counters at all.
         hasCounter: { req: { hasCounter: { type: "stun" } } },
+        // SUBJECT's mana value is 1; its controller p1 has an empty graveyard.
+        mvAtMostControllerGraveyardSize: {
+            req: { mvAtMostControllerGraveyardSize: true },
+        },
         typeOrSubtypeFilter: {
             req: {
                 typeOrSubtypeFilter: {

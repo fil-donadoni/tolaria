@@ -211,3 +211,49 @@ export const escapeToTheWilds = defineCard(() => ({
         { op: "grantExtraLandDrops", player: "controller", count: 1 },
     ],
 }));
+
+// Drown in the Loch — {U}{B} Instant. "Choose one —" (CR 700.2): each mode
+// announces its own target, and both cap the target's mana value (CR 202.3)
+// at the number of cards in ITS CONTROLLER'S graveyard — the target spell's
+// caster, the target creature's controller — not the caster of Drown in the
+// Loch. `mvAtMostControllerGraveyardSize` reads that graveyard live, both as
+// the target is chosen and again as the spell resolves (CR 608.2b: if the
+// graveyard shrank below the target's mana value in response, the target is
+// illegal and Drown in the Loch does nothing). Counter is CR 701.6a, destroy
+// CR 701.8a.
+// hand-tail: Choose one — • Counter target spell with mana value less than or equal to the number of cards in its controller's graveyard. • Destroy target creature with mana value less than or equal to the number of cards in its controller's graveyard. (#10578)
+export const drownInTheLoch = defineCard(() => ({
+    id: "8bf5df5b-164d-4ec2-a5e6-bbaea152e271",
+    name: "Drown in the Loch",
+    rarity: "uncommon",
+    oracleText:
+        "Choose one —\n• Counter target spell with mana value less than or equal to the number of cards in its controller's graveyard.\n• Destroy target creature with mana value less than or equal to the number of cards in its controller's graveyard.",
+    manaCost: { U: 1, B: 1 },
+    types: ["Instant"],
+    modes: [
+        {
+            id: "counter",
+            label: "Counter target spell with mana value at most its controller's graveyard size",
+            oracleText:
+                "Counter target spell with mana value less than or equal to the number of cards in its controller's graveyard.",
+            targetRequirement: {
+                type: "spell",
+                count: 1,
+                mvAtMostControllerGraveyardSize: true,
+            },
+            effects: [{ op: "counter", target: { target: 0 } }],
+        },
+        {
+            id: "destroy",
+            label: "Destroy target creature with mana value at most its controller's graveyard size",
+            oracleText:
+                "Destroy target creature with mana value less than or equal to the number of cards in its controller's graveyard.",
+            targetRequirement: {
+                type: "Creature",
+                count: 1,
+                mvAtMostControllerGraveyardSize: true,
+            },
+            effects: [{ op: "destroy", target: { target: 0 } }],
+        },
+    ],
+}));

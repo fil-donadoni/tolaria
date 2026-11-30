@@ -70,6 +70,7 @@ const SHAPE: Record<FilterKey, "array" | "other"> = {
     putIntoGraveyardThisTurn: "other",
     isToken: "other",
     hasCounter: "other",
+    mvAtMostControllerGraveyardSize: "other",
     controlledSinceTurnStart: "other",
     attachedToFilter: "other",
 };

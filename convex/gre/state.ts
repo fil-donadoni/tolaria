@@ -230,6 +230,7 @@ import {
     lowerPermanentFilters,
     matchesTypeOrSubtype,
     lowerPlayerFilters,
+    lowerSpellFilters,
     lowerSpellOnlyFilters,
     requirementAdmitsSpellTarget,
     shorthandArray,
@@ -1529,6 +1530,7 @@ export const PENDING_TARGET_FILTER_KEYS = {
     putIntoGraveyardThisTurn: true,
     isToken: true,
     hasCounter: true,
+    mvAtMostControllerGraveyardSize: true,
     controlledSinceTurnStart: true,
     attachedToFilter: true,
     playerAttackedThisTurn: true,
@@ -2243,13 +2245,16 @@ export function realizeManaAbilityTapBonus(state: GameState): void {
  *  Two deliberate narrowings, each one avoiding a KNOWN wrong answer rather
  *  than a hypothetical one:
  *
- *  1. **`SPELL_ONLY_FILTER_KEYS`, not every spell filter.** The cross-kind
- *     ones (`controller` / `colorFilter` / `colorFilterAny` / `mvFilter`) are
- *     excluded: `mvFilter` in particular is X-resolved at ANNOUNCEMENT
- *     (`resolveMvFilter` against the announced X / source power), so
- *     re-lowering it here — with no `chosenX` bound for the announcing
- *     context — would silently re-derive a different bound than the one the
- *     target was legally chosen under.
+ *  1. **Every spell filter but `mvFilter`.** `mvFilter` is X-resolved at
+ *     ANNOUNCEMENT (`resolveMvFilter` against the announced X / source
+ *     power), so re-lowering it here — with no `chosenX` bound for the
+ *     announcing context — would silently re-derive a different bound than
+ *     the one the target was legally chosen under; it is stripped, exactly
+ *     as `permanentTargetStillMeetsRestrictions` strips it. The other
+ *     cross-kind keys are re-checked like the spell-only ones: a live bound
+ *     such as `mvAtMostControllerGraveyardSize` (Drown in the Loch, CR
+ *     202.3) is exactly a restriction whose truth can change while the
+ *     target waits on the stack.
  *  2. **Resolving SPELLS only, not abilities.** A triggered/activated
  *     ability's requirement is frequently pinned DYNAMICALLY at trigger time
  *     (`spellTargetsSelfSource` rewrites `spellTargetsInstanceIds` to the
@@ -2290,7 +2295,8 @@ function spellTargetStillMeetsRestrictions(
             : undefined) ??
         (def && announcedCardRequirement(def, item));
     if (!req || !requirementAdmitsSpellTarget(req)) return true;
-    const values = lowerSpellOnlyFilters(req, item.chosenX);
+    const values = lowerSpellFilters(req, item.chosenX);
+    delete values.mvFilter;
     const ctx: TargetFilterCtx = {
         state,
         // CR 109.5 / 702.16b — the source characteristics a filter's check may
