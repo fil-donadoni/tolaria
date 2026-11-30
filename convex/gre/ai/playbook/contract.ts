@@ -23,6 +23,7 @@
 // The proposal is the candidate with the most support, then the lowest summed
 // distance, then the lowest index; `null` when no entry is near.
 
+import { canonicalJson } from "../verdicts/identity";
 import type { NamedVector, PlaybookEntry, PlaybookSource } from "./types";
 
 /** The layout of a request and an answer. Bumped on any change of either. */
@@ -214,4 +215,33 @@ export function playbookReferenceAnswer(
         })),
         proposal,
     };
+}
+
+/** Records as JSON Lines: one canonical encoding per line (`canonicalJson`:
+ *  keys sorted, no whitespace), so one set of records has one spelling, byte
+ *  for byte, whatever produced it. */
+export function playbookJsonLines(records: readonly unknown[]): string {
+    let out = "";
+    for (let i = 0; i < records.length; i++) {
+        out += `${canonicalJson(records[i])}\n`;
+    }
+    return out;
+}
+
+/** The contract fixture both repositories test against: the entries the
+ *  service is loaded with, one request, and the reference answer to it. */
+export type PlaybookContractFixture = {
+    entries: PlaybookEntry[];
+    request: PlaybookRequest;
+    answer: PlaybookAnswer;
+};
+
+/** The fixture's committed text: an `entry` line per entry, then the
+ *  `request` line, then the `answer` line. */
+export function playbookContractText(fixture: PlaybookContractFixture): string {
+    return playbookJsonLines([
+        ...fixture.entries.map((entry) => ({ kind: "entry", entry })),
+        { kind: "request", request: fixture.request },
+        { kind: "answer", answer: fixture.answer },
+    ]);
 }
