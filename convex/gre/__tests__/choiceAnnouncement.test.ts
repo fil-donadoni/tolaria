@@ -148,6 +148,115 @@ describe("lastChoiceAnnouncement — order-top (CR 701.22a / 701.25a)", () => {
     });
 });
 
+describe("lastChoiceAnnouncement — order-top public notice (CR 701.22a / 701.29a)", () => {
+    const LOOKED = ["lib-card-a", "lib-card-b"];
+
+    function fatesealState() {
+        const state = makeState({
+            players: [
+                makePlayer("p1"),
+                makePlayer("p2", {
+                    library: LOOKED.concat(["lib-card-c"]).map((id) =>
+                        makeInstance(BEAR.id, {
+                            id,
+                            controllerId: "p2",
+                            ownerId: "p2",
+                            zone: "library",
+                        })
+                    ),
+                }),
+            ],
+        });
+        buildSpellContext(state, pushItem(state)).orderTop("p2", 2, {
+            destination: "library-bottom",
+            chooserId: "p1",
+        });
+        return state;
+    }
+
+    it("fateseal: both seats read the counts and whose library it was", () => {
+        const state = fatesealState();
+        answer(state, ["lib-card-a"], ["lib-card-b"]);
+        for (const viewer of ["p1", "p2"]) {
+            expect(
+                projectPublicState(state, 1, viewer).lastChoiceAnnouncement
+            ).toMatchObject({
+                kind: "top-split",
+                chooserId: "p1",
+                libraryOwnerId: "p2",
+                looked: 2,
+                onTop: 1,
+                second: 1,
+                secondZone: "library-bottom",
+            });
+        }
+    });
+
+    it("a scry of one's own library names no other library owner", () => {
+        const state = scryState("library-bottom");
+        answer(state, ["a"], ["b"]);
+        expect(state.lastChoiceAnnouncement!.libraryOwnerId).toBeUndefined();
+    });
+
+    it("names the resolving source for both seats", () => {
+        const state = scryState("library-bottom");
+        answer(state, ["a"], ["b"]);
+        for (const viewer of ["p1", "p2"]) {
+            expect(
+                projectPublicState(state, 1, viewer).lastChoiceAnnouncement
+                    ?.cardName
+            ).toBe(ponder().name);
+        }
+    });
+
+    it("neither seat's copy carries an instance id or card id of a looked-at card", () => {
+        const state = fatesealState();
+        answer(state, ["lib-card-a"], ["lib-card-b"]);
+        for (const viewer of ["p1", "p2"]) {
+            const wire = JSON.stringify(
+                projectPublicState(state, 1, viewer).lastChoiceAnnouncement
+            );
+            for (const id of LOOKED) expect(wire).not.toContain(id);
+            expect(wire).not.toContain(BEAR.id);
+        }
+    });
+
+    it("scry 0 and a scry of an empty library raise nothing and announce nothing", () => {
+        const empty = makeState({
+            players: [makePlayer("p1"), makePlayer("p2")],
+        });
+        expect(
+            buildSpellContext(empty, pushItem(empty)).orderTop("p1", 2, {
+                destination: "library-bottom",
+            })
+        ).toBe(true);
+        const zero = makeState({
+            players: [
+                makePlayer("p1", { library: lib(["a"]) }),
+                makePlayer("p2"),
+            ],
+        });
+        expect(
+            buildSpellContext(zero, pushItem(zero)).orderTop("p1", 0, {
+                destination: "library-bottom",
+            })
+        ).toBe(true);
+        for (const state of [empty, zero]) {
+            expect(state.pendingChoices ?? []).toHaveLength(0);
+            expect(state.lastChoiceAnnouncement).toBeUndefined();
+        }
+    });
+
+    it("the key is identical across two runs of the same resolution", () => {
+        const run = () => {
+            const state = scryState("graveyard");
+            answer(state, ["a"], ["b"]);
+            return state.lastChoiceAnnouncement!.key;
+        };
+        expect(run()).toBe(run());
+    });
+});
+
 describe("lastChoiceAnnouncement — name-card", () => {
     it("records the canonical name, public to both seats", () => {
         const state = makeState({

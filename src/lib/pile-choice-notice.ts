@@ -63,8 +63,9 @@ function nameSuffix(names: string[] | undefined): string {
 }
 
 /** Issue #8956 — "Alice named Island" / "Alice cast Fireball with X = 5" /
- *  "Alice scried 2: 1 on top, 1 on the
- *  bottom" / "Alice surveilled 3: 2 into the graveyard (A, B), 1 on top". The
+ *  "Alice scried 2 with Opt: 1 on top, 1 on the bottom" / "Alice surveilled
+ *  3: 2 into the graveyard (A, B), 1 on top" / "Alice fatesealed 2 of Bob's
+ *  library: 1 on top, 1 on the bottom". The
  *  opponent's copy carries counts only (the projection strips the library
  *  names); the chooser's own copy adds them. */
 export function formatChoiceAnnouncement(
@@ -87,8 +88,17 @@ export function formatChoiceAnnouncement(
     const onTop = notice.onTop ?? 0;
     const second = notice.second ?? 0;
     const top = `${onTop} on top${nameSuffix(notice.chooserNames?.top)}`;
+    const source = notice.cardName ? ` with ${notice.cardName}` : "";
     if (notice.secondZone === "graveyard") {
-        return `${chooser} surveilled ${looked}: ${second} into the graveyard${nameSuffix(notice.graveyardNames)}, ${top}`;
+        return `${chooser} surveilled ${looked}${source}: ${second} into the graveyard${nameSuffix(notice.graveyardNames)}, ${top}`;
     }
-    return `${chooser} scried ${looked}: ${top}, ${second} on the bottom${nameSuffix(notice.chooserNames?.bottom)}`;
+    const bottom = `${second} on the bottom${nameSuffix(notice.chooserNames?.bottom)}`;
+    if (notice.libraryOwnerId !== undefined) {
+        // CR 701.29a — fateseal: another player's library.
+        const owner =
+            players.find((p) => p.id === notice.libraryOwnerId)?.name ??
+            "a player";
+        return `${chooser} fatesealed ${looked} of ${owner}'s library${source}: ${top}, ${bottom}`;
+    }
+    return `${chooser} scried ${looked}${source}: ${top}, ${bottom}`;
 }
