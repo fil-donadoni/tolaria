@@ -151,9 +151,9 @@ function dashedWardReminder(cost: string, unless: string): string {
 
 /** A printed ward's cost, read from its keyword string, or null for any string
  *  that is not one of the forms above: the one authority on what those forms
- *  mean, read by the expander and by the Oracle keyword line. The discard and
- *  sacrifice forms are paid by "that player" (CR 702.21a) from their own hand
- *  and battlefield — the `mayPay` payer is the targeting object's controller. */
+ *  mean, read by the expander and by the Oracle keyword line. Ward's cost is
+ *  paid by "that player" (CR 702.21a), the targeting object's controller: the
+ *  action forms take a card from THEIR hand, a Food from THEIR battlefield. */
 export function parseWard(keyword: string): WardArgs | null {
     if (keyword === WARD_DISCARD)
         return {
