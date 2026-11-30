@@ -97,7 +97,9 @@ replace §§ 0–2's commands.
 health:fix` instead of a pick).
 - Read the issue and its comments IN FULL. Its `Target files:` section (one
   path per line) is the blast radius: scope reading and the §4 review by it;
-  fix a missing or comma-joined section in the issue.
+  fix a missing or comma-joined section in the issue. A `tolaria-playbook/`
+  path there = the private Playbook repository:
+  `docs/guides/playbook-repo.md` gives §§ 2–5's commands for it.
 - **`/next-ticket N --resume`** — a dead pass's claim: stranded (pushed a
   branch or opened a PR) or recoverable (local branch, maybe uncommitted WIP
   in its worktree) — or a **repair** pick (`queue:plan`'s `repair[0]`, first
