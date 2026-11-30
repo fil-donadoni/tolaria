@@ -63,9 +63,22 @@ function indexedDbStorage(factory: IDBFactory): ProposalStorage {
                     }
                 }
             };
-            req.onsuccess = () => resolve(req.result);
+            req.onsuccess = () => {
+                // A newer build's tab upgrading the database is never held up
+                // by this one: it lets go, and reopens on its next call.
+                req.result.onversionchange = () => {
+                    req.result.close();
+                    db = null;
+                };
+                resolve(req.result);
+            };
             req.onerror = () => reject(req.error);
+            // Another tab still holds an older version: no storage for now,
+            // and the next call tries again rather than keep the failure.
             req.onblocked = () => reject(new Error("indexedDB open blocked"));
+        }).catch((cause: unknown) => {
+            db = null;
+            throw cause;
         });
         return db;
     };

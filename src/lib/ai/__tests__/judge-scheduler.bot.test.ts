@@ -4,6 +4,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import {
+    JUDGE_IDLE_GRACE_MS,
     openJudgeScheduler,
     type BusySignal,
     type JudgeJob,
@@ -52,7 +53,7 @@ describe("issue #10242 — the judge works in the Bot's idle time", () => {
     it("with the Bot searching no job starts; once it is idle the queue runs in order, one at a time", async () => {
         const bot = botSignal();
         const jobs = heldJobs();
-        const scheduler = openJudgeScheduler(bot);
+        const scheduler = openJudgeScheduler(bot, 0);
         bot.set(true);
         scheduler.enqueue("a", jobs.job("a"));
         scheduler.enqueue("b", jobs.job("b"));
@@ -70,7 +71,7 @@ describe("issue #10242 — the judge works in the Bot's idle time", () => {
     it("a job running when the Bot starts is let finish, and the next waits for the Bot", async () => {
         const bot = botSignal();
         const jobs = heldJobs();
-        const scheduler = openJudgeScheduler(bot);
+        const scheduler = openJudgeScheduler(bot, 0);
         scheduler.enqueue("a", jobs.job("a"));
         scheduler.enqueue("b", jobs.job("b"));
         await flush();
@@ -87,7 +88,7 @@ describe("issue #10242 — the judge works in the Bot's idle time", () => {
     it("a job's `idle()` waits for the Bot to stop searching before its next step", async () => {
         const bot = botSignal();
         const steps: string[] = [];
-        const scheduler = openJudgeScheduler(bot);
+        const scheduler = openJudgeScheduler(bot, 0);
         scheduler.enqueue("a", async (idle) => {
             steps.push("identify");
             bot.set(true);
@@ -101,10 +102,31 @@ describe("issue #10242 — the judge works in the Bot's idle time", () => {
         expect(steps).toEqual(["identify", "consult"]);
     });
 
+    it("a Bot pause shorter than the grace starts nothing: the gap between two Bot consults is no idle time", async () => {
+        vi.useFakeTimers();
+        try {
+            const bot = botSignal();
+            const jobs = heldJobs();
+            bot.set(true);
+            const scheduler = openJudgeScheduler(bot);
+            scheduler.enqueue("a", jobs.job("a"));
+            bot.set(false);
+            await vi.advanceTimersByTimeAsync(JUDGE_IDLE_GRACE_MS - 1);
+            bot.set(true);
+            bot.set(false);
+            await vi.advanceTimersByTimeAsync(JUDGE_IDLE_GRACE_MS - 1);
+            expect(jobs.started).toEqual([]);
+            await vi.advanceTimersByTimeAsync(1);
+            expect(jobs.started).toEqual(["a"]);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it("a key is run once, however often it is queued", async () => {
         const bot = botSignal();
         const run = vi.fn(async () => {});
-        const scheduler = openJudgeScheduler(bot);
+        const scheduler = openJudgeScheduler(bot, 0);
         scheduler.enqueue("a", run);
         scheduler.enqueue("a", run);
         await flush();
@@ -116,7 +138,7 @@ describe("issue #10242 — the judge works in the Bot's idle time", () => {
     it("closing drops the queue: nothing queued, nor queued afterwards, starts once the Bot is idle", async () => {
         const bot = botSignal();
         const started: string[] = [];
-        const scheduler = openJudgeScheduler(bot);
+        const scheduler = openJudgeScheduler(bot, 0);
         bot.set(true);
         for (const key of ["a", "b"]) {
             scheduler.enqueue(key, async () => void started.push(key));
@@ -132,7 +154,7 @@ describe("issue #10242 — the judge works in the Bot's idle time", () => {
         const bot = botSignal();
         vi.spyOn(console, "warn").mockImplementation(() => {});
         const after = vi.fn(async () => {});
-        const scheduler = openJudgeScheduler(bot);
+        const scheduler = openJudgeScheduler(bot, 0);
         scheduler.enqueue("a", async () => {
             throw new Error("boom");
         });

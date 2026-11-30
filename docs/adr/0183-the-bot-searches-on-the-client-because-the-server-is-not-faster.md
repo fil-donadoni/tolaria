@@ -190,7 +190,8 @@ takes a minute or more. Judging during play is the answer to that (issue
 
 **During play (issue #10242).** Each captured decision, once closed, is
 judged in the Bot's idle time, one at a time (`src/lib/ai/judge-scheduler.ts`):
-nothing starts while the busy signal is up, and a judge search already
+nothing starts until the busy signal has been down for a short grace (the
+gap between two Bot consults of one turn is no idle time), and a judge search already
 running when the Bot starts is let finish — on a Worker of its own, for an
 answer that is the same either way, where abandoning it would cost a Worker
 respawn on every Bot move. Answers are kept per decision in the capture's

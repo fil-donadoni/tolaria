@@ -141,6 +141,7 @@ import {
 } from "~/lib/ai/verdict-proposal-persistence";
 import type { VerdictProposalList } from "~/lib/ai/verdict-proposals";
 import { VERDICT_PROPOSAL_CONFIG } from "~/lib/ai/verdict-proposal-config";
+import { JUDGE_IDLE_GRACE_MS } from "~/lib/ai/judge-scheduler";
 import VerdictProposalCapture from "~/components/board/verdict-proposal-capture";
 import VerdictProposalOffer from "~/components/board/verdict-proposal-offer";
 
@@ -865,7 +866,10 @@ describe("issue #10242 — the judge works during the game, in the Bot's idle ti
         view.unmount();
         await settle();
         setBotBusy(false);
-        await settle();
+        // Past the grace the in-play judge waits for an idle Bot.
+        await new Promise((resolve) =>
+            setTimeout(resolve, JUDGE_IDLE_GRACE_MS + 50)
+        );
         expect(consults()).toEqual([]);
         expect(JudgeWorker.all).toEqual([]);
     });

@@ -5,8 +5,11 @@
 // starts and lowers it once the consult settled (`brain-client.ts`,
 // `isBrainBusy` / `onBrainBusyChange`). This queue:
 //
-//   - starts a job only while the signal is down, in the order the jobs were
-//     queued, one at a time;
+//   - starts a job only once the signal has been down for a grace
+//     ({@link JUDGE_IDLE_GRACE_MS}), in the order the jobs were queued, one at
+//     a time — the signal drops between two Bot consults of one turn (each is
+//     its own busy stretch, with the move's round trip between them), and a
+//     judge search started in that gap would overlap the next one;
 //   - hands each job `idle()`, a wait for the signal to be down, so a job of
 //     several steps (identify the human's move, THEN consult the judge) waits
 //     again before the step that searches — a Bot consult that started
@@ -30,9 +33,15 @@ export type BusySignal = {
     onChange: (listener: (busy: boolean) => void) => () => void;
 };
 
-/** One queued piece of work. `idle` resolves once the Bot is not searching —
- *  at once when it is not — and never after `close()`. */
+/** One queued piece of work. `idle` resolves once the Bot has stopped
+ *  searching for the grace — at once when it has — and never after
+ *  `close()`. */
 export type JudgeJob = (idle: () => Promise<void>) => Promise<void>;
+
+/** How long the Bot must have stopped searching before a judge job starts or
+ *  resumes. Covers the gap between back-to-back Bot consults (its move
+ *  submitted, the next state received); a human's thinking time dwarfs it. */
+export const JUDGE_IDLE_GRACE_MS = 300;
 
 export type JudgeScheduler = {
     /** Queue `job` under `key`; a key queued or run before is ignored, as is
@@ -43,31 +52,48 @@ export type JudgeScheduler = {
     close: () => void;
 };
 
-export function openJudgeScheduler(busy: BusySignal): JudgeScheduler {
+export function openJudgeScheduler(
+    busy: BusySignal,
+    graceMs: number = JUDGE_IDLE_GRACE_MS
+): JudgeScheduler {
     const queue: { key: string; job: JudgeJob }[] = [];
     const seen = new Set<string>();
     let running = false;
     let closed = false;
-    /** Jobs waiting in `idle()` for the signal to drop. */
+    /** The Bot has been idle for the grace (or since before this opened). */
+    let settled = !busy.isBusy();
+    let grace: ReturnType<typeof setTimeout> | null = null;
+    /** Jobs waiting in `idle()` for the Bot to settle. */
     let waiters: (() => void)[] = [];
 
+    const quiet = () => settled && !busy.isBusy();
+
     const unsubscribe = busy.onChange((isBusy) => {
-        if (isBusy || closed) return;
-        const ready = waiters;
-        waiters = [];
-        for (const wake of ready) wake();
-        pump();
+        if (closed) return;
+        if (grace !== null) clearTimeout(grace);
+        grace = null;
+        settled = false;
+        if (isBusy) return;
+        grace = setTimeout(() => {
+            grace = null;
+            if (closed || busy.isBusy()) return;
+            settled = true;
+            const ready = waiters;
+            waiters = [];
+            for (const wake of ready) wake();
+            pump();
+        }, graceMs);
     });
 
     const idle = (): Promise<void> =>
         new Promise((resolve) => {
             if (closed) return;
-            if (!busy.isBusy()) resolve();
+            if (quiet()) resolve();
             else waiters.push(resolve);
         });
 
     function pump(): void {
-        if (running || closed || busy.isBusy()) return;
+        if (running || closed || !quiet()) return;
         const next = queue.shift();
         if (!next) return;
         running = true;
@@ -95,6 +121,7 @@ export function openJudgeScheduler(busy: BusySignal): JudgeScheduler {
             closed = true;
             queue.length = 0;
             waiters = [];
+            if (grace !== null) clearTimeout(grace);
             unsubscribe();
         },
     };
