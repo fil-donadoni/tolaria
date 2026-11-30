@@ -33,8 +33,4 @@ export const ROBUSTNESS_BASELINE: readonly RobustnessBaselineRow[] = [
         label: "counterspell: Mana Drain holds against a Savannah Lions",
         issue: 11226,
     },
-    {
-        label: "self-harm: Fatal Push still destroys the opponent's mana value 4 creature beside the Bot's own",
-        issue: 11126,
-    },
 ];

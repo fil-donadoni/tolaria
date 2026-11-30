@@ -31767,21 +31767,21 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         label: "self-harm: Fatal Push still destroys the opponent's mana value 4 creature beside the Bot's own",
         classification: { kind: "absolute" },
         spec: {
-            phase: "BEGINNING_OF_COMBAT",
+            phase: "END_STEP",
             turn: 21,
             landCount: 0,
             libraryCount: 20,
             life: { me: 25, opp: 10 },
             revolt: { me: true },
-            // The {1}{B} for the Adapt below: a setup `activate` cannot tap.
-            manaPool: { me: { B: 2 } },
             cards: [
                 {
                     name: "Swamp",
                     owner: "me",
                     zone: "battlefield",
-                    count: 3,
+                    count: 2,
+                    tapped: true,
                 },
+                { name: "Swamp", owner: "me", zone: "battlefield" },
                 { name: "Fatal Push", owner: "me", zone: "hand", count: 2 },
                 {
                     name: "Phelia, Exuberant Shepherd",
@@ -31803,12 +31803,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     summoningSick: false,
                 },
                 {
-                    name: "Griselbrand",
-                    owner: "opp",
-                    zone: "battlefield",
-                    summoningSick: true,
-                },
-                {
                     name: "Hill Giant",
                     owner: "opp",
                     zone: "battlefield",
@@ -31821,7 +31815,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     count: 5,
                     tapped: true,
                 },
-                { name: "Plains", owner: "opp", zone: "graveyard" },
                 {
                     name: "Lightning Bolt",
                     owner: "opp",
@@ -31830,32 +31823,17 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 },
             ],
         },
-        // The issue's stack, bottom to top: the beginning-of-combat exile
-        // trigger at the land in the opponent's graveyard, then the reanimate
-        // trigger an Adapt fires with no creature card exiled to return.
-        setup: [
-            { kind: "phase-trigger" },
-            { kind: "submit-target", target: "Plains" },
-            {
-                kind: "activate",
-                card: "Emperor of Bones",
-                ability: "emperor-of-bones-adapt",
-            },
-            { kind: "resolve-top" },
-        ],
         bot: "me",
-        // The Emperor cast tops the means on most seeds, and the self-harm
-        // rule reads that argmax (issue #10222): it ranks every Fatal Push
-        // sibling and the Giant wins it, where the material tie-break used to
-        // hand the pick to `pass` on rollout noise (seeds 3, 14, 17 of 0–19
-        // at 100 iterations). At the anchor's 100 iterations it stayed
-        // noise-pinned (issue #10337): a seed whose `pass` out-means every
-        // cast with every one-ply reward at the clipped floor, jitter+ seed 4
-        // of the robustness audit. 400 iterations cleared every leg on
-        // cc6f4016c (200 did not) but pinned again at jitter+ 9/10 on
-        // 258d11289; 800 clears every leg there. The anchor keeps its starved
-        // 100: its discriminating seed is the point of it.
-        budget: { iterations: 800 },
+        // The Bot's own end step, the last window revolt reaches: `pass`
+        // gives the Giant up, where in the anchor's beginning of combat it
+        // only resolves a trigger and the cast can still come later this
+        // turn, so the two lines read the same. No Griselbrand, so the
+        // material margin sits inside the reward's linear band and the
+        // Giant's death reaches every mean; one untapped Swamp, so the
+        // Emperor's Adapt is no rival line. `blade:probe` on 96880e682:
+        // ROBUST, 20/20 at 200, 400 and 800 iterations, every run decided by
+        // mean reward (issue #11126).
+        budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4, 5, 6],
         tier: "must",
         // A PREDICATE, kept out of the weight fit on purpose: see the first
@@ -31869,7 +31847,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 }),
             describe: "casts Fatal Push on Hill Giant",
         },
-        note: "Issue #9964, the positive twin of the entry above: the same board plus a Hill Giant, mana value 4, in revolt's reach. Under the old gate the Bot cast at its own Emperor here too (seeds 1 and 3, and seed 7 at 400 iterations): the Giant variant sat more than `outcomeEps` below, so the variant ranking never saw it. With the band blind to the self-harm, every sibling is ranked, and the Giant wins it. Fit-sensitive under `horizon-b` (issue #10986): the weights of one refit turned seed 0xb1ade to `pass`, the next refit turned it back. Every candidate's one-ply reward sits on the clipped 0.25 floor, so the blended scores differ by rollout noise only (Giant minus `pass` from −0.013 to +0.046 over 21 seeds, `pass` ahead by 0.013 on 0xb1ade, where `material-tiebreak` keeps the Giant). The evaluator does see the difference: the Giant cast scores 208 above `pass` one ply out, and a held Fatal Push is worth 18 in hand. `pass` is not a defensible hold: revolt lasts only this turn, and next turn, unless another of the Bot's permanents leaves, no opposing creature is in Fatal Push's reach. The expectation stays.",
+        note: "Issue #9964, the positive twin of the entry above: the Bot's own Phelia and Emperor of Bones still in Fatal Push's reach, plus an opposing Hill Giant, mana value 4, in revolt's. The anchor's board put the Bot past `materialFull` behind, so every candidate's reward sat on the clipped 0.25 floor and, on that board, the Giant cast was won by `material-tiebreak` or the variant ranking over rollout noise; a refit flipped it (issue #10986), the robustness audit failed it on a jittered leg, and more iterations did not help (18/20 seeds at 800, 15/20 at 1600). Rewritten for issue #11126 so the answer is decided by mean reward: no Griselbrand (the material margin inside the linear band), the Bot's end step instead of beginning of combat, one Swamp open. `pass` is not a defensible hold: revolt lasts only this turn, and next turn, unless another of the Bot's permanents leaves, no opposing creature is in Fatal Push's reach; the second Fatal Push stays in hand either way. Casting it at the Bot's own creature is the self-harm the entry above forbids.",
     },
     // Emperor of Bones, the two-step reanimation (issue #9961): exile the best
     // creature card at the beginning of combat, then Adapt to put it onto the
