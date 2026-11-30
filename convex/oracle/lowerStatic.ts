@@ -75,6 +75,7 @@ import {
 import type { PermanentFilter } from "../cards/filters";
 import type {
     AsEntersChoice,
+    BeholdCost,
     CardDefinition,
     DamageLifeFloor,
     KickerCost,
@@ -122,8 +123,11 @@ export interface LoweredStatic {
     /** CR 702.16n — "This effect doesn't remove this Aura." */
     readonly exemptFromProtectionDetach?: true;
     readonly entersTapped?: true;
-    /** CR 614.12 — the shockland pay-choice (`entersTappedUnlessPay`). */
-    readonly entersTappedUnlessPay?: { readonly life: number };
+    /** CR 614.12 — the shockland pay-choice (`entersTappedUnlessPay`), or
+     *  CR 701.4a — the behold land's. */
+    readonly entersTappedUnlessPay?:
+        | { readonly life: number }
+        | { readonly behold: BeholdCost };
     /** CR 614.1d — "enters tapped unless you control …" (`entersTappedUnlessControls`). */
     readonly entersTappedUnlessControls?: CompiledControlsCondition;
     /** CR 722.3a — "This creature enters prepared." */
@@ -738,6 +742,16 @@ export function lowerStaticClause(
             return {
                 ok: true,
                 lowered: { entersTappedUnlessPay: { life: clause.life } },
+            };
+        case "enters-tapped-unless-behold":
+            // CR 701.4a — one object with the quality.
+            return {
+                ok: true,
+                lowered: {
+                    entersTappedUnlessPay: {
+                        behold: { filter: clause.filter, count: 1 },
+                    },
+                },
             };
         case "enters-tapped-unless-controls":
             return {

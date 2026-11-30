@@ -27,8 +27,14 @@ import {
     CREATURE_SUBTYPES,
     ENCHANTMENT_SUBTYPES,
     LAND_SUBTYPES,
+    PLANESWALKER_TYPES,
     SPELL_SUBTYPES,
 } from "../oracle/grammar/shared/subtypes";
+
+/** CR 205.3j — the planeswalker types, re-exported from the grammar's subtype
+ *  tables (`oracle/grammar/shared/subtypes.ts`, checked against the vendored
+ *  CR by `scripts/__tests__/oracle-subtypes.test.ts`). */
+export { PLANESWALKER_TYPES };
 import {
     NEVER_AUTO_PAYABLE_COST_LEGS as DERIVED_NEVER_AUTO_PAYABLE_COST_LEGS,
     type NeverAutoPayableCostLeg,
@@ -551,23 +557,6 @@ export function applyArtifactTypeReplacement(
         .filter((s) => !ARTIFACT_SUBTYPES.has(s))
         .concat(newArtifactTypes);
 }
-
-/** CR 205.3j — the planeswalker types. Here rather than beside the other tables
- *  in `oracle/grammar/shared/subtypes.ts`: no Grammar Rule reads one, and that
- *  module is part of the compiler hash. Checked against the vendored CR by
- *  `scripts/__tests__/oracle-subtypes.test.ts`. */
-export const PLANESWALKER_TYPES: ReadonlySet<string> = new Set(
-    (
-        "Ajani,Aminatou,Angrath,Arlinn,Ashiok,Bahamut,Basri,Bolas,Calix,Chandra," +
-        "Comet,Dack,Dakkon,Daretti,Davriel,Dellian,Dihada,Domri,Dovin,Ellywick," +
-        "Elminster,Elspeth,Estrid,Freyalise,Garruk,Gideon,Grist,Guff,Huatli,Jace," +
-        "Jared,Jaya,Jeska,Kaito,Karn,Kasmina,Kaya,Kiora,Koth,Liliana,Lolth,Lukka," +
-        "Minsc,Mordenkainen,Nahiri,Narset,Niko,Nissa,Nixilis,Oko,Quintorius,Ral," +
-        "Rowan,Saheeli,Samut,Sarkhan,Serra,Sivitri,Sorin,Szat,Tamiyo,Tasha,Teferi," +
-        "Teyo,Tezzeret,Tibalt,Tyvar,Ugin,Urza,Venser,Vivien,Vraska,Vronos,Will," +
-        "Windgrace,Wrenn,Xenagos,Yanggu,Yanling,Zariel"
-    ).split(",")
-);
 
 /** CR 205.3c — the subtypes correlated with each card type. Creature and Kindred
  *  share theirs (CR 205.3m), as Instant and Sorcery do (CR 205.3k); the battle

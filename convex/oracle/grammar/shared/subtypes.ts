@@ -17,8 +17,9 @@
  * Transcribed verbatim from data/cr/comprehensive-rules.txt (ADR 0098) —
  * CR 205.3g (artifact), CR 205.3h (enchantment), CR 205.3i (land),
  * CR 205.3k (spell) and CR 205.3m (creature). Planeswalker types (CR 205.3j)
- * are deliberately absent: grammar v0 parses no planeswalker text, and a table
- * nothing reads is a table nobody maintains.
+ * joined them when a Grammar Rule first read one ("a Jace you control", CR
+ * 701.4a behold, issue #10531); the engine's `gre/constants.ts` re-exports
+ * the same table rather than keeping a second copy.
  *
  * Wizards adds subtypes with most sets, so this table goes stale the same way
  * a CR citation does: `bun run cr 205.3m` prints the current list, and
@@ -106,6 +107,20 @@ export const BASIC_LAND_SUBTYPE_ORDER: readonly string[] = [
     "Forest",
 ];
 
+/** CR 205.3j — planeswalker types. */
+export const PLANESWALKER_TYPES: ReadonlySet<string> = new Set(
+    (
+        "Ajani,Aminatou,Angrath,Arlinn,Ashiok,Bahamut,Basri,Bolas,Calix,Chandra," +
+        "Comet,Dack,Dakkon,Daretti,Davriel,Dellian,Dihada,Domri,Dovin,Ellywick," +
+        "Elminster,Elspeth,Estrid,Freyalise,Garruk,Gideon,Grist,Guff,Huatli,Jace," +
+        "Jared,Jaya,Jeska,Kaito,Karn,Kasmina,Kaya,Kiora,Koth,Liliana,Lolth,Lukka," +
+        "Minsc,Mordenkainen,Nahiri,Narset,Niko,Nissa,Nixilis,Oko,Quintorius,Ral," +
+        "Rowan,Saheeli,Samut,Sarkhan,Serra,Sivitri,Sorin,Szat,Tamiyo,Tasha,Teferi," +
+        "Teyo,Tezzeret,Tibalt,Tyvar,Ugin,Urza,Venser,Vivien,Vraska,Vronos,Will," +
+        "Windgrace,Wrenn,Xenagos,Yanggu,Yanling,Zariel"
+    ).split(",")
+);
+
 /** CR 205.3g — artifact types. */
 export const ARTIFACT_SUBTYPES: ReadonlySet<string> = set(
     "Attraction,Blood,Bobblehead,Book,Clue,Contraption,Equipment,Food," +
@@ -125,16 +140,17 @@ export const SPELL_SUBTYPES: ReadonlySet<string> = set(
 );
 
 /**
- * True for a subtype a PERMANENT noun can be built on: creature, land or
- * artifact (CR 205.3m / 205.3i / 205.3g). An enchantment or spell subtype is
- * deliberately outside — it implies no card type these readers have a fixture
- * for.
+ * True for a subtype a PERMANENT noun can be built on: creature, land,
+ * artifact or planeswalker (CR 205.3m / 205.3i / 205.3g / 205.3j). An
+ * enchantment or spell subtype is deliberately outside — it implies no card
+ * type these readers have a fixture for.
  */
 export function isPermanentSubtype(token: string): boolean {
     return (
         CREATURE_SUBTYPES.has(token) ||
         LAND_SUBTYPES.has(token) ||
-        ARTIFACT_SUBTYPES.has(token)
+        ARTIFACT_SUBTYPES.has(token) ||
+        PLANESWALKER_TYPES.has(token)
     );
 }
 

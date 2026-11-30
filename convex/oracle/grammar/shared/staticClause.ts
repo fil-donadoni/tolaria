@@ -318,6 +318,13 @@ export type StaticClauseIR =
      *  don't, it enters tapped": the shockland pay-choice, made before the
      *  permanent enters (CR 614.12a). */
     | { readonly kind: "enters-tapped-unless-pay-life"; readonly life: number }
+    /** CR 701.4a / 614.12 — "As <self> enters, you may behold a <quality>.
+     *  If you don't, <self> enters tapped": the behold land's entry choice,
+     *  made before the permanent enters (CR 614.12a). */
+    | {
+          readonly kind: "enters-tapped-unless-behold";
+          readonly filter: PermanentFilter;
+      }
     /** CR 614.1d — "<self> enters tapped unless you control <a descriptor>":
      *  the board-conditional entry replacement, read as the permanent enters. */
     | {
@@ -1924,6 +1931,44 @@ const entersTappedUnlessPayLife: Rule<StaticClauseIR> = pattern(
         if (life === null || life < 1)
             return fail(`"${match[2]}" is not a life amount`, match[2]!);
         return ok({ kind: "enters-tapped-unless-pay-life" as const, life });
+    }
+);
+
+const ENTERS_TAPPED_UNLESS_BEHOLD =
+    /^As (.+) enters, you may behold (an? .+)\. If you don't, (.+) enters tapped$/;
+
+/**
+ * CR 701.4a — "As <self> enters, you may behold a <quality>. If you don't,
+ * <self> enters tapped" (Theorist's Sanctum): the entry choice of CR 614.12 /
+ * 614.12a with the keyword action BEHOLD in the pay slot — reveal a <quality>
+ * card from your hand or choose a <quality> permanent you control. The
+ * quality is ONE singular descriptor read by the shared controls-clause
+ * reader ("a Jace", "an Elf"); a count ("behold three Elementals") or a
+ * second clause is a different form and refuses. Anchored on the WHOLE
+ * two-sentence line, the reminder text already stripped.
+ */
+const entersTappedUnlessBehold: Rule<StaticClauseIR> = rule(
+    "enters tapped unless behold",
+    (span, ctx): RuleResult<StaticClauseIR> => {
+        const match = ENTERS_TAPPED_UNLESS_BEHOLD.exec(span);
+        if (match === null)
+            return fail("not an enters-tapped-unless-behold clause", span);
+        if (!isSelfPhrase(uncapitalise(match[1]!)))
+            return fail(
+                `"${match[1]}" is not this permanent (CR 109.2)`,
+                match[1]!
+            );
+        if (match[3] !== "it" && !isSelfPhrase(match[3]!))
+            return fail(
+                `"${match[3]}" is not this permanent (CR 109.2)`,
+                match[3]!
+            );
+        const filter = singularControlledFilter(match[2]!, span, ctx);
+        if (!filter.ok) return filter;
+        return ok({
+            kind: "enters-tapped-unless-behold" as const,
+            filter: filter.value,
+        });
     }
 );
 
@@ -4155,6 +4200,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         entersTappedPlain,
         entersTappedWithCounters,
         entersTappedUnlessPayLife,
+        entersTappedUnlessBehold,
         entersTappedUnlessControls,
         entersPrepared,
         cantBeCounteredRule,

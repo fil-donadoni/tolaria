@@ -77,6 +77,7 @@ import {
     isPermanentSubtype,
     singularOfPermanentSubtype,
     LAND_SUBTYPES,
+    PLANESWALKER_TYPES,
 } from "./subtypes";
 import { readSubtypeList } from "./subtypeList";
 
@@ -501,11 +502,13 @@ function impliedTypes(
     return [...types];
 }
 
-/** The card type a bare subtype noun implies (CR 205.3g / 205.3i / 205.3m). */
+/** The card type a bare subtype noun implies (CR 205.3g / 205.3i / 205.3m /
+ *  205.3j). */
 function typeOfSubtype(token: string): CardType | null {
     if (LAND_SUBTYPES.has(token)) return "Land";
     if (ARTIFACT_SUBTYPES.has(token)) return "Artifact";
     if (CREATURE_SUBTYPES.has(token)) return "Creature";
+    if (PLANESWALKER_TYPES.has(token)) return "Planeswalker";
     return null;
 }
 
