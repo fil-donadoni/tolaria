@@ -6229,7 +6229,7 @@ function isWastedManaCast(
     // The mana is unspendable, but it may be a BY-PRODUCT: a creature whose
     // enters trigger adds mana leaves its body behind, and the card was not
     // burned for the mana. Read the cast as the position stands once that
-    // mana is gone (CR 500.5 — unspent mana empties as the step ends): wasted
+    // mana is gone (unspent mana empties as the step ends): wasted
     // only when it is then no better than before the cast.
     return (
         materialMargin(withEmptyPool(probe, botId), botId, weights) <=
@@ -6238,7 +6238,7 @@ function isWastedManaCast(
 }
 
 /** `state` with `playerId`'s floating mana emptied, fungible and restricted
- *  alike (CR 500.5). Mutates and returns `state`. */
+ *  alike, as the step ending would. Mutates and returns `state`. */
 function withEmptyPool(state: GameState, playerId: string): GameState {
     const player = state.players.find((p) => p.id === playerId);
     if (!player) return state;

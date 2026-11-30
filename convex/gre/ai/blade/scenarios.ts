@@ -10145,7 +10145,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Negative control for the hold. One Swamp pays the Ritual, and its three black mana plus the three remaining lands exactly cover the 6-MV Craw Wurm, so a spender IS in the position and `isWastedManaCast` must not fire. Measured against the pre-fix tree, which casts here too: the guard provably costs this line nothing. One land fewer and the Wurm is a mana short — then holding is correct and the guard fires by design.",
     },
     {
-        // CR 500.5 — the mana a creature's enters trigger adds empties unused
+        // The mana a creature's enters trigger adds empties unused
         // with nothing in hand to spend it on, but the body stays: the other
         // half of the Dark Ritual pair above, where the card is burned FOR
         // the mana. Same empty hand, same no-spender position; the hold
