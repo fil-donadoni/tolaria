@@ -554,7 +554,9 @@ describe("Drown in the Loch (CR 700.2 / 202.3 / 608.2b)", () => {
         await announce(harness, "destroy");
         await target(harness, "permanent", "bears");
         const state = harness.state();
-        expect(state.stack.at(-1)?.chosenModeIds).toEqual(["destroy"]);
+        expect(state.stack[state.stack.length - 1]?.chosenModeIds).toEqual([
+            "destroy",
+        ]);
         resolveTopOfStack(state);
         expect(onBattlefield(state, "bears")).toBe(false);
     });
