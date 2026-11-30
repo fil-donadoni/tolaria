@@ -115,6 +115,8 @@ import {
     animateManaValueRule,
     basicLandTypesAddRule,
     chosenTypePumpRule,
+    chosenTypeYouControlPumpRule,
+    selfPtCdaControlledRule,
     selfPtCdaGraveyardsRule,
     selfPtCdaExiledTotalsRule,
     type CharacteristicStaticIR,
@@ -359,6 +361,9 @@ export type StaticClauseIR =
     | { readonly kind: "as-enters-choose-opponent" }
     /** CR 614.12a / 105.1 — "As this enters, choose a color". */
     | { readonly kind: "as-enters-choose-color" }
+    /** CR 614.1c / 614.12a — "<self> enters tapped. As it enters, choose a
+     *  color": two replacement effects on the one entry, one line. */
+    | { readonly kind: "enters-tapped-choose-color" }
     /** CR 601.3a — "Spells with the chosen name can't be cast." Reads the
      *  `chosenName` an `as-enters-choose-card-name` line of the SAME card
      *  made (checked in `lower.ts`). */
@@ -2158,6 +2163,25 @@ const asEntersChooseColor: Rule<StaticClauseIR> = pattern(
             : fail(`"${match[1]}" is not this permanent (CR 109.2)`, match[1]!)
 );
 
+const ENTERS_TAPPED_CHOOSE_COLOR =
+    /^(.+) enters tapped\. As it enters, choose a color$/;
+
+/**
+ * "This land enters tapped. As it enters, choose a color" (Uncharted Haven):
+ * the entry rider and the colour choice printed as one line. Both modify how
+ * the permanent enters (CR 614.1c, 614.12a), so the line is the two frames
+ * above at once; "it" is the first sentence's subject. "a color other than
+ * <colour>" is another choice and refuses, as on its own line.
+ */
+const entersTappedChooseColor: Rule<StaticClauseIR> = pattern(
+    "enters tapped and choose a color",
+    ENTERS_TAPPED_CHOOSE_COLOR,
+    (match): RuleResult<StaticClauseIR> =>
+        isSelfPhrase(uncapitalise(match[1]!))
+            ? ok({ kind: "enters-tapped-choose-color" as const })
+            : fail(`"${match[1]}" is not this permanent (CR 109.2)`, match[1]!)
+);
+
 // ── Frame: the chosen-name cast lock (CR 601.3a) ───────────────────────────
 
 const chosenNameSpellsCantBeCast: Rule<StaticClauseIR> = pattern(
@@ -3939,6 +3963,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         asEntersChooseCardName,
         asEntersChooseOpponent,
         asEntersChooseColor,
+        entersTappedChooseColor,
         chosenNameSpellsCantBeCast,
         chosenNameActivationLock,
         kickedEntersWithRule,
@@ -3989,9 +4014,11 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         selfPumpPerGraveyardCardRule,
         abilityLossPtSetRule,
         chosenTypePumpRule,
+        chosenTypeYouControlPumpRule,
         animateManaValueRule,
         basicLandTypesAddRule,
         selfPtCdaGraveyardsRule,
+        selfPtCdaControlledRule,
         selfPtCdaExiledTotalsRule,
         enchantedHostRule,
         youControlHostRule,

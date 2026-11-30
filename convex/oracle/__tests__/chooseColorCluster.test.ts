@@ -1,5 +1,6 @@
-// The "choose a color" Grammar Cluster: an as-enters colour choice and the mana
-// ability that reads it (CR 614.12a, CR 607.2d, CR 106.5), protection from the
+// The "choose a color" Grammar Cluster: an as-enters colour choice (alone, or
+// folded onto the entry rider) and the mana ability that reads it (CR 614.12a,
+// CR 607.2d, CR 106.5), protection from the
 // colour of your choice (CR 702.16a, CR 105.1) and "becomes colorless"
 // (CR 105.2c, CR 613.1e).
 //
@@ -214,6 +215,35 @@ describe("As this enters, choose a color + its mana reader (CR 614.12a, CR 607.2
         );
     });
 
+    it("compiles the entry rider and the choice folded onto one line — Uncharted Haven, whole", () => {
+        const oracleText =
+            "This land enters tapped. As it enters, choose a color.\n{T}: Add one mana of the chosen color.";
+        expect(
+            sortKeys(
+                compiled(
+                    oracleCard({
+                        oracleId: "d23c3613-bc5e-4fc5-939c-62a090c53a79",
+                        name: "Uncharted Haven",
+                        manaCost: "",
+                        typeLine: "Land",
+                        oracleText,
+                        power: undefined,
+                        toughness: undefined,
+                    })
+                )
+            )
+        ).toEqual(
+            sortKeys({
+                name: "Uncharted Haven",
+                types: ["Land"],
+                oracleText,
+                entersTapped: true,
+                ...AS_ENTERS_COLOR,
+                activatedAbilities: [chosenColorMana("uncharted-haven-mana")],
+            })
+        );
+    });
+
     // The enchantment form's every printing has a reader this cluster does not
     // read, so no whole card graduates: what is pinned is that the choice line
     // is READ, because the only line left refused is the reader.
@@ -353,22 +383,39 @@ describe("the neighbours of the choice and the reader (fail-closed, ADR 0105 § 
         ]);
     });
 
-    it("refuses a choice folded onto another sentence — Uncharted Haven", () => {
+    it("refuses a restricted choice folded onto the entry rider", () => {
         expect(
             refusedAt(
                 oracleCard({
-                    oracleId: "d23c3613-bc5e-4fc5-939c-62a090c53a79",
-                    name: "Uncharted Haven",
+                    name: "Folded Gate",
                     manaCost: "",
                     typeLine: "Land",
                     oracleText:
-                        "This land enters tapped. As it enters, choose a color.\n{T}: Add one mana of the chosen color.",
+                        "This land enters tapped. As it enters, choose a color other than white.\n{T}: Add one mana of the chosen color.",
                     power: undefined,
                     toughness: undefined,
                 })
             )
         ).toEqual([
-            "static clause: This land enters tapped. As it enters, choose a color",
+            "static clause: This land enters tapped. As it enters, choose a color other than white",
+        ]);
+    });
+
+    it("refuses the folded choice when the first sentence is not the permanent entering tapped", () => {
+        expect(
+            refusedAt(
+                oracleCard({
+                    name: "Folded Gate",
+                    manaCost: "",
+                    typeLine: "Land",
+                    oracleText:
+                        "Each land enters tapped. As it enters, choose a color.\n{T}: Add one mana of the chosen color.",
+                    power: undefined,
+                    toughness: undefined,
+                })
+            )
+        ).toEqual([
+            "static clause: Each land enters tapped. As it enters, choose a color",
         ]);
     });
 });

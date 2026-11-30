@@ -969,10 +969,11 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.21",
         status: "implemented",
-        bindingPattern: /^ward(?: \{[1-9]\d*\}|—pay [1-9]\d* life)$/,
+        bindingPattern:
+            /^ward(?: \{[1-9]\d*\}|—pay [1-9]\d* life|—discard a card|—sacrifice a food)$/,
         binding:
             "convex/cards/abilities/ward.ts wardAbility(cost, costLabel) factory, expandWard at the getDefinition seam",
-        note: 'The "ward <cost>" string ("ward {2}", "ward—pay 2 life") expands at the getDefinition seam (expandWard, ADR 0054) into wardAbility({cost, costLabel}), the enforcing CR 702.21a triggered ability: a BECAME_TARGET trigger pinned to this permanent and to an opponent\'s spell or ability, targeting that object (`spellTargetsSelfSource`, `spellStackKind: "any"`), then mayPay + if(!paid) counter. A granted ward (keyword-grant + triggered-grant) calls the factory by hand.',
+        note: 'The "ward <cost>" string ("ward {2}", "ward—pay 2 life", "ward—discard a card", "ward—sacrifice a food") expands at the getDefinition seam (expandWard, ADR 0054) into wardAbility({cost, costLabel}), the enforcing CR 702.21a triggered ability: a BECAME_TARGET trigger pinned to this permanent and to an opponent\'s spell or ability, targeting that object (`spellTargetsSelfSource`, `spellStackKind: "any"`), then mayPay + if(!paid) counter. A granted ward (keyword-grant + triggered-grant) calls the factory by hand.',
     },
     // 702.22 Banding
     {
