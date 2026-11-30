@@ -670,6 +670,121 @@ one. The 8-day row count, 48, matches the unfiltered aggregate. Numeric
 attributes are queried typed (`tags[probesPerIteration.p50,number]`); a bare
 name fails as an unknown attribute.
 
+## 8. The per-search tails: 400 per family and the probe-heavy share (issue #10994)
+
+> **Dated:** 2026-11-30, read at release `ca33e600df` (Production from
+> 2026-11-30 09:38 Rome, the first release carrying the per-search tail keys of
+> issue #10993, PR #10995). Every row of Sentry's log explorer
+> (`message:"bot search"`, org `filippo-donadoni`) from the deploy to 20:55
+> Rome, read one by one: 12 reports, one per game, all at `expert`,
+> `iterations.requested` = 1320 per search in every one. Times are Rome local.
+
+**Verdict up front.**
+
+1. **`expert` does not reach 400 per search at p10 on WebKit desktop or on
+   Gecko.** WebKit desktop reads `iterations.p10` 210–265 over 4 games, Gecko
+   245–328 on 4 of its 5 games. Only Chromium (2 games), the iPhone (1 game)
+   and one short Gecko game clear 400, and every one of those is a game of 2–4
+   searches: early boards only. On a game long enough to reach wide boards,
+   no family has been seen to hold 400 at p10.
+2. **Most searches of a long game are probe-heavy.** Pooled over all 242
+   searches, 37–83% read 16 or more probes per iteration (the threshold
+   below). That puts ADR 0184's pooled probe cut at about **32–55%**, against
+   18% on the blade's narrow boards. The five owner games alone (32
+   searches, short games) read 8–40% heavy, a cut of 21–36%.
+3. **The Gecko jump holds.** All five Gecko games read 521–1068 iterations per
+   search, against 39–185 on 2026-11-20 → 21. The 862–948 of § 7 does not hold
+   on wide boards: the three long games read 521–555.
+
+**Where the games came from.** The owner played five games: Chromium 12:20 and
+17:36, Gecko 14:47 and 15:01, iPhone 19:09. The other seven were played by
+script on the owner's MacBook (M1 Pro, `5-8` core bucket), between 18:45 and
+20:53. A headed Playwright browser (WebKit 26.5, Firefox 153.0) played the human
+seat through the UI against the client Bot on production, on a dedicated
+account. The policy: play every castable card, target the opponent's
+permanents first, attack with everything, never block. Decks: a Boros Energy
+mirror for the first two WebKit games, then a Rakdos Aggro mirror (Modern Bo1)
+for the rest. The second Boros game froze at turn 5 on a server bug, issue
+#11358 (Dalkovan Encampment's `$warriors` capture is rejected by the persisted
+state). It was conceded and its 15 searches are counted. The script's games are
+wider and longer than the owner's (15–44 searches against 2–21), so they carry
+the probe-heavy reading. They are aggro mirrors with a player who never
+blocks, which is one board mix, not the field's.
+
+**400 per search, per family.** `iterations.p10` is a game's leanest tenth of
+searches by fresh iterations, `rootVisits.p10` the same counting the kept
+tree (ADR 0185). Each cell is the median over games, then the range.
+Iterations per search is `iterations.completed ÷ searches`.
+
+| family (engine)      | games | searches | `iterations.p10` | `rootVisits.p10` | games ≥ 400 at p10 | iterations per search |
+| -------------------- | ----- | -------- | ---------------- | ---------------- | ------------------ | --------------------- |
+| Chromium (desktop)   | 2     | 5        | 853 (782–924)    | 853 (782–924)    | 2 of 2             | 1011 (969–1052)       |
+| Gecko (desktop)      | 5     | 120      | 310 (245–737)    | 327 (275–1042)   | 1 of 5             | 555 (521–1068)        |
+| WebKit (desktop)     | 4     | 115      | 217 (210–265)    | 252 (210–268)    | 0 of 4             | 512 (286–613)         |
+| iPhone (WebKit, iOS) | 1     | 2        | 549              | 1320             | 1 of 1             | 935                   |
+
+Per game, owner games marked ¹:
+
+| game         | family   | searches | `iterations.p10` | `rootVisits.p10` | `probesPerIteration` p50 / p90 | iterations per search |
+| ------------ | -------- | -------- | ---------------- | ---------------- | ------------------------------ | --------------------- |
+| `jh7361sq` ¹ | Chromium | 3        | 782              | 782              | 12.1 / 18.2                    | 1052                  |
+| `jh7bkg9f` ¹ | Chromium | 2        | 924              | 924              | 5.4 / 9.6                      | 969                   |
+| `jh72wa4k` ¹ | Gecko    | 4        | 737              | 1042             | 7.7 / 9.5                      | 1068                  |
+| `jh797wrq` ¹ | Gecko    | 21       | 245              | 287              | 10.0 / 25.8                    | 726                   |
+| `jh79691s`   | Gecko    | 33       | 328              | 329              | 17.9 / 29.1                    | 555                   |
+| `jh71pa3t`   | Gecko    | 22       | 275              | 275              | 24.5 / 37.8                    | 521                   |
+| `jh7a4hqk`   | Gecko    | 40       | 310              | 327              | 17.4 / 27.4                    | 553                   |
+| `jh78scdd`   | WebKit   | 44       | 213              | 238              | 12.6 / 25.4                    | 613                   |
+| `jh7eyzmb`   | WebKit   | 15       | 265              | 265              | 16.4 / 22.5                    | 462                   |
+| `jh75a040`   | WebKit   | 35       | 221              | 268              | 22.6 / 43.6                    | 561                   |
+| `jh79g5tj`   | WebKit   | 21       | 210              | 210              | 32.7 / 49.6                    | 286                   |
+| `jh7ff55m` ¹ | iPhone   | 2        | 549              | 1320             | 7.2 / 9.6                      | 935                   |
+
+The iPhone row is one game of two searches, under the two-game floor:
+indicative only. Its `rootVisits.p10` of 1320 is a kept tree that already held
+the whole request. WebKit's 286 iterations per search (`jh79g5tj`) is the
+widest game of the window (p50 32.7 probes per iteration).
+
+**The probe-heavy share.** Threshold: **16 probes per iteration**, the bottom
+of the range the four late field boards of § 1 read after ADR 0184's cut
+(about 16–45, § 7). Each game falls in one band, read from its two
+percentiles: `p50` ≥ 16 means at least half its searches are heavy; `p90` ≥ 16
+
+> `p50`, between a tenth and a half; `p90` < 16, under a tenth. The pooled
+> share sums each game's band bounds weighted by its searches.
+
+| family   | games: ≥ ½ / ⅒–½ / < ⅒ | probesPerIteration `p50` (median, range) | `p90` (median, range) | pooled heavy share |
+| -------- | ---------------------- | ---------------------------------------- | --------------------- | ------------------ |
+| Chromium | 0 / 1 / 1              | 8.8 (5.4–12.1)                           | 13.9 (9.6–18.2)       | 6–34% of 5         |
+| Gecko    | 3 / 1 / 1              | 17.4 (7.7–24.5)                          | 27.4 (9.5–37.8)       | 41–88% of 120      |
+| WebKit   | 3 / 1 / 0              | 19.5 (12.6–32.7)                         | 34.5 (22.5–49.6)      | 35–81% of 115      |
+| iPhone   | 0 / 0 / 1              | 7.2                                      | 9.6                   | 0–10% of 2         |
+| all      | 6 / 3 / 3              |                                          |                       | **37–83% of 242**  |
+
+**The pooled effect of ADR 0184.** § 3 reads `topk:3` dropping 55–63% of the
+probes on the four late field boards and 18% over the blade's narrow ones.
+Taking a heavy search at the field boards' cut and every other search at the
+blade's: pooled cut = 18% + share × (55–63% − 18%). At 37–83% heavy that is
+**32–55% of the probes**. On the owner's five games alone (8–40% heavy) it is
+21–36%. Both readings assume a search below the threshold is cut like a
+blade board and one above like a field board. Neither was measured per
+search.
+
+**Not measured here.**
+
+- **Load.** The script's games ran on the same MacBook as its browser driver
+  and whatever else the owner's machine was running. No load average was
+  recorded. Desktop WebKit's 160 of `field-reading-after-engine-changes.md`
+  was already read under load.
+- **The release browsers.** Playwright's WebKit 26.5 is not Safari, and its
+  Firefox 153.0 is not the release Firefox 160 (`gecko-search-gap.md`). Both
+  ran in visible windows, so the hidden-tab throttle of that note does not
+  apply. The Brain searches in a Worker either way.
+- **A broader board mix.** Two aggro mirrors and a human seat that never
+  blocks. A control or combo deck, or a seat that blocks, would move the
+  heavy share.
+- **The iPhone at length.** Its one game ended after two searches.
+
 ## Appendix: the first pass (Huawei runner, 2026-11-19)
 
 An unattended pass measured the split and the speed on two other field
@@ -713,8 +828,9 @@ In browsers on `jh7bkzta` at 10 iterations (two measured rounds), wall clock
   (whether a game's searches reach the late-board level),
   `iterations.p10` and `rootVisits.p10` (the fresh iterations and the root
   visits of a game's leanest searches, against the owner's 400 per search,
-  issue #10027). Still owed: a window with those keys and games in every
-  family.
+  issue #10027). § 8 reads them on one release window (2026-11-30): the
+  pooled cut is 32–55% on games dominated by scripted aggro mirrors. Still
+  owed: the same reading on a broader board mix and on more iPhone games.
 - **Quality on field-sized boards.** No Verdict exists for the four
   production boards, and the root move cannot stand in for one: at 60
   iterations `base` picks the same move as its own `reseed` on 2 of the 4
