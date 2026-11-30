@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 668;
+export const UNGUARDED_SMOKE_SITES_CEILING = 667;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -382,7 +382,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Manacles of Decay (f3da5010-78b6-426f-aeb4-73c21d2af581) ability "manacles-of-decay-shrink"',
     "Manamorphose (50283122-b8c4-4fb3-8eba-6252b72222f4)",
     "Manipulate Fate (5bb52acb-dedb-4ed6-a6da-8c036f2b2958)",
-    "March of Souls (f07dd0f1-b80b-4af0-ae76-907ec55ec7d5)",
     'Marsh Crocodile (813279d1-d7bd-4d49-bd9d-fc9a6595dd39) ability "marsh-crocodile-etb-bounce"',
     'Marsh Crocodile (813279d1-d7bd-4d49-bd9d-fc9a6595dd39) ability "marsh-crocodile-etb-discard"',
     'Marsh Flats (45026d57-0324-4312-8b86-2e7d4f581ee9) ability "marsh-flats-fetch"',
