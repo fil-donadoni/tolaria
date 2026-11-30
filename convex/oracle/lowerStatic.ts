@@ -1354,6 +1354,22 @@ export function lowerStaticClause(
                     ],
                 },
             };
+        case "token-count-replacement":
+            return {
+                ok: true,
+                lowered: {
+                    replacements: [
+                        {
+                            kind: "token-count",
+                            id: nextId("token-count"),
+                            oracleText,
+                            controller: clause.controller,
+                            // "twice that many" — CR 614.1a.
+                            outcome: { kind: "multiply-count", factor: 2 },
+                        },
+                    ],
+                },
+            };
         case "enchanted-host":
         case "equipped-host":
             return lowerHostClause(clause, nextId);

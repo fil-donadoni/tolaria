@@ -92,7 +92,6 @@ export const sageOfTheSkies = defineCard(() => ({
 // value is the total amount of mana in the object's mana cost, colour
 // disregarded).
 
-// compiler-gap: "If one or more tokens would be created under your control, twice that many of those tokens are created instead." (#8493)
 // compiler-gap: "0: Put a +1/+1 counter on each creature you control. Those creatures gain flying until your next turn." (#8501)
 export const elspethStormSlayer = defineCard(() => ({
     id: "73a065e3-b530-4e62-ab3c-4f6f908184ec",
@@ -105,24 +104,16 @@ export const elspethStormSlayer = defineCard(() => ({
     supertypes: ["Legendary"],
     subtypes: ["Elspeth"],
     loyalty: 5,
-    replacementEffects: [
+    // The compiled `token-count` descriptor (`cards/compiledReplacements.ts`),
+    // rebuilt by `expandDefinition` into the `token-created` replacement.
+    compiledReplacements: [
         {
+            kind: "token-count",
             id: "elspeth-storm-slayer-token-doubling",
             oracleText:
                 "If one or more tokens would be created under your control, twice that many of those tokens are created instead.",
-            eventKind: "token-created",
-            appliesTo: (event, self) =>
-                event.kind === "token-created" &&
-                event.controllerId === self.controllerId,
-            replace: (event) => {
-                if (event.kind !== "token-created") {
-                    throw new Error("unexpected event kind");
-                }
-                return {
-                    kind: "modified",
-                    event: { ...event, count: event.count * 2 },
-                };
-            },
+            controller: "you",
+            outcome: { kind: "multiply-count", factor: 2 },
         },
     ],
     activatedAbilities: [
