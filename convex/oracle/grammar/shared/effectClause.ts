@@ -2653,7 +2653,13 @@ export type ModifierIR =
           readonly types: readonly CardType[];
           /** "It's still a land." — the SOURCE's own animation, not a sweep. */
           readonly singular?: true;
-      };
+      }
+    /**
+     * CR 608.2c + CR 701.26b — "Untap them.": the plural pronoun names the
+     * set the group pump in front of it swept, untapped in turn; folded by
+     * `assembleSentences` into an untap of that same sweep.
+     */
+    | { readonly kind: "untap-them" };
 
 export type SentenceIR =
     | { readonly role: "effect"; readonly effect: EffectSentenceIR }
@@ -4915,6 +4921,34 @@ export function assembleSentences(
                 ...previous,
                 destroysCounteredSource: true as const,
             };
+            continue;
+        }
+        if (
+            sentence.role === "modifier" &&
+            sentence.modifier.kind === "untap-them"
+        ) {
+            // CR 608.2c — "them" is the set the group pump in front of it
+            // swept. Re-reading that sweep names the same permanents (nothing
+            // between the two instructions moves one in or out), but a sweep
+            // over an ANNOUNCED player's permanents would announce that player
+            // twice, so only an unannounced sweep is read.
+            const previous = effects[effects.length - 1];
+            if (
+                previous?.kind !== "pump" ||
+                previous.subject.kind !== "mass" ||
+                previous.subject.targetPlayerControls === true ||
+                previous.subject.targetOpponentControls === true ||
+                previous.subject.landControllerControls === true
+            )
+                return {
+                    ok: false,
+                    reason: '"Untap them." follows no pump of an unannounced sweep',
+                };
+            effects.push({
+                kind: "tap-untap",
+                action: "untap",
+                subject: previous.subject,
+            });
             continue;
         }
         if (sentence.role === "modifier") {
@@ -7935,6 +7969,12 @@ export const sentenceRule: Rule<SentenceIR> = subGrammar(
         // CR 701.19c — the plural pronoun of a sweep ("Destroy all green
         // creatures. They can't be regenerated."); the fold checks the number
         // against the destroy it modifies.
+        // CR 608.2c — "Untap them.", the sweep the pump before it named.
+        if (span === "Untap them")
+            return ok({
+                role: "modifier" as const,
+                modifier: { kind: "untap-them" as const },
+            });
         if (span === "They can't be regenerated")
             return ok({
                 role: "modifier" as const,
