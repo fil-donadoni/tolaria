@@ -1,0 +1,126 @@
+# The Judge instrument — `verdicts:judge`
+
+How to ask a language model for its move on every [exam Verdict](#g-exam-side),
+read its agreement with the player per [Decision Class](#g-decision-class), with
+and without each [guidance text](#g-guidance-text), and see which classes the
+[admission rule](#g-admission-rule) admits. The decision record is ADR 0187; the
+measurement it makes durable is `docs/research/judge-gate-language-model-vs-brain.md`.
+The code: `scripts/verdicts-judge.ts` (the command),
+`convex/gre/ai/verdicts/judgePositions.ts` and `judgeBoard.ts` (the
+[engine half](#g-engine-half)), `scripts/lib/verdict-judge.ts` (the arithmetic)
+and `scripts/lib/verdict-judge-model.ts` (the [model seam](#g-model-seam)).
+
+## Run it
+
+It needs this machine's Verdict Store reader key (the
+[Verdict Store](verdict-store.md) guide) and a logged-in `claude` CLI.
+
+```bash
+# 1. The Brain's comparator — optional, and long (about an hour on 111 Verdicts):
+BLADE_VERDICT_SEARCH_OUT=/tmp/brain.json bun run verdicts:pick-agreement
+
+# 2. The model, on the exam side, one pass, no guidance:
+bun run verdicts:judge -- --brain /tmp/brain.json --out /tmp/judge.json
+
+# 3. The same, with and without two guidance texts, three passes:
+bun run verdicts:judge -- --brain /tmp/brain.json --passes 3 \
+    --guidance guidelines/land-drop.md --guidance primers/tron.md --out /tmp/judge.json
+```
+
+| Flag                          | Default                   | What it does                                                                            |
+| ----------------------------- | ------------------------- | --------------------------------------------------------------------------------------- |
+| `--model`, `--effort`         | `claude-opus-5-5`, `high` | The model and its reasoning budget, as the Judge gate ran them                          |
+| `--passes`                    | `1`                       | Each [arm](#g-arm) asks every position this many times                                  |
+| `--guidance <file>`           | none                      | One more [arm](#g-arm) per file; the [arm](#g-arm)'s name is the file's base name       |
+| `--brain <file>`              | none                      | The `verdicts:pick-agreement` OUT file; without it no class can be admitted             |
+| `--side exam\|all`, `--label` | `exam`                    | Which Verdicts are rendered                                                             |
+| `--build-only`, `--positions` | off                       | Render the positions to a file and stop (read them by hand); ask from such a file later |
+| `--concurrency`               | `4`                       | Model calls in flight                                                                   |
+| `--out <file>`                | the system tmpdir         | The [result file](#g-result-file)                                                       |
+
+It prints agreement per [Decision Class](#g-decision-class) and overall, one
+column per [arm](#g-arm) with its difference from the no-guidance
+[arm](#g-arm) in points, the Brain's seed-averaged agreement beside them, and
+per [arm](#g-arm) the classes the [admission rule](#g-admission-rule) admits.
+
+## What it costs on 111 Verdicts
+
+From the Judge gate's measurement (`docs/research/judge-gate-language-model-vs-brain.md`
+§ Cost of judging at volume, 2026-11-28 at `31a1ecb5d`), per [pass](#g-pass) of
+one [arm](#g-arm), at list price:
+
+| Model  | per position | 111 positions | wall clock at 4 in flight |
+| ------ | ------------ | ------------- | ------------------------- |
+| Opus   | $0.021–0.047 | about $2–5    | about 5 minutes           |
+| Fable  | $0.105       | about $12     | about 5 minutes           |
+| Sonnet | $0.023       | about $2.50   | about 3.5 minutes         |
+
+Multiply by [passes](#g-pass) × [arms](#g-arm): three [passes](#g-pass) with two
+[guidance texts](#g-guidance-text) is nine runs of the table's row. A first
+[pass](#g-pass) pays the prompt-cache writes the later ones read. Rendering the
+positions costs no model call and well under a minute. The Brain comparator
+costs no money but about an hour of CPU. Re-measure before quoting: these are
+the gate's figures, not this command's.
+
+## What it never does
+
+- It writes nothing to the Verdict Lock and creates no Synthetic Verdict.
+- It does not measure the `must`-tier floor of the
+  [admission rule](#g-admission-rule): every admission it prints holds only
+  beside a `must` reading of at least 90%.
+- No test calls a real model: everything goes through the
+  [model seam](#g-model-seam), and the tests stub it.
+
+## Glossary
+
+### <a id="g-exam-side"></a>Exam side
+
+The Verdicts the Weight Fit never reads (`heldOutVerdicts`): the side every
+agreement number is read on, so a number never rewards what was fitted.
+
+### <a id="g-decision-class"></a>Decision Class
+
+The kind of decision a Verdict teaches (`cast`, `pass`, `land-drop`, …), read
+by `verdictDecisionClass`; agreement and admission are reported per class.
+
+### <a id="g-guidance-text"></a>Guidance text
+
+A Play Guideline or an Archetype Primer: plain text the model reads before it
+judges, kept only if the model agrees with players more often with it than
+without it.
+
+### <a id="g-arm"></a>Arm
+
+One reading condition: no guidance, or exactly one [guidance text](#g-guidance-text).
+Comparing an [arm](#g-arm) with the no-guidance one is the with/without delta.
+
+### <a id="g-pass"></a>Pass
+
+One round of asking every position once. The model's agreement is averaged
+over its [passes](#g-pass), because the same model may answer a position
+differently twice.
+
+### <a id="g-admission-rule"></a>Admission rule
+
+The Judge gate's rule, confirmed by the owner before it ran: a class with at
+least ten exam Verdicts is admitted when the model beats the Brain's
+seed-averaged agreement on it by at least ten points, and only beside a `must`
+reading of at least 90%.
+
+### <a id="g-engine-half"></a>Engine half
+
+The part that rebuilds each position and renders it as the deciding seat sees
+it. It runs inside the blade vitest config, because a `scripts/` entry cannot
+import the engine.
+
+### <a id="g-model-seam"></a>Model seam
+
+The one function type (`JudgeModel`) every model call goes through. Its real
+binding spawns `claude -p` from an empty directory with no tools, settings,
+MCP servers or session.
+
+### <a id="g-result-file"></a>Result file
+
+The JSON the command writes: every answer with its move, reasoning, Factors,
+match, model, effort, prompt version and the texts read, plus the positions
+and the printed report. The disagreement review reads it.

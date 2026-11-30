@@ -22,29 +22,13 @@ import {
 } from "../../../gameProjections";
 import { getCardByName, tryGetDefinition } from "../../../cards";
 import { FACE_DOWN_CARD_ID } from "../../../cards/registry";
-import type { CardDefinition, ManaCost } from "../../../cards/types";
+import type { CardDefinition } from "../../../cards/types";
+import { printManaCost } from "../../../oracle/manaCost";
 import { getEffectivePT } from "../../layers";
 import type { CardInstanceState, GameState } from "../../state";
 
 /** The decklists a Verdict grants, by player id (seat already resolved). */
 export type JudgeDeckKnowledge = { playerId: string; cards: string[] }[];
-
-const PIPS = ["W", "U", "B", "R", "G", "C"] as const;
-
-function formatCost(cost: ManaCost | undefined): string {
-    if (!cost) return "";
-    const raw = cost as Record<string, unknown>;
-    const parts: string[] = [];
-    if (raw.X !== undefined) parts.push("{X}");
-    const generic = Number(raw.generic ?? 0);
-    if (generic > 0) parts.push(`{${generic}}`);
-    for (let p = 0; p < PIPS.length; p++) {
-        const pip = PIPS[p];
-        const n = Number(raw[pip] ?? 0);
-        for (let i = 0; i < n; i++) parts.push(`{${pip}}`);
-    }
-    return parts.join("");
-}
 
 function typeLine(def: CardDefinition): string {
     const head = [...(def.supertypes ?? []), ...def.types].join(" ");
@@ -78,7 +62,7 @@ class NamedCards {
         const names = [...this.byName.keys()].sort();
         return names.map((name) => {
             const def = this.byName.get(name)!;
-            const cost = formatCost(def.manaCost);
+            const cost = printManaCost(def.manaCost);
             const pt =
                 def.power !== undefined && def.toughness !== undefined
                     ? ` ${def.power}/${def.toughness}`
@@ -159,7 +143,7 @@ function stackLine(item: SlimStackItem, names: NamedCards): string {
     const targets = item.targets?.length
         ? ` → ${item.targets.map((t) => (t as { id?: string }).id ?? t.type).join(", ")}`
         : "";
-    return `${kind} ${names.nameOf(item)} [${item.id}] cast by ${item.castById}${targets}`;
+    return `${kind} ${names.nameOf(item)} [${item.id}], controlled by ${item.controllerId}${targets}`;
 }
 
 function turnFacts(state: GameState, player: PublicPlayer): string[] {

@@ -50,11 +50,9 @@ export function judgeCandidatesOf(
     }));
     // Identical text would make the choice unreadable: tell them apart by the
     // recorded description, then by the move's own key.
-    const count = (label: string) =>
-        shown.filter((c) => c.label === label).length;
     const first = shown.map((c) => c.label);
     for (let i = 0; i < shown.length; i++) {
-        if (count(first[i]) < 2) continue;
+        if (first.filter((l) => l === first[i]).length < 2) continue;
         const recorded = verdict.candidates[shown[i].verdictIndexes[0]];
         if (recorded && recorded.description !== first[i]) {
             shown[i].label = `${first[i]} (${recorded.description})`;
