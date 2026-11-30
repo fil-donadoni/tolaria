@@ -3120,6 +3120,38 @@ describe("player ref to a bound permanent's controller — the snapshot names th
         expect(failedAssertions(plan)).toHaveLength(1);
     });
 
+    it("a nested clause reads the top-level binding too: only the container's skip remains", () => {
+        const plan = planSmokeTest([
+            { op: "destroy", target: { target: 0 }, bind: "$smashed" },
+            {
+                op: "if",
+                predicate: {
+                    left: {
+                        count: {
+                            zone: "battlefield",
+                            controller: "controller",
+                            filter: { type: ["Artifact"] },
+                        },
+                    },
+                    op: "ge",
+                    right: 1,
+                },
+                then: [
+                    {
+                        op: "dealDamage",
+                        amount: 3,
+                        to: { player: { ref: "$smashed.controller" } },
+                    },
+                ],
+            },
+        ] as EffectOp[]);
+        expect(plan.kind).toBe("skip");
+        if (plan.kind !== "skip") return;
+        expect(
+            plan.skips.filter((s) => s.reason.startsWith("player parameter"))
+        ).toEqual([]);
+    });
+
     it("keeps the runtime-amount skip for a ref no earlier Op bound", () => {
         const plan = planSmokeTest(destroyThenDamage("$unbound.controller"));
         expect(plan.kind).toBe("skip");

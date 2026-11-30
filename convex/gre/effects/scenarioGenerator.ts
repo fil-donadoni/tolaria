@@ -7820,6 +7820,11 @@ function planWith(
         // the very fail-open this walk exists to close (ADR 0105 § 7.1).
         const nested = emptyRequirements(SPELL_HOST);
         nested.sweepsRun = false;
+        // A nested clause reading a top-level Op's announced-slot snapshot
+        // (`$b.controller`) names the same recipient it would at top level.
+        req.slotBindings.forEach((slot, name) =>
+            nested.slotBindings.set(name, slot)
+        );
         const opList = nestedOps(effects, host);
         for (let i = 0; i < opList.length; i++) {
             const op = opList[i];
