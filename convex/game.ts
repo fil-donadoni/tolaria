@@ -15912,6 +15912,12 @@ export const debugSetupScenario = mutation({
                 opp: v.optional(v.boolean()),
             })
         ),
+        landfall: v.optional(
+            v.object({
+                me: v.optional(v.boolean()),
+                opp: v.optional(v.boolean()),
+            })
+        ),
         /** CR 102.1 / 117.1 / 117.4 (issue #3454) — the turn holder, the
          *  priority holder and the passes already banked. `activePlayer:
          *  "opp"` with `priority: "me"` places an instant-speed decision on
