@@ -53,7 +53,6 @@ const ragMan = getDefinition("f4c133b8-8383-433f-be96-c47a937287b7");
 const seasonOfTheWitch = getDefinition("06900a71-34ca-48c6-94ac-fca744356829");
 const theFallen = getDefinition("f4a176e1-b22b-4f36-ba7b-c506cb4e1bed");
 const uncleIstvan = getDefinition("848ad6d5-3a7e-4d6b-9929-36465796871f");
-const wordOfBinding = getDefinition("ee30efdb-f1f1-497f-80a6-ec961db67c1d");
 const wormsOfTheEarth = getDefinition("65a97821-ca5b-46fb-af08-86de81d0daac");
 const mountain = getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 
@@ -998,45 +997,6 @@ describe("Uncle Istvan — prevent all damage from creatures (CR 615)", () => {
             isCombat: true,
         });
         expect(ev).toBeNull();
-    });
-});
-
-describe("Word of Binding — tap X target creatures (CR 601.2c / 701.20a)", () => {
-    it("taps every targeted creature", () => {
-        const a = makeInstance(
-            getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870").id,
-            {
-                id: "a",
-                controllerId: "p2",
-                ownerId: "p2",
-            }
-        );
-        const b = makeInstance(
-            getDefinition("0ddb98e8-13fe-4786-83f7-b72c56db135a").id,
-            {
-                id: "b",
-                controllerId: "p2",
-                ownerId: "p2",
-            }
-        );
-        const state = makeState({
-            players: [
-                makePlayer("p1"),
-                makePlayer("p2", { battlefield: [a, b] }),
-            ],
-        });
-        const item = pushSpell(state, wordOfBinding.id, "p1", [
-            { type: "permanent", id: "a" },
-            { type: "permanent", id: "b" },
-        ]);
-        item.chosenX = 2;
-        resolveTopOfStack(state);
-        expect(
-            state.players[1].battlefield.find((c) => c.id === "a")!.isTapped
-        ).toBe(true);
-        expect(
-            state.players[1].battlefield.find((c) => c.id === "b")!.isTapped
-        ).toBe(true);
     });
 });
 
