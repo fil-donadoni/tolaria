@@ -1818,6 +1818,57 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 603.6a + CR 608.2h — "Whenever another creature you control with
+    // power 2 or less enters, put two +1/+1 counters on that creature": "that
+    // creature" is the creature that entered, `$event.instanceId`. Exhibits a
+    // `counters` placement on an event-named permanent, which the canned smoke
+    // scenario cannot stage (issue #10366).
+    {
+        rule: "trigger head",
+        card: {
+            oracleId: "39bb051f-1ca7-4d9b-b33b-7f559f816e3e",
+            name: "Serra Redeemer",
+            manaCost: "{3}{W}{W}",
+            typeLine: "Creature — Angel Soldier",
+            oracleText:
+                "Flying\nWhenever another creature you control with power 2 or less enters, put two +1/+1 counters on that creature.",
+            power: "2",
+            toughness: "4",
+            layout: "normal",
+        },
+        expected: {
+            name: "Serra Redeemer",
+            types: ["Creature"],
+            subtypes: ["Angel", "Soldier"],
+            manaCost: { X: 3, W: 2 },
+            power: 2,
+            toughness: 4,
+            oracleText:
+                "Flying\nWhenever another creature you control with power 2 or less enters, put two +1/+1 counters on that creature.",
+            staticAbilities: ["flying"],
+            compiledTriggeredAbilities: [
+                {
+                    id: "serra-redeemer-trigger",
+                    oracleText:
+                        "Whenever another creature you control with power 2 or less enters, put two +1/+1 counters on that creature.",
+                    head: {
+                        kind: "entered",
+                        scope: "another-yours",
+                        filter: { types: ["Creature"], powerAtMost: 2 },
+                    },
+                    effects: [
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "+1/+1",
+                            target: { ref: "$event.instanceId" },
+                            count: 2,
+                        },
+                    ],
+                },
+            ],
+        },
+    },
     // CR 400.7 + CR 608.2h — the flicker: "Exile target <X>, then return it to
     // the battlefield under its owner's control" (`exile` + `returnsToBattlefield`). The
     // exile binds the object it moved and the return reads that binding from

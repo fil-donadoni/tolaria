@@ -459,7 +459,7 @@ function headAntecedents(head: TriggerHeadIR): SiteAntecedents {
         // CR 510.2 + CR 608.2h — "that creature" behind "a creature you
         // control deals combat damage" is the creature that dealt it.
         ...(head.kind === "damage-dealt" && head.source === "creature-yours"
-            ? { creature: { ref: "$event.sourceInstanceId" } }
+            ? { creature: { ref: "$event.damageSource" } }
             : {}),
         // CR 303.4f — an "enters" head on another creature names the creature
         // an Aura returned by the effect attaches to.
@@ -503,7 +503,7 @@ function pronounAntecedent(head: TriggerHeadIR): {
                 : referent === "host"
                   ? { ref: "$host" }
                   : referent === "damage-source"
-                    ? { ref: "$event.sourceInstanceId" }
+                    ? { ref: "$event.damageSource" }
                     : { ref: "$event.combatant" },
     };
 }
