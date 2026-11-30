@@ -7,11 +7,11 @@ import { defineCard } from "../../types";
 //   - CR 601.2c — two targets: "target player or planeswalker", then "target
 //     creature that player or that planeswalker's controller controls". The
 //     second group is lowered at announcement from the first pick
-//     (`controlledByPriorTarget`, issue #11230).
+//     (`controlledByPriorTarget`).
 //   - CR 608.2b — a target illegal at resolution is skipped by the damage Op
 //     naming it; the other target is still dealt its damage.
 //   - CR 207.2c — Landfall is an ability word with no rules meaning: the
-//     condition is the per-turn `landEnteredThisTurn` record (issue #11231),
+//     condition is the per-turn `landEnteredThisTurn` record,
 //     true even when that land has since left the battlefield.
 // hand-tail: Landfall — If you had a land enter the battlefield under your control this turn, {self} deals 3 damage to that player or planeswalker and 3 damage to that creature instead. (#10567)
 export const searingBlaze = defineCard(() => ({
