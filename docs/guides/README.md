@@ -25,6 +25,7 @@ an agent's context automatically — these are read on demand.
 | [Oracle compiler](oracle-compiler.md)                 | Read the grammar backlog: `oracle:report --frames`, the one class-keyed table of what unlocks how many cards, its `--delta` and dated snapshot                                                                     |
 | [GitHub pipeline](github-pipeline.md)                 | The GitHub-native AFK stack (ADR 0156, PRD #5620): self-hosted runners and their labels, `bun run runner install` / `pause` / `resume`, the repository settings checklist — updated by every slice of the PRD      |
 | [Judge instrument](verdicts-judge.md)                 | `bun run verdicts:judge`: ask a language model its move on every exam Verdict, agreement per Decision Class with and without each guidance text, the admission rule; about $2–5 per pass with Opus on 111 Verdicts |
+| [Playbook export](playbook-export.md)                 | `bun run playbook:export`: the Verdict Store's Playbook-side Verdicts as entries with sparse named vectors, to a local file; the contract fixture both repositories test against                                   |
 
 ## The rest of the map
 
