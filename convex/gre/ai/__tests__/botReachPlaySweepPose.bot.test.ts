@@ -286,6 +286,29 @@ describe("Bot-play sweep (ADR 0105 § 7.2) — sweep positions and the plays tha
             }
     });
 
+    // CR 701.21 — a symmetric LAND edict takes the holder's lands too, which
+    // are its cost: with no lands on the opponent's side it costs the holder
+    // alone, and a five-land edict read as worse than passing (issue #6174).
+    it("a land edict's position puts the opponent ahead in lands", () => {
+        for (const name of [
+            "Destructive Force",
+            "Wildfire",
+            "Tremble",
+        ] as const)
+            for (const seat of [0, 1] as const)
+                expect(
+                    ahead(getCardByName(name), seat, "Land"),
+                    name
+                ).toBeGreaterThan(0);
+    });
+
+    it("played — a land edict that also damages every creature", () => {
+        expect(playBotReachSeats(getCardByName("Destructive Force"))).toEqual([
+            { holderId: "p1", verdict: { outcome: "played" } },
+            { holderId: "p2", verdict: { outcome: "played" } },
+        ]);
+    }, 600_000);
+
     it("no claim is made where the edict is not a plain type filter", () => {
         // A subtype-filtered edict is not read: the level pose stays.
         const def = eachPlayerSacrifices("edict-subtype", {

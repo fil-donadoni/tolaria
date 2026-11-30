@@ -950,7 +950,8 @@ export function botReachSpec(
     // type to give up: every filler of that type stays on the opponent's side
     // only, so the opponent sacrifices one and the holder gives up nothing
     // (a whole-permanent edict takes the holder's spare land instead). A land
-    // edict is not posed: no filler is a Land.
+    // edict keeps the holder's lands, its cost, and gives the opponent more of
+    // them (the land-surplus loop below).
     const holderKeeps = (name: string): boolean =>
         !FILLER_TYPES[name]!.some((t) => edicted.has(t));
     const ownerList = ["me", "opp"] as const;
@@ -1014,11 +1015,16 @@ export function botReachSpec(
     }
     for (let j = 0; j < SWEEPABLE_TYPES.length; j++) {
         const type = SWEEPABLE_TYPES[j];
-        if (!swept.has(type)) continue;
+        // A land edict reads like a land sweep: the holder's lands are its
+        // cost and stay its own, so what the edict takes must stand on the
+        // opponent's side too, or it costs the holder alone.
+        const opposed =
+            swept.has(type) || (type === "Land" && edicted.has(type));
+        if (!opposed) continue;
         if (type === "Land") {
-            // A land sweep needs lands on the opponent's side to destroy; the
-            // holder's own are its cost, so the opponent's exceed them by the
-            // surplus.
+            // A land sweep or a land edict needs lands on the opponent's side
+            // to take; the holder's own are its cost, so the opponent's exceed
+            // them by the surplus.
             for (let i = 0; i < landCount + SWEEP_SURPLUS; i++)
                 cards.push({
                     name: cycle[i % cycle.length]!,
