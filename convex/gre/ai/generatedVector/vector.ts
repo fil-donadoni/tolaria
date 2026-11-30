@@ -96,3 +96,16 @@ export function subtractVectors(
     }
     return { columns, counts };
 }
+
+/** A vector as it crosses a boundary: `[column name, count]` rows sorted by
+ *  NAME (UTF-16 code unit order), zeros omitted. `namedEntries` keeps this
+ *  build's column order, which a new Mechanics Registry row can shuffle; the
+ *  name order cannot move, so one position has one spelling on every build
+ *  whose columns count it the same way (the Playbook, ADR 0187). */
+export function sortedNamedEntries(
+    vector: GeneratedVector
+): [string, number][] {
+    return namedEntries(vector).sort((a, b) =>
+        a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0
+    );
+}
