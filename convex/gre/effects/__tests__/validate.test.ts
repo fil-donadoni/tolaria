@@ -2996,6 +2996,26 @@ describe("validateEffectScript — forEach simultaneous batch reanimation (CR 40
                 /"tapped" is only valid with match: "battlefield"/.test(e)
             )
         ).toBe(true);
+        const attackingToHand: EffectOp = {
+            ...ok,
+            tapped: undefined,
+            attacking: true,
+            match: "hand",
+        };
+        delete (attackingToHand as { tapped?: boolean }).tapped;
+        expect(
+            validateEffectScript(host({ effects: [attackingToHand] })).some(
+                (e) =>
+                    /"attacking" is only valid with match: "battlefield"/.test(
+                        e
+                    )
+            )
+        ).toBe(true);
+        expect(
+            validateEffectScript(
+                host({ effects: [{ ...ok, attacking: true }] })
+            )
+        ).toEqual([]);
         const zero: EffectOp = { ...ok, matchCount: 0 };
         expect(
             validateEffectScript(host({ effects: [zero] })).length
