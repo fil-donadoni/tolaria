@@ -20,9 +20,11 @@ import { DEFAULT_EVAL_WEIGHTS } from "../evalWeights";
 import { runVerdictPromotionStep } from "../blade/verdictPromotion";
 import {
     ATTESTATION_OBJECT_PREFIX,
+    RESOLUTION_OBJECT_PREFIX,
     VERDICT_OBJECT_PREFIX,
     encodeVerdictObject,
     putAttestation,
+    putResolution,
     putVerdict,
 } from "../../../verdictStore";
 import {
@@ -39,6 +41,7 @@ import {
     parseVerdictLock,
     planExam,
     planPromotion,
+    positionKeyOf,
     scenarioKeyOf,
     serializeVerdictLock,
     validateStoreObjects,
@@ -163,6 +166,8 @@ describe("a Verdict named by rule is held out (issue #10851)", () => {
             heldOutN: 2,
             byHash: 1,
             byRule: 1,
+            corrected: 0,
+            lastCorrectedAt: null,
         });
     });
 
@@ -243,7 +248,9 @@ const validate = async (store: MemoryVerdictStore) =>
     validateStoreObjects(
         await listing(store, VERDICT_OBJECT_PREFIX),
         await listing(store, ATTESTATION_OBJECT_PREFIX),
-        () => null
+        () => null,
+        [],
+        await listing(store, RESOLUTION_OBJECT_PREFIX)
     );
 
 describe("planExam — the lock widens on the exam side only (issue #10851)", () => {
@@ -407,5 +414,134 @@ describe("verdicts:exam — the engine step (issue #10851)", () => {
             []
         );
         expect(again).toMatchObject({ mode: "exam", noop: true });
+    });
+});
+
+describe("a conceded exam Verdict is corrected in place (PRD issue #11330 story 3)", () => {
+    const CONCEDED_AT = Date.parse("2026-11-30T09:00:00.000Z");
+
+    /** The owner concedes `old` to the model: the corrected Verdict, and the
+     *  resolution accepting it over `old` with the reason — the one act
+     *  `verdictReviewActions.concedeToModel` writes. */
+    async function concede(
+        store: MemoryVerdictStore,
+        old: VerdictJudgement
+    ): Promise<string> {
+        const corrected: VerdictJudgement = {
+            ...old,
+            answer: { kind: "right", rightIndexes: [0] },
+        };
+        const correctedId = await stored(store, corrected);
+        await putResolution(store, {
+            positionKey: positionKeyOf(old),
+            acceptedVerdictId: correctedId,
+            rejected: [
+                {
+                    verdictId: verdictIdOf(old),
+                    reason: "the model was right: passing keeps Terror for the bigger threat",
+                },
+            ],
+            author: "prod-a:owner",
+            createdAt: CONCEDED_AT,
+        });
+        return correctedId;
+    }
+
+    it("puts the corrected Verdict on the exam in the old one's place, keeps the old one in the store, and counts only the corrected", async () => {
+        const store = createMemoryVerdictStore();
+        const fitId = await stored(store, judgementAt(1));
+        const locked = planPromotion(null, await validate(store)).lock;
+        const old = judgementAt(2);
+        const oldId = await stored(store, old);
+        const exam = planExam(locked, await validate(store), NO_TEST_POSITIONS);
+        expect(exam.lock.examIds).toEqual([oldId]);
+
+        const correctedId = await concede(store, old);
+        const plan = planExam(
+            exam.lock,
+            await validate(store),
+            NO_TEST_POSITIONS
+        );
+        expect(plan.noop).toBe(false);
+        expect(plan.named).toEqual([]);
+        expect(plan.corrected).toEqual([
+            { replaces: oldId, verdictId: correctedId },
+        ]);
+        expect(plan.lock.verdictIds).toEqual([fitId, correctedId]);
+        expect(plan.lock.examIds).toEqual([correctedId]);
+        expect(plan.lock.corrections).toEqual({
+            [correctedId]: {
+                replaces: oldId,
+                resolutionId: expect.stringMatching(/^v1-/),
+                correctedAt: "2026-11-30T09:00:00.000Z",
+            },
+        });
+        // The old one is retained in the Verdict Store, with its reason.
+        const names = await store.list(VERDICT_OBJECT_PREFIX);
+        expect(names.filter((n) => n.includes(oldId))).toHaveLength(1);
+        const validation = await validate(store);
+        expect(validation.rows.find((r) => r.verdictId === oldId)?.status).toBe(
+            "rejected"
+        );
+
+        // The lock round-trips, and every exam tool reads the corrected one
+        // only: the held-out count, and its correction line.
+        const text = serializeVerdictLock(plan.lock);
+        expect(serializeVerdictLock(parseVerdictLock(text))).toBe(text);
+        const verdicts = verdictsFromLock(parseVerdictLock(text), plan.entries);
+        expect(verdicts.map((v) => v.id)).toEqual([fitId, correctedId]);
+        const count = burnedCountOf(verdicts, NO_TEST_POSITIONS);
+        expect(count.byRule).toBe(1);
+        expect(count.corrected).toBe(1);
+        expect(count.lastCorrectedAt).toBe("2026-11-30T09:00:00.000Z");
+
+        const again = planExam(plan.lock, validation, NO_TEST_POSITIONS);
+        expect(again.noop).toBe(true);
+        expect(again.lock).toEqual(plan.lock);
+        // A Promotion carries the correction with the exam side.
+        const promoted = planPromotion(plan.lock, validation).lock;
+        expect(promoted.corrections).toEqual(plan.lock.corrections);
+    });
+
+    it("never corrects a fit-side Verdict: dropping it would move the weights", async () => {
+        const store = createMemoryVerdictStore();
+        const old = judgementAt(1);
+        await stored(store, old);
+        const locked = planPromotion(null, await validate(store)).lock;
+        await concede(store, old);
+        const validation = await validate(store);
+        expect(() => planExam(locked, validation, NO_TEST_POSITIONS)).toThrow(
+            /no longer promotable/
+        );
+    });
+
+    it("refuses a lock whose correction still names the conceded Verdict", () => {
+        const [a, b] = [judgementAt(1), judgementAt(2)];
+        const [aId, bId] = [verdictIdOf(a), verdictIdOf(b)];
+        const lock: VerdictLock = {
+            ...lockOf([a, b], [bId]),
+            corrections: {
+                [bId]: {
+                    replaces: aId,
+                    resolutionId: "v1-x",
+                    correctedAt: "2026-11-30T09:00:00.000Z",
+                },
+            },
+        };
+        expect(() => serializeVerdictLock(lock)).toThrow(
+            /still names — a conceded Verdict is counted nowhere/
+        );
+        expect(() =>
+            serializeVerdictLock({
+                ...lockOf([a, b], [bId]),
+                corrections: {
+                    [aId]: {
+                        replaces: bId,
+                        resolutionId: "v1-x",
+                        correctedAt: "2026-11-30T09:00:00.000Z",
+                    },
+                },
+            })
+        ).toThrow(/"examIds" does not name it/);
     });
 });
