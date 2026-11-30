@@ -12,7 +12,7 @@
 //
 // Expanded implicitly from the keyword string at the `getDefinition` seam
 // (ADR 0054, the `expandMobilize` / `expandImpending` chain): a card declares
-// only `"ward {2}"` / `"ward—pay 2 life"` in `staticAbilities[]` (matched by
+// only the string (`"ward {2}"`, `"ward—pay 2 life"`, …) in `staticAbilities[]` (matched by
 // the Mechanics Registry's `bindingPattern`) and `expandWard` injects
 // `wardAbility({...})`, so a card can never print the keyword and enforce
 // nothing, and a compiled (JSON) definition reaches the `matches` closure below
