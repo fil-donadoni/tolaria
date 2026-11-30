@@ -199,6 +199,7 @@ import {
     markedDamageCannotBecomeLethal,
     type MoveEnumerator,
 } from "./transientDamage";
+import { functionsInExile } from "./exileWaitingPayoff";
 
 /** Bound on stack resolutions per probe branch. A spell plus its triggers
  *  settles well inside this; anything deeper is unprovable, not pruned. */
@@ -2149,11 +2150,15 @@ function forgiveSpentCost(
     // graveyard, an exile-on-resolve one (flashback, rebound) in exile. If it
     // is in NEITHER (it stuck on the battlefield, bounced back to hand, …) the
     // move is not a pure cost and nothing is stripped, so the compare fails.
+    // CR 113.6b — nor is a card that lands in exile where an ability of its
+    // own functions (`functionsInExile`): it waits there on that ability, a
+    // live object rather than the spent spell.
     const zoneList2 = [mover.graveyard, mover.exile];
     for (let j = 0; j < zoneList2.length; j++) {
         const zone = zoneList2[j];
         const i = zone.findIndex((c) => c.id === spentCardId);
         if (i !== -1) {
+            if (zone === mover.exile && functionsInExile(zone[i])) return null;
             zone.splice(i, 1);
             return state;
         }

@@ -25,6 +25,13 @@
             "needsSetup": false
         }
     ],
+    "All Hallow's Eve": [
+        {
+            "label": "exile-waiting payoff: casts All Hallow's Eve onto its own creature-heavy graveyard",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Ambush Viper": [
         {
             "label": "pact: Summoner's Pact finds the creature the board needs",
