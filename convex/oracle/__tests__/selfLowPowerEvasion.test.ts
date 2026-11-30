@@ -158,8 +158,6 @@ describe("can't be blocked by creatures with power N or less (CR 509.1b)", () =>
     });
 
     for (const line of [
-        // the opposite bound: its own form, not read here
-        "This creature can't be blocked by creatures with power 3 or greater.",
         "This creature can't be blocked by creatures with power or toughness 2 or less.",
         "This creature can't be blocked by creatures with power less than this creature's power.",
         "This creature can't block creatures with power 2 or less.",

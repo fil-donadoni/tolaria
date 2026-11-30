@@ -127,7 +127,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Alloy Golem",
     "Amnesia",
     "Amphibious Kavu",
-    "Amrou Kithkin",
     "Ancient Cornucopia",
     "Andradite Leech",
     "Angelic Voices",

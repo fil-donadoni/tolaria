@@ -2500,6 +2500,10 @@ export function staticFilterFromDescriptor(
         if (role === "attacking") filter.isAttacking = true;
         else filter.isBlocking = true;
     }
+    // CR 111.1 — "creature tokens you control": the permanent is a token, a
+    // status the view carries and no effect changes. Its twin "nontoken"
+    // stays refused here: no golden pins a static over nontoken permanents.
+    if (descriptor.token === true) filter.isToken = true;
 
     // Every field the descriptor carried and this filter did NOT read. Written
     // as a residue check rather than as an allow-list of descriptor keys for
@@ -2525,7 +2529,7 @@ export function staticFilterFromDescriptor(
         if (!allowed.has(field))
             return fail(
                 evaluation === "materialised" && STATIC_FILTER_FIELDS.has(field)
-                    ? `"${field}" changes during a turn, and a materialised effect is never re-read`
+                    ? `"${field}" is outside MATERIALISED_FILTER_FIELDS: a materialised effect is never re-read`
                     : `"${field}" is not a static filter field`,
                 field
             );
@@ -2557,6 +2561,7 @@ const READ_BY_STATIC_FILTER: ReadonlySet<string> = new Set([
     "controller",
     "tapped",
     "combatRole",
+    "token",
     // Carries no filtering meaning — the CALLER decides whether a plural noun
     // is required (an anthem needs one, "this creature gets" does not).
     "plural",

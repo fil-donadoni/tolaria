@@ -129,6 +129,7 @@ export const STATIC_FILTER_FIELDS: ReadonlySet<string> = new Set([
     "isAttacking",
     "isBlocking",
     "excludeSource",
+    "isToken",
 ]);
 
 /**
@@ -151,10 +152,16 @@ export const STATIC_FILTER_FIELDS: ReadonlySet<string> = new Set([
  * instead; the `pt-buff` twins of those cards (Orcish Oriflamme) are correct
  * and stay accepted, which is exactly why the split is per-kind rather than a
  * blanket removal.
+ *
+ * `isToken` is held back too, for want of evidence rather than a known fault:
+ * the recomputed anthem over tokens ("Creature tokens you control get +1/+1")
+ * is pinned by a golden, the materialised grant over tokens is not, so it
+ * stays refused until one proves a token created after the source receives it.
  */
 export const MATERIALISED_FILTER_FIELDS: ReadonlySet<string> = new Set(
     [...STATIC_FILTER_FIELDS].filter(
-        (field) => !["tapped", "isAttacking", "isBlocking"].includes(field)
+        (field) =>
+            !["tapped", "isAttacking", "isBlocking", "isToken"].includes(field)
     )
 );
 
