@@ -5781,37 +5781,24 @@ export type GameState = {
      *  cleared in `advanceTurn`; multiple entries (stacked activations / Lamps)
      *  each cover one subsequent draw in FIFO order. */
     drawLookReplacements?: Array<{ playerId: string; x: number }>;
-    /** Player ids whose lands' mana output is replaced with {U} until end of
-     *  turn (CR 614 — Deep Water: "if you tap a land you control for mana, it
-     *  produces {U} instead of any other type"). Each Deep Water activation adds
-     *  the controller's id (idempotent — a single entry suffices, the
-     *  replacement is all-or-nothing). When such a player taps a LAND for mana,
-     *  the produced colours are rewritten to the same TOTAL quantity of {U}
-     *  before they reach the pool. Cleared at CLEANUP (until end of turn). */
-    landManaReplacedToBlueThisTurn?: string[];
-    /** Player ids who have an active FEM High Tide this turn (CR 614-style
-     *  additive rider): "Until end of turn, whenever a player taps an Island
-     *  for mana, that player adds an additional {U}." Each High Tide resolution
-     *  adds the casting player's id (one entry per cast — repeated High Tides
-     *  stack additively, so duplicate ids are intentional and each contributes
-     *  one extra {U} per Island tap). Read by the single `applyLandManaReplacement`
-     *  mana funnel. Cleared at CLEANUP (until end of turn). */
-    highTideThisTurn?: string[];
     /** Turn-scoped, parametrized land-mana riders (CR 614 / 514.2 — "until end
-     *  of turn" mana replacements set by an upkeep trigger). Generalizes the
-     *  blue-only High Tide / Deep Water shape to any basic land subtype and
-     *  either mode (Chaos Moon's parity rider): when a player taps a land of the
-     *  named `subtype` for mana,
-     *  - `mode: "additional"` adds an extra `color` mana on top of the land's
-     *    normal output (Chaos Moon odd — "adds an additional {R}"); stacks.
+     *  of turn" mana replacements). When a player taps a land for mana, every
+     *  rider whose filters match it applies:
+     *  - `subtype` — the land must have that land subtype (High Tide: Island;
+     *    Chaos Moon: Mountain); absent = any land (Deep Water).
+     *  - `playerId` — only that player's taps (Deep Water: "a land you
+     *    control"); absent = every player's taps (High Tide, Chaos Moon).
+     *  - `mode: "additional"` adds one more `color` mana on top of the land's
+     *    output (High Tide +{U}, Chaos Moon odd +{R}); each entry is one extra
+     *    mana, so two High Tides are two entries and stack.
      *  - `mode: "override"` rewrites the land's whole output to that TOTAL
-     *    quantity of `color` (Chaos Moon even — "produces colorless instead of
-     *    any other type", `color: "C"`).
-     *  Each entry applies to every player's taps (the printed riders are global).
+     *    quantity of `color` (Deep Water {U}, Chaos Moon even {C}). Overrides
+     *    run before the additional riders.
      *  Read by the single `applyLandManaReplacement` mana funnel; cleared at
      *  CLEANUP. */
     landManaRidersThisTurn?: Array<{
-        subtype: string;
+        subtype?: string;
+        playerId?: string;
         color: Color;
         mode: "additional" | "override";
         /** CR 106.3 (issue #3811) — the controller of the effect that adds

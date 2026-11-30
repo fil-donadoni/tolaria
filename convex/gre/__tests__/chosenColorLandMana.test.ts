@@ -179,7 +179,14 @@ describe("Pulse of Llanowar — replacement ordering (CR 616.1)", () => {
 
     it("with High Tide a controlled Island adds the chosen colour plus the extra {U}", () => {
         const state = withPulse();
-        state.highTideThisTurn = ["p1"];
+        state.landManaRidersThisTurn = [
+            {
+                subtype: "Island",
+                color: "U",
+                mode: "additional",
+                controllerId: "p1",
+            },
+        ];
         const player = getPlayer(state, "p1");
         // index 2 = {B}
         tapSourceIntoPayment(state, player, card(state, "isl"), 2, []);
