@@ -22556,6 +22556,16 @@
         "source": "compiled"
     },
     {
+        "name": "Deathcap Glade",
+        "scryfallId": "d5523659-98a8-4ae2-9ec7-d77e7352c374",
+        "oracleId": "f6d24565-5b32-4eff-b2e0-6e2c25516ff0",
+        "firstSet": "vow",
+        "firstPrintId": "d5523659-98a8-4ae2-9ec7-d77e7352c374",
+        "firstPrintSet": "vow",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Deathcap Marionette",
         "scryfallId": "ccc9d22c-dfce-4136-aed8-a5fe9bb852f2",
         "oracleId": "6c4247d0-6dc8-4139-bbf5-c83dfdc7be1f",
@@ -23886,6 +23896,16 @@
         "firstSet": "arn",
         "firstPrintId": "0d77c149-cca2-45c7-bc83-5ba1872ad5e0",
         "firstPrintSet": "arn"
+    },
+    {
+        "name": "Deserted Beach",
+        "scryfallId": "38367ee5-154b-44cb-8974-422038d039df",
+        "oracleId": "f0ec8681-da50-466b-8cdd-1dc710deccd9",
+        "firstSet": "mid",
+        "firstPrintId": "38367ee5-154b-44cb-8974-422038d039df",
+        "firstPrintSet": "mid",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Deserted Temple",
@@ -26388,6 +26408,16 @@
         "source": "compiled"
     },
     {
+        "name": "Dreamroot Cascade",
+        "scryfallId": "eb604455-c411-414d-a2ef-e7567ee86a4d",
+        "oracleId": "dd8538e6-cd5f-4a88-aff5-eb5e76ce8ddb",
+        "firstSet": "vow",
+        "firstPrintId": "eb604455-c411-414d-a2ef-e7567ee86a4d",
+        "firstPrintSet": "vow",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Dreams of the Dead",
         "scryfallId": "93372854-57e7-4db7-a1a6-376c9f49a514",
         "oracleId": "3b6cf935-3b99-4371-a797-6f40b89adeeb",
@@ -27491,6 +27521,16 @@
         "firstPrintId": "ea9a38b1-4676-425a-b40d-4fb478966024",
         "firstPrintSet": "fem",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Dwarven Mine",
+        "scryfallId": "5c83074d-0c9b-4b58-94ca-d75240485579",
+        "oracleId": "74ed0bd3-ac31-41a4-8220-d8e7c8c1c437",
+        "firstSet": "eld",
+        "firstPrintId": "5c83074d-0c9b-4b58-94ca-d75240485579",
+        "firstPrintSet": "eld",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -38982,6 +39022,16 @@
         "firstPrintSet": "frc"
     },
     {
+        "name": "Gingerbread Cabin",
+        "scryfallId": "b11f5296-5f7d-41ca-a67d-e976273d7386",
+        "oracleId": "fa98c367-0312-49c6-abef-72e5ead4cc7d",
+        "firstSet": "eld",
+        "firstPrintId": "b11f5296-5f7d-41ca-a67d-e976273d7386",
+        "firstPrintSet": "eld",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Gingerbread Hunter // Puny Snack",
         "scryfallId": "e77a8fd4-af5f-42b3-a87e-788baf2562dd",
         "oracleId": "f762c225-1c8c-4f12-aa88-c8c89e0a7185",
@@ -44190,6 +44240,16 @@
         "source": "compiled"
     },
     {
+        "name": "Haunted Ridge",
+        "scryfallId": "b200e822-be36-4e59-bd0e-9d0188a68df8",
+        "oracleId": "e2a37967-4212-4553-9f77-bcb613405807",
+        "firstSet": "mid",
+        "firstPrintId": "b200e822-be36-4e59-bd0e-9d0188a68df8",
+        "firstPrintSet": "mid",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Haunter of Nightveil",
         "scryfallId": "438683f5-adfa-42ae-a6fb-c4649a8a30ab",
         "oracleId": "496c852b-ec62-4320-afbb-e19f534954c9",
@@ -47484,6 +47544,16 @@
         "firstSet": "dmu",
         "firstPrintId": "c50ec22c-decb-419f-ae52-78ea1706eb11",
         "firstPrintSet": "dmu",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Idyllic Grange",
+        "scryfallId": "ca2c611c-3a6f-44b0-9daa-837a465845e0",
+        "oracleId": "23d349a0-e441-40b8-b634-13e61440a7c8",
+        "firstSet": "eld",
+        "firstPrintId": "ca2c611c-3a6f-44b0-9daa-837a465845e0",
+        "firstPrintSet": "eld",
         "rarity": "common",
         "source": "compiled"
     },
@@ -63831,6 +63901,16 @@
         "source": "compiled"
     },
     {
+        "name": "Mystic Sanctuary",
+        "scryfallId": "170e792c-80d5-4775-ad95-37614574ab84",
+        "oracleId": "17b60106-a4c7-410a-8ac3-ec8e74e29a7c",
+        "firstSet": "eld",
+        "firstPrintId": "170e792c-80d5-4775-ad95-37614574ab84",
+        "firstPrintSet": "eld",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Mystic Snake",
         "scryfallId": "f098a28c-5f9b-4a2c-b109-c342365eb948",
         "oracleId": "161b6d06-e6a7-488e-9f9c-d266c1402a3a",
@@ -68165,6 +68245,16 @@
         "firstSet": "apc",
         "firstPrintId": "c1c48c58-3532-4022-9eec-1a870385cbf3",
         "firstPrintSet": "apc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Overgrown Farmland",
+        "scryfallId": "84a76e0f-49fc-4087-8859-98f4a4deacdf",
+        "oracleId": "709d2f10-1585-48c3-9058-ddd5f62f0452",
+        "firstSet": "mid",
+        "firstPrintId": "84a76e0f-49fc-4087-8859-98f4a4deacdf",
+        "firstPrintSet": "mid",
         "rarity": "rare",
         "source": "compiled"
     },
@@ -78641,6 +78731,16 @@
         "source": "compiled"
     },
     {
+        "name": "Rockfall Vale",
+        "scryfallId": "eaff0a1e-b65a-422f-8f9f-65fac037047d",
+        "oracleId": "185c70c1-8403-4ae5-b45d-3679d4ee092a",
+        "firstSet": "mid",
+        "firstPrintId": "eaff0a1e-b65a-422f-8f9f-65fac037047d",
+        "firstPrintSet": "mid",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Rockshard Elemental",
         "scryfallId": "2d6343c0-3fb5-4bac-bea7-cba36498cd69",
         "oracleId": "82cfba28-283f-44f6-8478-fd39ea5a1a29",
@@ -84871,6 +84971,16 @@
         "source": "compiled"
     },
     {
+        "name": "Shattered Sanctum",
+        "scryfallId": "ad44c9aa-eb8f-4200-8dfe-2af728d80083",
+        "oracleId": "c854ecb0-cc60-4c48-a9aa-7f2348a7a8c6",
+        "firstSet": "vow",
+        "firstPrintId": "ad44c9aa-eb8f-4200-8dfe-2af728d80083",
+        "firstPrintSet": "vow",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Shattergang Brothers",
         "scryfallId": "a1b922ce-c398-43d4-9f79-2d15f28eae2f",
         "oracleId": "7fb63d9a-8d90-4b43-8390-924de2d7e32c",
@@ -85412,6 +85522,16 @@
         "firstPrintId": "59d38ef7-5017-4ea3-b97f-a8fe12d03e98",
         "firstPrintSet": "m21",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Shipwreck Marsh",
+        "scryfallId": "7579824a-6e46-442b-95ff-03fea4adbba6",
+        "oracleId": "5f42b67f-87fd-4f98-a0e8-0c8313f4bbc8",
+        "firstSet": "mid",
+        "firstPrintId": "7579824a-6e46-442b-95ff-03fea4adbba6",
+        "firstPrintSet": "mid",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -94005,6 +94125,16 @@
         "source": "compiled"
     },
     {
+        "name": "Stormcarved Coast",
+        "scryfallId": "299f1dee-b3d7-472b-aa0b-2f9b46a96da5",
+        "oracleId": "4722105b-0085-4bb8-bca1-9de0d3eb5600",
+        "firstSet": "vow",
+        "firstPrintId": "299f1dee-b3d7-472b-aa0b-2f9b46a96da5",
+        "firstPrintSet": "vow",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Stormcatch Mentor",
         "scryfallId": "99754055-6d67-4fde-aff3-41f6af6ea764",
         "oracleId": "b2252471-01ca-4d58-aa99-4ab0aa5eae12",
@@ -95344,6 +95474,16 @@
         "firstPrintId": "b2e5435c-52f3-42d7-bcee-5aa13afd6626",
         "firstPrintSet": "dft",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Sundown Pass",
+        "scryfallId": "8f3fddd7-ede4-41c7-a645-a6af298a3d35",
+        "oracleId": "5ad0b405-cca4-475e-985c-4d7e3599d87e",
+        "firstSet": "vow",
+        "firstPrintId": "8f3fddd7-ede4-41c7-a645-a6af298a3d35",
+        "firstPrintSet": "vow",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -112239,6 +112379,16 @@
         "firstSet": "drk",
         "firstPrintId": "4eef9bb7-cd3c-422e-a93b-90d98684675a",
         "firstPrintSet": "drk"
+    },
+    {
+        "name": "Witch's Cottage",
+        "scryfallId": "b87891cd-b457-4dff-8d18-a7eaf6748fc6",
+        "oracleId": "6c8f276e-4e7b-4974-ab02-9356cc0ffb2b",
+        "firstSet": "eld",
+        "firstPrintId": "b87891cd-b457-4dff-8d18-a7eaf6748fc6",
+        "firstPrintSet": "eld",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Witch's Familiar",
