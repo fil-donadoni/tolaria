@@ -720,9 +720,65 @@ export function hostOfRunnerName(name: string | undefined): string | null {
     return m ? m[1] : null;
 }
 
+/** What every escalation title starts with: the search key of the sweep. */
+export const ESCALATION_TITLE_PREFIX = "RED ladder stopped @";
+
 /** The stop rung's issue title: one per RED sha, its dedup key. */
 export function escalationTitle(redSha: string): string {
-    return `RED ladder stopped @ ${short(redSha)}`;
+    return `${ESCALATION_TITLE_PREFIX} ${short(redSha)}`;
+}
+
+/** The RED sha (8 hex) an escalation title names, or null for any other
+ *  title — the inverse of `escalationTitle`. */
+export function escalationRedOf(title: string): string | null {
+    const head = `${ESCALATION_TITLE_PREFIX} `;
+    if (!title.startsWith(head)) return null;
+    const red = title.slice(head.length);
+    return /^[0-9a-f]{8}$/.test(red) ? red : null;
+}
+
+export interface OpenEscalation {
+    number: number;
+    title: string;
+}
+
+export interface ResolvedEscalation {
+    number: number;
+    /** The RED sha its title names (8 hex). */
+    red: string;
+    /** The GREEN verdict's full sha that proves it resolved. */
+    green: string;
+}
+
+/**
+ * The open escalation issues a GREEN lineage resolves (issue #11375): the
+ * stop rung's issue says "close once health reads GREEN", and nothing did —
+ * every one was closed by hand, days late. Resolved iff the lineage reads
+ * `green` AND that GREEN's sha descends from the escalation's RED. Every other
+ * kind (a RED of any sort, AMBER, INFRA, none) resolves nothing: health has
+ * not read GREEN, or not on a tip that contains the repair.
+ */
+export function resolvedEscalations(input: {
+    open: readonly OpenEscalation[];
+    lineage: Pick<Lineage, "kind" | "verdict">;
+    /** Whether `red` (8 hex) is an ancestor of, or equal to, `green`. */
+    descends: (red: string, green: string) => boolean;
+}): ResolvedEscalation[] {
+    const { kind, verdict } = input.lineage;
+    if (kind !== "green" || verdict === null) return [];
+    const green = verdict.sha;
+    const resolved: ResolvedEscalation[] = [];
+    for (const issue of input.open) {
+        const red = escalationRedOf(issue.title);
+        if (red !== null && input.descends(red, green))
+            resolved.push({ number: issue.number, red, green });
+    }
+    return resolved;
+}
+
+/** The comment an escalation is closed with: the GREEN that resolved it. */
+export function escalationResolvedComment(e: ResolvedEscalation): string {
+    return `Resolved — health reads GREEN @ \`${short(e.green)}\`, a descendant of this RED (\`${e.red}\`). Closed by the RED ladder's housekeeping (issue #11375), as this issue's own "close once health reads GREEN" asks.`;
 }
 
 export function escalationBody(input: {

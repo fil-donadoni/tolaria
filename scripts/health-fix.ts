@@ -87,7 +87,9 @@ import {
     ESCALATION_LABEL,
     escalationBody,
     escalationOf,
+    escalationResolvedComment,
     escalationTitle,
+    ESCALATION_TITLE_PREFIX,
     episodeFirstRed,
     FIX_ATTEMPT_TIMEOUT_MS,
     hostOfRunnerName,
@@ -98,6 +100,7 @@ import {
     MAX_HOPS,
     mayRedispatch,
     revertRecordsOf,
+    resolvedEscalations,
     REVERT_UNRECORDED,
     spentHandOffs,
     verdictRunFails,
@@ -108,6 +111,7 @@ import {
     type LadderFacts,
     type LineageCommit,
     type EpisodePr,
+    type OpenEscalation,
 } from "./lib/health-ladder";
 import { landingsIn, subjectsBetween } from "./lib/health-batch-due";
 import { closingIssueRefs } from "./lib/red-land-gate";
@@ -779,6 +783,68 @@ function escalationIssue(cwd: string, red: string): number | null {
     return list.find((i) => i.title === title)?.number ?? null;
 }
 
+/**
+ * Close every open escalation a GREEN lineage resolves (issue #11375).
+ * Housekeeping, not a rung: it runs under `--dry-run` too (`health.yml`'s
+ * only call), and every failure is logged and swallowed — the ladder's exit
+ * code and `rung=` output never depend on it.
+ */
+function closeResolvedEscalations(cwd: string): void {
+    try {
+        const lineage = readVerdictLineage(() => verdictStore(cwd));
+        if (lineage.error || lineage.kind !== "green") return;
+        const r = gh(
+            [
+                "issue",
+                "list",
+                "--state",
+                "open",
+                "--label",
+                ESCALATION_LABEL,
+                "--search",
+                `"${ESCALATION_TITLE_PREFIX}" in:title`,
+                "--json",
+                "number,title",
+                "--limit",
+                "50",
+            ],
+            cwd
+        );
+        if (!r.ok) throw new Error(`gh issue list failed: ${r.out}`);
+        const resolved = resolvedEscalations({
+            open: JSON.parse(r.out || "[]") as OpenEscalation[],
+            lineage,
+            descends: (red, green) =>
+                spawnSync("git", ["merge-base", "--is-ancestor", red, green], {
+                    cwd,
+                }).status === 0,
+        });
+        for (const e of resolved) {
+            const closed = gh(
+                [
+                    "issue",
+                    "close",
+                    String(e.number),
+                    "--reason",
+                    "completed",
+                    "--comment",
+                    escalationResolvedComment(e),
+                ],
+                cwd
+            );
+            console.log(
+                closed.ok
+                    ? `health:fix ladder: closed issue #${e.number} — RED ${e.red} resolved by GREEN @ ${e.green.slice(0, 8)}`
+                    : `health:fix ladder: issue #${e.number} could not be closed — ${closed.out}`
+            );
+        }
+    } catch (e) {
+        console.error(
+            `health:fix ladder: resolved escalations not swept — ${(e as Error).message}`
+        );
+    }
+}
+
 export function episodePrState(cwd: string, pr: number): EpisodePr {
     const r = gh(["pr", "view", String(pr), "--json", "state,labels"], cwd);
     if (!r.ok) throw new Error(`gh pr view ${pr} failed: ${r.out}`);
@@ -1178,6 +1244,9 @@ function ladderRun(argv: readonly string[]): number {
             process.env.GITHUB_OUTPUT,
             `rung=${idle && escalation !== null ? "escalate" : rung.kind}\n`
         );
+    // No RED stands: an escalation left open on a RED health has since
+    // read GREEN past is closed here (issue #11375), dry run or not.
+    if (facts.red === null && !facts.error) closeResolvedEscalations(cwd);
     if (idle && escalation === null) return 0;
     if (dryRun) {
         console.log("health:fix ladder: (dry run) nothing acted on");
