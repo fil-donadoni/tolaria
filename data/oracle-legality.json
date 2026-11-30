@@ -2,10 +2,10 @@
     "generator": "oracle-legality@3",
     "corpus": {
         "source": "https://api.scryfall.com/bulk-data/oracle-cards",
-        "downloadUri": "https://data.scryfall.io/oracle-cards/oracle-cards-20261122220157.jsonl.gz",
-        "updatedAt": "2026-11-22T22:01:57.207+00:00",
+        "downloadUri": "https://data.scryfall.io/oracle-cards/oracle-cards-20261129220157.jsonl.gz",
+        "updatedAt": "2026-11-29T22:01:57.161+00:00",
         "cardCount": 35420,
-        "sha256": "55eca1a3c1f6f11b74c2d1e9209a7172d8ee99cdfa2c4a3acb79519fb431dc64"
+        "sha256": "6c6b7beb112c5e2733cf00498ce93b7deb18fe492bf3066b19eda1d5779ea282"
     },
     "contentHash": "a855cefbbe32972691643f727e504c3ffec796213931354cc5816312fe517685",
     "premodern": [
