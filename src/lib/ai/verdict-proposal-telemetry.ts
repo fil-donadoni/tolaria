@@ -86,14 +86,20 @@ function summarise(
     report[`${key}.max`] = round(Math.max(...values));
 }
 
-/** The attributes of a finished sample: its counts, the consult outcomes
+/** The attributes of a finished sample: its counts (sampled decisions judged
+ *  in play vs at game end among them), the consult outcomes
  *  (`judge.<outcome>` per outcome seen) and the judge's measurements
  *  (p50 / max over the game's answered consults). */
 export function proposalCountsReport(
     gameId: string,
     list: Pick<
         VerdictProposalList,
-        "proposals" | "captured" | "unidentified" | "unjudged"
+        | "proposals"
+        | "captured"
+        | "unidentified"
+        | "unjudged"
+        | "judgedInPlay"
+        | "judgedAtEnd"
     >,
     judged: JudgeOutcomeTally,
     timings?: JudgeTimings
@@ -105,6 +111,12 @@ export function proposalCountsReport(
         unidentified: list.unidentified,
         unjudged: list.unjudged,
     };
+    // Of the sampled decisions: answered during play vs at game end (issue
+    // #10242) — the in-play judge's gain, measurable.
+    if (list.judgedInPlay !== undefined) {
+        report.judgedInPlay = list.judgedInPlay;
+    }
+    if (list.judgedAtEnd !== undefined) report.judgedAtEnd = list.judgedAtEnd;
     for (const [outcome, count] of Object.entries(judged)) {
         if (count) report[`judge.${outcome}`] = count;
     }

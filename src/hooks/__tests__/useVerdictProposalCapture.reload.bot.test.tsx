@@ -38,6 +38,10 @@ const h = vi.hoisted(() => ({
     identifying: null as Promise<void> | null,
     /** The signed-in account — a tester unless a test says otherwise. */
     user: { nickname: "Tessa", isTester: true } as Record<string, unknown>,
+    /** The Bot's busy signal (issue #10242): whether it is searching, and
+     *  who listens. */
+    busy: false,
+    busyListeners: new Set<(busy: boolean) => void>(),
 }));
 
 vi.mock("convex/react", () => {
@@ -81,8 +85,11 @@ vi.mock("~/lib/ai/brain-client", () => {
         warmBrain: vi.fn(),
         primeBrain: vi.fn(),
         disposeBrain: vi.fn(),
-        isBrainBusy: vi.fn(() => false),
-        onBrainBusyChange: vi.fn(() => () => {}),
+        isBrainBusy: vi.fn(() => h.busy),
+        onBrainBusyChange: vi.fn((listener: (busy: boolean) => void) => {
+            h.busyListeners.add(listener);
+            return () => void h.busyListeners.delete(listener);
+        }),
     });
     return h.brain;
 });
@@ -106,6 +113,7 @@ import { getCardByName } from "@convex/cards";
 import { projectPublicState } from "@convex/gameProjections";
 import type { PublicGameState } from "@convex/gameProjections";
 import type { ScenarioSpec } from "@convex/debugScenarioSpec";
+import type { GameState } from "@convex/gre/state";
 import type { Id } from "@convex/_generated/dataModel";
 import {
     annotateHumanDecision,
@@ -133,6 +141,7 @@ import {
 } from "~/lib/ai/verdict-proposal-persistence";
 import type { VerdictProposalList } from "~/lib/ai/verdict-proposals";
 import { VERDICT_PROPOSAL_CONFIG } from "~/lib/ai/verdict-proposal-config";
+import { JUDGE_IDLE_GRACE_MS } from "~/lib/ai/judge-scheduler";
 import VerdictProposalCapture from "~/components/board/verdict-proposal-capture";
 import VerdictProposalOffer from "~/components/board/verdict-proposal-offer";
 
@@ -145,6 +154,7 @@ function memoryStorage(): ProposalStorage & {
 } {
     const rows = new Map<ProposalStoreName, Map<string, unknown>>([
         ["capture", new Map()],
+        ["judged", new Map()],
         ["proposals", new Map()],
     ]);
     return {
@@ -217,7 +227,7 @@ const HUMAN_MAIN_PHASE: ScenarioSpec = {
  *  the seat's own view, then the mutation playing the land. */
 async function captureLandDrop(
     solo = false
-): Promise<{ human: string; bot: string }> {
+): Promise<{ human: string; bot: string; state: GameState }> {
     const state = buildBladeState({
         label: "verdict proposal reload fixture",
         spec: HUMAN_MAIN_PHASE,
@@ -244,7 +254,7 @@ async function captureLandDrop(
         name: "game:playCard",
         args: { gameId: GAME, playerId: human, cardInstanceId: land.id },
     });
-    return { human, bot: state.players[1].id };
+    return { human, bot: state.players[1].id, state };
 }
 
 function gameOver(gameId: string, seatIds: readonly string[]) {
@@ -318,6 +328,8 @@ beforeEach(() => {
     h.user = { nickname: "Tessa", isTester: true };
     h.manifests = {};
     h.identifying = null;
+    h.busy = false;
+    h.busyListeners.clear();
     h.action.mockClear();
     for (const fn of Object.values(h.brain)) fn.mockClear();
     JudgeWorker.all = [];
@@ -560,7 +572,11 @@ describe("issue #8889 — the game-over review survives a reload", () => {
         });
         expect(consults()).toHaveLength(1);
         expect(h.action).not.toHaveBeenCalled();
+        // The Bot's busy signal is read (issue #10242); nothing else of its
+        // Brain is touched.
         for (const [name, fn] of Object.entries(h.brain)) {
+            if (name === "isBrainBusy" || name === "onBrainBusyChange")
+                continue;
             expect(fn, name).not.toHaveBeenCalled();
         }
         // The list landed: the Workers are gone.
@@ -738,5 +754,136 @@ describe("issue #8889 — the game-over review survives a reload", () => {
         });
         await new Promise((resolve) => setTimeout(resolve, 20));
         expect(consults()).toHaveLength(1);
+    });
+});
+
+/** The Bot starts or stops searching. */
+function setBotBusy(busy: boolean): void {
+    h.busy = busy;
+    for (const listener of [...h.busyListeners]) listener(busy);
+}
+
+/** The board mid-game: the human owes nothing the hook observes. */
+function renderInPlay(gameId: string, human: string) {
+    h.tick = { gameOver: false, owedPlayerIds: [] };
+    return render(gameOver(gameId, [human]));
+}
+
+/** The human's next decision opens, closing the land drop (seq 314). */
+function closeLandDrop(state: GameState, human: string): void {
+    captureHumanDecision(GAME, {
+        state: projectPublicState(state, 315, human),
+        botId: human,
+    });
+}
+
+/** Rows of the in-play judge's store. */
+const judgedRows = () => [...storage.rows.get("judged")!.keys()];
+
+/** Long enough for anything queued to have started, had it been let. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
+
+describe("issue #10242 — the judge works during the game, in the Bot's idle time", () => {
+    it("a closed decision is judged during play once the Bot is idle — never while it searches", async () => {
+        const { human, state } = await captureLandDrop();
+        setBotBusy(true);
+        renderInPlay(GAME, human);
+        await humanCaptureReady(GAME);
+        closeLandDrop(state, human);
+        await settle();
+        expect(consults()).toEqual([]);
+
+        setBotBusy(false);
+        await waitFor(() => expect(consults()).toHaveLength(1));
+        expect(consults()[0]).toMatchObject({
+            botId: human,
+            budget: { iterations: VERDICT_PROPOSAL_CONFIG.iterations },
+            seed: VERDICT_PROPOSAL_CONFIG.seed,
+        });
+        await waitFor(() => expect(judgedRows()).toEqual([`${human}@314`]));
+    });
+
+    it("at game end a decision judged in play is not asked again: zero consults, the offer at once, counted in play", async () => {
+        const info = vi.spyOn(console, "info").mockImplementation(() => {});
+        const { human, state } = await captureLandDrop();
+        const view = renderInPlay(GAME, human);
+        await humanCaptureReady(GAME);
+        closeLandDrop(state, human);
+        await waitFor(() => expect(judgedRows()).toHaveLength(1));
+
+        h.tick = { gameOver: true };
+        view.rerender(gameOver(GAME, [human]));
+        await screen.findByRole("button", {
+            name: "Review your decisions (1)",
+        });
+        expect(consults()).toHaveLength(1);
+        await waitFor(() => expect(countsLines(info)).toHaveLength(1));
+        expect(countsLines(info)[0]).toMatchObject({
+            judgedInPlay: 1,
+            judgedAtEnd: 0,
+        });
+    });
+
+    it("a reload mid-game keeps the answers: the review after it asks the judge nothing", async () => {
+        const { human, state } = await captureLandDrop();
+        renderInPlay(GAME, human);
+        await humanCaptureReady(GAME);
+        closeLandDrop(state, human);
+        await waitFor(() => expect(judgedRows()).toHaveLength(1));
+        reload();
+        // The left session is closed: what comes back is storage's alone.
+        await settle();
+
+        h.tick = { gameOver: true };
+        render(gameOver(GAME, [human]));
+        await screen.findByRole("button", {
+            name: "Review your decisions (1)",
+        });
+        await settle();
+        expect(consults()).toHaveLength(1);
+    });
+
+    it("a reload mid-game queues again the decisions closed before it with no answer", async () => {
+        const { human, state } = await captureLandDrop();
+        setBotBusy(true);
+        renderInPlay(GAME, human);
+        await humanCaptureReady(GAME);
+        closeLandDrop(state, human);
+        reload();
+        await settle();
+        setBotBusy(false);
+
+        renderInPlay(GAME, human);
+        await waitFor(() => expect(consults()).toHaveLength(1));
+    });
+
+    it("leaving the game drops the queue: nothing is judged once the Bot is idle", async () => {
+        const { human, state } = await captureLandDrop();
+        setBotBusy(true);
+        const view = renderInPlay(GAME, human);
+        await humanCaptureReady(GAME);
+        closeLandDrop(state, human);
+        view.unmount();
+        await settle();
+        setBotBusy(false);
+        // Past the grace the in-play judge waits for an idle Bot.
+        await new Promise((resolve) =>
+            setTimeout(resolve, JUDGE_IDLE_GRACE_MS + 50)
+        );
+        expect(consults()).toEqual([]);
+        expect(JudgeWorker.all).toEqual([]);
+    });
+
+    it("a capture for another game drops the previous game's answers", async () => {
+        const { human, state } = await captureLandDrop();
+        renderInPlay(GAME, human);
+        await humanCaptureReady(GAME);
+        closeLandDrop(state, human);
+        await waitFor(() => expect(judgedRows()).toHaveLength(1));
+        reload();
+
+        renderInPlay(OTHER, human);
+        await humanCaptureReady(OTHER);
+        await waitFor(() => expect(judgedRows()).toEqual([]));
     });
 });

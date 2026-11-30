@@ -71,6 +71,22 @@ describe("verdict proposal telemetry (issue #8732)", () => {
         });
     });
 
+    it("says how many sampled decisions were judged in play and at game end (issue #10242)", () => {
+        const report = proposalCountsReport(
+            "g1",
+            {
+                proposals: [],
+                captured: 9,
+                unidentified: 1,
+                unjudged: 0,
+                judgedInPlay: 4,
+                judgedAtEnd: 1,
+            },
+            { move: 5 }
+        );
+        expect(report).toMatchObject({ judgedInPlay: 4, judgedAtEnd: 1 });
+    });
+
     it("carries the judge's search times and waits as p50 / max, the failed consults by kind", () => {
         const report = proposalCountsReport(
             "g1",

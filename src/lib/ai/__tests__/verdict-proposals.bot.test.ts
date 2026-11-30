@@ -49,6 +49,7 @@ import {
     selectProposals,
     type BrainJudge,
     type VerdictProposal,
+    type VerdictProposalList,
 } from "../verdict-proposals";
 import {
     parseVerdictProposalConfig,
@@ -873,5 +874,77 @@ describe("issue #10088 — a solo game captures both seats", () => {
                 botId: bot,
             })
         ).toBe(false);
+    });
+});
+
+describe("issue #10242 — at game end only the residue is consulted", () => {
+    /** Agrees on even seqs, disagrees on odd ones — so which decision an
+     *  answer belongs to shows in the list. */
+    const bySeq = (seq: number): Move =>
+        seq % 2 === 0 ? landDropMove() : { kind: "pass" };
+    const asked: number[] = [];
+    const judge: BrainJudge = async (source) => {
+        asked.push(source.state.seq);
+        return bySeq(source.state.seq);
+    };
+    const summary = (list: VerdictProposalList) =>
+        list.proposals.map((p) => [p.source.state.seq, p.agrees]);
+
+    it("answers found in play change which decisions are consulted, never the sample nor the list", async () => {
+        const config = { ...CONFIG, perClassQuota: 4, agreeingPerClass: 4 };
+        const decisions = landDrops(8);
+        asked.length = 0;
+        const unbroken = await proposeVerdicts(decisions, config, judge);
+        const sampled = [...asked];
+        expect(sampled).toHaveLength(4);
+
+        // Two of the sampled decisions, and one the sample leaves out, were
+        // answered during play.
+        const inPlay = new Set([sampled[0], sampled[2]]);
+        const unsampled = decisions
+            .map((d) => d.source.state.seq)
+            .find((seq) => !sampled.includes(seq))!;
+        inPlay.add(unsampled);
+        asked.length = 0;
+        const progress: [number, number][] = [];
+        const list = await proposeVerdicts(
+            decisions,
+            config,
+            judge,
+            (done, total) => progress.push([done, total]),
+            [],
+            (source) =>
+                inPlay.has(source.state.seq)
+                    ? bySeq(source.state.seq)
+                    : undefined
+        );
+        expect(summary(list)).toEqual(summary(unbroken));
+        expect(asked).toEqual([sampled[1], sampled[3]]);
+        expect(progress).toEqual([
+            [0, 2],
+            [1, 2],
+            [2, 2],
+        ]);
+        expect(list).toMatchObject({ judgedInPlay: 2, judgedAtEnd: 2 });
+    });
+
+    it("with every sampled decision answered in play, nothing is consulted", async () => {
+        asked.length = 0;
+        const progress: [number, number][] = [];
+        const list = await proposeVerdicts(
+            landDrops(6),
+            CONFIG,
+            judge,
+            (done, total) => progress.push([done, total]),
+            [],
+            (source) => bySeq(source.state.seq)
+        );
+        expect(asked).toEqual([]);
+        expect(progress).toEqual([[0, 0]]);
+        expect(list.proposals.length).toBeGreaterThan(0);
+        expect(list).toMatchObject({
+            judgedInPlay: CONFIG.perClassQuota,
+            judgedAtEnd: 0,
+        });
     });
 });
