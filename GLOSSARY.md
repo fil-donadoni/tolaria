@@ -789,6 +789,14 @@ _Avoid_: Feature set, embedding, board encoding, card vector
 Tolaria's own body of judged play: positions, each kept with the move that is right there, which the **Brain** consults by likeness — the positions nearest the one it faces propose their move. Its entries have the shape of a **Verdict**. What it proposes steers the search first, and replaces it only where measurement shows the proposal is the right move often enough. It is the part of the project that is not published with the code. Part of it can be one source's alone — a named player's playbook.
 _Avoid_: Vector database, the vector (the **Generated Vector** is the inputs counted from one position, not this), case store, dataset, weights
 
+**Play Guideline**:
+A rule of judgement for one **Decision Class**, in a player's words, agreed between the owner and the language model and read by the model before it gives a **Synthetic Verdict** in that class: "do not give a creature away in a block unless it prevents lethal damage or trades at least evenly". Written for the classes where the model judges worst. Kept only while the model, measured on players' **Verdicts** it was never shown, agrees with players more often with it than without it.
+_Avoid_: Rule (the game's rules are the Comprehensive Rules'), heuristic, prompt, root rule
+
+**Archetype Primer**:
+How one **Archetype** is played, in the project's own words: what the deck is trying to do, which plays come first and why, what it fears. Distilled from what strong players have published and approved by the owner; the sources are read, never kept. Read by the language model before it gives a **Synthetic Verdict** on a position where that archetype is played, and kept on the same measured terms as a **Play Guideline**.
+_Avoid_: Deck guide, strategy article, knowledge base, **Plan** (one player's stated intent in one game), **Deck Needs** (what the cards carry)
+
 **Card Residual**:
 A correction to what the **Evaluation** makes of one specific card, over and above what that card's mechanics are worth. The **Weight Fit** pulls it toward zero, so it stays at nothing until many judged decisions say the mechanics alone misprice the card. A large one is a finding before it is a fix: it names a mechanic the **Evaluation** does not read yet. The escape hatch, never the model — whatever a mechanic can express is priced by the mechanic.
 _Avoid_: Card weight, card rating (the draft's rating of a card is a different number), per-card boost
