@@ -4926,6 +4926,11 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Dragon's Rage Channeler",
+            "issue": 11297
+        },
+        {
+            "kind": "hand-tail",
             "key": "Dragonhawk, Fate's Tempest",
             "issue": 10368
         },
