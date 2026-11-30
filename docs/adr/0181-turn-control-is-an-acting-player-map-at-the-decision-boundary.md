@@ -134,13 +134,23 @@ after the specified turn").
   for the Bot taken. The liveness ladder and the server's forced advance act
   on the same seat; the terminal concede stays the Bot's own (CR 723.6).
 
-The ISMCTS tree is not taught the map. The rollout policy is
-(`selectRolloutMove`: a mover's interest is its Acting Player's — which is the
-whole of `controlledSeatPick`), but a controlled seat's node INSIDE a tree
-still stores its statistics as an opponent's. So the search undervalues a
-control effect the Bot is about to create: it plays a controlled turn well and
-does not yet go looking for one. Nothing changes on a board with no Turn
-Control, where the map is the identity.
+The ISMCTS tree reads the map for INTEREST, and only for interest
+(Amendment I). The rollout policy maps a mover to its Acting Player
+(`selectRolloutMove` — the whole of `controlledSeatPick`), and so does the
+tree: each edge records `Edge.interest`, the Acting Player of its mover on the
+world the move was made from, and stores its rewards in that player's
+perspective (`backpropagate`), as the prior and the saturation prior steer by
+it (`computeActionPriors`, `puctDescend`). The sites that ask whose
+RESOURCES or whose information a move is (`priorityMoveKey`, the
+exchange-sacrifice and doomed-entry prunes, `opponentOptionView`,
+`adoptKeptRoot`) keep reading the seat. Nothing changes on a board with no
+Turn Control, where the map is the identity.
+
+The Bot also goes looking for a control effect. `evaluate` reads no PENDING
+`turnControls` entry, so the standing-spend hold — whose one-ply probe is
+`evaluate` — stands aside for an activation that creates a Turn Control
+(`createsTurnControl`), and the search's own mean decides: the controlled turn
+is played inside the rollout horizon in the Bot's interest.
 
 ## Considered options
 
@@ -157,10 +167,11 @@ Control, where the map is the identity.
 - **Read Turn Control from the fat state in the authority check.** Rejected on
   cost: the check runs before the state load on every gameplay action; the
   tick row is ~200 bytes and already rewritten on every save.
-- **Teach the search tree the map.** Deferred, not rejected: `search.ts`
-  compares the mover with the Bot at 26 sites that mean two different things
-  (whose interest, whose resources). Separating them is a Bot change with its
-  own Verdicts, not a rider on a rules mechanic.
+- **Teach the search tree the map.** Deferred here, done by Amendment I for
+  the sites that mean whose interest: `search.ts` compares the mover with the
+  Bot at 26 sites that mean two different things (whose interest, whose
+  resources). Separating them was a Bot change with its own Verdicts, not a
+  rider on a rules mechanic.
 
 ## Consequences
 
@@ -182,3 +193,36 @@ Control, where the map is the identity.
 - A controller answers the controlled player's outside-the-game pick (a Wish)
   without seeing the candidates (CR 723.4): the projection gates those on the
   player asking, never on the seat they view.
+
+## Amendment I (2026-11-30, issue #9541): the tree reads the interest; the Bot seeks a Turn Control
+
+The Bot never activated Mindslaver nor cast Worst Fears. Measured on an even
+board (two Serra Angels a side, the opponent holding a Serra Angel and two
+Swords to Plowshares, a 30-card list known), at the Bot's own end step:
+
+- the tree stored a controlled seat's rewards as an opponent's. With
+  `Edge.interest` the activation wins the search's mean (0.398 against `pass`
+  0.358 at 400 iterations; on every seed by mean at 1000);
+- the standing-spend hold then held it on 5/5 seeds: its probe compares
+  `policyValue` after firing with the board as it stands, and `evaluate`
+  reads no pending Turn Control, so firing read as Mindslaver (≈ 212 points
+  standing) lost for nothing.
+
+**Pricing the pending control in `evaluate` was measured and rejected.** No
+flat price works: below the standing permanent's ≈ 212 the hold still holds;
+at the Op valuer's 300 the `pass` line fires later, on the opponent's turn,
+and banks an unplayed turn at the leaf worth more than the ≈ 113 a controlled
+turn realizes in the rollouts — 3/5 seeds at 400 iterations, 0/5 at 1000.
+
+**Decision.** The tree reads the Acting Player wherever a site means whose
+interest (§ The Bot), and the standing-spend hold stands aside for an
+activation that creates a Turn Control over another player
+(`createsTurnControl`). No new root rule, no new constant: a rule's reach
+narrows where its probe is blind, and the search decides. The Mindslaver
+discriminating pair is `must` — fire when the opponent's next turn holds
+plays, keep it when it holds nothing.
+
+**Not covered.** Worst Fears in a postcombat main is held for another reason:
+at the horizon an 8-mana card held with 8 lands is worth its latent `hand`
+value plus `manaDevelopment`, more than the controlled turn the cast realizes.
+That is the held-expensive-card bias, a class of its own (its own issue).
