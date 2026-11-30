@@ -7748,7 +7748,7 @@ export function selectRootMove(
     // goes here.
     //
     // EXCLUDED when the activation creates a TURN CONTROL over another player
-    // (issue #9541, CR 723.1, ADR 0181) — the first such narrowing. What it
+    // (CR 723.1, ADR 0181 Amendment I) — the first such narrowing. What it
     // buys is the controlled player's next turn, and `evaluate` does not read
     // a pending `turnControls` entry, so the one-ply probe scores the fired
     // side as "the permanent lost, nothing gained" and the rule held a
