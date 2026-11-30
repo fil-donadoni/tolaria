@@ -1,5 +1,10 @@
 import { getEffectiveColors } from "./effectiveColors";
-import { matchesPermanentFilter, type PermanentFilter } from "./filters";
+import { readEffectivePT } from "./effectivePT";
+import {
+    matchesPermanentFilter,
+    permanentFilterReadsPower,
+    type PermanentFilter,
+} from "./filters";
 import type { PermanentView, TriggerStateView } from "./types";
 
 /**
@@ -7,6 +12,12 @@ import type { PermanentView, TriggerStateView } from "./types";
  * counting no further than `cap` (a caller that only needs "at least N").
  * Reads the LIVE colours through the one authority every other colour read
  * uses. `self` is the source whose controller "you" names.
+ *
+ * CR 613.4 — a filter bounding POWER ("if you control a creature with power 4
+ * or greater") reads each permanent's EFFECTIVE power through the layer
+ * reader when the caller hands its `state`: the engine passes its raw
+ * `GameState` as the view, whose instances carry BASE power only, so a +1/+1
+ * counter or an anthem would otherwise go uncounted.
  *
  * The one count behind every board-state "controls" read off a
  * `TriggerStateView`: a trigger's intervening-if (`cards/compiledTriggers.ts`)
@@ -18,9 +29,12 @@ export function countControlledMatching(
     player: TriggerStateView["players"][number],
     filter: PermanentFilter,
     self: PermanentView,
-    cap = Infinity
+    cap = Infinity,
+    state?: TriggerStateView
 ): number {
     let matched = 0;
+    const layeredPower =
+        state !== undefined && permanentFilterReadsPower(filter);
     const permanentList = player.battlefield;
     for (let i = 0; i < permanentList.length; i++) {
         const permanent = permanentList[i];
@@ -38,7 +52,12 @@ export function countControlledMatching(
                     // permanent ("if you control no untapped lands"); left
                     // out, a `tapped` clause would read every row as untapped.
                     isTapped: permanent.isTapped,
-                    power: permanent.power,
+                    power: layeredPower
+                        ? readEffectivePT(
+                              permanent as unknown as PermanentView,
+                              state
+                          ).power
+                        : permanent.power,
                     toughness: permanent.toughness,
                     // CR 105.2 / 613.1e — the LIVE colours, through the one
                     // authority every other colour read uses. The engine hands

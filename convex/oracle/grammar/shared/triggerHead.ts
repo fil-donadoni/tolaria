@@ -28,7 +28,7 @@
  * grammars cannot disagree about what "this" means.
  */
 
-import type { SpellFilter } from "../../../cards/filters";
+import type { PermanentFilter, SpellFilter } from "../../../cards/filters";
 import type { CardType, Color } from "../../../cards/types";
 import type { Phase } from "../../../gre/types";
 import { fail, ok, rule, type Rule, subGrammar } from "../../rule";
@@ -85,6 +85,19 @@ export type TriggerHeadIR =
            * `PermanentFilter.powerAtLeast`.
            */
           readonly powerAtLeast?: number;
+          /**
+           * CR 208.1 — "another creature you control with power N or less":
+           * a ceiling on the entering creature's power, read off the event's
+           * as-it-entered snapshot. Lowers to `PermanentFilter.powerAtMost`.
+           */
+          readonly powerAtMost?: number;
+          /** CR 111.1 — "one or more TOKENS you control enter": the entering
+           *  permanent is a token. Lowers to `PermanentFilter.isToken: true`. */
+          readonly token?: true;
+          /** CR 603.6a + CR 603.2c — "ONE OR MORE … enter": one event putting
+           *  several permanents onto the battlefield triggers the ability once.
+           *  Lowers to the compiled head's `oncePerEventBatch`. */
+          readonly oneOrMore?: true;
           /**
            * CR 205.3 — "a Forest you control", "another Frog, Rabbit, Raccoon,
            * or Squirrel you control": narrows the entering permanent by
@@ -148,11 +161,12 @@ export type TriggerHeadIR =
      * CR 701.21a + CR 603.10a — "whenever you sacrifice a land": a permanent
      * of the named type moved by its controller (the ability's) from the
      * battlefield to its owner's graveyard as a sacrifice, never a destroy.
+     * `permanentType` absent is "a permanent": every sacrifice of yours.
      */
     | {
           readonly kind: "sacrificed";
           readonly scope: "yours";
-          readonly permanentType: "Land";
+          readonly permanentType?: "Land";
       }
     /**
      * CR 701.23a — "whenever an opponent searches their library": the act of
@@ -249,6 +263,12 @@ export type TriggerHeadIR =
            *  condition on the creature the firing names, never an
            *  intervening-if). Scoped heads only. */
           readonly withCounter?: string;
+          /** CR 508.3a + CR 603.2 — "attacks while you control a TOKEN": the
+           *  ability's controller controls a permanent this filter matches as
+           *  the source is declared an attacker (a trigger condition, read
+           *  when the event fires — not an intervening-if, CR 603.4). Self
+           *  only. */
+          readonly whileYouControl?: PermanentFilter;
       }
     /**
      * CR 122.6 + CR 603.2 — "whenever you put one or more +1/+1 counters on a
@@ -302,11 +322,14 @@ export type TriggerHeadIR =
      * CR 120.3 — "whenever [this / enchanted] creature deals damage
      * [to an opponent / to a creature]": damage of ANY kind (the words do not
      * say "combat"), to the recipient the words name. `source: "host"` is
-     * CR 303.4b's Aura host.
+     * CR 303.4b's Aura host; `"creature-yours"` is "a creature you control":
+     * each creature of the controller's that deals the damage fires it once
+     * (CR 510.2 — combat damage is dealt simultaneously, one event per
+     * source), naming that creature.
      */
     | {
           readonly kind: "damage-dealt";
-          readonly source: "self" | "host";
+          readonly source: "self" | "host" | "creature-yours";
           readonly recipient: "any" | "opponent" | "creature" | "player";
           /** CR 510.2 — "deals COMBAT damage": the narrowing the words add. */
           readonly combat?: true;
@@ -588,6 +611,37 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
         "whenever a creature you control attacks",
         { kind: "attacks", scope: "yours" },
     ],
+    // CR 510.2 + CR 120.3 — combat damage to a player, dealt by any creature
+    // the controller controls: one event per creature dealing it, so the
+    // ability fires once for each and names that creature ("it", "that
+    // creature") and the player dealt the damage ("that player"). "a creature
+    // you control deals combat damage to a player or planeswalker", "to an
+    // opponent" and "one or more creatures you control deal" are neighbours
+    // that earn their own row and fixture.
+    [
+        "whenever a creature you control deals combat damage to a player",
+        {
+            kind: "damage-dealt",
+            source: "creature-yours",
+            recipient: "player",
+            combat: true,
+        },
+    ],
+    // CR 603.6a + CR 603.2c + CR 111.1 — tokens of yours entering, any
+    // number at once: one event that puts several onto the battlefield
+    // triggers the ability once. "one or more tokens enter" (any controller),
+    // "one or more creature tokens" and "another token" are neighbours that
+    // earn their own row and fixture.
+    [
+        "whenever one or more tokens you control enter",
+        {
+            kind: "enters",
+            scope: "yours",
+            creaturesOnly: false,
+            token: true,
+            oneOrMore: true,
+        },
+    ],
     // CR 122.6 + CR 603.2 — counters the controller puts on one of their
     // creatures. The one counter kind the corpus prints on this head; "one or
     // more counters" (any kind), "are put on" (any placer) and "a permanent
@@ -864,12 +918,29 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
         "at the beginning of your first main phase",
         { kind: "phase", phase: "PRECOMBAT_MAIN", scope: "your" },
     ],
+    // CR 505.1 + CR 505.1b — "second main phase" counts the main phases of
+    // the current turn, and the second is the postcombat main phase. Every
+    // main phase after the first is postcombat (CR 505.1a), so a third one
+    // would read POSTCOMBAT_MAIN too — but this engine adds combat phases
+    // only, never a main phase (`ExtraPhase` is `{ kind: "combat" }`), so a
+    // turn has exactly one postcombat main phase and it is the second.
+    [
+        "at the beginning of your second main phase",
+        { kind: "phase", phase: "POSTCOMBAT_MAIN", scope: "your" },
+    ],
     // CR 701.21a — only a permanent's controller can sacrifice it, so "you
     // sacrifice" is a land YOU control moved to its owner's graveyard by a
     // sacrifice.
     [
         "whenever you sacrifice a land",
         { kind: "sacrificed", scope: "yours", permanentType: "Land" },
+    ],
+    // CR 701.21a + CR 603.10a — the same head over every permanent type: any
+    // sacrifice the controller makes, the source's own included (it looks
+    // back in time, so the source leaving with the others still sees them).
+    [
+        "whenever you sacrifice a permanent",
+        { kind: "sacrificed", scope: "yours" },
     ],
     // CR 701.23a — the act of searching triggers it, found or not; "their
     // library" is the searcher's own.
@@ -959,6 +1030,19 @@ export const SELF_HEADS: readonly {
         opener: "whenever ",
         tail: " attacks while saddled",
         ir: { kind: "attacks", scope: "self", whileSaddled: true },
+    },
+    // CR 508.3a + CR 603.2 + CR 111.1 — the source's own attack, triggering
+    // only while its controller controls a token as it is declared. "while
+    // you control a creature token", "another token" and the other self
+    // events are neighbours with no fixture here and stay refused.
+    {
+        opener: "whenever ",
+        tail: " attacks while you control a token",
+        ir: {
+            kind: "attacks",
+            scope: "self",
+            whileYouControl: { isToken: true },
+        },
     },
     // CR 506.5 — the source is the only creature declared as an attacker.
     {
@@ -1183,10 +1267,12 @@ export function matchSelfHead(span: string): TriggerHeadIR | null {
  *    ("Whenever {self} attacks, IT gets …", CR 109.2).
  *  - `"combatant"` — the head fires per attacking or blocking CREATURE and
  *    names that creature (CR 508.3a / 509.3a), which is not the source.
+ *  - `"damage-source"` — the head fires per creature dealing the damage and
+ *    names that creature (CR 510.2), which is not the source either.
  */
 export function headPronounReferent(
     head: TriggerHeadIR
-): "source" | "combatant" | "host" | null {
+): "source" | "combatant" | "host" | "damage-source" | null {
     switch (head.kind) {
         case "enters":
         case "dies":
@@ -1215,7 +1301,11 @@ export function headPronounReferent(
         // CR 303.4b — "enchanted creature" names the Aura's host, not the Aura.
         // CR 608.2h — "deals damage to a creature" names a second creature,
         // nearer than the source, so "it" is a guess between the two.
+        // CR 510.2 — "a creature you control deals combat damage": the firing
+        // names the creature that dealt it, not the source.
         case "damage-dealt":
+            if (head.source === "creature-yours")
+                return head.recipient === "player" ? "damage-source" : null;
             return head.source === "self" && head.recipient !== "creature"
                 ? "source"
                 : null;
@@ -1303,6 +1393,25 @@ const ENTERS_MANA_VALUE_FLOOR =
 /** CR 603.6a + 208.1 — an entering creature of yours gated on a power floor. */
 const YOURS_ENTERS_POWER_FLOOR =
     /^whenever a creature you control with power (\d+) or greater enters$/;
+
+/**
+ * CR 603.6a + 208.1 — ANOTHER entering creature of yours gated on a power
+ * ceiling. "a creature you control with power N or less" (the source
+ * included) and "another creature with power N or less" (any controller) are
+ * neighbours with no fixture here and stay refused.
+ */
+const ANOTHER_YOURS_ENTERS_POWER_CEILING =
+    /^whenever another creature you control with power (\d+) or less enters$/;
+
+/**
+ * CR 603.2 + 205.2a + 202.3 — "whenever you cast a creature spell with mana
+ * value N or greater": the type row narrowed by a mana-value floor on the
+ * spell as cast (CR 202.3e — X at its announced value). "a noncreature spell
+ * with …", "a spell with …" and the other casters are neighbours with no
+ * fixture here and stay refused.
+ */
+const YOU_CAST_CREATURE_MANA_VALUE_FLOOR =
+    /^whenever you cast a creature spell with mana value (\d+) or greater$/;
 
 /**
  * CR 603.6a + 205.3 — "whenever another [nontoken] <subtypes> you control
@@ -1512,6 +1621,30 @@ export const triggerHeadRule: Rule<TriggerHeadIR> = subGrammar(
                 scope: "yours",
                 creaturesOnly: true,
                 powerAtLeast: Number(powerFloor[1]),
+            });
+        // CR 603.6a + 208.1 — the power ceiling on another creature of yours.
+        const powerCeiling = ANOTHER_YOURS_ENTERS_POWER_CEILING.exec(
+            span.toLowerCase()
+        );
+        if (powerCeiling !== null)
+            return ok({
+                kind: "enters",
+                scope: "another-yours",
+                creaturesOnly: true,
+                powerAtMost: Number(powerCeiling[1]),
+            });
+        // CR 603.2 + 202.3 — the creature cast row with a mana-value floor.
+        const castFloor = YOU_CAST_CREATURE_MANA_VALUE_FLOOR.exec(
+            span.toLowerCase()
+        );
+        if (castFloor !== null)
+            return ok({
+                kind: "spell-cast",
+                scope: "you",
+                filter: {
+                    types: ["Creature"],
+                    manaValueAtLeast: Number(castFloor[1]),
+                },
             });
         return fail("not a trigger head this grammar knows", span);
     }),

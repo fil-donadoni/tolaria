@@ -356,8 +356,8 @@ describe("cast / phase / zone-change trigger heads — refused neighbours", () =
         "Whenever an opponent casts a noncreature spell, draw a card.",
         // A cast-zone narrowing the self row does not read.
         "When you cast this spell from your graveyard, draw a card.",
-        // The other main phase.
-        "At the beginning of your second main phase, draw a card.",
+        // The second main phase of a player the row does not name.
+        "At the beginning of each player's second main phase, draw a card.",
         // A second leg the enters-or-leaves row does not read.
         "When this artifact enters or dies, draw a card.",
         // The plural verb is the NAME's; "this artifact enter" is no head.

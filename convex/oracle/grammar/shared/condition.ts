@@ -324,7 +324,7 @@ export const conditionRule: Rule<TriggerConditionIR> = subGrammar(
             return graveyardCountRule.run(clause, ctx);
         const counted = countedConditionRule.run(clause, ctx);
         if (counted.ok) return counted;
-        return controlsRule.run(clause, ctx);
+        return triggerControlsRule.run(clause, ctx);
     }),
     // CR 603.4 — an intervening "if" clause opens with the word itself.
     (span) => /^if /i.test(span)
@@ -623,22 +623,38 @@ const countedConditionRule: Rule<CountedControlsIR> =
  * and a static's "as long as you control …" (CR 611.3a). One reading for all
  * three, so a descriptor one site accepts is never refused by another.
  */
-export const controlsRule: Rule<ConditionIR> = rule("controls", (span, ctx) => {
-    const opener = "you control ";
-    if (!span.startsWith(opener))
-        return fail("not a condition this grammar knows", span);
-    const filter = singularControlledFilter(
-        span.slice(opener.length),
-        span,
-        ctx
-    );
-    if (!filter.ok) return filter;
-    return ok({
-        kind: "controls" as const,
-        filter: filter.value,
-        atLeast: 1,
-    });
+export const controlsRule: Rule<ConditionIR> = controlsRuleWith({});
+
+/**
+ * CR 603.4 + CR 208.1 — the intervening "if" also reads a POWER bound ("if
+ * you control a creature with power 4 or greater"): the trigger gate counts
+ * through `countControlledMatching` with the game state in hand, which reads
+ * each permanent's effective power (CR 613.4). The resolution-time and static
+ * sites have no such reader, so they keep {@link controlsRule} and refuse it.
+ */
+const triggerControlsRule: Rule<ConditionIR> = controlsRuleWith({
+    power: true,
 });
+
+function controlsRuleWith(allow: { readonly power?: true }): Rule<ConditionIR> {
+    return rule("controls", (span, ctx) => {
+        const opener = "you control ";
+        if (!span.startsWith(opener))
+            return fail("not a condition this grammar knows", span);
+        const filter = singularControlledFilter(
+            span.slice(opener.length),
+            span,
+            ctx,
+            allow
+        );
+        if (!filter.ok) return filter;
+        return ok({
+            kind: "controls" as const,
+            filter: filter.value,
+            atLeast: 1,
+        });
+    });
+}
 
 /**
  * `"an opponent controls a nonbasic land"` — the static site's opponent half
@@ -683,8 +699,9 @@ export function singularControlledFilter(
     span: string,
     ctx: RuleContext,
     /** `supertypes: true` — the site reads live supertypes (a static's layer
-     *  view), so CR 205.4a's refusal below does not apply to it. */
-    allow: { readonly supertypes?: true } = {}
+     *  view), so CR 205.4a's refusal below does not apply to it. `power: true`
+     *  — the site reads effective power (see {@link triggerControlsRule}). */
+    allow: { readonly supertypes?: true; readonly power?: true } = {}
 ): RuleResult<PermanentFilter> {
     const article = ARTICLES.find((a) => rest.startsWith(a));
     if (article === undefined)
@@ -801,11 +818,13 @@ function controlledFilter(
         readonly supertypes?: true;
         readonly tapped?: true;
         readonly excludeSource?: true;
+        readonly power?: true;
     } = {}
 ): RuleResult<PermanentFilter> {
     const filter = permanentFilterFromDescriptor(descriptor, {
         colors: true,
         ...(allow.tapped === true ? { tapped: true as const } : {}),
+        ...(allow.power === true ? { power: true as const } : {}),
         ...(allow.excludeSource === true
             ? { excludeSource: true as const }
             : {}),

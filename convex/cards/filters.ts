@@ -277,6 +277,12 @@ export interface SpellFilter {
      *  count over a flag: monocolored (CR 105.2a) is the same axis at a
      *  different bound. Colourless fails it (CR 105.2c — no colour to count). */
     colorCountAtLeast?: number;
+    /** Inclusive lower bound on the spell's mana value as it sits on the stack
+     *  (CR 202.3e — each `{X}` at its announced value): "whenever you cast a
+     *  creature spell with mana value 6 or greater". The SPELL twin of
+     *  `PermanentFilter.manaValueAtLeast`, and fail-CLOSED like it: a caller
+     *  that cannot supply `MatchableSpell.manaValue` matches nothing. */
+    manaValueAtLeast?: number;
     /** OR ACROSS filter dimensions — the SPELL twin of `PermanentFilter.any`
      *  (issue #897), same semantics: a non-empty array of full `SpellFilter`
      *  clauses, the spell matching if it matches AT LEAST ONE, ANDed with every
@@ -395,6 +401,9 @@ export interface MatchableSpell {
     types: ReadonlyArray<CardType>;
     subtypes: ReadonlyArray<string>;
     colors: ReadonlyArray<Color>;
+    /** CR 202.3e — the spell's mana value on the stack, when the caller knows
+     *  it (`SpellCastEvent.spellManaValue`). */
+    manaValue?: number;
 }
 
 /** Structurally-typed description of a damage source for
@@ -723,6 +732,14 @@ export function matchesSpellFilter(
         filter.colorCountAtLeast !== undefined &&
         new Set(spell.colors.filter((c) => c !== "C")).size <
             filter.colorCountAtLeast
+    ) {
+        return false;
+    }
+    // CR 202.3 — an unknown mana value fails the bound CLOSED.
+    if (
+        filter.manaValueAtLeast !== undefined &&
+        (spell.manaValue === undefined ||
+            spell.manaValue < filter.manaValueAtLeast)
     ) {
         return false;
     }

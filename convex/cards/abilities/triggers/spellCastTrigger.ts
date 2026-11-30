@@ -250,6 +250,13 @@ export function spellCastTrigger(args: SpellCastTriggerArgs): TriggeredAbility {
                     types: event.spellTypes,
                     subtypes: event.spellSubtypes,
                     colors: event.spellColors,
+                    // CR 202.3e — the cast spell's mana value on the stack, X
+                    // included; absent (a copy, a hand-built fixture), a
+                    // mana-value bound fails closed.
+                    ...(event.type === "SPELL_CAST" &&
+                    event.spellManaValue !== undefined
+                        ? { manaValue: event.spellManaValue }
+                        : {}),
                 };
                 if (!matchesSpellFilter(spell, args.filter)) return false;
             }

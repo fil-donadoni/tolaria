@@ -277,6 +277,15 @@ export const EVENT_FIELD_REGISTRY: Record<
                     ? e.target.id
                     : undefined,
         },
+        // CR 510.2 + CR 608.2h — "whenever a creature you control deals combat
+        // damage to a player, put a +1/+1 counter on THAT CREATURE": the
+        // object that dealt the damage. The source twin of `damagedPermanent`,
+        // resolved through the same battlefield-presence recheck.
+        damageSource: {
+            family: "object",
+            resolve: (e) =>
+                e.type === "DAMAGE_DEALT" ? e.sourceInstanceId : undefined,
+        },
         // CR 120.3 — "whenever ~ deals damage, you gain THAT MUCH life": the
         // amount of damage the event dealt. The numeric twin of the two id
         // fields above (`EventFieldFamily` "number").
