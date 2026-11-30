@@ -385,7 +385,10 @@ con origin `server-deadline`. Se il driver del giocatore ha segnalato di aver
 LASCIATO proprio quel `seq` — navigazione, tab chiusa (`pagehide`) o nascosta
 (`visibilitychange`), `src/hooks/useBotDriverExitReport.ts` →
 `botLiveness.reportDriverExit`, tabella `botDriverExits` — l'avanzamento
-avviene comunque ma senza report: un giocatore uscito non è un fault del Bot. È il pattern di **cancellazione basata su seq**:
+avviene comunque ma senza report: un giocatore uscito non è un fault del Bot.
+Quell'avanzamento silenzioso porta l'uscita al `seq` che salva (nessun client
+ha agito, issue #11331): se il Bot torna in debito subito dopo — l'umano passa
+finché non può agire — anche quella finestra si chiude senza report. È il pattern di **cancellazione basata su seq**:
 Convex non ha una cancellazione economica dei job schedulati, quindi il job
 confronta il `seq` catturato alla schedulazione con quello vivo (lo riusa
 identico l'Auto-Pick del draft, con `pickSeq`).
