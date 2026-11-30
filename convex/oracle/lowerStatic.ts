@@ -257,6 +257,13 @@ export type LowerStaticResult =
 const DOES_NOT_UNTAP_MARKER = "does-not-untap";
 
 /**
+ * CR 509.1b — "can't be blocked", spelled as the Mechanics Registry's
+ * `unblockable` keyword row (the obsolete keyword name the engine still reads,
+ * `gre/combatRegistry.ts`).
+ */
+const UNBLOCKABLE_KEYWORD = "unblockable";
+
+/**
  * CR 509.1b — the engine-internal `minimum-blockers:N` marker for "can't be
  * blocked except by N or more creatures", read by `MINIMUM_BLOCKER_RULES`
  * (`gre/combatRegistry.ts`). Spelled as the Mechanics Registry row's
@@ -1056,6 +1063,13 @@ export function lowerStaticClause(
             return {
                 ok: true,
                 lowered: { staticAbility: minimumBlockersMarker(clause.count) },
+            };
+        // CR 509.1b — no creature may block it: the `unblockable` keyword the
+        // combat registry's evasion rule reads off the permanent.
+        case "self-unblockable":
+            return {
+                ok: true,
+                lowered: { staticAbility: UNBLOCKABLE_KEYWORD },
             };
         // CR 601.2c — the engine's own `StaticTargetChoiceRequirement`, whole
         // (see `CompiledStaticEffect`). The id is a private handle, so it is

@@ -129,6 +129,7 @@ export const STATIC_FILTER_FIELDS: ReadonlySet<string> = new Set([
     "isAttacking",
     "isBlocking",
     "excludeSource",
+    "isToken",
 ]);
 
 /**
