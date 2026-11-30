@@ -49497,6 +49497,7 @@
         {"id":"601.2f","line":"detail: \"a CR 601.2f cost increase on the board that the open land cannot cover\",","sites":1,"status":"confirmed","ruleHash":"0e5bab9baa20723d"},
         {"id":"107.1b","line":"// power is summed as negative (CR 107.1b).","sites":1,"status":"confirmed","ruleHash":"2893138601c9fc62"},
         {"id":"608.2b","line":"// left the graveyard between cast and resolution (CR 608.2b).","sites":1,"status":"baseline"},
+        {"id":"701.13a","line":"// target, so hexproof does not bar it), which is exiled (CR 701.13a); then","sites":1,"status":"confirmed","ruleHash":"66f7fd89f2c2b10f"},
         {"id":"608.2b","line":"// (CR 608.2b); X = 0 stacks a harmless 0-damage shield (the executor no-ops","sites":1,"status":"baseline"},
         {"id":"611.2c","line":"* just taken (CR 611.2c — a resolved effect's affected set is fixed when it","sites":1,"status":"confirmed","ruleHash":"eb5cc884f54a8ee4"},
         {"id":"110.1","line":"\"the acted-on object was a card in a graveyard (CR 110.1)\",","sites":1,"status":"confirmed","ruleHash":"bcf49ccc274770a9"},
