@@ -40380,6 +40380,14 @@
         "source": "compiled"
     },
     {
+        "name": "Gloomlake Verge",
+        "scryfallId": "83f510b7-4cbd-4883-9c26-c8824bc668ac",
+        "oracleId": "d71bda4c-3dee-4398-8fd0-f77d8743b887",
+        "firstSet": "dsk",
+        "firstPrintId": "83f510b7-4cbd-4883-9c26-c8824bc668ac",
+        "firstPrintSet": "dsk"
+    },
+    {
         "name": "Gloomwidow",
         "scryfallId": "99bda306-1e37-4359-a649-fcd8a5a7e2fc",
         "oracleId": "e5139376-cdb1-4f1e-b417-b956d6b713b9",
