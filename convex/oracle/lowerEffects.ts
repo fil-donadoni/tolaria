@@ -4338,6 +4338,10 @@ function lowerSentenceBody(
                             op: "moveZone",
                             target: { ref: "$each" },
                             to: "battlefield",
+                            // CR 110.5b — "… to the battlefield tapped".
+                            ...(sentence.tapped === true
+                                ? { tapped: true }
+                                : {}),
                         },
                     ],
                 },

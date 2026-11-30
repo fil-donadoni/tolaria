@@ -1636,6 +1636,9 @@ export type EffectSentenceIR =
            */
           readonly kind: "graveyard-sweep";
           readonly cardType: CardType;
+          /** CR 110.5b — "… to the battlefield tapped": every returned
+           *  permanent enters tapped (World Shaper). */
+          readonly tapped?: true;
       }
     | {
           /**
@@ -7000,7 +7003,7 @@ const TAP_AND_STUN_IT =
 /** CR 701.17a — "Mill three cards" (the controller's own library). */
 /** CR 400.7 — "Return all enchantment cards from your graveyard to the battlefield". */
 const RETURN_ALL_FROM_GRAVEYARD =
-    /^Return all (\w+) cards from your graveyard to the battlefield$/;
+    /^Return all (\w+) cards from your graveyard to the battlefield( tapped)?$/;
 /** CR 113.6b — "return this card from your graveyard to your hand". */
 const RETURN_SELF_FROM_GRAVEYARD =
     /^Return this card (?:from your graveyard )?to your hand$/;
@@ -11426,6 +11429,7 @@ function effectSentence(
         return ok({
             kind: "graveyard-sweep" as const,
             cardType,
+            ...(sweep[2] !== undefined ? { tapped: true as const } : {}),
         } satisfies EffectSentenceIR);
     }
     if (RETURN_SELF_FROM_GRAVEYARD.test(span))
