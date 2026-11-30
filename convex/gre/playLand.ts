@@ -45,6 +45,7 @@ import {
     getPlayer,
     payMayPayCost,
     normalizeMayPayCost,
+    mayPayBeholdPickCandidateIds,
     resetBattlefieldTransientState,
     applyEntryGrantRiders,
     clearExileLinksToEnteringSource,
@@ -71,6 +72,7 @@ import type { MayPayCost } from "../cards/types";
 import { playLandFaceDefinition, type PlayLandFace } from "./modalLandPlay";
 import { stampModalBackFace } from "./transform";
 import { applyEntersPrepared } from "./prepare";
+import { beholdLegText } from "./behold";
 
 /** CR 712.12 — the entry replacement the CHOSEN FACE declares ("as this land
  *  enters, you may pay 3 life…"), or `undefined` when that face declares none.
@@ -1117,9 +1119,33 @@ export function enqueueLandEntryChoice(
         ...(asEntersAnswers ? { landEntryAnswers: asEntersAnswers } : {}),
         cost,
         count: 1,
-        prompt: `You may pay ${payCostText(cost)}. If you don't, ${name} enters tapped.`,
+        prompt: `${landEntryOfferText(cost)}. If you don't, ${name} enters tapped.`,
+        // CR 701.4a — a behold clause whose dominant pick (a permanent) runs
+        // short and whose hand candidates differ asks WHICH card to reveal:
+        // the payer's hand lights up exactly as for a may-pay hand pick.
+        ...beholdPickFields(state, playerId, cost),
     });
     state.priorityPlayerId = playerId;
+}
+
+/** CR 614.12 / 701.4a — the offer half of the land-entry prompt: "You may pay
+ *  2 life" for a pay clause, "You may behold a Jace" for a behold clause. */
+function landEntryOfferText(cost: MayPayCost): string {
+    const behold = normalizeMayPayCost(cost).behold;
+    return behold
+        ? `You may ${beholdLegText(behold)}`
+        : `You may pay ${payCostText(cost)}`;
+}
+
+/** CR 701.4a — the `zone`/`candidateIds` pick fields of a behold clause that
+ *  asks a pick, or none. */
+function beholdPickFields(
+    state: GameState,
+    playerId: string,
+    cost: MayPayCost
+): { zone?: "hand"; candidateIds?: string[] } {
+    const ids = mayPayBeholdPickCandidateIds(state, playerId, cost);
+    return ids.length > 0 ? { zone: "hand", candidateIds: ids } : {};
 }
 
 /** The land a suspended `land-entry-tapped` choice is waiting on, together
@@ -1223,10 +1249,24 @@ export function finalizeLandEntry(
     /** CR 614.1c (issue #2672) — the choice's own
      *  `PendingChoice.landEntryAnswers`: the land's as-enters answers, made
      *  before this pay-choice. */
-    asEntersAnswers?: StagedEntryAnswers
+    asEntersAnswers?: StagedEntryAnswers,
+    /** CR 701.4a — the hand card(s) the player chose to reveal for a behold
+     *  clause, validated at the submit boundary. */
+    beholdIds?: string[]
 ): CardInstanceState {
     const player = getPlayer(state, playerId);
-    if (accept) payMayPayCost(state, playerId, cost);
+    if (accept) {
+        payMayPayCost(
+            state,
+            playerId,
+            cost,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            beholdIds
+        );
+    }
 
     // Play-land path (CR 305): the land is still in the zone it is being PLAYED
     // from for the choice window — hand, the top of the library (Courser of

@@ -754,6 +754,16 @@
         "source": "compiled"
     },
     {
+        "name": "Adherent of Hope",
+        "scryfallId": "ce2bc7ad-458d-445e-a0a9-7897b596fdd0",
+        "oracleId": "b5f5400e-f341-40e3-b935-36d9cf983a20",
+        "firstSet": "m21",
+        "firstPrintId": "ce2bc7ad-458d-445e-a0a9-7897b596fdd0",
+        "firstPrintSet": "m21",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Adorned Crocodile",
         "scryfallId": "bb13a34b-6ac8-47cb-9e91-47106a585fc1",
         "oracleId": "fb49c7d2-d750-4676-b90e-76e7fae70a25",
@@ -1645,6 +1655,16 @@
         "firstPrintId": "d9039a58-2f17-4b8a-b714-3a2f0b46f057",
         "firstPrintSet": "fra",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Ajani's Comrade",
+        "scryfallId": "5bebef1c-2f03-4e0a-b3ba-861546ebf8a6",
+        "oracleId": "15b86440-2040-47ae-ab4e-8445b3e24462",
+        "firstSet": "aer",
+        "firstPrintId": "5bebef1c-2f03-4e0a-b3ba-861546ebf8a6",
+        "firstPrintSet": "aer",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -3310,6 +3330,16 @@
         "firstSet": "akh",
         "firstPrintId": "d14c753e-c5bf-4c34-b408-ac367b6ca6ab",
         "firstPrintSet": "akh",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Angrath's Ambusher",
+        "scryfallId": "48181263-11fd-444e-9fef-02ccfe016c8c",
+        "oracleId": "85791f11-44ab-4405-b284-1d91c7e0afbb",
+        "firstSet": "rix",
+        "firstPrintId": "48181263-11fd-444e-9fef-02ccfe016c8c",
+        "firstPrintSet": "rix",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -15086,6 +15116,16 @@
         "source": "compiled"
     },
     {
+        "name": "Celestial Messenger",
+        "scryfallId": "89e92e98-202f-4790-8411-17aebffe19fe",
+        "oracleId": "cf40caa2-cd5b-4372-ad4a-7f4cf564241e",
+        "firstSet": "m20",
+        "firstPrintId": "89e92e98-202f-4790-8411-17aebffe19fe",
+        "firstPrintSet": "m20",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Celestial Prism",
         "scryfallId": "a47417cb-1ea7-4f65-ba06-e27a99373114",
         "oracleId": "eb228a6c-bceb-45c3-a258-3f209682e1c6",
@@ -19507,6 +19547,16 @@
         "firstPrintId": "a3776b1c-4a3f-43b9-962e-64010f286ba5",
         "firstPrintSet": "ala",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Court Cleric",
+        "scryfallId": "dc2e1a93-4b5c-4f89-9e11-1693dee64b63",
+        "oracleId": "dec9edbb-677b-4773-8bc4-b388d7592276",
+        "firstSet": "m19",
+        "firstPrintId": "dc2e1a93-4b5c-4f89-9e11-1693dee64b63",
+        "firstPrintSet": "m19",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -39472,6 +39522,16 @@
         "source": "compiled"
     },
     {
+        "name": "Gideon's Company",
+        "scryfallId": "a0a64d2e-8b89-4642-84c2-b01dfe11312e",
+        "oracleId": "083dcc19-3357-48e4-94e8-8da5bbfba210",
+        "firstSet": "war",
+        "firstPrintId": "a0a64d2e-8b89-4642-84c2-b01dfe11312e",
+        "firstPrintSet": "war",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Gideon's Lawkeeper",
         "scryfallId": "1c71eb81-a077-4c85-a4ce-4ad664486bee",
         "oracleId": "bae86bb0-5a97-4f6a-8a3f-4e6848bfacc0",
@@ -44628,6 +44688,16 @@
         "source": "compiled"
     },
     {
+        "name": "Harald, King of Skemfar",
+        "scryfallId": "9eac78a2-599f-4dba-aec7-982c5ae3f75a",
+        "oracleId": "0089b07c-7f47-4a9a-9fb7-cc38ec9d7bcd",
+        "firstSet": "khm",
+        "firstPrintId": "9eac78a2-599f-4dba-aec7-982c5ae3f75a",
+        "firstPrintSet": "khm",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Harbinger of the Seas",
         "scryfallId": "00212714-a410-4cbc-bf1c-f90d7d77378c",
         "oracleId": "84910453-e5dc-4bff-8554-86a5f4ab2746",
@@ -46583,6 +46653,16 @@
         "firstPrintId": "bf97e572-90d6-46fc-81c3-956a7ef88983",
         "firstPrintSet": "grn",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Historian of Zhalfir",
+        "scryfallId": "ae981da0-f32c-49d5-bcb0-2b9255a4e1fe",
+        "oracleId": "87e9065d-814a-47fa-9e92-19fb6fd6d78c",
+        "firstSet": "m21",
+        "firstPrintId": "ae981da0-f32c-49d5-bcb0-2b9255a4e1fe",
+        "firstPrintSet": "m21",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -52346,6 +52426,16 @@
         "firstSet": "ice",
         "firstPrintId": "c524ac2a-294c-4b19-b00b-999e370a3b95",
         "firstPrintSet": "ice"
+    },
+    {
+        "name": "Karplusan Hound",
+        "scryfallId": "95179b31-8cb5-4dd9-ad93-782b8774534d",
+        "oracleId": "7af53dd7-3994-48f1-9ae1-44380ac56ee0",
+        "firstSet": "dom",
+        "firstPrintId": "95179b31-8cb5-4dd9-ad93-782b8774534d",
+        "firstPrintSet": "dom",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Karplusan Wolverine",
@@ -73322,6 +73412,16 @@
         "firstPrintId": "a2e37de8-66a1-4afa-aa6f-1151f849dfa8",
         "firstPrintSet": "m14",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Predatory Wurm",
+        "scryfallId": "4073cbc6-11de-4d4a-bcd7-792f9b7c5219",
+        "oracleId": "99ed6e18-7f14-4ea8-baee-ad6c081388ff",
+        "firstSet": "m21",
+        "firstPrintId": "4073cbc6-11de-4d4a-bcd7-792f9b7c5219",
+        "firstPrintSet": "m21",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -101245,6 +101345,16 @@
         "source": "compiled"
     },
     {
+        "name": "Theorist's Sanctum",
+        "scryfallId": "22db5bba-46c9-4a26-821d-303ddb386ea4",
+        "oracleId": "37513bd8-7303-4ac6-a7a7-224184faf758",
+        "firstSet": "fra",
+        "firstPrintId": "22db5bba-46c9-4a26-821d-303ddb386ea4",
+        "firstPrintSet": "fra",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Theorix Charm",
         "scryfallId": "2835c9aa-0904-44db-8da2-e8c4e04201aa",
         "oracleId": "cf527bbd-e898-4aa9-909d-daec2f4b62ad",
@@ -109999,6 +110109,16 @@
         "source": "compiled"
     },
     {
+        "name": "Vivien's Crocodile",
+        "scryfallId": "7c51c6bd-2ecc-4d92-a406-fcb31e889b45",
+        "oracleId": "b49791f9-525c-4b04-954d-d7678c5565e3",
+        "firstSet": "m20",
+        "firstPrintId": "7c51c6bd-2ecc-4d92-a406-fcb31e889b45",
+        "firstPrintSet": "m20",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Vivisection",
         "scryfallId": "684a3631-f2d6-4a64-a04a-893f452e3a60",
         "oracleId": "46f78c42-85d1-4cd4-9fc3-d5fdec04a4c8",
@@ -110774,6 +110894,16 @@
         "firstPrintId": "155ae6c0-5085-45f1-ba9f-508d501fee2c",
         "firstPrintSet": "ths",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Vraska's Conquistador",
+        "scryfallId": "4d890a17-ffd4-4bda-bef3-2c116f7bf66f",
+        "oracleId": "d3839a3f-3018-4a8d-b298-3f5b5fc70cd1",
+        "firstSet": "rix",
+        "firstPrintId": "4d890a17-ffd4-4bda-bef3-2c116f7bf66f",
+        "firstPrintSet": "rix",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {

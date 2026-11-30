@@ -37,6 +37,7 @@ import {
     type ManaCost as CardManaCost,
     type MayPayCost,
     type CostLegs,
+    type MayPayLegs,
     type MovableZone,
     PERMANENT_TYPES,
     type PermanentFilter,
@@ -171,6 +172,17 @@ import {
     stackTransformStamp,
 } from "./transform";
 import { applyIndefiniteSupertypeMutation, liveSupertypesOf } from "./snow";
+import {
+    beholdHandCandidates,
+    beholdHandPickCandidateIds,
+    beholdHandPickCount,
+    beholdHandPickLegal,
+    beholdLegText,
+    beholdPermanentCandidates,
+    beholdSelection,
+    canBeholdFrom,
+} from "./behold";
+import type { BeholdCandidates } from "./behold";
 import {
     buildAutoTapSources,
     manaFromPlan,
@@ -21194,6 +21206,21 @@ export function buildSpellContext(
                     routed.playerId,
                     req.cost
                 );
+            } else if (req.cost) {
+                // CR 701.4a — a BEHOLD leg whose dominant pick (a permanent)
+                // runs short and whose hand candidates would show different
+                // cards: light up the payer's hand so they choose WHICH
+                // card(s) to reveal; otherwise nothing is set and the pay
+                // takes the dominant pick (`gre/behold.ts`).
+                const beholdPick = mayPayBeholdPickCandidateIds(
+                    state,
+                    routed.playerId,
+                    req.cost
+                );
+                if (beholdPick.length > 0) {
+                    entry.zone = "hand";
+                    entry.candidateIds = beholdPick;
+                }
             }
             state.pendingChoices = (state.pendingChoices ?? []).concat([entry]);
             return undefined;
@@ -28739,18 +28766,19 @@ function formatManaCost(cost: ManaCost): string {
 
 // ─── May-pay cost union (CR 117.3a / 118.4 / 702.24, ADR 0042) ──────────────
 
-/** Distinguishes the {@link CostLegs} shape from a bare `ManaCost`. The legs
- *  form is the ONLY value carrying a `mana` / `life` / `permanent` / `hand` /
- *  `energy` / `graveyard` key; a bare `ManaCost` carries only mana symbol
- *  keys. */
-function isMayPayUnion(cost: MayPayCost): cost is CostLegs {
+/** Distinguishes the {@link MayPayLegs} shape from a bare `ManaCost`. The
+ *  legs form is the ONLY value carrying a `mana` / `life` / `permanent` /
+ *  `hand` / `energy` / `graveyard` / `behold` key; a bare `ManaCost` carries
+ *  only mana symbol keys. */
+function isMayPayUnion(cost: MayPayCost): cost is MayPayLegs {
     return (
         "mana" in cost ||
         "life" in cost ||
         "permanent" in cost ||
         "hand" in cost ||
         "energy" in cost ||
-        "graveyard" in cost
+        "graveyard" in cost ||
+        "behold" in cost
     );
 }
 
@@ -28766,6 +28794,7 @@ export function normalizeMayPayCost(cost: MayPayCost): NormalizedMayPayCost {
             ...(cost.hand ? { hand: cost.hand } : {}),
             ...(cost.energy !== undefined ? { energy: cost.energy } : {}),
             ...(cost.graveyard ? { graveyard: cost.graveyard } : {}),
+            ...(cost.behold ? { behold: cost.behold } : {}),
         };
     }
     return { mana: cost as CardManaCost };
@@ -29124,6 +29153,72 @@ export function mayPayDiscardChoiceRequired(
     return candidateCount > mayPayHandLegCount(cost);
 }
 
+/** CR 701.4a — the live candidates of a may-pay BEHOLD leg for `playerId`:
+ *  the permanents they control with the quality (read like the permanent
+ *  leg's, with live colours and supertypes) and the hand cards with it (read
+ *  in the hand, CR 113.6c). `undefined` when the cost has no behold leg. */
+export function mayPayBeholdCandidates(
+    state: GameState,
+    playerId: string,
+    cost: MayPayCost
+): BeholdCandidates | undefined {
+    const leg = normalizeMayPayCost(cost).behold;
+    if (!leg) return undefined;
+    const player = getPlayer(state, playerId);
+    const permanents = beholdPermanentCandidates(
+        player.battlefield.map((c) => ({
+            ...c,
+            colors: STATIC_EFFECT_CTX.getColors(c),
+        })),
+        leg,
+        { selfControllerId: playerId, supertypesOf: liveSupertypesOf }
+    );
+    return {
+        permanentIds: permanents.map((c) => c.id),
+        hand: beholdHandCandidates(player.hand, leg),
+    };
+}
+
+/** CR 701.4a — the hand cards a may-pay BEHOLD leg asks the player to pick
+ *  among, or `[]` when it asks nothing (a permanent covers it, or every
+ *  candidate would show the same card) — `gre/behold.ts`
+ *  `beholdHandPickCount`. Read by `requestMayPay`, the land-entry enqueue and
+ *  both submit boundaries, so the prompt and the validation see ONE set. */
+export function mayPayBeholdPickCandidateIds(
+    state: GameState,
+    playerId: string,
+    cost: MayPayCost
+): string[] {
+    const leg = normalizeMayPayCost(cost).behold;
+    const candidates = mayPayBeholdCandidates(state, playerId, cost);
+    return leg && candidates ? beholdHandPickCandidateIds(candidates, leg) : [];
+}
+
+/** CR 701.4a — validates a submitted behold pick at a submit boundary: when
+ *  the leg owes a pick and the payer NAMED cards, `beholdIds` must name
+ *  exactly that many distinct candidate hand cards. Absent ids take the
+ *  default pick in hand order (`beholdSelection`) — the Bot's minimal-legal
+ *  answer, as for the may-pay sacrifice and discard legs (`payMayPayCost`);
+ *  the UI never submits without a pick (its Behold gate). When no pick is
+ *  owed the ids are ignored. Throws with the player-facing reason. */
+export function assertMayPayBeholdPick(
+    state: GameState,
+    playerId: string,
+    cost: MayPayCost,
+    beholdIds: readonly string[] | undefined
+): void {
+    const leg = normalizeMayPayCost(cost).behold;
+    const candidates = mayPayBeholdCandidates(state, playerId, cost);
+    if (!leg || !candidates) return;
+    if (beholdHandPickCount(candidates, leg) === 0) return;
+    if (beholdIds === undefined || beholdIds.length === 0) return;
+    if (!beholdHandPickLegal(candidates, leg, beholdIds ?? [])) {
+        throw new Error(
+            `Choose the card(s) to reveal to ${beholdLegText(leg)}`
+        );
+    }
+}
+
 /** The cards of `graveyard` that could pay a may-pay GRAVEYARD leg (CR 118.3 /
  *  118.12a): every card matching the leg's filter, read with its graveyard
  *  characteristics (CR 113.6c). Generic over {@link MayPayHandCard} — the
@@ -29395,6 +29490,13 @@ export function canPayMayPayCost(
         // so that leg fails CLOSED here rather than being paid as a pick.
         return false;
     }
+    if (norm.behold) {
+        // CR 701.4a — enough distinct objects with the quality across the
+        // two halves (a permanent you control, a card in your hand).
+        const candidates = mayPayBeholdCandidates(state, playerId, cost);
+        if (!candidates || !canBeholdFrom(candidates, norm.behold))
+            return false;
+    }
     return true;
 }
 
@@ -29441,11 +29543,13 @@ export function mayPayDeclineForced(
     manaRestriction?: ManaRestriction
 ): boolean {
     const norm = normalizeMayPayCost(cost);
-    const fixed: CostLegs = {
+    const fixed: MayPayLegs = {
         ...(norm.life !== undefined ? { life: norm.life } : {}),
         ...(norm.permanent ? { permanent: norm.permanent } : {}),
         ...(norm.hand ? { hand: norm.hand } : {}),
         ...(norm.energy !== undefined ? { energy: norm.energy } : {}),
+        // CR 701.4a — a mana ability adds no object with the quality.
+        ...(norm.behold ? { behold: norm.behold } : {}),
     };
     if (Object.keys(fixed).length === 0) return false;
     return !canPayMayPayCost(state, playerId, fixed, manaRestriction);
@@ -29464,7 +29568,10 @@ export function mayPayDeclineForced(
  *  victims/cards; when absent (only one legal candidate, `count` covers all,
  *  or a bot's minimal-legal default) the first `count` matching
  *  permanents/cards are auto-selected in author/hand order — CR 701.21a /
- *  701.9 is satisfied trivially when there is nothing to choose. */
+ *  701.9 is satisfied trivially when there is nothing to choose.
+ *
+ *  CR 701.4a — the behold leg takes the dominant pick `beholdSelection`
+ *  settles; `beholdIds` names the hand cards when the player was asked. */
 export function payMayPayCost(
     state: GameState,
     playerId: string,
@@ -29472,10 +29579,24 @@ export function payMayPayCost(
     manaRestriction?: ManaRestriction,
     sacrificeIds?: string[],
     discardIds?: string[],
-    graveyardIds?: string[]
+    graveyardIds?: string[],
+    beholdIds?: string[]
 ): void {
     const norm = normalizeMayPayCost(cost);
     const player = getPlayer(state, playerId);
+    // CR 701.4a — settle WHAT is beheld before any leg is paid, against the
+    // board the payer answered on: a behold that cannot be performed pays
+    // nothing at all rather than half the cost.
+    const beheld = norm.behold
+        ? beholdSelection(
+              mayPayBeholdCandidates(state, playerId, cost)!,
+              norm.behold,
+              beholdIds
+          )
+        : undefined;
+    if (norm.behold && !beheld) {
+        throw new Error(`Cannot ${beholdLegText(norm.behold)}`);
+    }
     if (
         norm.graveyard &&
         !mayPayGraveyardSelectionLegal(
@@ -29653,5 +29774,11 @@ export function payMayPayCost(
                 destination
             );
         }
+    }
+    if (beheld && beheld.revealedIds.length > 0) {
+        // CR 701.4a / 701.20a — the hand half of behold is a REVEAL: every
+        // player now knows the card, which stays in hand (ADR 0026). The
+        // permanent half changes nothing — the permanent is only chosen.
+        grantKnowledgeToAll(state, playerId, beheld.revealedIds);
     }
 }

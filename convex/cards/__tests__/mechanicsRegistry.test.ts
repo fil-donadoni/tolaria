@@ -435,16 +435,16 @@ describe("Self-verifying implementation status (issue #959)", () => {
         } as MechanicRow;
         expect(hasEngineEvidence(fake)).toBe(false);
 
-        // behold's REAL row (genuinely unwired, no binding at all) must not
+        // clash's REAL row (genuinely unwired, no binding at all) must not
         // pass either — proving the probe would have caught the shroud-style
         // drift, had a genuinely-unwired mechanic been mismarked
-        // "implemented". (ward was this suite's long-standing example until
-        // issue #1312 wired it for real — swapped for another honest planned
-        // row rather than deleted, so this sanity check keeps a live negative
-        // example.)
-        const behold = MECHANICS_REGISTRY.find((r) => r.id === "behold")!;
-        expect(behold.status).toBe("planned");
-        expect(hasEngineEvidence({ ...behold, status: "implemented" })).toBe(
+        // "implemented". (ward, then behold, were this suite's example until
+        // issues #1312 and #10531 wired them for real — each swapped for
+        // another honest planned row rather than deleted, so this sanity
+        // check keeps a live negative example.)
+        const clash = MECHANICS_REGISTRY.find((r) => r.id === "clash")!;
+        expect(clash.status).toBe("planned");
+        expect(hasEngineEvidence({ ...clash, status: "implemented" })).toBe(
             false
         );
     });

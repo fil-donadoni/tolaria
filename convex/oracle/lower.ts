@@ -18,6 +18,7 @@ import type {
     AlternativeCost,
     CardDefinition,
     AbilityMode,
+    BeholdCost,
     Color,
     DamageLifeFloor,
     DeckConstructionAbility,
@@ -132,8 +133,9 @@ interface Accumulator {
     chapterAbilities: ChapterAbilityDefinition[];
     compiledStaticEffects: CompiledStaticEffect[];
     entersTapped: boolean;
-    /** CR 614.12 — the shockland pay-choice. */
-    entersTappedUnlessPay?: { life: number };
+    /** CR 614.12 — the shockland pay-choice, or CR 701.4a — the behold
+     *  land's. */
+    entersTappedUnlessPay?: { life: number } | { behold: BeholdCost };
     /** CR 614.1d — "enters tapped unless you control …". */
     entersTappedUnlessControls?: CompiledControlsCondition;
     /** CR 722.3a — "This creature enters prepared." */

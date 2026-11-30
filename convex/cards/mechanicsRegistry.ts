@@ -173,7 +173,10 @@ const KEYWORD_ACTIONS: MechanicRow[] = [
         name: "Behold",
         kind: "keyword-action",
         cr: "701.4",
-        status: "planned",
+        status: "implemented",
+        binding:
+            "convex/gre/behold.ts (candidates, dominant pick, hand pick) via the may-pay-only MayPayLegs.behold leg: land-entry pay-choice (entersTappedUnlessPay, gre/playLand.ts) and the mayPay Op (gre/state.ts payMayPayCost)",
+        note: 'CR 701.4a — reveal a [quality] card from your hand or choose a [quality] permanent you control; nothing changes zones, a revealed card becomes known to all (CR 701.20a). A permanent is the dominant pick (shows nothing hidden); the player picks which hand card to reveal only when the permanents run short and the hand candidates differ. CR 701.4b — the quality is judged once, as the action is taken: the may-pay\'s recorded answer is what "if you don\'t" / "if you do" read. Issue #10531. Emitted by the `enters tapped unless behold` static rule (Theorist\'s Sanctum); additional-cost and flashback behold forms are their own grammar gaps.',
     },
     // 701.5 Cast
     {
