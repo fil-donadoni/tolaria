@@ -435,3 +435,45 @@ export const uginsLabyrinth = defineCard(() => ({
         },
     ],
 }));
+
+// Disruptor Flute — {2} Artifact. "Flash. As this artifact enters, choose a
+// card name. Spells with the chosen name cost {3} more to cast. Activated
+// abilities of sources with the chosen name can't be activated unless they're
+// mana abilities."
+//
+// CR 702.8a — flash is the registry keyword. CR 614.12a — the as-enters name
+// choice is made before the artifact enters and lands on its `chosenName`
+// (Pithing Needle's compiled `{ kind: "name" }` leg). CR 601.2f — the tax is a
+// SYMMETRIC `cost-modifier` (Thalia's shape: any caster), keyed on the
+// effect source's `chosenName` through `hasChosenName` so a split card's
+// either half is taxed; no name stored, no tax. CR 602.5 / 605.1a — the lock
+// is Pithing Needle's `activation-restriction` with the mana-ability exemption.
+// hand-tail: Spells with the chosen name cost {3} more to cast. (#10583)
+export const disruptorFlute = defineCard(() => ({
+    id: "5cad8671-4761-4014-a8a3-af45627e6e79", // MH3 209
+    rarity: "rare",
+    name: "Disruptor Flute",
+    oracleText:
+        "Flash\nAs this artifact enters, choose a card name.\nSpells with the chosen name cost {3} more to cast.\nActivated abilities of sources with the chosen name can't be activated unless they're mana abilities.",
+    manaCost: { X: 2 },
+    types: ["Artifact"],
+    staticAbilities: ["flash"],
+    entersWith: { asEnters: [{ kind: "name" }] },
+    staticEffects: [
+        {
+            kind: "cost-modifier",
+            appliesToSpell: (card, ctx, effectSource) =>
+                effectSource?.chosenName !== undefined &&
+                ctx.hasChosenName(card, effectSource.chosenName),
+            costIncrease: { X: 3 },
+        },
+        {
+            kind: "activation-restriction",
+            id: "disruptor-flute-name-activation-lock",
+            sourcesNamed: "chosen-name",
+            exemptManaAbilities: true,
+            oracleText:
+                "Activated abilities of sources with the chosen name can't be activated unless they're mana abilities.",
+        },
+    ],
+}));
