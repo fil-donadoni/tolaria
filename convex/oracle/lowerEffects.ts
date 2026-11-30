@@ -5822,6 +5822,21 @@ function lowerSentenceBody(
                 },
             ]);
         }
+        case "surveil": {
+            // CR 701.25a — look at the top N, any number into the graveyard,
+            // the rest back on top in any order: `scryReorder` to the
+            // graveyard.
+            const count = lowerAmount(sentence.count, site);
+            if (!count.ok) return count;
+            return lowered([
+                {
+                    op: "scryReorder",
+                    player: "controller",
+                    count: count.value,
+                    destination: "graveyard",
+                },
+            ]);
+        }
         case "kicked": {
             // CR 702.33g — a kicked limit swap emits no Op: the announcement
             // itself is swapped, and the counter in front runs unchanged.

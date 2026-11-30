@@ -669,6 +669,7 @@ export const EFFECT_SENTENCE_KINDS = [
     "keep-one-of-each-permanent-type",
     "choose-one-per-category",
     "scry",
+    "surveil",
     "loot",
     "shuffle-hand-redraw",
     "shuffle-own-graveyard-into-library",
@@ -2396,6 +2397,15 @@ export type EffectSentenceIR =
            * top in any order. One sentence, one action.
            */
           readonly kind: "scry";
+          readonly count: AmountIR;
+      }
+    | {
+          /**
+           * CR 701.25a — "Surveil N": the controller looks at the top N cards
+           * of their library, puts any number into their graveyard and the
+           * rest back on top in any order. Scry's twin, another destination.
+           */
+          readonly kind: "surveil";
           readonly count: AmountIR;
       }
     | {
@@ -7172,6 +7182,8 @@ const KEEP_TYPE_NOUNS: ReadonlyMap<string, CardType> = new Map([
 ]);
 /** CR 701.22a — "Scry N": the controller looks at their own library's top N. */
 const SCRY_IMPERATIVE = /^Scry (\S+)$/;
+/** CR 701.25a — "Surveil N": the same look, the rest to the graveyard. */
+const SURVEIL_IMPERATIVE = /^Surveil (\S+)$/;
 /** CR 401.4 — the same reorder, looked at by the previous sentence's player. */
 const LIBRARY_REORDER_THAT_PLAYER =
     /^That player looks at the top (\S+) cards of your library, then puts them back in any order$/;
@@ -11569,6 +11581,17 @@ function effectSentence(
         const count = readAmount(scry[1]!);
         if (count === null) return fail(`"${scry[1]}" is not a count`, span);
         return ok({ kind: "scry" as const, count } satisfies EffectSentenceIR);
+    }
+
+    // ── surveil (CR 701.25a) ────────────────────────────────────────────────
+    const surveil = span.match(SURVEIL_IMPERATIVE);
+    if (surveil !== null) {
+        const count = readAmount(surveil[1]!);
+        if (count === null) return fail(`"${surveil[1]}" is not a count`, span);
+        return ok({
+            kind: "surveil" as const,
+            count,
+        } satisfies EffectSentenceIR);
     }
 
     // ── the linked exile's owner creates its token (CR 607.2a) ─────────────
