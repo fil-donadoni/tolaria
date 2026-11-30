@@ -4462,6 +4462,10 @@ export type PendingTarget = {
      *  offered set and the accepted set can't diverge. Used by "nonland
      *  permanent" (Phelia's `type: PERMANENT_TYPES` + `excludeTypes: "Land"`). */
     excludeTypes?: CardType[];
+    /** CR 205.2b — the permanent must have EVERY one of these card types
+     *  ("target artifact creature"). Propagated from
+     *  TargetRequirement.requireTypes. */
+    requireTypes?: CardType[];
     /** If set, EXCLUDES specific permanent instances by id (CR 601.2c "other
      *  than ~"). Propagated from TargetRequirement.excludeInstanceIds — carries
      *  the reflexive self-exclude resolved from `excludeSource` for a triggered

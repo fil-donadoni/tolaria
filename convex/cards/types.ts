@@ -1079,6 +1079,16 @@ export interface TargetRequirement {
      *  Used by Terror ("target nonartifact, nonblack creature"). Single
      *  string is shorthand for one type. */
     excludeTypes?: CardType | CardType[];
+    /** Restricts legal permanent targets to those whose live `types` include
+     *  EVERY one of these (CR 205.2b — an object can have more than one card
+     *  type, and "artifact creature" names an object with both). The positive
+     *  counterpart of `excludeTypes`, and the conjunction `type` cannot say:
+     *  `type`'s array reads as a union. "target artifact creature" is
+     *  `type: "Creature", requireTypes: "Artifact"` (Modular, CR 702.43a).
+     *  Single string is shorthand for one type. Ignored for player / spell
+     *  targets; a graveyard-card target carrying it matches nothing (the card
+     *  kind has no check for it, ADR 0068's fail-closed loop). */
+    requireTypes?: CardType | CardType[];
     /** Excludes permanents whose mana-cost-derived colors include any of
      *  these (CR 202.2). Used by Terror ("target nonblack creature"). Single
      *  value is shorthand for one color. */

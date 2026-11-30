@@ -4094,6 +4094,126 @@
         "source": "compiled"
     },
     {
+        "name": "Arcbound Bruiser",
+        "scryfallId": "a4672ba6-cd82-4208-bc08-764986899999",
+        "oracleId": "51577a8b-28d6-4f9e-8d3f-6a1380270fab",
+        "firstSet": "dst",
+        "firstPrintId": "a4672ba6-cd82-4208-bc08-764986899999",
+        "firstPrintSet": "dst",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Arcbound Hybrid",
+        "scryfallId": "a2f33f9d-dffd-4742-92c6-be7fe6463dca",
+        "oracleId": "4bd7b380-ed4b-46a1-8211-1c4b651a52c6",
+        "firstSet": "dst",
+        "firstPrintId": "a2f33f9d-dffd-4742-92c6-be7fe6463dca",
+        "firstPrintSet": "dst",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Arcbound Lancer",
+        "scryfallId": "7ff3241b-49ba-4243-b8fc-fef600836c8c",
+        "oracleId": "fd6ffa00-170b-46d2-810a-f255de62b9d7",
+        "firstSet": "dst",
+        "firstPrintId": "7ff3241b-49ba-4243-b8fc-fef600836c8c",
+        "firstPrintSet": "dst",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Arcbound Mouser",
+        "scryfallId": "9d66e724-49ee-4f08-a160-584350de1d95",
+        "oracleId": "5e59199c-facc-46b4-9681-988de0cfaba2",
+        "firstSet": "mh2",
+        "firstPrintId": "9d66e724-49ee-4f08-a160-584350de1d95",
+        "firstPrintSet": "mh2",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Arcbound Prototype",
+        "scryfallId": "1cb0a1a4-9216-47f8-a4e3-20fe0de6a518",
+        "oracleId": "ac1003b4-1f7c-4801-9dd3-5cb7d9881af8",
+        "firstSet": "mh2",
+        "firstPrintId": "1cb0a1a4-9216-47f8-a4e3-20fe0de6a518",
+        "firstPrintSet": "mh2",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Arcbound Ravager",
+        "scryfallId": "72c1a731-7854-42b1-8719-ac3c2a269c1f",
+        "oracleId": "62e7e7b1-9887-4d15-b0e5-a8ddc711bd88",
+        "firstSet": "dst",
+        "firstPrintId": "72c1a731-7854-42b1-8719-ac3c2a269c1f",
+        "firstPrintSet": "dst",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Arcbound Reclaimer",
+        "scryfallId": "3e4c5228-1dff-4df0-9d14-f8103364c701",
+        "oracleId": "c6424a3e-dbc7-403f-867f-a81cccd17ab8",
+        "firstSet": "dst",
+        "firstPrintId": "3e4c5228-1dff-4df0-9d14-f8103364c701",
+        "firstPrintSet": "dst",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Arcbound Slasher",
+        "scryfallId": "dcafff1a-e220-40ff-8c00-de6037219bc6",
+        "oracleId": "bf86376d-474d-4658-8cf3-d0e2a01cdfff",
+        "firstSet": "mh2",
+        "firstPrintId": "dcafff1a-e220-40ff-8c00-de6037219bc6",
+        "firstPrintSet": "mh2",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Arcbound Slith",
+        "scryfallId": "7c2f544a-4a42-43ee-9796-5bf6b396b245",
+        "oracleId": "4fa113da-44aa-4c84-8f63-b1cad63da926",
+        "firstSet": "dst",
+        "firstPrintId": "7c2f544a-4a42-43ee-9796-5bf6b396b245",
+        "firstPrintSet": "dst",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Arcbound Stinger",
+        "scryfallId": "c397ea22-93cd-498a-a493-9af841d09bf5",
+        "oracleId": "7e6e2c37-3a06-456a-ae0f-37b7dc1a3e2b",
+        "firstSet": "dst",
+        "firstPrintId": "c397ea22-93cd-498a-a493-9af841d09bf5",
+        "firstPrintSet": "dst",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Arcbound Whelp",
+        "scryfallId": "154ed1d3-e24a-48ba-8f7b-be254c08d1cc",
+        "oracleId": "36875030-8094-4e2c-860d-c0820825a24e",
+        "firstSet": "mh2",
+        "firstPrintId": "154ed1d3-e24a-48ba-8f7b-be254c08d1cc",
+        "firstPrintSet": "mh2",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Arcbound Worker",
+        "scryfallId": "75561093-8892-4b51-813a-c933a06d8cbd",
+        "oracleId": "6d9af084-cd5d-4242-b0f0-24a36d0a75d4",
+        "firstSet": "dst",
+        "firstPrintId": "75561093-8892-4b51-813a-c933a06d8cbd",
+        "firstPrintSet": "dst",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Archaeological Dig",
         "scryfallId": "35f55af0-5a46-4900-b3d0-ca796b710e07",
         "oracleId": "cf438848-da86-4db6-b3b8-4dd8570be3b8",
@@ -84168,6 +84288,16 @@
         "firstPrintId": "e28de770-7975-4aa9-b656-e7dbe6bff290",
         "firstPrintSet": "bro",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Scrapyard Recombiner",
+        "scryfallId": "8945f5e0-c143-47ca-910e-32ad9ac34487",
+        "oracleId": "ecf09f2d-a886-4ec8-8ff6-fe15d87b1375",
+        "firstSet": "mh1",
+        "firstPrintId": "8945f5e0-c143-47ca-910e-32ad9ac34487",
+        "firstPrintSet": "mh1",
+        "rarity": "rare",
         "source": "compiled"
     },
     {

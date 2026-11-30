@@ -51,6 +51,7 @@ import { expandHideaway } from "./abilities/hideaway";
 import { expandKeywordTriggers } from "./abilities/keywordTriggers";
 import { expandMentor } from "./abilities/mentor";
 import { expandUnleash } from "./abilities/unleash";
+import { expandModular } from "./abilities/modular";
 import { expandRiot } from "./abilities/riot";
 import { expandExtort } from "./abilities/extort";
 import { expandChapterAbilities } from "./abilities/sagas";
@@ -802,12 +803,16 @@ export const expandDefinition = (base: CardDefinition): CardDefinition => {
     // into its self-host cost reduction. Demonstrate (CR 702.144) likewise, into
     // its cast trigger. Suspend (CR 702.62a) expands from its `"suspend N"`
     // string into its two exile-zone triggers, reading only `staticAbilities`.
-    const withKeywords = expandSuspend(
-        expandDemonstrate(
-            expandUndaunted(
-                expandIngest(
-                    expandExtort(
-                        expandMentor(expandRiot(expandUnleash(expanded)))
+    // Modular (CR 702.43) expands from its `"modular N"` string into its entry
+    // counters and its dies trigger, reading only `staticAbilities`.
+    const withKeywords = expandModular(
+        expandSuspend(
+            expandDemonstrate(
+                expandUndaunted(
+                    expandIngest(
+                        expandExtort(
+                            expandMentor(expandRiot(expandUnleash(expanded)))
+                        )
                     )
                 )
             )
