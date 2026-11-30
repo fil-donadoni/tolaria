@@ -20004,4 +20004,67 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 701.9a — "Discard your hand": the `discard` Op's whole-hand shape
+    // (`cards` omitted), which the canned smoke scenario does not stage. The
+    // controller's own hand, no choice (issue #10367).
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "ba995901-bb32-45ed-8af8-f98784b5a9b0",
+            name: "One with Nothing",
+            manaCost: "{B}",
+            typeLine: "Instant",
+            oracleText: "Discard your hand.",
+            layout: "normal",
+        },
+        expected: {
+            name: "One with Nothing",
+            types: ["Instant"],
+            manaCost: { B: 1 },
+            oracleText: "Discard your hand.",
+            effects: [{ op: "discard", player: "controller" }],
+        },
+    },
+    // CR 400.7 + CR 110.5b — "Return all land cards from your graveyard to
+    // the battlefield tapped": a graveyard sweep whose returned permanents
+    // enter tapped; the canned smoke scenario models neither the graveyard
+    // set nor the zone change (issue #10367).
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "13fe5e46-77a6-45d8-ac0b-c3d740eccf86",
+            name: "Splendid Reclamation",
+            manaCost: "{3}{G}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Return all land cards from your graveyard to the battlefield tapped.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Splendid Reclamation",
+            types: ["Sorcery"],
+            manaCost: { X: 3, G: 1 },
+            oracleText:
+                "Return all land cards from your graveyard to the battlefield tapped.",
+            effects: [
+                {
+                    op: "forEach",
+                    select: {
+                        set: "graveyard",
+                        controller: "controller",
+                        filter: { type: "Land" },
+                    },
+                    simultaneous: true,
+                    effects: [
+                        {
+                            op: "moveZone",
+                            target: { ref: "$each" },
+                            to: "battlefield",
+                            tapped: true,
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);
