@@ -2,8 +2,8 @@
 // (issue #10576 — Valgavoth, Terror Eater: "If you cast a spell this way, pay
 // life equal to its mana value rather than pay its mana cost", CR 607.2b /
 // 119.4). Priced by `lifeForManaCostPayment`, the authority both commit paths
-// in `convex/game.ts` read. An Adventure is priced as the Adventure (CR
-// 709.3b's "the spell is that half" read the same way for CR 715.3).
+// in `convex/game.ts` read. An Adventure is priced at its own mana value, as
+// `announceCast` charges it.
 import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../cards";
 import {
