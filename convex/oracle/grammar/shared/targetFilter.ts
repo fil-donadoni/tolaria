@@ -1534,11 +1534,16 @@ export function permanentFilterFromDescriptor(
      * payment or match path honours `PermanentFilter.excludeSource` opts in.
      * `tapped: true` admits "tapped" / "untapped" (CR 110.5): only a site whose
      * match path reads the permanent's live `isTapped` opts in.
+     * `power: true` admits "with power N or greater / less" (CR 208.1): only a
+     * site whose count reads the EFFECTIVE power (CR 613.4) opts in — a raw
+     * instance carries its base power, which a counter or an anthem does not
+     * move.
      */
     allow: {
         readonly colors?: true;
         readonly excludeSource?: true;
         readonly tapped?: true;
+        readonly power?: true;
     } = {}
 ): RuleResult<PermanentFilter> {
     if (descriptor.player !== undefined || descriptor.anyTarget === true)
@@ -1561,6 +1566,7 @@ export function permanentFilterFromDescriptor(
                 ...(allow.colors === true ? ["colors", "multicolored"] : []),
                 ...(allow.excludeSource === true ? ["excludeSource"] : []),
                 ...(allow.tapped === true ? ["tapped"] : []),
+                ...(allow.power === true ? ["powerFilter"] : []),
             ].includes(field)
         ) {
             return fail(
@@ -1588,6 +1594,11 @@ export function permanentFilterFromDescriptor(
     // CR 110.5 — the permanent's status, read live by `matchesPermanentFilter`.
     if (descriptor.tapped !== undefined)
         filter.tapped = descriptor.tapped === "tapped";
+    // CR 208.1 — the power bound, one side or both.
+    if (descriptor.powerFilter?.min !== undefined)
+        filter.powerAtLeast = descriptor.powerFilter.min;
+    if (descriptor.powerFilter?.max !== undefined)
+        filter.powerAtMost = descriptor.powerFilter.max;
     if (Object.keys(filter).length === 0)
         return fail("cost filter matches everything", "filter");
     // CR 201.5 — "other": the filter's own self-exclusion flag.

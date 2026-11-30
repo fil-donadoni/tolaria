@@ -31,7 +31,11 @@
 
 import { countControlledMatching } from "./controlledCount";
 import { readEffectivePT } from "./effectivePT";
-import type { PermanentFilter, SpellFilter } from "./filters";
+import type {
+    DamageSourceFilter,
+    PermanentFilter,
+    SpellFilter,
+} from "./filters";
 import type {
     AbilityMode,
     AdditionalCostTwin,
@@ -352,6 +356,11 @@ export type CompiledTriggerHead =
           readonly kind: "entered";
           readonly scope: PermanentScope;
           readonly filter?: PermanentFilter;
+          /** CR 603.6a + CR 603.2c — "whenever ONE OR MORE <permanents>
+           *  enter": one event that puts several permanents onto the
+           *  battlefield triggers the ability once, not once per permanent
+           *  (`enteredTrigger`'s `oncePerEventBatch`). */
+          readonly oncePerEventBatch?: true;
       }
     /** CR 603.6 — "when [this / a] creature dies". */
     | {
@@ -394,12 +403,12 @@ export type CompiledTriggerHead =
      * CR 701.21a — "whenever you sacrifice a <type>": a permanent YOU control
      * matching `filter` moved to its owner's graveyard as a sacrifice
      * (`leftTrigger` + `wasSacrificed`, the hand-written Tireless Tracker's
-     * shape).
+     * shape). `filter` absent is "a permanent": any of them.
      */
     | {
           readonly kind: "sacrificed";
           readonly scope: "yours";
-          readonly filter: PermanentFilter;
+          readonly filter?: PermanentFilter;
       }
     /**
      * CR 701.23a — "whenever an opponent searches their library"
@@ -490,6 +499,12 @@ export type CompiledTriggerHead =
            *  counter on it attacks": the attacker the firing names has at
            *  least one counter of this kind as it is declared. Scoped only. */
           readonly withCounter?: string;
+          /** CR 508.3a + CR 603.2 — "attacks WHILE YOU CONTROL a token": the
+           *  ability's controller controls a permanent matching this filter
+           *  as the attack is declared. A trigger condition, read when the
+           *  event fires and never re-checked (not an intervening "if",
+           *  CR 603.4). Self only. */
+          readonly whileYouControl?: PermanentFilter;
       }
     /**
      * CR 508.3a / 509.3a — "whenever a creature attacks or blocks": ONE Oracle
@@ -516,11 +531,15 @@ export type CompiledTriggerHead =
      * CR 120.3 / 603.2 — "whenever [this / enchanted] creature deals damage
      * [to an opponent / to a creature]". Combat or not: the Oracle words do not
      * narrow it, so neither does the head. `source: "host"` is CR 303.4b's
-     * Aura host.
+     * Aura host; `source: "yours"` is any source the ability's controller
+     * controls, narrowed by `sourceFilter` ("a CREATURE you control").
      */
     | {
           readonly kind: "damage-dealt";
-          readonly source: "self" | "host";
+          readonly source: "self" | "host" | "yours";
+          /** CR 120.3 — the damage source's characteristics, as the event
+           *  snapshotted them (CR 603.10). */
+          readonly sourceFilter?: DamageSourceFilter;
           readonly recipient: "any" | "opponent" | "creature" | "player";
           /** CR 510.2 — only combat damage fires it; absent = any damage. */
           readonly combat?: true;
@@ -740,7 +759,8 @@ function conditionHolds(
                     p,
                     condition.filter,
                     self,
-                    condition.atMost + 1
+                    condition.atMost + 1,
+                    state
                 ) <= condition.atMost
         );
     if (condition.kind === "controls-more")
@@ -755,7 +775,8 @@ function conditionHolds(
                 p,
                 condition.filter,
                 self,
-                condition.atLeast
+                condition.atLeast,
+                state
             ) >= condition.atLeast
     );
 }
@@ -794,7 +815,10 @@ function controlsMore(
     const pList = state.players;
     for (let i = 0; i < pList.length; i++) {
         const p = pList[i];
-        counts.set(p.id, countControlledMatching(p, condition.filter, self));
+        counts.set(
+            p.id,
+            countControlledMatching(p, condition.filter, self, Infinity, state)
+        );
     }
     const mine = counts.get(self.controllerId);
     if (mine === undefined) return false;
@@ -928,6 +952,9 @@ function resolveCompiledTriggerHead(
                     : {}),
                 scope: head.scope,
                 ...(head.filter !== undefined ? { filter: head.filter } : {}),
+                ...(head.oncePerEventBatch === true
+                    ? { oncePerEventBatch: true }
+                    : {}),
             });
         case "died":
             return diedTrigger({
@@ -984,7 +1011,7 @@ function resolveCompiledTriggerHead(
                     (inherited === undefined || inherited(event, self, state)),
                 scope: head.scope,
                 toZone: "graveyard",
-                filter: head.filter,
+                ...(head.filter !== undefined ? { filter: head.filter } : {}),
             });
         }
         case "library-searched":
@@ -1121,6 +1148,9 @@ function resolveCompiledTriggerHead(
             return damageDealtTrigger({
                 ...common,
                 source: head.source,
+                ...(head.sourceFilter !== undefined
+                    ? { sourceFilter: head.sourceFilter }
+                    : {}),
                 ...(head.combat === true ? { isCombat: true } : {}),
                 ...(head.recipient === "opponent"
                     ? {
@@ -1300,18 +1330,41 @@ function attackHeadGate(
     if (
         head.whileSaddled !== true &&
         head.alone !== true &&
-        head.withCounter === undefined
+        head.withCounter === undefined &&
+        head.whileYouControl === undefined
     )
         return {};
     const withCounter = head.withCounter;
+    const whileYouControl = head.whileYouControl;
     return {
         condition: (event, self, state) =>
             (head.whileSaddled !== true || self.saddled === true) &&
             (head.alone !== true || event.attackerIds.length === 1) &&
             (withCounter === undefined ||
                 attackerHasCounter(event, withCounter, state)) &&
+            (whileYouControl === undefined ||
+                youControlMatching(whileYouControl, self, state)) &&
             (printed === undefined || printed(event, self, state)),
     };
+}
+
+/**
+ * CR 508.3a + CR 603.2 — "attacks while you control a token": the ability's
+ * controller (CR 109.5) controls a permanent `filter` matches as the attack is
+ * declared. No state to read → nothing is known to be controlled → the head
+ * does not fire.
+ */
+function youControlMatching(
+    filter: PermanentFilter,
+    self: PermanentView,
+    state: TriggerStateView | undefined
+): boolean {
+    if (state === undefined) return false;
+    const controller = state.players.find((p) => p.id === self.controllerId);
+    return (
+        controller !== undefined &&
+        countControlledMatching(controller, filter, self, 1, state) >= 1
+    );
 }
 
 /**

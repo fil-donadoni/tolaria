@@ -72,39 +72,54 @@ function lowerHead(head: TriggerHeadIR): CompiledTriggerHead {
                           ...(head.powerAtLeast !== undefined
                               ? { powerAtLeast: head.powerAtLeast }
                               : {}),
+                          ...(head.powerAtMost !== undefined
+                              ? { powerAtMost: head.powerAtMost }
+                              : {}),
                           // CR 111.1 — "nontoken" rides the same filter.
                           ...(head.nontoken === true ? { isToken: false } : {}),
                       },
                   }
-                : head.subtypes !== undefined
-                  ? // CR 205.3 — a subtype narrowing rides the filter, and
-                    // CR 111.1's "nontoken" beside it.
+                : head.token === true
+                  ? // CR 111.1 + CR 603.2c — "one or more tokens … enter":
+                    // the token narrowing rides the filter, the batch
+                    // collapse the head.
                     {
                         kind: "entered",
                         scope: head.scope,
-                        filter: {
-                            subtypes: [...head.subtypes],
-                            ...(head.nontoken === true
-                                ? { isToken: false }
-                                : {}),
-                        },
+                        filter: { isToken: true },
+                        ...(head.oneOrMore === true
+                            ? { oncePerEventBatch: true as const }
+                            : {}),
                     }
-                  : head.permanentType !== undefined
-                    ? // CR 205.2a — a card-type narrowing ("a land enters").
+                  : head.subtypes !== undefined
+                    ? // CR 205.3 — a subtype narrowing rides the filter, and
+                      // CR 111.1's "nontoken" beside it.
                       {
                           kind: "entered",
                           scope: head.scope,
-                          filter: { types: [head.permanentType] },
+                          filter: {
+                              subtypes: [...head.subtypes],
+                              ...(head.nontoken === true
+                                  ? { isToken: false }
+                                  : {}),
+                          },
                       }
-                    : head.untapped === true
-                      ? // CR 603.6a + CR 110.5b — "enters untapped": the
-                        // entering permanent's tapped status as it entered.
+                    : head.permanentType !== undefined
+                      ? // CR 205.2a — a card-type narrowing ("a land enters").
                         {
                             kind: "entered",
                             scope: head.scope,
-                            filter: { tapped: false },
+                            filter: { types: [head.permanentType] },
                         }
-                      : { kind: "entered", scope: head.scope };
+                      : head.untapped === true
+                        ? // CR 603.6a + CR 110.5b — "enters untapped": the
+                          // entering permanent's tapped status as it entered.
+                          {
+                              kind: "entered",
+                              scope: head.scope,
+                              filter: { tapped: false },
+                          }
+                        : { kind: "entered", scope: head.scope };
         case "dies":
             // CR 603.6 — the event IS `CREATURE_DIED`, so the head carries no
             // type filter: a second authority on the same fact is a second
@@ -129,7 +144,9 @@ function lowerHead(head: TriggerHeadIR): CompiledTriggerHead {
             return {
                 kind: "sacrificed",
                 scope: head.scope,
-                filter: { types: [head.permanentType] },
+                ...(head.permanentType !== undefined
+                    ? { filter: { types: [head.permanentType] } }
+                    : {}),
             };
         case "library-searched":
             return { kind: "library-searched", scope: head.scope };
@@ -196,6 +213,11 @@ function lowerHead(head: TriggerHeadIR): CompiledTriggerHead {
             if (head.whileSaddled === true)
                 return { kind: "attacks", whileSaddled: true };
             if (head.alone === true) return { kind: "attacks", alone: true };
+            if (head.whileYouControl !== undefined)
+                return {
+                    kind: "attacks",
+                    whileYouControl: head.whileYouControl,
+                };
             if (head.scope === "self") return { kind: "attacks" };
             return head.withCounter !== undefined
                 ? {
@@ -217,7 +239,14 @@ function lowerHead(head: TriggerHeadIR): CompiledTriggerHead {
         case "damage-dealt":
             return {
                 kind: "damage-dealt",
-                source: head.source,
+                // CR 109.4 — "a creature you control": a source of the
+                // controller's, narrowed to the creature type.
+                ...(head.source === "creature-yours"
+                    ? {
+                          source: "yours" as const,
+                          sourceFilter: { types: ["Creature" as const] },
+                      }
+                    : { source: head.source }),
                 recipient: head.recipient,
                 ...(head.combat === true ? { combat: true as const } : {}),
             };
@@ -427,12 +456,24 @@ function headAntecedents(head: TriggerHeadIR): SiteAntecedents {
         ...(head.kind === "damage-dealt" && head.recipient === "creature"
             ? { creature: { ref: "$event.damagedPermanent" } }
             : {}),
+        // CR 510.2 + CR 608.2h — "that creature" behind "a creature you
+        // control deals combat damage" is the creature that dealt it.
+        ...(head.kind === "damage-dealt" && head.source === "creature-yours"
+            ? { creature: { ref: "$event.sourceInstanceId" } }
+            : {}),
         // CR 303.4f — an "enters" head on another creature names the creature
         // an Aura returned by the effect attaches to.
         ...(head.kind === "enters" &&
         head.scope !== "self" &&
         head.creaturesOnly
             ? { enteringCreature: { ref: "$event.instanceId" } }
+            : {}),
+        // CR 603.6a + CR 608.2h — "that creature" behind an "enters" head on
+        // a creature other than the source is the creature that entered.
+        ...(head.kind === "enters" &&
+        head.scope !== "self" &&
+        head.creaturesOnly
+            ? { creature: { ref: "$event.instanceId" } }
             : {}),
         // CR 607.2a — "the exiled card" behind the source's own departure
         // names what this object's linked exile instruction exiled. Read
@@ -461,7 +502,9 @@ function pronounAntecedent(head: TriggerHeadIR): {
                 ? { ref: "$source" }
                 : referent === "host"
                   ? { ref: "$host" }
-                  : { ref: "$event.combatant" },
+                  : referent === "damage-source"
+                    ? { ref: "$event.sourceInstanceId" }
+                    : { ref: "$event.combatant" },
     };
 }
 
