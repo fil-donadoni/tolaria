@@ -4613,6 +4613,10 @@ export type PendingTarget = {
     /** CR 122.1 — the permanent must have at least one counter of `type`
      *  on it. Propagated from TargetRequirement.hasCounter. */
     hasCounter?: { type: string };
+    /** CR 202.3 — mana value at most the candidate's controller's
+     *  graveyard size. Propagated from
+     *  TargetRequirement.mvAtMostControllerGraveyardSize. */
+    mvAtMostControllerGraveyardSize?: true;
     /** CR 302.6 / 400.7 (issue #1824) — restricts legal permanent targets to
      *  those their current controller has controlled continuously since the
      *  beginning of the turn (Norritt, Arcum's Whistle). Propagated from

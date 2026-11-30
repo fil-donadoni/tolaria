@@ -761,6 +761,46 @@ const hasCounterDescriptor = defineFilter<{ type: string }>({
     },
 });
 
+// CR 202.3 — "with mana value less than or equal to the number of cards in
+// its controller's graveyard" (Drown in the Loch). Per candidate: the bound is
+// the graveyard of the CANDIDATE'S controller — a permanent's `controllerId`,
+// a spell's caster (`castById`, the stack object's controller as
+// `controllerFilter`'s spell branch reads it) — read live off `ctx.state`, so
+// the CR 608.2b resolution re-check compares against the graveyard as it is
+// then. Fails CLOSED on a controller (or graveyard) the state cannot show.
+function controllerGraveyardSize(
+    ctx: TargetFilterCtx,
+    controllerId: string | undefined
+): number | undefined {
+    if (controllerId === undefined) return undefined;
+    const players = ctx.state.players;
+    for (let i = 0; i < players.length; i++) {
+        if (players[i].id === controllerId) return players[i].graveyard?.length;
+    }
+    return undefined;
+}
+
+const MV_AT_MOST_CONTROLLER_GRAVEYARD_VIOLATION =
+    "Target's mana value must be at most the number of cards in its controller's graveyard";
+
+const mvAtMostControllerGraveyardSizeDescriptor = defineFilter<true>({
+    lower: (req) => (req.mvAtMostControllerGraveyardSize ? true : undefined),
+    checks: {
+        permanent: (card, _value, ctx) => {
+            const size = controllerGraveyardSize(ctx, card.controllerId);
+            return size !== undefined && mvOfPermanent(card) <= size
+                ? null
+                : MV_AT_MOST_CONTROLLER_GRAVEYARD_VIOLATION;
+        },
+        spell: (item, _value, ctx) => {
+            const size = controllerGraveyardSize(ctx, item.castById);
+            return size !== undefined && mvOfStackItem(item) <= size
+                ? null
+                : MV_AT_MOST_CONTROLLER_GRAVEYARD_VIOLATION;
+        },
+    },
+});
+
 /** CR 302.6 / 400.7 (issue #1824) — "…the active player has controlled
  *  continuously since the beginning of the turn" (Norritt, Arcum's Whistle).
  *  Supplies only the CONTINUITY half; the "who controls it" half is
@@ -1707,6 +1747,7 @@ export const PERMANENT_FILTER_KEYS = [
     "controlledByPlayerId",
     "isToken",
     "hasCounter",
+    "mvAtMostControllerGraveyardSize",
     "controlledSinceTurnStart",
     "attachedToFilter",
 ] as const;
@@ -1821,6 +1862,8 @@ export const REGISTRY = {
         putIntoGraveyardThisTurnDescriptor as FilterDescriptor<unknown>,
     isToken: isTokenDescriptor as FilterDescriptor<unknown>,
     hasCounter: hasCounterDescriptor as FilterDescriptor<unknown>,
+    mvAtMostControllerGraveyardSize:
+        mvAtMostControllerGraveyardSizeDescriptor as FilterDescriptor<unknown>,
     controlledSinceTurnStart:
         controlledSinceTurnStartDescriptor as FilterDescriptor<unknown>,
     attachedToFilter: attachedToFilterDescriptor as FilterDescriptor<unknown>,
@@ -1859,6 +1902,7 @@ export type PermanentFilterValues = Partial<{
     controlledByPlayerId: string;
     isToken: boolean;
     hasCounter: { type: string };
+    mvAtMostControllerGraveyardSize: true;
     controlledSinceTurnStart: boolean;
     attachedToFilter: {
         types?: CardType[];
@@ -1973,6 +2017,7 @@ export const SPELL_FILTER_KEYS = [
     "colorFilter",
     "colorFilterAny",
     "mvFilter",
+    "mvAtMostControllerGraveyardSize",
     "spellTypeFilter",
     "spellExcludeTypeFilter",
     "spellCreaturePtFilter",
@@ -2002,6 +2047,7 @@ export type SpellFilterValues = Partial<{
     colorFilter: Color;
     colorFilterAny: ReadonlyArray<Color>;
     mvFilter: { min?: number; max?: number; equals?: number };
+    mvAtMostControllerGraveyardSize: true;
     spellTypeFilter: CardType[];
     spellExcludeTypeFilter: CardType[];
     spellCreaturePtFilter: { maxPowerOrToughness: number };

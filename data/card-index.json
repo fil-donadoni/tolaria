@@ -27064,6 +27064,14 @@
         "source": "compiled"
     },
     {
+        "name": "Drown in the Loch",
+        "scryfallId": "8bf5df5b-164d-4ec2-a5e6-bbaea152e271",
+        "oracleId": "0f264e5b-264e-4e97-9a8d-8ae1d6a286ce",
+        "firstSet": "eld",
+        "firstPrintId": "8bf5df5b-164d-4ec2-a5e6-bbaea152e271",
+        "firstPrintSet": "eld"
+    },
+    {
         "name": "Drowned",
         "scryfallId": "951b6c10-cbba-44b6-aae2-2c386b7ebacb",
         "oracleId": "3da87e58-6a4b-48c3-873c-bc654277d4df",

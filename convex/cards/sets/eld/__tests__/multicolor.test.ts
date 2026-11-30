@@ -39,6 +39,15 @@ import {
     makeState,
 } from "../../../__tests__/setup.helper";
 import { getDefinition } from "../../../index";
+import { pushSpell } from "../../../__tests__/setup.helper";
+import { announceCast, selectTargets } from "../../../../game";
+import {
+    gameStateSeed,
+    makeMutationCtx,
+    runMutation,
+    type Handler,
+} from "../../../../__tests__/gameMutationHarness.fixture";
+import type { Id } from "../../../../_generated/dataModel";
 
 const oko = getDefinition("3462a3d0-5552-49fa-9eb7-100960c55891");
 import { removedKeywordRows } from "../../../__tests__/setup.helper";
@@ -440,5 +449,175 @@ describe("Oko, Thief of Crowns — −5 control exchange (CR 701.12b)", () => {
         resolveTopOfStack(state);
         expect(controllerOf(state, "mine")).toBe("p2");
         expect(controllerOf(state, "theirs")).toBe("p1");
+    });
+});
+
+// ===========================================================================
+// Drown in the Loch — "Choose one — • Counter target spell with mana value
+// less than or equal to the number of cards in its controller's graveyard.
+// • Destroy target creature with mana value less than or equal to the number
+// of cards in its controller's graveyard." (CR 700.2 / 202.3 / 608.2b)
+//
+// Driven through the REAL cast path (`announceCast` → `selectTargets`
+// mutation handlers) so the offered set, the accepted set and the CR 608.2b
+// resolution re-check are all the `mvAtMostControllerGraveyardSize` registry
+// filter, read against the TARGET's controller's graveyard.
+// ===========================================================================
+
+describe("Drown in the Loch (CR 700.2 / 202.3 / 608.2b)", () => {
+    const LOCH = "8bf5df5b-164d-4ec2-a5e6-bbaea152e271";
+    const BASE = { gameId: "game-1" as Id<"games">, playerId: "p1" };
+
+    function graveyardOf(owner: string, n: number): CardInstanceState[] {
+        return Array.from({ length: n }, (_, i) =>
+            makeInstance(BEARS, {
+                id: `${owner}-gy-${i}`,
+                controllerId: owner,
+                ownerId: owner,
+                zone: "graveyard",
+            })
+        );
+    }
+
+    /** p1 holds Drown in the Loch with {U}{B} floating; p2 controls a
+     *  Grizzly Bears (mana value 2) and has `oppGraveyard` cards in its
+     *  graveyard; p1's own graveyard holds `myGraveyard`. */
+    function board(opts: {
+        oppGraveyard: number;
+        myGraveyard?: number;
+        oppSpell?: boolean;
+    }): GameState {
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    hand: [
+                        makeInstance(LOCH, {
+                            id: "loch",
+                            controllerId: "p1",
+                            ownerId: "p1",
+                            zone: "hand",
+                        }),
+                    ],
+                    graveyard: graveyardOf("p1", opts.myGraveyard ?? 0),
+                    manaPool: { W: 0, U: 1, B: 1, R: 0, G: 0, C: 0 },
+                }),
+                makePlayer("p2", {
+                    battlefield: [
+                        makeInstance(BEARS, {
+                            id: "bears",
+                            controllerId: "p2",
+                            ownerId: "p2",
+                        }),
+                    ],
+                    graveyard: graveyardOf("p2", opts.oppGraveyard),
+                }),
+            ],
+        });
+        if (opts.oppSpell) {
+            // p2's Grizzly Bears spell (mana value 2) waiting on the stack.
+            const item = pushSpell(state, BEARS, "p2");
+            item.id = "bears-spell";
+        }
+        return state;
+    }
+
+    async function announce(
+        harness: ReturnType<typeof makeMutationCtx>,
+        mode: "counter" | "destroy"
+    ): Promise<void> {
+        await runMutation(
+            announceCast as unknown as Handler<Record<string, unknown>, void>,
+            harness.ctx,
+            { ...BASE, cardInstanceId: "loch", chosenModeIds: [mode] }
+        );
+    }
+
+    async function target(
+        harness: ReturnType<typeof makeMutationCtx>,
+        targetType: "permanent" | "spell",
+        targetId: string
+    ): Promise<void> {
+        await runMutation(
+            selectTargets as unknown as Handler<Record<string, unknown>, void>,
+            harness.ctx,
+            { ...BASE, targets: [{ targetType, targetId }] }
+        );
+    }
+
+    const onBattlefield = (state: GameState, id: string) =>
+        state.players.some((p) => p.battlefield.some((c) => c.id === id));
+
+    it("destroys a creature whose mana value fits its controller's graveyard", async () => {
+        const harness = makeMutationCtx("p1", [
+            gameStateSeed(board({ oppGraveyard: 2 })),
+        ]);
+        await announce(harness, "destroy");
+        await target(harness, "permanent", "bears");
+        const state = harness.state();
+        expect(state.stack.at(-1)?.chosenModeIds).toEqual(["destroy"]);
+        resolveTopOfStack(state);
+        expect(onBattlefield(state, "bears")).toBe(false);
+    });
+
+    it("refuses a creature whose mana value exceeds ITS controller's graveyard — the caster's graveyard does not count", async () => {
+        // p1 (the caster) has 5 cards in graveyard; the Bears' controller p2
+        // has 1, below the Bears' mana value 2.
+        const harness = makeMutationCtx("p1", [
+            gameStateSeed(board({ oppGraveyard: 1, myGraveyard: 5 })),
+        ]);
+        // CR 700.2a — with no legal creature target the mode cannot be chosen.
+        await expect(announce(harness, "destroy")).rejects.toThrow(
+            /Illegal action "cast"/
+        );
+    });
+
+    it("CR 608.2b — a creature whose controller's graveyard shrank in response is no longer a legal target", async () => {
+        const harness = makeMutationCtx("p1", [
+            gameStateSeed(board({ oppGraveyard: 2 })),
+        ]);
+        await announce(harness, "destroy");
+        await target(harness, "permanent", "bears");
+        const state = harness.state();
+        // In response, one card leaves p2's graveyard: 1 < mana value 2.
+        state.players[1].graveyard.pop();
+        resolveTopOfStack(state);
+        expect(onBattlefield(state, "bears")).toBe(true);
+    });
+
+    it("counters a spell whose mana value fits its caster's graveyard", async () => {
+        const harness = makeMutationCtx("p1", [
+            gameStateSeed(board({ oppGraveyard: 2, oppSpell: true })),
+        ]);
+        await announce(harness, "counter");
+        await target(harness, "spell", "bears-spell");
+        const state = harness.state();
+        resolveTopOfStack(state);
+        expect(state.stack.some((s) => s.id === "bears-spell")).toBe(false);
+        expect(
+            state.players[1].graveyard.some((c) => c.id === "bears-spell")
+        ).toBe(true);
+    });
+
+    it("refuses a spell whose mana value exceeds its caster's graveyard", async () => {
+        const harness = makeMutationCtx("p1", [
+            gameStateSeed(
+                board({ oppGraveyard: 1, myGraveyard: 5, oppSpell: true })
+            ),
+        ]);
+        await expect(announce(harness, "counter")).rejects.toThrow(
+            /Illegal action "cast"/
+        );
+    });
+
+    it("CR 608.2b — a spell whose caster's graveyard shrank in response is not countered", async () => {
+        const harness = makeMutationCtx("p1", [
+            gameStateSeed(board({ oppGraveyard: 2, oppSpell: true })),
+        ]);
+        await announce(harness, "counter");
+        await target(harness, "spell", "bears-spell");
+        const state = harness.state();
+        state.players[1].graveyard.pop();
+        resolveTopOfStack(state);
+        expect(state.stack.some((s) => s.id === "bears-spell")).toBe(true);
     });
 });
