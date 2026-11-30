@@ -3029,7 +3029,7 @@ function expireUntilYourNextUpkeepExileGrants(state: GameState): void {
  *  - The `delayedTriggers` purge filters by `timing` — filtering an already
  *    filtered list is a fixpoint.
  *  - `tickAllDurations` does two things. Clearing the turn-scoped GLOBAL flags
- *    (`highTideThisTurn`, `preventAllCombatDamageThisTurn`, the cast and
+ *    (`landManaRidersThisTurn`, `preventAllCombatDamageThisTurn`, the cast and
  *    activation locks) is idempotent and re-runs on the repeat step — it has
  *    to, since an instant cast in the 514.3a window can arm one. Ticking the
  *    parametric DURATIONS is not: a `Duration` counts boundaries as a proxy
@@ -3357,20 +3357,14 @@ const TURN_SCOPED_GLOBAL_FLAGS = [
     // CR 615 / 514.2 — Forcefield's one-shot damage cap is a "this turn"
     // prevention shield; unconsumed, it survives to the next combat phase.
     "damageCapShields",
-    // CR 614 / 514.2 — Deep Water's "until end of turn" land-mana replacement.
-    // Read by the mana funnel, so it must still apply when lands are tapped in
-    // the POSTCOMBAT main phase.
-    "landManaReplacedToBlueThisTurn",
-    // CR 614 / 514.2 — High Tide's "until end of turn" extra-{U} rider, same
-    // postcombat-main-phase exposure as Deep Water above.
-    "highTideThisTurn",
     // CR 601.2f / 514.2 (issue #3340) — the floating "spells you cast this turn
     // cost {N} less" reductions (Urza, Planeswalker's +2). A "this turn"
     // effect, so it must survive END_OF_COMBAT and still discount a cast made
     // in the POSTCOMBAT main phase; CLEANUP is the boundary that ends it.
     "spellCostReductionsThisTurn",
-    // CR 614 / 514.2 — Chaos Moon's parametrized "until end of turn" land-mana
-    // riders (re-armed by the next upkeep trigger).
+    // CR 614 / 514.2 — the "until end of turn" land-mana riders (Deep Water,
+    // High Tide, Chaos Moon). Read by the mana funnel, so they must still apply
+    // when lands are tapped in the POSTCOMBAT main phase.
     "landManaRidersThisTurn",
     // CR 508.1d / 514.2 — Siren's Call's "creatures the active player controls
     // attack this turn if able". 508.1d is explicit that a turn-scoped attack

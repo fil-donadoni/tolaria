@@ -20004,31 +20004,16 @@ export function buildSpellContext(
             state.turnScopedTriggerGrants = list;
         },
 
-        replaceLandManaWithBlue(playerId: string): void {
-            // CR 614 — idempotent: one entry per player suffices (the
-            // replacement is all-or-nothing). Cleared at CLEANUP.
-            const list = state.landManaReplacedToBlueThisTurn ?? [];
-            if (!list.includes(playerId)) list.push(playerId);
-            state.landManaReplacedToBlueThisTurn = list;
-        },
-
-        addHighTide(playerId: string): void {
-            // FEM High Tide — additive, NOT idempotent: each resolution adds
-            // another entry so two High Tides give two extra {U} per Island tap
-            // (CR 614-style stacking riders). Cleared at CLEANUP.
-            const list = state.highTideThisTurn ?? [];
-            list.push(playerId);
-            state.highTideThisTurn = list;
-        },
-
         addLandManaRider(rider: {
-            subtype: string;
+            subtype?: string;
+            playerId?: string;
             color: Color;
             mode: "additional" | "override";
         }): void {
             // CR 614 / 514.2 — additive list, NOT idempotent: each arm pushes an
-            // entry so two "additional" riders give two extra mana per tap.
-            // Cleared at CLEANUP.
+            // entry so two "additional" riders give two extra mana per tap
+            // (two High Tides). A repeated override rewrites to the same
+            // colour, so its duplicate is harmless. Cleared at CLEANUP.
             // The rider's CONTROLLER is the resolving controller (CR 106.3 —
             // the extra mana is produced by that player's effect, not by the
             // player who taps), read by production-colour replacement.
