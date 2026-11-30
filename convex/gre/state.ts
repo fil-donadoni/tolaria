@@ -29195,10 +29195,12 @@ export function mayPayBeholdPickCandidateIds(
 }
 
 /** CR 701.4a — validates a submitted behold pick at a submit boundary: when
- *  the leg owes a pick, `beholdIds` must name exactly that many distinct
- *  candidate hand cards. When it owes none the ids are ignored and the
- *  dominant default applies (`beholdSelection`). Throws with the
- *  player-facing reason. */
+ *  the leg owes a pick and the payer NAMED cards, `beholdIds` must name
+ *  exactly that many distinct candidate hand cards. Absent ids take the
+ *  default pick in hand order (`beholdSelection`) — the Bot's minimal-legal
+ *  answer, as for the may-pay sacrifice and discard legs (`payMayPayCost`);
+ *  the UI never submits without a pick (its Behold gate). When no pick is
+ *  owed the ids are ignored. Throws with the player-facing reason. */
 export function assertMayPayBeholdPick(
     state: GameState,
     playerId: string,
@@ -29209,6 +29211,7 @@ export function assertMayPayBeholdPick(
     const candidates = mayPayBeholdCandidates(state, playerId, cost);
     if (!leg || !candidates) return;
     if (beholdHandPickCount(candidates, leg) === 0) return;
+    if (beholdIds === undefined || beholdIds.length === 0) return;
     if (!beholdHandPickLegal(candidates, leg, beholdIds ?? [])) {
         throw new Error(
             `Choose the card(s) to reveal to ${beholdLegText(leg)}`
@@ -29565,9 +29568,10 @@ export function mayPayDeclineForced(
  *  victims/cards; when absent (only one legal candidate, `count` covers all,
  *  or a bot's minimal-legal default) the first `count` matching
  *  permanents/cards are auto-selected in author/hand order — CR 701.21a /
- *  701.9 is satisfied trivially when there is nothing to choose. The BEHOLD
- *  leg (CR 701.4a) takes the dominant pick `beholdSelection` settles —
- *  `beholdIds` names the hand cards when the player was asked. */
+ *  701.9 is satisfied trivially when there is nothing to choose.
+ *
+ *  CR 701.4a — the behold leg takes the dominant pick `beholdSelection`
+ *  settles; `beholdIds` names the hand cards when the player was asked. */
 export function payMayPayCost(
     state: GameState,
     playerId: string,

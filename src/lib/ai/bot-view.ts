@@ -47,6 +47,11 @@ import {
     numberChoiceRange,
 } from "@convex/gre/state";
 import { matchesPermanentFilter } from "@convex/cards/filters";
+import {
+    beholdHandCandidates,
+    beholdPermanentCandidates,
+    canBeholdFrom,
+} from "@convex/gre/behold";
 import { hasControlledSinceTurnStart } from "@convex/gre/controlContinuity";
 import { getColorsFromCost, getCardColorIdentity } from "@convex/cards/colors";
 // `@convex/cards` is the CLIENT entry (`convex/cards/client.ts` via the Vite
@@ -688,6 +693,29 @@ function mayPayIsAffordable(
         // engine's candidate function, the call `canPayMayPayCost` makes. The
         // positional `"exile"` action is alternative-cost-only and fails
         // closed, as it does there.
+        return false;
+    }
+    if (
+        norm.behold &&
+        !canBeholdFrom(
+            {
+                permanentIds: beholdPermanentCandidates(
+                    bot.battlefield.map((c) =>
+                        projectedPermanentView(state, c)
+                    ),
+                    norm.behold,
+                    { selfControllerId: botId }
+                ).map((c) => c.id),
+                hand: beholdHandCandidates(visibleHand(bot), norm.behold),
+            },
+            norm.behold
+        )
+    ) {
+        // CR 701.4a — behold needs an object with the quality among the bot's
+        // own permanents and hand, priced through the engine's
+        // `gre/behold.ts` candidates (the call `canPayMayPayCost` makes).
+        // Without it the bot accepts a behold it cannot perform, the server
+        // refuses the submission, and the driver re-answers forever.
         return false;
     }
     return true;
