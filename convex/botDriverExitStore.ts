@@ -17,6 +17,16 @@
 // system report. A page that dies with no event at all (a crash, a killed
 // process) records nothing and stays a reported fault.
 //
+// The deadline's own silent advance carries the exit forward (issue #11331):
+// it saves the next version with no client having acted, so a player who left
+// version N is just as gone from N + 1. Without the carry, a closed tab whose
+// opponent seat passes until it can act — the Bot owed again at N + 1, N + 2…
+// — filed one P0 per chained window after the first silent one. The cost is
+// the hook's known limit widened: a player who comes back to a version the
+// server reached from the exit with no client acting, and finds the driver
+// dead, gets the advance unreported (a lost report, never a lost move; the
+// chain ends at the first advance that leaves the Bot not owed).
+//
 // ONE row per game, patched in place; no consent-gated payload (the seq and a
 // timestamp, both the server's own coordinates). Deleted with its game by
 // `deleteGameCascade` (`matches.ts`). A plain module, read by `botLiveness`
@@ -24,7 +34,7 @@
 
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import type { QueryCtx } from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
 
 /** The `botDriverExits` row's own fields. */
 export const driverExitFields = {
@@ -54,4 +64,15 @@ export function playerLeftAtSeq(
     seq: number
 ): boolean {
     return exit !== null && exit.seq === seq;
+}
+
+/** The server advanced a position the player LEFT to `seq` with no client
+ *  acting: the player is gone from `seq` too. `at` keeps the driver's own
+ *  exit instant. */
+export async function carryDriverExitForward(
+    ctx: Pick<MutationCtx, "db">,
+    exit: Pick<Doc<"botDriverExits">, "_id">,
+    seq: number
+): Promise<void> {
+    await ctx.db.patch(exit._id, { seq });
 }

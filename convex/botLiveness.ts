@@ -45,7 +45,11 @@ import {
     type ConsultFailureRecord,
     type ConsultFailureSample,
 } from "./botConsultFailureStore";
-import { playerLeftAtSeq, readDriverExit } from "./botDriverExitStore";
+import {
+    carryDriverExitForward,
+    playerLeftAtSeq,
+    readDriverExit,
+} from "./botDriverExitStore";
 import type { BotFault } from "./botFaultReport";
 import { recordSystemBugReport } from "./bugReports";
 import { tryGetDefinition } from "./cards";
@@ -323,10 +327,8 @@ export const checkDeadline = internalMutation({
         if (!owed) return null;
         // The player left this very position (their driver said so on the
         // way out): the advance is the whole remedy, not a Bot fault.
-        const left = playerLeftAtSeq(
-            await readDriverExit(ctx, args.gameId),
-            gameState.seq
-        );
+        const exit = await readDriverExit(ctx, args.gameId);
+        const left = playerLeftAtSeq(exit, gameState.seq);
         await enforceBotWindow(ctx, {
             gameId: args.gameId,
             gameState,
@@ -337,6 +339,12 @@ export const checkDeadline = internalMutation({
             clientDiagnostics: DEADLINE_DIAGNOSTICS,
             report: !left,
         });
+        // No client acted on the version just saved: a player who left this
+        // one is gone from it too, so a chained Bot window files nothing
+        // either (issue #11331, `botDriverExitStore.ts`).
+        if (left && exit) {
+            await carryDriverExitForward(ctx, exit, gameState.seq + 1);
+        }
         return null;
     },
 });
