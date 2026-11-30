@@ -11902,6 +11902,146 @@ describe("Effect Script Op: shuffleSelfIntoLibrary (CR 608.2 / 701.24, issue #89
     });
 });
 
+describe("Effect Script Op: returnSelfToHand (CR 608.2n, issue #10786)", () => {
+    // The resolving spell returns ITSELF to its owner's hand instead of being
+    // put into its graveyard (View from Above). Proof of the redirect: the
+    // card is NOT in the graveyard, IS in the owner's hand.
+    it("returns the resolving spell to its owner's hand instead of the graveyard", () => {
+        const id = registerScript("test-op-returnself", [
+            { op: "returnSelfToHand" },
+        ]);
+        const state = makeState();
+        const item = pushSpell(state, id, "p1");
+        const handBefore = state.players[0].hand.length;
+        resolveTopOfStack(state);
+        expect(
+            state.players[0].graveyard.find((c) => c.id === item.id)
+        ).toBeUndefined();
+        const back = state.players[0].hand.find((c) => c.id === item.id);
+        expect(back?.zone).toBe("hand");
+        expect(state.players[0].hand.length).toBe(handBefore + 1);
+        expect(state.stack.find((s) => s.id === item.id)).toBeUndefined();
+        // CR 400.2 — the spell was public on the stack: the opponent keeps
+        // knowing the card that went back to the hidden hand.
+        expect(back?.knownTo ?? []).toContain("p2");
+        // The redirect flag never rides into the hand (CR 400.7).
+        expect(back?.returnToHandOnResolve).toBeUndefined();
+    });
+
+    // The `if` construct combination View from Above prints: "If you control
+    // a white permanent, return ~ to its owner's hand" — the redirect only
+    // when the predicate holds; otherwise the CR 608.2n graveyard default.
+    const gatedScript: EffectOp[] = [
+        {
+            op: "if",
+            predicate: {
+                left: {
+                    count: {
+                        zone: "battlefield",
+                        controller: "controller",
+                        filter: { color: ["W"] },
+                    },
+                },
+                op: "ge",
+                right: 1,
+            },
+            then: [{ op: "returnSelfToHand" }],
+        },
+    ];
+    it("under an `if` that holds (a white permanent), the spell goes to the hand", () => {
+        const id = registerScript("test-op-returnself-if-yes", gatedScript);
+        const lions = getCardByName("Savannah Lions");
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    battlefield: [
+                        makeInstance(lions.id, {
+                            id: "returnself-white",
+                            controllerId: "p1",
+                            ownerId: "p1",
+                        }),
+                    ],
+                }),
+                makePlayer("p2"),
+            ],
+        });
+        const item = pushSpell(state, id, "p1");
+        resolveTopOfStack(state);
+        expect(
+            state.players[0].hand.find((c) => c.id === item.id)
+        ).toBeDefined();
+        expect(
+            state.players[0].graveyard.find((c) => c.id === item.id)
+        ).toBeUndefined();
+    });
+    it("under an `if` that fails (no white permanent), the spell goes to the graveyard", () => {
+        const id = registerScript("test-op-returnself-if-no", gatedScript);
+        const state = makeState();
+        const item = pushSpell(state, id, "p1");
+        resolveTopOfStack(state);
+        expect(
+            state.players[0].graveyard.find((c) => c.id === item.id)
+        ).toBeDefined();
+        expect(
+            state.players[0].hand.find((c) => c.id === item.id)
+        ).toBeUndefined();
+    });
+
+    it("does not return a COPY of the spell to a hand (CR 707.10a — a copy ceases to exist)", () => {
+        const id = registerScript("test-op-returnself-copy", [
+            { op: "returnSelfToHand" },
+        ]);
+        const state = makeState();
+        const item = pushSpell(state, id, "p1");
+        item.isCopy = true;
+        const handBefore = state.players[0].hand.length;
+        resolveTopOfStack(state);
+        expect(state.players[0].hand.length).toBe(handBefore);
+        expect(
+            state.players[0].graveyard.find((c) => c.id === item.id)
+        ).toBeUndefined();
+    });
+
+    it("a flashback spell is exiled instead (CR 702.34a — exiled instead of putting it anywhere else)", () => {
+        const id = registerScript("test-op-returnself-flashback", [
+            { op: "returnSelfToHand" },
+        ]);
+        const state = makeState();
+        const item = pushSpell(state, id, "p1");
+        item.exileOnResolve = true;
+        item.exileAnyTimeLeavesStack = true;
+        resolveTopOfStack(state);
+        expect(
+            state.players[0].hand.find((c) => c.id === item.id)
+        ).toBeUndefined();
+        expect(
+            state.players[0].exile.find((c) => c.id === item.id)
+        ).toBeDefined();
+    });
+
+    // Wire format (mandatory for a new Op): the returned card is in its
+    // owner's projected hand with the opponent-knowledge eye icon, and the
+    // opponent's view counts one more hidden hand card.
+    it("the returned card survives projection into its owner's hand (wire format)", () => {
+        const id = registerScript("test-op-returnself-wire", [
+            { op: "returnSelfToHand" },
+        ]);
+        const state = makeState();
+        const item = pushSpell(state, id, "p1");
+        const handBefore = state.players[0].hand.length;
+        resolveTopOfStack(state);
+        const own = projectPublicState(state, 1, "p1");
+        const ownHand = own.players[0].hand as unknown as {
+            id: string;
+            seenByOpponent?: boolean;
+        }[];
+        const slim = ownHand.find((c) => c.id === item.id);
+        expect(slim?.seenByOpponent).toBe(true);
+        const opp = projectPublicState(state, 1, "p2");
+        expect(opp.players[0].hand.length).toBe(handBefore + 1);
+    });
+});
+
 describe("Effect Script Op: exileSelf (CR 608.2, issue #1097)", () => {
     // The resolving spell exiles ITSELF instead of going to the graveyard
     // (Recall / Restock). Proof of the redirect: the card is NOT in the

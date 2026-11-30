@@ -14932,6 +14932,60 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             types: ["Sorcery"],
         },
     },
+    // Verb Frames (issue #10786, CR 608.2n) — the moveZone frame's "Return {self} to its owner's hand" on a spell's own text names the RESOLVING spell, lowered to the `returnSelfToHand` redirect (no `$source` snapshot reaches a card on the stack), here in tail position behind an `if`.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "3a128587-c751-4b27-b608-d4e47646b80e",
+            name: "View from Above",
+            manaCost: "{1}{U}",
+            typeLine: "Instant",
+            oracleText:
+                "Target creature gains flying until end of turn. If you control a white permanent, return View from Above to its owner's hand.",
+            layout: "normal",
+        },
+        expected: {
+            effects: [
+                {
+                    ability: "flying",
+                    duration: { phase: "end-of-turn" },
+                    op: "grantAbility",
+                    target: { target: 0 },
+                },
+                {
+                    op: "if",
+                    predicate: {
+                        left: {
+                            count: {
+                                controller: "controller",
+                                filter: {
+                                    color: ["W"],
+                                    type: [
+                                        "Artifact",
+                                        "Battle",
+                                        "Creature",
+                                        "Enchantment",
+                                        "Land",
+                                        "Planeswalker",
+                                    ],
+                                },
+                                zone: "battlefield",
+                            },
+                        },
+                        op: "ge",
+                        right: 1,
+                    },
+                    then: [{ op: "returnSelfToHand" }],
+                },
+            ],
+            manaCost: { U: 1, X: 1 },
+            name: "View from Above",
+            oracleText:
+                "Target creature gains flying until end of turn. If you control a white permanent, return View from Above to its owner's hand.",
+            targetRequirement: { count: 1, type: "Creature" },
+            types: ["Instant"],
+        },
+    },
     // Verb Frames (issue #6622, CR 701.23a) — the search frame's "a card named <self>" (CR 201.2), behind a trigger's may-gate; the name literal is one form for every self-naming search (`opSkeleton`). Exhibits the runtime-sized `choice` / `moveZone` forms the canned generator does not model.
     {
         rule: "effect clause",
