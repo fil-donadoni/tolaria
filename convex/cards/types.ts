@@ -13713,6 +13713,12 @@ export interface AbilityActivatedEvent {
     /** Id of the activated ability on the source's CardDefinition. Lets a
      *  trigger distinguish multiple abilities on one source if ever needed. */
     abilityId: string;
+    /** CR 606.2 — "An activated ability with a loyalty symbol in its cost is a
+     *  loyalty ability": the activated ability carries a signed
+     *  `cost.loyalty` (`isLoyaltyAbility`, `gre/loyalty.ts`). Lets "whenever
+     *  you activate a loyalty ability" tell it apart from every other
+     *  activation of the same permanent. */
+    loyaltyAbility: boolean;
 }
 
 /** State trigger probe (CR 603.8) emitted at every stable checkpoint where a

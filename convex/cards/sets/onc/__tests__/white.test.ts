@@ -74,7 +74,7 @@ function activateStackAbility(
     state.stack.push(stackItem);
 
     if (!ability.cost.tap) {
-        emitAbilityActivated(state, card, abilityId);
+        emitAbilityActivated(state, card, abilityId, false);
     }
     state.passCount = 0;
     state.priorityPlayerId = getOpponentId(state, playerId);

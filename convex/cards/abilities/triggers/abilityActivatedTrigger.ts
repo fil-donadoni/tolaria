@@ -13,6 +13,10 @@
 // receives a pre-narrowed event plus a small last-known-information payload
 // (CR 603.10) — they never narrow `event.type` inside the body.
 //
+// `loyaltyAbility` narrows the activation to a loyalty ability (CR 606.2) —
+// "whenever you activate a loyalty ability" (Way of the Paradox, Ajani
+// Unrelenting), lowered from the Oracle grammar with an Effect Script body.
+//
 // `condition` runs at trigger-check time only (CR 603.4). `interveningIf`
 // runs at check time and is re-evaluated at resolve time by the engine
 // (CR 603.4) — false at resolve fizzles the trigger.
@@ -20,9 +24,11 @@
 import type {
     AbilityActivatedEvent,
     CardType,
+    EffectOp,
     GameEvent,
     PermanentView,
     SpellContext,
+    TargetRequirement,
     TriggerStateView,
     TriggeredAbility,
 } from "../../types";
@@ -43,6 +49,9 @@ export interface AbilityActivatedTriggerArgs {
     /** Optional declarative filter over the activating permanent (types,
      *  subtypes, controllerRelation, ...). Combined with `scope` via AND. */
     filter?: PermanentFilter;
+    /** CR 606.2 — `true` matches only a loyalty ability's activation, `false`
+     *  only a non-loyalty one, undefined either. */
+    loyaltyAbility?: boolean;
     /** CR 603.4 check-time predicate. Runs after scope+filter pass. */
     condition?: (
         event: AbilityActivatedEvent,
@@ -56,9 +65,17 @@ export interface AbilityActivatedTriggerArgs {
         self: PermanentView,
         state?: TriggerStateView
     ) => boolean;
+    /** Effect Script (ADR 0045) — the DSL-first default, run with the
+     *  source's controller and `$source` bound and the firing event as
+     *  `ctx.triggerEvent`. Mutually exclusive with `resolve`. */
+    effects?: EffectOp[];
+    /** CR 603.3d — the trigger's targets, chosen as it goes on the stack.
+     *  Forwarded verbatim. */
+    targetRequirement?: TargetRequirement;
     /** Resolution effect. Receives a pre-narrowed event + a derived payload
-     *  exposing the activating permanent's last-known fields (CR 603.10). */
-    resolve: (
+     *  exposing the activating permanent's last-known fields (CR 603.10).
+     *  Mutually exclusive with `effects`. */
+    resolve?: (
         ctx: SpellContext,
         event: AbilityActivatedEvent,
         activated: {
@@ -73,11 +90,23 @@ export interface AbilityActivatedTriggerArgs {
 export function abilityActivatedTrigger(
     args: AbilityActivatedTriggerArgs
 ): TriggeredAbility {
+    if ((args.effects === undefined) === (args.resolve === undefined)) {
+        throw new Error(
+            `abilityActivatedTrigger("${args.id}"): declare exactly one of effects[] or resolve`
+        );
+    }
+    const userResolve = args.resolve;
     const activatedMatches = (
         event: AbilityActivatedEvent,
         self: PermanentView,
         state?: TriggerStateView
     ): boolean => {
+        if (
+            args.loyaltyAbility !== undefined &&
+            event.loyaltyAbility !== args.loyaltyAbility
+        ) {
+            return false;
+        }
         if (
             !matchesPermanentScope(
                 args.scope,
@@ -116,15 +145,24 @@ export function abilityActivatedTrigger(
             if (event.type !== "ABILITY_ACTIVATED") return false;
             return activatedMatches(event, self, state);
         },
-        resolve: (ctx, event) => {
-            if (event.type !== "ABILITY_ACTIVATED") return;
-            args.resolve(ctx, event, {
-                id: event.permanentId,
-                controllerId: event.controllerId,
-                types: event.permanentTypes,
-                subtypes: event.permanentSubtypes,
-            });
-        },
+        ...(args.targetRequirement !== undefined
+            ? { targetRequirement: args.targetRequirement }
+            : {}),
+        // ADR 0045 — an `effects[]` script is compiled downstream by
+        // `getAbilityEffectFn`; the factory only passes it through.
+        ...(args.effects
+            ? { effects: args.effects }
+            : {
+                  resolve: (ctx: SpellContext, event: GameEvent) => {
+                      if (event.type !== "ABILITY_ACTIVATED") return;
+                      userResolve!(ctx, event, {
+                          id: event.permanentId,
+                          controllerId: event.controllerId,
+                          types: event.permanentTypes,
+                          subtypes: event.permanentSubtypes,
+                      });
+                  },
+              }),
     };
 
     if (args.interveningIf) {

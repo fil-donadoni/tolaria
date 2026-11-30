@@ -5813,6 +5813,12 @@ export function optionalSentenceRule(
         // CR 608.2d — the two-way tap's "may" is the verb's own (the
         // `tapOrUntap` frame says why), never an `optional` wrapper around it.
         if (frameOf(probe) === "tapOrUntap") return inner.run(probe, ctx);
+        // CR 305.2 — "you may play an additional land this turn" raises the
+        // number of lands the player can play: the "may" is the permission
+        // itself (the `grantExtraLandDrops` frame reads the whole spelling),
+        // never an `optional` wrapper around a "play" effect.
+        if (frameOf(probe) === "grantExtraLandDrops")
+            return inner.run(probe, ctx);
         const clause = probe.slice(MAY_PREFIX.length);
         // CR 608.2c — "you may exile a card from your hand" is the first half
         // of an `optional-hand-cost-then`: what it gates is the "If you do"

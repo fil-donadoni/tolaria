@@ -30,6 +30,7 @@ function makeEvent(
         permanentTypes: ["Artifact"] as CardType[],
         permanentSubtypes: [],
         abilityId: "some-ability",
+        loyaltyAbility: false,
         ...overrides,
     };
 }
