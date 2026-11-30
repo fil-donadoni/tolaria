@@ -21083,6 +21083,12 @@ export type EffectOp =
            *  matches enter tapped (CR 110.5b, an authored entry). Valid only
            *  with `match: "battlefield"`. */
           tapped?: boolean;
+          /** "Put that card onto the battlefield tapped and ATTACKING" — the
+           *  match joins the current combat as it enters (CR 508.4, an
+           *  authored entry like `tapped`; the entry funnel raises the
+           *  defender choice). Valid only with `match: "battlefield"`;
+           *  outside combat it enters but does not attack. */
+          attacking?: boolean;
           /** Where every OTHER revealed card goes ("all other cards revealed
            *  this way into their graveyard"); `"shuffleIntoLibrary"` leaves
            *  them in the library and shuffles it once (CR 701.24a). */

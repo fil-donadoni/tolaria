@@ -69,6 +69,7 @@
 import { COLORED_MANA_COLORS, LAND_SUBTYPE_MANA } from "../manaColors";
 import type {
     RevealRouteDestination,
+    AuthoredEntryState,
     Color,
     ControlChangeCondition,
     DynamicMayPayManaCost,
@@ -3401,16 +3402,16 @@ function resolveDistinctKeys(
 
 /** `revealUntilMatch`'s router (issue #10561): send revealed library cards
  *  to one zone, a battlefield entry going through
- *  `putFromLibraryOntoBattlefield` (CR 110.5b — `tapped` is the authored
- *  "onto the battlefield tapped" entry) and every other zone through
- *  `moveCardById`. A card no longer in the library is skipped by both
- *  primitives (CR 101.3). */
+ *  `putFromLibraryOntoBattlefield` (CR 110.5b — `entry` is the authored
+ *  "onto the battlefield tapped [and attacking]" entry, CR 508.4) and every
+ *  other zone through `moveCardById`. A card no longer in the library is
+ *  skipped by both primitives (CR 101.3). */
 function routeRevealedFromLibrary(
     ctx: SpellContext,
     playerId: string,
     ids: readonly string[],
     destination: RevealRouteDestination,
-    tapped: boolean
+    entry?: AuthoredEntryState
 ): void {
     for (let i = 0; i < ids.length; i++) {
         const id = ids[i];
@@ -3418,7 +3419,7 @@ function routeRevealedFromLibrary(
             ctx.putFromLibraryOntoBattlefield(
                 playerId,
                 id,
-                tapped ? { authoredEntry: { entersTapped: true } } : undefined
+                entry !== undefined ? { authoredEntry: entry } : undefined
             );
         } else {
             ctx.moveCardById(playerId, id, "library", destination);
@@ -6191,6 +6192,19 @@ export const OP_EXECUTORS: {
     // stop condition instead of a fixed `count`). Deterministic, never
     // suspends, so the reveal dialog fires exactly once.
     revealUntilMatch(ctx, op) {
+        // CR 614.12a / ADR 0100 D5 — REPLAY SAFETY. An `attacking` match parks
+        // on the CR 508.4 `attack-target` choice and the resume re-executes
+        // this Op: without the done-marker it would reveal again from the new
+        // top and put a SECOND card onto the battlefield. Written after the
+        // routing, holding the match ids so the replay re-binds them.
+        const doneKey = `#revealUntilMatch:${ctx.getScriptCheckpoint() ?? 0}`;
+        const done = ctx.recallChoice(doneKey);
+        if (done !== undefined) {
+            if (op.bind !== undefined && done.length > 0) {
+                ctx.noteChoice(op.bind, done.slice());
+            }
+            return;
+        }
         const playerId = resolvePlayerRef(ctx, op.player);
         // CR 101.3 — an instruction impossible to perform is ignored.
         // no-op (CR 101.3): nothing it names resolves, so it is ignored.
@@ -6258,14 +6272,19 @@ export const OP_EXECUTORS: {
         } else if (op.rest !== "shuffleIntoLibrary") {
             // The shuffle-back rest stays where it is: the shuffle below
             // moves it.
-            routeRevealedFromLibrary(ctx, playerId, restIds, op.rest, false);
+            routeRevealedFromLibrary(ctx, playerId, restIds, op.rest);
         }
+        // CR 110.5b / CR 508.4 — the authored entry: "tapped", "attacking".
+        const entry: AuthoredEntryState = {
+            ...(op.tapped === true ? { entersTapped: true } : {}),
+            ...(op.attacking === true ? { entersAttacking: true } : {}),
+        };
         routeRevealedFromLibrary(
             ctx,
             playerId,
             matchIds,
             op.match,
-            op.tapped === true
+            Object.keys(entry).length > 0 ? entry : undefined
         );
         // CR 701.24a — "shuffle all other cards revealed this way into your
         // library": ONE shuffle, after the match has left, also on a walk
@@ -6280,6 +6299,7 @@ export const OP_EXECUTORS: {
         if (op.bind !== undefined && matchIds.length > 0) {
             ctx.noteChoice(op.bind, matchIds);
         }
+        ctx.noteChoice(doneKey, matchIds.slice());
     },
     // CR 701.44 (issue #2376) — the Explore keyword action. A thin declarative
     // skin composed of primitives that already exist, ONE execution path (ADR

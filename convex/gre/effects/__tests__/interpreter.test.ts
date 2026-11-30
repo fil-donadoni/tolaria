@@ -33834,6 +33834,144 @@ describe("Effect Script Op: revealUntilMatch matchCount + tapped + libraryBottom
     });
 });
 
+// --- revealUntilMatch `attacking` — "put that card onto the battlefield
+// tapped and attacking and the rest on the bottom of your library in a random
+// order" (Raph & Mikey, Troublemakers). CR 508.4: the match enters attacking
+// and its controller picks the defender as it enters; the park on that choice
+// re-executes the Op on resume, which must not reveal a second card.
+
+describe("Effect Script Op: revealUntilMatch attacking (CR 508.4, CR 701.20a, CR 614.12a)", () => {
+    const WALKER_ID = "test-op-rum-walker";
+    registerTokenDefinition({
+        id: WALKER_ID,
+        name: WALKER_ID,
+        rarity: "common",
+        manaCost: { X: 3 },
+        types: ["Planeswalker"],
+        loyalty: 3,
+    });
+
+    const ATTACKING_SCRIPT: EffectOp[] = [
+        {
+            op: "revealUntilMatch",
+            player: "controller",
+            filter: { type: "Creature" },
+            match: "battlefield",
+            tapped: true,
+            attacking: true,
+            rest: "libraryBottomRandom",
+        },
+    ];
+
+    function combatState(scriptId: string, p2Walker: boolean): GameState {
+        const attacker = makeInstance(BEAR_ID, {
+            id: "atk1",
+            controllerId: "p1",
+            ownerId: "p1",
+        });
+        attacker.isAttacking = true;
+        const lib = (
+            [
+                ["land1", LAND_ID],
+                ["c1", BEAR_ID],
+                ["land2", LAND_ID],
+                ["c2", BEAR_ID],
+            ] as const
+        ).map(([cid, defId]) =>
+            makeInstance(defId, {
+                id: cid,
+                controllerId: "p1",
+                ownerId: "p1",
+                zone: "library",
+            })
+        );
+        const state = makeState({
+            phase: "DECLARE_ATTACKERS",
+            activePlayerId: "p1",
+            priorityPlayerId: "p1",
+            players: [
+                makePlayer("p1", { battlefield: [attacker], library: lib }),
+                makePlayer("p2", {
+                    battlefield: p2Walker
+                        ? [
+                              makeInstance(WALKER_ID, {
+                                  id: "pw-1",
+                                  controllerId: "p2",
+                                  ownerId: "p2",
+                                  counters: { loyalty: 3 },
+                              }),
+                          ]
+                        : [],
+                }),
+            ],
+            combat: {
+                attackerIds: ["atk1"],
+                confirmed: true,
+                blockerAssignments: {},
+                blockersConfirmed: false,
+            },
+        });
+        pushSpell(state, scriptId, "p1");
+        return state;
+    }
+
+    it("the first creature enters tapped and attacking the defending player; the rest goes to the bottom", () => {
+        const id = registerScript("test-op-rum-attacking", ATTACKING_SCRIPT);
+        const state = combatState(id, false);
+        resolveTopOfStack(state);
+        const p1 = state.players[0];
+        const c1 = p1.battlefield.find((c) => c.id === "c1")!;
+        expect(c1.isTapped).toBe(true);
+        expect(c1.isAttacking).toBe(true);
+        expect(state.combat!.attackerIds).toEqual(["atk1", "c1"]);
+        expect(state.combat!.attackTargets?.["c1"]).toBeUndefined();
+        // The unrevealed cards stay on top; the revealed land goes under them.
+        expect(p1.library.map((c) => c.id)).toEqual(["land2", "c2", "land1"]);
+        expect(state.stack).toHaveLength(0);
+
+        const projected = projectPublicState(state, 1, "p2");
+        const slim = projected.players[0].battlefield.find(
+            (c) => c.id === "c1"
+        )!;
+        expect([slim.isTapped, slim.isAttacking]).toEqual([true, true]);
+        expect(projected.combat?.attackerIds).toContain("c1");
+    });
+
+    it("a planeswalker: the defender choice parks the entry, and the resume puts exactly ONE creature onto the battlefield attacking it", () => {
+        const id = registerScript("test-op-rum-attacking-pw", ATTACKING_SCRIPT);
+        const state = combatState(id, true);
+        resolveTopOfStack(state);
+        const head = state.pendingChoices![0];
+        expect(head.asEntersKind).toBe("attack-target");
+        applyPendingChoiceSubmit(state, {
+            playerId: head.playerId,
+            stackItemId: head.stackItemId,
+            step: head.step,
+            choiceId: head.choiceId,
+            cardInstanceIds: ["pw-1"],
+        });
+        const p1 = state.players[0];
+        expect(p1.battlefield.map((c) => c.id).sort()).toEqual(["atk1", "c1"]);
+        expect(state.combat!.attackTargets?.["c1"]).toBe("pw-1");
+        expect(p1.library.map((c) => c.id)).toEqual(["land2", "c2", "land1"]);
+        expect(state.stack).toHaveLength(0);
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+    });
+
+    it("outside combat the creature enters tapped and does not attack", () => {
+        const id = registerScript(
+            "test-op-rum-attacking-nocombat",
+            ATTACKING_SCRIPT
+        );
+        const state = combatState(id, false);
+        state.combat = undefined;
+        resolveTopOfStack(state);
+        const c1 = state.players[0].battlefield.find((c) => c.id === "c1")!;
+        expect(c1.isTapped).toBe(true);
+        expect(c1.isAttacking).toBeFalsy();
+    });
+});
+
 // --- explore Op: the CR 701.44 keyword action -------------------------------
 // Reveal the top card of the EXPLORING PERMANENT's controller's library; a
 // land goes to their hand; anything else puts a +1/+1 counter on the exploring
