@@ -260,9 +260,12 @@ export function isRecurringTriggerEvent(
  *     often it is used is the search's to find) — except one whose whole cost
  *     spends a FIXED budget the permanent enters with (`counterBudget`);
  *   - a one-shot trigger ("when you cast", "when it dies");
- *   - a graveyard-zoned trigger (CR 113.6b, `zone: "graveyard"`): its source
- *     is a card in a graveyard, not a permanent with a lifetime, and what it
- *     does is leave;
+ *   - a graveyard- or exile-zoned trigger (CR 113.6b, `zone: "graveyard"` /
+ *     `"exile"`): its source is a card in that zone, not a permanent with a
+ *     lifetime. A graveyard card's trigger does what it does by leaving; an
+ *     exiled card's is paced by its counter load, and the payoff that load
+ *     schedules is read on the board by the evaluator's exile-waiting term
+ *     (`ai/exileWaitingPayoff.ts`), never compounded here;
  *   - a recurring trigger whose script can REMOVE ITS OWN SOURCE — sacrifice,
  *     destroy, exile or move it out of play, at any depth and behind any
  *     guard: "at the beginning of your upkeep, sacrifice it", "return this
@@ -286,7 +289,7 @@ function recurrenceWeight(
 ): number {
     if (ability.cost) return counterBudget(ability.cost, entersWith);
     if (!isRecurringTriggerEvent(ability.event)) return 1;
-    if (ability.zone === "graveyard") return 1;
+    if (ability.zone === "graveyard" || ability.zone === "exile") return 1;
     if (script && removesSource(script)) return 1;
     return ctx.latent.weights.recurrence;
 }
@@ -734,10 +737,13 @@ function abilityScriptOpValue(
         // scoring as the card advantage (regrowth) it is; reading only `zone`
         // left `activateFromGraveyard` abilities un-gated and inverted
         // Whiteout's sign (scored as a self-bounce cost instead of regrowth).
+        // CR 113.6b — an EXILE-zoned trigger's `$source` is an exiled card,
+        // never a battlefield permanent, for the same reason.
         // Every other ability (the overwhelming majority of both shapes)
         // keeps the outer `ctx` unchanged.
         const sourceCtx =
             ability.zone === "graveyard" ||
+            ability.zone === "exile" ||
             ability.activateFromGraveyard === true
                 ? withGraveyardSource(ctx)
                 : ctx;

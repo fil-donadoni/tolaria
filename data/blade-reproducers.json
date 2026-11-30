@@ -2849,6 +2849,68 @@
         }
     },
     "exile trigger: Leyline Binding takes the greater of two threats": null,
+    "exile-waiting payoff: casts All Hallow's Eve onto its own creature-heavy graveyard": {
+        "phase": "PRECOMBAT_MAIN",
+        "turn": 5,
+        "landCount": 0,
+        "libraryCount": 20,
+        "cards": [
+            {
+                "name": "Swamp",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 4
+            },
+            {
+                "name": "Swamp",
+                "owner": "opp",
+                "zone": "battlefield",
+                "count": 4
+            },
+            {
+                "name": "All Hallow's Eve",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Shivan Dragon",
+                "owner": "me",
+                "zone": "graveyard",
+                "count": 3
+            }
+        ]
+    },
+    "exile-waiting payoff: holds All Hallow's Eve when the opponent's graveyard holds the creatures": {
+        "phase": "PRECOMBAT_MAIN",
+        "turn": 5,
+        "landCount": 0,
+        "libraryCount": 20,
+        "cards": [
+            {
+                "name": "Swamp",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 4
+            },
+            {
+                "name": "Swamp",
+                "owner": "opp",
+                "zone": "battlefield",
+                "count": 4
+            },
+            {
+                "name": "All Hallow's Eve",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Shivan Dragon",
+                "owner": "opp",
+                "zone": "graveyard",
+                "count": 3
+            }
+        ]
+    },
     "expiring exile land: hold the hand land drop for Laelia's attack (CR 305.2)": {
         "cards": [
             {
