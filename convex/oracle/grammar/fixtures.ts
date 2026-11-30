@@ -8088,47 +8088,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             },
         },
     },
-    // CR 404.1 + CR 701.13a — "Exile target player's graveyard": the whole pile
-    // of an announced player moves to exile. Exhibits the whole-zone `moveZone`
-    // (`player`/`from`/`to`), a zone change the canned smoke scenario does not
-    // model (issue #4556).
-    {
-        rule: "effect clause",
-        card: {
-            name: "Tormod's Crypt",
-            manaCost: "{0}",
-            typeLine: "Artifact",
-            oracleText:
-                "{T}, Sacrifice this artifact: Exile target player's graveyard.",
-            oracleId: "1573f7f9-672c-421a-b1ac-3d0d8aea59ca",
-            layout: "normal",
-        },
-        expected: {
-            name: "Tormod's Crypt",
-            types: ["Artifact"],
-            manaCost: {},
-            oracleText:
-                "{T}, Sacrifice this artifact: Exile target player's graveyard.",
-            activatedAbilities: [
-                {
-                    id: "tormod-s-crypt-ability",
-                    oracleText:
-                        "{T}, Sacrifice this artifact: Exile target player's graveyard.",
-                    cost: { tap: true, sacrifice: true },
-                    useStack: true,
-                    effects: [
-                        {
-                            op: "moveZone",
-                            player: { target: 0 },
-                            from: "graveyard",
-                            to: "exile",
-                        },
-                    ],
-                    targetRequirement: { type: "player", count: 1 },
-                },
-            ],
-        },
-    },
     // CR 702.33e + CR 202.3 — a kicked spell re-bounds a conditional removal:
     // "Destroy target artifact if its mana value is 2 or less. If this spell was
     // kicked, destroy that artifact if its mana value is 5 or less instead."

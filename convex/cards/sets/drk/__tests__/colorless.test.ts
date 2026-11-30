@@ -506,44 +506,6 @@ describe("Stone Calendar — spells you cast cost {1} less (CR 601.2f)", () => {
     });
 });
 
-describe("Tormod's Crypt — {T}, Sac: exile a player's graveyard (CR 406/400.7)", () => {
-    it("moves the whole target graveyard to exile", () => {
-        const crypt = makeInstance(tormodsCrypt.id, {
-            id: "crypt",
-            controllerId: "p1",
-        });
-        const a = makeInstance(
-            getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870").id,
-            {
-                id: "a",
-                controllerId: "p2",
-                ownerId: "p2",
-                zone: "graveyard",
-            }
-        );
-        const b = makeInstance(
-            getDefinition("0ddb98e8-13fe-4786-83f7-b72c56db135a").id,
-            {
-                id: "b",
-                controllerId: "p2",
-                ownerId: "p2",
-                zone: "graveyard",
-            }
-        );
-        const state = makeState({
-            players: [
-                makePlayer("p1", { battlefield: [crypt] }),
-                makePlayer("p2", { graveyard: [a, b] }),
-            ],
-        });
-        resolveActivated(state, crypt, "tormods-crypt-exile-graveyard", [
-            { type: "player", id: "p2" },
-        ]);
-        expect(state.players[1].graveyard).toHaveLength(0);
-        expect(state.players[1].exile).toHaveLength(2);
-    });
-});
-
 describe("Tower of Coireall — {T}: target can't be blocked by Walls this turn (CR 509.1b)", () => {
     it("flags the attacker and rejects only Wall blockers", () => {
         const tower = makeInstance(towerOfCoireall.id, {

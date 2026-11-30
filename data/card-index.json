@@ -96215,6 +96215,14 @@
         "firstPrintSet": "pls"
     },
     {
+        "name": "Strategic Betrayal",
+        "scryfallId": "95617742-548d-464a-bb89-a858ffa9018f",
+        "oracleId": "0127c13f-7b0f-44c3-8b35-97f306c5f239",
+        "firstSet": "tdm",
+        "firstPrintId": "95617742-548d-464a-bb89-a858ffa9018f",
+        "firstPrintSet": "tdm"
+    },
+    {
         "name": "Strategic Planning",
         "scryfallId": "7727e7b5-39a3-46ba-935b-ee093c694c38",
         "oracleId": "02b5acf3-47cb-4d39-9307-e02656f1879b",

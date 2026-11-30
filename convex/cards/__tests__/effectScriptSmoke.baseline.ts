@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 631;
+export const UNGUARDED_SMOKE_SITES_CEILING = 627;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -48,7 +48,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Artifact Possession (587d6ac8-fad8-49e0-862e-636e06628ff9) ability "artifact-possession-tapped"',
     'Artist\'s Talent (8b9e51d9-189b-4dd6-87cb-628ea6373e81) ability "artists-talent-loot"',
     'Ashen Ghoul (6bb83301-5662-4628-b536-6a3ee0296f2e) ability "ashen-ghoul-reanimate"',
-    'Ashiok, Dream Render (f2df3258-c053-48a8-974f-d80899b2cd93) ability "ashiok-dream-render-minus1"',
     'Astrologian\'s Planisphere (bfa4e927-1d6f-4a64-9801-7d168a5ef3f6) ability "astrologians-planisphere-equip"',
     'Astrologian\'s Planisphere (bfa4e927-1d6f-4a64-9801-7d168a5ef3f6) ability "astrologians-planisphere-granted-counter"',
     'Astrologian\'s Planisphere (bfa4e927-1d6f-4a64-9801-7d168a5ef3f6) ability "astrologians-planisphere-job-select"',
@@ -503,7 +502,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Snow Hound (084437ba-26d4-4af6-ab00-dcb145dd2cd0) ability "snow-hound-bounce"',
     'Soldevi Golem (64d35e88-81d3-4a54-aa79-190615abc616) ability "soldevi-golem-upkeep"',
     'Sorin, Lord of Innistrad (27bb371f-d49f-41bd-bbe0-d5e1e2067e36) ability "sorin-lord-of-innistrad-minus6"',
-    'Soul-Guide Lantern (7c850b94-75c9-4457-8b5e-1193352d6fcb) ability "soul-guide-lantern-mass-exile"',
     'Sparkcaster (daf442b3-fa39-4f6a-90a0-22dcd9df649c) ability "sparkcaster-etb-bounce"',
     "Spell Blast (845734da-ab03-4dbc-bb5f-96481d3b8e88)",
     'Spellseeker (74b4c336-5d4c-4bc5-b82a-35084a6ad808) ability "spellseeker-etb-search"',
@@ -524,7 +522,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Suffocating Blast (c2a70297-2a7b-4a0c-ace5-cd61bfe6dafd)",
     'Sundering Titan (3e4bd552-e629-41a4-868f-d656187317b7) ability "sundering-titan-destroy-basic-types"',
     "Sunfall (32e29c7d-ed4b-4eff-b3c2-d99e5b63ef8d)",
-    'Sunken Hope (5f12ac0c-cfe6-4f08-b6df-20be4ce83e8c) ability "sunken-hope-upkeep"',
     "Suppress (642eefde-8727-44ff-9e04-373abfcd0679)",
     "Surgical Extraction (dca7e072-edb5-4f7e-bdec-a3a393053c80)",
     "Surprise Deployment (9a26148b-b981-4af5-995b-52b1426737e3)",
@@ -574,7 +571,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Timetwister (9a49dc44-616e-4bdd-8220-0bb71eccc512)",
     "Tinker (7da23b15-dfb8-4267-9b33-d7a4c035c434)",
     'Titania, Protector of Argoth (224d904a-5972-4152-878a-9a922e7a55b6) ability "titania-etb-return-land"',
-    'Tormod\'s Crypt (0f9668ba-d26d-4484-b4b8-6fb91fbfb617) ability "tormods-crypt-exile-graveyard"',
     "Touch of Darkness (eda7177f-1354-4008-aaaa-2c8b823ed5e9)",
     'Touch of Vitae (48d2cd18-a24d-40e0-a654-777d9e623ae2) ability "touch-of-vitae-untap"',
     'Tourach\'s Chant (06883fd2-eccd-47c6-8c34-10d95e923685) ability "tourachs-chant-upkeep"',

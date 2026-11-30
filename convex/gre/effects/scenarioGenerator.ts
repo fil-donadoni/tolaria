@@ -528,6 +528,10 @@ export interface Scenario {
      *  submits its `picks` through the real submit path and resumes; the
      *  `discard` assertor reads the hand they were picked from. */
     choiceAnswers?: Readonly<Record<string, SeededChoiceAnswer>>;
+    /** The fillers seeded in each graveyard a whole-zone `moveZone` exiles,
+     *  by player; absent when the script exiles none. Read by the `moveZone`
+     *  assertor. */
+    exiledGraveyards?: Readonly<Record<string, readonly string[]>>;
     /** What the script's announced slots hold (drives the synthetic card's
      *  `targetRequirement`): a player, a battlefield permanent, a card in a
      *  graveyard, a spell on the stack, or nothing announced. */
@@ -898,6 +902,13 @@ interface Requirements {
     /** The discard choices and the discards of their picks, by binding
      *  (`analyseChoice`). */
     choiceDiscards: Map<string, ChoiceDiscard>;
+    /** The permanent picks and the `forEach` acting on their picks, by
+     *  binding (`analyseChoice`, `analysePickAction`). */
+    choicePermanents: Map<string, ChoicePermanentPick>;
+    /** The players whose whole graveyard a `moveZone` exiles
+     *  (`analyseGraveyardExile`): their graveyard is seeded with
+     *  `GRAVEYARD_EXILE_SIZE` fillers the assertion follows into exile. */
+    exiledGraveyards: Set<string>;
     /** The bindings of the script's `pick-source` choices (`analyseChoice`):
      *  the refs a chosen-source prevention shield may read as its `source`
      *  without a card-dependent skip (`isChosenSourceShieldSource`). */
@@ -3312,6 +3323,7 @@ function analyseMoveZone(op: MoveZoneOp, req: Requirements): void {
         req.movedSlots.set(slot, op);
         return;
     }
+    if (analyseGraveyardExile(op, req)) return;
     const sweep = graveyardSweepPlan(op);
     if (sweep !== null) {
         if (req.sweepsRun) req.sweeps.push(sweep);
@@ -3385,11 +3397,12 @@ interface ChoiceDiscard {
     discardedBy?: { readonly op: DiscardOp; readonly skipAt: number };
 }
 
-/** The seeded hand of an answered discard pick: `count + 1` filler cards, of
- *  which the canned answer is the last `count`. */
+/** The seeded candidates of an answered pick — the chooser's hand for a
+ *  discard pick, their battlefield for a permanent pick: `count + 1` filler
+ *  cards, of which the canned answer is the last `count`. */
 export interface SeededChoiceAnswer {
     readonly playerId: string;
-    readonly handIds: readonly string[];
+    readonly candidateIds: readonly string[];
     readonly picks: readonly string[];
 }
 
@@ -3411,6 +3424,15 @@ export interface SeededChoiceAnswer {
  */
 function analyseChoice(op: ChoiceOp, req: Requirements): void {
     if (op.kind === "pick-source") req.pickSourceBindings.add(op.bind);
+    if (isPermanentPick(op, req)) {
+        analysePlayer(op.player, req, false);
+        req.choicePermanents.set(op.bind, {
+            choice: op,
+            count: op.count as number,
+            skipAt: req.skips.length,
+        });
+        return;
+    }
     const pairable =
         op.kind === "discard-hand" &&
         op.zone === "hand" &&
@@ -3518,6 +3540,169 @@ function settleChoiceDiscards(req: Requirements): void {
     for (let at = raised.length - 1; at >= 0; at--)
         if (raised[at] !== undefined) req.skips.splice(at, 0, ...raised[at]!);
 }
+
+/** A `choice(kind: "choose-permanents")` the canned run answers, keyed in
+ *  `Requirements.choicePermanents` by its binding. */
+interface ChoicePermanentPick {
+    readonly choice: ChoiceOp;
+    readonly count: number;
+    /** Where the choice's skip would sit in `Requirements.skips`. */
+    readonly skipAt: number;
+    /** The `forEach` acting on the picks, its body's outcome, and its skip
+     *  position. */
+    actedBy?: {
+        readonly op: ForEachOp;
+        readonly outcome: PickOutcome;
+        readonly skipAt: number;
+    };
+}
+
+/** What a pick's `forEach` body does to each picked permanent, read back off
+ *  the zone it leaves it in: exile (CR 406.2), destroy — its owner's
+ *  graveyard (CR 701.8a) — or a return to its owner's hand. */
+type PickOutcome = "exile" | "graveyard" | "hand";
+
+/**
+ * "Target opponent exiles a creature they control" (CR 608.2d — the affected
+ * player chooses while the effect applies): a `choice(kind:
+ * "choose-permanents")` over the chooser's own battlefield (no
+ * `allControllers`) for a literal count, unfiltered or filtered to creatures
+ * — the filler is one — whose picks one `forEach` over the binding then
+ * exiles, destroys or returns to hand. The canned run answers it as it
+ * answers a discard pick: the chooser's battlefield is seeded with `count + 1`
+ * fillers, the last `count` are submitted, and the `forEach` assertion reads
+ * that exactly those left and the one left over stayed.
+ *
+ * Every other `choose-permanents` keeps the Op's skip, and a pick no
+ * modelled `forEach` acts on raises it at settlement
+ * (`settleChoicePermanents`).
+ */
+function isPermanentPick(op: ChoiceOp, req: Requirements): boolean {
+    return (
+        op.kind === "choose-permanents" &&
+        op.zone === "battlefield" &&
+        typeof op.count === "number" &&
+        Number.isInteger(op.count) &&
+        op.count >= 1 &&
+        (op.filter === undefined ||
+            (holdsOnlyKeys(op.filter, ["type"]) &&
+                op.filter.type === "Creature")) &&
+        holdsOnlyKeys(op, [
+            "kind",
+            "player",
+            "zone",
+            "filter",
+            "count",
+            "prompt",
+            "bind",
+        ]) &&
+        !isEachRef(op.player) &&
+        resolveScenarioPlayer(op.player, req) !== "ref" &&
+        req.choicePermanents.size === 0 &&
+        ![...req.choiceDiscards.values()].some((pick) => pick.modelled)
+    );
+}
+
+/** The outcome of a pick's `forEach` body, or null for a body the canned run
+ *  does not read back: anything but ONE `exile` / `destroy` / `moveZone` to
+ *  hand of `$each`, with no further argument. */
+function pickBodyOutcome(op: ForEachOp): PickOutcome | null {
+    if (op.effects.length !== 1 || !holdsOnlyKeys(op, ["select", "effects"]))
+        return null;
+    const body = op.effects[0]!;
+    switch (body.op) {
+        case "exile":
+            return isEachRef(body.target) && holdsOnlyKeys(body, ["target"])
+                ? "exile"
+                : null;
+        case "destroy":
+            return isEachRef(body.target) && holdsOnlyKeys(body, ["target"])
+                ? "graveyard"
+                : null;
+        case "moveZone":
+            return "target" in body &&
+                isEachRef(body.target) &&
+                body.to === "hand" &&
+                holdsOnlyKeys(body, ["target", "to"])
+                ? "hand"
+                : null;
+        default:
+            return null;
+    }
+}
+
+/** A `forEach` over the binding of a recorded permanent pick, with a body
+ *  `pickBodyOutcome` reads: the pick's action. True when it took the
+ *  `forEach`; false leaves the construct to `analyseForEach`'s own walk. */
+function analysePickAction(op: ForEachOp, req: Requirements): boolean {
+    if (op.select.set !== "bound") return false;
+    const pick = req.choicePermanents.get(op.select.ref);
+    if (pick === undefined || pick.actedBy !== undefined) return false;
+    const outcome = pickBodyOutcome(op);
+    if (outcome === null) return false;
+    pick.actedBy = { op, outcome, skipAt: req.skips.length };
+    return true;
+}
+
+/** Whether another part of the script seeds or moves a permanent the
+ *  chooser's battlefield holds: a sweep, a permanent target slot, a seeded
+ *  source or `$event` subject, a battlefield count set. The pick's candidates
+ *  would then not be the seeded ones alone. */
+function chooserBoardTouchedElsewhere(req: Requirements): boolean {
+    return (
+        req.sweeps.length > 0 ||
+        req.sourceSubject ||
+        req.eventSubject !== undefined ||
+        [...req.targetSlots.values()].some((kind) => kind === "permanent") ||
+        req.countSets.some((spec) => spec.zone === "battlefield")
+    );
+}
+
+/** Settles the script's permanent picks once every Op is read: a pick no
+ *  modelled `forEach` acts on, or whose chooser's board another part of the
+ *  script touches, raises the choice's skip (and its `forEach`'s) at the
+ *  position it would have had. */
+function settleChoicePermanents(req: Requirements): void {
+    if (req.choicePermanents.size === 0) return;
+    const raised: SmokeSkip[][] = [];
+    req.choicePermanents.forEach((pick, bind) => {
+        if (pick.actedBy !== undefined && !chooserBoardTouchedElsewhere(req))
+            return;
+        req.choicePermanents.delete(bind);
+        raised[pick.skipAt] = (raised[pick.skipAt] ?? []).concat([
+            { ...CHOICE_SKIP, op: pick.choice },
+        ]);
+        if (pick.actedBy === undefined) return;
+        const at = pick.actedBy.skipAt;
+        raised[at] = (raised[at] ?? []).concat([
+            { ...FOR_EACH_UNMODELLED, op: pick.actedBy.op },
+        ]);
+    });
+    // Later positions first, so an earlier insertion point stays valid.
+    for (let at = raised.length - 1; at >= 0; at--)
+        if (raised[at] !== undefined) req.skips.splice(at, 0, ...raised[at]!);
+}
+
+/** CR 406.2 — "exile <a player's> graveyard": a whole-zone `moveZone` out of
+ *  one graveyard into exile, for a player the canned run resolves. The
+ *  player's graveyard is seeded with `GRAVEYARD_EXILE_SIZE` fillers and the
+ *  assertion follows every one into exile. False for any other shape, which
+ *  keeps `analyseMoveZone`'s own walk. */
+function analyseGraveyardExile(op: MoveZoneOp, req: Requirements): boolean {
+    if (!("from" in op) || "target" in op || "cards" in op) return false;
+    if (op.from !== "graveyard" || op.to !== "exile") return false;
+    if (!holdsOnlyKeys(op, ["player", "from", "to"])) return false;
+    if (isEachRef(op.player)) return false;
+    if (resolveScenarioPlayer(op.player, req) === "ref") return false;
+    const pid = assertionPlayerId(op.player);
+    if (req.exiledGraveyards.has(pid)) return false;
+    analysePlayer(op.player, req, false);
+    req.exiledGraveyards.add(pid);
+    return true;
+}
+
+/** How many filler cards an exiled graveyard is seeded with. */
+const GRAVEYARD_EXILE_SIZE = 2;
 
 /** A hand count set, and where its skip would sit in `Requirements.skips`. */
 interface HandCount {
@@ -4630,6 +4815,7 @@ function randomPickDecoy(
 
 function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     settleChoiceDiscards(req);
+    settleChoicePermanents(req);
     settleRandomPicks(req);
     settleHandCounts(req);
     settleSlotMoves(req);
@@ -4774,7 +4960,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         answeredHands.set(pid, hand);
         choiceAnswers[pick.choice.bind] = {
             playerId: pid,
-            handIds: hand.map((card) => card.id),
+            candidateIds: hand.map((card) => card.id),
             picks: hand.slice(1).map((card) => card.id),
         };
     });
@@ -5013,6 +5199,58 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         );
     }
 
+    // A pick's chooser holds `count + 1` fillers; the canned answer is the
+    // last `count` of them (`isPermanentPick`), so an engine that ignored the
+    // answer and took the first permanent mispredicts.
+    req.choicePermanents.forEach((pick, bind) => {
+        const pid = assertionPlayerId(pick.choice.player);
+        const board = spawnFiller(
+            pid,
+            "battlefield",
+            pick.count + 1,
+            `gen-pick-${bind.replace(/^\$/, "")}`
+        );
+        (pid === CASTER_ID ? p1Bf : p2Bf).push(...board);
+        choiceAnswers[pick.choice.bind] = {
+            playerId: pid,
+            candidateIds: board.map((card) => card.id),
+            picks: board.slice(1).map((card) => card.id),
+        };
+    });
+    // CR 406.2 — an exiled graveyard holds only its seeded fillers: beside
+    // another Op that fills, redirects, counts or picks from that graveyard
+    // (a destroyed pick lands there too), what leaves it would not be the
+    // seeded cards alone.
+    const exiledGraveyards: Record<string, readonly string[]> = {};
+    // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
+    for (const pid of req.exiledGraveyards) {
+        const graveyard = pid === CASTER_ID ? p1Gy : p2Gy;
+        if (
+            graveyard.length > 0 ||
+            req.discardingPlayers.has(pid) ||
+            req.redirectedPlayers.has(pid) ||
+            req.countSets.some((spec) => spec.zone === "graveyard") ||
+            req.sweeps.length > 0 ||
+            [...req.choiceDiscards.values()].some(
+                (pick) => assertionPlayerId(pick.choice.player) === pid
+            ) ||
+            [...req.choicePermanents.values()].some(
+                (pick) =>
+                    pick.actedBy?.outcome === "graveyard" &&
+                    assertionPlayerId(pick.choice.player) === pid
+            )
+        )
+            return { skip: [MOVE_ZONE_SKIP] };
+        const seeded = spawnFiller(
+            pid,
+            "graveyard",
+            GRAVEYARD_EXILE_SIZE,
+            "gen-gy-exile"
+        );
+        graveyard.push(...seeded);
+        exiledGraveyards[pid] = seeded.map((card) => card.id);
+    }
+
     const state = makeState({
         stack: stackSpells(spellSeed, targetSpellIds),
         players: [
@@ -5083,6 +5321,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         ...(sweeps.length === 0 ? {} : { sweeps }),
         ...(randomPools === undefined ? {} : { randomPools }),
         ...(Object.keys(choiceAnswers).length === 0 ? {} : { choiceAnswers }),
+        ...(Object.keys(exiledGraveyards).length === 0
+            ? {}
+            : { exiledGraveyards }),
         ...(req.slotBindings.size === 0
             ? {}
             : { slotBindings: Object.fromEntries(req.slotBindings) }),
@@ -6055,6 +6296,7 @@ function bodySpeaksForItself(op: ForEachOp, host: SmokeHost): boolean {
         analyseOpFully(nested, body);
     }
     settleChoiceDiscards(body);
+    settleChoicePermanents(body);
     settleRandomPicks(body);
     settleHandCounts(body);
     return body.skips.some(
@@ -6063,6 +6305,7 @@ function bodySpeaksForItself(op: ForEachOp, host: SmokeHost): boolean {
 }
 
 function analyseForEach(op: ForEachOp, req: Requirements): void {
+    if (analysePickAction(op, req)) return;
     const selector = sweepSelector(op.select);
     if (selector === null) {
         skipBecause(req, FOR_EACH_UNMODELLED.code, FOR_EACH_UNMODELLED.reason);
@@ -6540,6 +6783,70 @@ function returnAssertion(reveal: SeededReveal): Assertion {
 
 /** CR 608.2 — every member shows the body's outcome, every bystander and an
  *  excluded source is as it was seeded. */
+/** CR 608.2d — the chooser's answered picks left the battlefield for the
+ *  zone the `forEach` body sends them to, under their owner, and the one
+ *  seeded permanent left unanswered stayed: the body acted on what was
+ *  chosen, not merely on as many permanents. Null for a `forEach` that is no
+ *  modelled pick's action. */
+function pickActionAssertion(
+    op: ForEachOp,
+    scenario: Scenario
+): Assertion | null {
+    if (op.select.set !== "bound") return null;
+    const answer = scenario.choiceAnswers?.[op.select.ref];
+    const outcome = pickBodyOutcome(op);
+    if (answer === undefined || outcome === null) return null;
+    const pid = answer.playerId;
+    const picked = new Set(answer.picks);
+    const kept = answer.candidateIds.filter((id) => !picked.has(id));
+    return {
+        label: `forEach moves ${answer.picks.length} chosen permanent(s) of player ${pid} to ${outcome}, ${kept.length} stay`,
+        check: (post) => {
+            const postP = findPlayer(post, pid);
+            const moved = answer.picks.filter((id) =>
+                postP[outcome].some((c) => c.id === id)
+            ).length;
+            const stayed = kept.filter((id) =>
+                postP.battlefield.some((c) => c.id === id)
+            ).length;
+            return {
+                ok: moved === answer.picks.length && stayed === kept.length,
+                detail: `${moved} chosen permanent(s) in ${outcome} (expected ${answer.picks.length}), ${stayed} unchosen on the battlefield (expected ${kept.length})`,
+            };
+        },
+    };
+}
+
+/** CR 406.2 — every filler seeded in the exiled graveyard is in its owner's
+ *  exile and none is left in the graveyard. Null for any `moveZone` that is
+ *  not a modelled whole-graveyard exile. */
+function graveyardExileAssertion(
+    op: MoveZoneOp,
+    scenario: Scenario
+): Assertion | null {
+    if (!("from" in op) || "target" in op || "cards" in op) return null;
+    if (op.from !== "graveyard" || op.to !== "exile") return null;
+    const pid = assertionPlayerId(op.player);
+    const ids = scenario.exiledGraveyards?.[pid];
+    if (ids === undefined) return null;
+    return {
+        label: `moveZone exiles player ${pid}'s graveyard (${ids.length} seeded cards)`,
+        check: (post) => {
+            const postP = findPlayer(post, pid);
+            const exiled = ids.filter((id) =>
+                postP.exile.some((c) => c.id === id)
+            ).length;
+            const left = ids.filter((id) =>
+                postP.graveyard.some((c) => c.id === id)
+            ).length;
+            return {
+                ok: exiled === ids.length && left === 0,
+                detail: `${exiled} seeded card(s) in exile (expected ${ids.length}), ${left} left in the graveyard (expected 0)`,
+            };
+        },
+    };
+}
+
 function sweepAssertion(
     rawOp: EffectOp,
     scenario: Scenario,
@@ -6786,7 +7093,9 @@ function predictAmount(value: EffectValue, scenario: Scenario): number | null {
 }
 
 const OP_ASSERTORS: AssertorTable = {
-    forEach: sweepAssertion,
+    forEach: (rawOp, scenario, pre) =>
+        pickActionAssertion(rawOp as ForEachOp, scenario) ??
+        sweepAssertion(rawOp, scenario, pre),
     // CR 603.7a — the queued delayed trigger: its timing, the announced
     // permanent it watches, and each capture's payload value (CR 608.2h — a
     // `$b.controller` capture is the bound permanent's controller before the
@@ -6963,9 +7272,9 @@ const OP_ASSERTORS: AssertorTable = {
         if (answer === undefined) return null;
         const pid = answer.playerId;
         const picked = new Set(answer.picks);
-        const kept = answer.handIds.filter((id) => !picked.has(id));
+        const kept = answer.candidateIds.filter((id) => !picked.has(id));
         return {
-            label: `discard ${answer.picks.length} chosen card(s) from player ${pid} (hand ${answer.handIds.length}→${kept.length})`,
+            label: `discard ${answer.picks.length} chosen card(s) from player ${pid} (hand ${answer.candidateIds.length}→${kept.length})`,
             check: (post) => {
                 const postP = findPlayer(post, pid);
                 const inGraveyard = answer.picks.filter((id) =>
@@ -7839,6 +8148,8 @@ const OP_ASSERTORS: AssertorTable = {
         const op = rawOp as MoveZoneOp;
         const sweep = sweepAssertion(rawOp, scenario, pre);
         if (sweep !== null) return sweep;
+        const exiled = graveyardExileAssertion(op, scenario);
+        if (exiled !== null) return exiled;
         const slotMove = slotMoveAssertion(op, scenario);
         if (slotMove !== null) return slotMove;
         if (!("cards" in op) || !("ref" in op.cards)) return null;
@@ -8645,6 +8956,7 @@ function planWith(
             analyseOpFully(op, nested);
         }
         settleChoiceDiscards(nested);
+        settleChoicePermanents(nested);
         settleRandomPicks(nested);
         settleHandCounts(nested);
         return skipPlan(built.skip.concat(nested.skips));
@@ -8726,6 +9038,7 @@ export function planSmokePartial(
         );
         analyseOpFully(op, solo);
         settleChoiceDiscards(solo);
+        settleChoicePermanents(solo);
         settleRandomPicks(solo);
         settleHandCounts(solo);
         settleSlotMoves(solo);
@@ -8781,6 +9094,8 @@ function emptyRequirements(
         sourceSacrificeAdmitted: false,
         randomPicks: new Map(),
         choiceDiscards: new Map(),
+        choicePermanents: new Map(),
+        exiledGraveyards: new Set(),
         pickSourceBindings: new Set(),
         handCounts: [],
         slotBindings: new Map(),
