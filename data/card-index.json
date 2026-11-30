@@ -13268,6 +13268,16 @@
         "source": "compiled"
     },
     {
+        "name": "Call In a Professional",
+        "scryfallId": "ead68c0a-eed1-4a9c-a790-56f8a79b444c",
+        "oracleId": "ca54e14c-67ee-4de2-bc0f-19a5f9461d37",
+        "firstSet": "snc",
+        "firstPrintId": "ead68c0a-eed1-4a9c-a790-56f8a79b444c",
+        "firstPrintSet": "snc",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Call of the Conclave",
         "scryfallId": "c6df8f4d-a07a-4664-878d-efec8b2affb9",
         "oracleId": "e1635acd-ed1e-4038-a11a-6518df285253",
@@ -87239,6 +87249,16 @@
         "firstSet": "dst",
         "firstPrintId": "55318397-de3c-47ea-a088-72a24df5c8fa",
         "firstPrintSet": "dst"
+    },
+    {
+        "name": "Skullcrack",
+        "scryfallId": "8068a146-f6fe-46f3-a42e-822fbc3502e6",
+        "oracleId": "a6fc0b0c-9ba2-47f2-ab92-26fd20d0f86d",
+        "firstSet": "gtc",
+        "firstPrintId": "8068a146-f6fe-46f3-a42e-822fbc3502e6",
+        "firstPrintSet": "gtc",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Skullmead Cauldron",
