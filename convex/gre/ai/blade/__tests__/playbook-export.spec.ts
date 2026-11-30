@@ -1,0 +1,70 @@
+// `bun run playbook:export` — the engine half (ADR 0187). Not a test: a
+// runner the export script spawns, gated on the output path it is handed,
+// for the reason `verdict-judge.spec.ts` gives (the engine reaches `lib.dom`,
+// which a `scripts/` entry cannot import). It reads the committed Verdict
+// corpus, keeps the Verdict Store's Verdicts on the Playbook side of the split
+// (`playbookSidesOf`), lowers each to an entry of the owner's source and
+// writes them as JSON Lines, with a summary beside them.
+//
+// Env: PLAYBOOK_EXPORT_OUT=<path> (required), PLAYBOOK_EXPORT_SUMMARY=<path>
+// (required), PLAYBOOK_CATALOGUE_VERSION=<hash>. Unset — every
+// `bun run test:blade` — it skips. Behaviour is asserted in
+// `playbook/__tests__/*.bot.test.ts`.
+import { describe, expect, it } from "vitest";
+import { BLADE_SCENARIOS } from "../registry";
+import { committedVerdictCorpus } from "../../__tests__/committedVerdictCorpus.fixture";
+import { heldOutVerdicts, testPositionKeysOf } from "../../verdicts";
+import { playbookJsonLines } from "../../playbook/contract";
+import { playbookEntryOf, type PlaybookRefusal } from "../../playbook/entry";
+import { playbookSidesOf } from "../../playbook/split";
+import type { PlaybookEntry } from "../../playbook/types";
+
+const ENV: Record<string, string | undefined> =
+    (globalThis as { process?: { env?: Record<string, string | undefined> } })
+        .process?.env ?? {};
+
+const OUT = ENV.PLAYBOOK_EXPORT_OUT;
+const SUMMARY = ENV.PLAYBOOK_EXPORT_SUMMARY;
+
+describe.runIf(Boolean(OUT && SUMMARY))("playbook export — engine half", () => {
+    it("lowers every Playbook-side store Verdict to an entry", async () => {
+        const fs = (await import(/* @vite-ignore */ "node" + ":fs")) as {
+            writeFileSync: (p: string, d: string) => void;
+        };
+        const { verdicts } = await committedVerdictCorpus(BLADE_SCENARIOS);
+        // The Verdict split is read over the WHOLE corpus, so a Minimal Pair
+        // stays one unit; only the store's Verdicts are exported.
+        const examIds = new Set(
+            heldOutVerdicts(verdicts, testPositionKeysOf(BLADE_SCENARIOS)).map(
+                (v) => v.id
+            )
+        );
+        const store = verdicts.filter((v) => v.source === "store");
+        const sides = playbookSidesOf(store, examIds);
+        const playbookSide = store.filter(
+            (v) => sides.get(v.id) === "playbook"
+        );
+        const entries: PlaybookEntry[] = [];
+        const refusals: PlaybookRefusal[] = [];
+        for (const verdict of playbookSide) {
+            const out = playbookEntryOf(verdict, {
+                source: { id: "owner", kind: "owner" },
+                catalogueVersion: ENV.PLAYBOOK_CATALOGUE_VERSION ?? "unknown",
+            });
+            if ("entry" in out) entries.push(out.entry);
+            else refusals.push(out);
+        }
+        fs.writeFileSync(OUT as string, playbookJsonLines(entries));
+        fs.writeFileSync(
+            SUMMARY as string,
+            JSON.stringify({
+                store: store.length,
+                exam: store.length - playbookSide.length,
+                playbookSide: playbookSide.length,
+                entries: entries.length,
+                refusals,
+            })
+        );
+        expect(entries.length + refusals.length).toBe(playbookSide.length);
+    }, 3_600_000);
+});
