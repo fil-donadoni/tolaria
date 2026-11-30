@@ -6241,8 +6241,9 @@ function countIn(
 }
 
 /** Each walked library gave up exactly one match per reveal and kept every
- *  decoy it showed, shuffled back in (CR 701.24a); the matches sit in exile unless a later sweep
- *  returns them (`returnAssertion`). The library ids whose count is wrong. */
+ *  decoy it showed, shuffled back in (CR 701.24a); the matches sit in exile
+ *  unless a later sweep returns them (`returnAssertion`). The library ids
+ *  whose count is wrong. */
 function revealMisses(reveal: SeededReveal, post: GameState): string[] {
     return reveal.libraries
         .filter((library) => {
