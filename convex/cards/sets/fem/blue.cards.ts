@@ -333,7 +333,13 @@ export const highTide = defineCard(() => ({
     manaCost: { U: 1 },
     types: ["Instant"],
     resolve: (ctx: SpellContext) => {
-        ctx.addHighTide(ctx.controller);
+        // CR 614 / 514.2 — every player's Island taps add an additional {U}
+        // until end of turn; each resolution is one more rider, so they stack.
+        ctx.addLandManaRider({
+            subtype: "Island",
+            color: "U",
+            mode: "additional",
+        });
     },
 }));
 
