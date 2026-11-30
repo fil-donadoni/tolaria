@@ -361,6 +361,25 @@ describe("each player's own life total and hand move by the body (CR 119.3, CR 1
                 }),
             ],
         ],
+        [
+            "players can't gain life this turn",
+            [
+                eachPlayer({
+                    op: "restrictLifeGain",
+                    player: { ref: "$each" },
+                    duration: "turn",
+                }),
+            ],
+        ],
+        [
+            "players can't gain life for the rest of the game",
+            [
+                eachPlayer({
+                    op: "restrictLifeGain",
+                    player: { ref: "$each" },
+                }),
+            ],
+        ],
     ];
 
     it.each(SHAPES)("%s", (_label, effects) => {
@@ -410,6 +429,64 @@ describe("each player's own life total and hand move by the body (CR 119.3, CR 1
         ).toContain(
             'player ref "$each" — recipient depends on a forEach iteration'
         );
+    });
+});
+
+describe("a life-gain lock sweep runs beside what it does not observe (CR 119.7)", () => {
+    const LOCK_THIS_TURN = {
+        op: "forEach",
+        select: { set: "players" },
+        effects: [
+            {
+                op: "restrictLifeGain",
+                player: { ref: "$each" },
+                duration: "turn",
+            },
+        ],
+    } as unknown as EffectOp;
+    const lockBeside = (...ops: object[]): EffectOp[] => [
+        LOCK_THIS_TURN,
+        ...(ops as EffectOp[]),
+    ];
+
+    it("beside an unpreventable burn to a target player", () => {
+        const effects = lockBeside(
+            { op: "suppressDamagePrevention" },
+            { op: "dealDamage", amount: 3, to: { target: 0 } }
+        );
+        const plan = runPlan(effects);
+        expect(plan.assertions.map((a) => a.label)).toContain(
+            "forEach player can't gain life this turn"
+        );
+        resolveSpell(plan, effects);
+        expect(failures(plan)).toEqual([]);
+    });
+
+    it("a game-long lock asserted as this turn's breaks the plan", () => {
+        const effects = lockBeside({
+            op: "dealDamage",
+            amount: 3,
+            to: { target: 0 },
+        });
+        const plan = runPlan(effects);
+        const gameLong = [
+            {
+                ...LOCK_THIS_TURN,
+                effects: [{ op: "restrictLifeGain", player: { ref: "$each" } }],
+            } as unknown as EffectOp,
+            effects[1]!,
+        ];
+        resolveSpell(plan, gameLong);
+        expect(failures(plan)).toEqual([
+            expect.stringContaining("life-gain lock wrong for"),
+        ]);
+    });
+
+    it("beside a life gain the lock would refuse, it does not run", () => {
+        const plan = planSmokeTest(
+            lockBeside({ op: "gainLife", player: "controller", amount: 2 })
+        );
+        expect(plan.kind).toBe("skip");
     });
 });
 
@@ -904,6 +981,12 @@ describe("the Oracle gate no longer holds a plain mass effect", () => {
             "{2}{G}",
             "Sorcery",
             "Green creatures you control gain forestwalk until end of turn. (They can't be blocked as long as defending player controls a Forest.)",
+        ],
+        [
+            "Skullcrack",
+            "{1}{R}",
+            "Instant",
+            "Players can't gain life this turn. Damage can't be prevented this turn. Skullcrack deals 3 damage to target player or planeswalker.",
         ],
         [
             "Crash Through",

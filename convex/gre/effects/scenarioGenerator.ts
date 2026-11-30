@@ -4967,6 +4967,9 @@ type SweepOutcome =
       }
     /** CR 121.1 — each player draws `amount` cards. */
     | { readonly kind: "draw"; readonly amount: EffectValue }
+    /** CR 119.7 — each player can't gain life, for the rest of the game or,
+     *  with a "this turn" duration (CR 514.2), until the cleanup step. */
+    | { readonly kind: "lifeLock"; readonly gameLong: boolean }
     | { readonly kind: "grant"; readonly ability: string }
     /** CR 400.7 — a graveyard card the sweep moves to exile. */
     | { readonly kind: "exile" };
@@ -5040,6 +5043,13 @@ const SWEEP_FILTER_KEYS: ReadonlySet<string> = new Set([
 const SWEEP_COMPANION_OPS: ReadonlySet<string> = new Set([
     "forEach",
     "drainManaPool",
+]);
+/** The Ops a life-gain lock sweep's assertion stays independent of, beyond
+ *  `SWEEP_COMPANION_OPS`: neither writes a `cantGainLife` restriction nor
+ *  gains life (CR 119.7 would refuse the gain the companion asserts). */
+const LIFE_LOCK_COMPANION_OPS: ReadonlySet<string> = new Set([
+    "dealDamage",
+    "suppressDamagePrevention",
 ]);
 
 function holdsOnlyKeys(op: object, keys: readonly string[]): boolean {
@@ -5123,10 +5133,10 @@ function permanentBodyOutcome(body: EffectOp): SweepOutcome | null {
 
 /** The body's effect on each player of a players sweep, or null for a body the
  *  seeded seats cannot predict: one Op on `$each` with a literal or announced
- *  amount, and nothing else. */
+ *  amount (or none), and nothing else. */
 function playerBodyOutcome(
     body: EffectOp
-): Extract<SweepOutcome, { kind: "life" | "draw" }> | null {
+): Extract<SweepOutcome, { kind: "life" | "draw" | "lifeLock" }> | null {
     switch (body.op) {
         case "dealDamage":
             return "player" in body.to &&
@@ -5156,6 +5166,13 @@ function playerBodyOutcome(
                 ) &&
                 holdsOnlyKeys(body, ["player", "count"])
                 ? { kind: "draw", amount: body.count }
+                : null;
+        // CR 119.7 — the lock is a `cantGainLife` restriction on each seat,
+        // read back off `state.playerRestrictions`.
+        case "restrictLifeGain":
+            return isEachRef(body.player) &&
+                holdsOnlyKeys(body, ["player", "duration"])
+                ? { kind: "lifeLock", gameLong: body.duration === undefined }
                 : null;
         default:
             return null;
@@ -5438,7 +5455,7 @@ function planSweep(
     if (selector.set === "players") {
         const outcome = playerBodyOutcome(body);
         if (outcome === null) return null;
-        analyseValue(outcome.amount, req);
+        if (outcome.kind !== "lifeLock") analyseValue(outcome.amount, req);
         // CR 121.1 — every seat draws, so every seat's library is stocked.
         if (outcome.kind === "draw") {
             req.drawingPlayers.add(CASTER_ID);
@@ -5553,6 +5570,20 @@ function analyseForEach(op: ForEachOp, req: Requirements): void {
     req.sweeps.push(plan);
 }
 
+/** Whether a companion Op and `sweep` stay out of each other's assertions. A
+ *  board sweep reads whole boards, life totals and hands, so only the
+ *  companions that touch none of them qualify. A life-gain lock reads only the
+ *  `cantGainLife` restriction (CR 119.7) but also stops every later gain, so
+ *  its companions are those that neither write the lock nor gain life — an
+ *  allowlist, so a new Op stays out until it is read. */
+function sweepIndependentOf(sweep: SweepPlan, op: EffectOp): boolean {
+    return (
+        SWEEP_COMPANION_OPS.has(op.op) ||
+        (sweep.outcome.kind === "lifeLock" &&
+            LIFE_LOCK_COMPANION_OPS.has(op.op))
+    );
+}
+
 /** A sweep's assertions read whole boards, so they hold only beside Ops that
  *  touch nothing they read, and only when no two sweeps observe the same thing
  *  (one's bystander may be the other's member). Otherwise the script does not
@@ -5567,8 +5598,8 @@ function analyseSweepCompanions(
     if (
         effects.every(
             (op) =>
-                SWEEP_COMPANION_OPS.has(op.op) ||
-                req.sweeps.some((sweep) => sweep.op === op)
+                req.sweeps.some((sweep) => sweep.op === op) ||
+                req.sweeps.every((sweep) => sweepIndependentOf(sweep, op))
         ) &&
         new Set(kinds).size === kinds.length
     )
@@ -5749,6 +5780,7 @@ function sweepCheckFor(
             };
         case "life":
         case "draw":
+        case "lifeLock":
             return () => false;
     }
 }
@@ -5784,6 +5816,38 @@ function sweepAssertion(
                 return {
                     ok: bad.length === 0,
                     detail: `life delta wrong for [${bad.join(", ")}]`,
+                };
+            },
+        };
+    }
+    // CR 119.7 — each seat newly carries the `cantGainLife` restriction, as
+    // long-lived as the body's duration says (CR 514.2 ends a "this turn" one).
+    if (outcome.kind === "lifeLock") {
+        const ids = [CASTER_ID, OPPONENT_ID];
+        const wasLocked = new Map(
+            ids.map((id) => [
+                id,
+                outcome.gameLong
+                    ? playerRestrictionIsGameLong(pre, id, "cantGainLife")
+                    : playerHasRestriction(pre, id, "cantGainLife"),
+            ])
+        );
+        return {
+            label: `forEach player can't gain life ${outcome.gameLong ? "for the rest of the game" : "this turn"}`,
+            check: (post) => {
+                const bad = ids.filter(
+                    (id) =>
+                        wasLocked.get(id)! ||
+                        !playerHasRestriction(post, id, "cantGainLife") ||
+                        playerRestrictionIsGameLong(
+                            post,
+                            id,
+                            "cantGainLife"
+                        ) !== outcome.gameLong
+                );
+                return {
+                    ok: bad.length === 0,
+                    detail: `life-gain lock wrong for [${bad.join(", ")}]`,
                 };
             },
         };
