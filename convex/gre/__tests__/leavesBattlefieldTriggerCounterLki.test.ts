@@ -27,7 +27,7 @@ import {
 import { checkStateBasedActions } from "../sba";
 import { getDefinition } from "../../cards/index";
 import { projectPublicState } from "../../gameProjections";
-import type { GameState } from "../types";
+import type { GameState } from "../state";
 
 const hangarbackWalker = getDefinition("791c21fb-fc78-4106-9a42-abc73f41ab8b");
 
