@@ -6577,6 +6577,10 @@ const OP_SCHEMAS: OpSchemaTable = {
     // into its owner's library instead of the graveyard (Green Sun's Zenith).
     // No fields — it always redirects the currently-resolving stack item.
     shuffleSelfIntoLibrary: { required: {} },
+    // CR 608.2n — the resolving spell returns ITSELF to its owner's hand
+    // instead of the graveyard (View from Above). No fields — it always
+    // redirects the currently-resolving stack item.
+    returnSelfToHand: { required: {} },
     // CR 401.4 / 701.22 / 701.25 (issue #885) — look at / reorder the top of a
     // library through the suspending `orderTop` primitive. `player` names whose
     // library; `count` is how many top cards to look at; `destination` is where
@@ -11021,7 +11025,46 @@ function guaranteedTargetCount(requirement: unknown): number {
 const SELF_REDIRECT_OPS: ReadonlySet<string> = new Set([
     "exileSelf",
     "shuffleSelfIntoLibrary",
+    "returnSelfToHand",
 ]);
+
+/** CR 608.2n — `returnSelfToHand` moves the resolving spell only when
+ *  resolution FINISHES (`finalizeSpellResolution`), which is the printed
+ *  order only when nothing follows it: "Return ~ to its owner's hand, then
+ *  discard a card at random" returns the card BEFORE the discard, which may
+ *  then pick it out of the hand. So the hand redirect must be in TAIL
+ *  position — the last Op of the spell's script, or the last Op of a branch
+ *  of an `if` that is itself in tail position. (The exile and library
+ *  redirects keep their shipped "Exile ~" first-sentence form — Time Spiral —
+ *  where no later Op of the corpus can reach the exiled card.) Collects every
+ *  hand redirect found anywhere else. */
+const TAIL_ONLY_REDIRECT_OPS: ReadonlySet<string> = new Set([
+    "returnSelfToHand",
+]);
+function selfRedirectsOutOfTail(
+    ops: readonly unknown[],
+    tail: boolean,
+    out: Record<string, unknown>[]
+): void {
+    for (let i = 0; i < ops.length; i++) {
+        const op = ops[i];
+        if (op === null || typeof op !== "object") continue;
+        const obj = op as Record<string, unknown>;
+        const here = tail && i === ops.length - 1;
+        if (typeof obj.op === "string" && TAIL_ONLY_REDIRECT_OPS.has(obj.op)) {
+            if (!here) out.push(obj);
+            continue;
+        }
+        if (obj.op === "if") {
+            if (Array.isArray(obj.then))
+                selfRedirectsOutOfTail(obj.then, here, out);
+            if (Array.isArray(obj.else))
+                selfRedirectsOutOfTail(obj.else, here, out);
+            continue;
+        }
+        findOpsWithNames(obj, TAIL_ONLY_REDIRECT_OPS, out);
+    }
+}
 
 /** The destinations `moveZone`'s announced-target executor CAN take a
  *  battlefield permanent to (`interpreter.ts`, the `target.type ===
@@ -11439,9 +11482,20 @@ export function validateEffectScript(def: EffectScriptHost): string[] {
         for (let i = 0; i < hits.length; i++) {
             const hit = hits[i];
             errors.push(
-                `${label}: declares "${String(hit.op)}" but is a permanent card (types: ${def.types!.join("/")}) — CR 608.2m's self-redirect (graveyard→exile/library) is only ever read by finalizeSpellResolution's NON-permanent branch; a permanent spell resolves onto the battlefield instead, so this flag is silently never consumed`
+                `${label}: declares "${String(hit.op)}" but is a permanent card (types: ${def.types!.join("/")}) — CR 608.2n's self-redirect (graveyard→exile/library/hand) is only ever read by finalizeSpellResolution's NON-permanent branch; a permanent spell resolves onto the battlefield instead, so this flag is silently never consumed`
             );
         }
+    }
+    // A self-redirect anywhere but the script's tail (see
+    // `selfRedirectsOutOfTail`): the card would move after the Ops printed
+    // after it instead of before them.
+    if (Array.isArray(def.effects)) {
+        const early: Record<string, unknown>[] = [];
+        selfRedirectsOutOfTail(def.effects, true, early);
+        for (let i = 0; i < early.length; i++)
+            errors.push(
+                `${label}: "${String(early[i].op)}" is not the spell's last instruction — the redirect moves the card only as resolution finishes (CR 608.2n), so an Op printed after it would run while the card is still on the stack`
+            );
     }
 
     // CR 702.96a/b (issue #3215) — an OVERLOAD card must reach its objects

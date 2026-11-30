@@ -3805,6 +3805,14 @@ const shuffleSelfIntoLibrary: Valuer<"shuffleSelfIntoLibrary"> = () => ({
     tags: ["recursion"],
 });
 
+// CR 608.2n — the resolving spell goes back to its owner's (= its caster's,
+// in every case the engine reaches) hand instead of the graveyard: the card
+// is cast again later, one card of advantage like `draw` 1.
+const returnSelfToHand: Valuer<"returnSelfToHand"> = (_op, ctx) => ({
+    points: priced(ctx, "cardAdvantage", 1),
+    tags: ["cardAdvantage", "recursion"],
+});
+
 const tapUntap: Valuer<"tapUntap"> = (op) => ({
     points: TAP_UNTAP_VALUE,
     tags: isAnnouncedTarget(op.target) ? ["tempo", "targeted"] : ["tempo"],
@@ -4026,6 +4034,7 @@ export const OP_VALUERS: {
     loseAllAbilities,
     loseAllAbilitiesWhileSourceRemains,
     shuffleSelfIntoLibrary,
+    returnSelfToHand,
     tapUntap,
     skipNextUntap,
     returnToHandAtNextUntap,
@@ -4206,6 +4215,9 @@ export const OP_BENEFICENCE: { [K in EffectOp["op"]]?: Beneficence } = {
     draw: "beneficial",
     // CR 400.11b — a card into its player's hand.
     bringFromOutsideGame: "beneficial",
+    // CR 608.2n — the resolving spell back into its owner's hand instead of
+    // the graveyard: a card regained by the resolving side, like a draw.
+    returnSelfToHand: "beneficial",
     gainLife: "beneficial",
     addMana: "beneficial",
     createToken: "beneficial",
