@@ -58,6 +58,8 @@ import {
     shouldEnterTapped,
 } from "../state";
 import { advancePhase } from "../phases";
+import { withTemporaryDefinition } from "../../cards/registry";
+import type { CardDefinition, CardType } from "../../cards/types";
 import { deriveLayer6 } from "../layer6";
 import { getEffectivePower, getEffectiveToughness } from "../layers";
 import { getEffectiveColors } from "../../cards/effectiveColors";
@@ -2953,6 +2955,80 @@ describe("buildStateFromScenario — per-seat turn history (issue #3450)", () =>
         expect(
             state.players[1].landEnteredUnderYourControlThisTurn
         ).toBeUndefined();
+    });
+
+    // ACCEPTANCE CRITERION — Landfall, an ability word (CR 207.2c). "If you
+    // had a land enter the battlefield under your control this turn" (Searing
+    // Blaze) reads the per-turn flag through the `landEnteredThisTurn`
+    // predicate. Asserted on the BRANCH a probe spell takes for each seat,
+    // never on the field: the spec pair is worth carrying only if the rebuilt
+    // position resolves the spell differently. The `me` land on the
+    // battlefield is placed before the post-placement clear, so it proves
+    // the seat-flag comes from the spec alone.
+    it("seeds landfall so the landEnteredThisTurn predicate reads true for that seat only", () => {
+        const probeId = "test-scenario-landfall-probe-11248";
+        const probe = {
+            id: probeId,
+            name: "Scenario Landfall Probe",
+            types: ["Sorcery"] as CardType[],
+            subtypes: [],
+            manaCost: {},
+            staticAbilities: [],
+            effects: [
+                {
+                    op: "if",
+                    predicate: { landEnteredThisTurn: "controller" },
+                    then: [{ op: "gainLife", player: "controller", amount: 3 }],
+                    else: [{ op: "gainLife", player: "controller", amount: 1 }],
+                },
+            ],
+        } as unknown as CardDefinition;
+        const gains = (spec: ScenarioSpec): [number, number] =>
+            withTemporaryDefinition(probe, () => {
+                const state = buildStateFromScenario(makeState(), spec);
+                return state.players.map((player) => {
+                    const before = player.life;
+                    pushSpell(state, probeId, player.id);
+                    resolveTopOfStack(state);
+                    return player.life - before;
+                }) as [number, number];
+            });
+        const board: ScenarioSpec = {
+            cards: [{ name: forest().name, owner: "me", zone: "battlefield" }],
+        };
+
+        expect(gains({ ...board, landfall: { me: true } })).toEqual([3, 1]);
+        expect(gains({ ...board, landfall: { opp: true } })).toEqual([1, 3]);
+        expect(gains(board)).toEqual([1, 1]);
+    });
+
+    it("lowers the landfall flag through specFromState and rebuilds it", () => {
+        const live = buildStateFromScenario(makeState(), { cards: [] });
+        live.players[1].landEnteredUnderYourControlThisTurn = true;
+
+        const { spec, dropped } = specFromState(live, {
+            mySeatId: live.players[0].id,
+        });
+
+        expect(spec.landfall).toEqual({ opp: true });
+        expect(dropped.join(" ")).not.toContain(
+            "landEnteredUnderYourControlThisTurn"
+        );
+        const rebuilt = buildStateFromScenario(makeState(), spec);
+        expect(rebuilt.players[1].landEnteredUnderYourControlThisTurn).toBe(
+            true
+        );
+        expect(
+            rebuilt.players[0].landEnteredUnderYourControlThisTurn
+        ).toBeUndefined();
+
+        // A board with no land entered lowers no pair: false is what the
+        // builder's clear already leaves.
+        const quiet = specFromState(
+            buildStateFromScenario(makeState(), { cards: [] }),
+            { mySeatId: live.players[0].id }
+        ).spec;
+        expect(quiet.landfall).toBeUndefined();
     });
 
     // ACCEPTANCE CRITERION — Arboria (CR 508.1c): "Creatures can't attack a

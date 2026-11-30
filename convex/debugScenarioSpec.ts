@@ -959,6 +959,18 @@ export const scenarioSpecValidator = v.object({
             opp: v.optional(v.boolean()),
         })
     ),
+    // Landfall, an ability word (CR 207.2c): true when a land entered the
+    // battlefield under this seat's control this turn, even one that has
+    // since left (`PlayerState.landEnteredUnderYourControlThisTurn`). Named
+    // for the MECHANIC like `revolt`. It picks a BRANCH, not a target: the
+    // `landEnteredThisTurn` predicate moves Searing Blaze from 1 damage to 3,
+    // so a rebuild that zeroes it changes what the spell DOES.
+    landfall: v.optional(
+        v.object({
+            me: v.optional(v.boolean()),
+            opp: v.optional(v.boolean()),
+        })
+    ),
     // CR 102.1 / 117.1 (issue #3454) — the TURN HOLDER and the PRIORITY
     // holder, the two facts that decide WHICH decision a rebuilt position
     // poses. Without them every position captured with priority on the
@@ -1614,6 +1626,12 @@ export type ScenarioSpec = {
      *  mode (Fatal Push). Cleared by the builder like the qualifying-action
      *  flags, so omitted means "nothing has left". */
     revolt?: { me?: boolean; opp?: boolean };
+    /** Landfall, an ability word (CR 207.2c) — a land entered the
+     *  battlefield under this seat's control this turn
+     *  (`PlayerState.landEnteredUnderYourControlThisTurn`). Read by the
+     *  `landEnteredThisTurn` predicate. Cleared by the builder after
+     *  placement, so omitted means "no land has entered". */
+    landfall?: { me?: boolean; opp?: boolean };
     /** CR 102.1 (issue #3454) — whose turn the position is. Omitted leaves the
      *  base state's turn holder untouched, which is what every spec written
      *  before this field meant. */
@@ -2949,6 +2967,7 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
         "qualifyingActionThisTurn",
         "qualifyingActionLastTurn",
         "revolt",
+        "landfall",
     ] as const) {
         const rawPair = raw[key];
         if (!isRecord(rawPair)) continue;

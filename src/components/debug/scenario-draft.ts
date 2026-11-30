@@ -269,6 +269,9 @@ export type SpecDraft = {
     /** Revolt, an ability word (CR 207.2c) — a permanent each seat controlled
      *  left the battlefield this turn. */
     revolt: SeatFlagPairDraft;
+    /** Landfall, an ability word (CR 207.2c) — a land entered the
+     *  battlefield under each seat's control this turn. */
+    landfall: SeatFlagPairDraft;
     /** CR 102.1 / 117.1 (issue #3454) — the turn holder and the priority
      *  holder. `""` is the spec's own "absent", which the builder reads as
      *  "leave the base state's turn holder alone"; it is a real, selectable
@@ -313,6 +316,7 @@ export function emptySpecDraft(): SpecDraft {
         qualifyingActionLastTurn: { ...EMPTY_SEAT_FLAG_PAIR },
         turnsTaken: { ...EMPTY_SEAT_PAIR },
         revolt: { ...EMPTY_SEAT_FLAG_PAIR },
+        landfall: { ...EMPTY_SEAT_FLAG_PAIR },
         activePlayer: "",
         priority: "",
         passCount: "",
@@ -384,6 +388,7 @@ export function specToDraft(spec: ScenarioSpec | null): SpecDraft {
     );
     draft.turnsTaken = seatPairToDraft(spec.turnsTaken);
     draft.revolt = seatFlagPairToDraft(spec.revolt);
+    draft.landfall = seatFlagPairToDraft(spec.landfall);
     if (spec.activePlayer !== undefined) draft.activePlayer = spec.activePlayer;
     if (spec.priority !== undefined) draft.priority = spec.priority;
     if (spec.passCount !== undefined) draft.passCount = String(spec.passCount);
@@ -485,6 +490,8 @@ export function draftToSpec(draft: SpecDraft): Omit<ScenarioSpec, "cards"> {
     if (turnsTaken) spec.turnsTaken = turnsTaken;
     const revolt = seatFlagPairFromDraft(draft.revolt);
     if (revolt) spec.revolt = revolt;
+    const landfall = seatFlagPairFromDraft(draft.landfall);
+    if (landfall) spec.landfall = landfall;
 
     if (draft.activePlayer !== "") spec.activePlayer = draft.activePlayer;
     if (draft.priority !== "") spec.priority = draft.priority;

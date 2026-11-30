@@ -86,6 +86,8 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     qualifyingActionLastTurn: "form-owned",
     turnsTaken: "form-owned",
     revolt: "form-owned",
+    // Landfall, an ability word (CR 207.2c) — the `revolt` shape.
+    landfall: "form-owned",
     // CR 102.1 / 117.1 / 117.4 (issue #3454) — the turn holder, the priority
     // holder and the banked passes. `form-owned` like everything else since
     // issue #3463: these are the first of PRD #3397's queued widenings, and a
@@ -492,6 +494,12 @@ export const SCENARIO_SPEC_FIELD_INPUT = {
     revolt: {
         kind: "per-seat-flag",
         label: "revolt",
+        group: "other",
+        section: "history",
+    },
+    landfall: {
+        kind: "per-seat-flag",
+        label: "landfall",
         group: "other",
         section: "history",
     },
