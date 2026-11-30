@@ -1,5 +1,7 @@
-// The game-end Verdict Proposal judge: the Brain's move on each sampled
-// position, asked on this device (`judge-brain.ts`) — ADR 0183 Amendment I.
+// The Verdict Proposal judge: the Brain's move on a captured position, asked
+// on this device (`judge-brain.ts`) — ADR 0183 Amendment I. During play it is
+// asked one decision at a time in the Bot's idle time, at game end about the
+// residue at once (`verdict-judge-session.ts`, issue #10242).
 //
 // Its Workers are its own, so a judge consult never queues in front of the
 // Bot's, and they answer at a fixed iteration budget and seed, so the same
@@ -20,7 +22,8 @@ import { judgeWorkerCount, openJudgeBrain } from "./judge-brain";
 export type VerdictJudge = {
     /** The `BrainJudge` `proposeVerdicts` consults. */
     judge: BrainJudge;
-    /** How each consult ended, for the proposal-count report (issue #8732). */
+    /** How each consult ended — in play and at game end — for the
+     *  proposal-count report (issue #8732). */
     tally: JudgeOutcomeTally;
     /** Per answered consult: the search's own time, and the wait for it. */
     timings: JudgeTimings;
