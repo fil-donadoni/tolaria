@@ -11,6 +11,11 @@ ends the direction at that point and lifts the freeze of Decision 8.
 **Amended 2026-11-29 (issue #10864): the four gates are read, and the owner
 rules that the direction continues.** See § Amendment I, at the end.
 
+**Superseded in part 2026-11-30 by ADR 0187 (the Playbook):** the weight
+table of Decision 1 stops as a correction of the Evaluation; the Generated
+Vector stays as the Playbook's key; the freeze of Decision 8 and the
+Promotion marker of Decision 7 are ADR 0187's to lift (Decision 9 there).
+
 Amends [ADR 0102](0102-combos-via-cr-732-loop-shortcut-not-combo-registry.md)
 (a learned per-card correction is admitted as an escape hatch),
 [ADR 0124](0124-evaluation-weights-are-fitted-from-player-verdicts.md) (§ 1

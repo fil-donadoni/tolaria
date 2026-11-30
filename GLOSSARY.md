@@ -743,7 +743,7 @@ The one step that widens the **Verdict Lock**: every **Verdict** in the **Verdic
 _Avoid_: Import, sync, publish, approval
 
 **Exam Side**:
-The **Verdicts** the **Verdict Lock** holds out by rule rather than by their content: the **Weight Fit** never reads them, and **Held-out Agreement** always counts them. While the Prototype gate is unread, every player **Verdict** the lock did not name goes there. Nothing ever leaves it for the fit side, and the two halves of a **Minimal Pair** are on it together or not at all.
+The **Verdicts** the **Verdict Lock** holds out by rule rather than by their content: the **Weight Fit** never reads them, and **Held-out Agreement** always counts them. While the Prototype gate is unread, every player **Verdict** the lock did not name goes there. Nothing ever leaves it for the fit side, and the two halves of a **Minimal Pair** are on it together or not at all. Of every source the **Playbook** draws on, one game in five is on it whole — a game is never split, because two decisions a turn apart are near-copies.
 _Avoid_: Test set, quarantine, holdout list
 
 **Contested Position**:
