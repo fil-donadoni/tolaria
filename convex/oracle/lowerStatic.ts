@@ -68,6 +68,7 @@ import type {
 import {
     BASIC_LAND_SUBTYPES,
     PERMANENT_TYPES,
+    type DeckConstructionAbility,
     type FullTextEffect,
     type OpeningHandAction,
 } from "../cards/types";
@@ -131,6 +132,8 @@ export interface LoweredStatic {
     readonly cantBeCountered?: true;
     /** CR 103.6a — "you may begin the game with it on the battlefield". */
     readonly openingHandAction?: OpeningHandAction;
+    /** CR 903.3a — "<self> can be your commander." */
+    readonly deckConstructionAbility?: DeckConstructionAbility;
     /** CR 614.10 — "Skip your draw step". */
     readonly drawStepReplacement?: true;
     /**
@@ -749,6 +752,11 @@ export function lowerStaticClause(
             return {
                 ok: true,
                 lowered: { openingHandAction: "begin-on-battlefield" },
+            };
+        case "can-be-your-commander":
+            return {
+                ok: true,
+                lowered: { deckConstructionAbility: "can-be-your-commander" },
             };
         case "ability-loss-pt-set":
             // CR 613.1f + 613.4b — one clause, two layers, one scope.

@@ -164,6 +164,7 @@ import type {
     ManaCost,
 } from "../../../cards/types";
 import { readManaCost } from "../../manaCost";
+import { SELF_MARKER } from "../../normalize";
 import { BASIC_LAND_TYPES } from "../../typeLine";
 import type {
     CompiledAttackCondition,
@@ -339,6 +340,13 @@ export type StaticClauseIR =
      * window before the first turn — not a static of the permanent.
      */
     | { readonly kind: "begin-on-battlefield" }
+    /**
+     * CR 903.3a — "<self> can be your commander.": a deck-construction ability
+     * the card declares (`CardDefinition.deckConstructionAbility`), which
+     * functions before the game begins (CR 113.6n) — not a static of the
+     * permanent.
+     */
+    | { readonly kind: "can-be-your-commander" }
     /**
      * CR 614.1c / 614.12a / 205.3m — "As this creature enters, choose a
      * creature type": a choice made BEFORE the permanent enters, over the
@@ -2048,6 +2056,25 @@ const beginOnBattlefieldRule: Rule<StaticClauseIR> = rule(
         span === BEGIN_ON_BATTLEFIELD
             ? ok({ kind: "begin-on-battlefield" as const })
             : fail(`not "${BEGIN_ON_BATTLEFIELD}"`, span)
+);
+
+/**
+ * CR 903.3a — "Some cards have an ability that states the card can be your
+ * commander. This ability modifies the rules for deck construction, and it
+ * functions before the game begins." Exact, on the card's own name: it lowers
+ * to the card's `deckConstructionAbility` declaration. A rider naming a
+ * second commander or widening the deck ("If it is, your deck can contain
+ * …", "If she is, a Huatli card can also be your commander") is another
+ * ability and stays refused.
+ */
+const CAN_BE_YOUR_COMMANDER = `${SELF_MARKER} can be your commander`;
+
+const canBeYourCommanderRule: Rule<StaticClauseIR> = rule(
+    "can be your commander",
+    (span): RuleResult<StaticClauseIR> =>
+        span === CAN_BE_YOUR_COMMANDER
+            ? ok({ kind: "can-be-your-commander" as const })
+            : fail(`not "${CAN_BE_YOUR_COMMANDER}"`, span)
 );
 
 /** "on it", or its gendered object spelling on a named character (issue #7627). */
@@ -4132,6 +4159,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         entersPrepared,
         cantBeCounteredRule,
         beginOnBattlefieldRule,
+        canBeYourCommanderRule,
         entersWithCounters,
         entersWithCountersIfOpponentLostLife,
         asEntersChooseCreatureType,
