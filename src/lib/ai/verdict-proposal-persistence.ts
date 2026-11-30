@@ -9,18 +9,21 @@
 // surfaces an error during play.
 //
 // IndexedDB, not `sessionStorage`: a game keeps up to `captureLimit` (200)
-// projections, past `sessionStorage`'s quota. Two object stores, each bounded
-// by construction:
+// projections, past `sessionStorage`'s quota. Three object stores, each
+// bounded by construction:
 //   - `capture`   — ONE game's decisions (a `meta` row plus a row per kept
 //                   slot and the open decision); a capture for another game
 //                   clears it before writing.
+//   - `judged`    — ONE game's in-play judge answers, a row per captured
+//                   decision (issue #10242, `verdict-judge-cache.ts`); a
+//                   cache for another game clears it.
 //   - `proposals` — ONE row, the most recent finished game's list.
 //
 // Client-side and non-authoritative (ADR 0074): proposals are questions, not
 // game state; nothing here reaches the server.
 
 /** The two logical stores. */
-export type ProposalStoreName = "capture" | "proposals";
+export type ProposalStoreName = "capture" | "judged" | "proposals";
 
 /** The storage seam: an IndexedDB database in the browser, a fake in tests. */
 export type ProposalStorage = {
@@ -36,8 +39,10 @@ export type ProposalStorage = {
 };
 
 const DB_NAME = "tolaria-verdict-proposals";
-const DB_VERSION = 1;
-const STORES: readonly ProposalStoreName[] = ["capture", "proposals"];
+/** 2: the `judged` store (issue #10242) — an upgrade adds it, keeping the
+ *  other two. */
+const DB_VERSION = 2;
+const STORES: readonly ProposalStoreName[] = ["capture", "judged", "proposals"];
 
 function request<T>(req: IDBRequest<T>): Promise<T> {
     return new Promise((resolve, reject) => {

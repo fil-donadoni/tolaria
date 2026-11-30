@@ -11,10 +11,13 @@
 //   2. SAMPLE — group by Decision Class (`decisionClassOfMove`, the class
 //      table the coverage census uses) and keep up to `perClassQuota` per
 //      class, chosen by a seeded shuffle so the sample is reproducible.
-//   3. JUDGE — one Brain consult per sampled decision, all asked at once, on
-//      the seat's own view, at a FIXED iteration budget and seed (the blade's discipline: same
-//      position, same answer). The pick either agrees with the player's move —
-//      same structural key, or an interchangeable copy — or it does not.
+//   3. JUDGE — the Brain's pick on each sampled decision, on the seat's own
+//      view, at a FIXED iteration budget and seed (the blade's discipline:
+//      same position, same answer). An answer the in-play judge already
+//      found is taken as is (issue #10242); the RESIDUE — sampled decisions
+//      with none — is consulted now, all at once. The pick either agrees
+//      with the player's move — same structural key, or an interchangeable
+//      copy — or it does not.
 //   4. SELECT — per class, every disagreement first, then agreements up to
 //      `agreeingPerClass`: a corpus made only of disagreements cannot see a
 //      change that breaks what the Brain already gets right.
@@ -90,17 +93,26 @@ export type VerdictProposalList = {
     unidentified: number;
     /** Sampled decisions the Brain could not answer (timeout, no move). */
     unjudged: number;
+    /** Sampled decisions answered during play, from the cache (issue
+     *  #10242) — absent on a list stored before it. */
+    judgedInPlay?: number;
+    /** Sampled decisions consulted at game end: the residue. */
+    judgedAtEnd?: number;
 };
 
 /** The game-end Brain consult: the move picked on `source` at `iterations`
  *  with `seed`, or `null` when there is no answer to compare against. Called
- *  for every sampled decision at once: how many searches run in parallel is
- *  the judge's own business. */
+ *  for every decision of the residue at once: how many searches run in
+ *  parallel is the judge's own business. */
 export type BrainJudge = (
     source: AiTraceSource,
     budget: { iterations: number },
     seed: number
 ) => Promise<Move | null>;
+
+/** The answer already found for `source` during play, at the config's budget
+ *  and seed — `undefined` when there is none (issue #10242). */
+export type CachedJudgement = (source: AiTraceSource) => Move | undefined;
 
 type Identified = {
     source: AiTraceSource;
@@ -222,11 +234,15 @@ export async function proposeVerdicts(
     decisions: readonly CapturedDecision[],
     config: VerdictProposalConfig,
     judge: BrainJudge,
-    /** Called once the sample is drawn (`done` 0) and after each consult —
-     *  what the game-over dialog shows while the judge runs (issue #10229). */
+    /** Called once the sample is drawn (`done` 0) and after each consult of
+     *  the residue — what the game-over dialog shows while the judge runs
+     *  (issue #10229). `total` counts the residue alone. */
     onProgress?: (done: number, total: number) => void,
     /** Every Plan statement of the game (issue #10088). */
-    plans: readonly PlanStatement[] = []
+    plans: readonly PlanStatement[] = [],
+    /** The answers found during play (issue #10242): a sampled decision with
+     *  one is never consulted. */
+    cached: CachedJudgement = () => undefined
 ): Promise<VerdictProposalList> {
     const identified: Identified[] = [];
     let unidentified = 0;
@@ -260,18 +276,23 @@ export async function proposeVerdicts(
         config.perClassQuota,
         config.seed
     );
-    onProgress?.(0, sampled.length);
-    // Every consult is asked at once; the answers are read back in SAMPLE order,
-    // so the list does not depend on which search ended first.
+    const known = sampled.map((decision) => cached(decision.source));
+    const residue = known.filter((move) => move === undefined).length;
+    onProgress?.(0, residue);
+    // Every consult of the residue is asked at once; the answers are read back
+    // in SAMPLE order, so the list does not depend on which search ended
+    // first — nor on which were answered during play.
     let done = 0;
     const answers = await Promise.all(
-        sampled.map(async (decision) => {
+        sampled.map(async (decision, index) => {
+            const inPlay = known[index];
+            if (inPlay !== undefined) return inPlay;
             const brainMove = await judge(
                 decision.source,
                 { iterations: config.iterations },
                 config.seed
             );
-            onProgress?.(++done, sampled.length);
+            onProgress?.(++done, residue);
             return brainMove;
         })
     );
@@ -302,5 +323,7 @@ export async function proposeVerdicts(
         captured: decisions.length,
         unidentified,
         unjudged,
+        judgedInPlay: sampled.length - residue,
+        judgedAtEnd: residue,
     };
 }

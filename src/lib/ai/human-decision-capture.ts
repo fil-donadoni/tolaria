@@ -428,12 +428,49 @@ export function ownDeckKnowledge(
     return cardIds ? [{ playerId: seatId, cardIds: [...cardIds] }] : undefined;
 }
 
+type ClosedListener = (gameId: string, decision: CapturedDecision) => void;
+
+const closedListeners = new Set<ClosedListener>();
+
+/** Be told of each decision that closes and is HELD — kept in the reservoir
+ *  or pinned — with its calls complete: what the in-play judge queues (issue
+ *  #10242). A decision may be announced twice (an op replayed once storage
+ *  is read); the game-end take announces the decision it closes too. Returns
+ *  the unsubscribe. */
+export function onHumanDecisionClosed(listener: ClosedListener): () => void {
+    closedListeners.add(listener);
+    return () => void closedListeners.delete(listener);
+}
+
+function announceClosed(c: GameCapture, decision: CapturedDecision): void {
+    if (capture !== c) return;
+    for (const listener of [...closedListeners]) {
+        try {
+            listener(c.gameId, decision);
+        } catch (cause: unknown) {
+            // A listener never costs the capture its decision.
+            console.error("human decision capture: listener failed", cause);
+        }
+    }
+}
+
 /** Close the open decision; returns the row it landed in — a reservoir
  *  slot, or a pinned index for a commented decision. */
 function close(c: GameCapture): { slot?: number; pinned?: number } {
     const done = c.current;
     c.current = null;
     if (!done || done.calls.length === 0) return {};
+    const landed = landClosed(c, done);
+    if (landed.slot !== undefined || landed.pinned !== undefined) {
+        announceClosed(c, done);
+    }
+    return landed;
+}
+
+function landClosed(
+    c: GameCapture,
+    done: CapturedDecision
+): { slot?: number; pinned?: number } {
     if (done.annotation?.kind === "comment") {
         c.pinned.push(done);
         return { pinned: c.pinned.length - 1 };
@@ -547,6 +584,17 @@ export function takeHumanDecisions(gameId: string): CapturedDecision[] {
     c.pinned = [];
     c.closed = 0;
     return out;
+}
+
+/** The closed decisions `gameId`'s capture holds now — kept or pinned, in
+ *  the order they were made — without taking them: what the in-play judge
+ *  queues again after a reload (issue #10242). */
+export function heldHumanDecisions(gameId: string): CapturedDecision[] {
+    const c = capture;
+    if (!c || c.gameId !== gameId || !c.hydrated) return [];
+    return [...c.kept, ...c.pinned].sort(
+        (a, b) => a.source.state.seq - b.source.state.seq
+    );
 }
 
 /** The game being captured, or `null` — what a late game-end result checks

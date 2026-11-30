@@ -4,23 +4,27 @@
 // sample of them once the game is over. The player's Plan statements and
 // comments ride with the capture (`human-decision-capture.ts`).
 //
-// DURING PLAY nothing is asked of the Brain. Each window the engine says the
-// human owes (the tick's `owedPlayerIds`, ADR 0047) and that is a fresh
-// decision (`isHumanDecisionStart`, the Bot's own gate) is captured as the
-// seat's OWN projection plus its OWN decklist; every mutation the seat then
-// submits is recorded against it through a read-only tap on the Convex client.
+// DURING PLAY each window the engine says the human owes (the tick's
+// `owedPlayerIds`, ADR 0047) and that is a fresh decision
+// (`isHumanDecisionStart`, the Bot's own gate) is captured as the seat's OWN
+// projection plus its OWN decklist; every mutation the seat then submits is
+// recorded against it through a read-only tap on the Convex client. Each
+// decision that closes is judged in the Bot's idle time, on Workers of the
+// judge's own primed with the game's Manifest, and its answer is kept
+// (`verdict-judge-session.ts`, issue #10242) — never while the Bot searches.
 //
-// AT GAME END the game-end module is loaded (a lazy chunk — the identification
-// and the sample never weigh on the board's bundle) and the judge
-// (`verdict-judge.ts`), on Workers of its own primed with the game's Manifest,
-// is asked about every sampled decision at once, at a fixed budget and seed.
-// The list lands in `verdict-proposal-store.ts` for the panel (issue #3986);
-// the server keeps no proposal. Leaving the game stops the judge.
+// AT GAME END the game-end module is loaded (a lazy chunk — the sample never
+// weighs on the board's bundle), the sample is drawn as ever, the answers
+// found during play are taken as they are, and only the residue is asked of
+// the judge, at once, at the same fixed budget and seed. The list lands in
+// `verdict-proposal-store.ts` for the panel (issue #3986); the server keeps
+// no proposal. Leaving the game stops the judge and drops the residue.
 //
-// A RELOAD costs nothing: the capture and the list are kept in
-// client storage, so a remount of the same game resumes the capture, and a
-// mount with the game already over offers the stored list — or builds it from
-// the stored decisions — without depending on the tab never reloading.
+// A RELOAD costs nothing: the capture, the in-play answers and the list are
+// kept in client storage, so a remount of the same game resumes the capture
+// (re-queueing the decisions still unanswered), and a mount with the game
+// already over offers the stored list — or builds it from the stored
+// decisions and answers — without depending on the tab never reloading.
 
 import { useEffect, useMemo, useRef } from "react";
 import { useConvex } from "convex/react";
@@ -33,9 +37,11 @@ import { tapClientMutations } from "~/lib/ai/mutation-tap";
 import {
     capturingGame,
     clearHumanCapture,
+    heldHumanDecisions,
     humanCaptureReady,
     humanPlans,
     isSeatOwnView,
+    onHumanDecisionClosed,
     recordHumanCall,
     startHumanCapture,
     takeHumanDecisions,
@@ -55,7 +61,11 @@ import {
     reportProposalCounts,
     reportSampleFailed,
 } from "~/lib/ai/verdict-proposal-telemetry";
-import { openVerdictJudge, type VerdictJudge } from "~/lib/ai/verdict-judge";
+import {
+    openVerdictJudgeSession,
+    type VerdictJudgeSession,
+} from "~/lib/ai/verdict-judge-session";
+import { isBrainBusy, onBrainBusyChange } from "~/lib/ai/brain-client";
 import { seatKnowledge } from "~/lib/ai/seat-knowledge";
 
 /** The seat's decklist as definition ids (issue #5617) — the driver's read.
@@ -91,20 +101,49 @@ function useSeatManifest(
     ).data?.entries;
 }
 
-/** The judge of one game, and the Manifests it is primed with — held across
- *  renders by the hook, used by the game-end path. */
+/** The Manifests the judge is primed with — held across renders by the
+ *  hook, read when a session opens. */
 type JudgeHost = {
     manifests: readonly (readonly DefinitionManifestEntry[])[];
-    judge: { gameId: string; open: VerdictJudge } | null;
 };
 
-/** Stop the judge `host` holds for `gameId`, once the game is really left: an
- *  effect that only re-runs resumes the same capture within the task. */
-function closeJudgeIfLeft(host: JudgeHost, gameId: string): void {
+/** The tab's one judge session, like its one capture: a remount of the same
+ *  game resumes it, a capture for another game replaces it. */
+let liveSession: VerdictJudgeSession | null = null;
+
+/** The Bot's "searching" signal: the in-play judge waits for it to drop. */
+const BOT_BUSY = { isBusy: isBrainBusy, onChange: onBrainBusyChange };
+
+/** `gameId`'s judge session: the live one, or a fresh one primed with the
+ *  Manifests already read — another game's is closed first. */
+function judgeSessionFor(host: JudgeHost, gameId: string): VerdictJudgeSession {
+    if (liveSession?.gameId === gameId) return liveSession;
+    liveSession?.close();
+    const session = openVerdictJudgeSession(
+        gameId,
+        {
+            iterations: VERDICT_PROPOSAL_CONFIG.iterations,
+            seed: VERDICT_PROPOSAL_CONFIG.seed,
+        },
+        BOT_BUSY
+    );
+    for (const entries of host.manifests) session.prime(entries);
+    liveSession = session;
+    return session;
+}
+
+/** Close `session` and forget it, if it is still the live one. */
+function releaseSession(session: VerdictJudgeSession): void {
+    session.close();
+    if (liveSession === session) liveSession = null;
+}
+
+/** Stop `gameId`'s judge once the game is really left: an effect that only
+ *  re-runs, or a remount, resumes the same capture within the task. */
+function closeJudgeIfLeft(gameId: string): void {
     queueMicrotask(() => {
-        if (capturingGame() !== gameId && host.judge?.gameId === gameId) {
-            host.judge.open.close();
-            host.judge = null;
+        if (capturingGame() !== gameId && liveSession?.gameId === gameId) {
+            releaseSession(liveSession);
         }
     });
 }
@@ -147,17 +186,17 @@ export function useVerdictProposalCapture(
     const firstManifest = useSeatManifest(gameId, active ? firstSeat : null);
     const secondManifest = useSeatManifest(gameId, active ? secondSeat : null);
     const gameOver = !!tick?.gameOver;
-    const judgeHost = useRef<JudgeHost>({ manifests: [], judge: null });
+    const judgeHost = useRef<JudgeHost>({ manifests: [] });
 
-    // Above the game-end effect: a judge opened there finds them.
+    // Above the capture effect: a judge session opened there finds them.
     useEffect(() => {
         const manifests = [firstManifest, secondManifest].filter(
             (m) => m !== undefined
         );
-        const host = judgeHost.current;
-        host.manifests = manifests;
-        for (const entries of manifests) host.judge?.open.prime(entries);
-    }, [firstManifest, secondManifest]);
+        judgeHost.current.manifests = manifests;
+        if (liveSession?.gameId !== gameId) return;
+        for (const entries of manifests) liveSession.prime(entries);
+    }, [firstManifest, secondManifest, gameId]);
 
     useEffect(() => {
         if (!active) return;
@@ -165,15 +204,26 @@ export function useVerdictProposalCapture(
             limit: VERDICT_PROPOSAL_CONFIG.captureLimit,
             seed: VERDICT_PROPOSAL_CONFIG.seed,
         });
+        const session = judgeSessionFor(judgeHost.current, gameId);
+        // Each decision held as it closes is judged in the Bot's idle time —
+        // and after a reload, those held before it that have no answer yet.
+        const unlisten = onHumanDecisionClosed((closedIn, decision) => {
+            if (closedIn === gameId) session.decisionClosed(decision);
+        });
+        void humanCaptureReady(gameId).then(() => {
+            for (const decision of heldHumanDecisions(gameId)) {
+                session.decisionClosed(decision);
+            }
+        });
         const untap = tapClientMutations(convex, (call) =>
             recordHumanCall(gameId, call)
         );
-        const host = judgeHost.current;
         return () => {
             untap();
+            unlisten();
             clearHumanCapture();
             clearVerdictProposals();
-            closeJudgeIfLeft(host, gameId);
+            closeJudgeIfLeft(gameId);
         };
     }, [active, convex, gameId, seatsKey]);
 
@@ -201,29 +251,31 @@ export function useVerdictProposalCapture(
 
 /** The game is over: offer the stored list if this game already has one (a
  *  reload after it was built — the Brain is not consulted again), else build
- *  it from the captured decisions, rehydrated first (issue #8889). */
+ *  it from the captured decisions, rehydrated first (issue #8889), taking the
+ *  answers found during play and consulting the judge for the residue. */
 async function buildProposalsAtGameEnd(
     host: JudgeHost,
     gameId: Id<"games">
 ): Promise<void> {
-    if (await loadVerdictProposals(gameId)) return;
+    const session = judgeSessionFor(host, gameId);
+    // Before anything is awaited: the take below closes the last decision, and
+    // nothing more is queued for play.
+    session.endPlay();
+    // Once the game was left — even if it was re-opened since, which builds its
+    // own list — this one shows nothing and lands nowhere.
+    const current = () => liveSession === session && capturingGame() === gameId;
+    if (await loadVerdictProposals(gameId)) {
+        if (current()) releaseSession(session);
+        return;
+    }
     await humanCaptureReady(gameId);
     const decisions = takeHumanDecisions(gameId);
     if (decisions.length === 0) {
         reportNoDecisionCaptured(gameId);
         return;
     }
-    // The judge has Workers of its own, so nothing it does can stand between
-    // the next game's Bot and its decisions. A failed consult costs that
-    // decision.
-    const open = openVerdictJudge();
-    const { judge, tally, timings, close } = open;
-    host.judge = { gameId, open };
-    // Once the game was left — even if it was re-opened since, which builds its
-    // own list — this one shows nothing and lands nowhere.
-    const current = () =>
-        host.judge?.open === open && capturingGame() === gameId;
-    for (const entries of host.manifests) open.prime(entries);
+    // The answers found during play, read back after a reload.
+    await session.ready;
     // Shown in the game-over dialog until the list lands (issue #10229): on a
     // slow device a silent judge reads as "no review".
     setVerdictJudging(gameId, 0, null);
@@ -235,18 +287,21 @@ async function buildProposalsAtGameEnd(
             // Leaving the game (the capture is dropped on unmount) closes the
             // judge; a consult not yet asked for then is never asked.
             (source, budget, seed) =>
-                current() ? judge(source, budget, seed) : Promise.resolve(null),
+                current()
+                    ? session.judge(source, budget, seed)
+                    : Promise.resolve(null),
             (done, total) => {
                 if (current()) setVerdictJudging(gameId, done, total);
             },
             // The Plans stated during play: each proposal carries the one
             // in force at its decision (issue #10088).
-            humanPlans(gameId)
+            humanPlans(gameId),
+            session.cached
         );
         // Why a game offers no review, or a shorter one than expected — to
         // Sentry as well as the console (issue #8732).
         reportProposalCounts(
-            proposalCountsReport(gameId, list, tally, timings)
+            proposalCountsReport(gameId, list, session.tally, session.timings)
         );
         if (current()) setVerdictProposals(gameId, list);
     } catch (cause: unknown) {
@@ -254,8 +309,7 @@ async function buildProposalsAtGameEnd(
         // review with it: loud, or nobody can tell why.
         reportSampleFailed(gameId, cause);
     } finally {
-        close();
         if (current()) clearVerdictJudging(gameId);
-        if (host.judge?.open === open) host.judge = null;
+        releaseSession(session);
     }
 }
