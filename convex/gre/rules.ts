@@ -96,6 +96,7 @@ import {
     intrinsicGraveyardCastScope,
     requiredGraveyardAlternativeCostId,
 } from "./castCost";
+import { linkedExilePlayGrant } from "./linkedExilePlay";
 import {
     castOptionAlternativeCosts,
     castPermissionAltCosts,
@@ -520,7 +521,7 @@ function libraryTopCastGrants(player: PlayerState): LibraryTopCastGrant[] {
  *  split half, the Adventure and the face-down morph cast.
  *
  *  The single authority every cost site reads the replacement through
- *  ({@link libraryTopCastLifeCost}, `libraryTopCastPayment`, the legality
+ *  ({@link libraryTopCastLifeCost}, `lifeForManaCostPayment`, the legality
  *  gate, the wire flag, the Bot), so a permission covering only artifacts can
  *  never lend its sibling's life payment to a creature, nor the reverse.
  *
@@ -1509,8 +1510,11 @@ export function getLegalActions(
             // includes lands); the drop count and timing below apply as for
             // any other land play (CR 305.2b).
             findOutsideGamePlayable(state, player, card.id) !== undefined ||
-            (exileGrantPermitted(state, card, casterId) &&
-                card.castableFromExileIncludesLand === true &&
+            (((exileGrantPermitted(state, card, casterId) &&
+                card.castableFromExileIncludesLand === true) ||
+                // CR 607.2b / 305.1 — "you may PLAY cards exiled with this":
+                // a linked land is played under the same drop and timing.
+                linkedExilePlayGrant(state, card, casterId) !== undefined) &&
                 state.players.some((p) =>
                     p.exile.some((c) => c.id === card.id)
                 ));
@@ -1901,8 +1905,11 @@ export function getLegalActions(
     const exileRoutes = types.includes("Land")
         ? []
         : exileCastRoutes(state, card, caster.id);
+    const linkedExilePlay = linkedExilePlayGrant(state, card, caster.id);
     const exileRouteOfPrice = (price: ExileCastRoutePrice) =>
-        exileRoutes.some((route) => exileRoutePrice(card, route) === price);
+        exileRoutes.some(
+            (route) => exileRoutePrice(card, route, linkedExilePlay) === price
+        );
     const isFreeExileCast =
         !types.includes("Land") &&
         (exileRoutes.length === 0
@@ -1923,7 +1930,11 @@ export function getLegalActions(
             actions.push("cast");
             return actions;
         }
-        if (exileRoutes.every((r) => exileRoutePrice(card, r) === "free")) {
+        if (
+            exileRoutes.every(
+                (r) => exileRoutePrice(card, r, linkedExilePlay) === "free"
+            )
+        ) {
             return actions;
         }
     }
@@ -1946,6 +1957,47 @@ export function getLegalActions(
                 // given by an effect, CR 702.143d), the same cost whichever
                 // half is announced, like madness.
                 cost: () => foretoldCost,
+            })
+        ) {
+            actions.push("cast");
+            return actions;
+        }
+        if (!exileRouteOfPrice("printed")) return actions;
+    }
+
+    // CR 607.2b / 118.9 / 119.4 — a card exiled with a permanent whose linked
+    // permission has the cast "pay life equal to its mana value rather than
+    // pay its mana cost" (Valgavoth, Terror Eater): the mana half is `{}` (cost
+    // increases still fold onto it), and the life is the ANNOUNCED spell's mana
+    // value (CR 709.3b), payable only while the caster's life covers it.
+    if (exileRouteOfPrice("life") && linkedExilePlay !== undefined) {
+        if (
+            passesCastPhaseRestriction(state, card) &&
+            hasPayableAdditionalCost(caster, card) &&
+            anyCastAnnouncementLegal(state, caster, card, {
+                timingZone: "exile",
+                // An Adventure may ride a permission that replaces the mana
+                // cost — "Casting a card as an Adventure isn't casting it for
+                // an alternative cost" (Gatherer ruling, 2019-10-04) — and
+                // pays its own mana value in life.
+                announcements: [
+                    ...nonHandCastAnnouncements(
+                        card,
+                        modalBackCastLicensed(
+                            state,
+                            caster,
+                            card,
+                            "exile",
+                            caster.id
+                        )
+                    ),
+                    ...(adventureCastOptionFor(card)
+                        ? [adventureCastOptionFor(card)!.id]
+                        : []),
+                ],
+                cost: () => ({}),
+                alsoLegal: (subject) =>
+                    caster.life >= manaValue(getInstanceManaCost(subject)),
             })
         ) {
             actions.push("cast");

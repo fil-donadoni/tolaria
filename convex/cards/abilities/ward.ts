@@ -142,6 +142,9 @@ const WARD_DISCARD = "ward—discard a card";
 /** `"ward—sacrifice a food"` — the dashed sacrifice form (CR 701.21a); the
  *  keyword string is lowercase, so the subtype is matched lowercase. */
 const WARD_SACRIFICE_FOOD = "ward—sacrifice a food";
+/** `"ward—sacrifice three nonland permanents"` — the dashed sacrifice form
+ *  over a counted, type-excluding set (CR 701.21a, Valgavoth, Terror Eater). */
+const WARD_SACRIFICE_THREE_NONLAND = "ward—sacrifice three nonland permanents";
 
 /** The reminder text of a dashed ward whose cost is an action, not a payment
  *  ("unless that player discards a card"). */
@@ -182,6 +185,21 @@ export function parseWard(keyword: string): WardArgs | null {
             oracleText: dashedWardReminder(
                 "Sacrifice a Food.",
                 "sacrifices a Food"
+            ),
+        };
+    if (keyword === WARD_SACRIFICE_THREE_NONLAND)
+        return {
+            cost: {
+                permanent: {
+                    action: "sacrifice",
+                    filter: { excludeTypes: "Land" },
+                    count: 3,
+                },
+            },
+            costLabel: "sacrifice three nonland permanents",
+            oracleText: dashedWardReminder(
+                "Sacrifice three nonland permanents.",
+                "sacrifices three nonland permanents"
             ),
         };
     const mana = WARD_MANA.exec(keyword);

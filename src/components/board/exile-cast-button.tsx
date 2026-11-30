@@ -49,7 +49,15 @@ export default function ExileCastButton({
     // (Headliner Scarlett / Expressive Iteration / Dauthi Voidwalker say
     // "play", not "cast"). Render nothing rather than a permanently-disabled
     // button with a misleading tooltip — the card genuinely has no action.
-    if (isLand && card.castableFromExileIncludesLand !== true) return null;
+    // CR 607.2b — "you may PLAY cards exiled with this" (`linkedExilePlayBy`)
+    // covers a land too.
+    if (
+        isLand &&
+        card.castableFromExileIncludesLand !== true &&
+        card.linkedExilePlayBy !== playerId
+    ) {
+        return null;
+    }
 
     // CR 702.185a (issue #3294) — the disabled REASON, asked of the SAME
     // authority the projection gated `legalActions` on rather than re-derived
@@ -96,7 +104,13 @@ export default function ExileCastButton({
                 // owner's main phase with an empty stack, so timing, not mana,
                 // is what closes it. Beside a grant the mana may be the reason.
                 "Can't cast now — only in your main phase while the stack is empty."
-              : "Can't cast yet — not enough usable mana (the noted mana must match this card's cost).";
+              : card.linkedExilePlayBy === playerId &&
+                  card.castableFromExileBy !== playerId
+                ? // CR 607.2b — a linked-exile permission may be closed by its
+                  // own timing ("during your turn") or priced in life, so the
+                  // noted-mana reason below would name the wrong cause.
+                  "Can't cast now — not a time you may cast it from exile, or you can't pay its cost."
+                : "Can't cast yet — not enough usable mana (the noted mana must match this card's cost).";
 
     return (
         <>

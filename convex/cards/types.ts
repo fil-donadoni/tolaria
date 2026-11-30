@@ -15656,6 +15656,14 @@ export interface GraveyardBoundReplacementEvent {
      *  this to scope "your graveyard" (Yawgmoth's Will) vs "an opponent's
      *  graveyard" (Dauthi Voidwalker). */
     ownerId: string;
+    /** The object's controller as it would be put into the graveyard: a
+     *  permanent's or a spell's own controller; for a card in any other zone,
+     *  which has none, its owner (CR 108.4a). Read by a replacement scoped to
+     *  "a card you didn't control" (Valgavoth, Terror Eater). */
+    controllerId: string;
+    /** True for a token (CR 111.1) — not a card, so a replacement that names
+     *  "a card" (and not "a card or token") leaves it alone. */
+    isToken?: boolean;
     /** Zone the card is leaving. Read by source-filtering replacements that
      *  care where the card came from (none shipped yet, but the field is
      *  carried for parity with `DiscardReplacementEvent`/`DestroyReplacementEvent`
@@ -15686,11 +15694,17 @@ export interface GraveyardBoundReplacementEvent {
     /** Counters to stamp on the card once it lands in `destination` (Dauthi
      *  Voidwalker's void counter). Only meaningful when `destination !==
      *  "graveyard"` — a card that lands in the graveyard normally is never
-     *  tagged. NOTE: deliberately NO per-instance source link here — Dauthi's
-     *  cast ability references ANY void-counter card, not "cards exiled with
-     *  this Voidwalker", so pinning exiled cards under a specific instance
-     *  would assert an ownership the rules don't have. */
+     *  tagged. Dauthi's cast ability references ANY void-counter card, not
+     *  "cards exiled with this Voidwalker", so it sets no link
+     *  ({@link exiledWithSourceId} is the opt-in for one that does). */
     tagCounters?: Record<string, number>;
+    /** CR 607.2b — set by a replacement whose permanent ALSO prints an ability
+     *  referring to cards "exiled with [this object]" (Valgavoth, Terror
+     *  Eater): the replacing permanent's instance id, stamped as the card's
+     *  `exiledBySourceId` once it lands in exile, so the linked ability sees
+     *  exactly the cards this replacement exiled. Only meaningful when
+     *  `destination` is `"exile"`. */
+    exiledWithSourceId?: string;
 }
 
 /** Enters-the-battlefield event: a permanent about to be placed on the
@@ -25975,6 +25989,28 @@ export interface CardDefinition {
     castsSpellsFromTopOfLibrary?: {
         manaCostReplacement?: ManaCostReplacement;
         spellFilter?: SpellFilter;
+    };
+    /** "You may play cards exiled with this" — a permission (CR 601.3 to
+     *  cast; "play" also covers a land, CR 305.1) over the cards in exile
+     *  LINKED to this permanent: the ones its own exile-producing ability put
+     *  there (CR 607.2b, `CardInstanceState.exiledBySourceId`). Held by this
+     *  permanent's CONTROLLER and read live off the battlefield (CR 611.3a),
+     *  so it ends the instant the permanent leaves and follows a control
+     *  change. A permanent that returns is a new object with no pile (CR
+     *  400.7, `clearExileLinksToEnteringSource`).
+     *
+     *  `duringYourTurnOnly` — "During your turn, you may play …".
+     *  `manaCostReplacement` — "If you cast a spell this way, pay life equal
+     *  to its mana value rather than pay its mana cost": the same
+     *  {@link ManaCostReplacement} vocabulary as
+     *  {@link castsSpellsFromTopOfLibrary}, an alternative cost (CR 118.9)
+     *  applied by the permission, so no other alternative cost rides along.
+     *
+     *  Single authority: `linkedExilePlayGrant` (`gre/linkedExilePlay.ts`),
+     *  folded into the exile cast routes as the `"linked"` route. */
+    playsCardsExiledWithThis?: {
+        duringYourTurnOnly?: true;
+        manaCostReplacement?: ManaCostReplacement;
     };
     /** While ANY permanent with this flag is on the battlefield, no player may
      *  play a land (CR 305.1 special action prohibition) AND a land that would
