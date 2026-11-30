@@ -1508,6 +1508,8 @@ const AT_RANDOM = /^(.+) at random$/;
 const CARD_NOUN_DISJUNCTION = /^(.+ card) or an? (.+ card)$/;
 /** CR 400.3 — "<a|an> <descriptor> you control". */
 const OWN_PERMANENT = /^(an? .+ you control)$/;
+/** CR 201.5 — "another <descriptor> you control": the same pick, not the source. */
+const ANOTHER_OWN_PERMANENT = /^another (.+ you control)$/;
 
 /**
  * CR 400.1 — the destination a `put` member prints, by preposition. The
@@ -1611,6 +1613,14 @@ export function readOwnPermanentChoice(
     span: string,
     ctx: unknown
 ): RuleResult<EffectCardFilter> | null {
+    // CR 201.5 — "another": the source object itself is no candidate
+    // (`excludeSource`, honoured by the `choice` Op's battlefield pick).
+    const another = span.match(ANOTHER_OWN_PERMANENT);
+    if (another !== null) {
+        const rest = readOwnPermanentChoice(`a ${another[1]!}`, ctx);
+        if (rest === null || !rest.ok) return rest;
+        return ok({ ...rest.value, excludeSource: true });
+    }
     const own = span.match(OWN_PERMANENT);
     if (own === null) return null;
     const quantity = readChosenQuantity(own[1]!);
@@ -1894,7 +1904,7 @@ function admits(
         !(
             object.kind === "subject" &&
             (object.subject.kind === "mass" ||
-                object.subject.kind === "x-targets" ||
+                object.subject.kind === "target-group" ||
                 (object.subject.kind === "target" &&
                     announcesMany(object.subject.requirement.count)))
         )
@@ -1974,7 +1984,7 @@ function admits(
                     : "a sweep is returned to its owners' hands only";
             // CR 601.2c — the X-wide group the same: the one destination the
             // corpus returns it to is its owners' hands.
-            if (subject.kind === "x-targets")
+            if (subject.kind === "target-group")
                 return verb === "return" &&
                     to.zone === "hand" &&
                     to.owner === "its-owner" &&

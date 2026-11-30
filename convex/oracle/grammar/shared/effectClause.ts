@@ -472,9 +472,13 @@ export type SubjectIR =
      * positional slot can name a member: like `mass`, it is read only by the
      * verbs whose lowering fans out (destroy, tap, the hand return), which
      * iterate the announced set (`forEach { set: "targets" }`).
+     *
+     * CR 601.2c + CR 115.1d — "each of up to N target creatures": the same
+     * swept group with a PRINTED width (`count: { min: 0, max: N }`), the
+     * verb applied once to each member announced (`eachOfTargetsSubject`).
      */
     | {
-          readonly kind: "x-targets";
+          readonly kind: "target-group";
           readonly requirement: TargetRequirement;
       }
     /**
@@ -5564,10 +5568,45 @@ function sweepableSubject(span: string, ctx: unknown) {
 
 /** CR 601.2c — the head of an X-wide target group. */
 const X_TARGETS_HEAD = "X target ";
+/** CR 601.2c — "each of up to N target <plural>", a printed-width group. */
+const EACH_OF_UP_TO_TARGETS = /^each of up to (\S+) target (.+)$/;
+
+/**
+ * CR 601.2c + CR 115.1d — "each of up to N target <plural permanent
+ * descriptor>": a group of zero to N announced permanents, the verb applied
+ * to each one (`target-group`, the printed width). `null` = another subject.
+ * Battlefield permanents only, like the X-wide group.
+ */
+export function eachOfTargetsSubject(
+    span: string,
+    ctx: unknown
+): RuleResult<SubjectIR> | null {
+    const head = span.match(EACH_OF_UP_TO_TARGETS);
+    if (head === null) return null;
+    const width = readNumberWord(head[1]!);
+    if (width === null || width < 2)
+        return fail(`"up to ${head[1]}" is not a group width`, span);
+    const descriptor = targetDescriptorRule.run(head[2]!, ctx);
+    if (!descriptor.ok) return descriptor;
+    if (descriptor.value.card === true || descriptor.value.zone !== undefined)
+        return fail(
+            "a target group is read over battlefield permanents only",
+            span
+        );
+    const requirement = targetRequirementFromDescriptor(descriptor.value, {
+        min: 0,
+        max: width,
+    });
+    if (!requirement.ok) return requirement;
+    return ok({
+        kind: "target-group" as const,
+        requirement: requirement.value,
+    } satisfies SubjectIR);
+}
 
 /**
  * CR 601.2c + CR 107.3a — "X target <plural permanent descriptor>": the group
- * whose width the cast's X defines (`x-targets`). `null` = another subject.
+ * whose width the cast's X defines (`target-group`). `null` = another subject.
  * Battlefield permanents only: "X target creature cards from your graveyard"
  * is a graveyard group whose sweep would need its own zone reading, and stays
  * refused under its own reason.
@@ -5590,7 +5629,7 @@ export function xTargetsSubject(
     const requirement = targetRequirementFromDescriptor(descriptor.value, "X");
     if (!requirement.ok) return requirement;
     return ok({
-        kind: "x-targets" as const,
+        kind: "target-group" as const,
         requirement: requirement.value,
     } satisfies SubjectIR);
 }
@@ -10445,7 +10484,8 @@ function effectSentence(
                     ? sweepRecipient(sweep.value, withPlayers)
                     : // CR 303.4b — "… deals N damage to enchanted
                       // creature" on an Aura's own trigger: the host.
-                      (hostSubject(damage[3]!, ctx, TRIGGERED_ONLY) ??
+                      (eachOfTargetsSubject(damage[3]!, ctx) ??
+                      hostSubject(damage[3]!, ctx, TRIGGERED_ONLY) ??
                       subjectRule.run(damage[3]!, ctx));
         if (!to.ok) return to;
         return ok({
@@ -10917,7 +10957,7 @@ function effectSentence(
         if (!subject.ok) return subject;
         // CR 601.2c — "Tap X target creatures" is printed; no card untaps an
         // X-wide target group, so that neighbour stays unread.
-        if (subject.value.kind === "x-targets" && action === "untap")
+        if (subject.value.kind === "target-group" && action === "untap")
             return fail(
                 "an X-wide target group is tapped, never untapped",
                 span
@@ -11298,6 +11338,7 @@ function effectSentence(
             return fail(`"${counters[1]}" is not a count`, span);
         const subject =
             enteredThisTurnSweep(counters[3]!, ctx) ??
+            eachOfTargetsSubject(counters[3]!, ctx) ??
             equippedHostSubject(counters[3]!, ctx) ??
             hostSubject(counters[3]!, ctx, EITHER_SITE) ??
             subjectRule.run(counters[3]!, ctx);
