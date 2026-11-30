@@ -169,6 +169,7 @@ import type {
     CompiledAttackCondition,
     CompiledSpellFilter,
 } from "../../../cards/compiledStatics";
+import type { GraveyardExileScope } from "../../../cards/compiledReplacements";
 import type { EffectCardFilter, PermanentFilter } from "../../../cards/types";
 import {
     fail,
@@ -637,6 +638,14 @@ export type StaticClauseIR =
     | {
           readonly kind: "token-count-replacement";
           readonly controller: "you" | "any";
+      }
+    /** CR 614.1a — "If a creature an opponent controls would die, exile it
+     *  instead" / "If a card or token would be put into your graveyard from
+     *  anywhere, exile it instead". Lowered to a `graveyard-exile` compiled
+     *  replacement. */
+    | {
+          readonly kind: "graveyard-exile-replacement";
+          readonly scope: GraveyardExileScope;
       }
     /**
      * CR 601.2c — "While an opponent is choosing targets as part of casting a
@@ -3155,6 +3164,57 @@ const tokenCountReplacementRule: Rule<StaticClauseIR> = oneOf(
     ]
 );
 
+// ── Frame: the graveyard exile replacement (CR 614.1a) ─────────────────────
+
+/**
+ * "If a creature an opponent controls would die, exile it instead." (Misery's
+ * Shadow, Stone of Erech, Vren, the Relentless) — CR 700.4: "dies" is "is put
+ * into a graveyard from the battlefield". And "If a card or token would be put
+ * into your graveyard from anywhere, exile it instead." (Festival of Embers,
+ * Necrodominance) — CR 400.3: an object only goes to its owner's graveyard, so
+ * "your graveyard" scopes on the owner. CR 614.1a: "instead" makes each a
+ * replacement effect. The anchored text refuses every neighbour: another
+ * subject ("If another creature …", "If a nontoken creature …", "If a Warlock
+ * you control …"), a damage history ("… dealt damage this turn …"), a rider
+ * ("… instead. When you do, …"), a graveyard other than yours ("… a
+ * graveyard …", "… an opponent's graveyard …"), and the card-only wording
+ * ("If a card would be put …").
+ */
+const OPPONENT_CREATURE_DIES_EXILE =
+    /^If a creature an opponent controls would die, exile it instead$/;
+const YOUR_GRAVEYARD_EXILE =
+    /^If a card or token would be put into your graveyard from anywhere, exile it instead$/;
+
+const graveyardExileReplacementRule: Rule<StaticClauseIR> = oneOf(
+    "graveyard exile replacement",
+    [
+        pattern(
+            "graveyard exile replacement — a creature an opponent controls would die",
+            OPPONENT_CREATURE_DIES_EXILE,
+            (): RuleResult<StaticClauseIR> =>
+                ok({
+                    kind: "graveyard-exile-replacement" as const,
+                    scope: {
+                        kind: "creature-dies" as const,
+                        controller: "opponent" as const,
+                    },
+                })
+        ),
+        pattern(
+            "graveyard exile replacement — into your graveyard from anywhere",
+            YOUR_GRAVEYARD_EXILE,
+            (): RuleResult<StaticClauseIR> =>
+                ok({
+                    kind: "graveyard-exile-replacement" as const,
+                    scope: {
+                        kind: "into-graveyard" as const,
+                        owner: "you" as const,
+                    },
+                })
+        ),
+    ]
+);
+
 // ── Frames: the enchanted host (CR 303.4b) ────────────────────────────────
 
 /** The nouns "enchanted" is printed with, and the card type each names. */
@@ -4127,6 +4187,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         drawCountReplacementRule,
         damageBonusReplacementRule,
         tokenCountReplacementRule,
+        graveyardExileReplacementRule,
         selfConditionalPumpRule,
         graveyardThresholdStaticRule,
         selfPumpPerGraveyardCardRule,
