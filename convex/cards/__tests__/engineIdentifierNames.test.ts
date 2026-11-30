@@ -136,27 +136,14 @@ const RULES_VOCABULARY_NAMES: ReadonlyArray<{
  *  tracking issue that renames it; the well-formedness test below fails on a
  *  row that no longer matches anything, so this list can only shrink. It is
  *  pre-populated deliberately: landing the guard BEFORE the rename sweep
- *  (issue #1917) is what made it impossible for that sweep to stop halfway;
- *  the High Tide rows are deleted, not renamed, by issue #1916. */
+ *  (issue #1917) is what made it impossible for that sweep to stop halfway.
+ *  Empty now: a new card-named identifier is renamed, not allowlisted. */
 const ALLOWLIST: ReadonlyArray<{
     readonly surface: string;
     readonly identifier: string;
     readonly card: string;
     readonly issue: number;
-}> = [
-    {
-        surface: "GameState",
-        identifier: "highTideThisTurn",
-        card: "High Tide",
-        issue: 1916,
-    },
-    {
-        surface: "SpellContext",
-        identifier: "addHighTide",
-        card: "High Tide",
-        issue: 1916,
-    },
-];
+}> = [];
 
 /** EVERY top-level `interface X {}` / `type X = {…}` declaration in a source
  *  file, as `{ label: "X", identifiers: [...] }` — one surface per

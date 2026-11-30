@@ -3328,9 +3328,7 @@ export function landManaColorIsChosen(
  *  pre-tap reader without a whole state (the planner, the Bot) can pass it. */
 export type ManaReplacementView = Pick<
     GameState,
-    | "landManaReplacedToBlueThisTurn"
-    | "landManaRidersThisTurn"
-    | "manaProductionColorThisTurn"
+    "landManaRidersThisTurn" | "manaProductionColorThisTurn"
 >;
 
 /** CR 614.1a / 106.3 (issue #3811) — the until-end-of-turn replacement on
@@ -3376,23 +3374,25 @@ export function replaceProducedManaColor(
  *  1. Continuous battlefield substitution (Infernal Darkness — all lands →
  *     {B}; Naked Singularity — per-basic-subtype permutation). Rewrites a
  *     LAND's whole output to the same TOTAL quantity of the override colour.
- *  2. Per-turn override (Deep Water — controller's lands → {U} until end of
- *     turn). Same all-or-nothing type rewrite, scoped to the controller.
- *  3. Per-turn "override" riders (Chaos Moon's Mountain → {C}). Keyed to a land
- *     subtype, global.
- *  4. The production-colour replacement (False Dawn), keyed on the tapping
+ *  2. Per-turn "override" riders (`landManaRidersThisTurn`): Deep Water —
+ *     the tapping player's lands → {U}; Chaos Moon — every Mountain → {C}.
+ *     Same all-or-nothing type rewrite; the riders over any land apply before
+ *     the subtype-keyed ones — a fixed order where CR 616.1 lets the land's
+ *     controller choose (deviation: the choice is not offered, so Deep Water
+ *     + Chaos Moon on a Mountain always ends {C}).
+ *  3. The production-colour replacement (False Dawn), keyed on the tapping
  *     player.
  *
  *  Idempotent and keyed on the SOURCE card, never on the mana it is handed, so
  *  the pre-tap readers (tap options, planner, "could produce") apply it to the
  *  mana a tap WOULD add and the pool-time funnel
  *  {@link applyLandManaReplacement} re-applies it without a double rewrite.
- *  Non-land sources keep their output except under (4). Pure.
+ *  Non-land sources keep their output except under (3). Pure.
  *
  *  A land whose colour is its controller's pick ({@link landManaColorIsChosen})
- *  skips (1)–(3): the mana it is handed IS the picked option, which CR 616.1
- *  makes final. `fixedOnly` reads what (1)–(4) alone would make of it — the
- *  orderings in which the chosen colour is not applied last. (4) is still
+ *  skips (1)–(2): the mana it is handed IS the picked option, which CR 616.1
+ *  makes final. `fixedOnly` reads what (1)–(3) alone would make of it — the
+ *  orderings in which the chosen colour is not applied last. (3) is still
  *  applied after the pick, in the funnel's fixed order (CR 616.1 is not
  *  modelled between a production replacement and a land substitution). */
 export function replaceLandManaType(
@@ -3413,21 +3413,18 @@ export function replaceLandManaType(
         const total = totalManaCount(result);
         if (total > 0) result = { [override]: total };
     }
-    if (
-        view?.landManaReplacedToBlueThisTurn?.includes(controllerId) &&
-        onLand
-    ) {
-        const total = totalManaCount(result);
-        if (total > 0) result = { U: total };
-    }
     if (onLand) {
         const riderList = view?.landManaRidersThisTurn ?? [];
-        for (let i = 0; i < riderList.length; i++) {
-            const rider = riderList[i];
-            if (rider.mode !== "override") continue;
-            if (!card.subtypes.includes(rider.subtype)) continue;
-            const total = totalManaCount(result);
-            if (total > 0) result = { [rider.color]: total };
+        // Pass 0: riders over any land; pass 1: subtype-keyed riders.
+        for (let pass = 0; pass < 2; pass++) {
+            for (let i = 0; i < riderList.length; i++) {
+                const rider = riderList[i];
+                if (rider.mode !== "override") continue;
+                if ((rider.subtype === undefined) !== (pass === 0)) continue;
+                if (!landManaRiderApplies(rider, controllerId, card)) continue;
+                const total = totalManaCount(result);
+                if (total > 0) result = { [rider.color]: total };
+            }
         }
     }
     // CR 614.1 — "tapped for two or more mana, it produces {C} instead of any
@@ -3440,6 +3437,20 @@ export function replaceLandManaType(
     // CR 614.1a / 106.3 — runs on the source's own (possibly overridden)
     // output, BEFORE the additive riders of {@link applyLandManaReplacement}.
     return view ? replaceProducedManaColor(view, controllerId, result) : result;
+}
+
+/** Whether a `landManaRidersThisTurn` entry covers `card` tapped for mana by
+ *  `tapperId` (CR 614): its `playerId`, when set, must be the tapping player
+ *  ("a land you control" — Deep Water), and its `subtype`, when set, must be
+ *  one of the land's subtypes (High Tide's Island, Chaos Moon's Mountain). */
+function landManaRiderApplies(
+    rider: NonNullable<GameState["landManaRidersThisTurn"]>[number],
+    tapperId: string,
+    card: CardInstanceState
+): boolean {
+    if (rider.playerId !== undefined && rider.playerId !== tapperId)
+        return false;
+    return rider.subtype === undefined || card.subtypes.includes(rider.subtype);
 }
 
 /** Applies the active land-mana replacements (CR 614) to the mana a source is
@@ -3487,18 +3498,8 @@ export function applyLandManaReplacement(
         for (let i = 0; i < riderList.length; i++) {
             const rider = riderList[i];
             if (rider.mode !== "additional") continue;
-            if (!card.subtypes.includes(rider.subtype)) continue;
+            if (!landManaRiderApplies(rider, controllerId, card)) continue;
             addUnit(rider.color, rider.controllerId ?? controllerId);
-        }
-    }
-    // FEM High Tide: "Until end of turn, whenever a player taps an Island for
-    // mana, that player adds an additional {U}." One extra {U} per active High
-    // Tide, each produced by ITS caster's effect.
-    if (card.subtypes.includes("Island")) {
-        const casterIdList = state.highTideThisTurn ?? [];
-        for (let i = 0; i < casterIdList.length; i++) {
-            const casterId = casterIdList[i];
-            addUnit("U", casterId);
         }
     }
     return result;
