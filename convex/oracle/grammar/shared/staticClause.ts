@@ -625,6 +625,13 @@ export type StaticClauseIR =
      *  or a permanent an opponent controls, it deals that much damage plus N
      *  instead". Lowered to a `damage-bonus` compiled replacement. */
     | { readonly kind: "damage-bonus-replacement"; readonly amount: number }
+    /** CR 614.1a / 111.1 — "If one or more tokens would be created [under
+     *  your control], twice that many of those tokens are created instead".
+     *  Lowered to a `token-count` compiled replacement. */
+    | {
+          readonly kind: "token-count-replacement";
+          readonly controller: "you" | "any";
+      }
     /**
      * CR 601.2c — "While an opponent is choosing targets as part of casting a
      * spell they control or activating an ability they control, that player
@@ -3059,6 +3066,51 @@ const damageBonusReplacementRule: Rule<StaticClauseIR> = pattern(
     }
 );
 
+// ── Frame: the token-count replacement (CR 614.1a) ─────────────────────────
+
+/**
+ * "If one or more tokens would be created under your control, twice that many
+ * of those tokens are created instead." (Adrix and Nev, Exalted Sunborn,
+ * Elspeth, Storm Slayer); its older printing "If an effect would create one or
+ * more tokens under your control, it creates twice that many of those tokens
+ * instead." (Parallel Lives, Anointed Procession, Doubling Season); and the
+ * unscoped "If one or more tokens would be created, twice that many of those
+ * tokens are created instead." (Primal Vigor). CR 614.1a: "instead" makes it a
+ * replacement effect of the creation (CR 111.1). The anchored text refuses
+ * every neighbour: a duration ("Until end of turn, if …" — a resolving
+ * effect, not a static), a token filter ("… creature tokens …", "… Treasure
+ * tokens …"), an additive rewrite ("… those tokens plus …"), and the older
+ * printing without its controller scope (no corpus card prints it).
+ */
+const TOKEN_COUNT_REPLACEMENT =
+    /^If one or more tokens would be created( under your control)?, twice that many of those tokens are created instead$/;
+const TOKEN_COUNT_REPLACEMENT_EFFECT =
+    /^If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead$/;
+
+const tokenCountReplacementRule: Rule<StaticClauseIR> = oneOf(
+    "token count replacement",
+    [
+        pattern(
+            "token count replacement — tokens would be created",
+            TOKEN_COUNT_REPLACEMENT,
+            (match): RuleResult<StaticClauseIR> =>
+                ok({
+                    kind: "token-count-replacement" as const,
+                    controller: match[1] === undefined ? "any" : "you",
+                })
+        ),
+        pattern(
+            "token count replacement — an effect would create",
+            TOKEN_COUNT_REPLACEMENT_EFFECT,
+            (): RuleResult<StaticClauseIR> =>
+                ok({
+                    kind: "token-count-replacement" as const,
+                    controller: "you",
+                })
+        ),
+    ]
+);
+
 // ── Frames: the enchanted host (CR 303.4b) ────────────────────────────────
 
 /** The nouns "enchanted" is printed with, and the card type each names. */
@@ -4028,6 +4080,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         damageLifeFloorRule,
         drawCountReplacementRule,
         damageBonusReplacementRule,
+        tokenCountReplacementRule,
         selfConditionalPumpRule,
         graveyardThresholdStaticRule,
         selfPumpPerGraveyardCardRule,

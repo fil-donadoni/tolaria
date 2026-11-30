@@ -21,6 +21,7 @@ import type { CompiledStaticCondition } from "./compiledStatics";
 import type {
     CardDefinition,
     DrawReplacementEffect,
+    DrawReplacementOutcome,
     PermanentView,
     ReplacementEffect,
     ReplacementStateView,
@@ -60,6 +61,26 @@ export type CompiledReplacementEffect =
           readonly id: string;
           readonly oracleText: string;
           readonly amount: number;
+          readonly condition?: CompiledReplacementCondition;
+      }
+    /**
+     * CR 614.1a / 111.1 — "If one or more tokens would be created [under your
+     * control], twice that many of those tokens are created instead." Rebuilds
+     * into an `eventKind: "token-created"` replacement whose count rewrite is
+     * the draw seam's own `multiply-count` outcome, so two of them compound
+     * (CR 614.5: one opportunity each, 1 → 2 → 4). `controller` scopes on the
+     * tokens' prospective controller (CR 111.2), never the creating effect's:
+     * `"you"` is "under your control", `"any"` the unscoped form.
+     */
+    | {
+          readonly kind: "token-count";
+          readonly id: string;
+          readonly oracleText: string;
+          readonly controller: "you" | "any";
+          readonly outcome: Extract<
+              DrawReplacementOutcome,
+              { readonly kind: "multiply-count" }
+          >;
           readonly condition?: CompiledReplacementCondition;
       };
 
@@ -135,6 +156,35 @@ export function compiledDamageBonusReplacement(
     };
 }
 
+/** CR 614.1a / 111.2 — the rebuilt token-count replacement: a creation of
+ *  one or more tokens under the scoped controller, its count multiplied. */
+export function compiledTokenCountReplacement(
+    descriptor: Extract<CompiledReplacementEffect, { kind: "token-count" }>
+): ReplacementEffect {
+    const { controller, condition } = descriptor;
+    const { factor } = descriptor.outcome;
+    return {
+        id: descriptor.id,
+        oracleText: descriptor.oracleText,
+        eventKind: "token-created",
+        appliesTo: (event, self, state) =>
+            event.kind === "token-created" &&
+            (controller === "any" ||
+                event.controllerId === self.controllerId) &&
+            replacementConditionHolds(condition, self, state),
+        replace: (event) => {
+            // The event never cancels (`TokenCreatedReplacementEvent`): a
+            // foreign kind is passed through untouched rather than consumed.
+            if (event.kind !== "token-created")
+                return { kind: "modified", event };
+            return {
+                kind: "modified",
+                event: { ...event, count: event.count * factor },
+            };
+        },
+    };
+}
+
 /**
  * ADR 0054 seam — rebuild `compiledReplacements` into `replacementEffects[]`
  * and `drawReplacement`, and REMOVE the field. A card holds one
@@ -162,6 +212,12 @@ export function expandCompiledReplacements(
                 if (!replacementEffects.some((r) => r.id === descriptor.id))
                     replacementEffects.push(
                         compiledDamageBonusReplacement(descriptor)
+                    );
+                break;
+            case "token-count":
+                if (!replacementEffects.some((r) => r.id === descriptor.id))
+                    replacementEffects.push(
+                        compiledTokenCountReplacement(descriptor)
                     );
                 break;
             default: {
