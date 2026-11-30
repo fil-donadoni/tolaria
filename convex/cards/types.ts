@@ -4002,7 +4002,7 @@ export interface TokenSpec {
     supertypes?: CardSupertype[];
     /** CR 202.1b (issue #8168) — tokens have no mana cost "unless the effect
      *  that creates them specifies otherwise" (the Gingerbrute token's {1}).
-     *  Omitted = the colour-derived cost every other token synthesizes. */
+     *  Omitted = no mana cost, mana value 0 (CR 202.3a). */
     manaCost?: ManaCost;
     /** CR 714.2 / 712.8e (issue #8338) — the chapter abilities of a Saga BACK
      *  face, reached only through `backFaceAsTokenSpec`. Plain data, so unlike
@@ -4031,8 +4031,9 @@ export interface TokenSpec {
      *  back-face carrier until then. */
     loyalty?: number;
     /** Colors of the token (CR 110.5 — colorless if omitted, else the listed
-     *  set). Encoded as a synthetic mana cost so `hasColor` and projection
-     *  read tokens identically to printed permanents. */
+     *  set). Carried as the synthesized definition's colour indicator
+     *  (`tokenCostAndColors`), never as mana symbols, so the token's mana
+     *  value and devotion stay 0 (CR 202.3a, CR 700.5). */
     colors?: Color[];
     /** Static abilities the token enters with (e.g. `["flying"]`). */
     staticAbilities?: string[];

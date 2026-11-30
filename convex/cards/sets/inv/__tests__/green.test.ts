@@ -7,6 +7,7 @@
 // authored them and import the definition from its home module.
 
 import { describe, it, expect } from "vitest";
+import { getCardColors } from "../../../colors";
 // Quirion Elves — INV reprint (`quirionElvesInv`, a `CardPrint` in
 // `../green`); first printed in Mirage, so the mechanics live in
 // `mir/green.cards.ts` (ADR 0041 home-set rule). This test stays with the INV
@@ -1169,7 +1170,7 @@ describe("Saproling Infestation (CR 702.33d / 603.2)", () => {
         // the synthesized token definition the registry hands the client.
         const tokenDef = getDefinition((tokens[0].card as { id: string }).id);
         expect(tokenDef.name).toBe("Saproling");
-        expect(tokenDef.manaCost).toEqual({ G: 1 });
+        expect(getCardColors(tokenDef)).toEqual(["G"]);
         // CR 111 token art — never resolved engine-side (ADR 0140 §6): the
         // token only records the printing it was made from, and the client
         // picks that edition's Token Print.

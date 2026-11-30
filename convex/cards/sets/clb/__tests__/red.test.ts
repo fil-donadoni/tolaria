@@ -3,6 +3,7 @@
 // convex/cards/__tests__/setup.helper.ts.
 
 import { describe, it, expect } from "vitest";
+import { getCardColors } from "../../../colors";
 import type { CardType } from "../../../types";
 import {
     makeInstance,
@@ -167,13 +168,11 @@ describe("Gut, True Soul Zealot attack trigger (CR 508.1) — optional sacrifice
         const token = tokens[0];
         expect(token.power).toBe(4);
         expect(token.toughness).toBe(1);
-        // Tokens carry no real `colors` field on their synthesized
-        // definition — color is derived from a synthetic black mana-cost
-        // pip `createTokenPermanents` (`gre/state.ts`) registers from
-        // `TokenSpec.colors`, the same indirection every colored token uses.
-        expect(getDefinition(token.card.id as string).manaCost).toEqual({
-            B: 1,
-        });
+        // CR 105.2 — black via the synthesized definition's colour
+        // indicator, with no mana cost (CR 202.1b).
+        expect(getCardColors(getDefinition(token.card.id as string))).toEqual([
+            "B",
+        ]);
         expect(token.staticAbilities).toContain("menace");
         expect(token.controllerId).toBe("p1");
         // CR 508.4 — enters ALREADY tapped and ALREADY attacking.

@@ -10,6 +10,7 @@
 
 import { describe, it, expect } from "vitest";
 import { preloadDefinitions, getDefinition } from "../..";
+import { getCardColors } from "../../colors";
 import type { CardDefinition, GameEvent } from "../../types";
 import type { GameState } from "../../../gre/state";
 import { resolveTopOfStack } from "../../../gre/state";
@@ -161,9 +162,9 @@ describe("Mobilize N — game flow (CR 702.181a / 508.4 / 603.7a)", () => {
             const def = getDefinition(t.card.id as string);
             expect(def.name).toBe(WARRIOR_TOKEN.name);
             expect(def.subtypes).toContain("Warrior");
-            // The synthesized definition carries the token's red as its
-            // colour-bearing mana cost.
-            expect(def.manaCost).toEqual({ R: 1 });
+            // The synthesized definition is red through its colour
+            // indicator, never a mana cost.
+            expect(getCardColors(def)).toEqual(["R"]);
             // CR 508.4 — put onto the battlefield attacking, never declared:
             // "whenever a creature attacks" never saw it.
             expect(t.hasAttackedThisTurn).toBeFalsy();

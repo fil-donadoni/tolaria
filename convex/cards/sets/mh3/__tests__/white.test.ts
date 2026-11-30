@@ -1,5 +1,6 @@
 // MH3 white — per-colour card behavior tests (ADR 0043 parallel test file).
 import { describe, it, expect } from "vitest";
+import { getCardColors } from "../../../colors";
 import {
     makeInstance,
     makePlayer,
@@ -782,11 +783,11 @@ describe("Ocelot Pride — no city's blessing: exactly one Cat token (CR 111.1)"
         expect(cats[0].isToken).toBe(true);
         expect(cats[0].power).toBe(1);
         expect(cats[0].toughness).toBe(1);
-        // CR 110.5 — the token's colour is encoded as a synthetic mana cost on
-        // the synthesized token definition.
-        expect(getDefinition(cats[0].card.id as string).manaCost).toEqual({
-            W: 1,
-        });
+        // CR 105.2 — white via the synthesized definition's colour
+        // indicator, with no mana cost (CR 202.1b).
+        expect(getCardColors(getDefinition(cats[0].card.id as string))).toEqual(
+            ["W"]
+        );
         // The pre-existing token was NOT copied — the blessing gate is closed
         // (even though it DID enter this turn).
         expect(p1Tokens(state)).toHaveLength(2);

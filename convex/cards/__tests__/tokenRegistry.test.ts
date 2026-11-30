@@ -13,6 +13,7 @@
 // behavior so the client crash documented in production doesn't regress.
 
 import { describe, it, expect } from "vitest";
+import { getCardColors } from "../colors";
 import {
     getDefinition,
     registerTokenDefinition,
@@ -65,14 +66,16 @@ describe("token CardDefinition lookup (regression — client lazy synthesis)", (
         expect(fetched).toBe(explicit);
     });
 
-    it("colors in the id are decoded into a synthetic manaCost", () => {
+    it("colors in the id are decoded into the colour indicator, never a mana cost (CR 202.1b)", () => {
         const id = "token:Spirit|Creature|Spirit||1|1|W|flying";
         const def = getDefinition(id);
-        expect(def.manaCost).toEqual({ W: 1 });
-        // A 2-color token: both letters → both entries in manaCost.
+        expect(def.manaCost).toEqual({});
+        expect(getCardColors(def)).toEqual(["W"]);
+        // A 2-color token: both letters → both colours, still no cost.
         const id2 = "token:Hybrid|Creature|||1|1|UB|";
         const def2 = getDefinition(id2);
-        expect(def2.manaCost).toEqual({ U: 1, B: 1 });
+        expect(def2.manaCost).toEqual({});
+        expect(getCardColors(def2)).toEqual(["U", "B"]);
     });
 
     it("unknown non-`token:` ids still throw (no accidental fallback)", () => {
