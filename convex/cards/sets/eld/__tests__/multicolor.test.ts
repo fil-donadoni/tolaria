@@ -37,9 +37,9 @@ import {
     makeInstance,
     makePlayer,
     makeState,
+    pushSpell,
 } from "../../../__tests__/setup.helper";
 import { getDefinition } from "../../../index";
-import { pushSpell } from "../../../__tests__/setup.helper";
 import { announceCast, selectTargets } from "../../../../game";
 import {
     gameStateSeed,
