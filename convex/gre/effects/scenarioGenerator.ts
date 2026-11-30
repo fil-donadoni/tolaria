@@ -474,7 +474,7 @@ export interface Scenario {
      *  one. The `moveZone` assertor looks the moved card up by these. */
     targetGraveyardCardIds?: Record<number, string>;
     /** Ids of the spells seeded on the stack as announced spell targets
-     *  (CR 114.1), indexed by target slot; absent when no slot is one. The
+     *  (CR 405.1), indexed by target slot; absent when no slot is one. The
      *  `counter` assertor looks the countered spell up by these. */
     targetSpellIds?: Record<number, string>;
     /** The seeded source permanent (`SOURCE_PERMANENT_ID`) when an ability
@@ -3028,7 +3028,7 @@ export function announcedSlotZone(
     return requirement.zone ?? "battlefield";
 }
 
-/** CR 114.1 — the host's ONE announced requirement when it names only a spell
+/** CR 115.1a — the host's ONE announced requirement when it names only a spell
  *  on the stack ("counter target spell"), else undefined: a requirement that
  *  also admits a permanent or a player, or a host announcing more than one
  *  group, says nothing certain about what slot 0 holds. */
@@ -3046,7 +3046,8 @@ export function announcedSpellRequirement(
 type CounterOp = Extract<EffectOp, { op: "counter" }>;
 
 /** A `counter` the canned scenario cannot aim: an `$event` stack-object ref
- *  (a cast trigger announces no target, CR 603.2) or a host whose requirement
+ *  (a cast trigger that counters the spell it fired on announces no target)
+ *  or a host whose requirement
  *  the caller did not pass. */
 const COUNTER_SKIP: ScenarioSkipRow = {
     code: "unmodelled-object-or-zone",
@@ -3057,7 +3058,7 @@ const COUNTER_SKIP: ScenarioSkipRow = {
  *  scenario seeds on the stack, one the host's own requirement admits
  *  (`stackSpellSeedFor`). `bind` only snapshots it for a later Op, whose own
  *  analysis decides whether it can read that; `bindSource` names a countered
- *  ABILITY's permanent (CR 113.7a), which a seeded spell never has. */
+ *  ABILITY's permanent (CR 113.7), which a seeded spell never has. */
 function analyseCounter(op: CounterOp, req: Requirements): void {
     const spell = req.announcedSpell;
     if (!("target" in op.target) || spell === undefined) {
@@ -4658,7 +4659,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
             sawPlayerSlot = true;
             targets[slot] = { type: "player", id: OPPONENT_ID };
         } else if (kind === "spell") {
-            // CR 114.1 — a spell on the stack, seeded once the state exists
+            // CR 405.1 — a spell on the stack, seeded once the state exists
             // (below): it sits beneath the item the caller pushes on top.
             const spellId = `gen-tgt-spell-${slot}`;
             targetSpellIds[slot] = spellId;

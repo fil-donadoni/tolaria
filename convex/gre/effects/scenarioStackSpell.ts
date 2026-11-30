@@ -1,5 +1,5 @@
 // The spell on the stack a canned smoke scenario seeds for a `counter` script
-// to target (`scenarioGenerator.ts`). CR 114.1 / 601.2c — a counterspell's
+// to target (`scenarioGenerator.ts`). CR 115.1a / 601.2c — a counterspell's
 // announced target is a spell on the stack; the canned scenario seeds one that
 // the HOST's own requirement admits, so the smoke run counters an object the
 // card could really have chosen.
@@ -59,7 +59,7 @@ const SEEDABLE_KEYS: ReadonlySet<string> = new Set([
     "spellTargetsSelfSource",
 ]);
 
-/** CR 114.1 — the stack kinds a SPELL satisfies. An ability-only requirement
+/** CR 405.1 — the stack kinds a SPELL satisfies. An ability-only requirement
  *  ("counter target activated ability") is never answered by a seeded spell. */
 const SPELL_STACK_KINDS: ReadonlySet<string | undefined> = new Set([
     undefined,
