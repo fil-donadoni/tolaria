@@ -1352,6 +1352,23 @@ export function setPrintedBackFaceIndex(
     printedBackFaceOwner = lookup;
 }
 
+/** CR 202.1b / 202.3a — a token's mana cost and colours on its synthesized
+ *  definition. A token has NO mana cost (mana value 0, no mana symbols for
+ *  devotion, CR 700.5) unless the creating effect specifies one; its colours
+ *  are the ones the effect defines (CR 111.3 / 105.2), carried on the colour
+ *  indicator `getCardColors` / `printedCardColors` already union with the
+ *  cost's, so layer 5 (CR 613.1e) still overrides them. The ONE choice both
+ *  producers make: token creation and the cold decode of a `token:` id. */
+export function tokenCostAndColors(
+    colors: readonly Color[] | undefined,
+    specifiedCost: ManaCost | undefined
+): Pick<CardDefinition, "manaCost" | "colorIndicator"> {
+    return {
+        manaCost: specifiedCost ? { ...specifiedCost } : {},
+        ...(colors?.length ? { colorIndicator: [...colors] } : {}),
+    };
+}
+
 /** Lazy synthesis of a token CardDefinition from a content-derived id
  *  (e.g. `token:Wasp|Artifact,Creature|Insect||1|1||flying`). Server-side
  *  registrations from `createToken` cover the canonical case, but the
@@ -1532,18 +1549,16 @@ function maybeSynthesizeToken(cardId: string): CardDefinition | null {
                       matches: () => false,
                   };
               }));
-    // CR 202.1b (issue #8168) — the specified cost (see `tokenDefinitionId`), else
-    // the colour-derived synthetic one.
+    // CR 202.1b — the cost the creating effect specified (see
+    // `tokenDefinitionId`'s 18th segment), else none; colours ride the
+    // colour indicator, never the cost (`tokenCostAndColors`).
     const manaCostRaw = parts[17];
-    const manaCost: ManaCost = manaCostRaw
-        ? (JSON.parse(decodeURIComponent(manaCostRaw)) as ManaCost)
-        : {};
-    if (!manaCostRaw) {
-        for (let i = 0; i < colors.length; i++) {
-            const c = colors[i];
-            manaCost[c] = (manaCost[c] ?? 0) + 1;
-        }
-    }
+    const costAndColors = tokenCostAndColors(
+        colors,
+        manaCostRaw
+            ? (JSON.parse(decodeURIComponent(manaCostRaw)) as ManaCost)
+            : undefined
+    );
     // CR 714.2 (issue #8338) — a Saga back face's chapters (see
     // `tokenDefinitionId`). `expandDefinition` desugars them on this definition
     // as on any Saga, so a cold decode needs no printed card to recover them.
@@ -1567,7 +1582,7 @@ function maybeSynthesizeToken(cardId: string): CardDefinition | null {
         // Tokens are not printed objects, so they have no real rarity (CR 206);
         // a nominal "common" satisfies the required field.
         rarity: "common",
-        manaCost,
+        ...costAndColors,
         types,
         ...(subtypes.length > 0 ? { subtypes } : {}),
         ...(supertypes.length > 0 ? { supertypes } : {}),

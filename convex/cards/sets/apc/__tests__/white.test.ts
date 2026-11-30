@@ -8,6 +8,7 @@
 //
 // Resolved through the REGISTRY SEAM by id, never by name.
 import { describe, expect, it } from "vitest";
+import { getCardColors } from "../../../colors";
 import { getDefinition } from "../../../index";
 import {
     makeInstance,
@@ -56,12 +57,11 @@ describe("Haunted Angel (dies → exile it, each other player gets an Angel, CR 
         expect(made[0].controllerId).toBe("p2");
         const token = made[0];
         expect(token.subtypes).toContain("Angel");
-        // A token's colour rides on its synthesized definition, whose mana
-        // cost carries one pip per colour (a token has no printed cost, colour
-        // only): black, and nothing else.
+        // A token's colour rides on its synthesized definition's colour
+        // indicator (it has no mana cost): black, and nothing else.
         expect(
-            getDefinition((token.card as { id: string }).id).manaCost
-        ).toEqual({ B: 1 });
+            getCardColors(getDefinition((token.card as { id: string }).id))
+        ).toEqual(["B"]);
         expect(token.power).toBe(3);
         expect(token.toughness).toBe(3);
         expect(token.staticAbilities).toContain("flying");

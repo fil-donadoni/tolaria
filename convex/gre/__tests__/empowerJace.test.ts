@@ -4,6 +4,7 @@
 // through the real CR 606 path (`activateAbilityOnState`). Issue #7198.
 
 import { describe, it, expect } from "vitest";
+import { getCardColors } from "../../cards/colors";
 import {
     empowerJaceOps,
     JACE_PLANESWALKER_TOKEN,
@@ -290,7 +291,7 @@ describe("wire format — the Jace token on the projected board", () => {
         const def = tryGetDefinition(coldId);
         expect(def?.types).toEqual(["Planeswalker"]);
         expect(def?.subtypes).toEqual(["Jace"]);
-        expect(def?.manaCost).toMatchObject({ U: expect.any(Number) });
+        expect(def && getCardColors(def)).toEqual(["U"]);
         expect(
             def?.activatedAbilities?.map((a) => [
                 a.id,

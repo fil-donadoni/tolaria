@@ -1,7 +1,8 @@
 ---
 title: A token's synthesized mana cost gives it a nonzero mana value (CR 111.4 says 0)
 discoveredBy: 2300
-status: draft
+status: triaged
+issue: 11318
 confidence: medium
 ---
 
