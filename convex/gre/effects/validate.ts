@@ -11482,7 +11482,7 @@ export function validateEffectScript(def: EffectScriptHost): string[] {
         for (let i = 0; i < hits.length; i++) {
             const hit = hits[i];
             errors.push(
-                `${label}: declares "${String(hit.op)}" but is a permanent card (types: ${def.types!.join("/")}) — CR 608.2m's self-redirect (graveyard→exile/library/hand) is only ever read by finalizeSpellResolution's NON-permanent branch; a permanent spell resolves onto the battlefield instead, so this flag is silently never consumed`
+                `${label}: declares "${String(hit.op)}" but is a permanent card (types: ${def.types!.join("/")}) — CR 608.2n's self-redirect (graveyard→exile/library/hand) is only ever read by finalizeSpellResolution's NON-permanent branch; a permanent spell resolves onto the battlefield instead, so this flag is silently never consumed`
             );
         }
     }
