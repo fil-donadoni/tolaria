@@ -41,12 +41,13 @@
 import { isMeldCard } from "../cards/meld";
 import {
     registerTokenDefinition,
+    tokenCostAndColors,
     tokenDefinitionId,
     tryGetDefinition,
 } from "../cards";
 import { backFaceAsTokenSpec } from "../cards/backFaceSpec";
 import { resolveTokenStaticEffects } from "../cards/tokenStaticEffects";
-import type { CardBackFace, ManaCost } from "../cards/types";
+import type { CardBackFace } from "../cards/types";
 import {
     isModalDoubleFaced,
     isPermanentTypeLine,
@@ -99,19 +100,12 @@ export function backFaceDefinitionIdOf(frontId: string): string | undefined {
 function registerBackFaceDefinition(backFace: CardBackFace): string {
     const spec = backFaceAsTokenSpec(backFace);
     const id = tokenDefinitionId(spec);
-    // Server-side color (`getCardColors`) is derived from `manaCost`, not
-    // from `spec.colors` directly — mirrors `createTokenPermanents`
-    // (`gre/state.ts`), which builds a one-pip-per-color `manaCost` from
-    // `spec.colors` for the exact same reason. Without this, a COLORED back
-    // face (e.g. a black werewolf) registers as colorless server-side while
-    // the client's `maybeSynthesizeToken` rebuilds color from the encoded
-    // id — a server/client color divergence (issue #1210 review).
-    const manaCost: ManaCost = {};
-    const cList = spec.colors ?? [];
-    for (let i = 0; i < cList.length; i++) {
-        const c = cList[i];
-        manaCost[c] = (manaCost[c] ?? 0) + 1;
-    }
+    // The SAME cost-and-colour choice `createTokenPermanents` and the cold
+    // decode (`maybeSynthesizeToken`) make, so the server registration and a
+    // client decode of `id` agree: colours on the colour indicator, no mana
+    // cost (a back face has none; its mana value is the front face's,
+    // CR 202.3b, read off `transformedFrom` by `getPermanentManaValueCost`).
+    const costAndColors = tokenCostAndColors(spec.colors, spec.manaCost);
     const backFaceStaticEffects = resolveTokenStaticEffects(
         spec.staticEffectKeys
     );
@@ -122,7 +116,7 @@ function registerBackFaceDefinition(backFace: CardBackFace): string {
         // face is not itself a printed object, so a nominal "common"
         // satisfies the required field (mirrors token synthesis).
         rarity: "common",
-        manaCost,
+        ...costAndColors,
         types: spec.types.slice(),
         ...(spec.subtypes ? { subtypes: spec.subtypes.slice() } : {}),
         ...(spec.supertypes ? { supertypes: spec.supertypes.slice() } : {}),

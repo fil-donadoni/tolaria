@@ -51,11 +51,10 @@ registerTokenDefinition({
 
 // A front face whose back face is COLORED (CR 712.2 — a back face's color is
 // fixed by its own printed characteristics). Regression coverage for the
-// color-drop bug: `registerBackFaceDefinition` used to hardcode `manaCost:
-// {}` on the synthesized back-face definition, so a colored back face
-// registered as colorless server-side (`getCardColors` derives color from
-// `manaCost`) even though the client's `maybeSynthesizeToken` rebuilds color
-// from the encoded token id — a server/client divergence.
+// color-drop bug: `registerBackFaceDefinition` once registered a colored back
+// face as colorless server-side even though the client's
+// `maybeSynthesizeToken` rebuilds color from the encoded token id — a
+// server/client divergence. Both now go through `tokenCostAndColors`.
 const COLORED_BACK_FRONT_ID = "test-transform-colored-back-front";
 registerTokenDefinition({
     id: COLORED_BACK_FRONT_ID,
@@ -229,11 +228,11 @@ describe("transformPermanent (CR 712, ADR 0067)", () => {
         const backId = (card.card as { id: string }).id;
         const backDef = tryGetDefinition(backId);
         expect(backDef).not.toBeNull();
-        // Server derives color from `manaCost` via `getCardColors` — the
-        // exact path the engine uses (layers, `hasColor`, etc.). A hardcoded
-        // `manaCost: {}` on the synthesized definition would make this
-        // return `[]` instead of `["B"]`.
+        // `getCardColors` is the path the engine uses (layers, `hasColor`):
+        // the back face's colour rides its colour indicator, with no mana
+        // cost of its own (the same choice the cold id decode makes).
         expect(getCardColors(backDef!)).toEqual(["B"]);
+        expect(backDef!.manaCost).toEqual({});
     });
 
     it('stamps `imagePrintFace: "back"` on the synthesized back-face definition (issue #1595)', () => {

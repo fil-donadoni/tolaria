@@ -30,6 +30,7 @@ import { manaValue } from "../constants";
 import { countDevotion } from "../layers";
 import { createTokenPermanents, getPlayer, resolveTopOfStack } from "../state";
 import { hasColor } from "../targetFilters";
+import { transformPermanent } from "../transform";
 
 /** Engineered Explosives' shape: "{2}, Sacrifice this artifact: Destroy each
  *  nonland permanent with mana value equal to the number of charge counters
@@ -76,6 +77,28 @@ const CHARGE_BOMB: CardDefinition = {
             ],
         },
     ],
+};
+
+/** A nonmodal double-faced creature whose BACK face is black: its synthesized
+ *  back-face definition goes through the same token codec. */
+const WEREWOLF_FRONT: CardDefinition = {
+    id: "test-token-mv-werewolf-front",
+    rarity: "common",
+    name: "Test Token-MV Werewolf",
+    types: ["Creature"],
+    subtypes: ["Human", "Werewolf"],
+    manaCost: { X: 1, B: 2 },
+    power: 2,
+    toughness: 2,
+    backFace: {
+        name: "Test Token-MV Werewolf Back",
+        types: ["Creature"],
+        subtypes: ["Werewolf"],
+        power: 4,
+        toughness: 4,
+        colors: ["B"],
+        staticAbilities: [],
+    },
 };
 
 function soldier(colors: Color[] | undefined, name = "Soldier"): TokenSpec {
@@ -173,6 +196,28 @@ describe("a coloured token adds nothing to devotion (CR 700.5)", () => {
         createTokenPermanents(state, soldier(["W"]), "p1", 2);
         expect(getPlayer(state, "p1").battlefield).toHaveLength(2);
         expect(countDevotion(state, "p1", "W")).toBe(0);
+    });
+
+    it("a coloured back face is black without mana symbols; its mana value is the front's (CR 202.3b)", () => {
+        withTemporaryDefinition(WEREWOLF_FRONT, () => {
+            const wolf = makeInstance(WEREWOLF_FRONT.id, {
+                id: "wolf",
+                controllerId: "p1",
+                ownerId: "p1",
+            });
+            const state = makeState({
+                players: [
+                    makePlayer("p1", { battlefield: [wolf] }),
+                    makePlayer("p2"),
+                ],
+            });
+            expect(countDevotion(state, "p1", "B")).toBe(2);
+            transformPermanent(state, wolf);
+            expect(wolf.transformed).toBe(true);
+            expect(getEffectiveColors(wolf)).toEqual(["B"]);
+            expect(countDevotion(state, "p1", "B")).toBe(0);
+            expect(manaValue(getPermanentManaValueCost(wolf))).toBe(3);
+        });
     });
 });
 
