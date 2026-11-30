@@ -2941,13 +2941,23 @@
         },
         {
             "kind": "grammar",
+            "key": "static › static clause › If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead",
+            "issue": 9940
+        },
+        {
+            "kind": "grammar",
             "key": "static › static clause › If damage would be dealt to this creature, prevent that damage. Remove a +N/+N counter from this creature",
             "issue": 4549
         },
         {
             "kind": "grammar",
             "key": "static › static clause › If one or more tokens would be created under your control, twice that many of those tokens are created instead",
-            "issue": 8493
+            "issue": 9940
+        },
+        {
+            "kind": "grammar",
+            "key": "static › static clause › If one or more tokens would be created, twice that many of those tokens are created instead",
+            "issue": 9940
         },
         {
             "kind": "grammar",
@@ -7606,7 +7616,6 @@
                 "static › static clause › This land enters tapped unless you control a basic land",
                 "static › static clause › This land enters tapped unless you control two or fewer other lands",
                 "static › static clause › As this land enters, you may pay N life. If you don't, it enters tapped",
-                "static › static clause › If one or more tokens would be created under your control, twice that many of those tokens are created instead",
                 "static › static clause › {self} can be your commander",
                 "static › static clause › You have no maximum hand size",
                 "static › static clause › {self} can't be blocked by creatures with power N or less",
