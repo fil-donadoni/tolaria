@@ -406,6 +406,27 @@ describe("parseWard — the printed cost forms (CR 702.21a)", () => {
         ["ward {1}", { mana: { X: 1 } }, "{1}"],
         ["ward {4}", { mana: { X: 4 } }, "{4}"],
         ["ward—pay 2 life", { life: 2 }, "2 life"],
+        [
+            "ward—discard a card",
+            {
+                hand: {
+                    action: "discard",
+                    requirements: [{ filter: {}, count: 1 }],
+                },
+            },
+            "discard a card",
+        ],
+        [
+            "ward—sacrifice a food",
+            {
+                permanent: {
+                    action: "sacrifice",
+                    filter: { subtypes: ["Food"] },
+                    count: 1,
+                },
+            },
+            "sacrifice a Food",
+        ],
     ])("reads %s", (keyword, cost, costLabel) => {
         expect(parseWard(keyword)).toMatchObject({ cost, costLabel });
     });
@@ -419,7 +440,9 @@ describe("parseWard — the printed cost forms (CR 702.21a)", () => {
         "ward 2",
         "ward—pay 0 life",
         "ward—pay x life",
-        "ward—discard a card",
+        "ward—discard a card at random",
+        "ward—sacrifice a creature",
+        "ward—sacrifice two foods",
         "ward—{2}, pay 2 life",
     ])("reads no cost from %s", (keyword) => {
         expect(parseWard(keyword)).toBeNull();
@@ -427,11 +450,22 @@ describe("parseWard — the printed cost forms (CR 702.21a)", () => {
 
     it("the registry row's bindingPattern admits exactly what parseWard reads, so a string the expander cannot enforce reds Guard A", () => {
         const row = MECHANICS_REGISTRY.find((r) => r.id === "ward")!;
-        for (const keyword of ["ward {1}", "ward {12}", "ward—pay 7 life"]) {
+        for (const keyword of [
+            "ward {1}",
+            "ward {12}",
+            "ward—pay 7 life",
+            "ward—discard a card",
+            "ward—sacrifice a food",
+        ]) {
             expect(row.bindingPattern!.test(keyword), keyword).toBe(true);
             expect(parseWard(keyword), keyword).not.toBeNull();
         }
-        for (const keyword of ["ward {w}", "ward—discard a card", "ward 2"]) {
+        for (const keyword of [
+            "ward {w}",
+            "ward—discard a card at random",
+            "ward—sacrifice a creature",
+            "ward 2",
+        ]) {
             expect(row.bindingPattern!.test(keyword), keyword).toBe(false);
             expect(parseWard(keyword), keyword).toBeNull();
         }
