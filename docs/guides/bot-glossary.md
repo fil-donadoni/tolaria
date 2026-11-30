@@ -137,8 +137,10 @@ Not a tree search: the controlled seat's legal moves, each read one ply ahead
 by the rollout policy in the BOT's interest — the policy maps a mover to its
 Acting Player, so a seat the Bot controls is played against itself (its
 removal on its own creature) and the Bot's own seat under a human's control
-is played against the Bot. Inside the tree a controlled seat's node is still
-an opponent node. Code: `controlledSeatPick` in `convex/gre/search.ts`;
+is played against the Bot. Inside the tree the same map decides whose
+interest a node's statistics are stored in (`Edge.interest`): a seat the Bot
+controls is a Bot node, so a control effect is valued by the turn it buys
+(ADR 0181 Amendment I). Code: `controlledSeatPick` in `convex/gre/search.ts`;
 `handleBrainRequest` routes to it when `actedSeatFor` names a seat that is
 not the Bot's own.
 

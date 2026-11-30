@@ -971,6 +971,13 @@
             "needsSetup": false
         }
     ],
+    "Mindslaver": [
+        {
+            "label": "turn control: takes the opponent's next turn with Mindslaver at its own end step",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Mishra's Factory": [
         {
             "label": "defensive self-animation: animates Mishra's Factory to block a lethal attacker",
