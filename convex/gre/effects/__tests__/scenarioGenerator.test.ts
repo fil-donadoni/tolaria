@@ -2081,10 +2081,10 @@ describe("a discard pick answered by the canned run (CR 701.9a/b, CR 608.2d)", (
             if (plan.kind !== "run") throw new Error(plan.reason);
             const answer = plan.scenario.choiceAnswers?.["$discard1"];
             expect(answer?.playerId).toBe(chooser);
-            expect(answer?.handIds).toHaveLength(count + 1);
-            expect(answer?.picks).toEqual(answer?.handIds.slice(1));
+            expect(answer?.candidateIds).toHaveLength(count + 1);
+            expect(answer?.picks).toEqual(answer?.candidateIds.slice(1));
             expect(handOf(plan, chooser).map((c) => c.id)).toEqual(
-                answer?.handIds
+                answer?.candidateIds
             );
             expect(plan.assertions.map((a) => a.label)).toEqual([
                 expect.stringContaining(`hand ${count + 1}→1`),
@@ -2119,7 +2119,7 @@ describe("a discard pick answered by the canned run (CR 701.9a/b, CR 608.2d)", (
             stackItemId: head.stackItemId,
             step: head.step,
             choiceId: head.choiceId,
-            cardInstanceIds: answer.handIds.filter(
+            cardInstanceIds: answer.candidateIds.filter(
                 (id) => !answer.picks.includes(id)
             ),
         });
@@ -2248,6 +2248,316 @@ describe("a discard pick answered by the canned run (CR 701.9a/b, CR 608.2d)", (
         const plan = planSmokeTest(effects);
         if (plan.kind !== "skip") throw new Error("expected a skip");
         expect(plan.skips.map((s) => [s.op?.op, s.code])).toEqual(skips);
+    });
+});
+
+describe("a permanent pick answered by the canned run (CR 608.2d)", () => {
+    // Strategic Betrayal's shape: "Target opponent exiles a creature they
+    // control." The affected player chooses while the effect applies
+    // (CR 608.2d), and the forEach over the binding acts on what they chose.
+    const pickThenAct = (
+        player: unknown,
+        count: number,
+        body: Record<string, unknown> = {
+            op: "exile",
+            target: { ref: "$each" },
+        },
+        choice: Record<string, unknown> = {}
+    ): EffectOp[] =>
+        [
+            {
+                op: "choice",
+                kind: "choose-permanents",
+                player,
+                zone: "battlefield",
+                filter: { type: "Creature" },
+                count,
+                prompt: "Choose a creature you control.",
+                bind: "$picked",
+                ...choice,
+            },
+            {
+                op: "forEach",
+                select: { set: "bound", ref: "$picked" },
+                effects: [body],
+            },
+        ] as EffectOp[];
+
+    function pushSpell(
+        plan: Extract<Plan, { kind: "run" }>,
+        effects: EffectOp[],
+        id: string
+    ): void {
+        registerTokenDefinition({
+            id,
+            name: id,
+            rarity: "common",
+            manaCost: { B: 1 },
+            types: ["Sorcery"],
+            effects,
+            ...(plan.scenario.targetKind === "player"
+                ? { targetRequirement: { type: "player", count: 1 } }
+                : {}),
+        });
+        plan.scenario.state.stack.push({
+            ...makeInstance(id, {
+                controllerId: CASTER_ID,
+                ownerId: CASTER_ID,
+                zone: "hand",
+            }),
+            castById: CASTER_ID,
+            targets: plan.scenario.targets,
+        });
+    }
+
+    const boardOf = (plan: Extract<Plan, { kind: "run" }>, id: string) =>
+        plan.scenario.state.players.find((p) => p.id === id)!.battlefield;
+
+    const EXILE = { op: "exile", target: { ref: "$each" } };
+    const DESTROY = { op: "destroy", target: { ref: "$each" } };
+    const BOUNCE = { op: "moveZone", target: { ref: "$each" }, to: "hand" };
+
+    it.each<[string, unknown, number, Record<string, unknown>, string]>([
+        ["a targeted player exiling one", { target: 0 }, 1, EXILE, OPPONENT_ID],
+        ["the opponent destroying two", "opponent", 2, DESTROY, OPPONENT_ID],
+        ["the controller bouncing one", "controller", 1, BOUNCE, CASTER_ID],
+    ])(
+        "with %s, seeds count + 1 permanents and the chosen ones move",
+        (name, player, count, body, chooser) => {
+            const effects = pickThenAct(player, count, body);
+            const plan = planSmokeTest(effects);
+            if (plan.kind !== "run") throw new Error(plan.reason);
+            const answer = plan.scenario.choiceAnswers?.["$picked"];
+            expect(answer?.playerId).toBe(chooser);
+            expect(answer?.candidateIds).toHaveLength(count + 1);
+            expect(answer?.picks).toEqual(answer?.candidateIds.slice(1));
+            expect(boardOf(plan, chooser).map((c) => c.id)).toEqual(
+                answer?.candidateIds
+            );
+            expect(plan.assertions).toHaveLength(1);
+            pushSpell(plan, effects, `gen-pick-${name.replace(/\W/g, "")}`);
+            resolveAnsweringChoices(plan.scenario.state, plan.scenario);
+            expect(plan.scenario.state.pendingChoices).toBeUndefined();
+            expect(failedAssertions(plan)).toEqual([]);
+        }
+    );
+
+    it("acting on the permanent left over, not the chosen one, fails the assertion", () => {
+        const effects = pickThenAct("opponent", 1);
+        const plan = planSmokeTest(effects);
+        if (plan.kind !== "run") throw new Error(plan.reason);
+        const answer = plan.scenario.choiceAnswers!["$picked"]!;
+        pushSpell(plan, effects, "gen-pick-other-permanent");
+        resolveTopOfStack(plan.scenario.state);
+        const head = plan.scenario.state.pendingChoices![0]!;
+        applyPendingChoiceSubmit(plan.scenario.state, {
+            playerId: head.playerId,
+            stackItemId: head.stackItemId,
+            step: head.step,
+            choiceId: head.choiceId,
+            cardInstanceIds: answer.candidateIds.filter(
+                (id) => !answer.picks.includes(id)
+            ),
+        });
+        expect(failedAssertions(plan)).toHaveLength(1);
+    });
+
+    it("a body sending the picks to another zone fails the assertion", () => {
+        const effects = pickThenAct("opponent", 1, EXILE);
+        const plan = planSmokeTest(effects);
+        if (plan.kind !== "run") throw new Error(plan.reason);
+        pushSpell(
+            plan,
+            pickThenAct("opponent", 1, DESTROY),
+            "gen-pick-wrong-zone"
+        );
+        resolveAnsweringChoices(plan.scenario.state, plan.scenario);
+        expect(plan.scenario.state.pendingChoices).toBeUndefined();
+        expect(failedAssertions(plan)).toHaveLength(1);
+    });
+
+    const CHOICE_SKIP = ["choice", "suspends-for-input"];
+    const FOR_EACH_SKIP = ["forEach", "source-or-each-subject"];
+    it.each<[string, EffectOp[], string[][]]>([
+        [
+            "a pick over every controller's permanents",
+            pickThenAct("opponent", 1, EXILE, { allControllers: true }),
+            [CHOICE_SKIP, FOR_EACH_SKIP],
+        ],
+        [
+            "a pick filtered to lands",
+            pickThenAct("opponent", 1, EXILE, { filter: { type: "Land" } }),
+            [CHOICE_SKIP, FOR_EACH_SKIP],
+        ],
+        [
+            "a ranged count",
+            pickThenAct("opponent", 1, EXILE, { count: { min: 0, max: 1 } }),
+            [CHOICE_SKIP, FOR_EACH_SKIP],
+        ],
+        [
+            "a pick nothing acts on",
+            [pickThenAct("opponent", 1)[0]!],
+            [CHOICE_SKIP],
+        ],
+        [
+            "a pick beside a permanent target slot",
+            [
+                ...pickThenAct("opponent", 1),
+                { op: "destroy", target: { target: 0 } } as EffectOp,
+            ],
+            [CHOICE_SKIP, FOR_EACH_SKIP],
+        ],
+    ])("%s keeps the Op's skip", (_name, effects, expected) => {
+        const plan = planSmokeTest(effects);
+        if (plan.kind !== "skip") throw new Error("expected a skip");
+        expect(
+            plan.skips
+                .filter((s) => s.op?.op === "choice" || s.op?.op === "forEach")
+                .map((s) => [s.op?.op, s.code])
+        ).toEqual(expected);
+    });
+});
+
+describe("a whole graveyard exiled (CR 406.2)", () => {
+    const exileGraveyard = (player: unknown): EffectOp =>
+        ({
+            op: "moveZone",
+            player,
+            from: "graveyard",
+            to: "exile",
+        }) as EffectOp;
+
+    function pushSpell(
+        plan: Extract<Plan, { kind: "run" }>,
+        effects: EffectOp[],
+        id: string
+    ): void {
+        registerTokenDefinition({
+            id,
+            name: id,
+            rarity: "common",
+            manaCost: { B: 1 },
+            types: ["Sorcery"],
+            effects,
+            ...(plan.scenario.targetKind === "player"
+                ? { targetRequirement: { type: "player", count: 1 } }
+                : {}),
+        });
+        plan.scenario.state.stack.push({
+            ...makeInstance(id, {
+                controllerId: CASTER_ID,
+                ownerId: CASTER_ID,
+                zone: "hand",
+            }),
+            castById: CASTER_ID,
+            targets: plan.scenario.targets,
+        });
+    }
+
+    it.each<[string, unknown, string]>([
+        ["a targeted player", { target: 0 }, OPPONENT_ID],
+        ["the opponent", "opponent", OPPONENT_ID],
+        ["the controller", "controller", CASTER_ID],
+    ])(
+        "of %s, seeds the graveyard and every card reaches exile",
+        (name, player, owner) => {
+            const effects = [exileGraveyard(player)];
+            const plan = planSmokeTest(effects);
+            if (plan.kind !== "run") throw new Error(plan.reason);
+            const seeded = plan.scenario.exiledGraveyards?.[owner];
+            expect(seeded).toHaveLength(2);
+            expect(
+                plan.scenario.state.players
+                    .find((p) => p.id === owner)!
+                    .graveyard.map((c) => c.id)
+            ).toEqual(seeded);
+            pushSpell(plan, effects, `gen-gy-exile-${name.replace(/\W/g, "")}`);
+            resolveTopOfStack(plan.scenario.state);
+            expect(failedAssertions(plan)).toEqual([]);
+        }
+    );
+
+    it("a graveyard returned to hand instead fails the assertion", () => {
+        const plan = planSmokeTest([exileGraveyard("opponent")]);
+        if (plan.kind !== "run") throw new Error(plan.reason);
+        pushSpell(
+            plan,
+            [
+                {
+                    op: "moveZone",
+                    player: "opponent",
+                    from: "graveyard",
+                    to: "hand",
+                } as EffectOp,
+            ],
+            "gen-gy-exile-to-hand"
+        );
+        resolveTopOfStack(plan.scenario.state);
+        expect(failedAssertions(plan)).toHaveLength(1);
+    });
+
+    it("beside a destroyed pick of the same player, keeps the Op's skip", () => {
+        const plan = planSmokeTest([
+            {
+                op: "choice",
+                kind: "choose-permanents",
+                player: "opponent",
+                zone: "battlefield",
+                filter: { type: "Creature" },
+                count: 1,
+                prompt: "Destroy a creature you control.",
+                bind: "$doomed",
+            },
+            {
+                op: "forEach",
+                select: { set: "bound", ref: "$doomed" },
+                effects: [{ op: "destroy", target: { ref: "$each" } }],
+            },
+            exileGraveyard("opponent"),
+        ] as EffectOp[]);
+        if (plan.kind !== "skip") throw new Error("expected a skip");
+        expect(plan.skips.map((s) => s.code)).toContain(
+            "unmodelled-object-or-zone"
+        );
+    });
+
+    it("beside a random discard into the same graveyard, keeps the Op's skip", () => {
+        const plan = planSmokeTest([
+            { op: "discardAtRandom", player: "opponent", count: 1 } as EffectOp,
+            exileGraveyard("opponent"),
+        ]);
+        if (plan.kind !== "skip") throw new Error("expected a skip");
+        expect(plan.skips.map((s) => s.code)).toContain(
+            "unmodelled-object-or-zone"
+        );
+    });
+
+    it("the pick and the graveyard exile run together (Strategic Betrayal)", () => {
+        const effects = [
+            {
+                op: "choice",
+                kind: "choose-permanents",
+                player: { target: 0 },
+                zone: "battlefield",
+                filter: { type: "Creature" },
+                count: 1,
+                prompt: "Exile a creature you control.",
+                bind: "$betrayed",
+            },
+            {
+                op: "forEach",
+                select: { set: "bound", ref: "$betrayed" },
+                effects: [{ op: "exile", target: { ref: "$each" } }],
+            },
+            exileGraveyard({ target: 0 }),
+        ] as EffectOp[];
+        const plan = planSmokeTest(effects);
+        if (plan.kind !== "run") throw new Error(plan.reason);
+        expect(plan.assertions).toHaveLength(2);
+        pushSpell(plan, effects, "gen-pick-and-gy-exile");
+        resolveAnsweringChoices(plan.scenario.state, plan.scenario);
+        expect(plan.scenario.state.pendingChoices).toBeUndefined();
+        expect(failedAssertions(plan)).toEqual([]);
     });
 });
 
