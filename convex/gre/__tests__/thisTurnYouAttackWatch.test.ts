@@ -18,6 +18,7 @@ import {
 } from "../phases";
 import { resolveTopOfStack } from "../state";
 import type { GameState } from "../state";
+import { persisted } from "./reservedFieldNames.helper";
 
 const land = () => getCardByName("Dalkovan Encampment");
 const ability = () =>
@@ -80,6 +81,16 @@ function declare(
     while (state.stack.some((s) => s.delayedTriggerId !== undefined)) {
         resolveTopOfStack(state);
     }
+}
+
+/** The capture record of the nested "next end step" trigger, wherever the
+ *  inline body that holds it sits. */
+function nestedCaptureKeys(body: unknown): string[] {
+    const outer = body as { op: string; effects?: unknown[] }[] | undefined;
+    const inner = outer?.find((op) => op.op === "delayedTrigger") as
+        | { capture?: Record<string, unknown> }
+        | undefined;
+    return Object.keys(inner?.capture ?? {});
 }
 
 const warriors = (state: GameState, owner: string) =>
@@ -146,6 +157,41 @@ describe("this-turn-you-attack (CR 508.3a / 603.7b)", () => {
         expect(state.players[0].battlefield.some((c) => c.id === "a")).toBe(
             true
         );
+    });
+
+    it("persists at every stable point: activate, attack, sacrifice at the next end step", () => {
+        // The nested trigger's `capture: { $warriors: … }` rides in the state
+        // inside the inline body, and Convex refuses a `$`-led field name.
+        let state = board();
+        openWindow(state, "p1");
+        state = persisted(state);
+        expect(nestedCaptureKeys(state.delayedTriggers![0].effects)).toEqual([
+            "$warriors",
+        ]);
+        state.activePlayerId = "p1";
+        state.phase = "DECLARE_ATTACKERS";
+        state.combat = {
+            attackerIds: ["a"],
+            confirmed: true,
+            blockerAssignments: {},
+            blockersConfirmed: false,
+        };
+        emitAttackersDeclaredEvents(state);
+        state = persisted(state);
+        const fired = state.stack.find((s) => s.delayedEffects !== undefined);
+        expect(nestedCaptureKeys(fired?.delayedEffects)).toEqual(["$warriors"]);
+        while (state.stack.length > 0) {
+            resolveTopOfStack(state);
+            state = persisted(state);
+        }
+        expect(warriors(state, "p1")).toHaveLength(2);
+        fireDelayedTriggers(state, "next-end-step");
+        state = persisted(state);
+        while (state.stack.length > 0) {
+            resolveTopOfStack(state);
+            state = persisted(state);
+        }
+        expect(warriors(state, "p1")).toHaveLength(0);
     });
 
     it("is gone after cleanup: a later declaration makes nothing", () => {

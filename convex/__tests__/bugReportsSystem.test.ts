@@ -11,6 +11,7 @@
 //      the row it writes and the filing it schedules; and the admin reads
 //      that render it.
 import { describe, expect, it } from "vitest";
+import { convexToJson, type Value } from "convex/values";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import {
     BOT_FAULT_LABELS,
@@ -27,6 +28,7 @@ import {
     fileSystemReport,
     getBugReport,
     listBugReports,
+    recordSystemBugReport,
 } from "../bugReports";
 import {
     makeInstance,
@@ -36,6 +38,9 @@ import {
 import { grizzlyBears, plains } from "../cards/sets/lea/index.cards";
 import { compactState } from "../gre/serialize";
 import type { GameState } from "../gre/state";
+import type { EffectOp } from "../cards/types";
+import type { Id } from "../_generated/dataModel";
+import { unescapeReservedFieldNames } from "../gre/reservedFieldNames";
 import { gameStateSeed, makeMutationCtx } from "./gameMutationHarness.fixture";
 
 const HIDDEN_HAND = "Secret Hand Spell";
@@ -301,5 +306,94 @@ describe("system bug report — entry point and admin reads (issue #9000)", () =
             fault: FAULT,
             fingerprint: botFaultFingerprint(FAULT),
         });
+    });
+});
+
+describe("system bug report — a frozen state Convex accepts (issue #11358)", () => {
+    const GAME = {
+        _id: "game-1",
+        __table: "games",
+        vsAi: true,
+        players: [{ id: "p1" }, { id: "p2" }],
+    };
+
+    /** A state whose stored delayed-trigger body holds a nested trigger's
+     *  `$`-keyed `capture` record, a field name Convex refuses unescaped. */
+    function stateWithCaptureBody(): GameState {
+        const body = [
+            {
+                op: "delayedTrigger",
+                timing: "next-end-step",
+                capture: {
+                    $warriors: { select: { set: "bound", ref: "$warriors" } },
+                },
+                effects: [
+                    { op: "sacrifice", permanents: { ref: "$warriors" } },
+                ],
+            },
+        ] as unknown as EffectOp[];
+        return makeState({
+            delayedTriggers: [
+                {
+                    id: "delayed-0",
+                    sourceCardId: plains().id,
+                    triggerId: "$inline-effects",
+                    controller: "p1",
+                    timing: "next-end-step",
+                    payload: {},
+                    effects: body,
+                },
+            ],
+            nextDelayedSeq: 1,
+        });
+    }
+
+    function ctxOver(docs: Record<string, unknown>[]) {
+        const stub = makeMutationCtx(null, docs);
+        const ctx = {
+            ...stub.ctx,
+            scheduler: { runAfter: async () => {} },
+        } as unknown as MutationCtx;
+        return { stub, ctx };
+    }
+
+    it("freezes the state a force advance passes in, escaped, and it reads back", async () => {
+        const { stub, ctx } = ctxOver([GAME]);
+        const state = stateWithCaptureBody();
+        const reportId = await recordSystemBugReport(ctx, {
+            gameId: "game-1" as Id<"games">,
+            fault: FAULT,
+            snapshot: {
+                seq: 7,
+                state: state as unknown as Record<string, unknown>,
+            },
+        });
+        const stored = stub.doc(reportId).state;
+        expect(() => convexToJson(stored as Value)).not.toThrow();
+        expect(unescapeReservedFieldNames(stored)).toEqual(state);
+    });
+
+    it("freezes the game's stored state, escaped", async () => {
+        const { stub, ctx } = ctxOver([
+            GAME,
+            gameStateSeed(
+                compactState(stateWithCaptureBody()) as unknown as GameState,
+                7
+            ),
+        ]);
+        const reportId = await recordSystemBugReport(ctx, {
+            gameId: "game-1" as Id<"games">,
+            fault: FAULT,
+        });
+        const stored = stub.doc(reportId).state as GameState;
+        expect(() => convexToJson(stored as unknown as Value)).not.toThrow();
+        expect(
+            Object.keys(
+                (
+                    unescapeReservedFieldNames(stored).delayedTriggers![0]
+                        .effects![0] as { capture: Record<string, unknown> }
+                ).capture
+            )
+        ).toEqual(["$warriors"]);
     });
 });

@@ -37,6 +37,7 @@ import {
     BUG_REPORT_CONSENT_VERSION,
     type BugReportDiagnostics,
 } from "./bugReportConsent";
+import { escapeReservedFieldNames } from "./gre/reservedFieldNames";
 import {
     SYSTEM_REPORTER_NAME,
     SYSTEM_REPORT_WINDOW_MS,
@@ -833,10 +834,20 @@ async function readGameSnapshot(
 ): Promise<{ seq: number; state: Record<string, unknown> } | null> {
     const row = await getLatestGameState(ctx, gameId);
     if (!row) return null;
-    return {
-        seq: row.seq,
-        state: row.state as unknown as Record<string, unknown>,
-    };
+    return frozenSnapshot(
+        row.seq,
+        row.state as unknown as Record<string, unknown>
+    );
+}
+
+/** An expanded state in the form a report row stores and a query returns: its
+ *  `$`-led keys (an Op body's `capture` record) escaped, which Convex refuses
+ *  as a field name (`gre/reservedFieldNames.ts`). */
+function frozenSnapshot(
+    seq: number,
+    state: Record<string, unknown>
+): { seq: number; state: Record<string, unknown> } {
+    return { seq, state: escapeReservedFieldNames(state) };
 }
 
 export type SystemBugReportInput = {
@@ -859,8 +870,9 @@ export async function recordSystemBugReport(
     ctx: MutationCtx,
     input: SystemBugReportInput
 ): Promise<Id<"bugReports">> {
-    const snapshot =
-        input.snapshot ?? (await readGameSnapshot(ctx, input.gameId));
+    const snapshot = input.snapshot
+        ? frozenSnapshot(input.snapshot.seq, input.snapshot.state)
+        : await readGameSnapshot(ctx, input.gameId);
     const reportId = await ctx.db.insert("bugReports", {
         source: "system",
         name: SYSTEM_REPORTER_NAME,
