@@ -40,7 +40,9 @@ import {
     TRANSIENT_NOTE,
     walkEpisode,
     escalationBody,
+    escalationRedOf,
     escalationTitle,
+    resolvedEscalations,
     CAP_NOTE,
     MAX_REVERT_SET,
     FOREIGN_REPAIR_MAX_MS,
@@ -2491,5 +2493,73 @@ describe("the revert a retirement migration gets is born green on `retired-rows`
             "a/b/**",
             "x.json",
         ]);
+    });
+});
+
+describe("resolvedEscalations — a GREEN closes the escalation it proves (issue #11375)", () => {
+    const RED_SHA = "5bd9b13b8b210f4d9d6da976810e3b5a981ce00e";
+    const GREEN_SHA = "9c8988587322aaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const open = [
+        { number: 10801, title: escalationTitle(RED_SHA) },
+        { number: 9001, title: "RED ladder stopped @ cafecafe" },
+        { number: 9002, title: "Revert PR #10767: something" },
+    ];
+    /** Only the first escalation's RED is in the GREEN's history. */
+    const descends = (red: string, green: string) =>
+        green === GREEN_SHA && RED_SHA.startsWith(red);
+    const green = (sha: string) => ({
+        kind: "green" as const,
+        verdict: { sha, status: "green" as const, at: "", machine: "m" },
+    });
+
+    it("reads the RED sha back off the title, and nothing else", () => {
+        expect(escalationRedOf(escalationTitle(RED_SHA))).toBe("5bd9b13b");
+        expect(escalationRedOf("Revert PR #10767: something")).toBeNull();
+        expect(
+            escalationRedOf("RED ladder stopped @ 5bd9b13b extra")
+        ).toBeNull();
+    });
+
+    it("a GREEN descending from the RED closes its escalation, and only it", () => {
+        expect(
+            resolvedEscalations({ open, lineage: green(GREEN_SHA), descends })
+        ).toEqual([{ number: 10801, red: "5bd9b13b", green: GREEN_SHA }]);
+    });
+
+    it("a GREEN that does not contain the RED closes nothing", () => {
+        expect(
+            resolvedEscalations({
+                open,
+                lineage: green("0000000000000000000000000000000000000000"),
+                descends,
+            })
+        ).toEqual([]);
+    });
+
+    it.each([
+        "red",
+        "second-red",
+        "contained",
+        "amber",
+        "infra",
+        "none",
+    ] as const)("a %s lineage closes nothing, whatever its sha", (kind) => {
+        expect(
+            resolvedEscalations({
+                open,
+                lineage: { kind, verdict: green(GREEN_SHA).verdict },
+                descends,
+            })
+        ).toEqual([]);
+    });
+
+    it("a green lineage with no verdict closes nothing", () => {
+        expect(
+            resolvedEscalations({
+                open,
+                lineage: { kind: "green", verdict: null },
+                descends,
+            })
+        ).toEqual([]);
     });
 });
