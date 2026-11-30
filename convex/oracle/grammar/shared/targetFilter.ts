@@ -2529,7 +2529,7 @@ export function staticFilterFromDescriptor(
         if (!allowed.has(field))
             return fail(
                 evaluation === "materialised" && STATIC_FILTER_FIELDS.has(field)
-                    ? `"${field}" changes during a turn, and a materialised effect is never re-read`
+                    ? `"${field}" is outside MATERIALISED_FILTER_FIELDS: a materialised effect is never re-read`
                     : `"${field}" is not a static filter field`,
                 field
             );
