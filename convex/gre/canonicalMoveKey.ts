@@ -64,7 +64,7 @@
 // symmetric target group ("exile up to X target cards from graveyards") are
 // the same announcement in any order. This file cannot tell where one group
 // ends and the next begins — only the enumerator holds the requirement list —
-// so the order is fixed at the SOURCE instead (issue #11151): `moves.ts`
+// so the order is fixed at the SOURCE instead: `moves.ts`
 // arranges each symmetric group's picks with {@link canonicalTargetOrderer},
 // in the same coordinates this key is written in, and the key then reads one
 // order on both builds. An ORDERED group (CR 601.2c, kicked Jilt) keeps every
