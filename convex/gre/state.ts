@@ -16585,7 +16585,13 @@ export function buildSpellContext(
             // its live `counters` (CR 122.2) and kept them as `countersAtLeave`,
             // so the departure snapshot is the count; `counters` answers a
             // snapshot taken while the source was still on the battlefield.
-            if (target.id === item.id) {
+            // A leaves-the-battlefield TRIGGER (CR 603.10a — "When this
+            // creature dies, … for each +1/+1 counter on this creature") is the
+            // same read: its stack item snapshots the departed source, so it
+            // carries `countersAtLeave` too, but is keyed by `triggerSourceId`
+            // (its own `id` is a fresh stack id) — the gate the `sourceLki`
+            // branch above already uses.
+            if (target.id === (item.triggerSourceId ?? item.id)) {
                 return (item.countersAtLeave ?? item.counters)?.[type] ?? 0;
             }
             return 0;
