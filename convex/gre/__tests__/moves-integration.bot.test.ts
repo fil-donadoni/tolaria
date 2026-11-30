@@ -424,7 +424,14 @@ describe("High Tide — extra {U} per Island tap, through the mana funnel (CR 61
                 makePlayer("p1", { battlefield: [island] }),
                 makePlayer("p2"),
             ],
-            highTideThisTurn: ["p1"],
+            landManaRidersThisTurn: [
+                {
+                    subtype: "Island",
+                    color: "U",
+                    mode: "additional",
+                    controllerId: "p1",
+                },
+            ],
         });
         // Island normally produces {U}; the funnel adds one more {U}.
         const produced = applyLandManaReplacement(state, "p1", island, {
@@ -443,7 +450,20 @@ describe("High Tide — extra {U} per Island tap, through the mana funnel (CR 61
                 makePlayer("p1", { battlefield: [island] }),
                 makePlayer("p2"),
             ],
-            highTideThisTurn: ["p1", "p1"],
+            landManaRidersThisTurn: [
+                {
+                    subtype: "Island",
+                    color: "U",
+                    mode: "additional",
+                    controllerId: "p1",
+                },
+                {
+                    subtype: "Island",
+                    color: "U",
+                    mode: "additional",
+                    controllerId: "p1",
+                },
+            ],
         });
         expect(applyLandManaReplacement(state, "p1", island, { U: 1 })).toEqual(
             {
@@ -462,7 +482,14 @@ describe("High Tide — extra {U} per Island tap, through the mana funnel (CR 61
                 makePlayer("p1", { battlefield: [forest] }),
                 makePlayer("p2"),
             ],
-            highTideThisTurn: ["p1"],
+            landManaRidersThisTurn: [
+                {
+                    subtype: "Island",
+                    color: "U",
+                    mode: "additional",
+                    controllerId: "p1",
+                },
+            ],
         });
         expect(applyLandManaReplacement(state, "p1", forest, { G: 1 })).toEqual(
             {

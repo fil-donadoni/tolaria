@@ -417,7 +417,14 @@ describe("High Tide — extra {U} per Island tapped this turn (CR 614)", () => {
         });
         const item = pushSpell(state, highTide.id, "p1");
         resolveTopOfStack(state);
-        expect(state.highTideThisTurn).toContain("p1");
+        expect(state.landManaRidersThisTurn).toEqual([
+            {
+                subtype: "Island",
+                color: "U",
+                mode: "additional",
+                controllerId: "p1",
+            },
+        ]);
         // It went to the graveyard (instant resolved).
         expect(state.players[0].graveyard.some((c) => c.id === item.id)).toBe(
             true
@@ -462,7 +469,14 @@ describe("High Tide — extra {U} per Island tapped this turn (CR 614)", () => {
 
         // "Until end of turn" is still in force (CR 514.2 pins the expiry at
         // the cleanup step), so tapping the Island now still yields {U}{U}.
-        expect(state.highTideThisTurn).toEqual(["p1"]);
+        expect(state.landManaRidersThisTurn).toEqual([
+            {
+                subtype: "Island",
+                color: "U",
+                mode: "additional",
+                controllerId: "p1",
+            },
+        ]);
         expect(applyLandManaReplacement(state, "p1", island, { U: 1 })).toEqual(
             { U: 2 }
         );
@@ -474,7 +488,20 @@ describe("High Tide — extra {U} per Island tapped this turn (CR 614)", () => {
         });
         resolveTopOfStack((pushSpell(state, highTide.id, "p1"), state));
         resolveTopOfStack((pushSpell(state, highTide.id, "p1"), state));
-        expect(state.highTideThisTurn).toHaveLength(2);
+        expect(state.landManaRidersThisTurn).toEqual([
+            {
+                subtype: "Island",
+                color: "U",
+                mode: "additional",
+                controllerId: "p1",
+            },
+            {
+                subtype: "Island",
+                color: "U",
+                mode: "additional",
+                controllerId: "p1",
+            },
+        ]);
     });
 });
 

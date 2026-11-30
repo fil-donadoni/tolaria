@@ -3224,8 +3224,6 @@ describe("CR 514.2 — turn-scoped global flags clear at CLEANUP, not END_OF_COM
         ],
         ["turnScopedTriggerGrants", ["p1"]],
         ["damageCapShields", [{ playerId: "p1", maxDamage: 1 }]],
-        ["landManaReplacedToBlueThisTurn", ["p1"]],
-        ["highTideThisTurn", ["p1"]],
         [
             "spellCostReductionsThisTurn",
             [{ playerId: "p1", costReduction: { X: 2 } }],

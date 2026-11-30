@@ -1747,8 +1747,6 @@ export const PERSISTED_OPTIONAL_KEYS = [
     "outsideGamePlaysThisTurn",
     "combatDamageRedirectToPermanent",
     "turnScopedTriggerGrants",
-    "landManaReplacedToBlueThisTurn",
-    "highTideThisTurn",
     "landManaRidersThisTurn",
     "damageCapShields",
     "playerAttackRequirements",
