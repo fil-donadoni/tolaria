@@ -2823,6 +2823,73 @@ describe("validateEffectScript — forEach construct (ADR 0045, issue #807)", ()
         ).toEqual([]);
     });
 
+    // "For each permanent destroyed this way, its controller reveals … and
+    // exiles that card. Those players put the exiled cards onto the
+    // battlefield" — the reveal sits in the `if` branch that only a destroyed
+    // member takes, and the exiled cards are read past the sweep as one set.
+    const destroyThenRevealInBranch = {
+        op: "forEach",
+        select: { set: "targets" },
+        effects: [
+            { op: "destroy", target: { ref: "$each" } },
+            {
+                op: "if",
+                predicate: {
+                    objectMatchesFilter: { ref: "$each" },
+                    filter: { type: "Creature" },
+                },
+                then: [],
+                else: [
+                    {
+                        op: "revealUntilMatch",
+                        player: { ref: "$each.controller" },
+                        filter: { type: "Creature" },
+                        match: "exile",
+                        rest: "shuffleIntoLibrary",
+                        bind: "$hit",
+                    },
+                ],
+            },
+        ],
+    };
+    const returnHits = {
+        op: "forEach",
+        select: { set: "bound", ref: "$hit" },
+        simultaneous: true,
+        effects: [
+            {
+                op: "moveZone",
+                target: { ref: "$each" },
+                from: "exile",
+                to: "battlefield",
+            },
+        ],
+    };
+
+    it("reads a PICKS binding from an `if` branch in the body past the construct, as one set", () => {
+        expect(
+            validateEffectScript(
+                host({
+                    targetRequirement: { type: "Creature", count: "X" },
+                    effects: [destroyThenRevealInBranch, returnHits] as never,
+                })
+            )
+        ).toEqual([]);
+    });
+
+    it("still scopes an `if` branch binding outside any forEach to the branch", () => {
+        const errors = validateEffectScript(
+            host({
+                targetRequirement: { type: "Creature", count: 1 },
+                effects: [
+                    destroyThenRevealInBranch.effects[1],
+                    returnHits,
+                ] as never,
+            })
+        );
+        expect(errors.some((e) => /\$hit/.test(e))).toBe(true);
+    });
+
     it("keeps OUTER bindings readable inside the body (bind across iterations)", () => {
         const script: EffectOp[] = [
             { op: "exile", target: { target: 0 }, bind: "$c" },

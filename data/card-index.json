@@ -18948,6 +18948,16 @@
         "source": "compiled"
     },
     {
+        "name": "Corporeal Projection",
+        "scryfallId": "79611fce-ff17-4de6-8f54-8f3faced9322",
+        "oracleId": "09038989-3c1f-4426-a150-e0a9374f34c3",
+        "firstSet": "clu",
+        "firstPrintId": "79611fce-ff17-4de6-8f54-8f3faced9322",
+        "firstPrintSet": "clu",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Corpse Blockade",
         "scryfallId": "84234e51-e5d6-43d9-89d0-f0398fc6b7fd",
         "oracleId": "5cb2e859-7737-4b25-a6be-b72e7b5bfada",

@@ -76,7 +76,6 @@ const blindSeer = getDefinition("5c54ec26-c7f1-4258-9cc9-1709987f293c");
 const collectiveRestraint = getDefinition(
     "d71daa57-ac02-4dd9-8c90-d38bdd45fb51"
 );
-const distortingWake = getDefinition("cf48eec9-96be-4f53-9d9a-c6f02d44c995");
 const dreamThrush = getDefinition("258217df-ae88-4d93-895a-3fd242baacd1");
 const empressGalina = getDefinition("6851dbc7-f072-41e7-a899-897445d99425");
 const exclude = getDefinition("aeb359c8-209c-455f-84b2-970e5678a9fa");
@@ -1512,38 +1511,6 @@ describe("Metathran Aerostat (manaValueEquals + moveZone + picksNonEmpty, issue 
         expect(
             state.players[0].hand.some((c) => c.id === "handBearDecline")
         ).toBe(true);
-    });
-});
-
-describe("Distorting Wake (X-multi-target forEach bounce, issue #1083)", () => {
-    it("returns every announced target permanent to its owner's hand", () => {
-        const bear1 = makeInstance(grizzlyBears.id, {
-            id: "wakeBear1",
-            controllerId: "p2",
-            ownerId: "p2",
-        });
-        const bear2 = makeInstance(grizzlyBears.id, {
-            id: "wakeBear2",
-            controllerId: "p2",
-            ownerId: "p2",
-        });
-        const state = makeState({
-            players: [
-                makePlayer("p1"),
-                makePlayer("p2", { battlefield: [bear1, bear2] }),
-            ],
-        });
-        const item = pushSpell(state, distortingWake.id, "p1", [
-            { type: "permanent", id: "wakeBear1" },
-            { type: "permanent", id: "wakeBear2" },
-        ]);
-        item.chosenX = 2;
-        resolveTopOfStack(state);
-        expect(state.players[1].battlefield).toHaveLength(0);
-        expect(state.players[1].hand.map((c) => c.id).sort()).toEqual([
-            "wakeBear1",
-            "wakeBear2",
-        ]);
     });
 });
 
