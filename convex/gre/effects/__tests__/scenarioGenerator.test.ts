@@ -12,6 +12,7 @@ import {
     abilityHost,
     activatedAbilitySourceOnBattlefield,
     announcedSlotZone,
+    announcedTargetTypes,
     ASSERTED_OP_KINDS,
     compiledTriggerSourceOnBattlefield,
     CASTER_ID,
@@ -3157,5 +3158,300 @@ describe("player ref to a bound permanent's controller — the snapshot names th
         expect(plan.kind).toBe("skip");
         if (plan.kind !== "skip") return;
         expect(plan.skips.map((s) => s.code)).toContain("runtime-amount");
+    });
+});
+
+describe("destroyed-this-way sweeps — announced targets, the payoff, the bound return (CR 601.2c, CR 608.2c)", () => {
+    const TYPES = ["Artifact", "Creature"];
+    const targets = (body: EffectOp[]): EffectOp =>
+        ({
+            op: "forEach",
+            select: { set: "targets" },
+            effects: body,
+        }) as EffectOp;
+    const tap: EffectOp = {
+        op: "tapUntap",
+        action: "tap",
+        target: { ref: "$each" },
+    } as EffectOp;
+    const reveal = (fields: Record<string, unknown> = {}): EffectOp =>
+        ({
+            op: "revealUntilMatch",
+            player: { ref: "$each.controller" },
+            filter: { type: TYPES },
+            match: "exile",
+            rest: "shuffleIntoLibrary",
+            bind: "$hit",
+            ...fields,
+        }) as EffectOp;
+    const destroyedThisWay = (payoff: EffectOp): EffectOp[] => [
+        { op: "destroy", target: { ref: "$each" } } as EffectOp,
+        {
+            op: "if",
+            predicate: {
+                objectMatchesFilter: { ref: "$each" },
+                filter: { type: TYPES },
+            },
+            then: [],
+            else: [payoff],
+        } as EffectOp,
+    ];
+    const returnHits = (fields: Record<string, unknown> = {}): EffectOp =>
+        ({
+            op: "forEach",
+            select: { set: "bound", ref: "$hit" },
+            simultaneous: true,
+            effects: [
+                {
+                    op: "moveZone",
+                    target: { ref: "$each" },
+                    from: "exile",
+                    to: "battlefield",
+                    ...fields,
+                },
+            ],
+        }) as EffectOp;
+    const creativity = (): EffectOp[] => [
+        targets(destroyedThisWay(reveal())),
+        returnHits(),
+    ];
+
+    /** Resolves `effects` as a sorcery the caster cast at the plan's announced
+     *  targets. */
+    function resolveAt(
+        plan: Extract<Plan, { kind: "run" }>,
+        effects: EffectOp[],
+        id: string
+    ): void {
+        registerTokenDefinition({
+            id,
+            name: id,
+            rarity: "common",
+            manaCost: { R: 1 },
+            types: ["Sorcery"],
+            effects,
+            targetRequirement: { type: "any", count: 1 },
+        });
+        plan.scenario.state.stack.push({
+            ...makeInstance(id, {
+                controllerId: CASTER_ID,
+                ownerId: CASTER_ID,
+                zone: "hand",
+            }),
+            castById: CASTER_ID,
+            targets: plan.scenario.targets,
+        });
+        resolveAnsweringChoices(plan.scenario.state, plan.scenario);
+    }
+
+    function runOf(effects: EffectOp[]): Extract<Plan, { kind: "run" }> {
+        const plan = planSmokeTest(effects, SPELL_HOST, undefined, TYPES);
+        if (plan.kind !== "run")
+            throw new Error(`expected a run: ${plan.reason}`);
+        return plan;
+    }
+
+    it("a sweep over the announced targets announces one member per seat beside an unannounced bystander, and taps exactly the members", () => {
+        const effects = [targets([tap])];
+        const plan = runOf(effects);
+        const seeded = plan.scenario.sweeps![0]!;
+        expect(seeded.memberIds).toHaveLength(2);
+        expect(seeded.bystanderIds).toHaveLength(2);
+        expect(plan.scenario.targets.map((t) => t.id)).toEqual(
+            seeded.memberIds
+        );
+        expect(plan.scenario.targetKind).toBe("permanent");
+        expect(plan.assertions.map((a) => a.label)).toEqual([
+            "forEach tap hits 2 member(s), spares 2",
+        ]);
+        resolveAt(plan, effects, "gen-target-sweep");
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
+    it("reds a run that taps every permanent or only the caster's", () => {
+        const wrong: EffectOp[] = [
+            {
+                op: "forEach",
+                select: { set: "permanents", zone: "battlefield" },
+                effects: [tap],
+            } as EffectOp,
+            {
+                op: "forEach",
+                select: {
+                    set: "permanents",
+                    zone: "battlefield",
+                    controller: "controller",
+                },
+                effects: [tap],
+            } as EffectOp,
+        ];
+        wrong.forEach((op, i) => {
+            const plan = runOf([targets([tap])]);
+            resolveAt(plan, [op], `gen-target-sweep-wrong-${i}`);
+            expect(failedAssertions(plan)).toHaveLength(1);
+        });
+    });
+
+    it("a destroyed member's controller reveals from their own library; the indestructible survivor pays nothing; the bound cards return to their owners", () => {
+        const effects = creativity();
+        const plan = runOf(effects);
+        const [destroy, back] = plan.scenario.sweeps!;
+        expect(destroy!.survivorIds).toHaveLength(1);
+        expect(
+            destroy!.reveal!.libraries.map((l) => [l.playerId, l.walks])
+        ).toEqual([
+            [CASTER_ID, 1],
+            [OPPONENT_ID, 1],
+        ]);
+        expect(destroy!.reveal!.returned).toBe(true);
+        expect(back!.returns).toBe(destroy!.reveal);
+        expect(plan.scenario.targets).toHaveLength(3);
+        expect(plan.assertions.map((a) => a.label)).toEqual([
+            "forEach destroy hits 2 member(s), spares 3, reveals 2 card(s) off the destroyed members' controllers' libraries",
+            "forEach returns 2 bound card(s) from exile to their owners' battlefields",
+        ]);
+        expect(failedAssertions(plan)).toHaveLength(2);
+        resolveAt(plan, effects, "gen-destroyed-this-way");
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
+    it("reds a run that reveals for the survivor, from the caster's library, past its decoys, returns nothing, or returns under the caster's control", () => {
+        const wrong: EffectOp[][] = [
+            [targets([destroyedThisWay(reveal())[0]!, reveal()]), returnHits()],
+            [targets(destroyedThisWay(reveal({ player: "controller" })))],
+            [
+                targets(destroyedThisWay(reveal({ rest: "graveyard" }))),
+                returnHits(),
+            ],
+            [targets(destroyedThisWay(reveal()))],
+            [
+                targets(destroyedThisWay(reveal())),
+                returnHits({ controller: "controller" }),
+            ],
+        ];
+        wrong.forEach((effects, i) => {
+            const plan = runOf(creativity());
+            resolveAt(plan, effects, `gen-destroyed-this-way-wrong-${i}`);
+            expect(failedAssertions(plan), `variant ${i}`).not.toEqual([]);
+        });
+    });
+
+    it("without a return, the revealed cards are asserted in exile", () => {
+        const effects = [targets(destroyedThisWay(reveal()))];
+        const plan = runOf(effects);
+        expect(plan.scenario.sweeps![0]!.reveal!.returned).toBe(false);
+        resolveAt(plan, effects, "gen-destroyed-this-way-exiled");
+        expect(failedAssertions(plan)).toEqual([]);
+        const returned = runOf(effects);
+        resolveAt(returned, creativity(), "gen-destroyed-this-way-returned");
+        expect(failedAssertions(returned)).toHaveLength(1);
+    });
+
+    it("a mass destroy's token payoff goes to each destroyed creature's controller, none for the survivor", () => {
+        const token = {
+            op: "createToken",
+            token: {
+                name: "Spirit",
+                types: ["Creature"],
+                subtypes: ["Spirit"],
+                power: 1,
+                toughness: 1,
+                colors: ["W"],
+                abilities: ["flying"],
+            },
+            controller: { ref: "$each.controller" },
+        } as unknown as EffectOp;
+        const sweep = (payoff: EffectOp): EffectOp[] => [
+            {
+                op: "forEach",
+                select: {
+                    set: "permanents",
+                    zone: "battlefield",
+                    filter: { type: "Creature" },
+                },
+                effects: [
+                    {
+                        op: "destroy",
+                        target: { ref: "$each" },
+                        cantBeRegenerated: true,
+                    },
+                    {
+                        op: "if",
+                        predicate: {
+                            objectMatchesFilter: { ref: "$each" },
+                            filter: { type: "Creature" },
+                        },
+                        then: [],
+                        else: [payoff],
+                    },
+                ],
+            } as EffectOp,
+        ];
+        const plan = runOf(sweep(token));
+        const seeded = plan.scenario.sweeps![0]!;
+        expect(seeded.survivorIds).toHaveLength(1);
+        expect(seeded.tokens!.perPlayer).toEqual([
+            { playerId: CASTER_ID, destroyed: 1 },
+            { playerId: OPPONENT_ID, destroyed: 1 },
+        ]);
+        resolveAt(plan, sweep(token), "gen-destroyed-token");
+        expect(failedAssertions(plan)).toEqual([]);
+        const wrong = runOf(sweep(token));
+        resolveAt(
+            wrong,
+            sweep({ ...token, controller: "controller" } as EffectOp),
+            "gen-destroyed-token-wrong"
+        );
+        expect(failedAssertions(wrong)).toHaveLength(1);
+    });
+
+    it("a destroyed-this-way target sweep plans only when its gate reads back exactly the announced types", () => {
+        const effects = creativity();
+        expect(planSmokeTest(effects).kind).toBe("skip");
+        expect(
+            planSmokeTest(effects, SPELL_HOST, undefined, ["Creature"]).kind
+        ).toBe("skip");
+        const narrowGate = [
+            targets([
+                destroyedThisWay(reveal())[0]!,
+                {
+                    ...(destroyedThisWay(reveal())[1] as Extract<
+                        EffectOp,
+                        { op: "if" }
+                    >),
+                    predicate: {
+                        objectMatchesFilter: { ref: "$each" },
+                        filter: { type: "Creature" },
+                    },
+                } as EffectOp,
+            ]),
+            returnHits(),
+        ];
+        expect(
+            planSmokeTest(narrowGate, SPELL_HOST, undefined, TYPES).kind
+        ).toBe("skip");
+        expect(planSmokeTest(effects, SPELL_HOST, undefined, TYPES).kind).toBe(
+            "run"
+        );
+        expect(
+            announcedTargetTypes({ type: TYPES, count: "X" } as never, [])
+        ).toEqual(TYPES);
+        expect(
+            announcedTargetTypes({ type: "any", count: 1 } as never, [])
+        ).toBeUndefined();
+    });
+
+    it("keeps the skip for a bound set no modelled reveal binds, and for a target sweep beside a fixed slot", () => {
+        const unbound = planSmokeTest([returnHits()]);
+        expect(unbound.kind).toBe("skip");
+        const beside = planSmokeTest([
+            targets([tap]),
+            {
+                op: "tapUntap",
+                action: "tap",
+                target: { target: 0 },
+            } as EffectOp,
+        ]);
+        expect(beside.kind).toBe("skip");
     });
 });

@@ -3810,56 +3810,10 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // Overload's "each" iterates the announced set, and its `pump` reads `$each`:
-    // the body form the canned scenario cannot seed on an announced set.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "45a60f56-35e4-46e5-838f-8b4407a67cd6",
-            name: "Stirring Address",
-            manaCost: "{1}{W}",
-            typeLine: "Instant",
-            oracleText:
-                'Target creature you control gets +2/+2 until end of turn.\nOverload {5}{W} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")',
-            layout: "normal",
-        },
-        expected: {
-            name: "Stirring Address",
-            types: ["Instant"],
-            manaCost: { X: 1, W: 1 },
-            oracleText:
-                'Target creature you control gets +2/+2 until end of turn.\nOverload {5}{W} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")',
-            overload: {
-                id: "overload",
-                description: "Overload {5}{W}",
-                mana: { X: 5, W: 1 },
-            },
-            effects: [
-                {
-                    op: "forEach",
-                    select: { set: "targets" },
-                    effects: [
-                        {
-                            op: "pump",
-                            target: { ref: "$each" },
-                            power: 2,
-                            toughness: 2,
-                            duration: { phase: "end-of-turn" },
-                        },
-                    ],
-                },
-            ],
-            targetRequirement: {
-                type: "Creature",
-                count: 1,
-                controller: "you",
-            },
-        },
-    },
     // CR 613.1f + CR 611.2a — "gets +1/+0 and gains first strike until end of
-    // turn" under Overload: the pump-and-grant's `grantAbility` reads `$each`
-    // inside the announced-set sweep, the body form the canned scenario cannot
-    // seed (the pump beside it is Stirring Address's form).
+    // turn" under Overload: the pump and the `grantAbility` share one body of
+    // the announced-set sweep, a two-Op body the canned scenario does not seed
+    // (a one-Op pump body runs).
     {
         rule: "effect clause",
         card: {
@@ -5157,71 +5111,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     ],
                 },
             ],
-        },
-    },
-    // CR 601.2c + CR 120.3 — "deals N damage to each of X targets": a sweep
-    // over the announced set (`forEach { set: "targets" }`), which the canned
-    // smoke scenario refuses (a runtime-selected set). The fixed amount and the
-    // X amount are two forms: the gate keys a skip on the Op's skeleton.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "0ba1837b-67a1-40d1-b617-8c94834d02ba",
-            name: "Meteor Blast",
-            manaCost: "{X}{R}{R}{R}",
-            typeLine: "Sorcery",
-            oracleText: "Meteor Blast deals 4 damage to each of X targets.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Meteor Blast",
-            types: ["Sorcery"],
-            manaCost: { X: "X", R: 3 },
-            oracleText: "Meteor Blast deals 4 damage to each of X targets.",
-            effects: [
-                {
-                    op: "forEach",
-                    select: { set: "targets" },
-                    effects: [
-                        { op: "dealDamage", amount: 4, to: { ref: "$each" } },
-                    ],
-                },
-            ],
-            targetRequirement: { type: "any", count: "X" },
-        },
-    },
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "157813c8-af83-41b5-9ffb-4abd167c1bfc",
-            name: "Firestorm",
-            manaCost: "{R}",
-            typeLine: "Instant",
-            oracleText:
-                "As an additional cost to cast this spell, discard X cards.\nFirestorm deals X damage to each of X targets.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Firestorm",
-            types: ["Instant"],
-            additionalCosts: { discard: { count: "X" } },
-            manaCost: { R: 1 },
-            oracleText:
-                "As an additional cost to cast this spell, discard X cards.\nFirestorm deals X damage to each of X targets.",
-            effects: [
-                {
-                    op: "forEach",
-                    select: { set: "targets" },
-                    effects: [
-                        {
-                            op: "dealDamage",
-                            amount: { X: true },
-                            to: { ref: "$each" },
-                        },
-                    ],
-                },
-            ],
-            targetRequirement: { type: "any", count: "X" },
         },
     },
     // CR 601.2c + CR 107.3 — "Return up to X target cards from your graveyard
@@ -15957,87 +15846,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                         type: ["Artifact", "Creature", "Enchantment", "Land"],
                         count: 1,
                     },
-                },
-            ],
-        },
-    },
-    // CR 702.96a — "Overload {2}{W}{W}": the cost rides `overload`, and the body's target slot becomes the `forEach { set: "targets" }` sweep the overloaded cast iterates. Exhibits that sweep, which the smoke scenario cannot build (issue #3274).
-    {
-        rule: "overload",
-        card: {
-            oracleId: "b01d61cc-9844-4191-86a0-f2db6d42d6e5",
-            name: "Damn",
-            manaCost: "{B}{B}",
-            typeLine: "Sorcery",
-            oracleText:
-                'Destroy target creature. A creature destroyed this way can\'t be regenerated.\nOverload {2}{W}{W} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")',
-            layout: "normal",
-        },
-        expected: {
-            name: "Damn",
-            types: ["Sorcery"],
-            manaCost: { B: 2 },
-            oracleText:
-                'Destroy target creature. A creature destroyed this way can\'t be regenerated.\nOverload {2}{W}{W} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")',
-            overload: {
-                id: "overload",
-                description: "Overload {2}{W}{W}",
-                mana: { X: 2, W: 2 },
-            },
-            targetRequirement: { type: "Creature", count: 1 },
-            effects: [
-                {
-                    op: "forEach",
-                    select: { set: "targets" },
-                    effects: [
-                        {
-                            op: "destroy",
-                            target: { ref: "$each" },
-                            cantBeRegenerated: true,
-                        },
-                    ],
-                },
-            ],
-        },
-    },
-    // CR 702.96a — "Overload {4}{R}": a plain `destroy` of the overload sweep's member. The announced set is not on a seeded board, so `$each` is the form this fixture evidences.
-    {
-        rule: "overload",
-        card: {
-            oracleId: "3567c3c8-b3c7-45b7-935b-b1fdbc973720",
-            name: "Vandalblast",
-            manaCost: "{R}",
-            typeLine: "Sorcery",
-            oracleText:
-                'Destroy target artifact you don\'t control.\nOverload {4}{R} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")',
-            layout: "normal",
-        },
-        expected: {
-            name: "Vandalblast",
-            types: ["Sorcery"],
-            manaCost: { R: 1 },
-            oracleText:
-                'Destroy target artifact you don\'t control.\nOverload {4}{R} (You may cast this spell for its overload cost. If you do, change "target" in its text to "each.")',
-            overload: {
-                id: "overload",
-                description: "Overload {4}{R}",
-                mana: { X: 4, R: 1 },
-            },
-            targetRequirement: {
-                type: "Artifact",
-                count: 1,
-                controller: "opponent",
-            },
-            effects: [
-                {
-                    op: "forEach",
-                    select: { set: "targets" },
-                    effects: [
-                        {
-                            op: "destroy",
-                            target: { ref: "$each" },
-                        },
-                    ],
                 },
             ],
         },

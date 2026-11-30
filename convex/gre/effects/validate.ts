@@ -9653,7 +9653,8 @@ function checkOpListRefs(
     errors: string[],
     declared: Map<string, BindingKind>,
     eventScope: EventScope,
-    removed: RemovedTargets
+    removed: RemovedTargets,
+    iterationCarry?: Map<string, BindingKind>
 ): void {
     // CR 701.20a (issue #3205) — the binding names a PRECEDING `reveal` Op in
     // THIS op list showed to all players. It is what makes a
@@ -9954,15 +9955,31 @@ function checkOpListRefs(
                 const branch = entry[key];
                 if (Array.isArray(branch)) {
                     const branchRemoved = new Map(removed);
+                    const branchScope = new Map(declared);
                     checkOpListRefs(
                         branch,
                         (j) => `${at}: ${key}[${j}]`,
                         errors,
-                        new Map(declared),
+                        branchScope,
                         eventScope,
-                        branchRemoved
+                        branchRemoved,
+                        iterationCarry
                     );
                     nestedRemovals.push(branchRemoved);
+                    // A branch bind inside a `forEach` body is one more
+                    // iteration-scoped capture: past the construct it joins
+                    // the body's own binds (below), and an iteration whose
+                    // branch did not run simply captured nothing — the same
+                    // empty capture as a `revealUntilMatch` with no match.
+                    if (iterationCarry) {
+                        branchScope.forEach((family, name) => {
+                            if (
+                                !declared.has(name) &&
+                                !iterationCarry.has(name)
+                            )
+                                iterationCarry.set(name, family);
+                        });
+                    }
                 }
             }
         }
@@ -10049,15 +10066,20 @@ function checkOpListRefs(
             // forEach body stays in the SAME trigger scope — `$event` is still
             // legal inside a trigger's own forEach (ADR 0049).
             const bodyRemoved = new Map(removed);
+            const bodyBranchCarry = new Map<string, BindingKind>();
             checkOpListRefs(
                 entry.effects,
                 (j) => `${at}: effects[${j}]`,
                 errors,
                 bodyScope,
                 eventScope,
-                bodyRemoved
+                bodyRemoved,
+                bodyBranchCarry
             );
             nestedRemovals.push(bodyRemoved);
+            bodyBranchCarry.forEach((family, name) => {
+                if (!bodyScope.has(name)) bodyScope.set(name, family);
+            });
             // CR 701.23h — the body's SNAPSHOT bindings stay invisible to
             // every single-object reader past the construct, but the set of
             // their per-iteration captures is readable by `boundCount` ("for
