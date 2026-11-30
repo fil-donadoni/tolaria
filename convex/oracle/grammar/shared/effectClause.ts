@@ -6921,7 +6921,10 @@ const DAMAGE_TARGET_AND_EACH =
     /^(.+ deals )(\d+ damage to any target) and (\d+ damage to each creature)$/;
 /** CR 122.1 + CR 107.1 — "Put N <kind> counters on <object> for each <set>". */
 const COUNTERS_FOR_EACH = /^Put (\S+) (\S+) counters? on (.+?) (for each .+)$/;
-const COUNTERS = /^Put (\S+) (\S+) counters? on (.+)$/;
+/** CR 122.1 — "Put N <kind> counters on <object>". CR 122.1b — the one
+ *  two-word keyword counter a fixture shows ("a first strike counter",
+ *  Sanctuary Smasher); every other kind is one word. */
+const COUNTERS = /^Put (\S+) (first strike|\S+) counters? on (.+)$/;
 const DISCARD_RANDOM = /^(.+) discards (\S+) cards? at random$/;
 /** CR 603.7a — "You draw a card at the beginning of the next turn's upkeep". */
 const DELAYED_DRAW_NEXT_UPKEEP =
