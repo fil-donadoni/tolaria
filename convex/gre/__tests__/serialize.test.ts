@@ -992,6 +992,21 @@ describe("gameStates serialize round-trip", () => {
         expect(expanded.stack[0].exileOnResolve).toBe(true);
     });
 
+    it("preserves a stack item's returnToHandOnResolve flag (View from Above, CR 608.2n)", () => {
+        const state = freshState();
+        const spell = state.players[0].hand[0];
+        state.stack = [
+            {
+                ...spell,
+                zone: "stack",
+                castById: "p1",
+                returnToHandOnResolve: true,
+            },
+        ];
+        const expanded = expandState(compactState(state));
+        expect(expanded.stack[0].returnToHandOnResolve).toBe(true);
+    });
+
     it("preserves a stack item's actingPlayerId override (Word of Command, ADR 0037)", () => {
         // Acting Player (ADR 0037): a controlled cast carries an actingPlayerId
         // distinct from the controller (castById). It must survive the DB

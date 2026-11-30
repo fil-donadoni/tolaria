@@ -8054,6 +8054,17 @@ function lowerMoveFrame(
                     },
                 ]);
             }
+            // CR 608.2n — on a spell's own text "Return {self} to its owner's
+            // hand" names the RESOLVING spell, a card on the stack that no
+            // `$source` snapshot reaches: it goes to the hand instead of the
+            // graveyard, the hand sibling of "Exile {self}".
+            if (
+                subject.kind === "self" &&
+                site.resolvingSpell === true &&
+                to.zone === "hand" &&
+                to.owner === "its-owner"
+            )
+                return lowered([{ op: "returnSelfToHand" }]);
             // CR 701.13a — the target shape's `moveZone` re-derives a departed
             // object in a graveyard and SKIPS a battlefield one bound for
             // exile or a graveyard: the source, "that creature" or the

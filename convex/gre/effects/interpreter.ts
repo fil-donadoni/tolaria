@@ -5998,6 +5998,14 @@ export const OP_EXECUTORS: {
     shuffleSelfIntoLibrary(ctx) {
         ctx.shuffleSelfIntoLibrary();
     },
+    // CR 608.2n — the resolving spell returns ITSELF to its owner's hand
+    // instead of being put into its graveyard ("Return View from Above to its
+    // owner's hand"). The hand sibling of `shuffleSelfIntoLibrary`: the
+    // primitive flags the CURRENTLY-RESOLVING stack item and
+    // `finalizeSpellResolution` reads the flag once resolution completes.
+    returnSelfToHand(ctx) {
+        ctx.returnSelfToHand();
+    },
     // CR 401.4 look / CR 701.22 Scry / 701.25 Surveil / order-only (issue
     // #885) — look at / reorder the top of a library. A thin declarative skin
     // over the single SpellContext primitive `orderTop`, ONE execution path

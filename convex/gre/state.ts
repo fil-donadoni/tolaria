@@ -4392,6 +4392,7 @@ export function resetStackTransientState(item: StackItem): void {
     delete item.exileOnResolveCounters;
     delete item.exileAnyTimeLeavesStack;
     delete item.shuffleIntoLibraryOnResolve;
+    delete item.returnToHandOnResolve;
     delete item.castFromZone;
     delete item.reboundFromHand;
     delete item.actingPlayerId;
@@ -5079,6 +5080,23 @@ function finalizeSpellResolution(
             // identically to a normal post-search shuffle.
             seededShuffle(state, owner.library);
             clearKnowledge(owner.library, null);
+            return;
+        }
+        // CR 608.2n — "Return <this spell> to its owner's hand" (View from
+        // Above): the spell's own instruction moves it to the hand as part of
+        // its resolution, so it is never put into the graveyard and no
+        // graveyard redirect below (rebound, buyback, an Adventure) sees it.
+        // Set by `SpellContext.returnSelfToHand()`. CR 702.34a / 702.133a —
+        // flashback's "exile it instead of putting it anywhere else" still
+        // wins: such a spell falls through to the `exileOnResolve` branch.
+        if (item.returnToHandOnResolve && !item.exileAnyTimeLeavesStack) {
+            item.zone = "hand";
+            resetStackTransientState(item);
+            owner.hand.push(item);
+            // CR 400.2 — the spell was a PUBLIC object on the stack; every
+            // player keeps knowing which card went back to the hidden hand
+            // (the same stamp a Remand-style bounce from the stack gives it).
+            grantKnowledgeToAll(state, item.ownerId, [item.id]);
             return;
         }
         // CR 702.88a — Rebound: a spell cast from HAND (the from-hand gate,
@@ -14289,6 +14307,9 @@ function cloneSpellOntoStack(
     // #898) — the ORIGINAL is shuffled into its owner's library, not the copy,
     // which ceases to exist as a one-shot effect (CR 707.10a).
     delete copy.shuffleIntoLibraryOnResolve;
+    // CR 707.10a — so is the return-to-hand redirect: only the ORIGINAL card
+    // goes back to its owner's hand.
+    delete copy.returnToHandOnResolve;
     // CR 702.138b — "escaped" is a cast-site artifact; a copy was not cast via
     // escape, so it must not inherit the flag (a copied escape permanent would
     // otherwise read as having escaped).
@@ -22926,6 +22947,19 @@ export function buildSpellContext(
             if (item.isCopy) return;
             if (item.abilityId || item.triggeredAbilityId) return;
             item.shuffleIntoLibraryOnResolve = true;
+        },
+        returnSelfToHand(): void {
+            // CR 608.2n — "Return <this spell> to its owner's hand" (View from
+            // Above). A copy ceases to exist anyway (CR 707.10a) and an
+            // ability has no card to return; both no-op.
+            if (item.isCopy) return;
+            if (
+                item.abilityId ||
+                item.triggeredAbilityId ||
+                item.delayedTriggerId
+            )
+                return;
+            item.returnToHandOnResolve = true;
         },
         grantFlashback(target, cost): void {
             // CR 702.34 — grant Flashback to a target instant/sorcery card in a

@@ -9244,6 +9244,13 @@ export interface SpellContext {
      *  shuffle) rather than exile. No-op on a stack item that is a copy (a copy
      *  ceases to exist anyway, CR 707.10) or an ability. */
     shuffleSelfIntoLibrary: () => void;
+    /** CR 608.2n — the resolving spell returns ITSELF to its owner's hand as
+     *  part of its own resolution ("Return View from Above to its owner's
+     *  hand"), so it never reaches the graveyard. Flags the stack item;
+     *  `finalizeSpellResolution` moves the card to the hand. No-op on a stack
+     *  item that is a copy (CR 707.10a — a copy ceases to exist anyway) or an
+     *  ability. */
+    returnSelfToHand: () => void;
     /** CR 702.34 — grant Flashback to a target instant/sorcery card in a
      *  graveyard until end of turn (Snapcaster Mage). The `target` is a chosen
      *  `graveyard-card` selection; its flashback cost is set on the card
@@ -20835,6 +20842,17 @@ export type EffectOp =
      *  DSL-first card. No parameters — it always applies to the currently-
      *  resolving spell card; no-op for an ability or a spell copy (CR 707.10). */
     | { op: "shuffleSelfIntoLibrary" }
+    /** CR 608.2n — the resolving spell returns ITSELF to its owner's hand
+     *  instead of being put into its owner's graveyard as the final part of its
+     *  resolution ("If you control a white permanent, return View from Above
+     *  to its owner's hand", issue #10786). A thin declarative skin over the
+     *  SpellContext primitive `returnSelfToHand` — the hand sibling of
+     *  `exileSelf` / `shuffleSelfIntoLibrary`, one execution path (ADR 0045).
+     *  No parameters: it always applies to the currently-resolving spell card;
+     *  no-op for an ability or a spell copy (CR 707.10a). It does NOT override
+     *  an "exile it instead of putting it anywhere else" rider (flashback,
+     *  CR 702.34a): such a spell is still exiled. */
+    | { op: "returnSelfToHand" }
     /** CR 401.4 look / CR 701.22 Scry / 701.25 Surveil / order-only (issue
      *  #885) — look at the top `count` cards of a library, then reorder / place
      *  them per `destination`. A thin declarative skin over the single
