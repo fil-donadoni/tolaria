@@ -27559,6 +27559,8 @@ function censusOf(
             // CR 205.2a — distinct card types among the cards in the
             // announcer's own graveyard; the one delirium counter.
             return countGraveyardCardTypes(player.graveyard);
+        case "owned-cards":
+            return countOwnedCards(reduction, player);
         case "opponent-lands-could-produce": {
             // CR 106.7 — the TYPES of mana a land could produce, {C}
             // included, read on the live board. Lands are matched by
@@ -27584,6 +27586,54 @@ function censusOf(
             return n;
         }
     }
+}
+
+/** The `"owned-cards"` census: the cards `player` owns in the named zones that
+ *  carry any of `cardTypes`. CR 404.1 — a graveyard holds its owner's cards
+ *  only; the exile array is not read as proof of ownership, so each card's
+ *  owner (CR 108.3) is checked. CR 406.3a — a card exiled face down has no
+ *  characteristics and never counts. */
+function countOwnedCards(
+    reduction: CensusDrivenCostReduction,
+    player: PlayerState
+): number {
+    const types = reduction.cardTypes ?? [];
+    const zones = reduction.zones ?? [];
+    const counts = (c: CardInstanceState): boolean =>
+        (c.ownerId ?? player.id) === player.id &&
+        types.some((t) => c.types.includes(t));
+    let n = 0;
+    if (zones.includes("graveyard"))
+        n += player.graveyard.filter(counts).length;
+    if (zones.includes("exile"))
+        n += player.exile.filter(
+            (c) => !isFaceDownExile(c) && counts(c)
+        ).length;
+    return n;
+}
+
+/** CR 601.2f — does the CASTER control a permanent matching a self cost
+ *  reduction's `ifControls`? Every battlefield is scanned by CONTROLLER
+ *  (CR 110.2), so a permanent the caster gained control of counts. */
+function casterControlsMatching(
+    state: GameState,
+    casterId: string,
+    filter: PermanentFilter
+): boolean {
+    return state.players.some((p) =>
+        p.battlefield.some(
+            (c) =>
+                c.controllerId === casterId &&
+                matchesPermanentFilter(
+                    { ...c, colors: STATIC_EFFECT_CTX.getColors(c) },
+                    filter,
+                    {
+                        selfControllerId: casterId,
+                        supertypesOf: liveSupertypesOf,
+                    }
+                )
+        )
+    );
 }
 
 /** Resolve a CR 601.2f `costReduction`'s generic-mana amount. Three shapes,
@@ -27965,6 +28015,12 @@ export function getCostModifiers(
                     state,
                     selfReduction.ifTargetsSpell,
                     announcedTargets
+                )) &&
+            (selfReduction.ifControls === undefined ||
+                casterControlsMatching(
+                    state,
+                    announcer,
+                    selfReduction.ifControls
                 ))
         ) {
             // CR 601.2a — the CASTER's board, not the zone owner's: a stolen

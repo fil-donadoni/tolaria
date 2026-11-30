@@ -309,11 +309,17 @@ function exileOtherAtom(
  * source may be a Goblin or legendary, and the line is refused. Printed type
  * lines only — an effect that makes a non-Vehicle permanent a creature is not
  * modelled (docs/findings/4140-tap-other-pool-excludes-source.md).
+ *
+ * CR 111.1 — a token is a permanent not represented by a card, so a printed
+ * card is never one of the "untapped tokens" its own cost taps. A granted
+ * ability's host (`hostTypeOnly`) may be a token, so it stays refused. A token
+ * COPY of the printed card is the same unmodelled class as the animated land.
  */
 function sourceCouldPayItself(
     filter: PermanentFilter,
     typeLine: ParsedTypeLine
 ): boolean {
+    if (filter.isToken === true && typeLine.hostTypeOnly !== true) return false;
     const types: readonly string[] = typeLine.subtypes.includes("Vehicle")
         ? [...typeLine.types, "Creature"]
         : typeLine.types;
