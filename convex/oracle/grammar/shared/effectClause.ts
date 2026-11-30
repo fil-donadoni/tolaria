@@ -473,7 +473,7 @@ export type SubjectIR =
      * verbs whose lowering fans out (destroy, tap, the hand return), which
      * iterate the announced set (`forEach { set: "targets" }`).
      *
-     * CR 601.2c + CR 115.1d — "each of up to N target creatures": the same
+     * CR 601.2c — "each of up to N target creatures": the same
      * swept group with a PRINTED width (`count: { min: 0, max: N }`), the
      * verb applied once to each member announced (`eachOfTargetsSubject`).
      */
@@ -5599,7 +5599,7 @@ const X_TARGETS_HEAD = "X target ";
 const EACH_OF_UP_TO_TARGETS = /^each of up to (\S+) target (.+)$/;
 
 /**
- * CR 601.2c + CR 115.1d — "each of up to N target <plural permanent
+ * CR 601.2c — "each of up to N target <plural permanent
  * descriptor>": a group of zero to N announced permanents, the verb applied
  * to each one (`target-group`, the printed width). `null` = another subject.
  * Battlefield permanents only, like the X-wide group.
