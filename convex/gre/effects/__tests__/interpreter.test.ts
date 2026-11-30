@@ -11925,7 +11925,7 @@ describe("Effect Script Op: returnSelfToHand (CR 608.2n, issue #10786)", () => {
         // knowing the card that went back to the hidden hand.
         expect(back?.knownTo ?? []).toContain("p2");
         // The redirect flag never rides into the hand (CR 400.7).
-        expect(back?.returnToHandOnResolve).toBeUndefined();
+        expect(Object.keys(back ?? {})).not.toContain("returnToHandOnResolve");
     });
 
     // The `if` construct combination View from Above prints: "If you control
