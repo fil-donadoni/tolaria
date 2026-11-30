@@ -654,6 +654,13 @@ export type StaticClauseIR =
           readonly kind: "token-count-replacement";
           readonly controller: "you" | "any";
       }
+    /** CR 614.1a / 122.6 — "If one or more +1/+1 counters would be put on a
+     *  creature you control, that many plus one +1/+1 counters are put on it
+     *  instead". Lowered to a `counter-count` compiled replacement. */
+    | {
+          readonly kind: "counter-count-replacement";
+          readonly delta: number;
+      }
     /** CR 614.1a — "If a creature an opponent controls would die, exile it
      *  instead" / "If a card or token would be put into your graveyard from
      *  anywhere, exile it instead". Lowered to a `graveyard-exile` compiled
@@ -3236,6 +3243,31 @@ const tokenCountReplacementRule: Rule<StaticClauseIR> = oneOf(
     ]
 );
 
+// ── Frame: the counter-count replacement (CR 614.1a) ───────────────────────
+
+/**
+ * "If one or more +1/+1 counters would be put on a creature you control, that
+ * many plus one +1/+1 counters are put on it instead." (Hardened Scales,
+ * Michelangelo, Weirdness to 11, Yoshimaru, Beloved Companion, High Score).
+ * CR 614.1a: "instead" makes it a replacement effect of the placement, and
+ * CR 122.6 makes "counters being put on" cover a creature entering with them
+ * too. The anchored text refuses every neighbour: another arithmetic ("twice
+ * that many" — Corpsejack Menace, its own gap), another addend ("plus two"),
+ * another counter ("-1/-1", "one or more counters"), another object ("on a
+ * creature" unscoped, "on a permanent you control"), another pronoun ("on
+ * that creature" — Conclave Mentor, its own gap) and a duration ("Until end
+ * of turn, if …" — a resolving effect, not a static).
+ */
+const COUNTER_COUNT_PLUS_ONE =
+    /^If one or more \+1\/\+1 counters would be put on a creature you control, that many plus one \+1\/\+1 counters are put on it instead$/;
+
+const counterCountReplacementRule: Rule<StaticClauseIR> = pattern(
+    "counter count replacement",
+    COUNTER_COUNT_PLUS_ONE,
+    (): RuleResult<StaticClauseIR> =>
+        ok({ kind: "counter-count-replacement" as const, delta: 1 })
+);
+
 // ── Frame: the graveyard exile replacement (CR 614.1a) ─────────────────────
 
 /**
@@ -4261,6 +4293,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         drawCountReplacementRule,
         damageBonusReplacementRule,
         tokenCountReplacementRule,
+        counterCountReplacementRule,
         graveyardExileReplacementRule,
         selfConditionalPumpRule,
         graveyardThresholdStaticRule,

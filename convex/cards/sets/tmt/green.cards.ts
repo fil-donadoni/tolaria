@@ -37,7 +37,6 @@ import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 // Ooze creates X of the same token, so its characteristics live in one place
 // and both producers make the identical object.
 
-// compiler-gap: "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead." (#2693)
 export const michelangeloWeirdnessTo11 = defineCard(() => ({
     id: "18477047-218d-4b2a-a086-37431b6a3025",
     name: "Michelangelo, Weirdness to 11",
@@ -65,26 +64,17 @@ export const michelangeloWeirdnessTo11 = defineCard(() => ({
             ],
         }),
     ],
-    replacementEffects: [
+    // The compiled `counter-count` descriptor (`cards/compiledReplacements.ts`),
+    // rebuilt by `expandDefinition` into the `counter-placed` replacement.
+    compiledReplacements: [
         {
+            kind: "counter-count",
             id: "michelangelo-weirdness-to-11-counter-plus-one",
             oracleText:
                 "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead.",
-            eventKind: "counter-placed",
-            appliesTo: (event, self) =>
-                event.kind === "counter-placed" &&
-                event.counterType === "+1/+1" &&
-                event.controllerId === self.controllerId &&
-                event.types.includes("Creature"),
-            replace: (event) => {
-                if (event.kind !== "counter-placed") {
-                    throw new Error("unexpected event kind");
-                }
-                return {
-                    kind: "modified",
-                    event: { ...event, count: event.count + 1 },
-                };
-            },
+            counterType: "+1/+1",
+            controller: "you",
+            outcome: { kind: "modify-count", delta: 1 },
         },
     ],
 }));
