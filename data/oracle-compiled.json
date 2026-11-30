@@ -27674,7 +27674,6 @@
         {"key":"never-chosen › Sorcery target:player › draw","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:player › draw+gainLife","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › addMana+createToken+gainLife","outcome":"ignored","cards":1},
-        {"key":"never-chosen › Sorcery › choice+dealDamage+forEach+sacrifice","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › choice+discard","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › choice+sacrifice","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › chooseCategorized+forEach+reveal","outcome":"ignored","cards":1},
@@ -76374,7 +76373,7 @@
 
         {"oracleId":"b095526e-94a4-416b-83de-d6271804ccf3","name":"Sundering Archaic","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["33f0a6aa933c"]},
 
-        {"oracleId":"b0967525-554b-41eb-b639-75fe36e0fe57","name":"Destructive Force","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["choice","dealDamage","forEach","sacrifice"],"definition":{"name":"Destructive Force","types":["Sorcery"],"manaCost":{"X":5,"R":2},"oracleText":"Each player sacrifices five lands of their choice. Destructive Force deals 5 damage to each creature.","effects":[{"op":"forEach","select":{"set":"players"},"simultaneous":true,"effects":[{"op":"choice","kind":"sacrifice-permanents","player":{"ref":"$each"},"zone":"battlefield","filter":{"type":"Land"},"count":5,"prompt":"Sacrifice five lands.","bind":"$sacrifice1"},{"op":"sacrifice","permanents":{"ref":"$sacrifice1"}}]},{"op":"forEach","select":{"set":"permanents","zone":"battlefield","filter":{"type":"Creature"}},"effects":[{"op":"dealDamage","amount":5,"to":{"ref":"$each"}}]}]},"botReach":"ignored","botGap":"never-chosen › Sorcery › choice+dealDamage+forEach+sacrifice"},
+        {"oracleId":"b0967525-554b-41eb-b639-75fe36e0fe57","name":"Destructive Force","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["choice","dealDamage","forEach","sacrifice"],"definition":{"name":"Destructive Force","types":["Sorcery"],"manaCost":{"X":5,"R":2},"oracleText":"Each player sacrifices five lands of their choice. Destructive Force deals 5 damage to each creature.","effects":[{"op":"forEach","select":{"set":"players"},"simultaneous":true,"effects":[{"op":"choice","kind":"sacrifice-permanents","player":{"ref":"$each"},"zone":"battlefield","filter":{"type":"Land"},"count":5,"prompt":"Sacrifice five lands.","bind":"$sacrifice1"},{"op":"sacrifice","permanents":{"ref":"$sacrifice1"}}]},{"op":"forEach","select":{"set":"permanents","zone":"battlefield","filter":{"type":"Creature"}},"effects":[{"op":"dealDamage","amount":5,"to":{"ref":"$each"}}]}]},"botReach":"played"},
 
         {"oracleId":"b099fc54-cdbc-46cb-b4e4-7c2ca77b115b","name":"Plumb the Forbidden","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["56c039ca68a2"]},
 
