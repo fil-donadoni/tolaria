@@ -142,6 +142,7 @@ export function abilityActivatedEvent(overrides: {
             overrides.permanentTypes ?? (["Artifact"] as CardType[]),
         permanentSubtypes: [],
         abilityId: overrides.abilityId ?? "some-ability",
+        loyaltyAbility: false,
     };
 }
 

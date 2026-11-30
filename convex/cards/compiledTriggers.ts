@@ -101,6 +101,7 @@ import {
     type SpellCastTriggerArgs,
 } from "./abilities/triggers/spellCastTrigger";
 import { tappedTrigger } from "./abilities/triggers/tappedTrigger";
+import { abilityActivatedTrigger } from "./abilities/triggers/abilityActivatedTrigger";
 import { cycledTrigger } from "./abilities/cycling";
 import { classLevelGainedTrigger } from "./abilities/classLevels";
 import {
@@ -425,6 +426,10 @@ export type CompiledTriggerHead =
       }
     /** CR 701.61a — "whenever you forage" (`foragedTrigger`). */
     | { readonly kind: "foraged"; readonly scope: "you" }
+    /** CR 606.2 + CR 606.3 — "whenever you activate a loyalty ability"
+     *  (`abilityActivatedTrigger`): only a permanent's controller activates
+     *  its loyalty abilities, so "you" is the controller of the permanent. */
+    | { readonly kind: "loyalty-ability-activated"; readonly scope: "you" }
     /**
      * CR 122.6 + CR 603.2 — "whenever you put one or more +1/+1 counters on
      * a creature you control" (`counterAddedTrigger`): one firing per
@@ -1022,6 +1027,14 @@ function resolveCompiledTriggerHead(
             return expendTrigger({ ...common, amount: head.amount });
         case "foraged":
             return foragedTrigger(common);
+        case "loyalty-ability-activated":
+            // CR 606.3 — the activator of a loyalty ability controls the
+            // permanent, so "you activate" is a permanent of yours.
+            return abilityActivatedTrigger({
+                ...common,
+                scope: "yours",
+                loyaltyAbility: true,
+            });
         case "counters-put": {
             // CR 122.6 — "you put": the event's placer is this ability's
             // controller. No placer recorded → not "you" → no firing.

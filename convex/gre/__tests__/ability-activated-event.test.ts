@@ -74,7 +74,7 @@ function activateStackAbility(
     // Mirror game.ts recordActivation: emit ABILITY_ACTIVATED only for non-{T}
     // abilities (the PERMANENT_TAPPED half covers {T} abilities).
     if (!ability.cost.tap) {
-        emitAbilityActivated(state, card, abilityId);
+        emitAbilityActivated(state, card, abilityId, false);
     }
     state.passCount = 0;
     state.priorityPlayerId = getOpponentId(state, playerId);
