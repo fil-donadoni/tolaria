@@ -67,6 +67,37 @@ describe("formatChoiceAnnouncement", () => {
             "Alice scried 2: 1 on top (Island), 1 on the bottom (Forest)"
         );
     });
+
+    it("names the source that made the look", () => {
+        const n: ChoiceAnnouncement = {
+            ...base,
+            kind: "top-split",
+            cardName: "Opt",
+            looked: 1,
+            onTop: 0,
+            second: 1,
+            secondZone: "library-bottom",
+        };
+        expect(formatChoiceAnnouncement(n, players)).toBe(
+            "Alice scried 1 with Opt: 0 on top, 1 on the bottom"
+        );
+    });
+
+    // CR 701.29a — fateseal looks at an opponent's library.
+    it("reads a fateseal as the other player's library", () => {
+        const n: ChoiceAnnouncement = {
+            ...base,
+            kind: "top-split",
+            libraryOwnerId: "p2",
+            looked: 2,
+            onTop: 1,
+            second: 1,
+            secondZone: "library-bottom",
+        };
+        expect(formatChoiceAnnouncement(n, players)).toBe(
+            "Alice fatesealed 2 of Bob's library: 1 on top, 1 on the bottom"
+        );
+    });
 });
 
 // CR 601.2b / 602.2b — the announced value of X, written at cast commit.
