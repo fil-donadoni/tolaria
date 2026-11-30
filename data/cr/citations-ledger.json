@@ -43735,7 +43735,6 @@
         {"id":"712.8f","line":"// CR 712.8f — a modal back face's mark is the transform marker the","sites":1,"status":"confirmed","ruleHash":"87bc1be5ee2de93c"},
         {"id":"107.4f","line":"/** CR 107.4f — resolve the mana-vs-life split for a cost's Phyrexian pips. Each","sites":1,"status":"baseline"},
         {"id":"502.3","line":"* CR 502.3 — an untap-step lock over a SET: \"Islands don't untap during","sites":1,"status":"confirmed","ruleHash":"819b587a6f4443ae"},
-        {"id":"701.21","line":"// CR 701.21 — a symmetric LAND edict takes the holder's lands too, which","sites":1,"status":"confirmed","ruleHash":"c08513a53c3304fa"},
         {"id":"602.1","line":"/** \"Discard a card matching <filter>\" as an activation cost (CR 602.1,","sites":1,"status":"baseline"},
         {"id":"611","line":"\"$ward.name (Aura keyword-grant, CR 611 + 702.16)\",","sites":1,"status":"baseline"},
         {"id":"721.2a","line":"* symbol's striation (CR 721.2a), plus the creature type and base P/T of","sites":1,"status":"confirmed","ruleHash":"0bc7193e2f7ed8cb"},

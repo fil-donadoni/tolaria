@@ -286,9 +286,10 @@ describe("Bot-play sweep (ADR 0105 § 7.2) — sweep positions and the plays tha
             }
     });
 
-    // CR 701.21 — a symmetric LAND edict takes the holder's lands too, which
-    // are its cost: with no lands on the opponent's side it costs the holder
-    // alone, and a five-land edict read as worse than passing (issue #6174).
+    // A symmetric LAND edict ("each player sacrifices N lands") takes the
+    // holder's lands too, which are its cost: with no lands on the opponent's
+    // side it costs the holder alone, and a five-land edict read as worse than
+    // passing (issue #6174).
     it("a land edict's position puts the opponent ahead in lands", () => {
         for (const name of [
             "Destructive Force",
