@@ -501,8 +501,15 @@ export type Edge = {
      *  re-resolved against any later world (`rootMoveFor`, `selectRootMove`).
      *  At a priority node it is the structural `moveKey` of `move` itself. */
     key: string;
-    /** Player who chose this move (perspective the rewards are stored in). */
+    /** The seat whose decision this move answered (who it was enumerated
+     *  for, whose resources it spends). */
     mover: string;
+    /** The player whose INTEREST the move was chosen in — the perspective
+     *  the rewards are stored in: the mover's Acting Player on the world the
+     *  move was made from (CR 723.5, ADR 0181), so a seat the bot controls
+     *  this turn stores the bot's reward. `mover` itself on every board with
+     *  no active Turn Control; absent reads as `mover` (a hand-built edge). */
+    interest?: string;
     node: Node;
     visits: number;
     totalReward: number;
@@ -2894,6 +2901,17 @@ export function policyValueOfSettled(
  *  a search is synchronous, so the difference is that search's own. */
 let rolloutProbeCount = 0;
 
+/** The player whose INTEREST a tree node's move serves (issue #9541): the
+ *  mover's Acting Player on the world the move is made from (CR 723.5,
+ *  ADR 0181), so a seat the bot controls this turn is a bot node. The tree's
+ *  one read of the map — `Edge.interest`, the action prior and the
+ *  saturation prior all go through it; the sites that ask whose RESOURCES or
+ *  information a move is keep reading the seat. The identity on every board
+ *  with no active Turn Control. */
+function moverInterest(view: GameState, pid: string): string {
+    return actingPlayerFor(view, pid);
+}
+
 /** The reactive-aware rollout DEFAULT POLICY (ADR 0021 slice 2, issue #222): the
  *  move maximizing the mover's combat-aware immediate reward (1-ply lookahead),
  *  with an RNG tie-break. Each candidate is probed on a clone so `state` is
@@ -4201,7 +4219,9 @@ export function computeActionPriors(
     weights: EvalWeights,
     cache?: Map<string, number>
 ): Map<string, number> {
-    const moverIsBot = pid === botId;
+    // The prior reads the mover's interest (`moverInterest`), as
+    // `selectRolloutMove` does: a seat the bot controls is steered for it.
+    const moverIsBot = moverInterest(state, pid) === botId;
     const scores: number[] = [];
     const passResolved = passResolvedItemId(state, pid);
     for (let j = 0; j < keyed.length; j++) {
@@ -4317,6 +4337,9 @@ function puctDescend(
     /** The tree key of the Line's move here (`LineTrack`), or `null`. */
     lineKey: string | null = null
 ): boolean {
+    // The perspective this node's edges store and select by (`Edge.interest`),
+    // read before the chosen move changes the world.
+    const interest = moverInterest(world, pid);
     let cache = node.policyValues;
     if (!cache) {
         cache = new Map();
@@ -4359,7 +4382,7 @@ function puctDescend(
         node.policyValues,
         weights,
         path.length === 0,
-        pid === botId
+        interest === botId
     );
     for (let i = 0; i < keyed.length; i++) {
         const k = keyed[i];
@@ -4430,6 +4453,7 @@ function puctDescend(
         move: bestKeyed!.move,
         key: bestKeyed!.key,
         mover: pid,
+        interest,
         node: child,
         visits: 0,
         totalReward: 0,
@@ -4781,12 +4805,14 @@ export function iterate(
                 pick.move
             );
             const exileLandTurn = exileLandPlayTurn(world, pick.move);
+            const interest = moverInterest(world, pid);
             applyMoveInSearch(world, pid, pick.move);
             const { child, existed } = sharedChild(shared, view, pick);
             const edge: Edge = {
                 move: pick.move,
                 key: pick.key,
                 mover: pid,
+                interest,
                 node: child,
                 visits: 0,
                 totalReward: 0,
@@ -4948,7 +4974,7 @@ function withoutMisdirectedVariants(
 function backpropagate(path: Edge[], leaf: Leaf, botId: string): void {
     for (let i = 0; i < path.length; i++) {
         const edge = path[i];
-        const forMover = edge.mover === botId;
+        const forMover = (edge.interest ?? edge.mover) === botId;
         edge.visits += 1;
         edge.totalReward += forMover ? leaf.reward : 1 - leaf.reward;
         edge.totalMargin += forMover ? leaf.margin : -leaf.margin;
@@ -7720,6 +7746,19 @@ export function selectRootMove(
     // rarer than the stack case, and the empty-stack gate does not cover it; if
     // a blade position ever shows it costing the bot a real play, the narrowing
     // goes here.
+    //
+    // EXCLUDED when the activation creates a TURN CONTROL over another player
+    // (CR 723.1, ADR 0181 Amendment I) — the first such narrowing. What it
+    // buys is the controlled player's next turn, and `evaluate` does not read
+    // a pending `turnControls` entry, so the one-ply probe scores the fired
+    // side as "the permanent lost, nothing gained" and the rule held a
+    // Mindslaver on 5/5 seeds where the search's own mean preferred firing.
+    // No flat price for the pending turn closes it: below the standing
+    // permanent's worth (≈ 212 on the measured board) the rule still holds,
+    // above what the controlled turn realizes in the rollouts (≈ 113) the
+    // `pass` line wins by firing later and banking an unplayed turn at the
+    // leaf. So the search decides — the turn is played inside the horizon, in
+    // the Bot's interest (`Edge.interest`).
     if (
         rootState &&
         rootState.stack.length === 0 &&
@@ -7728,7 +7767,8 @@ export function selectRootMove(
         isStandingSpendActivation(rootState, botId, best.move) &&
         !isInPendingCombatExchange(rootState, best.move.cardInstanceId) &&
         !sacrificeCostHasDoomedFodder(rootState, botId, best.move) &&
-        !firingBeatsHolding(rootState, botId, best.move, weights)
+        !firingBeatsHolding(rootState, botId, best.move, weights) &&
+        !createsTurnControl(rootState, botId, best.move, weights)
     ) {
         const hold = pool.find(
             (e) =>
@@ -8870,6 +8910,39 @@ function isDeferredEngineActivation(
     // which the search records too), reset at the turn boundary, so "once"
     // means once per opponent turn and this rule invents no state of its own.
     return (source.activationsThisTurn?.[move.abilityId] ?? 0) === 0;
+}
+
+/** Whether `move`, once resolved, gives `pid` control of ANOTHER player's
+ *  next turn (CR 723.1) — a pending `turnControls` entry naming `pid` as the
+ *  controller that the state did not hold before. Effect-keyed, never a card
+ *  list: clones `state`, applies the move, settles the stack through the
+ *  search's own seams (`applyMoveInSearch`, `settleStackForBreakdown`, as
+ *  `botExtraTurnGrantDelta` does) and compares. Controlling yourself
+ *  (CR 723.9) changes who decides nothing and reads false. A throw while
+ *  probing reads false: no control was realised.
+ *
+ *  Root-only, from the standing-spend HOLD rule's guard (issue #9541): the
+ *  one-ply probe that rule reads cannot see a pending Turn Control, so the
+ *  rule stands aside and the search's mean decides. Exported as a test
+ *  seam. */
+export function createsTurnControl(
+    state: GameState,
+    pid: string,
+    move: Move,
+    weights: EvalWeights
+): boolean {
+    const held = (g: GameState) =>
+        (g.turnControls ?? []).filter(
+            (c) => !c.active && c.controllerId === pid && c.controlledId !== pid
+        ).length;
+    const before = held(state);
+    const probe = cloneGameState(state);
+    try {
+        applyMoveInSearch(probe, pid, move);
+        return held(settleStackForBreakdown(probe, pid, weights)) > before;
+    } catch {
+        return false;
+    }
 }
 
 /** Whether taking `move` NOW leaves `pid` in a strictly better immediate

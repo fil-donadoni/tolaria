@@ -33,4 +33,8 @@ export const ROBUSTNESS_BASELINE: readonly RobustnessBaselineRow[] = [
         label: "counterspell: Mana Drain holds against a Savannah Lions",
         issue: 11226,
     },
+    {
+        label: "turn control: keeps Mindslaver when the opponent's next turn holds nothing to take",
+        issue: 11368,
+    },
 ];

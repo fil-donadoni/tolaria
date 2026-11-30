@@ -7352,6 +7352,85 @@
         }
     },
     "trample overflow: never double-blocks a trampler with two chumps whose overflow is lethal (issue #5785)": null,
+    "turn control: keeps Mindslaver when the opponent's next turn holds nothing to take": {
+        "cards": [
+            {
+                "name": "Mindslaver",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 4
+            },
+            {
+                "name": "Plains",
+                "owner": "opp",
+                "zone": "battlefield",
+                "count": 5
+            }
+        ],
+        "phase": "END_STEP",
+        "turn": 6,
+        "landCount": 0,
+        "libraryCount": 20
+    },
+    "turn control: takes the opponent's next turn with Mindslaver at its own end step": {
+        "cards": [
+            {
+                "name": "Mindslaver",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 4
+            },
+            {
+                "name": "Serra Angel",
+                "owner": "me",
+                "zone": "battlefield",
+                "summoningSick": false,
+                "count": 2
+            },
+            {
+                "name": "Serra Angel",
+                "owner": "opp",
+                "zone": "hand"
+            },
+            {
+                "name": "Swords to Plowshares",
+                "owner": "opp",
+                "zone": "hand"
+            },
+            {
+                "name": "Swords to Plowshares",
+                "owner": "opp",
+                "zone": "hand"
+            },
+            {
+                "name": "Serra Angel",
+                "owner": "opp",
+                "zone": "battlefield",
+                "summoningSick": false,
+                "count": 2
+            },
+            {
+                "name": "Plains",
+                "owner": "opp",
+                "zone": "battlefield",
+                "count": 5
+            }
+        ],
+        "phase": "END_STEP",
+        "turn": 6,
+        "landCount": 0,
+        "libraryCount": 20
+    },
     "tutor Pact: casts Summoner's Pact at the opponent's end step when it can pay the upkeep": {
         "cards": [
             {
