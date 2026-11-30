@@ -3000,6 +3000,18 @@ function lowerSentenceBody(
                         : []),
                 ]);
             }
+            // CR 301.7b — a Vehicle's own animation: its printed P/T, every
+            // type kept, Creature added; the Op crew lowers to.
+            if (sentence.subject.kind === "self")
+                return lowered([
+                    {
+                        op: "animate",
+                        target: { ref: "$source" },
+                        power,
+                        toughness,
+                        duration: durationSpec(sentence.duration),
+                    },
+                ]);
             if (sentence.subject.kind !== "mass")
                 return unlowerable(
                     "an animation reads a sweep, not one object"

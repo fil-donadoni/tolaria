@@ -11624,6 +11624,13 @@ export interface CountDrivenCostReduction {
  *  player controls — 0–5, CR 305.6 (Draco: "This spell costs {2} less to cast
  *  for each basic land type among lands you control"; Stratadon: {1} less).
  *
+ *  `"owned-cards"` counts the CARDS that player owns in `zones` carrying any
+ *  of `cardTypes` (CR 404.1 — a graveyard holds only its owner's cards):
+ *  Tolarian Terror's "for each instant and sorcery card in your graveyard",
+ *  Huskburster Swarm's "for each creature card you own in exile and in your
+ *  graveyard". A card exiled face down has no characteristics (CR 406.3a), so
+ *  it never counts.
+ *
  *  A SEPARATE shape from {@link CountDrivenCostReduction} rather than a
  *  `dedupe` flag on its `countFilter`, because the thing being counted is
  *  different in kind: a permanent filter counts PERMANENTS (three Forests are
@@ -11655,10 +11662,16 @@ export interface CensusDrivenCostReduction {
         | "opponents"
         | "opponent-lands-could-produce"
         | "graveyard-card-types"
-        | "speed";
+        | "speed"
+        | "owned-cards";
     /** `"opponent-lands-could-produce"` only: the mana type (CR 106.7, {C}
      *  included) a land must be able to produce to count. Defaults to `"C"`. */
     producible?: Color;
+    /** `"owned-cards"` only: a card counts when it has ANY of these card types
+     *  ("instant and sorcery card" is one card of either type). */
+    cardTypes?: CardType[];
+    /** `"owned-cards"` only: the zones the cards are counted in. */
+    zones?: ("graveyard" | "exile")[];
 }
 
 /** The amount a CR 601.2f cost reduction takes off the GENERIC portion of a
@@ -11737,6 +11750,11 @@ export interface SelfCostReduction {
      *  reduction whenever a matching spell is on the stack, since the caster
      *  can then choose it. */
     ifTargetsSpell?: SpellFilter;
+    /** CR 601.2f — the reduction applies only while the CASTER controls a
+     *  permanent matching this filter: "This spell costs {1} less to cast if
+     *  you control an Otter" (Pearl of Wisdom). Read at every pricing site
+     *  against the live board, as the count-driven amount is. */
+    ifControls?: PermanentFilter;
 }
 
 /** Board-wide static NON-mana additional cost (CR 601.2f / 118.5). Unlike
