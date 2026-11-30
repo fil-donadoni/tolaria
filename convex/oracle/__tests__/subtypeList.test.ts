@@ -696,6 +696,17 @@ describe("subtype lists — lines whose printer has another gap", () => {
         });
     });
 
+    it("a from-among pick reads a planeswalker type in the list (Harald, King of Skemfar, CR 205.3j)", () => {
+        const parsed = amongPickRule.run(
+            "an Elf, Warrior, or Tyvar card from among them",
+            parseContext()
+        );
+        expect(parsed.ok && parsed.value).toEqual({
+            filter: { subtype: ["Elf", "Warrior", "Tyvar"] },
+            card: "an Elf, Warrior, or Tyvar card",
+        });
+    });
+
     it('"for each other Squirrel and/or Food" counts the union (Honored Dreyleader)', () => {
         const parsed = countedSetRule.run(
             "for each other Squirrel and/or Food you control",
@@ -854,8 +865,6 @@ describe("subtype lists — refused neighbours", () => {
     });
 
     it.each([
-        // A planeswalker type (Harald, King of Skemfar) is in no table here.
-        "an Elf, Warrior, or Tyvar card from among them",
         // Stacked subtypes are an intersection.
         "an Elf Warrior card from among them",
         // A subtype adjective before the list: its reach is not guessed.
