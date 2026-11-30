@@ -656,8 +656,6 @@ export const EFFECT_SENTENCE_KINDS = [
     "optional-hand-cost-then",
     "draw-then-ranged-topdeck",
     "discard",
-    "discard-whole-hand",
-    "owner-library-end-choice",
     "tap-chosen-per-counter",
     "conjunction",
     "optional",
@@ -675,7 +673,6 @@ export const EFFECT_SENTENCE_KINDS = [
     "keep-one-of-each-permanent-type",
     "choose-one-per-category",
     "scry",
-    "surveil",
     "loot",
     "shuffle-hand-redraw",
     "shuffle-own-graveyard-into-library",
@@ -2084,24 +2081,6 @@ export type EffectSentenceIR =
       }
     | {
           /**
-           * CR 608.2d + CR 400.3 — "Target creature's owner puts it on their
-           * choice of the top or bottom of their library": the OWNER of the
-           * one announced permanent picks, as the effect applies, which end
-           * of their own library it goes to.
-           */
-          readonly kind: "owner-library-end-choice";
-          readonly subject: SubjectIR;
-      }
-    | {
-          /**
-           * CR 701.9a — "Discard your hand": the controller discards every
-           * card in their hand, no choice made (the `discard` Op's whole-hand
-           * shape, `cards` omitted).
-           */
-          readonly kind: "discard-whole-hand";
-      }
-    | {
-          /**
            * CR 701.26a + CR 109.2 — "<player> taps an untapped <permanent
            * types> they control for each <type> counter on this <noun>": the
            * named player CHOOSES, among their own untapped permanents, as
@@ -2424,15 +2403,6 @@ export type EffectSentenceIR =
            * top in any order. One sentence, one action.
            */
           readonly kind: "scry";
-          readonly count: AmountIR;
-      }
-    | {
-          /**
-           * CR 701.25a — "Surveil N": the controller looks at the top N cards
-           * of their library, puts any number into their graveyard and the
-           * rest back on top in any order. Scry's twin, another destination.
-           */
-          readonly kind: "surveil";
           readonly count: AmountIR;
       }
     | {
@@ -7281,13 +7251,6 @@ const KEEP_TYPE_NOUNS: ReadonlyMap<string, CardType> = new Map([
 ]);
 /** CR 701.22a — "Scry N": the controller looks at their own library's top N. */
 const SCRY_IMPERATIVE = /^Scry (\S+)$/;
-/** CR 608.2d + CR 400.3 — the owner picks the end of their library. */
-const OWNER_LIBRARY_END_CHOICE =
-    /^(Target .+)'s owner puts it on their choice of the top or bottom of their library$/;
-/** CR 701.9a — the controller discards every card in their hand. */
-const DISCARD_YOUR_HAND = "Discard your hand";
-/** CR 701.25a — "Surveil N": the same look, the rest to the graveyard. */
-const SURVEIL_IMPERATIVE = /^Surveil (\S+)$/;
 /** CR 401.4 — the same reorder, looked at by the previous sentence's player. */
 const LIBRARY_REORDER_THAT_PLAYER =
     /^That player looks at the top (\S+) cards of your library, then puts them back in any order$/;
@@ -11694,36 +11657,6 @@ function effectSentence(
         const count = readAmount(scry[1]!);
         if (count === null) return fail(`"${scry[1]}" is not a count`, span);
         return ok({ kind: "scry" as const, count } satisfies EffectSentenceIR);
-    }
-
-    // ── the owner's choice of library end (CR 608.2d, CR 400.3) ─────────────
-    const libraryEnd = span.match(OWNER_LIBRARY_END_CHOICE);
-    if (libraryEnd !== null) {
-        const subject = subjectRule.run(libraryEnd[1]!, ctx);
-        if (!subject.ok) return subject;
-        if (subject.value.kind !== "target")
-            return fail("only an announced permanent's owner is read", span);
-        return ok({
-            kind: "owner-library-end-choice" as const,
-            subject: subject.value,
-        } satisfies EffectSentenceIR);
-    }
-
-    // ── discard the whole hand (CR 701.9a) ──────────────────────────────────
-    if (span === DISCARD_YOUR_HAND)
-        return ok({
-            kind: "discard-whole-hand" as const,
-        } satisfies EffectSentenceIR);
-
-    // ── surveil (CR 701.25a) ────────────────────────────────────────────────
-    const surveil = span.match(SURVEIL_IMPERATIVE);
-    if (surveil !== null) {
-        const count = readAmount(surveil[1]!);
-        if (count === null) return fail(`"${surveil[1]}" is not a count`, span);
-        return ok({
-            kind: "surveil" as const,
-            count,
-        } satisfies EffectSentenceIR);
     }
 
     // ── the linked exile's owner creates its token (CR 607.2a) ─────────────

@@ -690,6 +690,33 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 701.25a — "Surveil N": the controller looks at the top N cards
+           * of their library, puts any number into their graveyard and the
+           * rest back on top in any order. A printed count only.
+           */
+          readonly frame: "surveil";
+          readonly count: number;
+      }
+    | {
+          /**
+           * CR 701.9a — "Discard your hand": the controller discards every
+           * card in their hand, no choice made (the `discard` Op's whole-hand
+           * shape, `cards` omitted).
+           */
+          readonly frame: "discardHand";
+      }
+    | {
+          /**
+           * CR 608.2d + CR 400.3 — "Target creature's owner puts it on their
+           * choice of the top or bottom of their library": the OWNER of the
+           * one announced permanent picks, as the effect applies, which end
+           * of their own library it goes to.
+           */
+          readonly frame: "ownerLibraryEndChoice";
+          readonly subject: SubjectIR;
+      }
+    | {
+          /**
            * CR 722.3a — "<this permanent> becomes prepared": the permanent the
            * ability is printed on gains the prepared designation. Self only —
            * no printed card prepares another permanent.
@@ -1190,6 +1217,12 @@ export const VERB_FRAMES: readonly {
     { name: "pay", opens: /^pay \{/i },
     { name: "monstrosity", opens: /^monstrosity \S+$/i },
     { name: "adapt", opens: /^adapt \S+$/i },
+    { name: "surveil", opens: /^surveil \S+$/i },
+    { name: "discardHand", opens: /^discard your hand$/i },
+    {
+        name: "ownerLibraryEndChoice",
+        opens: /^target .+'s owner puts it on their choice of the top or bottom of their library$/i,
+    },
     { name: "becomePrepared", opens: /^\S+(?: \S+)? becomes prepared$/i },
     { name: "transform", opens: /^transform \S/i },
     { name: "tapOrUntap", opens: /^you may tap or untap /i },
@@ -1410,6 +1443,11 @@ const PROLIFERATE = "proliferate";
 const MONSTROSITY = /^monstrosity (\S+)$/;
 /** CR 701.46a — the keyword action and its count, nothing trailing. */
 const ADAPT = /^adapt (\S+)$/;
+/** CR 701.25a — "Surveil N", the count captured. */
+const SURVEIL = /^surveil (\S+)$/;
+/** CR 608.2d — the announced permanent whose owner picks the library end. */
+const OWNER_LIBRARY_END_CHOICE =
+    /^(target .+)'s owner puts it on their choice of the top or bottom of their library$/;
 /** CR 701.38a — an OBJECT vote: "a"/"an" and one permanent descriptor. */
 const VOTE_FOR = /^starting with you, each player votes for (an? (.+))$/;
 /** CR 701.38 — the vote's outcome, as the sentence after it names it. */
@@ -3084,6 +3122,33 @@ function readMember(
                 refused: `"${member}" — only a printed count is read`,
             };
         return { frames: [{ frame: "adapt", count }], referent };
+    }
+    if (opensFrame("surveil", lower)) {
+        const count = readNumberWord(lower.match(SURVEIL)![1]!);
+        if (count === null)
+            return {
+                refused: `"${member}" — only a printed count is read`,
+            };
+        return { frames: [{ frame: "surveil", count }], referent };
+    }
+    if (opensFrame("discardHand", lower))
+        return { frames: [{ frame: "discardHand" }], referent };
+    if (opensFrame("ownerLibraryEndChoice", lower)) {
+        const subject = subjectRule.run(
+            lower.match(OWNER_LIBRARY_END_CHOICE)![1]!,
+            ctx
+        );
+        if (!subject.ok) return { refused: subject.reason, failure: subject };
+        if (subject.value.kind !== "target")
+            return {
+                refused: `"${member}" — only an announced permanent's owner is read`,
+            };
+        return {
+            frames: [
+                { frame: "ownerLibraryEndChoice", subject: subject.value },
+            ],
+            referent,
+        };
     }
     if (opensFrame("becomePrepared", lower)) {
         const subject = lower.match(BECOMES_PREPARED)![1]!;

@@ -5837,71 +5837,6 @@ function lowerSentenceBody(
                 },
             ]);
         }
-        case "owner-library-end-choice": {
-            // CR 608.2d — the owner announces the end as the effect applies:
-            // an `optionChoice` raised to the owner of the one announced
-            // permanent, each mode the move to one end (CR 400.3 — its
-            // owner's library).
-            const target = objectSelector(sentence.subject, slots, site);
-            if (!target.ok) return target;
-            if (!("target" in target.value))
-                return unlowerable(
-                    "the owner's choice reads one announced permanent"
-                );
-            const announced = { target: target.value.target };
-            return lowered([
-                {
-                    op: "optionChoice",
-                    player: { ownerOf: announced },
-                    prompt: "Put it on the top or bottom of your library.",
-                    modes: [
-                        {
-                            id: "top",
-                            label: "Top of library",
-                            effects: [
-                                {
-                                    op: "moveZone",
-                                    target: announced,
-                                    to: "library",
-                                    position: 1,
-                                },
-                            ],
-                        },
-                        {
-                            id: "bottom",
-                            label: "Bottom of library",
-                            effects: [
-                                {
-                                    op: "moveZone",
-                                    target: announced,
-                                    to: "library",
-                                    position: "bottom",
-                                },
-                            ],
-                        },
-                    ],
-                },
-            ]);
-        }
-        case "discard-whole-hand":
-            // CR 701.9a — every card in the controller's hand, no choice: the
-            // `discard` Op's whole-hand shape (Wheel of Fortune's encoding).
-            return lowered([{ op: "discard", player: "controller" }]);
-        case "surveil": {
-            // CR 701.25a — look at the top N, any number into the graveyard,
-            // the rest back on top in any order: `scryReorder` to the
-            // graveyard.
-            const count = lowerAmount(sentence.count, site);
-            if (!count.ok) return count;
-            return lowered([
-                {
-                    op: "scryReorder",
-                    player: "controller",
-                    count: count.value,
-                    destination: "graveyard",
-                },
-            ]);
-        }
         case "kicked": {
             // CR 702.33g — a kicked limit swap emits no Op: the announcement
             // itself is swapped, and the counter in front runs unchanged.
@@ -7190,6 +7125,71 @@ function lowerFrameChain(
                     );
                 ops.push(...adaptOps(frame.count));
                 break;
+            // CR 701.25a — look at the top N, any number into the graveyard,
+            // the rest back on top in any order: `scryReorder` to the
+            // graveyard.
+            case "surveil":
+                ops.push({
+                    op: "scryReorder",
+                    player: "controller",
+                    count: frame.count,
+                    destination: "graveyard",
+                });
+                break;
+            // CR 701.9a — every card in the controller's hand, no choice: the
+            // `discard` Op's whole-hand shape (Wheel of Fortune's encoding).
+            case "discardHand":
+                ops.push({ op: "discard", player: "controller" });
+                break;
+            // CR 608.2d — the owner announces the end as the effect applies:
+            // an `optionChoice` raised to the owner of the one announced
+            // permanent, each mode the move to one end (CR 400.3 — its
+            // owner's library).
+            case "ownerLibraryEndChoice": {
+                const target = objectSelector(
+                    frame.subject,
+                    walk.targets,
+                    site
+                );
+                if (!target.ok) return target;
+                if (!("target" in target.value))
+                    return unlowerable(
+                        "the owner's choice reads one announced permanent"
+                    );
+                const announced = { target: target.value.target };
+                ops.push({
+                    op: "optionChoice",
+                    player: { ownerOf: announced },
+                    prompt: "Put it on the top or bottom of your library.",
+                    modes: [
+                        {
+                            id: "top",
+                            label: "Top of library",
+                            effects: [
+                                {
+                                    op: "moveZone",
+                                    target: announced,
+                                    to: "library",
+                                    position: 1,
+                                },
+                            ],
+                        },
+                        {
+                            id: "bottom",
+                            label: "Bottom of library",
+                            effects: [
+                                {
+                                    op: "moveZone",
+                                    target: announced,
+                                    to: "library",
+                                    position: "bottom",
+                                },
+                            ],
+                        },
+                    ],
+                });
+                break;
+            }
             // CR 722.3a — "this permanent": a spell's own text has no
             // permanent to prepare. The Op's seam refuses a permanent with no
             // prepare spell or one already prepared.
