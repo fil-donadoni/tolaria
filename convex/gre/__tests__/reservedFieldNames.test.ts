@@ -2,7 +2,7 @@
 // starts with `$` ("Field name $warriors starts with a '$', which is
 // reserved."), and an Effect Script's `capture` record is keyed by binding
 // names. An Op body that rides in the game state — a delayed trigger's inline
-// body (CR 603.7a), a fired trigger's `delayedEffects` — carries those keys to
+// body, a fired trigger's `delayedEffects` — carries those keys to
 // both boundaries: the persisted document (`gre/serialize.ts`) and the wire
 // projection (`gameProjections.ts`). `gre/reservedFieldNames.ts` escapes them
 // there and reads them back.
@@ -49,7 +49,7 @@ function catalogueBodies(): { card: string; body: EffectOp[] }[] {
 }
 
 /** A state holding each body where the engine stores an inline one: a
- *  scheduled delayed trigger and the fired item on the stack (CR 603.7a). */
+ *  scheduled delayed trigger and the fired item on the stack. */
 function stateHolding(bodies: readonly EffectOp[][]): GameState {
     const bear = getCardByName("Grizzly Bears");
     return makeState({
@@ -147,7 +147,7 @@ describe("reserved field names at the persistence and wire boundaries", () => {
         expect(unescapeReservedFieldNames(raw)).toBe(raw);
     });
 
-    describe("every Effect Script body in the catalogue, stored inline (CR 603.7a)", () => {
+    describe("every Effect Script body in the catalogue, stored inline", () => {
         const bodies = catalogueBodies();
 
         it("is a real corpus, holding `$`-keyed capture records", () => {
