@@ -8,6 +8,9 @@ import {
     mayPaySacrificePickSatisfied,
     mayPayDiscardPickSatisfied,
     mayPayGraveyardPickSatisfied,
+    mayPayBeholdAffordable,
+    mayPayBeholdPickSatisfied,
+    normalizeMayPayCost,
 } from "~/lib/card-utils";
 import { mayPayUnitIsEligible } from "@convex/gre/state";
 import { isZonePickConfirmEnabled } from "~/lib/pending-choice-confirm";
@@ -59,6 +62,13 @@ export function usePendingChoicePrimaryAction(): PendingChoicePrimaryAction | nu
         choice?.kind === "land-entry-tapped" ||
         choice?.kind === "draw-replacement";
 
+    // CR 701.4a — a behold leg's hand pick also rides `zone: "hand"`; its
+    // buffer is the cards to REVEAL (`beholdIds`), never cards to discard.
+    const beholdPick =
+        !!choice?.cost &&
+        choice.zone === "hand" &&
+        !!normalizeMayPayCost(choice.cost).behold;
+
     const confirm = useCallback(async () => {
         if (!choice || isBusy) return;
         if (choice.kind === "may-pay") {
@@ -75,7 +85,10 @@ export function usePendingChoicePrimaryAction(): PendingChoicePrimaryAction | nu
                 // card choice sets `zone: "hand"`; the chosen cards are the
                 // picks the player accumulated in the same shared buffer.
                 const discardIds =
-                    choice.zone === "hand" ? bufferCtx.buffer : undefined;
+                    choice.zone === "hand" && !beholdPick
+                        ? bufferCtx.buffer
+                        : undefined;
+                const beholdIds = beholdPick ? bufferCtx.buffer : undefined;
                 // CR 118.3 / 118.12a — a graveyard leg always sets
                 // `zone: "graveyard"`; the cards to return are the buffer.
                 const graveyardIds =
@@ -87,6 +100,7 @@ export function usePendingChoicePrimaryAction(): PendingChoicePrimaryAction | nu
                     ...(sacrificeIds ? { sacrificeIds } : {}),
                     ...(discardIds ? { discardIds } : {}),
                     ...(graveyardIds ? { graveyardIds } : {}),
+                    ...(beholdIds ? { beholdIds } : {}),
                 });
             } finally {
                 setIsBusy(false);
@@ -94,7 +108,12 @@ export function usePendingChoicePrimaryAction(): PendingChoicePrimaryAction | nu
         } else if (choice.kind === "land-entry-tapped") {
             setIsBusy(true);
             try {
-                await submitLandEntryChoice({ gameId, playerId, accept: true });
+                await submitLandEntryChoice({
+                    gameId,
+                    playerId,
+                    accept: true,
+                    ...(beholdPick ? { beholdIds: bufferCtx.buffer } : {}),
+                });
             } finally {
                 setIsBusy(false);
             }
@@ -124,6 +143,7 @@ export function usePendingChoicePrimaryAction(): PendingChoicePrimaryAction | nu
         }
     }, [
         choice,
+        beholdPick,
         isBusy,
         submitMayPay,
         submitLandEntryChoice,
@@ -192,10 +212,31 @@ export function usePendingChoicePrimaryAction(): PendingChoicePrimaryAction | nu
         );
         const discardPickSatisfied =
             choice.zone !== "hand" ||
+            beholdPick ||
             mayPayDiscardPickSatisfied(
                 choice.cost,
                 bufferCtx.buffer,
                 chooserHand
+            );
+        // CR 701.4a — a behold leg: performable (enough objects with the
+        // quality across the chooser's permanents and hand) and, when it
+        // asks which card to reveal, the buffer names exactly that many.
+        const beholdCtx = chooser
+            ? { selfControllerId: chooser.id }
+            : undefined;
+        const beholdSatisfied =
+            mayPayBeholdAffordable(
+                choice.cost,
+                chooser?.battlefield ?? [],
+                chooserHand,
+                beholdCtx
+            ) &&
+            mayPayBeholdPickSatisfied(
+                choice.cost,
+                bufferCtx.buffer,
+                chooser?.battlefield ?? [],
+                chooserHand,
+                beholdCtx
             );
         // CR 118.3 / 118.12a — a graveyard leg (`zone: "graveyard"`) keeps
         // Pay disabled until the buffer names exactly the cards to return.
@@ -211,6 +252,7 @@ export function usePendingChoicePrimaryAction(): PendingChoicePrimaryAction | nu
             sacrificePickSatisfied &&
             discardPickSatisfied &&
             graveyardPickSatisfied &&
+            beholdSatisfied &&
             (!choice.cost ||
                 (chooser
                     ? mayPayCanAfford(

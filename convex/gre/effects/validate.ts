@@ -3614,9 +3614,10 @@ function isMayPayManaLeg(value: unknown): boolean {
 }
 
 /** A `mayPay` cost (CR 117.3a / 118.4 / 118.9 / 702.24 / 701.9 / 122.1): a bare
- *  `ManaCost`, or the shared `CostLegs` shape
- *  `{ mana?, life?, permanent?, hand?, energy?, graveyard? }` (ADR 0079). At
- *  least one leg must be present. */
+ *  `ManaCost`, or the may-pay leg shape
+ *  `{ mana?, life?, permanent?, hand?, energy?, graveyard?, behold? }` (ADR
+ *  0079; `behold` is the may-pay-only CR 701.4a leg). At least one leg must be
+ *  present. */
 function isMayPayCost(value: unknown): boolean {
     if (typeof value !== "object" || value === null || Array.isArray(value)) {
         return false;
@@ -3629,6 +3630,7 @@ function isMayPayCost(value: unknown): boolean {
         "hand",
         "energy",
         "graveyard",
+        "behold",
     ]);
     const isUnion = Object.keys(obj).every((k) => unionKeys.has(k));
     if (isUnion && Object.keys(obj).length > 0) {
@@ -3721,6 +3723,24 @@ function isMayPayCost(value: unknown): boolean {
             // graveyard leg beside a permanent or hand leg could never be
             // picked alongside them, so the accept would be unanswerable.
             if ("permanent" in obj || "hand" in obj) return false;
+        }
+        if ("behold" in obj) {
+            // Behold leg (CR 701.4a): a quality filter object and a fixed
+            // positive count. Its hand pick is the entry's ONE picker, so it
+            // never rides beside a permanent, hand or graveyard leg.
+            const b = obj.behold;
+            if (typeof b !== "object" || b === null) return false;
+            const leg = b as Record<string, unknown>;
+            if (!isPositiveInt(leg.count)) return false;
+            if (
+                typeof leg.filter !== "object" ||
+                leg.filter === null ||
+                Array.isArray(leg.filter)
+            ) {
+                return false;
+            }
+            if ("permanent" in obj || "hand" in obj || "graveyard" in obj)
+                return false;
         }
         return true;
     }

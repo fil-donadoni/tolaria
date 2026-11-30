@@ -5,6 +5,7 @@
 import {
     getPendingChoiceMax,
     getPendingChoiceMin,
+    assertMayPayBeholdPick,
     canPayMayPayCost,
     payMayPayCost,
     getMayPaySacrificeCandidateIds,
@@ -98,6 +99,11 @@ export type SubmitMayPayArgs = {
      *  legal ids) whenever the accepted cost has that leg — it never
      *  auto-picks; ignored otherwise. */
     graveyardIds?: string[];
+    /** CR 701.4a — the hand card id(s) the payer reveals for a may-pay whose
+     *  BEHOLD leg asks a pick (`mayPayBeholdPickCandidateIds` non-empty).
+     *  Required (exactly the owed count) in that case; ignored otherwise —
+     *  the dominant pick applies. */
+    beholdIds?: string[];
 };
 
 /** Validates and applies a yes/no `may-pay` submission (CR 117.3a / 118.4)
@@ -247,6 +253,8 @@ export function applyMayPaySubmit(
         } else {
             graveyardIds = undefined;
         }
+        // CR 701.4a — the behold leg's hand pick, when one is owed.
+        assertMayPayBeholdPick(state, args.playerId, head.cost, args.beholdIds);
         payMayPayCost(
             state,
             args.playerId,
@@ -254,7 +262,8 @@ export function applyMayPaySubmit(
             head.manaRestriction,
             sacrificeIds,
             discardIds,
-            graveyardIds
+            graveyardIds,
+            args.beholdIds
         );
     }
 
@@ -318,6 +327,10 @@ export function applyMiracleRevealSubmit(
 export type SubmitLandEntryArgs = {
     playerId: string;
     accept: boolean;
+    /** CR 701.4a — the hand card id(s) revealed for a land whose entry
+     *  clause is a BEHOLD ("As this land enters, you may behold a Jace"),
+     *  when the choice asks a pick. Ignored otherwise. */
+    beholdIds?: string[];
 };
 
 /** Validates and applies a `land-entry-tapped` submission (CR 614.12, ADR 0051)
@@ -352,6 +365,10 @@ export function applyLandEntrySubmit(
     if (args.accept && !canPayMayPayCost(state, args.playerId, head.cost)) {
         throw new Error("Cannot pay the cost");
     }
+    if (args.accept) {
+        // CR 701.4a — the behold leg's hand pick, when one is owed.
+        assertMayPayBeholdPick(state, args.playerId, head.cost, args.beholdIds);
+    }
 
     dequeueHead(state, queue);
 
@@ -371,7 +388,8 @@ export function applyLandEntrySubmit(
         head.landEntryFace,
         // CR 614.1c (issue #2672) — the land's as-enters answers, made before
         // this pay-choice; the settlement re-applies them past its reset.
-        head.landEntryAnswers
+        head.landEntryAnswers,
+        args.beholdIds
     );
 
     // CR 614.12 — a played land is not a stack resolution; resume priority to

@@ -20,7 +20,7 @@
 // step 0 adds the age counter (irreversible — must not re-run on resume), step
 // 1 offers the scaled may-pay and sacrifices on decline / inability.
 
-import type { CostLegs, ManaCost, MayPayCost } from "../types";
+import type { ManaCost, MayPayCost, MayPayLegs } from "../types";
 import type { SpellContext, TriggeredAbility } from "../types";
 import { phaseTrigger } from "./triggers/phaseTrigger";
 
@@ -34,18 +34,19 @@ export type CumulativeUpkeepCost = MayPayCost;
  *  A local normalizer rather than a call to the GRE's `normalizeMayPayCost`:
  *  this module lives in the CARD layer and must not depend on `gre/state`. It
  *  is not a third leg vocabulary — the shape it produces IS `CostLegs`. */
-function isUnion(cost: MayPayCost): cost is CostLegs {
+function isUnion(cost: MayPayCost): cost is MayPayLegs {
     return (
         "mana" in cost ||
         "life" in cost ||
         "permanent" in cost ||
         "hand" in cost ||
         "energy" in cost ||
-        "graveyard" in cost
+        "graveyard" in cost ||
+        "behold" in cost
     );
 }
 
-function normalize(cost: MayPayCost): CostLegs {
+function normalize(cost: MayPayCost): MayPayLegs {
     if (isUnion(cost)) {
         return {
             ...(cost.mana ? { mana: cost.mana } : {}),
@@ -54,6 +55,7 @@ function normalize(cost: MayPayCost): CostLegs {
             ...(cost.hand ? { hand: cost.hand } : {}),
             ...(cost.energy !== undefined ? { energy: cost.energy } : {}),
             ...(cost.graveyard ? { graveyard: cost.graveyard } : {}),
+            ...(cost.behold ? { behold: cost.behold } : {}),
         };
     }
     return { mana: cost as ManaCost };
@@ -125,6 +127,10 @@ function scaleCost(cost: MayPayCost, n: number): MayPayCost {
                       count: norm.graveyard.count * n,
                   },
               }
+            : {}),
+        // CR 701.4a — "behold N" repeated ×n beholds N×n distinct objects.
+        ...(norm.behold
+            ? { behold: { ...norm.behold, count: norm.behold.count * n } }
             : {}),
     };
 }

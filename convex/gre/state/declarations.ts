@@ -21,7 +21,7 @@ import type {
     ControlChangeCondition,
     CopyEffectOptions,
     CopyExcept,
-    CostLegs,
+    MayPayLegs,
     CostReductionAmount,
     DelayedTriggerTiming,
     AlternativeCostCondition,
@@ -6883,9 +6883,10 @@ export interface StaticAdditionalSacrifice {
 }
 
 /** Widened `may-pay` cost: the shared {@link CostLegs} leg vocabulary (ADR
- *  0079). Kept as its own alias so the "normalized" reading — a bare `ManaCost`
- *  has already been widened to `{ mana }` — stays visible at every call site. */
-export type NormalizedMayPayCost = CostLegs;
+ *  0079) plus the may-pay-only behold leg (`MayPayLegs`, CR 701.4). Kept as
+ *  its own alias so the "normalized" reading — a bare `ManaCost` has already
+ *  been widened to `{ mana }` — stays visible at every call site. */
+export type NormalizedMayPayCost = MayPayLegs;
 
 /** The minimal hand-card shape may-pay HAND-leg assignment reads (CR 701.9 /
  *  118.9): the instance id, plus the card-definition id `handCardMatchesFilter`

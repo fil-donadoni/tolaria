@@ -36,6 +36,7 @@ import type {
     AdditionalCostLeg,
     AlternativeCost,
     CardDefinition,
+    BeholdCost,
     CostLegs,
     EffectCardFilter,
     EffectPredicate,
@@ -109,6 +110,15 @@ import {
     mayPayGraveyardCandidates,
 } from "@convex/gre/state";
 import { handCardMatchesFilter } from "@convex/gre/alternativeCost";
+import {
+    beholdHandCandidates,
+    beholdHandPickCount,
+    beholdHandPickLegal,
+    beholdPermanentCandidates,
+    beholdLegText,
+    canBeholdFrom,
+} from "@convex/gre/behold";
+import type { BeholdCandidates } from "@convex/gre/behold";
 // CR 118.9 — THE cast-option authority: the card's own affordable alternative
 // costs plus every board-granted free cast (`cast-permission`, Aluren). Shared
 // verbatim with the GRE's legality gate and `announceCast` (ADR 0074).
@@ -4456,6 +4466,10 @@ export interface NormalizedMayPayCost {
      *  `"return"` action; the positional `"exile"` one is
      *  alternative-cost-only and reads as unaffordable here. */
     graveyard?: CostLegs["graveyard"];
+    /** Behold leg (CR 701.4a) — the may-pay-only `MayPayLegs.behold`. Carried
+     *  whole: the Pay gate prices it through the engine's own candidate
+     *  functions (`convex/gre/behold.ts`). */
+    behold?: BeholdCost;
 }
 
 function isMayPayUnion(
@@ -4467,7 +4481,8 @@ function isMayPayUnion(
         "permanent" in cost ||
         "hand" in cost ||
         "energy" in cost ||
-        "graveyard" in cost
+        "graveyard" in cost ||
+        "behold" in cost
     );
 }
 
@@ -4499,6 +4514,7 @@ export function normalizeMayPayCost(cost: MayPayCost): NormalizedMayPayCost {
                 : {}),
             ...(cost.energy !== undefined ? { energy: cost.energy } : {}),
             ...(cost.graveyard ? { graveyard: { ...cost.graveyard } } : {}),
+            ...(cost.behold ? { behold: cost.behold } : {}),
         };
     }
     return { mana: cost as ManaCost };
@@ -5074,6 +5090,73 @@ export function mayPayDiscardPickSatisfied(
     return assigned.every((c) => chosen.has(c.id));
 }
 
+/** CR 701.4a — the candidates of a `may-pay` BEHOLD leg on the chooser's
+ *  projected board: their permanents and their own (visible) hand, priced
+ *  through the engine's own `convex/gre/behold.ts` functions so the Pay gate
+ *  and the server agree (ADR 0074). `undefined` when the cost has no behold
+ *  leg. */
+export function mayPayBeholdCandidates(
+    cost: MayPayCost | undefined,
+    battlefield: readonly CardInstance[],
+    hand: readonly MayPayHandCard[],
+    ctx?: FilterMatchContext
+): BeholdCandidates | undefined {
+    const leg = cost ? normalizeMayPayCost(cost).behold : undefined;
+    if (!leg) return undefined;
+    return {
+        permanentIds: beholdPermanentCandidates(
+            battlefield.map((c) => toMatchablePermanent(c)),
+            leg,
+            ctx
+        ).map((c) => c.id),
+        hand: beholdHandCandidates(hand, leg),
+    };
+}
+
+/** CR 701.4a — the behold leg can be performed: enough distinct objects with
+ *  the quality across the chooser's permanents and hand. True for a cost with
+ *  no behold leg. */
+export function mayPayBeholdAffordable(
+    cost: MayPayCost | undefined,
+    battlefield: readonly CardInstance[],
+    hand: readonly MayPayHandCard[],
+    ctx?: FilterMatchContext
+): boolean {
+    const leg = cost ? normalizeMayPayCost(cost).behold : undefined;
+    const candidates = mayPayBeholdCandidates(cost, battlefield, hand, ctx);
+    return !leg || !candidates || canBeholdFrom(candidates, leg);
+}
+
+/** CR 701.4a — how many hand cards the chooser must pick to reveal (0 when
+ *  the behold asks no pick, or the cost has none). */
+export function mayPayRequiredBeholdPicks(
+    cost: MayPayCost | undefined,
+    battlefield: readonly CardInstance[],
+    hand: readonly MayPayHandCard[],
+    ctx?: FilterMatchContext
+): number {
+    const leg = cost ? normalizeMayPayCost(cost).behold : undefined;
+    const candidates = mayPayBeholdCandidates(cost, battlefield, hand, ctx);
+    return leg && candidates ? beholdHandPickCount(candidates, leg) : 0;
+}
+
+/** CR 701.4a — whether the buffered pick satisfies the behold leg's hand
+ *  pick: exactly the owed count of distinct candidate cards. True when no
+ *  pick is owed. The client twin of the server's `assertMayPayBeholdPick`. */
+export function mayPayBeholdPickSatisfied(
+    cost: MayPayCost | undefined,
+    selectedIds: readonly string[],
+    battlefield: readonly CardInstance[],
+    hand: readonly MayPayHandCard[],
+    ctx?: FilterMatchContext
+): boolean {
+    const leg = cost ? normalizeMayPayCost(cost).behold : undefined;
+    const candidates = mayPayBeholdCandidates(cost, battlefield, hand, ctx);
+    if (!leg || !candidates) return true;
+    if (beholdHandPickCount(candidates, leg) === 0) return true;
+    return beholdHandPickLegal(candidates, leg, selectedIds);
+}
+
 /** Number of graveyard cards a `may-pay` graveyard leg returns (CR 118.3 /
  *  118.12a). 0 when the cost has no graveyard leg. */
 export function mayPayRequiredGraveyardReturns(
@@ -5156,7 +5239,17 @@ export function mayPayCostLabel(cost?: MayPayCost): string {
                 : `${verb} ${n} ${noun}s from your graveyard`
         );
     }
+    // CR 701.4a — "behold a Jace", the engine's own wording.
+    if (norm.behold) parts.push(beholdLegText(norm.behold));
     return parts.join(" and ");
+}
+
+/** CR 701.4a — true when the cost is a behold and nothing else: the
+ *  affirmative button reads "Behold a Jace", not "Pay behold a Jace". */
+export function mayPayIsBeholdOnly(cost?: MayPayCost): boolean {
+    if (!cost) return false;
+    const { behold, ...rest } = normalizeMayPayCost(cost);
+    return !!behold && Object.keys(rest).length === 0;
 }
 
 /** "basic land card" — the object a may-pay graveyard leg's filter names, read

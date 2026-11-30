@@ -6,7 +6,13 @@
 // aggregated Oracle text read it; no rule does. The shapes are the printed
 // ones: "{1}{U}" (mana), "Pay 2 life", "{B} and 1 life", "Sacrifice a land".
 
-import type { CostLegs, ManaCost, MayPayCost } from "../types";
+import type {
+    BeholdCost,
+    CostLegs,
+    ManaCost,
+    MayPayCost,
+    MayPayLegs,
+} from "../types";
 
 const COLOURED_PIPS = ["W", "U", "B", "R", "G", "C"] as const;
 
@@ -24,15 +30,32 @@ function manaLabel(mana: ManaCost): string {
     return out || "{0}";
 }
 
-function isLegs(cost: MayPayCost): cost is CostLegs {
+function isLegs(cost: MayPayCost): cost is MayPayLegs {
     return (
         "mana" in cost ||
         "life" in cost ||
         "permanent" in cost ||
         "hand" in cost ||
         "energy" in cost ||
-        "graveyard" in cost
+        "graveyard" in cost ||
+        "behold" in cost
     );
+}
+
+/** CR 701.4a — "behold a Jace" / "behold an Elf" / "behold 3 Elementals":
+ *  the wording of a behold leg, built from its quality's first subtype, else
+ *  its first card type. The one wording every prompt of the leg reads (the
+ *  land-entry offer, the upkeep label, the submit errors). */
+export function beholdLegText(leg: BeholdCost): string {
+    const subtypes = leg.filter.subtypes;
+    const types = leg.filter.types;
+    const subtype = Array.isArray(subtypes) ? subtypes[0] : subtypes;
+    const type = Array.isArray(types) ? types[0] : types;
+    const noun = subtype ?? type?.toLowerCase() ?? "permanent";
+    if (leg.count === 1) {
+        return `behold ${/^[AEIOUaeiou]/.test(noun) ? "an" : "a"} ${noun}`;
+    }
+    return `behold ${leg.count} ${noun}s`;
 }
 
 /** "a land", "a creature", "a permanent" — the sacrificed object noun. */
@@ -56,7 +79,8 @@ export function isManaOnlyUpkeepCost(cost: MayPayCost): boolean {
         cost.permanent === undefined &&
         cost.hand === undefined &&
         cost.energy === undefined &&
-        cost.graveyard === undefined
+        cost.graveyard === undefined &&
+        cost.behold === undefined
     );
 }
 
@@ -85,11 +109,12 @@ export function upkeepCostLabel(cost: MayPayCost): string {
                 : `exile ${cards} from your graveyard`
         );
     }
+    if (cost.behold) parts.push(beholdLegText(cost.behold));
     const joined = parts.join(" and ");
     // A mana-only cost reads as its pips; a cost with an action reads as a
     // sentence — "Pay 2 life", "Sacrifice a land", "Pay {B} and 1 life".
     if (isManaOnlyUpkeepCost(cost)) return joined;
-    if (!cost.permanent && !cost.hand && !cost.graveyard)
+    if (!cost.permanent && !cost.hand && !cost.graveyard && !cost.behold)
         return `Pay ${joined}`;
     return joined.charAt(0).toUpperCase() + joined.slice(1);
 }

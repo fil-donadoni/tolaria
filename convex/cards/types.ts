@@ -3443,12 +3443,44 @@ export type AdditionalCostSpec = NonNullable<CardDefinition["additionalCosts"]>;
 
 // --- May-pay cost union (CR 117.3a / 118.4 / 702.24) ---
 
+/** CR 701.4a — BEHOLD: "Behold a [quality]" means "Reveal a [quality] card
+ *  from your hand or choose a [quality] permanent you control on the
+ *  battlefield." A keyword ACTION a player may perform, offered through the
+ *  may-pay decision ("As this land enters, you may behold a Jace. If you
+ *  don't, this land enters tapped"; "you may behold a Dragon. If you do, …").
+ *  Nothing leaves a zone: a chosen permanent stays where it is, a revealed
+ *  card stays in hand (now known to every player, CR 701.20a).
+ *
+ *  `filter` is the QUALITY, read off a permanent's live characteristics and
+ *  off a hand card's characteristics in that zone (CR 113.6c); `count` is the
+ *  number of DISTINCT objects beheld ("behold three Elementals"). WHICH
+ *  objects are beheld is the player's: `gre/behold.ts` holds the one
+ *  authority on the candidates, the dominant default and the hand pick.
+ *
+ *  A may-pay-only leg — deliberately NOT a member of {@link CostLegs}, whose
+ *  alternative-cost, kicker and flashback consumers have no picker for it and
+ *  would read an unknown leg as free. CR 701.4b ("if a [quality] was
+ *  beheld") is the may-pay's own recorded answer: the quality is judged once,
+ *  as the action is taken. */
+export interface BeholdCost {
+    filter: PermanentFilter;
+    count: number;
+}
+
+/** The may-pay leg vocabulary: every {@link CostLegs} leg plus the
+ *  may-pay-only {@link BeholdCost} (CR 701.4). */
+export interface MayPayLegs extends CostLegs {
+    /** CR 701.4a — "behold a [quality]". See {@link BeholdCost}. */
+    behold?: BeholdCost;
+}
+
 /** The cost a `requestMayPay` decision offers to pay: the shared
- *  {@link CostLegs} vocabulary (ADR 0079), or a plain `ManaCost` — the
- *  historical mana-only shape, retained as a shorthand.
- *  `normalizeMayPayCost` widens the bare form to `{ mana }`, so every existing
- *  mana-only caller is unaffected (ADR 0042). */
-export type MayPayCost = ManaCost | CostLegs;
+ *  {@link CostLegs} vocabulary (ADR 0079) plus the may-pay-only behold leg
+ *  ({@link MayPayLegs}), or a plain `ManaCost` — the historical mana-only
+ *  shape, retained as a shorthand. `normalizeMayPayCost` widens the bare form
+ *  to `{ mana }`, so every existing mana-only caller is unaffected (ADR
+ *  0042). */
+export type MayPayCost = ManaCost | MayPayLegs;
 
 /** A dynamically-derived `mayPay` mana cost (issue #1150, generalized #1958):
  *  "pay <a base cost> reduced by <a generic amount>" — where at least one of
