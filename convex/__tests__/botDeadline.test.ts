@@ -348,6 +348,32 @@ describe("a player who LEFT the position is not a Bot fault (issue #10006)", () 
         expect(tickRow(stub).botDeadlineAt).toBeUndefined();
     });
 
+    it("the server's own advance keeps the player gone: a chained Bot window after a silent enforce files nothing (issue #11331)", async () => {
+        // The Bot's turn, the human passing until they can act: the forced
+        // pass lets the human auto-pass, the step ends and the
+        // active Bot holds priority again — the Bot owed at the NEXT seq,
+        // and no client has acted since the driver left.
+        const chained = (): GameState => ({
+            ...priorityBoard(BOT),
+            passUntilAction: [{ playerId: HUMAN, ignoredStackIds: [] }],
+        });
+        const stub = makeMutationCtx(USER, seeds(chained()));
+        await save(stub, 8, chained());
+        await exit(stub, 8);
+        vi.setSystemTime(T0 + BOT_SERVER_DEADLINE_MS);
+
+        await runCheck(stub, 8);
+        expect(stub.doc("gs-1").seq).toBe(9);
+        expect(botOwedWindow(stub.state(), BOT)).not.toBeNull();
+        const armed = checks(stub);
+        expect(armed[armed.length - 1]?.args).toEqual({ gameId: GAME, seq: 9 });
+        vi.setSystemTime(T0 + 2 * BOT_SERVER_DEADLINE_MS);
+
+        await runCheck(stub, 9);
+        expect(stub.doc("gs-1").seq).toBe(10);
+        expect(systemRows(stub)).toHaveLength(0);
+    });
+
     it("an exit at an OLDER seq says nothing: the stuck seq still files its fault", async () => {
         const stub = makeMutationCtx(USER, seeds(priorityBoard(BOT)));
         await exit(stub, 7);
