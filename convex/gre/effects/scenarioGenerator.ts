@@ -5122,8 +5122,9 @@ export interface SeededReveal {
     readonly returned: boolean;
 }
 
-/** CR 111.2 — the tokens a "destroyed this way" payoff creates: `perPlayer`
- *  members of each player's were destroyed, each paying `count`. */
+/** The tokens a "destroyed this way" payoff creates, each under its creator's
+ *  control (CR 111.2): `perPlayer` members of each player's were destroyed,
+ *  each paying `count`. */
 export interface SeededTokens {
     readonly token: CreateTokenOp["token"];
     readonly count: number;
@@ -5492,7 +5493,8 @@ function sweepSelector(select: ForEachOp["select"]): SweepSelector | null {
     // (`zone`) seats nothing here.
     if (select.set === "targets")
         return holdsOnlyKeys(select, ["set"]) ? { set: "targets" } : null;
-    // CR 608.2c — the cards an earlier Op of the script bound, read as one set.
+    // The cards an earlier Op of the script bound, read as one set: "put the
+    // exiled cards onto the battlefield" is one instruction (CR 608.2c).
     if (select.set === "bound")
         return holdsOnlyKeys(select, ["set", "ref"])
             ? { set: "bound", ref: select.ref }
@@ -5879,7 +5881,9 @@ function analyseForEach(op: ForEachOp, req: Requirements): void {
     }
     const plan = req.sweepsRun ? planSweep(op, selector, req) : null;
     if (plan === null) {
-        if (bodySpeaksForItself(op, req.host))
+        // A bound set is seeded only as the bind of a modelled reveal
+        // (`planBoundReturn`): any other one is the runtime set it was.
+        if (selector.set !== "bound" && bodySpeaksForItself(op, req.host))
             skipBecause(
                 req,
                 "op-own-tests",
@@ -6236,8 +6240,8 @@ function countIn(
         ).length;
 }
 
-/** CR 701.24a — each walked library gave up exactly one match per reveal and
- *  kept every decoy it showed; the matches sit in exile unless a later sweep
+/** Each walked library gave up exactly one match per reveal and kept every
+ *  decoy it showed, shuffled back in (CR 701.24a); the matches sit in exile unless a later sweep
  *  returns them (`returnAssertion`). The library ids whose count is wrong. */
 function revealMisses(reveal: SeededReveal, post: GameState): string[] {
     return reveal.libraries
@@ -6268,8 +6272,9 @@ function tokenMatcher(
         c.types.every((t) => token.types.includes(t));
 }
 
-/** CR 111.2 — each player gains `count` tokens per member of theirs the sweep
- *  destroyed, and none for a survivor. Counted off `pre` NOW (resolution
+/** A token enters under the control of the player who creates it (CR 111.2):
+ *  each player gains `count` tokens per member of theirs the sweep destroyed,
+ *  and none for a survivor. Counted off `pre` NOW (resolution
  *  mutates it); the check returns the player ids whose count is wrong. */
 function tokenMisses(
     tokens: SeededTokens,
