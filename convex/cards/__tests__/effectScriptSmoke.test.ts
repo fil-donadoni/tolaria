@@ -31,6 +31,7 @@ import { getAllCards, registerTokenDefinition } from "..";
 import type { EffectOp, TargetRequirement } from "../types";
 import {
     announcedSlotZone,
+    announcedSpellRequirement,
     announcedTargetTypes,
     CASTER_ID,
     FILLER_CARD_DEFINITION,
@@ -41,11 +42,7 @@ import {
     type Plan,
     type SmokeSkip,
 } from "../../gre/effects/scenarioGenerator";
-import {
-    collectDslSites,
-    isWardFactorySite,
-    type DslSite,
-} from "./smokeSites.helper";
+import { collectDslSites, type DslSite } from "./smokeSites.helper";
 import { makeInstance } from "./setup.helper";
 import { resolveAnsweringChoices } from "./smokeChoices.helper";
 import { UnsupportedEffectShapeError } from "../../gre/effects/unsupportedShape";
@@ -63,12 +60,17 @@ registerTokenDefinition(FILLER_CARD_DEFINITION);
 
 /** Builds the `targetRequirement` a synthetic host needs so the announced
  *  targets in the plan are legal at cast. Derived from the scenario's target
- *  kind — a single slot in the catalogue today. */
+ *  kind — a single slot in the catalogue today. A spell slot carries the
+ *  site's OWN requirement: the seeded spell was built to meet it, and a spell
+ *  re-checks it on resolution (CR 608.2b), so a seed it refuses fizzles the
+ *  run instead of passing. */
 function requirementFor(
-    plan: Extract<Plan, { kind: "run" }>
+    plan: Extract<Plan, { kind: "run" }>,
+    site: Pick<DslSite, "targetRequirement">
 ): TargetRequirement | undefined {
     const kind = plan.scenario.targetKind;
     if (kind === "none") return undefined;
+    if (kind === "spell") return site.targetRequirement;
     if (kind === "player") return { type: "player", count: 1 };
     if (kind === "graveyard-card")
         return { type: "card", count: 1, zone: "graveyard" };
@@ -79,8 +81,10 @@ function requirementFor(
 function runSpellSite(
     plan: Extract<Plan, { kind: "run" }>,
     effects: EffectOp[],
-    id: string
+    id: string,
+    site: DslSite
 ): void {
+    const targetRequirement = requirementFor(plan, site);
     registerTokenDefinition({
         id,
         name: id,
@@ -88,9 +92,7 @@ function runSpellSite(
         manaCost: { R: 1 },
         types: ["Sorcery"],
         effects,
-        ...(requirementFor(plan)
-            ? { targetRequirement: requirementFor(plan) }
-            : {}),
+        ...(targetRequirement ? { targetRequirement } : {}),
     });
     const state = plan.scenario.state;
     state.stack.push({
@@ -155,11 +157,12 @@ function flippedPayments(
 function runAbilitySite(
     plan: Extract<Plan, { kind: "run" }>,
     effects: EffectOp[],
-    id: string
+    id: string,
+    site: DslSite
 ): void {
     const abilityId = `${id}-ab`;
     const triggerEvent = plan.scenario.triggerEvent;
-    const targetRequirement = requirementFor(plan);
+    const targetRequirement = requirementFor(plan, site);
     registerTokenDefinition({
         id,
         name: id,
@@ -249,17 +252,27 @@ function slotZoneOf(site: DslSite): ReturnType<typeof announcedSlotZone> {
     );
 }
 
+/** The spell the site's host announces as its target, when it names one. */
+function spellOf(site: DslSite): ReturnType<typeof announcedSpellRequirement> {
+    return announcedSpellRequirement(
+        site.targetRequirement,
+        site.additionalTargetRequirements
+    );
+}
+
 function verdictOf(site: DslSite): SiteVerdict {
     const slotZone = slotZoneOf(site);
     const types = typesOf(site);
+    const spell = spellOf(site);
     const { plans, skipped } = planSmokeBranches(
         site.effects,
         site.host,
         slotZone,
-        types
+        types,
+        spell
     );
     const partial = plans.every((plan) => plan.kind === "skip")
-        ? planSmokePartial(site.effects, site.host, slotZone, types)
+        ? planSmokePartial(site.effects, site.host, slotZone, types, spell)
         : null;
     return { site, plans, skipped, partial };
 }
@@ -270,6 +283,7 @@ const NOT_AN_OP_TEST = new Set([
     "effectScriptSmoke.test.ts",
     "scenarioGenerator.test.ts",
     "scenarioForEachSweep.test.ts",
+    "scenarioCounter.test.ts",
 ]);
 
 /** Every Op name some test under `convex/` authors a script with
@@ -315,14 +329,11 @@ function skipIsGuarded(
     );
 }
 
-/** A site every plan of which is a skip, with at least one unguarded skip. A
- *  ward trigger is guarded by its factory's tests (`isWardFactorySite`, a
- *  stopgap until issue #11298 seeds a spell on the stack). */
+/** A site every plan of which is a skip, with at least one unguarded skip. */
 function isUnguarded(
     verdict: SiteVerdict,
     exercised: ReadonlySet<string>
 ): boolean {
-    if (isWardFactorySite(verdict.site)) return false;
     return verdict.plans.every(
         (plan) =>
             plan.kind === "skip" &&
@@ -337,8 +348,8 @@ function resolveSite(
     effects: EffectOp[],
     id: string
 ): void {
-    if (site.pushes === "spell") runSpellSite(plan, effects, id);
-    else runAbilitySite(plan, effects, id);
+    if (site.pushes === "spell") runSpellSite(plan, effects, id, site);
+    else runAbilitySite(plan, effects, id, site);
 }
 
 /** Pushes and resolves one run plan at its site, then checks each assertion. */
@@ -403,7 +414,8 @@ describe("DSL Effect Script smoke sweep (ADR 0045, issue #804)", () => {
                             s.effects,
                             s.host,
                             slotZoneOf(s),
-                            typesOf(s)
+                            typesOf(s),
+                            spellOf(s)
                         ).plans[p];
                         if (fresh?.kind === "run") {
                             const probe = {
@@ -415,8 +427,8 @@ describe("DSL Effect Script smoke sweep (ADR 0045, issue #804)", () => {
                             };
                             const pid = `${id}-flip`;
                             if (s.pushes === "spell")
-                                runSpellSite(probe, s.effects, pid);
-                            else runAbilitySite(probe, s.effects, pid);
+                                runSpellSite(probe, s.effects, pid, s);
+                            else runAbilitySite(probe, s.effects, pid, s);
                             const stillHolds = fresh.assertions.every(
                                 (a) => a.check(fresh.scenario.state).ok
                             );
