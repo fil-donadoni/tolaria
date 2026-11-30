@@ -47416,6 +47416,16 @@
         "source": "compiled"
     },
     {
+        "name": "How to Keep an Izzet Mage Busy",
+        "scryfallId": "1a958801-b0cf-4ed4-9fe8-1a53027ae1d1",
+        "oracleId": "c73df59d-60e5-4541-81d9-5481cf2343bd",
+        "firstSet": "cmb1",
+        "firstPrintId": "1a958801-b0cf-4ed4-9fe8-1a53027ae1d1",
+        "firstPrintSet": "cmb1",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "How to Start a Riot",
         "scryfallId": "23b3bf1e-ea85-47f5-8473-4d16615f68d7",
         "oracleId": "268d0056-0d3e-438a-ab17-625a6f5ec68a",
@@ -109282,6 +109292,16 @@
         "firstPrintId": "7b81cb30-e9f8-41f3-a10b-26e0ba2503aa",
         "firstPrintSet": "nph",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "View from Above",
+        "scryfallId": "0dc73034-4886-4855-b6de-392fa053fe9e",
+        "oracleId": "3a128587-c751-4b27-b608-d4e47646b80e",
+        "firstSet": "con",
+        "firstPrintId": "0dc73034-4886-4855-b6de-392fa053fe9e",
+        "firstPrintSet": "con",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
