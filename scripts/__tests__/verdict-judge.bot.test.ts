@@ -405,9 +405,9 @@ describe("verdicts:judge — flags", () => {
             guidance: [],
         });
         expect(
-            parseJudgeArgs(["--guidance", "a.md", "--guidance", "b.md"])
+            parseJudgeArgs(["--guidance", "a.txt", "--guidance", "b.txt"])
                 .guidance
-        ).toEqual(["a.md", "b.md"]);
+        ).toEqual(["a.txt", "b.txt"]);
         expect(() => parseJudgeArgs(["--passes", "0"])).toThrow(/positive/);
         expect(() => parseJudgeArgs(["--bogus"])).toThrow(/unknown flag/);
     });
