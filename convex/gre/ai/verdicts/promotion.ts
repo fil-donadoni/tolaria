@@ -613,7 +613,11 @@ export function planPromotion(
     // a Verdict held out by rule stays held out (issue #10851); one dropped
     // from the lock leaves the exam with it.
     const examIds = (current?.examIds ?? []).filter((id) => keptIds.has(id));
-    const corrections = carriedCorrections(current, new Set(examIds));
+    const corrections = carriedCorrections(
+        current,
+        new Set(examIds),
+        new Set(verdictIds)
+    );
     const lock: VerdictLock = {
         verdictIds,
         packHash: sha256Hex(encodeVerdictPack(entries)),
@@ -639,14 +643,17 @@ export function planPromotion(
     };
 }
 
-/** The lock's corrections whose corrected Verdict is still on the exam side. */
+/** The lock's corrections that still hold: the corrected Verdict is on the
+ *  exam side, and the one it replaced has not come back into the lock (a
+ *  newer resolution re-accepting it reverses the correction). */
 function carriedCorrections(
     current: VerdictLock | null,
-    exam: ReadonlySet<string>
+    exam: ReadonlySet<string>,
+    named: ReadonlySet<string>
 ): Record<string, ExamCorrection> {
     return Object.fromEntries(
-        Object.entries(current?.corrections ?? {}).filter(([id]) =>
-            exam.has(id)
+        Object.entries(current?.corrections ?? {}).filter(
+            ([id, c]) => exam.has(id) && !named.has(c.replaces)
         )
     );
 }
@@ -854,7 +861,11 @@ export function planExam(
     const examIds = (current?.examIds ?? [])
         .filter((id) => !replacedIds.has(id))
         .concat(correctedIds, namedIds);
-    const corrections = carriedCorrections(current, new Set(examIds));
+    const corrections = carriedCorrections(
+        current,
+        new Set(examIds),
+        new Set(entries.map((e) => e.verdictId))
+    );
     for (let i = 0; i < corrected.length; i++) {
         const { replaces, verdictId } = corrected[i];
         const concession = conceded.get(replaces)!;
