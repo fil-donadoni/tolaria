@@ -29,6 +29,9 @@ describe("playbook:export flags", () => {
         expect(isInsideCheckout("/repo", "../x.jsonl", "/repo")).toBe(false);
         expect(isInsideCheckout("/repo", "/tmp/x.jsonl", "/repo")).toBe(false);
         expect(isInsideCheckout("/repo", "/repo-other/x", "/repo")).toBe(false);
+        expect(isInsideCheckout("/repo", "..notes/x.jsonl", "/repo")).toBe(
+            true
+        );
     });
 });
 

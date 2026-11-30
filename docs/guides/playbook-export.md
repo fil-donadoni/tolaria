@@ -68,7 +68,9 @@ are recomputed from the position when the columns change.
 One game in five on the exam, by whole games, from the game's id alone. A
 decision no game names follows the Verdict split instead: on the exam exactly
 when `heldOutVerdicts` holds it out. No Verdict the Verdict Lock holds today
-names a game, so the owner's exam Verdicts stay on the exam.
+names a game, so the owner's exam Verdicts stay on the exam. A Minimal Pair
+half the Verdict split refuses to grade is not held out, so it is on the
+Playbook side.
 
 ### <a id="g-playbook-side"></a>Playbook side
 

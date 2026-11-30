@@ -20,7 +20,10 @@
 // exam exactly when the existing held-out split holds it out
 // (`heldOutVerdicts`: the lock's exam rule, `examIds`, and one scenario
 // bucket in five, Minimal Pair halves together). So the owner's exam Verdicts
-// stay on the exam, and no Verdict the exam grades is ever a Playbook entry.
+// stay on the exam, and no game-less Verdict the exam grades is a Playbook
+// entry. A game id decides over the Verdict split: were a held-out Verdict
+// ever to name its game, it would follow the game, because sending it alone
+// to the exam would split that game.
 
 import { sha256Hex } from "../verdicts/sha256";
 import type { Verdict } from "../verdicts/types";

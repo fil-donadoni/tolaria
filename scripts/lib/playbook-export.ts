@@ -4,7 +4,7 @@
 // The entries are the Playbook — the part of the project that is not
 // published with the code — so the export never writes inside the checkout.
 
-import { isAbsolute, relative, resolve } from "node:path";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 
 export type PlaybookExportArgs = {
     /** Where the entries go, as JSON Lines. Never inside the checkout. */
@@ -43,7 +43,10 @@ export function isInsideCheckout(
     cwd: string = process.cwd()
 ): boolean {
     const rel = relative(resolve(root), resolve(cwd, path));
-    return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
+    return (
+        rel === "" ||
+        (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel))
+    );
 }
 
 /** What the engine half writes beside the entries. */
