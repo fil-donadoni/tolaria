@@ -3078,3 +3078,84 @@ describe("instance-watch delayedTrigger — the queued instance is asserted (CR 
         expect(plan.skips.map((s) => s.code)).toContain("later-outcome");
     });
 });
+
+describe("player ref to a bound permanent's controller — the snapshot names the opponent (CR 608.2h)", () => {
+    // "Destroy target artifact. {self} deals 3 damage to that artifact's
+    // controller." — the `$b.controller` recipient is read from the snapshot
+    // the destroy took, and the canned setup puts every permanent target
+    // under the opponent.
+    const destroyThenDamage = (recipient: string): EffectOp[] => [
+        { op: "destroy", target: { target: 0 }, bind: "$smashed" } as EffectOp,
+        {
+            op: "dealDamage",
+            amount: 3,
+            to: { player: { ref: recipient } },
+        } as EffectOp,
+    ];
+
+    it("runs the script and asserts the damage on the bound permanent's controller", () => {
+        const script = destroyThenDamage("$smashed.controller");
+        const plan = planSmokeTest(script);
+        expect(plan.kind).toBe("run");
+        if (plan.kind !== "run") return;
+        resolveSlotPlan(plan, script, "gen-bound-controller-damage");
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
+    it("reds a run whose damage lands on the caster instead", () => {
+        const plan = planSmokeTest(destroyThenDamage("$smashed.controller"));
+        if (plan.kind !== "run") throw new Error("expected a run");
+        resolveSlotPlan(
+            plan,
+            [
+                { op: "destroy", target: { target: 0 } } as EffectOp,
+                {
+                    op: "dealDamage",
+                    amount: 3,
+                    to: { player: "controller" },
+                } as EffectOp,
+            ],
+            "gen-bound-controller-damage-wrong"
+        );
+        expect(failedAssertions(plan)).toHaveLength(1);
+    });
+
+    it("a nested clause reads the top-level binding too: only the container's skip remains", () => {
+        const plan = planSmokeTest([
+            { op: "destroy", target: { target: 0 }, bind: "$smashed" },
+            {
+                op: "if",
+                predicate: {
+                    left: {
+                        count: {
+                            zone: "battlefield",
+                            controller: "controller",
+                            filter: { type: ["Artifact"] },
+                        },
+                    },
+                    op: "ge",
+                    right: 1,
+                },
+                then: [
+                    {
+                        op: "dealDamage",
+                        amount: 3,
+                        to: { player: { ref: "$smashed.controller" } },
+                    },
+                ],
+            },
+        ] as EffectOp[]);
+        expect(plan.kind).toBe("skip");
+        if (plan.kind !== "skip") return;
+        expect(
+            plan.skips.filter((s) => s.reason.startsWith("player parameter"))
+        ).toEqual([]);
+    });
+
+    it("keeps the runtime-amount skip for a ref no earlier Op bound", () => {
+        const plan = planSmokeTest(destroyThenDamage("$unbound.controller"));
+        expect(plan.kind).toBe("skip");
+        if (plan.kind !== "skip") return;
+        expect(plan.skips.map((s) => s.code)).toContain("runtime-amount");
+    });
+});

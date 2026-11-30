@@ -6594,40 +6594,10 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
         },
     },
     // CR 110.2 + CR 608.2h (issue #4313) — "{self} deals N damage to that
-    // creature's controller". Exhibits the "player parameter is a ref" form
-    // twice over: the canned smoke scenario cannot know whom a snapshot or an
-    // announced object's controller will be, so these fixtures are the evidence
-    // that the recipient the grammar emits is right — the `bind` snapshot when
-    // the earlier sentence removes the creature (Consign to the Pit), the live
-    // `controllerOf` slot read when it stays (Blur of Blades).
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "b0c50079-5376-47ff-82c5-d52dbf49afdf",
-            name: "Consign to the Pit",
-            manaCost: "{5}{B}",
-            typeLine: "Sorcery",
-            oracleText:
-                "Destroy target creature. Consign to the Pit deals 2 damage to that creature's controller.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Consign to the Pit",
-            types: ["Sorcery"],
-            manaCost: { X: 5, B: 1 },
-            oracleText:
-                "Destroy target creature. Consign to the Pit deals 2 damage to that creature's controller.",
-            effects: [
-                { op: "destroy", target: { target: 0 }, bind: "$that1" },
-                {
-                    op: "dealDamage",
-                    amount: 2,
-                    to: { player: { ref: "$that1.controller" } },
-                },
-            ],
-            targetRequirement: { type: "Creature", count: 1 },
-        },
-    },
+    // creature's controller" when the creature stays: the live `controllerOf`
+    // slot read the canned smoke scenario cannot size, so this fixture is the
+    // evidence the recipient the grammar emits is right. The `bind` snapshot
+    // twin (a destroy before the damage) runs in the smoke scenario itself.
     {
         rule: "effect clause",
         card: {
@@ -10316,40 +10286,78 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             targetRequirement: { type: "Creature", count: 1 },
         },
     },
-    // CR 109.4 + CR 608.2h — "Destroy target nonblack creature. Its controller
-    // loses 2 life": the loser is the controller read off the snapshot the
-    // destroy took, a player parameter that is a `ref` the canned smoke
-    // scenario cannot size — the loss twin of Swords to Plowshares' gain.
+    // CR 608.2h — "Return target creature to its owner's hand. Its controller
+    // loses 1 life": the loser is the controller the bounce's snapshot read.
+    // The canned smoke scenario never models that recipient off a `moveZone`
+    // snapshot, so this form stays a card-dependent skip, and this fixture is
+    // the form's evidence.
     {
         rule: "effect clause",
         card: {
-            oracleId: "f1eafb69-e7c0-4a22-9e73-6bc32168a7c5",
-            name: "Hideous End",
-            manaCost: "{1}{B}{B}",
+            oracleId: "a1408bae-ed5f-4837-a1a7-438dc30a2786",
+            name: "Vapor Snag",
+            manaCost: "{U}",
             typeLine: "Instant",
             oracleText:
-                "Destroy target nonblack creature. Its controller loses 2 life.",
+                "Return target creature to its owner's hand. Its controller loses 1 life.",
             layout: "normal",
         },
         expected: {
-            name: "Hideous End",
+            name: "Vapor Snag",
             types: ["Instant"],
-            manaCost: { X: 1, B: 2 },
+            manaCost: { U: 1 },
             oracleText:
-                "Destroy target nonblack creature. Its controller loses 2 life.",
+                "Return target creature to its owner's hand. Its controller loses 1 life.",
             effects: [
-                { op: "destroy", target: { target: 0 }, bind: "$that1" },
+                {
+                    op: "moveZone",
+                    target: { target: 0 },
+                    to: "hand",
+                    bind: "$that1",
+                },
                 {
                     op: "loseLife",
                     player: { ref: "$that1.controller" },
-                    amount: 2,
+                    amount: 1,
                 },
             ],
-            targetRequirement: {
-                type: "Creature",
-                count: 1,
-                excludeColors: ["B"],
-            },
+            targetRequirement: { type: "Creature", count: 1 },
+        },
+    },
+    // CR 608.2h — "Return target creature to its owner's hand. Its controller
+    // draws a card": the draw twin of Vapor Snag's loss, the same
+    // card-dependent `moveZone` snapshot form.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "8ef3dd68-f6a1-43b9-8837-40b326019b1b",
+            name: "Call to Heel",
+            manaCost: "{1}{U}",
+            typeLine: "Instant",
+            oracleText:
+                "Return target creature to its owner's hand. Its controller draws a card.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Call to Heel",
+            types: ["Instant"],
+            manaCost: { X: 1, U: 1 },
+            oracleText:
+                "Return target creature to its owner's hand. Its controller draws a card.",
+            effects: [
+                {
+                    op: "moveZone",
+                    target: { target: 0 },
+                    to: "hand",
+                    bind: "$that1",
+                },
+                {
+                    op: "draw",
+                    player: { ref: "$that1.controller" },
+                    count: 1,
+                },
+            ],
+            targetRequirement: { type: "Creature", count: 1 },
         },
     },
     // CR 101.4 + CR 701.9a — "each player discards a card": every player
