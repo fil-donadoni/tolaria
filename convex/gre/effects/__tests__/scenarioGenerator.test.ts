@@ -2496,6 +2496,31 @@ describe("a whole graveyard exiled (CR 406.2)", () => {
         expect(failedAssertions(plan)).toHaveLength(1);
     });
 
+    it("beside a destroyed pick of the same player, keeps the Op's skip", () => {
+        const plan = planSmokeTest([
+            {
+                op: "choice",
+                kind: "choose-permanents",
+                player: "opponent",
+                zone: "battlefield",
+                filter: { type: "Creature" },
+                count: 1,
+                prompt: "Destroy a creature you control.",
+                bind: "$doomed",
+            },
+            {
+                op: "forEach",
+                select: { set: "bound", ref: "$doomed" },
+                effects: [{ op: "destroy", target: { ref: "$each" } }],
+            },
+            exileGraveyard("opponent"),
+        ] as EffectOp[]);
+        if (plan.kind !== "skip") throw new Error("expected a skip");
+        expect(plan.skips.map((s) => s.code)).toContain(
+            "unmodelled-object-or-zone"
+        );
+    });
+
     it("beside a random discard into the same graveyard, keeps the Op's skip", () => {
         const plan = planSmokeTest([
             { op: "discardAtRandom", player: "opponent", count: 1 } as EffectOp,

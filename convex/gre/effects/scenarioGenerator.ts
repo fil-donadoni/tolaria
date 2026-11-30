@@ -5218,8 +5218,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         };
     });
     // CR 406.2 — an exiled graveyard holds only its seeded fillers: beside
-    // another Op that fills, redirects, counts or picks from that graveyard,
-    // what leaves it would not be the seeded cards alone.
+    // another Op that fills, redirects, counts or picks from that graveyard
+    // (a destroyed pick lands there too), what leaves it would not be the
+    // seeded cards alone.
     const exiledGraveyards: Record<string, readonly string[]> = {};
     // eslint-disable-next-line no-restricted-syntax -- a Map/Set with an early exit, which forEach cannot take (issue #10126)
     for (const pid of req.exiledGraveyards) {
@@ -5232,6 +5233,11 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
             req.sweeps.length > 0 ||
             [...req.choiceDiscards.values()].some(
                 (pick) => assertionPlayerId(pick.choice.player) === pid
+            ) ||
+            [...req.choicePermanents.values()].some(
+                (pick) =>
+                    pick.actedBy?.outcome === "graveyard" &&
+                    assertionPlayerId(pick.choice.player) === pid
             )
         )
             return { skip: [MOVE_ZONE_SKIP] };
