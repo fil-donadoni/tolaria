@@ -70,6 +70,7 @@ import {
 } from "../cards/types";
 import {
     registerTokenDefinition,
+    tokenCostAndColors,
     tokenDefinitionId,
     tryGetDefinition,
     isPrintedInSet as isCardPrintedInSet,
@@ -19102,8 +19103,8 @@ export function buildSpellContext(
         // CR 111 / 707.1: token creation. The token enters as a brand-new
         // permanent under `controllerId`, owner = controller (CR 111.2 — token
         // owner is the player who created it). Tokens carry no card-registry
-        // id; their colors are encoded as a synthetic mana cost so hasColor /
-        // projection treat them like printed cards. Existing battlefield
+        // id; their colors ride the synthesized definition's colour indicator
+        // (`tokenCostAndColors`), never a mana cost. Existing battlefield
         // sources' lord-style grants reach the new token via
         // `applyExistingGrantsTo` (CR 611). CR 704.5d cleanup is handled by
         // `checkTokenExistenceSBA` if the token ever leaves the battlefield.
@@ -24135,16 +24136,10 @@ export function createTokenPermanents(
         }).count;
     }
     const ids: string[] = [];
-    // CR 202.1b — a cost the creating effect specifies; else the colour-derived
-    // synthetic one (`maybeSynthesizeToken` decodes the same choice).
-    const manaCost: CardManaCost = spec.manaCost ? { ...spec.manaCost } : {};
-    if (!spec.manaCost) {
-        const cList = spec.colors ?? [];
-        for (let j = 0; j < cList.length; j++) {
-            const c = cList[j];
-            manaCost[c] = (manaCost[c] ?? 0) + 1;
-        }
-    }
+    // CR 202.1b — no mana cost unless the creating effect specifies one; the
+    // colours ride the colour indicator (`maybeSynthesizeToken` decodes the
+    // same choice through the same helper).
+    const costAndColors = tokenCostAndColors(spec.colors, spec.manaCost);
     // Synthesize + register one CardDefinition per unique spec shape. Multiple
     // copies of the same Wasp share the same def entry; the frontend reads
     // display data through the registry exactly like printed cards. The id is
@@ -24157,7 +24152,7 @@ export function createTokenPermanents(
         // Tokens have no printing, hence no real rarity (CR 206); a nominal
         // "common" satisfies the required field.
         rarity: "common",
-        manaCost,
+        ...costAndColors,
         types: spec.types.slice(),
         ...(spec.subtypes ? { subtypes: spec.subtypes.slice() } : {}),
         ...(spec.supertypes ? { supertypes: spec.supertypes.slice() } : {}),

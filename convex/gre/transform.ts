@@ -306,7 +306,7 @@ export function stampModalBackFace(
  *  front-face card that a later reanimation, re-cast or blink must see.
  *  Without it a flipped planeswalker bounced to hand stays a Legendary
  *  Planeswalker CARD in hand, whose synthesized back-face definition rebuilds
- *  with a colour-derived mana cost and the back face's loyalty abilities.
+ *  with the back face's colours and loyalty abilities.
  *
  *  It must NOT move into `resetBattlefieldTransientState`: that helper also
  *  runs on battlefield ENTRY (`stageReanimatedOnBattlefield`), where it would
