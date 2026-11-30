@@ -25612,6 +25612,14 @@
         "source": "compiled"
     },
     {
+        "name": "Disruptor Flute",
+        "scryfallId": "5cad8671-4761-4014-a8a3-af45627e6e79",
+        "oracleId": "d6c46906-1339-4440-8cd0-2bb9890d4975",
+        "firstSet": "mh3",
+        "firstPrintId": "5cad8671-4761-4014-a8a3-af45627e6e79",
+        "firstPrintSet": "mh3"
+    },
+    {
         "name": "Disruptor of Currents",
         "scryfallId": "4c6dbbaa-6844-4d7c-abbb-472a83bb99ab",
         "oracleId": "e76ae81f-729c-4def-ae83-6870a696cbe8",
