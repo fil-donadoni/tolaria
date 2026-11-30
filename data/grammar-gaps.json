@@ -3307,7 +3307,7 @@
         {
             "kind": "grammar",
             "key": "static › static clause › {self} can be your commander",
-            "issue": 8493
+            "issue": 9941
         },
         {
             "kind": "grammar",

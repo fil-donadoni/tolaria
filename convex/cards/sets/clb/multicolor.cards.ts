@@ -10,7 +10,7 @@ import { defineCard, type EffectTokenSpec } from "../../types";
 // ─────────────────────────────────────────────────────────────────────────
 //
 // {2}{R}{G} Legendary Planeswalker — Minsc, starting loyalty 3 (CR 306.5b).
-// Three clauses, each landing on already-declarative machinery:
+// Four lines; the first three land on already-declarative machinery:
 //
 //   • The Boo maker — ONE TriggeredAbility on TWO engine events (the
 //     multi-event standard, CR 603.2): "when this enters AND at the beginning
@@ -43,10 +43,10 @@ import { defineCard, type EffectTokenSpec } from "../../types";
 //     (CR 704.5d) before the reflexive trigger ever resolves, so a graveyard
 //     lookup would silently never fire in the card's main line.
 //
-// DIVERGENCE — "Minsc & Boo, Timeless Heroes can be your commander." is not
-// modelled: the Commander format is out of scope for this engine (only
-// 2-player and solo constructed play exists), so the line has no rule to
-// attach to.
+//   • "Minsc & Boo, Timeless Heroes can be your commander." — a
+//     deck-construction ability (CR 903.3a) that functions before the game
+//     begins, declared as `deckConstructionAbility`. No deck this engine
+//     builds is a Commander deck, so no game reads it: inert by the rule.
 
 /** CR 707.2 — the Boo token. `imagePrintId` is the CLB Boo token printing, so
  *  the token renders with its own art rather than a generic placeholder. */
@@ -71,6 +71,7 @@ export const minscAndBooTimelessHeroes = defineCard(() => ({
     subtypes: ["Minsc"],
     supertypes: ["Legendary"],
     loyalty: 3,
+    deckConstructionAbility: "can-be-your-commander",
     oracleText:
         "When Minsc & Boo enters and at the beginning of your upkeep, you may create Boo, a legendary 1/1 red Hamster creature token with trample and haste.\n+1: Put three +1/+1 counters on up to one target creature with trample or haste.\n−2: Sacrifice a creature. When you do, Minsc & Boo deals X damage to any target, where X is that creature's power. If the sacrificed creature was a Hamster, draw X cards.\nMinsc & Boo, Timeless Heroes can be your commander.",
     triggeredAbilities: [
