@@ -45,6 +45,7 @@
 
 import { currentAbilityId } from "../../../cards/retiredAbilityIds";
 import { cloneGameState } from "../../clone";
+import { canonicalTargetOrderer } from "../../canonicalMoveKey";
 import type { EvalTerms } from "../../evaluate";
 import type { Move } from "../../moves";
 import type { GameState } from "../../state";
@@ -331,7 +332,11 @@ export function resolveVerdictMoves(
     state: GameState,
     botId: string
 ): { moves: Move[] } | { error: string } {
-    const offered = candidateResolver(state, candidateMoves(state, botId));
+    const offered = candidateResolver(
+        state,
+        botId,
+        candidateMoves(state, botId)
+    );
     // A verdict recorded BEFORE a dominance proof existed may name a move the
     // proof now denies: still legal, no longer offered. The judgement stands
     // (the judge ranked it against the others on this very position), so it
@@ -347,6 +352,7 @@ export function resolveVerdictMoves(
         if (!move) {
             legal ??= candidateResolver(
                 state,
+                botId,
                 unprunedCandidateMoves(state, botId)
             );
             move = legal(candidate.key);
@@ -365,6 +371,7 @@ export function resolveVerdictMoves(
  *  KEY, then by interchangeability (issue #3593, below). */
 function candidateResolver(
     state: GameState,
+    botId: string,
     enumerated: readonly Move[]
 ): (key: string) => Move | undefined {
     const byKey = new Map<string, Move>();
@@ -427,6 +434,33 @@ function candidateResolver(
         const key = rankedLeglessKey(move);
         byRankedLeglessKey.set(key, byRankedLeglessKey.has(key) ? null : move);
     }
+    // Issue #11151 — a symmetric target group is now announced in the
+    // canonical frame (`canonicalTargetOrderer`), no longer in board-walk
+    // order, so a verdict recorded before names the same SET in another order
+    // and its key resolves against nothing. The arrangement of a symmetric
+    // group is how the set was announced, not which decision it is: re-read
+    // such a key with its targets arranged in that same canonical frame —
+    // never by raw id, which would move an interchangeable copy (the one the
+    // collapse above names by ordinal) to another slot — and only where
+    // exactly one enumerated move answers. An ORDERED group (CR 601.2c)
+    // enumerates every arrangement, so its set is ambiguous (`null`) and
+    // stays exact-only.
+    const arrangeCanonically = canonicalTargetOrderer(state, botId);
+    const targetSetKey = (move: Move): string | undefined => {
+        const targets = (move as { targets?: unknown }).targets;
+        if (!Array.isArray(targets) || targets.length < 2) return undefined;
+        return planlessKey({
+            ...move,
+            targets: arrangeCanonically(targets),
+        } as Move);
+    };
+    const byTargetSetKey = new Map<string, Move | null>();
+    for (let i = 0; i < enumerated.length; i++) {
+        const move = enumerated[i];
+        const key = targetSetKey(move);
+        if (key === undefined) continue;
+        byTargetSetKey.set(key, byTargetSetKey.has(key) ? null : move);
+    }
     const resolveCandidate = (key: string): Move | undefined => {
         const exact = byKey.get(key);
         if (exact) return exact;
@@ -466,6 +500,10 @@ function candidateResolver(
         // id to itself, so a genuinely stale key stays stale.
         const collapsed = byCollapseKey.get(collapseKeyOf(stored));
         if (collapsed) return collapsed;
+        const setKey = targetSetKey(stored);
+        const asSet =
+            setKey === undefined ? undefined : byTargetSetKey.get(setKey);
+        if (asSet) return asSet;
         if (stored.kind === "may-pay") {
             if (!hasRankedLeg(stored)) return undefined;
             return (
