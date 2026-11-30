@@ -2,7 +2,6 @@
 // a repeating delayed trigger that fires once per declaration its controller
 // makes and is gone after the turn.
 import { describe, it, expect } from "vitest";
-import { convexToJson, jsonToConvex, type Value } from "convex/values";
 import { getCardByName, registerTokenDefinition } from "../../cards";
 import {
     makeInstance,
@@ -19,8 +18,7 @@ import {
 } from "../phases";
 import { resolveTopOfStack } from "../state";
 import type { GameState } from "../state";
-import { expandState, splitCompactState } from "../serialize";
-import { projectedToGameState } from "../ai/stateAdapter";
+import { persisted } from "./reservedFieldNames.helper";
 
 const land = () => getCardByName("Dalkovan Encampment");
 const ability = () =>
@@ -83,26 +81,6 @@ function declare(
     while (state.stack.some((s) => s.delayedTriggerId !== undefined)) {
         resolveTopOfStack(state);
     }
-}
-
-/** The state as `saveGameState` writes it and the loader reads it back:
- *  every document through Convex's own value check (`convexToJson`, what a
- *  `ctx.db.patch` runs), which refuses a field name that starts with `$`. */
-function persisted(state: GameState): GameState {
-    const { hot, libraries, outsideGame, cardIds } = splitCompactState(state);
-    const stored = jsonToConvex(
-        convexToJson({ hot, libraries, outsideGame } as unknown as Value)
-    ) as unknown as {
-        hot: Record<string, unknown>;
-        libraries: Parameters<typeof expandState>[1];
-        outsideGame: NonNullable<
-            Parameters<typeof expandState>[2]
-        >["outsideGame"];
-    };
-    return expandState(stored.hot, stored.libraries, {
-        cardIds,
-        outsideGame: stored.outsideGame,
-    });
 }
 
 /** The capture record of the nested "next end step" trigger, wherever the
@@ -214,19 +192,6 @@ describe("this-turn-you-attack (CR 508.3a / 603.7b)", () => {
             state = persisted(state);
         }
         expect(warriors(state, "p1")).toHaveLength(0);
-    });
-
-    it("crosses the wire and reads back for the Brain with its binding names", () => {
-        const state = board();
-        openWindow(state, "p1");
-        const view = projectPublicState(state, 1, "p1");
-        const wire = jsonToConvex(
-            convexToJson(view as unknown as Value)
-        ) as unknown as typeof view;
-        const engine = projectedToGameState(wire);
-        expect(nestedCaptureKeys(engine.delayedTriggers![0].effects)).toEqual([
-            "$warriors",
-        ]);
     });
 
     it("is gone after cleanup: a later declaration makes nothing", () => {
