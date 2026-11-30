@@ -378,10 +378,15 @@ the decision on the permanent split.
 
 1. Every promotable verdict the lock does not name enters it on the exam
    side. It is appended to `verdictIds` and listed in `examIds`. Nothing
-   already locked moves. A locked verdict that is no longer promotable stops
-   the run, because dropping it would move the weights. A Minimal Pair enters
-   whole or not at all: a half whose anchor is already locked waits for a
-   promotion.
+   already locked moves, with one exception: an exam verdict the owner
+   conceded to the model (the [disagreement review](verdicts-judge.md#review))
+   is replaced, in its slot, by the corrected verdict its resolution accepts.
+   The lock records the swap in `corrections`; the conceded verdict stays in
+   the [bucket](#g-bucket), rejected with its reason, and leaves the lock. Any
+   other locked verdict that is no longer promotable stops the run, because
+   dropping it would move the weights. A Minimal Pair enters whole or not at
+   all: a half whose anchor is already locked waits for a promotion, and a
+   pair member is never corrected.
 2. The fit is re-run over the widened lock. Its weights must rewrite the
    committed `DEFAULT_EVAL_WEIGHTS` to the byte, or nothing is written.
 3. The [pack](#g-pack) is stored and read back as for a promotion. Then the
@@ -573,8 +578,11 @@ the [bucket](#g-bucket) — it is verified against the lock on every read.
 The verdicts the lock names in `examIds`: held out by rule, whatever their
 scenario hashes to (ADR 0186 Decision 7). The Weight Fit never reads them, and
 held-out agreement always counts them. Each agreement block prints the exam's
-size as `n = total (hash side H, rule side R)`. A lock with no `examIds` reads
-as having no exam side and keeps its bytes.
+size as `n = total (hash side H, rule side R)`, and on the next line how many
+exam verdicts were corrected and the date of the last correction: an agreement
+number read before that date is not compared with one read after it. A lock
+with no `examIds` reads as having no exam side and keeps its bytes; one with no
+`corrections` keeps its bytes too.
 
 ### <a id="g-promotion"></a>Promotion
 

@@ -14,7 +14,7 @@
 // `verdictResolutionsOutbox.ts`; this file binds them to the tables.
 
 import { makeFunctionReference } from "convex/server";
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import {
     internalMutation,
@@ -273,6 +273,24 @@ export const recordConcession = internalMutation({
     },
 });
 
+/** One ruling as the review reads it. */
+const judgeRulingValidator = v.object({
+    _id: v.id("verdictJudgeRulings"),
+    verdictId: v.string(),
+    ruling: v.union(v.literal("owner"), v.literal("model")),
+    note: v.optional(v.string()),
+    modelMove: v.string(),
+    modelReasoning: v.string(),
+    model: v.string(),
+    promptVersion: v.string(),
+    correctedVerdictId: v.optional(v.string()),
+    resolutionId: v.optional(v.string()),
+    author: v.string(),
+    createdAt: v.number(),
+});
+
+export type JudgeRuling = Infer<typeof judgeRulingValidator>;
+
 /**
  * "I was right" (PRD issue #11330 story 2): the Verdict is unchanged; the
  * ruling is kept, with the model's move and reasoning, as Play Guideline
@@ -310,22 +328,7 @@ export const recordOwnerRuling = mutation({
  *  ruled, and the "I was right" ones it lists as Guideline material. */
 export const judgeRulings = query({
     args: {},
-    returns: v.array(
-        v.object({
-            _id: v.id("verdictJudgeRulings"),
-            verdictId: v.string(),
-            ruling: v.union(v.literal("owner"), v.literal("model")),
-            note: v.optional(v.string()),
-            modelMove: v.string(),
-            modelReasoning: v.string(),
-            model: v.string(),
-            promptVersion: v.string(),
-            correctedVerdictId: v.optional(v.string()),
-            resolutionId: v.optional(v.string()),
-            author: v.string(),
-            createdAt: v.number(),
-        })
-    ),
+    returns: v.array(judgeRulingValidator),
     handler: async (ctx) => {
         await assertIsAdmin(ctx);
         const rows = await ctx.db

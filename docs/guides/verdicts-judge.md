@@ -62,9 +62,30 @@ positions costs no model call and well under a minute. The Brain comparator
 costs no money but about an hour of CPU. Re-measure before quoting: these are
 the gate's figures, not this command's.
 
+## <a id="review"></a>Review the disagreements
+
+Open `/admin/verdicts` and load the [result file](#g-result-file) in
+**Disagreements with the model**. The file is read in the browser; only the
+Verdict ids it names go to the server. The page lists exactly the exam
+Verdicts where the no-guidance [arm](#g-arm) picked a move the player's answer
+does not allow, on any [pass](#g-pass). An answer that never came is not a
+disagreement. Open one to see the rebuilt board, the player's answer, the
+model's move and its reasoning, then rule it:
+
+| Ruling                  | What it writes                                                                                                                                                                                           |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **I was right**         | The ruling, with your optional note. The Verdict is unchanged, and the ruling is listed under **Guideline material**.                                                                                    |
+| **The model was right** | In one act: a corrected Verdict (the model's move as the right one), a Verdict Resolution accepting it over the old one with your reason (required), and the ruling. The old Verdict stays in the store. |
+
+The next `bun run verdicts:exam` puts the corrected Verdict on the exam in
+the old one's place ([Verdict Store](verdict-store.md) guide). From then on
+every held-out agreement block prints how many exam Verdicts were corrected
+and the date of the last one. A Minimal Pair member cannot be corrected here.
+
 ## What it never does
 
-- It writes nothing to the Verdict Lock and creates no Synthetic Verdict.
+- It writes nothing to the Verdict Lock and creates no Synthetic Verdict
+  (the review above writes only what the owner rules).
 - It does not measure the `must`-tier floor of the
   [admission rule](#g-admission-rule): every admission it prints holds only
   beside a `must` reading of at least 90%.

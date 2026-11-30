@@ -10,6 +10,7 @@ import type {
     ReviewPosition,
     ReviewVerdict,
 } from "@convex/verdictReview";
+import type { JudgeRuling } from "@convex/verdictResolutions";
 import type { VerdictJudgement } from "@convex/gre/ai/verdicts/identity";
 import {
     JUDGE_BASELINE_ARM,
@@ -343,4 +344,37 @@ export function judgeDisagreementsOf(
               ? -1
               : 1
     );
+}
+
+/** The ruling that stands on each Verdict: the newest one given. `rulings`
+ *  is in any order. */
+export function standingRulings(
+    rulings: readonly JudgeRuling[]
+): Map<string, JudgeRuling> {
+    const out = new Map<string, JudgeRuling>();
+    for (const ruling of rulings) {
+        const held = out.get(ruling.verdictId);
+        if (held === undefined || ruling.createdAt > held.createdAt) {
+            out.set(ruling.verdictId, ruling);
+        }
+    }
+    return out;
+}
+
+/** What a standing ruling says, in a few words. */
+export function rulingLabel(ruling: JudgeRuling | undefined): string {
+    if (ruling === undefined) return "Not ruled";
+    return ruling.ruling === "owner"
+        ? "I was right — Guideline material"
+        : "The model was right — corrected";
+}
+
+/** The "I was right" rulings standing now: the Play Guideline material,
+ *  newest first. */
+export function guidelineMaterial(
+    rulings: readonly JudgeRuling[]
+): JudgeRuling[] {
+    return [...standingRulings(rulings).values()]
+        .filter((r) => r.ruling === "owner")
+        .sort((a, b) => b.createdAt - a.createdAt);
 }
