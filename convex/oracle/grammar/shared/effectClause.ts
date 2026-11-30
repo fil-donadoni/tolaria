@@ -6438,6 +6438,15 @@ const STILL_TYPE_SELF = /^It(?:'|’)s still a (land)$/;
 const ANIMATE_SELF =
     /^This (land) becomes a (\d+)\/(\d+) (.+?) creature(?: with (.+?))? (until .+)$/;
 /**
+ * CR 301.7b — "This Vehicle becomes an artifact creature <duration>": the
+ * Vehicle's own animation outside crew, with its PRINTED power and toughness.
+ * It is already an artifact, so the type line keeps every type and adds
+ * Creature. Read only on a card printed as a noncreature artifact Vehicle with
+ * numeric P/T; a P/T, colour or subtype in the sentence is another form.
+ */
+const ANIMATE_VEHICLE_SELF =
+    /^This Vehicle becomes an artifact creature (until .+)$/;
+/**
  * CR 205.1a + CR 613.1d — "<source> becomes a N/N [color] <Subtype> creature":
  * a permanent type-line replacement with no duration. The middle is read word
  * by word by `readBecomeCreature` (one colour at most, ONE creature subtype).
@@ -8820,6 +8829,50 @@ function readSelfAnimation(
 }
 
 /**
+ * CR 301.7b — "This Vehicle becomes an artifact creature until end of turn":
+ * the source's own animation at its printed power and toughness, keeping its
+ * types (`retainsTypes`, no `self` type line to add).
+ */
+function readVehicleSelfAnimation(
+    m: RegExpMatchArray,
+    span: string,
+    ctx: unknown
+): RuleResult<EffectSentenceIR> {
+    const context = ctx as Partial<ParseContext>;
+    const typeLine = context.typeLine;
+    if (
+        typeLine === undefined ||
+        typeLine.hostTypeOnly === true ||
+        !typeLine.subtypes.includes("Vehicle") ||
+        !typeLine.types.includes("Artifact") ||
+        typeLine.types.includes("Creature")
+    )
+        return fail(
+            "only a noncreature artifact Vehicle animates as one (CR 301.7b)",
+            span
+        );
+    const power = context.card?.power;
+    const toughness = context.card?.toughness;
+    if (
+        power === undefined ||
+        toughness === undefined ||
+        !/^\d+$/.test(power) ||
+        !/^\d+$/.test(toughness)
+    )
+        return fail("a Vehicle animates at a numeric printed P/T", span);
+    const duration = durationRule.run(m[1]!, ctx);
+    if (!duration.ok) return duration;
+    return ok({
+        kind: "animate" as const,
+        subject: { kind: "self" as const },
+        power: Number(power),
+        toughness: Number(toughness),
+        duration: duration.value,
+        retainsTypes: true as const,
+    } satisfies EffectSentenceIR);
+}
+
+/**
  * CR 205.1a + CR 613.1d — "{self} becomes a N/N [color] <Subtype> creature".
  * Subject is the source only; words are read in printed order (colour, then ONE
  * creature subtype) so a colour list, a second subtype or an unknown word
@@ -9743,6 +9796,11 @@ function effectSentence(
     // ── animate the source itself (CR 205.1b, layers 4, 5, 6 and 7b) ───────
     const animateSelf = span.match(ANIMATE_SELF);
     if (animateSelf !== null) return readSelfAnimation(animateSelf, span, ctx);
+
+    // ── a Vehicle's own animation (CR 301.7b) ──────────────────────────────
+    const animateVehicle = span.match(ANIMATE_VEHICLE_SELF);
+    if (animateVehicle !== null)
+        return readVehicleSelfAnimation(animateVehicle, span, ctx);
 
     // ── the source's permanent type-line replacement (CR 205.1a) ──────────
     const becomeCreature = span.match(BECOME_CREATURE);

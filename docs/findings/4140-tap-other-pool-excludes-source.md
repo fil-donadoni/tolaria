@@ -35,3 +35,9 @@ source by its PRINTED type line (plus "a Vehicle is a creature"). A non-Vehicle
 permanent that an effect makes a creature (an animated land, Opalescence) can
 tap itself to pay, and the compiled cost would refuse that activation; the
 engine change above removes the whole class.
+
+**Tokens (issue #10362).** "Tap two untapped tokens you control" compiles on a
+printed card, because a card is never a token (CR 111.1). A token COPY of that
+card (Baylen, Tangle Tumbler) could tap itself to pay and the compiled cost
+refuses that activation: the same printed-type-line class, closed by the same
+engine change.

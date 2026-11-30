@@ -416,6 +416,16 @@
         "source": "compiled"
     },
     {
+        "name": "Academy Journeymage",
+        "scryfallId": "a46a65e0-66a3-4896-8acc-0ad5e9927c40",
+        "oracleId": "b400700c-1d82-4721-a166-56f88ba6ad19",
+        "firstSet": "dom",
+        "firstPrintId": "a46a65e0-66a3-4896-8acc-0ad5e9927c40",
+        "firstPrintSet": "dom",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Academy Raider",
         "scryfallId": "6652ed29-ee90-4abc-a6cf-6b18a6cbae86",
         "oracleId": "75131d75-0703-44d0-b503-35190be8e66f",
@@ -3890,6 +3900,16 @@
         "firstSet": "m19",
         "firstPrintId": "0ce4702d-f65b-413e-99da-112f632a0a63",
         "firstPrintSet": "m19",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Arcane Epiphany",
+        "scryfallId": "06431793-5dfe-4cbf-990b-4bcc960d1f31",
+        "oracleId": "fe1556cc-32d0-4e51-bb15-f3fce669a5e1",
+        "firstSet": "fdn",
+        "firstPrintId": "06431793-5dfe-4cbf-990b-4bcc960d1f31",
+        "firstPrintSet": "fdn",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -13696,6 +13716,16 @@
         "source": "compiled"
     },
     {
+        "name": "Capenna Express",
+        "scryfallId": "b5530b04-f086-4d09-97e9-eda45f8b1f7b",
+        "oracleId": "568432d1-c7fb-4da6-922a-22d4fa26284e",
+        "firstSet": "snc",
+        "firstPrintId": "b5530b04-f086-4d09-97e9-eda45f8b1f7b",
+        "firstPrintSet": "snc",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Capital City",
         "scryfallId": "f73ce8ec-c916-48eb-ae20-c0d6d03d7145",
         "oracleId": "2c96ab90-155b-4bf4-acc9-65a2f0cd3189",
@@ -20208,6 +20238,16 @@
         "source": "compiled"
     },
     {
+        "name": "Cryptic Serpent",
+        "scryfallId": "43d11a24-8abf-46ff-8cc6-57b8ac3013f6",
+        "oracleId": "0f26c04a-9bf7-4cbd-a95f-73ee4a3b1af1",
+        "firstSet": "akh",
+        "firstPrintId": "43d11a24-8abf-46ff-8cc6-57b8ac3013f6",
+        "firstPrintSet": "akh",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Cryptwailing",
         "scryfallId": "13337c99-7d9e-4464-905b-87e8deb072ac",
         "oracleId": "01d4c859-8b15-4567-a2c4-70a30c709999",
@@ -25573,6 +25613,16 @@
         "firstPrintId": "a353510a-30de-4891-97b9-d7d556531c41",
         "firstPrintSet": "m19",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Draconic Lore",
+        "scryfallId": "557f2aa6-0b82-4f60-9617-610b613c2a48",
+        "oracleId": "440881ad-48cf-4b82-8bb5-f506d1a51755",
+        "firstSet": "clb",
+        "firstPrintId": "557f2aa6-0b82-4f60-9617-610b613c2a48",
+        "firstPrintSet": "clb",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -46858,6 +46908,16 @@
         "source": "compiled"
     },
     {
+        "name": "Huskburster Swarm",
+        "scryfallId": "ed2f61d7-4eb0-41c5-8a34-a0793c2abc51",
+        "oracleId": "faefb352-575c-49f7-9f7a-96f2279a077b",
+        "firstSet": "blb",
+        "firstPrintId": "ed2f61d7-4eb0-41c5-8a34-a0793c2abc51",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Hussar Patrol",
         "scryfallId": "dd775231-e1e0-41e2-ad9a-0726624f57f9",
         "oracleId": "bd73581c-c4bd-46cb-8004-75aeafa24288",
@@ -56075,6 +56135,16 @@
         "source": "compiled"
     },
     {
+        "name": "Lookout's Dispersal",
+        "scryfallId": "f5751a3c-7695-4c47-9cbd-92fd5b1b7ec9",
+        "oracleId": "e2e44d46-9df4-46f8-acf7-5581b2257620",
+        "firstSet": "xln",
+        "firstPrintId": "f5751a3c-7695-4c47-9cbd-92fd5b1b7ec9",
+        "firstPrintSet": "xln",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Looming Altisaur",
         "scryfallId": "cfcff1c6-0db6-4ff6-b4af-d7048b426368",
         "oracleId": "af5302d3-782b-4d92-bc97-dccbfc76ac95",
@@ -61354,6 +61424,16 @@
         "firstPrintId": "a25b2697-5d7f-490a-8474-c775096e681e",
         "firstPrintSet": "ons",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Mistmeadow Council",
+        "scryfallId": "d4a7c9bc-81c8-4c31-96a9-eb6ba7715e7f",
+        "oracleId": "9acfec0d-05a0-4b28-a883-e6863f1cb773",
+        "firstSet": "ecl",
+        "firstPrintId": "d4a7c9bc-81c8-4c31-96a9-eb6ba7715e7f",
+        "firstPrintSet": "ecl",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -68778,6 +68858,16 @@
         "firstPrintId": "1225264f-b298-4b56-b208-c5da87bd6867",
         "firstPrintSet": "mh3",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Pearl of Wisdom",
+        "scryfallId": "13cb9575-1138-4f99-8e90-0eaf00bdf4a1",
+        "oracleId": "91ddd2bd-2dec-4670-8edb-e89c009b2187",
+        "firstSet": "blb",
+        "firstPrintId": "13cb9575-1138-4f99-8e90-0eaf00bdf4a1",
+        "firstPrintSet": "blb",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -91815,6 +91905,16 @@
         "source": "compiled"
     },
     {
+        "name": "Squash",
+        "scryfallId": "e0b99299-bf84-4654-a331-e4406768b33c",
+        "oracleId": "54bd7b7c-4052-437d-b2e4-311339e8e16e",
+        "firstSet": "khm",
+        "firstPrintId": "e0b99299-bf84-4654-a331-e4406768b33c",
+        "firstPrintSet": "khm",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Squee, Goblin Nabob",
         "scryfallId": "4ba8325a-1203-4125-9111-94d9e2b1f14b",
         "oracleId": "0ef760f4-bbec-4735-8d60-fc24d973452a",
@@ -96817,6 +96917,16 @@
         "source": "compiled"
     },
     {
+        "name": "Tangle Tumbler",
+        "scryfallId": "258ef349-5042-4992-bae9-9f8f54b55db0",
+        "oracleId": "0d81ea20-5e7d-4eea-b0ba-fe688f27df94",
+        "firstSet": "blb",
+        "firstPrintId": "258ef349-5042-4992-bae9-9f8f54b55db0",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Tangle Wire",
         "scryfallId": "ad62f313-8a8a-4ffa-ada2-b12b76288729",
         "oracleId": "c4ea0931-43e0-4214-9e0b-213eee3a7e69",
@@ -98464,6 +98574,16 @@
         "firstPrintId": "1d54d596-f7aa-4b05-ab13-19b246698c04",
         "firstPrintSet": "mkm",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "The Dawning Archaic",
+        "scryfallId": "7a451985-37e1-44d8-839b-dc1e88df5c96",
+        "oracleId": "a3e10b9b-9349-4b44-a46c-c825293dbd05",
+        "firstSet": "sos",
+        "firstPrintId": "7a451985-37e1-44d8-839b-dc1e88df5c96",
+        "firstPrintSet": "sos",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {
@@ -100925,6 +101045,16 @@
         "source": "compiled"
     },
     {
+        "name": "Tolarian Terror",
+        "scryfallId": "42f01cba-43d4-46ad-b7a5-d7631b0e1347",
+        "oracleId": "b9d0f2e1-62c2-44fd-ad38-471daf17bb0a",
+        "firstSet": "dmu",
+        "firstPrintId": "42f01cba-43d4-46ad-b7a5-d7631b0e1347",
+        "firstPrintSet": "dmu",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Tomakul Honor Guard",
         "scryfallId": "c7745439-f40b-4647-8bff-53751d511bbd",
         "oracleId": "b68cf4e6-205e-40b6-b28b-f4b7d8af7017",
@@ -102538,6 +102668,16 @@
         "firstPrintId": "0af3e535-83e6-422b-85c5-39d830cb072c",
         "firstPrintSet": "trk",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Truck Toss",
+        "scryfallId": "60f02fbf-1416-48a3-bf94-f27509f6983a",
+        "oracleId": "7d765055-da62-43f7-9580-98e9d164753b",
+        "firstSet": "msh",
+        "firstPrintId": "60f02fbf-1416-48a3-bf94-f27509f6983a",
+        "firstPrintSet": "msh",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -105831,6 +105971,16 @@
         "source": "compiled"
     },
     {
+        "name": "Venom's Hunger",
+        "scryfallId": "01d276cd-e4ad-488f-8447-004aefad1ebb",
+        "oracleId": "8388faa0-f64e-4b01-836e-617f99b808a4",
+        "firstSet": "spm",
+        "firstPrintId": "01d276cd-e4ad-488f-8447-004aefad1ebb",
+        "firstPrintSet": "spm",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Venomcrawler",
         "scryfallId": "8afa5b18-8e05-44b8-ae55-4d0ebc1f4bd3",
         "oracleId": "f3a07ae4-b0f8-43e6-adba-217f220cc2d0",
@@ -107123,6 +107273,16 @@
         "firstSet": "leg",
         "firstPrintId": "21d00299-e183-4b3d-b015-18808e7135b9",
         "firstPrintSet": "leg"
+    },
+    {
+        "name": "Visions of Villainy",
+        "scryfallId": "f8f1e4f9-7415-437f-b694-ecbdd76db114",
+        "oracleId": "3b46800b-711b-4cbb-b296-26115b4f6839",
+        "firstSet": "msh",
+        "firstPrintId": "f8f1e4f9-7415-437f-b694-ecbdd76db114",
+        "firstPrintSet": "msh",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Vital Splicer",
@@ -111864,6 +112024,26 @@
         "firstPrintId": "e5ab68b3-864e-4fe3-a5c5-faa33b45da0f",
         "firstPrintSet": "mrd",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Wizard's Lightning",
+        "scryfallId": "59bf371a-164c-4db8-9207-197c2e7c3c10",
+        "oracleId": "2bd81743-84c8-43ec-86f5-68230036827b",
+        "firstSet": "dom",
+        "firstPrintId": "59bf371a-164c-4db8-9207-197c2e7c3c10",
+        "firstPrintSet": "dom",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Wizard's Retort",
+        "scryfallId": "bae30b7d-9306-46ef-adea-c4057f59c9c1",
+        "oracleId": "b828251c-86a9-454f-9852-d0876d0f5153",
+        "firstSet": "dom",
+        "firstPrintId": "bae30b7d-9306-46ef-adea-c4057f59c9c1",
+        "firstPrintSet": "dom",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {

@@ -580,6 +580,23 @@ export type StaticClauseIR =
      *  each basic land type among lands you control." Lowered to a
      *  `selfCostReduction` on the domain census. */
     | { readonly kind: "domain-self-cost-reduction"; readonly generic: number }
+    /** CR 601.2f — "This spell costs {N} less to cast if you control a
+     *  <descriptor>." A flat reduction gated on the caster's board. Lowered
+     *  to a `selfCostReduction` with `ifControls`. */
+    | {
+          readonly kind: "controls-self-cost-reduction";
+          readonly generic: number;
+          readonly ifControls: PermanentFilter;
+      }
+    /** CR 601.2f + CR 404.1 — "This spell costs {N} less to cast for each
+     *  <type> card in your graveyard" and its exile-and-graveyard twin.
+     *  Lowered to a `selfCostReduction` on the owned-cards census. */
+    | {
+          readonly kind: "owned-cards-self-cost-reduction";
+          readonly generic: number;
+          readonly cardTypes: readonly CardType[];
+          readonly zones: readonly ("graveyard" | "exile")[];
+      }
     /** CR 614.1a — "If <self> would be put into a graveyard from anywhere,
      *  reveal <self> and shuffle it into its owner's library instead".
      *  Lowered to `shuffleFromAnywhere`. */
@@ -1381,6 +1398,84 @@ export const domainSelfCostReductionRule: Rule<StaticClauseIR> = pattern(
             generic: Number(match[1]),
         })
 );
+
+/**
+ * CR 601.2f — the spell's own flat reduction, owed while its caster controls a
+ * matching permanent ("This spell costs {1} less to cast if you control an
+ * Otter"). The object is read by the shared controls clause, so a descriptor
+ * the intervening "if" accepts means the same thing here. A count ("two or
+ * more"), an opponent's board, a target condition ("if it targets …") or an
+ * event ("if a creature died this turn") is another form and stays refused.
+ */
+export const controlsSelfCostReductionRule: Rule<StaticClauseIR> = rule(
+    "controls self cost reduction",
+    (span, ctx): RuleResult<StaticClauseIR> => {
+        const match = span.match(CONTROLS_SELF_COST_REDUCTION);
+        if (match === null)
+            return fail(
+                'not "This spell costs {N} less to cast if you control …"',
+                span
+            );
+        const filter = singularControlledFilter(match[2]!, span, ctx);
+        if (!filter.ok) return filter;
+        return ok({
+            kind: "controls-self-cost-reduction" as const,
+            generic: Number(match[1]),
+            ifControls: filter.value,
+        });
+    }
+);
+
+const CONTROLS_SELF_COST_REDUCTION =
+    /^This spell costs \{(\d+)\} less to cast if you control (.+)$/;
+
+/**
+ * CR 601.2f + CR 404.1 — the spell's own reduction, counted over the cards its
+ * caster owns in a zone. Each census is one printed phrase: "instant and
+ * sorcery card" is a card of either type, and "you own in exile and in your
+ * graveyard" adds the face-up cards the caster owns in exile (CR 406.3a). A
+ * census with no fixture ("creature card in your graveyard", "noncreature,
+ * nonland card", "card type among cards") stays refused under its own key.
+ */
+export const ownedCardsSelfCostReductionRule: Rule<StaticClauseIR> = rule(
+    "owned cards self cost reduction",
+    (span): RuleResult<StaticClauseIR> => {
+        const match = span.match(OWNED_CARDS_SELF_COST_REDUCTION);
+        if (match === null)
+            return fail(
+                'not "This spell costs {N} less to cast for each … card …"',
+                span
+            );
+        const census = OWNED_CARD_CENSUSES.get(match[2]!);
+        if (census === undefined)
+            return fail(`"${match[2]}" is not an owned-card census`, span);
+        return ok({
+            kind: "owned-cards-self-cost-reduction" as const,
+            generic: Number(match[1]),
+            ...census,
+        });
+    }
+);
+
+const OWNED_CARDS_SELF_COST_REDUCTION =
+    /^This spell costs \{(\d+)\} less to cast for each (.+)$/;
+
+const OWNED_CARD_CENSUSES: ReadonlyMap<
+    string,
+    {
+        readonly cardTypes: readonly CardType[];
+        readonly zones: readonly ("graveyard" | "exile")[];
+    }
+> = new Map([
+    [
+        "instant and sorcery card in your graveyard",
+        { cardTypes: ["Instant", "Sorcery"], zones: ["graveyard"] },
+    ],
+    [
+        "creature card you own in exile and in your graveyard",
+        { cardTypes: ["Creature"], zones: ["exile", "graveyard"] },
+    ],
+]);
 
 /**
  * CR 601.3c — "You may cast this spell as though it had flash if you pay {N}
@@ -3821,6 +3916,8 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         speedCostReductionRule,
         nonHandCastCostReductionRule,
         domainSelfCostReductionRule,
+        controlsSelfCostReductionRule,
+        ownedCardsSelfCostReductionRule,
         flashSurchargeRule,
         loyaltyActivationAllowanceRule,
         offTurnCostModifierRule,

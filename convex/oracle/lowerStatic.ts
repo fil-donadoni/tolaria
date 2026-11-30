@@ -1257,6 +1257,30 @@ export function lowerStaticClause(
                     },
                 },
             };
+        case "controls-self-cost-reduction":
+            return {
+                ok: true,
+                lowered: {
+                    selfCostReduction: {
+                        costReduction: { X: clause.generic },
+                        ifControls: clause.ifControls,
+                    },
+                },
+            };
+        case "owned-cards-self-cost-reduction":
+            return {
+                ok: true,
+                lowered: {
+                    selfCostReduction: {
+                        costReduction: {
+                            perCount: { X: clause.generic },
+                            countMode: "owned-cards",
+                            cardTypes: [...clause.cardTypes],
+                            zones: [...clause.zones],
+                        },
+                    },
+                },
+            };
         case "damage-prevention-counter-removal":
             return {
                 ok: true,
