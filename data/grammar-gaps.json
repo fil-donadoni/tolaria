@@ -7356,6 +7356,11 @@
         },
         {
             "kind": "scenario",
+            "key": "validate-effect-script › \"returnSelfToHand\" is not the spell's last instruction — the redirect moves the card only as resolution finishes (CR 608.2n), so an Op printed after it would run while the card is still on the stack",
+            "issue": 11329
+        },
+        {
+            "kind": "scenario",
             "key": "validate-effect-script › Aegis Sculptor ability \"aegis-sculptor-trigger\": effects[1]: then[1]: Op \"moveZone\" field \"bind\" is only valid with \"cards\" and to: \"battlefield\"",
             "issue": 8035
         },
