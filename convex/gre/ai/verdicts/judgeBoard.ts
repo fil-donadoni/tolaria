@@ -258,6 +258,13 @@ export function renderJudgeBoard(
     lines.push(
         `Turn ${view.turn}, ${view.phase.replace(/_/g, " ").toLowerCase()}. Active player: ${view.activePlayerId === seatId ? "you" : "the opponent"}. Priority: ${view.priorityPlayerId === seatId ? "you" : "the opponent"}.`
     );
+    const deaths = state.deathsThisTurn ?? 0;
+    const toGraveyard = state.permanentsToGraveyardThisTurn ?? 0;
+    if (deaths > 0 || toGraveyard > 0) {
+        lines.push(
+            `This turn: creatures died: ${deaths}; permanents put into a graveyard from the battlefield: ${toGraveyard}.`
+        );
+    }
     if (view.combat) {
         const attackers = view.combat.attackerIds
             .map((id) => nameById.get(id) ?? id)

@@ -157,6 +157,11 @@ export function claudeJudgeArgs(call: JudgeCall): string[] {
 
 // ── Binding (thin, never called by a test) ───────────────────────────────────
 
+/** A call still running after this long is killed and counted as no
+ *  answer, so one hung child cannot stall the run. The Judge gate's slowest
+ *  calls took well under a minute. */
+export const JUDGE_CALL_TIMEOUT_MS = 10 * 60 * 1000;
+
 /** The real model: one `claude -p` child per call, in a fresh empty
  *  directory under the system temp dir, outside the repository. */
 export const claudeCliModel: JudgeModel = (call) =>
@@ -165,6 +170,7 @@ export const claudeCliModel: JudgeModel = (call) =>
         const child = spawn("claude", claudeJudgeArgs(call), {
             cwd: dir,
             stdio: ["pipe", "pipe", "pipe"],
+            timeout: JUDGE_CALL_TIMEOUT_MS,
         });
         let out = "";
         let err = "";

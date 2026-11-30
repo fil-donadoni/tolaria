@@ -26,6 +26,7 @@ import type { JudgePositionsFile } from "../convex/gre/ai/verdicts/judgePosition
 import { parseJudgeArgs } from "./lib/verdict-judge-args";
 import {
     armsOf,
+    checkGuidanceNames,
     formatJudgeReport,
     runJudge,
     sha256,
@@ -115,13 +116,7 @@ async function main(): Promise<void> {
     }
 
     const guidance = args.guidance.map(readGuidance);
-    const names = new Set<string>();
-    for (const g of guidance) {
-        if (names.has(g.name)) {
-            throw new Error(`two guidance texts are named ${g.name}`);
-        }
-        names.add(g.name);
-    }
+    checkGuidanceNames(guidance);
     const brainRows = args.brain
         ? ((
               JSON.parse(readFileSync(args.brain, "utf8")) as {

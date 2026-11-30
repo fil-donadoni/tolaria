@@ -126,6 +126,24 @@ export function askedPositions(
     return positions.filter((p) => !p.indifferent);
 }
 
+/** Refuses guidance texts whose arms would merge: two of one name, or one
+ *  named as the no-guidance arm (its answers would fold into the baseline
+ *  column and both the delta and the admission would come out wrong). */
+export function checkGuidanceNames(guidance: readonly GuidanceText[]): void {
+    const names = new Set<string>();
+    for (const g of guidance) {
+        if (g.name === BASELINE_ARM) {
+            throw new Error(
+                `a guidance text may not be named ${BASELINE_ARM}: that is the no-guidance arm`
+            );
+        }
+        if (names.has(g.name)) {
+            throw new Error(`two guidance texts are named ${g.name}`);
+        }
+        names.add(g.name);
+    }
+}
+
 /** Every arm of a run: the baseline, then one per guidance text. */
 export function armsOf(
     guidance: readonly GuidanceText[]
@@ -460,6 +478,13 @@ export function formatJudgeReport(input: JudgeReportInput): string {
     out.push(
         `== admission (the Judge gate's rule: n ≥ ${JUDGE_MIN_CLASS_N}, model beats the Brain's seed-averaged agreement by ≥ ${JUDGE_MARGIN_POINTS} points)`
     );
+    if (input.brainRows) {
+        const covered = new Set(input.brainRows.map((r) => r.verdictId));
+        const matched = asked.filter((p) => covered.has(p.verdictId)).length;
+        out.push(
+            `  Brain rows matched : ${matched} of ${asked.length} judged Verdicts (a Verdict without a row is outside the comparator)`
+        );
+    }
     if (!brain) {
         out.push(
             "  no Brain reading supplied (--brain <verdicts:pick-agreement OUT file>): no class can be admitted"

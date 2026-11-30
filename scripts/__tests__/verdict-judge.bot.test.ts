@@ -14,6 +14,7 @@ import {
     admitClasses,
     agreementByClass,
     brainByClass,
+    checkGuidanceNames,
     formatJudgeReport,
     runJudge,
     sha256,
@@ -312,6 +313,25 @@ describe("verdicts:judge — the report", () => {
             /arm primer:[\s\S]*admitted: activate, cast, declare-attackers, land-drop, pass\n/
         );
         expect(report).toContain("must floor: not measured here");
+        expect(report).toContain("Brain rows matched : 111 of 111");
+    });
+
+    it("refuses a guidance text that would merge into another arm", () => {
+        expect(() =>
+            checkGuidanceNames([{ name: BASELINE_ARM, text: "x" }])
+        ).toThrow(/no-guidance arm/);
+        expect(() =>
+            checkGuidanceNames([
+                { name: "a", text: "x" },
+                { name: "a", text: "y" },
+            ])
+        ).toThrow(/two guidance texts/);
+        expect(() =>
+            checkGuidanceNames([
+                { name: "a", text: "x" },
+                { name: "b", text: "y" },
+            ])
+        ).not.toThrow();
     });
 });
 
