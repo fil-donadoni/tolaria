@@ -210,7 +210,14 @@ describe("bonus mana from ANOTHER player's effect is keyed on that effect's cont
 
     it("p2's High Tide: p1 (False Dawn) taps an Island for {W} + {U}", () => {
         const state = afterFalseDawn();
-        state.highTideThisTurn = ["p2"];
+        state.landManaRidersThisTurn = [
+            {
+                subtype: "Island",
+                color: "U",
+                mode: "additional",
+                controllerId: "p2",
+            },
+        ];
         expect(
             applyLandManaReplacement(state, "p1", islandOf(state, "p1"), {
                 U: 1,
@@ -220,7 +227,14 @@ describe("bonus mana from ANOTHER player's effect is keyed on that effect's cont
 
     it("p1's High Tide: p2 taps an Island for {U} + {W}", () => {
         const state = afterFalseDawn();
-        state.highTideThisTurn = ["p1"];
+        state.landManaRidersThisTurn = [
+            {
+                subtype: "Island",
+                color: "U",
+                mode: "additional",
+                controllerId: "p1",
+            },
+        ];
         expect(
             applyLandManaReplacement(state, "p2", islandOf(state, "p2"), {
                 U: 1,

@@ -1945,7 +1945,9 @@ describe("schema drift guard", () => {
             },
         ];
         state.drawLookReplacements = [{ playerId: "p1", x: 3 }];
-        state.landManaReplacedToBlueThisTurn = ["p1"];
+        state.landManaRidersThisTurn = [
+            { playerId: "p1", color: "U", mode: "override" },
+        ];
         state.abilityResolutionCounts = { "src-1:ability-1": 1 };
         state.monarchId = "p1";
         state.monarchReturnWatch = [
@@ -3044,29 +3046,34 @@ describe("optional field round-trip smoke tests", () => {
         );
     });
 
-    it("landManaReplacedToBlueThisTurn (Deep Water)", () => {
+    it("landManaRidersThisTurn (Chaos Moon, High Tide, Deep Water riders)", () => {
         const state = freshState();
-        state.landManaReplacedToBlueThisTurn = ["p1"];
-        expect(roundTrip(state).landManaReplacedToBlueThisTurn).toEqual(["p1"]);
-    });
-
-    it("highTideThisTurn (FEM High Tide — additive, stacks)", () => {
-        const state = freshState();
-        // Two High Tides → two entries (each contributes one extra {U}).
-        state.highTideThisTurn = ["p1", "p1"];
-        expect(roundTrip(state).highTideThisTurn).toEqual(["p1", "p1"]);
-    });
-
-    it("landManaRidersThisTurn (Chaos Moon — parametrized riders)", () => {
-        const state = freshState();
-        state.landManaRidersThisTurn = [
+        // Two High Tides are two entries (each contributes one extra {U});
+        // Deep Water is a player-scoped override over any land.
+        const riders: NonNullable<GameState["landManaRidersThisTurn"]> = [
             { subtype: "Mountain", color: "R", mode: "additional" },
             { subtype: "Mountain", color: "C", mode: "override" },
+            {
+                subtype: "Island",
+                color: "U",
+                mode: "additional",
+                controllerId: "p1",
+            },
+            {
+                subtype: "Island",
+                color: "U",
+                mode: "additional",
+                controllerId: "p1",
+            },
+            {
+                playerId: "p1",
+                color: "U",
+                mode: "override",
+                controllerId: "p1",
+            },
         ];
-        expect(roundTrip(state).landManaRidersThisTurn).toEqual([
-            { subtype: "Mountain", color: "R", mode: "additional" },
-            { subtype: "Mountain", color: "C", mode: "override" },
-        ]);
+        state.landManaRidersThisTurn = structuredClone(riders);
+        expect(roundTrip(state).landManaRidersThisTurn).toEqual(riders);
     });
 
     it("landPlayLocked (Worms of the Earth)", () => {

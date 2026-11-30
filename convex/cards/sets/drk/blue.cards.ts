@@ -884,9 +884,9 @@ export const danceOfMany = defineCard(() => ({
 // it produces {U} instead of any other type." (CR 605 activated ability that
 // resolves on the stack; CR 614 self-replacement of the mana TYPE — the same
 // total quantity is produced, only the colour becomes {U}. The replacement is a
-// per-turn, controller-scoped flag (`replaceLandManaWithBlue`) consumed by the
-// engine's single `applyLandManaReplacement` mana funnel; expires at CLEANUP,
-// CR 514.2.)
+// per-turn "override" land-mana rider scoped to the controller's taps
+// (`addLandManaRider`), consumed by the engine's single
+// `applyLandManaReplacement` mana funnel; expires at CLEANUP, CR 514.2.)
 export const deepWater = defineCard(() => ({
     id: "9dd6a230-6bc0-499c-b7fd-4aaa2569f98f",
     rarity: "common",
@@ -905,7 +905,11 @@ export const deepWater = defineCard(() => ({
             resolve: (ctx: SpellContext) => {
                 // CR 614 — arm the controller's land-mana → {U} replacement for
                 // the rest of the turn.
-                ctx.replaceLandManaWithBlue(ctx.controller);
+                ctx.addLandManaRider({
+                    playerId: ctx.controller,
+                    color: "U",
+                    mode: "override",
+                });
             },
         },
     ],

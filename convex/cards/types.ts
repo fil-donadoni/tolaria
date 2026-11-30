@@ -7519,29 +7519,21 @@ export interface SpellContext {
         actions: GraveyardPlayAction[],
         maxManaValue?: number
     ) => void;
-    /** Replaces the mana produced by `playerId`'s LANDS with {U} until end of
-     *  turn (CR 614 — Deep Water: "if you tap a land you control for mana, it
-     *  produces {U} instead of any other type"). The same total quantity of mana
-     *  is produced, only the type changes; non-land mana sources are unaffected.
-     *  Idempotent (stacking Deep Water activations don't compound). Cleared at
-     *  CLEANUP. */
-    replaceLandManaWithBlue: (playerId: string) => void;
-    /** Arms a FEM High Tide rider for `playerId` until end of turn: each time
-     *  that player taps an Island for mana, they add an additional {U} on top of
-     *  the Island's normal output (CR 614-style additive replacement). Unlike
-     *  `replaceLandManaWithBlue`, this is additive AND stacks — two High Tides
-     *  give two extra {U} per Island tap. Cleared at CLEANUP. */
-    addHighTide: (playerId: string) => void;
-    /** Arms a turn-scoped, parametrized land-mana rider until end of turn
-     *  (CR 614 / 514.2). The generalized form of `addHighTide`: when ANY player
-     *  taps a land of the named `subtype` for mana this turn,
+    /** Arms a turn-scoped land-mana rider until end of turn (CR 614 /
+     *  514.2), read by the `applyLandManaReplacement` funnel. It applies when a
+     *  land with `subtype` (absent = any land) is tapped for mana by
+     *  `playerId` (absent = any player):
      *  - `mode: "additional"` adds one more `color` on top of normal output
-     *    (Chaos Moon odd — Mountain adds an additional {R}); stacks per arm.
+     *    (High Tide — Island +{U}; Chaos Moon odd — Mountain +{R}); each arm
+     *    stacks.
      *  - `mode: "override"` rewrites the land's whole output to that total
-     *    quantity of `color` (Chaos Moon even — Mountain produces {C} instead).
+     *    quantity of `color` (Deep Water — your lands produce {U}; Chaos Moon
+     *    even — Mountain produces {C}).
+     *  The rider's controller (CR 106.3) is the resolving item's caster.
      *  Cleared at CLEANUP. */
     addLandManaRider: (rider: {
-        subtype: string;
+        subtype?: string;
+        playerId?: string;
         color: Color;
         mode: "additional" | "override";
     }) => void;

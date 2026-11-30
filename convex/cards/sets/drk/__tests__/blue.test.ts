@@ -714,12 +714,21 @@ describe("Deep Water (CR 614 — lands produce {U} instead of their type)", () =
         const state = makeState();
         state.players[0].battlefield = [dw];
         resolveActivated(state, dw, "deep-water-replace");
-        expect(state.landManaReplacedToBlueThisTurn).toContain("p1");
+        expect(state.landManaRidersThisTurn).toEqual([
+            {
+                playerId: "p1",
+                color: "U",
+                mode: "override",
+                controllerId: "p1",
+            },
+        ]);
     });
 
     it("rewrites a tapped land's output to {U} of the same quantity", () => {
         const state = makeState();
-        state.landManaReplacedToBlueThisTurn = ["p1"];
+        state.landManaRidersThisTurn = [
+            { playerId: "p1", color: "U", mode: "override" },
+        ];
         const forest = makeInstance(FOREST, { controllerId: "p1" });
         // A Forest taps for {G}; Deep Water rewrites it to {U}.
         const out = applyLandManaReplacement(state, "p1", forest, { G: 1 });
@@ -728,7 +737,9 @@ describe("Deep Water (CR 614 — lands produce {U} instead of their type)", () =
 
     it("preserves quantity for a multi-mana land (2 → {U}{U})", () => {
         const state = makeState();
-        state.landManaReplacedToBlueThisTurn = ["p1"];
+        state.landManaRidersThisTurn = [
+            { playerId: "p1", color: "U", mode: "override" },
+        ];
         const land = makeInstance(FOREST, { controllerId: "p1" });
         // Hypothetical {G}{G} land output — only the TYPE changes (CR 614).
         expect(applyLandManaReplacement(state, "p1", land, { G: 2 })).toEqual({
@@ -738,7 +749,9 @@ describe("Deep Water (CR 614 — lands produce {U} instead of their type)", () =
 
     it("does not affect non-land mana sources (Fellwar Stone stays its colour)", () => {
         const state = makeState();
-        state.landManaReplacedToBlueThisTurn = ["p1"];
+        state.landManaRidersThisTurn = [
+            { playerId: "p1", color: "U", mode: "override" },
+        ];
         const rock = makeInstance(fellwarStone.id, { controllerId: "p1" });
         expect(applyLandManaReplacement(state, "p1", rock, { R: 1 })).toEqual({
             R: 1,
@@ -747,7 +760,9 @@ describe("Deep Water (CR 614 — lands produce {U} instead of their type)", () =
 
     it("does not affect a player who hasn't activated Deep Water", () => {
         const state = makeState();
-        state.landManaReplacedToBlueThisTurn = ["p1"];
+        state.landManaRidersThisTurn = [
+            { playerId: "p1", color: "U", mode: "override" },
+        ];
         const forest = makeInstance(FOREST, { controllerId: "p2" });
         expect(applyLandManaReplacement(state, "p2", forest, { G: 1 })).toEqual(
             {
@@ -758,14 +773,18 @@ describe("Deep Water (CR 614 — lands produce {U} instead of their type)", () =
 
     it("expires at CLEANUP (until end of turn, CR 514.2)", () => {
         const state = makeState({ phase: "CLEANUP" });
-        state.landManaReplacedToBlueThisTurn = ["p1"];
+        state.landManaRidersThisTurn = [
+            { playerId: "p1", color: "U", mode: "override" },
+        ];
         finalizeCleanup(state);
-        expect(state.landManaReplacedToBlueThisTurn).toBeUndefined();
+        expect(state.landManaRidersThisTurn).toBeUndefined();
     });
 
     it("survives projection — a {U} pool produced under Deep Water is visible", () => {
         const state = makeState();
-        state.landManaReplacedToBlueThisTurn = ["p1"];
+        state.landManaRidersThisTurn = [
+            { playerId: "p1", color: "U", mode: "override" },
+        ];
         const forest = makeInstance(FOREST, { controllerId: "p1" });
         const out = applyLandManaReplacement(state, "p1", forest, { G: 1 });
         state.players[0].manaPool = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };

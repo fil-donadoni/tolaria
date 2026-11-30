@@ -162,7 +162,14 @@ describe("Infernal Darkness — every land taps for {B} (CR 106.7 / 614)", () =>
         expect(applyLandManaReplacement(state, "p1", frs, opt)).toEqual({
             B: 1,
         });
-        state.highTideThisTurn = ["p1"];
+        state.landManaRidersThisTurn = [
+            {
+                subtype: "Island",
+                color: "U",
+                mode: "additional",
+                controllerId: "p1",
+            },
+        ];
         const isl = makeInstance(island().id, {
             id: "isl",
             controllerId: "p1",
@@ -210,7 +217,9 @@ describe("Naked Singularity / Reality Twist — a basic taps for its mapped colo
 describe("Deep Water — the controller's lands count as {U} sources (CR 614)", () => {
     it("p1's Forest is {U} to the planner and the picker, p2's Forest stays {G}", () => {
         const state = board();
-        state.landManaReplacedToBlueThisTurn = ["p1"];
+        state.landManaRidersThisTurn = [
+            { playerId: "p1", color: "U", mode: "override" },
+        ];
         expect(sourceOptionColors(state, "p1", "frs")).toEqual([{ U: 1 }]);
         expect(sourceOptionColors(state, "p2", "opp-frs")).toEqual([{ G: 1 }]);
         expect(
@@ -231,6 +240,36 @@ describe("Deep Water — the controller's lands count as {U} sources (CR 614)", 
                 state
             )
         ).toEqual(new Set(["G"]));
+    });
+
+    it("with Chaos Moon's Mountain override, the Mountain ends {C} whichever rider was armed first", () => {
+        // CR 614 — the funnel's fixed order: a rider over any land (Deep
+        // Water) applies before a subtype-keyed one (Chaos Moon), so arming
+        // order does not decide the colour.
+        const deepWater = {
+            playerId: "p1",
+            color: "U",
+            mode: "override",
+        } as const;
+        const chaosMoon = {
+            subtype: "Mountain",
+            color: "C",
+            mode: "override",
+        } as const;
+        for (const riders of [
+            [deepWater, chaosMoon],
+            [chaosMoon, deepWater],
+        ]) {
+            const state = board();
+            state.landManaRidersThisTurn = [...riders];
+            const mtn = getPlayer(state, "p1").battlefield.find(
+                (c) => c.id === "mtn"
+            )!;
+            expect(
+                applyLandManaReplacement(state, "p1", mtn, { R: 1 })
+            ).toEqual({ C: 1 });
+            expect(sourceOptionColors(state, "p1", "frs")).toEqual([{ U: 1 }]);
+        }
     });
 });
 
@@ -320,7 +359,9 @@ describe("full path — announceCast + autoTapForPayment (CR 106.7)", () => {
         state.players[0].battlefield = state.players[0].battlefield.filter(
             (c) => c.id === "frs"
         );
-        state.landManaReplacedToBlueThisTurn = ["p1"];
+        state.landManaRidersThisTurn = [
+            { playerId: "p1", color: "U", mode: "override" },
+        ];
         const harness = makeMutationCtx("p1", [gameStateSeed(state)]);
         await run(harness, announceCast, { cardInstanceId: "recall" });
         await run(harness, selectTargets, {
