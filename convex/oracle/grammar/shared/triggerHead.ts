@@ -185,6 +185,10 @@ export type TriggerHeadIR =
     /** CR 701.61a — "whenever you forage": the controller exiled three
      *  cards from their graveyard or sacrificed a Food. */
     | { readonly kind: "foraged"; readonly scope: "you" }
+    /** CR 606.2 + CR 606.3 — "whenever you activate a loyalty ability": an
+     *  activated ability with a loyalty symbol in its cost, of a permanent the
+     *  controller controls (only they may activate it). */
+    | { readonly kind: "loyalty-ability-activated"; readonly scope: "you" }
     /** CR 119.9 — "whenever you gain life": one life-gain event of the
      *  ability's controller (a gain of 0 is no event). */
     | { readonly kind: "life-gained"; readonly scope: "you" }
@@ -953,6 +957,13 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
     ["whenever you give a gift", { kind: "gift-given", scope: "you" }],
     // CR 701.61a — the controller performed either half of forage.
     ["whenever you forage", { kind: "foraged", scope: "you" }],
+    // CR 606.2 + CR 606.3 — any loyalty ability the controller activates, of
+    // any permanent of theirs; "of a Chandra planeswalker" / "of enchanted
+    // planeswalker" narrow the source and are other heads.
+    [
+        "whenever you activate a loyalty ability",
+        { kind: "loyalty-ability-activated", scope: "you" },
+    ],
     // CR 119.9 — "you" is the ability's controller; an opponent's gain is
     // another head.
     ["whenever you gain life", { kind: "life-gained", scope: "you" }],
@@ -1365,6 +1376,7 @@ export function headPronounReferent(
         case "gift-given":
         case "expend":
         case "foraged":
+        case "loyalty-ability-activated":
         case "counters-put":
         case "life-gained":
         case "life-gained-or-lost":

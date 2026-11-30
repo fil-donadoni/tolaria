@@ -256,6 +256,9 @@ const COMPILED_TRIGGER_SOURCE_SURVIVES: Record<
     expend: () => true,
     // CR 701.61a — the source watches its controller forage.
     foraged: () => true,
+    // CR 606.2 — the source watches its controller activate a loyalty
+    // ability.
+    "loyalty-ability-activated": () => true,
     "counters-put": () => true,
     // CR 119.3 — the source watches its controller's life total change.
     "life-gained": () => true,

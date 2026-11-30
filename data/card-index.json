@@ -111093,6 +111093,16 @@
         "source": "compiled"
     },
     {
+        "name": "Way of the Paradox",
+        "scryfallId": "98dc5470-507a-4364-8480-42607255e56c",
+        "oracleId": "76771cd1-6b74-49bb-9421-8845fe344567",
+        "firstSet": "fra",
+        "firstPrintId": "98dc5470-507a-4364-8480-42607255e56c",
+        "firstPrintSet": "fra",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Wayfarer's Bauble",
         "scryfallId": "3db8fc1d-69fa-4a88-8f12-11fd614aac01",
         "oracleId": "31f15274-301b-47c5-ba19-0ced04520878",

@@ -260,6 +260,8 @@ export const EVENT_FIELD_KINDS: {
         permanentTypes: "scalar",
         permanentSubtypes: "scalar",
         abilityId: "scalar",
+        // CR 606.2 — a loyalty symbol in the cost.
+        loyaltyAbility: "scalar",
     },
     // CR 603.8 — the state-trigger sweep carries no payload at all.
     STATE_CHECK: {},

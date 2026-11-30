@@ -10816,7 +10816,8 @@ export function untapPermanent(
 export function emitAbilityActivated(
     state: GameState,
     card: CardInstanceState,
-    abilityId: string
+    abilityId: string,
+    loyaltyAbility: boolean
 ): void {
     state.pendingEvents = (state.pendingEvents ?? []).concat([
         {
@@ -10826,6 +10827,9 @@ export function emitAbilityActivated(
             permanentTypes: card.types.slice(),
             permanentSubtypes: card.subtypes.slice(),
             abilityId,
+            // CR 606.2 — a loyalty symbol in the cost makes it a loyalty
+            // ability.
+            loyaltyAbility,
         },
     ]);
 }

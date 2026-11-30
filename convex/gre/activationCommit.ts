@@ -28,6 +28,7 @@ import {
 } from "./activatedAbilities";
 import { recordExhaust } from "./exhaust";
 import { emitAbilityActivated } from "./state";
+import { isLoyaltyAbility } from "./loyalty";
 import { stackTransformStamp } from "./transform";
 
 /** Everything an activation contributes to its stack item BEYOND the source
@@ -143,18 +144,22 @@ export function recordActivation(
     const map: Record<string, number> = card.activationsThisTurn ?? {};
     map[abilityId] = (map[abilityId] ?? 0) + 1;
     card.activationsThisTurn = map;
+    const ability = getEffectiveActivatedAbilities(card).find(
+        (entry) => entry.ability.id === abilityId
+    )?.ability;
     // CR 702.177a — an exhaust ability is spent for good by its activation.
-    recordExhaust(
-        card,
-        getEffectiveActivatedAbilities(card).find(
-            (entry) => entry.ability.id === abilityId
-        )?.ability
-    );
+    recordExhaust(card, ability);
     // CR 602.1 — non-{T} activated abilities emit ABILITY_ACTIVATED so
     // "tapped or non-tap ability activated" punishers (Haunting Wind,
     // Powerleech, Artifact Possession) can react. {T} abilities are covered by
     // PERMANENT_TAPPED instead, avoiding a double trigger.
     if (!taps) {
-        emitAbilityActivated(state, card, abilityId);
+        // CR 606.2 — the event says whether it was a loyalty ability.
+        emitAbilityActivated(
+            state,
+            card,
+            abilityId,
+            ability !== undefined && isLoyaltyAbility(ability)
+        );
     }
 }
