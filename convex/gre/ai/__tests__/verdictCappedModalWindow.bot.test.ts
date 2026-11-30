@@ -28,6 +28,7 @@ import {
 } from "../../moves";
 import type { GameState } from "../../state";
 import type { ScenarioSpec } from "../../../debugScenarioSpec";
+import { getCardByName } from "../../../cards";
 
 const COMMAND = "Kozilek's Command";
 
@@ -153,33 +154,140 @@ describe("a capped mode-combination window keeps the same moves on two builds (i
     });
 });
 
+/** The issue #10981 refusal board: Kozilek's Command over four Wastes, two
+ *  Bears (mana value 2, so exile-creature is legal only at X = 2), and one
+ *  graveyard card per seat — so "exile up to two target cards from
+ *  graveyards" at X = 2 picks a SET spanning both seats. `extra` rides along. */
+function setAcrossSeatsBoard(extra: ScenarioSpec["cards"] = []): ScenarioSpec {
+    return {
+        cards: [
+            { name: COMMAND, owner: "me", zone: "hand" },
+            { name: "Wastes", owner: "me", zone: "battlefield", count: 4 },
+            {
+                name: "Grizzly Bears",
+                owner: "opp",
+                zone: "battlefield",
+                count: 2,
+            },
+            { name: "Lightning Bolt", owner: "opp", zone: "graveyard" },
+            { name: "Giant Growth", owner: "me", zone: "graveyard" },
+            ...extra,
+        ],
+        phase: "PRECOMBAT_MAIN",
+        turn: 3,
+        landCount: 0,
+        libraryCount: 20,
+    };
+}
+
+/** The Command casts whose graveyard-exile group took two or more cards. */
+function multiCardExiles(moves: Move[]): Move[] {
+    return moves.filter(
+        (move) =>
+            move.kind === "cast-spell" &&
+            move.targets.filter((t) => t.type === "graveyard-card").length >= 2
+    );
+}
+
+describe("a symmetric target set keys alike on two builds (issue #11151)", () => {
+    it("announces a cross-seat graveyard SET in the same order whichever seat the Bot holds", () => {
+        // CR 601.2c — "up to X target cards from graveyards" is one group whose
+        // picks are a set. Its tuple used to follow the board walk (absolute
+        // seat, then zone position), so the Bot seated second announced
+        // [Lightning Bolt, Giant Growth] where the rebuild announced
+        // [Giant Growth, Lightning Bolt], and the canonical keys differed.
+        const spec = setAcrossSeatsBoard();
+        const first = buildSetupFreeVerdictState(spec);
+        const firstBot = first.players[0].id;
+        const { live, botId } = seatedSecond(spec);
+
+        const liveSets = multiCardExiles(commandCasts(live, botId));
+        expect(liveSets.length).toBeGreaterThan(0);
+        expect(canonicalKeys(liveSets, live, botId)).toEqual(
+            canonicalKeys(
+                multiCardExiles(commandCasts(first, firstBot)),
+                first,
+                firstBot
+            )
+        );
+    });
+
+    it("lowers the Bot's decision on that board — the issue #10981 refusal was the set order, not the cut", () => {
+        const { live, botId } = seatedSecond(setAcrossSeatsBoard());
+        const pass = candidateMoves(live, botId).find(
+            (move) => move.kind === "pass"
+        );
+        expect(pass).toBeDefined();
+
+        const outcome = lowerDecision(live, botId, describeMove(pass!, live));
+
+        if (!outcome.ok) throw new Error(outcome.error);
+        const { candidates, botPickIndex } = outcome.lowered;
+        expect(candidates[botPickIndex]).toBeDefined();
+    });
+
+    it("still keys two different SETS apart", () => {
+        // Three graveyard cards make three two-card sets at X = 2. Arranging a
+        // set's picks must not merge sets: one key, one set.
+        const state = buildSetupFreeVerdictState(
+            setAcrossSeatsBoard([
+                { name: "Dark Ritual", owner: "me", zone: "graveyard" },
+            ])
+        );
+        const botId = state.players[0].id;
+        const nameOf = (id: string) =>
+            state.players
+                .flatMap((p) => p.graveyard)
+                .find((card) => card.id === id)?.card.id ?? id;
+        const setsByKey = new Map<string, Set<string>>();
+        for (const move of multiCardExiles(commandCasts(state, botId))) {
+            if (move.kind !== "cast-spell") continue;
+            const set = move.targets
+                .filter((t) => t.type === "graveyard-card")
+                .map((t) => nameOf(t.id))
+                .sort()
+                .join("+");
+            const key = canonicalMoveKey(move, state, botId);
+            const sets = setsByKey.get(key) ?? new Set<string>();
+            sets.add(set);
+            setsByKey.set(key, sets);
+        }
+        const everySet = new Set(
+            [...setsByKey.values()].flatMap((sets) => [...sets])
+        );
+        expect(everySet.size).toBe(3);
+        for (const sets of setsByKey.values()) expect(sets.size).toBe(1);
+    });
+});
+
 describe("a cut window whose lists still differ names the cut (issue #10981)", () => {
     it("refuses as truncated-window, naming the card and its mode combination", () => {
-        // Two Bears (mana value 2) make exile-creature legal only at X = 2,
-        // where "exile up to two cards" picks one card from EACH graveyard: a
-        // set whose array order follows the seat walk, which the canonical key
-        // keeps as semantic, so that uncut window lists differ on the two
-        // builds. Meanwhile spawn + scry-draw (three X values × four player
-        // pairs) is cut. Lists that differ beside a cut window are refused
-        // with the cut named, not as a lowering that lost a fact.
-        const { live, botId } = seatedSecond({
-            cards: [
-                { name: COMMAND, owner: "me", zone: "hand" },
-                { name: "Wastes", owner: "me", zone: "battlefield", count: 4 },
-                {
-                    name: "Grizzly Bears",
-                    owner: "opp",
-                    zone: "battlefield",
-                    count: 2,
-                },
-                { name: "Lightning Bolt", owner: "opp", zone: "graveyard" },
-                { name: "Giant Growth", owner: "me", zone: "graveyard" },
-            ],
-            phase: "PRECOMBAT_MAIN",
-            turn: 3,
-            landCount: 0,
-            libraryCount: 20,
-        });
+        // spawn + scry-draw (three X values × four player pairs) is cut. Beside
+        // that cut the lists genuinely differ: the Bot's Hill Giant carries a
+        // one-shot "until end of turn" Prodigal Sorcerer ping, which no spec can
+        // express (`dropped`), so the live board offers pings the rebuild does
+        // not. Lists that differ beside a cut window are refused with the cut
+        // named, not as a lowering that lost a fact. (Before issue #11151 this
+        // board needed no grant: the cross-seat exile SET alone differed.)
+        const { live, botId } = seatedSecond(
+            setAcrossSeatsBoard([
+                { name: "Hill Giant", owner: "me", zone: "battlefield" },
+            ])
+        );
+        const giant = live.players
+            .find((p) => p.id === botId)!
+            .battlefield.find(
+                (card) => card.card.id === getCardByName("Hill Giant").id
+            )!;
+        giant.grantedActivatedAbilities = [
+            {
+                sourceCardId: getCardByName("Prodigal Sorcerer").id,
+                abilityId: "prodigal-sorcerer-ability",
+                origin: "card-abilities",
+                duration: { phase: "end-of-turn" },
+                seq: 1,
+            },
+        ];
         const pass = candidateMoves(live, botId).find(
             (move) => move.kind === "pass"
         );
@@ -193,6 +301,7 @@ describe("a cut window whose lists still differ names the cut (issue #10981)", (
         expect(outcome.error).toContain(`${COMMAND} [`);
         expect(outcome.error).toMatch(/kept 10, cut \d+ in play/);
         expect(outcome.error).not.toContain("offers a different decision");
+        expect(outcome.dropped.join("\n")).toContain("until-end-of-turn");
         // The position is still carried, so the refusal can be rebuilt.
         expect(outcome.spec?.cards.some((c) => c.name === COMMAND)).toBe(true);
     });

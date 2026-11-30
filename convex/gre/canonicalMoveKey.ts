@@ -59,6 +59,16 @@
 // equality up to isomorphism would live). ARRAY order is likewise semantic and
 // left alone: `tapPlan` and a `resolution-choice`'s `cardInstanceIds` are
 // ordered payloads, so sorting them would discard a real difference.
+//
+// A Move's `targets` is the one array that is partly a SET: the picks of one
+// symmetric target group ("exile up to X target cards from graveyards") are
+// the same announcement in any order. This file cannot tell where one group
+// ends and the next begins — only the enumerator holds the requirement list —
+// so the order is fixed at the SOURCE instead (issue #11151): `moves.ts`
+// arranges each symmetric group's picks with {@link canonicalTargetOrderer},
+// in the same coordinates this key is written in, and the key then reads one
+// order on both builds. An ORDERED group (CR 601.2c, kicked Jilt) keeps every
+// arrangement as its own move and is never re-sorted.
 
 import type { GameState } from "./state";
 import type { Move } from "./moves";
@@ -290,6 +300,38 @@ export function canonicalMoveKeyer(
         JSON.stringify(
             canonicalise(abstractOptionAnswers(move, state, subst), subst)
         );
+}
+
+/**
+ * CR 601.2c (issue #11151) — arranges the picks of ONE symmetric target group
+ * in the frame {@link canonicalMoveKey} keys in: by each pick's canonical
+ * coordinates (relative seat, card definition id), never by the board walk's
+ * absolute `players[]` index and zone position. Two builds of the same
+ * position then announce the same SET in the same order, so the same
+ * announcement keys alike on both.
+ *
+ * The maps are walked lazily, on the first group that needs arranging, and
+ * once per orderer: a board whose groups all take one target pays nothing.
+ * Picks whose coordinates tie are interchangeable to the key (they
+ * canonicalise to the same token), so the stable sort's tie order cannot make
+ * two builds disagree.
+ */
+export function canonicalTargetOrderer(
+    state: GameState,
+    deciderId: string
+): <T>(picks: readonly T[]) => T[] {
+    let keyOf: ((pick: unknown) => string) | undefined;
+    return <T>(picks: readonly T[]): T[] => {
+        if (keyOf === undefined) {
+            const subst = substitution(state, deciderId);
+            keyOf = (pick) => JSON.stringify(canonicalise(pick, subst));
+        }
+        const key = keyOf;
+        return picks
+            .map((pick): [string, T] => [key(pick), pick])
+            .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+            .map(([, pick]) => pick);
+    };
 }
 
 /** Prefix for an answer to an abstract-option choice, keyed by its label. */
