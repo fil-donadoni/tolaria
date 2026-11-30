@@ -94,32 +94,46 @@ describe("a Verdict as a Playbook entry (ADR 0187)", () => {
     });
 
     it("rebuilds the same vectors from the stored position alone — setup and deck knowledge included", () => {
-        // Registry decisions walked to by setup steps and read with deck
-        // knowledge: the parts of a position a rebuild could drop.
-        const verdicts: Verdict[] = [];
+        // Registry decisions walked to by setup steps, and one read with the
+        // deciding seat's own list — the only list the vector reads, through
+        // its Deck Needs; no registry entry knows its own seat's list, so
+        // that one is authored: the parts of a position a rebuild could drop.
+        const walked: Verdict[] = [];
         for (const scenario of BLADE_SCENARIOS) {
-            if (scenario.tier !== "must") continue;
-            if (!scenario.setup?.length || !scenario.deckKnowledge?.length) {
-                continue;
-            }
+            if (walked.length === 3) break;
+            if (scenario.tier !== "must" || !scenario.setup?.length) continue;
             const lowered = verdictFromScenario(scenario);
             if (!("verdict" in lowered)) continue;
             const out = playbookEntryOf(lowered.verdict, {
                 source: OWNER,
                 catalogueVersion: "test",
             });
-            if (!("entry" in out)) continue;
-            verdicts.push(lowered.verdict);
-            if (verdicts.length === 4) break;
+            if ("entry" in out) walked.push(lowered.verdict);
         }
-        expect(verdicts.length).toBe(4);
-        for (const verdict of verdicts) {
+        expect(walked.length).toBe(3);
+        const plain = verdictOfLabel(
+            "positive-control: plays its only land on an empty board"
+        );
+        const informed: Verdict = {
+            ...plain,
+            deckKnowledge: [
+                {
+                    seat: plain.seat,
+                    cards: [
+                        "Forest",
+                        "Urza's Tower",
+                        "Urza's Mine",
+                        "Urza's Power Plant",
+                    ],
+                },
+            ],
+        };
+        // The list is read at all: the vectors move with it.
+        expect(entryOf(informed).vectors).not.toEqual(entryOf(plain).vectors);
+        for (const verdict of [...walked, informed]) {
             const entry = entryOf(verdict);
             // Through JSON, as an entry is stored.
             const stored = JSON.parse(JSON.stringify(entry)) as PlaybookEntry;
-            expect(stored.position.setup?.length, verdict.id).toBeGreaterThan(
-                0
-            );
             expect(rebuildEntryVectors(stored), verdict.id).toEqual(
                 entry.vectors
             );
