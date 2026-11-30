@@ -4961,7 +4961,9 @@ export type ChoiceAnnouncement = {
     chooserId: string;
     kind: "named-card" | "top-split" | "chosen-x";
     /** `named-card` — the canonical name chosen. `chosen-x` — the public name
-     *  of the spell or ability source put on the stack. */
+     *  of the spell or ability source put on the stack. `top-split` — the
+     *  public name of the resolving source that made the look (absent for a
+     *  face-down source, CR 708.2a). */
     cardName?: string;
     /** `chosen-x` — CR 601.2b / 602.2b: the value announced for X. */
     xValue?: number;
@@ -4972,6 +4974,10 @@ export type ChoiceAnnouncement = {
     onTop?: number;
     second?: number;
     secondZone?: "library-bottom" | "graveyard";
+    /** `top-split` — whose library was looked at, set only when it is not
+     *  the chooser's own: CR 701.29a fateseal looks at "the top N cards of an
+     *  opponent's library", and this field is the trace its owner gets. */
+    libraryOwnerId?: string;
     /** `top-split` into the graveyard — public names of the binned cards. */
     graveyardNames?: string[];
     /** `top-split` — names left in the library, chooser-only. */

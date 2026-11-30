@@ -847,7 +847,9 @@ export function submitOutsideGamePick(
 /** Issue #8956 — record the `order-top` answer for every seat: counts for all,
  *  graveyard names public, the names left in the library chooser-only. Read
  *  BEFORE the answer moves any card. An order-only look (no second zone) hides
- *  nothing worth announcing and records nothing. */
+ *  nothing worth announcing and records nothing. The resolving source is
+ *  named, and a chooser looking into another player's library (CR 701.29a
+ *  fateseal) records that library's owner. */
 function announceTopSplit(
     state: GameState,
     head: PendingChoice,
@@ -857,11 +859,17 @@ function announceTopSplit(
     if (zone !== "library-bottom" && zone !== "graveyard") return;
     const second = args.secondZoneIds ?? [];
     const seq = (state.lastChoiceAnnouncement?.seq ?? 0) + 1;
+    const sourceName = stackItemPublicName(state, head.stackItemId);
+    const owner = head.zoneOwnerId;
     state.lastChoiceAnnouncement = {
         key: `${seq}:${head.stackItemId}:${head.step}:${head.choiceId}`,
         seq,
         chooserId: head.playerId,
         kind: "top-split",
+        ...(sourceName ? { cardName: sourceName } : {}),
+        ...(owner !== undefined && owner !== head.playerId
+            ? { libraryOwnerId: owner }
+            : {}),
         looked: args.cardInstanceIds.length + second.length,
         onTop: args.cardInstanceIds.length,
         second: second.length,
@@ -875,6 +883,19 @@ function announceTopSplit(
                 zone === "library-bottom" ? pileCardNames(state, second) : [],
         },
     };
+}
+
+/** The public name of the stack item `stackItemId` — undefined when it is
+ *  gone or face-down (CR 708.2a: a face-down object has no name). */
+function stackItemPublicName(
+    state: GameState,
+    stackItemId: string
+): string | undefined {
+    const item = state.stack.find((s) => s.id === stackItemId);
+    if (!item || item.faceDown) return undefined;
+    return (
+        copyExceptName(item) ?? tryGetDefinition(item.card.id as string)?.name
+    );
 }
 
 export function submitMidResolutionPick(
