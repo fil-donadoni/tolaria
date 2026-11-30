@@ -33,6 +33,7 @@
  *   "<self> can't be blocked except by N or more creatures"
  *                                                   → the `minimum-blockers:N` marker
  *   "<self> can't be blocked by <colour> creatures" → CR 509.1b `block-restriction`
+ *   "<self> can't be blocked"                       → CR 509.1b, the `unblockable` keyword
  *   "<self> can't attack unless defending player controls a <basic land type>"
  *                                                   → CR 508.1c `attack-restriction`
  *   "<self> attacks each combat if able"            → CR 508.1d `attack-requirement`
@@ -406,6 +407,11 @@ export type StaticClauseIR =
      *  N = 2 keyword, CR 702.111b), lowered to the `minimum-blockers:N`
      *  marker the combat registry reads. */
     | { readonly kind: "minimum-blockers"; readonly count: number }
+    /** CR 509.1b — "<self> can't be blocked": an evasion restriction no
+     *  creature satisfies, lowered to the `unblockable` keyword the combat
+     *  registry's evasion rule reads (the keyword Nightwhorl Hermit's
+     *  threshold body grants). */
+    | { readonly kind: "self-unblockable" }
     /** CR 401.5 — "Play with the top card of your library revealed". */
     | { readonly kind: "reveal-library-top" }
     /** CR 701.18c + CR 402.3 — "Your opponents play with their hands
@@ -454,8 +460,8 @@ export type StaticClauseIR =
       }
     /**
      * CR 509.1b — "This creature can't be blocked by <colour> creatures" /
-     * "… by creatures with power N or less": the source's own printed evasion
-     * restriction, naming who may NOT block it.
+     * "… by creatures with power N or less" / "… power N or greater": the
+     * source's own printed evasion restriction, naming who may NOT block it.
      */
     | {
           readonly kind: "self-evasion-restriction";
@@ -2591,6 +2597,44 @@ const selfCantBeBlockedByLowPowerRule: Rule<StaticClauseIR> = pattern(
             : fail(`"${match[1]}" is not this permanent (CR 109.2)`, match[1]!)
 );
 
+/**
+ * "<self> can't be blocked by creatures with power 3 or greater" (Amrou
+ * Kithkin, Fleet-Footed Monk) — CR 509.1b, the opposite bound of the frame
+ * above (CR 208.1, the blocker's effective power). A condition tail ("… as
+ * long as defending player controls a snow land"), a granted or "this turn"
+ * form and "power or toughness" do not match and stay refused.
+ */
+const selfCantBeBlockedByHighPowerRule: Rule<StaticClauseIR> = pattern(
+    "self can't be blocked by power N or greater",
+    /^(.+) can't be blocked by creatures with power (\d+) or greater$/,
+    (match): RuleResult<StaticClauseIR> =>
+        isSelfPhrase(uncapitalise(match[1]!))
+            ? ok({
+                  kind: "self-evasion-restriction" as const,
+                  sentence: `${match[0]}.`,
+                  neverAgainst: { power: { min: Number(match[2]!) } },
+              })
+            : fail(`"${match[1]}" is not this permanent (CR 109.2)`, match[1]!)
+);
+
+// ── Frame: the unconditional evasion restriction (CR 509.1b) ──────────────
+
+/**
+ * "<self> can't be blocked" (Phantom Warrior, Invisible Stalker) — CR 509.1b:
+ * a restriction no blocker satisfies, the engine's `unblockable` keyword. Only
+ * the bare sentence: "… except by …", "… by <set>", "… as long as …", "… this
+ * turn" and a granted form ("Enchanted creature can't be blocked") do not
+ * match and stay refused.
+ */
+const selfCantBeBlockedRule: Rule<StaticClauseIR> = pattern(
+    "self can't be blocked",
+    /^(.+) can't be blocked$/,
+    (match): RuleResult<StaticClauseIR> =>
+        isSelfPhrase(uncapitalise(match[1]!))
+            ? ok({ kind: "self-unblockable" as const })
+            : fail(`"${match[1]}" is not this permanent (CR 109.2)`, match[1]!)
+);
+
 // ── Frames: untap-step locks over a set (CR 502.3) ─────────────────────────
 
 /**
@@ -4049,6 +4093,8 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         selfAttackRequirementRule,
         selfCantBeBlockedByColourRule,
         selfCantBeBlockedByLowPowerRule,
+        selfCantBeBlockedByHighPowerRule,
+        selfCantBeBlockedRule,
         setDoesNotUntapRule,
         landUntapCapRule,
         nonManaAbilityLandLockRule,
