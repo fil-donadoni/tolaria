@@ -4754,9 +4754,49 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
                       SMOKE_SOURCE_COUNTERS,
                   ])
               );
-    const sweeps = req.sweeps.map((plan, index) =>
-        seedSweep(plan, index, p1Bf, p2Bf, p1Gy, p2Gy)
+    // A sweep's reveals walk libraries it stocks itself (`seedRevealLibraries`):
+    // beside a library another Op stocks, the walk would stop elsewhere.
+    const reveals = req.sweeps.some((plan) => plan.payoff?.kind === "reveal");
+    if (reveals && p1Library.length + p2Library.length > 0) {
+        return {
+            skip: [
+                {
+                    code: "runtime-amount",
+                    reason: `construct "forEach" reveals from a library another Op of the same script stocks — the predicted walk would be a guess`,
+                },
+            ],
+        };
+    }
+    // CR 601.2c — a sweep over the announced targets announces its own
+    // members; beside a fixed `{ target: N }` slot the announce order would
+    // be two Ops' guess.
+    const announcing = req.sweeps.some((plan) =>
+        plan.seats.some((seat) => seat.announced === true)
     );
+    if (announcing && targets.length > 0) {
+        return {
+            skip: [
+                {
+                    code: "target-slot-shape",
+                    reason: `construct "forEach" iterates the announced targets beside a fixed target slot — the canned scenario announces one or the other`,
+                },
+            ],
+        };
+    }
+    const boards: SweepBoards = {
+        p1Bf,
+        p2Bf,
+        p1Gy,
+        p2Gy,
+        p1Lib: p1Library,
+        p2Lib: p2Library,
+        targets,
+    };
+    const sweeps: SeededSweep[] = [];
+    req.sweeps.forEach((plan, index) =>
+        sweeps.push(seedSweep(plan, index, boards, req.sweeps, sweeps))
+    );
+    if (announcing) sawPermanentSlot = true;
     if (req.sourceSubject && source !== undefined) {
         const specList2 = req.countSets;
         for (let i = 0; i < specList2.length; i++) {
@@ -4988,7 +5028,10 @@ type SweepOutcome =
     | { readonly kind: "lifeLock"; readonly gameLong: boolean }
     | { readonly kind: "grant"; readonly ability: string }
     /** CR 400.7 — a graveyard card the sweep moves to exile. */
-    | { readonly kind: "exile" };
+    | { readonly kind: "exile" }
+    /** CR 608.2c — the cards an earlier sweep's reveals exiled, put onto the
+     *  battlefield as one instruction under their owners' control. */
+    | { readonly kind: "returnFromExile" };
 
 /** The characteristics of one seeded card; `sweepCardId` hydrates a definition
  *  from them, the only place a filter clause can read them back from. */
@@ -5000,23 +5043,59 @@ interface SweepCardSpec {
     readonly manaValue?: number;
 }
 
+/** A seat's part in the sweep: a `member` shows the body's outcome, a
+ *  `bystander` is outside the set and stays as seeded, a `survivor` is in the
+ *  set but indestructible, so the body's `destroy` leaves it where it is
+ *  (CR 702.12b) and the "destroyed this way" payoff skips it. */
+type SweepSeatRole = "member" | "bystander" | "survivor";
+
 interface SweepSeat {
     readonly spec: SweepCardSpec;
     readonly owner: string;
-    readonly role: "member" | "bystander";
+    readonly role: SweepSeatRole;
+    /** The seat is one of the announced targets (`{ set: "targets" }`). */
+    readonly announced?: boolean;
 }
 
+type CreateTokenOp = Extract<EffectOp, { op: "createToken" }>;
+
+/** What each member the body destroyed pays for its controller
+ *  (`destroyedThisWayBody`): a reveal "until a <kind> card is revealed", which
+ *  exiles it — `match` is a card the walk stops at, `decoy` one it reveals
+ *  past — or `count` tokens of `token`. */
+type SweepPayoff =
+    | {
+          readonly kind: "reveal";
+          readonly match: SweepCardSpec;
+          readonly decoy: SweepCardSpec;
+          readonly bind?: string;
+      }
+    | {
+          readonly kind: "token";
+          readonly token: CreateTokenOp["token"];
+          readonly count: number;
+      };
+
 interface SweepPlan {
-    /** A `forEach` over permanents or players, or a filter-only graveyard
+    /** A `forEach` over permanents, players or the announced targets, a
+     *  return of an earlier sweep's bound cards, or a filter-only graveyard
      *  `moveZone` (`graveyardSweepPlan`). */
     readonly op: ForEachOp | MoveZoneOp;
     readonly outcome: SweepOutcome;
     readonly seats: readonly SweepSeat[];
     readonly excludesSource: boolean;
+    /** What each member the body destroyed pays for; absent for a body with
+     *  no "destroyed this way" payoff. */
+    readonly payoff?: SweepPayoff;
+    /** The earlier sweep whose reveals' bound cards this one returns
+     *  (`returnFromExile`). */
+    readonly returns?: SweepPlan;
 }
 
 type SweepSelector =
     | { readonly set: "players" }
+    | { readonly set: "targets" }
+    | { readonly set: "bound"; readonly ref: string }
     | {
           readonly set: "permanents";
           readonly specs: {
@@ -5026,13 +5105,48 @@ type SweepSelector =
           readonly seats: readonly string[];
       };
 
+/** One library a sweep's reveals walk: `walks` reveals stop at `walks` of
+ *  its `matchIds`, one match more than that is seeded so a reveal too many
+ *  shows, and every decoy stays in the library (CR 701.24a). */
+export interface SeededRevealLibrary {
+    readonly playerId: string;
+    readonly walks: number;
+    readonly matchIds: readonly string[];
+    readonly decoyIds: readonly string[];
+}
+
+/** The libraries a sweep's "destroyed this way" reveals walk, and whether a
+ *  later sweep returns the exiled cards (else they stay in exile). */
+export interface SeededReveal {
+    readonly libraries: readonly SeededRevealLibrary[];
+    readonly returned: boolean;
+}
+
+/** CR 111.2 — the tokens a "destroyed this way" payoff creates: `perPlayer`
+ *  members of each player's were destroyed, each paying `count`. */
+export interface SeededTokens {
+    readonly token: CreateTokenOp["token"];
+    readonly count: number;
+    readonly perPlayer: readonly {
+        readonly playerId: string;
+        readonly destroyed: number;
+    }[];
+}
+
 /** A sweep as the built scenario holds it, by seeded instance id. */
 export interface SeededSweep {
     readonly op: ForEachOp | MoveZoneOp;
     readonly outcome: SweepOutcome;
     readonly memberIds: readonly string[];
     readonly bystanderIds: readonly string[];
+    /** Indestructible members the body's `destroy` spares (CR 702.12b). */
+    readonly survivorIds: readonly string[];
     readonly excludesSource: boolean;
+    readonly reveal?: SeededReveal;
+    /** The tokens each destroyed member's controller creates. */
+    readonly tokens?: SeededTokens;
+    /** The reveal whose exiled cards this sweep returns. */
+    readonly returns?: SeededReveal;
 }
 
 /** Above the mana value of any announced X and any printed "X or less". */
@@ -5374,6 +5488,15 @@ function manaValueGuard(body: EffectOp): {
  *  cannot put on a board. Pure: `planSweep` records the target slot. */
 function sweepSelector(select: ForEachOp["select"]): SweepSelector | null {
     if (select.set === "players") return { set: "players" };
+    // CR 601.2c — the whole announced target set; a graveyard-card one
+    // (`zone`) seats nothing here.
+    if (select.set === "targets")
+        return holdsOnlyKeys(select, ["set"]) ? { set: "targets" } : null;
+    // CR 608.2c — the cards an earlier Op of the script bound, read as one set.
+    if (select.set === "bound")
+        return holdsOnlyKeys(select, ["set", "ref"])
+            ? { set: "bound", ref: select.ref }
+            : null;
     if (select.set !== "permanents") return null;
     const allowed = [
         "set",
@@ -5466,9 +5589,14 @@ function planSweep(
     selector: SweepSelector,
     req: Requirements
 ): SweepPlan | null {
-    if (op.effects.length !== 1 || op.simultaneous === true) return null;
+    if (selector.set === "bound") return planBoundReturn(op, selector.ref, req);
+    if (op.simultaneous === true) return null;
+    const destroyed = destroyedThisWayBody(op.effects);
+    if (selector.set === "targets") return planTargetSweep(op, destroyed, req);
+    if (destroyed === null && op.effects.length !== 1) return null;
     const body = op.effects[0]!;
     if (selector.set === "players") {
+        if (destroyed !== null) return null;
         const outcome = playerBodyOutcome(body);
         if (outcome === null) return null;
         if (outcome.kind !== "lifeLock") analyseValue(outcome.amount, req);
@@ -5483,15 +5611,39 @@ function planSweep(
         ForEachOp["select"],
         { set: "permanents" }
     >;
-    const guard = manaValueGuard(body);
+    // "For each creature destroyed this way" re-reads the selector's own
+    // filter, so a seeded member that survives the destroy still matches it
+    // and the payoff skips it; any other filter could spare a member, or
+    // not, on a clause the survivor was not seeded to tell.
+    if (
+        destroyed !== null &&
+        (JSON.stringify(destroyed.filter) !==
+            JSON.stringify(select.filter ?? {}) ||
+            select.filter?.excludeAbility !== undefined)
+    )
+        return null;
+    const guard = destroyed === null ? manaValueGuard(body) : null;
     // A guard seats members on its own mana values, which would overwrite the
     // ones a filter ceiling seated: the pair is two bounds no card prints.
     if (guard !== null && select.filter?.manaValueAtMost !== undefined)
         return null;
-    const outcome = permanentBodyOutcome(guard?.then ?? body);
+    const outcome: SweepOutcome | null =
+        destroyed === null
+            ? permanentBodyOutcome(guard?.then ?? body)
+            : { kind: "destroy" };
     if (outcome === null || !outcomeReadableOn(outcome, selector.specs.members))
         return null;
     const seats = sweepSeats(selector, guard);
+    // CR 702.12b — an indestructible member on a swept seat: the destroy
+    // leaves it, so the payoff must skip it.
+    if (destroyed !== null)
+        seats.push({
+            spec: { ...selector.specs.members[0]!, ability: "indestructible" },
+            owner: selector.seats.includes(OPPONENT_ID)
+                ? OPPONENT_ID
+                : selector.seats[0]!,
+            role: "survivor",
+        });
     // A guard no seeded card passes would assert only that nothing happened.
     if (!seats.some((seat) => seat.role === "member")) return null;
     if (
@@ -5510,6 +5662,168 @@ function planSweep(
         outcome,
         seats,
         excludesSource: select.excludeSource === true,
+        ...(destroyed === null ? {} : { payoff: destroyed.payoff }),
+    };
+}
+
+/** The filler's characteristics, for a target sweep whose body reads none. */
+const SWEEP_FILLER_SPEC: SweepCardSpec = {
+    types: ["Creature"],
+    subtypes: [FILLER_SUBTYPE],
+};
+
+/**
+ * "Destroy … For each permanent destroyed this way, its controller reveals
+ * cards from the top of their library until a <kind> card is revealed and
+ * exiles that card": `destroy $each`, then an `if` whose `then` is empty and
+ * whose `else` pays the payoff. A member the destroy really moved is a new
+ * object in its new zone (CR 400.7), so `objectMatchesFilter($each)` reads
+ * false and the payoff runs; one still on the battlefield (indestructible,
+ * CR 702.12b) still matches, and the iteration does nothing.
+ *
+ * `filter` is what a survivor must match for the `if` to spare it. Null for
+ * any other body, and for a payoff whose walk the seeded library cannot
+ * predict: only the walk on `$each.controller` that exiles its first match
+ * and shuffles the rest back (CR 701.24a), whose filter `sweepFilterSpecs`
+ * seats a match and a decoy for.
+ */
+function destroyedThisWayBody(body: readonly EffectOp[]): {
+    readonly filter: EffectCardFilter;
+    readonly payoff: SweepPayoff;
+} | null {
+    if (body.length !== 2) return null;
+    const [destroy, gate] = body as [EffectOp, EffectOp];
+    if (permanentBodyOutcome(destroy)?.kind !== "destroy") return null;
+    if (destroy.op !== "destroy") return null;
+    if (gate.op !== "if" || gate.then.length !== 0) return null;
+    if (gate.else === undefined || gate.else.length !== 1) return null;
+    const p = gate.predicate;
+    if (!("objectMatchesFilter" in p)) return null;
+    if (!isEachRef(p.objectMatchesFilter)) return null;
+    if (!holdsOnlyKeys(p, ["objectMatchesFilter", "filter"])) return null;
+    const payoff = gate.else[0]!;
+    const filter = p.filter;
+    if (payoff.op === "createToken") {
+        const token = tokenPayoff(payoff);
+        return token === null ? null : { filter, payoff: token };
+    }
+    if (payoff.op !== "revealUntilMatch") return null;
+    if (!holdsOnlyKeys(payoff, ["player", "filter", "match", "rest", "bind"]))
+        return null;
+    if (!isEachControllerRef(payoff.player)) return null;
+    if (payoff.match !== "exile" || payoff.rest !== "shuffleIntoLibrary")
+        return null;
+    const walk = sweepFilterSpecs(payoff.filter);
+    const decoy = walk?.bystanders[0];
+    if (walk === null || decoy === undefined) return null;
+    return {
+        filter,
+        payoff: {
+            kind: "reveal",
+            match: walk.members[0]!,
+            decoy,
+            ...(payoff.bind === undefined ? {} : { bind: payoff.bind }),
+        },
+    };
+}
+
+/** "Its controller creates a 1/1 white Spirit creature token": a literal
+ *  count of a fixed-size token for `$each.controller`, which the `createToken`
+ *  assertor's own match (types, P/T) reads back. */
+function tokenPayoff(op: CreateTokenOp): SweepPayoff | null {
+    if (!holdsOnlyKeys(op, ["token", "controller", "count"])) return null;
+    if (op.controller === undefined || !isEachControllerRef(op.controller))
+        return null;
+    if (op.count !== undefined && typeof op.count !== "number") return null;
+    const { power, toughness } = op.token;
+    if (typeof power !== "number" || typeof toughness !== "number") return null;
+    return { kind: "token", token: op.token, count: op.count ?? 1 };
+}
+
+function isEachControllerRef(player: EffectPlayerRef): boolean {
+    return (
+        typeof player === "object" &&
+        "ref" in player &&
+        player.ref === "$each.controller"
+    );
+}
+
+/**
+ * CR 601.2c — a sweep over the announced targets. Each seat holds one
+ * announced member and one unannounced bystander of the same kind, which only
+ * the announcement tells apart: a body that swept every permanent, or read
+ * the caster's board alone, mispredicts. A "destroyed this way" body
+ * (`destroyedThisWayBody`) takes its members off the survivor filter, and the
+ * opponent also gets an announced indestructible survivor the payoff must
+ * skip (CR 702.12b).
+ */
+function planTargetSweep(
+    op: ForEachOp,
+    destroyed: ReturnType<typeof destroyedThisWayBody>,
+    req: Requirements
+): SweepPlan | null {
+    let spec = SWEEP_FILLER_SPEC;
+    let outcome: SweepOutcome | null;
+    if (destroyed !== null) {
+        const specs = sweepFilterSpecs(destroyed.filter);
+        if (specs === null) return null;
+        spec = specs.members[0]!;
+        outcome = { kind: "destroy" };
+    } else {
+        if (op.effects.length !== 1) return null;
+        outcome = permanentBodyOutcome(op.effects[0]!);
+    }
+    if (outcome === null || !outcomeReadableOn(outcome, [spec])) return null;
+    if (outcome.kind === "damage") analyseValue(outcome.amount, req);
+    const seats: SweepSeat[] = [CASTER_ID, OPPONENT_ID].flatMap((owner) => [
+        { spec, owner, role: "member" as const, announced: true },
+        { spec, owner, role: "bystander" as const },
+    ]);
+    if (destroyed !== null)
+        seats.push({
+            spec: { ...spec, ability: "indestructible" },
+            owner: OPPONENT_ID,
+            role: "survivor",
+            announced: true,
+        });
+    return {
+        op,
+        outcome,
+        seats,
+        excludesSource: false,
+        ...(destroyed === null ? {} : { payoff: destroyed.payoff }),
+    };
+}
+
+/**
+ * CR 608.2c — "Those players put the exiled cards onto the battlefield": one
+ * instruction over the whole bound set (`simultaneous`), each card entering
+ * under its owner's control. Planned only over the bind of an earlier sweep's
+ * modelled reveal, whose seeded libraries say which cards the set holds; any
+ * other bound set stays unplanned.
+ */
+function planBoundReturn(
+    op: ForEachOp,
+    ref: string,
+    req: Requirements
+): SweepPlan | null {
+    if (op.simultaneous !== true || op.effects.length !== 1) return null;
+    const body = op.effects[0]!;
+    if (body.op !== "moveZone" || !("target" in body)) return null;
+    if (!isEachRef(body.target)) return null;
+    if (!("from" in body) || body.from !== "exile" || body.to !== "battlefield")
+        return null;
+    if (!holdsOnlyKeys(body, ["target", "from", "to"])) return null;
+    const returns = req.sweeps.find(
+        (plan) => plan.payoff?.kind === "reveal" && plan.payoff.bind === ref
+    );
+    if (returns === undefined) return null;
+    return {
+        op,
+        outcome: { kind: "returnFromExile" },
+        seats: [],
+        excludesSource: false,
+        returns,
     };
 }
 
@@ -5668,26 +5982,104 @@ function sweepCardId(spec: SweepCardSpec): string {
     return id;
 }
 
+/** The zones under construction a sweep seeds into, and the announced
+ *  targets a `{ set: "targets" }` sweep appends to. */
+interface SweepBoards {
+    readonly p1Bf: CardInstanceState[];
+    readonly p2Bf: CardInstanceState[];
+    readonly p1Gy: CardInstanceState[];
+    readonly p2Gy: CardInstanceState[];
+    readonly p1Lib: CardInstanceState[];
+    readonly p2Lib: CardInstanceState[];
+    readonly targets: TargetSelection[];
+}
+
+/** How many members of each player's the sweep destroys — each pays its
+ *  controller one payoff. Players with none are left out. */
+function destroyedPerPlayer(
+    plan: SweepPlan
+): { playerId: string; destroyed: number }[] {
+    return [CASTER_ID, OPPONENT_ID]
+        .map((playerId) => ({
+            playerId,
+            destroyed: plan.seats.filter(
+                (seat) => seat.role === "member" && seat.owner === playerId
+            ).length,
+        }))
+        .filter((row) => row.destroyed > 0);
+}
+
+/** Stocks the library of each player whose member the sweep destroys: one
+ *  match per reveal plus one, each under a decoy, and a decoy at the bottom
+ *  (index 0 is the top). A reveal too many, or one from the wrong library,
+ *  takes a match the prediction leaves. */
+function seedRevealLibraries(
+    plan: SweepPlan,
+    reveal: Extract<SweepPayoff, { kind: "reveal" }>,
+    index: number,
+    boards: SweepBoards
+): SeededRevealLibrary[] {
+    return destroyedPerPlayer(plan).map(({ playerId, destroyed: walks }) => {
+        const library = playerId === CASTER_ID ? boards.p1Lib : boards.p2Lib;
+        const card = (spec: SweepCardSpec, id: string): string => {
+            library.push(
+                makeInstance(sweepCardId(spec), {
+                    id,
+                    controllerId: playerId,
+                    ownerId: playerId,
+                    zone: "library",
+                })
+            );
+            return id;
+        };
+        const prefix = `gen-sweep-${index}-reveal-${playerId}`;
+        const matchIds: string[] = [];
+        const decoyIds: string[] = [];
+        for (let k = 0; k <= walks; k++) {
+            decoyIds.push(card(reveal.decoy, `${prefix}-decoy-${k}`));
+            matchIds.push(card(reveal.match, `${prefix}-match-${k}`));
+        }
+        decoyIds.push(card(reveal.decoy, `${prefix}-decoy-${walks + 1}`));
+        return { playerId, walks, matchIds, decoyIds };
+    });
+}
+
 /** Puts a sweep's cards on the boards under construction. An untap starts them
- *  tapped, so it has an outcome to observe. */
+ *  tapped, so it has an outcome to observe. `plans` and `seeded` are the
+ *  script's sweeps and the ones already seeded, so a return finds the reveal
+ *  it returns. */
 function seedSweep(
     plan: SweepPlan,
     index: number,
-    p1Bf: CardInstanceState[],
-    p2Bf: CardInstanceState[],
-    p1Gy: CardInstanceState[],
-    p2Gy: CardInstanceState[]
+    boards: SweepBoards,
+    plans: readonly SweepPlan[],
+    seeded: readonly SeededSweep[]
 ): SeededSweep {
     // A graveyard sweep seeds its cards in graveyards (CR 404), every other
     // sweep on the battlefield.
     const inGraveyard = plan.outcome.kind === "exile";
     const memberIds: string[] = [];
     const bystanderIds: string[] = [];
+    const survivorIds: string[] = [];
+    const ids = {
+        member: memberIds,
+        bystander: bystanderIds,
+        survivor: survivorIds,
+    };
     plan.seats.forEach((seat, i) => {
         const id = `gen-sweep-${index}-${seat.role}-${seat.owner}-${i}`;
-        (seat.role === "member" ? memberIds : bystanderIds).push(id);
+        ids[seat.role].push(id);
+        if (seat.announced === true)
+            boards.targets.push({ type: "permanent", id });
         const mine = seat.owner === CASTER_ID;
-        (inGraveyard ? (mine ? p1Gy : p2Gy) : mine ? p1Bf : p2Bf).push(
+        (inGraveyard
+            ? mine
+                ? boards.p1Gy
+                : boards.p2Gy
+            : mine
+              ? boards.p1Bf
+              : boards.p2Bf
+        ).push(
             makeInstance(sweepCardId(seat.spec), {
                 id,
                 controllerId: seat.owner,
@@ -5697,12 +6089,36 @@ function seedSweep(
             })
         );
     });
+    const { payoff } = plan;
+    const reveal =
+        payoff?.kind !== "reveal"
+            ? undefined
+            : {
+                  libraries: seedRevealLibraries(plan, payoff, index, boards),
+                  returned: plans.some((other) => other.returns === plan),
+              };
+    const tokens =
+        payoff?.kind !== "token"
+            ? undefined
+            : {
+                  token: payoff.token,
+                  count: payoff.count,
+                  perPlayer: destroyedPerPlayer(plan),
+              };
+    const returns =
+        plan.returns === undefined
+            ? undefined
+            : seeded[plans.indexOf(plan.returns)]?.reveal;
     return {
         op: plan.op,
         outcome: plan.outcome,
         memberIds,
         bystanderIds,
+        survivorIds,
         excludesSource: plan.excludesSource,
+        ...(reveal === undefined ? {} : { reveal }),
+        ...(tokens === undefined ? {} : { tokens }),
+        ...(returns === undefined ? {} : { returns }),
     };
 }
 
@@ -5797,8 +6213,109 @@ function sweepCheckFor(
         case "life":
         case "draw":
         case "lifeLock":
+        case "returnFromExile":
             return () => false;
     }
+}
+
+/** The seeded cards of `ids` in `zone`, across both players. */
+function countIn(
+    state: GameState,
+    zone: "library" | "exile" | "battlefield",
+    ids: readonly string[],
+    playerId?: string
+): number {
+    return state.players
+        .filter((p) => playerId === undefined || p.id === playerId)
+        .flatMap((p) => p[zone])
+        .filter(
+            (c) =>
+                ids.includes(c.id) &&
+                (zone !== "battlefield" ||
+                    (c.controllerId === playerId && c.ownerId === playerId))
+        ).length;
+}
+
+/** CR 701.24a — each walked library gave up exactly one match per reveal and
+ *  kept every decoy it showed; the matches sit in exile unless a later sweep
+ *  returns them (`returnAssertion`). The library ids whose count is wrong. */
+function revealMisses(reveal: SeededReveal, post: GameState): string[] {
+    return reveal.libraries
+        .filter((library) => {
+            const { playerId, walks, matchIds, decoyIds } = library;
+            const kept = countIn(post, "library", matchIds, playerId);
+            const decoys = countIn(post, "library", decoyIds, playerId);
+            const exiled = countIn(post, "exile", matchIds);
+            return (
+                kept !== matchIds.length - walks ||
+                decoys !== decoyIds.length ||
+                (!reveal.returned && exiled !== walks)
+            );
+        })
+        .map((library) => `${library.playerId}'s library`);
+}
+
+/** A permanent that is a token of `token`'s types and fixed size — the canned
+ *  scenario seeds no tokens, so every match is one the script created. */
+function tokenMatcher(
+    token: CreateTokenOp["token"]
+): (c: CardInstanceState) => boolean {
+    return (c) =>
+        c.isToken === true &&
+        c.power === token.power &&
+        c.toughness === token.toughness &&
+        c.types.length === token.types.length &&
+        c.types.every((t) => token.types.includes(t));
+}
+
+/** CR 111.2 — each player gains `count` tokens per member of theirs the sweep
+ *  destroyed, and none for a survivor. Counted off `pre` NOW (resolution
+ *  mutates it); the check returns the player ids whose count is wrong. */
+function tokenMisses(
+    tokens: SeededTokens,
+    pre: GameState
+): (post: GameState) => string[] {
+    const matches = tokenMatcher(tokens.token);
+    const ids = [CASTER_ID, OPPONENT_ID];
+    const count = (state: GameState, playerId: string) =>
+        findPlayer(state, playerId).battlefield.filter(matches).length;
+    const expected = new Map(
+        ids.map((playerId) => {
+            const destroyed =
+                tokens.perPlayer.find((row) => row.playerId === playerId)
+                    ?.destroyed ?? 0;
+            return [
+                playerId,
+                count(pre, playerId) + destroyed * tokens.count,
+            ] as const;
+        })
+    );
+    return (post) =>
+        ids.filter(
+            (playerId) => count(post, playerId) !== expected.get(playerId)
+        );
+}
+
+/** CR 608.2c — every card the reveals exiled is on its owner's battlefield,
+ *  under that owner's control, and none is left in exile. */
+function returnAssertion(reveal: SeededReveal): Assertion {
+    const total = reveal.libraries.reduce((n, l) => n + l.walks, 0);
+    return {
+        label: `forEach returns ${total} bound card(s) from exile to their owners' battlefields`,
+        check: (post) => {
+            const bad = reveal.libraries
+                .filter(
+                    ({ playerId, walks, matchIds }) =>
+                        countIn(post, "battlefield", matchIds, playerId) !==
+                            walks || countIn(post, "exile", matchIds) !== 0
+                )
+                .map((l) => l.playerId);
+            return {
+                ok: bad.length === 0,
+                detail: `returned cards wrong for [${bad.join(", ")}]`,
+            };
+        },
+    };
 }
 
 /** CR 608.2 — every member shows the body's outcome, every bystander and an
@@ -5811,6 +6328,10 @@ function sweepAssertion(
     const sweep = scenario.sweeps?.find((s) => s.op === rawOp);
     if (sweep === undefined) return null;
     const { outcome } = sweep;
+    if (outcome.kind === "returnFromExile")
+        return sweep.returns === undefined
+            ? null
+            : returnAssertion(sweep.returns);
     const amount =
         outcome.kind === "damage" ||
         outcome.kind === "life" ||
@@ -5897,10 +6418,17 @@ function sweepAssertion(
         };
     }
     const untouched = sweep.bystanderIds.concat(
+        sweep.survivorIds,
         sweep.excludesSource && scenario.sourcePermanentId !== undefined
             ? [scenario.sourcePermanentId]
             : []
     );
+    const { reveal, tokens } = sweep;
+    const walks =
+        reveal === undefined
+            ? 0
+            : reveal.libraries.reduce((n, l) => n + l.walks, 0);
+    const wrongTokens = tokens === undefined ? null : tokenMisses(tokens, pre);
     const hits = sweep.memberIds.map(
         (id) => [id, sweepCheckFor(outcome, id, pre, amount)] as const
     );
@@ -5908,12 +6436,21 @@ function sweepAssertion(
         (id) => [id, sweepCheckFor(outcome, id, pre, amount)] as const
     );
     return {
-        label: `${rawOp.op} ${outcome.kind} hits ${sweep.memberIds.length} member(s), spares ${untouched.length}`,
+        label:
+            `${rawOp.op} ${outcome.kind} hits ${sweep.memberIds.length} member(s), spares ${untouched.length}` +
+            (reveal === undefined
+                ? ""
+                : `, reveals ${walks} card(s) off the destroyed members' controllers' libraries`) +
+            (tokens === undefined
+                ? ""
+                : `, ${tokens.count} token(s) per destroyed member for its controller`),
         check: (post) => {
             const bad = hits
                 .filter(([, holds]) => !holds(post, true))
                 .concat(misses.filter(([, holds]) => !holds(post, false)))
-                .map(([id]) => id);
+                .map(([id]) => id)
+                .concat(reveal === undefined ? [] : revealMisses(reveal, post))
+                .concat(wrongTokens === null ? [] : wrongTokens(post));
             return {
                 ok: bad.length === 0,
                 detail: `wrong outcome on [${bad.join(", ")}]`,
@@ -7532,12 +8069,7 @@ const OP_ASSERTORS: AssertorTable = {
         }
         const count = op.count ?? 1;
         const pid = assertionPlayerId(op.controller);
-        const matches = (c: CardInstanceState) =>
-            c.isToken === true &&
-            c.power === tokenPower &&
-            c.toughness === tokenToughness &&
-            c.types.length === op.token.types.length &&
-            c.types.every((t) => op.token.types.includes(t));
+        const matches = tokenMatcher(op.token);
         const before = findPlayer(pre, pid).battlefield.filter(matches).length;
         const expected = before + count;
         return {

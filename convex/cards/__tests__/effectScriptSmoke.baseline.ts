@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 675;
+export const UNGUARDED_SMOKE_SITES_CEILING = 668;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -57,7 +57,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Astrologian\'s Planisphere (bfa4e927-1d6f-4a64-9801-7d168a5ef3f6) ability "astrologians-planisphere-granted-counter"',
     'Astrologian\'s Planisphere (bfa4e927-1d6f-4a64-9801-7d168a5ef3f6) ability "astrologians-planisphere-job-select"',
     'Attunement (f6723528-8b2c-4beb-a465-800300faf158) ability "attunement-draw-discard"',
-    "Avalanche (d3a925e5-0d0a-42ec-b1c6-9793b8e11625)",
     'Avatar of Burgeoning Echoes (5905995b-7a20-4602-a7cc-90aa5089a082) ability "avatar-of-burgeoning-echoes-landfall"',
     'Ba Sing Se (bdf3b2be-d0cd-4a3c-a10e-82d32c12d3bd) ability "ba-sing-se-earthbend"',
     "Backlash (dadf030d-5451-43fc-bf0c-c1629fdf88ec)",
@@ -89,14 +88,12 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Boomerang Basics (17ab958a-abc6-472e-ad6a-97c731d89c74)",
     'Boseiju, Who Endures (2135ac5a-187b-4dc9-8f82-34e8d1603416) ability "boseiju-channel"',
     'Brass Herald (89bd60a7-2ba4-4fce-bf74-2ea9b8fd4dbe) ability "brass-herald-reveal"',
-    "Break the Ice (01ca9568-06b6-4c57-b1f6-8a74ec2a2b91)",
     'Brightglass Gearhulk (3dea5b45-925c-4732-8e9d-fa8232792736) ability "brightglass-gearhulk-etb-search"',
     'Brine Shaman (f445962c-44a1-4f3f-88d4-17048f8ca9dc) ability "brine-shaman-counter"',
     'Bristly Bill, Spine Sower (52eef0d6-24b7-40b7-8403-e8e863d0cd55) ability "bristly-bill-double-counters"',
     'Broadside Bombardiers (ec9df172-9fdb-4b0c-a23a-865b83c8fa40) ability "broadside-bombardiers-boast-damage"',
     'Brown Ouphe (e26ce35b-ba65-451d-a5ed-e1db6f1d0c6f) ability "brown-ouphe-counter"',
     'Caldera Kavu (fcad32aa-2ce1-402d-a9d8-ad5c81fe4c5b) ability "caldera-kavu-color"',
-    'Candelabra of Tawnos (35a335bf-7358-460f-b7c9-1e8bc4300f64) ability "candelabra-untap"',
     "Canopy Surge (2e19d68e-7554-4627-a316-beb1f75fa494)",
     'Captain Sisay (d24d441c-f37f-44fe-8a93-f5c89df807e4) ability "captain-sisay-tutor"',
     "Captain's Maneuver (fb50813c-72df-49e7-bac5-e6e247649241)",
@@ -165,7 +162,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Disciple of Freyalise (a8e9ea5a-5e10-4b77-baef-0352ff035483) ability "disciple-of-freyalise-etb-sacrifice"',
     'Displacer Kitten (c7a401b8-29fb-46ef-a663-427f66724d5c) ability "displacer-kitten-blink"',
     "Disrupt (c6cc89b0-9acf-452b-ac1a-bc7e90eb32fc)",
-    "Distorting Wake (cf48eec9-96be-4f53-9d9a-c6f02d44c995)",
     "Divine Offering (9c78c2f3-2f40-48ad-9dc4-55d1fa399a56)",
     "Do or Die (05f63cd9-e82b-4cf8-b8ce-f0aa0157692b)",
     "Dominaria's Judgment (9703d090-b415-48e2-8158-dd8fc57ecc50)",
@@ -379,7 +375,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Lórien Revealed (0ce44270-a684-4489-9077-521456e6dfaa) ability "cycling"',
     'Magda, Brazen Outlaw (079e6263-e54c-4899-a336-5315909b9322) ability "magda-treasure-tutor"',
     'Malcolm, Alluring Scoundrel (19d6834d-afa3-4747-a62d-0654f4d9729f) ability "malcolm-chorus"',
-    "Malicious Advice (7b1547c2-ae9f-4871-a675-4026bf20e7e1)",
     'Mana Vault (19499cb7-eccb-4e69-af32-6002d447a160) ability "mana-vault-upkeep"',
     'Mana Vortex (f857a00a-82e0-4227-86ee-1f9c7ca232ae) ability "mana-vortex-upkeep-sac"',
     'Manabarbs (6121f72f-680f-4bb4-ae4d-37ee4ebed4d8) ability "manabarbs-damage"',
@@ -440,7 +435,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Oust (07313dd3-d0dc-40ca-98a3-fa4d39e5bcae)",
     'Palantír of Orthanc (6efb6a69-562c-4d95-858d-b067444cfd7e) ability "palantir-of-orthanc-end-step"',
     "Paradoxical Outcome (17e50157-bf49-4c5f-9b8a-bf73484e63a5)",
-    "Part Water (4b659475-c8b7-493d-af63-04f34d8cc3b1)",
     "Past in Flames (23af6033-4930-48e4-821d-14cbbe1754b4)",
     "Pest Infestation (4720b4f2-e6af-4223-9250-a0ed21ed5693)",
     'Petra Sphinx (5ef99f07-c987-451a-b18a-2719eea654cd) ability "petra-sphinx-name-card"',
@@ -683,7 +677,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Wishclaw Talisman (07c17b01-ee5d-491a-8403-b3f819b778c4) ability "wishclaw-talisman-wish"',
     'Wistfulness (db9aa986-ac2a-44bb-a88b-04c5d0d502b2) ability "wistfulness-etb-loot"',
     'Wooded Foothills (cdad38f7-9dfa-4f1b-9fac-41ab2b253f53) ability "wooded-foothills-fetch"',
-    "Word of Binding (ee30efdb-f1f1-497f-80a6-ec961db67c1d)",
     "Word of Blasting (46b383c8-d604-4131-a869-9e9d13e30b94)",
     "Worldly Counsel (8fc66fbf-f411-4607-aece-7c35d9a07c80)",
     'Worldspine Wurm (543d55cb-3a6b-4620-af25-10ae74ed32c4) ability "worldspine-wurm-shuffle"',
