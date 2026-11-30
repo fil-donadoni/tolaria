@@ -46,6 +46,9 @@ import {
     PAYOFF_BODY,
     STIFLE_BACKUP,
     GRAVEYARD_TOP_READER,
+    CONTROLLED_TURN_HOLDS_PLAYS,
+    CONTROLLED_TURN_OPP_DECK,
+    CONTROLLED_TURN_EMPTY_OPP_DECK,
     TITANIA_PAYOFF,
     EXTRA_PLAINS,
     SEVEN_POISON,
@@ -30181,6 +30184,86 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 "casts the controlled player's Lightning Bolt at a permanent — their own Grizzly Bears, the only creature on the board",
         },
         note: "Issue #8446, CR 723.5 / 723.5a (ADR 0181). Twin of `turn control: spends the controlled player's turn instead of developing their board`: a controlled turn is not only a wasted one. The opponent's burn spell, paid with the opponent's own Mountain, is aimed where it costs the opponent most — and never at the bot. Wrong whatever else is on the board (`absolute`). Discriminating: read in the seat's own interest the pick is `pass` — the Bolt held — on 5/5 seeds.",
+    },
+    // Issue #9541 — the Bot SEEKS a Turn Control (CR 723.1, ADR 0181): at its
+    // own end step the activation buys the opponent's very next turn, played
+    // inside the rollout horizon in the Bot's interest (`Edge.interest`), and
+    // the standing-spend hold stands aside for an activation that creates a
+    // Turn Control (`createsTurnControl`): its one-ply probe cannot see one.
+    {
+        label: "discriminating pair: takes the opponent's next turn with Mindslaver at its own end step",
+        classification: {
+            kind: "conditional",
+            discriminant: CONTROLLED_TURN_HOLDS_PLAYS,
+        },
+        spec: {
+            cards: [
+                { name: "Mindslaver", owner: "me", zone: "battlefield" },
+                { name: "Island", owner: "me", zone: "battlefield", count: 4 },
+                {
+                    name: "Serra Angel",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                    count: 2,
+                },
+                { name: "Serra Angel", owner: "opp", zone: "hand" },
+                { name: "Swords to Plowshares", owner: "opp", zone: "hand" },
+                { name: "Swords to Plowshares", owner: "opp", zone: "hand" },
+                {
+                    name: "Serra Angel",
+                    owner: "opp",
+                    zone: "battlefield",
+                    summoningSick: false,
+                    count: 2,
+                },
+                { name: "Plains", owner: "opp", zone: "battlefield", count: 5 },
+            ],
+            phase: "END_STEP",
+            turn: 6,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        deckKnowledge: [{ seat: "opp", cards: CONTROLLED_TURN_OPP_DECK }],
+        bot: "me",
+        budget: { iterations: 1000 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [
+                {
+                    kind: "activate-ability",
+                    card: "Mindslaver",
+                    target: "opp",
+                },
+            ],
+        },
+        note: "Issue #9541, CR 723.1 / 723.5 (ADR 0181). The Bot's own end step is the last window before the opponent's turn, and that turn holds a Serra Angel and two Swords to Plowshares against an even board: controlled, the Swords go at the opponent's own Angels. Activating wins on the search's mean on 5/5 seeds at 1000 iterations. Conditional on what the controlled turn holds: the other half, `discriminating pair: keeps Mindslaver when the opponent's next turn holds nothing to take`, empties it. DISCRIMINATING: before the fix the pick was `pass` on 5/5 seeds — `standing-spend-hold`, whose one-ply probe read the activation as Mindslaver lost for nothing (`evaluate` does not read a pending Turn Control), and `material-tiebreak` with the tree storing the controlled turn in the opponent's interest.",
+    },
+    {
+        label: "discriminating pair: keeps Mindslaver when the opponent's next turn holds nothing to take",
+        pairOf: {
+            anchor: "discriminating pair: takes the opponent's next turn with Mindslaver at its own end step",
+            discriminant: CONTROLLED_TURN_HOLDS_PLAYS,
+        },
+        spec: {
+            cards: [
+                { name: "Mindslaver", owner: "me", zone: "battlefield" },
+                { name: "Island", owner: "me", zone: "battlefield", count: 4 },
+                { name: "Plains", owner: "opp", zone: "battlefield", count: 5 },
+            ],
+            phase: "END_STEP",
+            turn: 6,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        deckKnowledge: [{ seat: "opp", cards: CONTROLLED_TURN_EMPTY_OPP_DECK }],
+        bot: "me",
+        budget: { iterations: 1000 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "pass" }] },
+        note: "Issue #9541, CR 723.1. The same window with nothing in the opponent's next turn: no hand, no creature, a library of Plains (the Bot's two Serra Angels leave with theirs, keeping the board even and the reward off the clip). Controlling that turn takes nothing, so Mindslaver is kept for a turn that holds plays. Passes on 5/5 seeds at 1000 iterations, on `material-tiebreak`: the two lines are outcome-equal and the kept artifact is the material. Guards the narrowing of `standing-spend-hold` (`createsTurnControl`) against firing every Turn Control on sight. Paired with `discriminating pair: takes the opponent's next turn with Mindslaver at its own end step`.",
     },
     // Issue #9555 — the self-mill × graveyard-position reader class (CR 404.3):
     // a reveal that puts the whole library into the graveyard is a line only
