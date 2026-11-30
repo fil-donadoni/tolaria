@@ -94,9 +94,18 @@ export function pendingChoiceLabel(kind: PendingChoiceKind): string {
  *  the as-enters graveyard exile (Sutured Ghoul) reuses
  *  `choose-graveyard-card`, whose label reads "Return". */
 export function pendingChoiceSourceLabel(
-    choice: Pick<PendingChoice, "kind" | "asEntersKind">
+    choice: Pick<PendingChoice, "kind" | "asEntersKind"> &
+        Partial<Pick<PendingChoice, "cost">>
 ): string {
     if (choice.asEntersKind === "exileFromGraveyard") return "Exile";
+    // CR 701.4a — a land-entry clause that beholds ("As this land enters,
+    // you may behold a Jace") is no life payment.
+    if (
+        choice.kind === "land-entry-tapped" &&
+        choice.cost &&
+        normalizeMayPayCost(choice.cost).behold
+    )
+        return "Behold";
     // CR 707.2 — an as-enters copy of a graveyard card returns nothing.
     if (choice.asEntersKind === "copy") return "Copy";
     return pendingChoiceLabel(choice.kind);
@@ -106,7 +115,8 @@ export function pendingChoiceSourceLabel(
  *  the server pinned one (`subjectCardId`, public cards only — CR 406.3), so
  *  the header names it ("Choose — Minsc & Boo, Timeless Heroes", issue #9982). */
 export function pendingChoiceHeader(
-    choice: Pick<PendingChoice, "kind" | "asEntersKind" | "subjectCardId">
+    choice: Pick<PendingChoice, "kind" | "asEntersKind" | "subjectCardId"> &
+        Partial<Pick<PendingChoice, "cost">>
 ): string {
     const label = pendingChoiceSourceLabel(choice);
     const name = choice.subjectCardId

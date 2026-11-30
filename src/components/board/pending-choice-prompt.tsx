@@ -9,6 +9,8 @@ import { usePendingChoiceBuffer } from "~/hooks/usePendingChoiceBuffer";
 import { usePendingChoicePrimaryAction } from "~/hooks/usePendingChoicePrimaryAction";
 import {
     mayPayCostLabel,
+    mayPayIsBeholdOnly,
+    mayPayRequiredBeholdPicks,
     mayPayRequiredSacrifices,
     mayPaySacrificeThreshold,
     mayPaySacrificeSelectionPower,
@@ -209,7 +211,23 @@ export default function PendingChoicePrompt({
         isMayPay && choice.zone === "hand"
             ? mayPayRequiredDiscards(choice.cost)
             : 0;
-    const needsDiscardPick = discardPickCount > 0;
+    // CR 701.4a — a behold leg's hand pick also sets `zone: "hand"`: the
+    // chooser clicks the card(s) to REVEAL, not to discard.
+    const chooserHandCards = (
+        allPlayers.find((p) => p.id === choice.playerId)?.hand ?? []
+    ).filter((c): c is NonNullable<typeof c> => c !== null);
+    const beholdPickCount =
+        isYesNoPay && choice.zone === "hand"
+            ? mayPayRequiredBeholdPicks(
+                  choice.cost,
+                  allPlayers.find((p) => p.id === choice.playerId)
+                      ?.battlefield ?? [],
+                  chooserHandCards,
+                  { selfControllerId: choice.playerId }
+              )
+            : 0;
+    const beholdOnly = mayPayIsBeholdOnly(choice.cost);
+    const needsDiscardPick = discardPickCount > 0 && beholdPickCount === 0;
     // CR 118.3 / 118.12a — a may-pay graveyard leg sets `zone: "graveyard"`;
     // the chooser picks the card(s) that pay it in the graveyard picker.
     const graveyardPickCount =
@@ -619,6 +637,13 @@ export default function PendingChoicePrompt({
                                             {mayPayHandVerb(choice.cost)}
                                         </p>
                                     )}
+                                    {beholdPickCount > 0 && (
+                                        <p className="text-text-disabled text-xs">
+                                            {selected} / {beholdPickCount}{" "}
+                                            selected — click a card in hand to
+                                            reveal
+                                        </p>
+                                    )}
                                     {graveyardPickCount > 0 && (
                                         <p className="text-text-disabled text-xs">
                                             {selected} / {graveyardPickCount}{" "}
@@ -642,7 +667,15 @@ export default function PendingChoicePrompt({
                                                 HOTKEYS.passPriority
                                             )}
                                         >
-                                            {choice.cost ? (
+                                            {choice.cost && beholdOnly ? (
+                                                <span>
+                                                    {mayPayCostLabel(
+                                                        choice.cost
+                                                    ).replace(/^./, (c) =>
+                                                        c.toUpperCase()
+                                                    )}
+                                                </span>
+                                            ) : choice.cost ? (
                                                 <>
                                                     <span>Pay</span>
                                                     <span className="inline-flex items-center">
