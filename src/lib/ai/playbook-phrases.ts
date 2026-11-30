@@ -1,0 +1,39 @@
+// The Playbook's part of a bot decision, in words (ADR 0187 Decision 2).
+//
+// The DecisionTrace carries what the Playbook proposed (`PlaybookTrace`,
+// `convex/gre/search.ts`): the move, how near the nearest entry sat, the
+// entries behind it and whether the Bot played it. This file is how the
+// decision box says it. `PLAYBOOK_SOURCE_LABELS` is exhaustive BY TYPE
+// (`Record<PlaybookSourceKind, …>`), so a new kind of source does not compile
+// until the box can name it — the `eval-term-labels` discipline.
+//
+// Pure and client-only (ADR 0074): it reads a trace the search already built.
+
+import type { PlaybookTrace } from "@convex/gre";
+import type { PlaybookSupport } from "@convex/gre/ai/playbook/contract";
+import type { PlaybookSourceKind } from "@convex/gre/ai/playbook/types";
+
+/** How the box names each kind of source an entry comes from. */
+export const PLAYBOOK_SOURCE_LABELS: Record<PlaybookSourceKind, string> = {
+    "designated-player": "player",
+    synthetic: "synthetic",
+    owner: "owner",
+};
+
+/** One sentence: what the Playbook proposed and whether the Bot played it. */
+export function playbookSentence(playbook: PlaybookTrace): string {
+    if (playbook.proposal === null) {
+        return "The Playbook had no entry near this position.";
+    }
+    const count = playbook.entries.length;
+    const entries = `${count} supporting ${count === 1 ? "entry" : "entries"}`;
+    const verdict = playbook.followed ? "played" : "not played";
+    const steering =
+        playbook.weight > 0 ? "" : " It was read, not weighed (weight 0).";
+    return `The Playbook proposed ${playbook.proposal} — nearest entry at distance ${playbook.nearestDistance}, ${entries}; ${verdict}.${steering}`;
+}
+
+/** One line per entry behind the proposal, nearest first. */
+export function playbookEntryLine(support: PlaybookSupport): string {
+    return `${PLAYBOOK_SOURCE_LABELS[support.source.kind]} ${support.source.id} — distance ${support.distance}, move distance ${support.moveDistance}`;
+}

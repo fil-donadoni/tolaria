@@ -163,7 +163,12 @@ export {
     DEFAULT_BUDGET,
     REWARD_PER_MARGIN_POINT,
 } from "./search";
-export type { SearchBudget, DecisionTrace, CandidateTrace } from "./search";
+export type {
+    SearchBudget,
+    DecisionTrace,
+    CandidateTrace,
+    PlaybookTrace,
+} from "./search";
 export { makeRng } from "./rng";
 
 // DecisionTrace debug view (AI reasoning logging). `searchWithTrace` returns,
