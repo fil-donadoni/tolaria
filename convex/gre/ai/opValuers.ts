@@ -4215,6 +4215,9 @@ export const OP_BENEFICENCE: { [K in EffectOp["op"]]?: Beneficence } = {
     draw: "beneficial",
     // CR 400.11b — a card into its player's hand.
     bringFromOutsideGame: "beneficial",
+    // CR 608.2n — the resolving spell back into its owner's hand instead of
+    // the graveyard: a card regained by the resolving side, like a draw.
+    returnSelfToHand: "beneficial",
     gainLife: "beneficial",
     addMana: "beneficial",
     createToken: "beneficial",
@@ -4569,11 +4572,6 @@ export const OP_BENEFICENCE: { [K in EffectOp["op"]]?: Beneficence } = {
     // and carries no announced slot, so there is no cross-player direction to
     // rank.
     exileSelf: "neutral",
-    // CR 608.2n — returns the resolving spell to its OWN owner's hand: it
-    // names no recipient but the resolving side and carries no announced
-    // slot, so there is no cross-player direction to rank (`exileSelf`'s
-    // hand sibling).
-    returnSelfToHand: "neutral",
     // CR 401.4 (issue #1046 family) — `player` pays `costPerKept` to keep
     // cards THEY drew this turn. Both the cost and the kept cards belong to
     // the same player, so the Op has no second side to be pointed at.
