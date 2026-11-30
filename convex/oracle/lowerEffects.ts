@@ -954,11 +954,11 @@ function lowerSameControllerPair(
 }
 
 /** A subject the fan-out verbs read: a sweep, or an X-wide target group. */
-type SweptSubjectIR = Extract<SubjectIR, { kind: "mass" | "x-targets" }>;
+type SweptSubjectIR = Extract<SubjectIR, { kind: "mass" | "target-group" }>;
 
 /** Does this subject fan out over a set (`sweepOps`)? */
 function isSwept(subject: SubjectIR): subject is SweptSubjectIR {
-    return subject.kind === "mass" || subject.kind === "x-targets";
+    return subject.kind === "mass" || subject.kind === "target-group";
 }
 
 /**
@@ -969,12 +969,13 @@ function isSwept(subject: SubjectIR): subject is SweptSubjectIR {
  * group: the sweep spans the whole flat target list (`TargetSlots.allocate`).
  */
 function xTargetsOps(
-    subject: Extract<SubjectIR, { kind: "x-targets" }>,
+    subject: Extract<SubjectIR, { kind: "target-group" }>,
     site: SiteOptions,
     slots: TargetSlots,
     verb: (target: EffectObjectSelector) => EffectOp | readonly EffectOp[]
 ): Lowered<EffectOp[]> {
-    if (!site.allowX)
+    // A printed width ("each of up to two target creatures") announces no X.
+    if (subject.requirement.count === "X" && !site.allowX)
         return unlowerable(
             "an X-wide target group needs a source that announces {X} (CR 107.3a)"
         );
@@ -995,7 +996,8 @@ function sweepOps(
     slots: TargetSlots,
     verb: (target: EffectObjectSelector) => EffectOp | readonly EffectOp[]
 ): Lowered<EffectOp[]> {
-    if (mass.kind === "x-targets") return xTargetsOps(mass, site, slots, verb);
+    if (mass.kind === "target-group")
+        return xTargetsOps(mass, site, slots, verb);
     // CR 115.1 — "creatures TARGET PLAYER controls": the swept battlefield is
     // an announced player's, so the slot is allocated here, in sentence order,
     // and written onto the selector as its controller.
@@ -1907,7 +1909,7 @@ function selectorsFor(
         return unlowerable("a sweep is not a single object (CR 110.1)");
     // CR 601.2c — an X-wide group has no positional slot for the same
     // reason: only the verbs that fan out (`sweepOps`) read one.
-    if (subject.kind === "x-targets")
+    if (subject.kind === "target-group")
         return unlowerable(
             "an X-wide target group has no positional slot (CR 601.2c)"
         );
@@ -3235,8 +3237,13 @@ function lowerSentenceBody(
                         sentence.to.creatures
                     )
                 );
-            // CR 120.3 + CR 702.9a — "to each creature without flying": one sweep.
-            if (sentence.to.kind === "mass")
+            // CR 120.3 + CR 702.9a — "to each creature without flying": one
+            // sweep. CR 601.2c — "to each of up to two target creatures": the
+            // announced group, each member dealt the whole amount.
+            if (
+                sentence.to.kind === "mass" ||
+                sentence.to.kind === "target-group"
+            )
                 return sweepOps(sentence.to, site, slots, (target) => ({
                     op: "dealDamage",
                     amount: amount.value,
@@ -4272,8 +4279,12 @@ function lowerSentenceBody(
             ]);
         }
         case "counters": {
-            // CR 122.1 — a swept put is the same Op over each member.
-            if (sentence.subject.kind === "mass") {
+            // CR 122.1 — a swept put is the same Op over each member; CR
+            // 601.2c — so is a put on each member of an announced group.
+            if (
+                sentence.subject.kind === "mass" ||
+                sentence.subject.kind === "target-group"
+            ) {
                 const each = lowerAmount(sentence.count, site);
                 if (!each.ok) return each;
                 return sweepOps(sentence.subject, site, slots, (target) => ({
@@ -4327,6 +4338,10 @@ function lowerSentenceBody(
                             op: "moveZone",
                             target: { ref: "$each" },
                             to: "battlefield",
+                            // CR 110.5b — "… to the battlefield tapped".
+                            ...(sentence.tapped === true
+                                ? { tapped: true }
+                                : {}),
                         },
                     ],
                 },
@@ -7110,6 +7125,71 @@ function lowerFrameChain(
                     );
                 ops.push(...adaptOps(frame.count));
                 break;
+            // CR 701.25a — look at the top N, any number into the graveyard,
+            // the rest back on top in any order: `scryReorder` to the
+            // graveyard.
+            case "surveil":
+                ops.push({
+                    op: "scryReorder",
+                    player: "controller",
+                    count: frame.count,
+                    destination: "graveyard",
+                });
+                break;
+            // CR 701.9a — every card in the controller's hand, no choice: the
+            // `discard` Op's whole-hand shape (Wheel of Fortune's encoding).
+            case "discardHand":
+                ops.push({ op: "discard", player: "controller" });
+                break;
+            // CR 608.2d — the owner announces the end as the effect applies:
+            // an `optionChoice` raised to the owner of the one announced
+            // permanent, each mode the move to one end (CR 400.3 — its
+            // owner's library).
+            case "ownerLibraryEndChoice": {
+                const target = objectSelector(
+                    frame.subject,
+                    walk.targets,
+                    site
+                );
+                if (!target.ok) return target;
+                if (!("target" in target.value))
+                    return unlowerable(
+                        "the owner's choice reads one announced permanent"
+                    );
+                const announced = { target: target.value.target };
+                ops.push({
+                    op: "optionChoice",
+                    player: { ownerOf: announced },
+                    prompt: "Put it on the top or bottom of your library.",
+                    modes: [
+                        {
+                            id: "top",
+                            label: "Top of library",
+                            effects: [
+                                {
+                                    op: "moveZone",
+                                    target: announced,
+                                    to: "library",
+                                    position: 1,
+                                },
+                            ],
+                        },
+                        {
+                            id: "bottom",
+                            label: "Bottom of library",
+                            effects: [
+                                {
+                                    op: "moveZone",
+                                    target: announced,
+                                    to: "library",
+                                    position: "bottom",
+                                },
+                            ],
+                        },
+                    ],
+                });
+                break;
+            }
             // CR 722.3a — "this permanent": a spell's own text has no
             // permanent to prepare. The Op's seam refuses a permanent with no
             // prepare spell or one already prepared.

@@ -290,6 +290,7 @@ function hasDelirium(
     return countGraveyardCardTypes(controller.graveyard) >= DELIRIUM_CARD_TYPES;
 }
 
+// hand-tail: Delirium — As long as there are four or more card types among cards in your graveyard, this creature gets +2/+2, has flying, and attacks each combat if able. (#11297)
 export const dragonsRageChanneler = defineCard(() => ({
     id: "4ced112a-e775-4f97-97b3-74877e9dce12",
     rarity: "uncommon",

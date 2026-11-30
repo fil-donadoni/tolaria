@@ -472,9 +472,13 @@ export type SubjectIR =
      * positional slot can name a member: like `mass`, it is read only by the
      * verbs whose lowering fans out (destroy, tap, the hand return), which
      * iterate the announced set (`forEach { set: "targets" }`).
+     *
+     * CR 601.2c — "each of up to N target creatures": the same
+     * swept group with a PRINTED width (`count: { min: 0, max: N }`), the
+     * verb applied once to each member announced (`eachOfTargetsSubject`).
      */
     | {
-          readonly kind: "x-targets";
+          readonly kind: "target-group";
           readonly requirement: TargetRequirement;
       }
     /**
@@ -1630,6 +1634,9 @@ export type EffectSentenceIR =
            */
           readonly kind: "graveyard-sweep";
           readonly cardType: CardType;
+          /** CR 110.5b — "… to the battlefield tapped": every returned
+           *  permanent enters tapped (World Shaper). */
+          readonly tapped?: true;
       }
     | {
           /**
@@ -2639,7 +2646,13 @@ export type ModifierIR =
           readonly types: readonly CardType[];
           /** "It's still a land." — the SOURCE's own animation, not a sweep. */
           readonly singular?: true;
-      };
+      }
+    /**
+     * CR 608.2c + CR 701.26b — "Untap them.": the plural pronoun names the
+     * set the group pump in front of it swept, untapped in turn; folded by
+     * `assembleSentences` into an untap of that same sweep.
+     */
+    | { readonly kind: "untap-them" };
 
 export type SentenceIR =
     | { readonly role: "effect"; readonly effect: EffectSentenceIR }
@@ -4903,6 +4916,36 @@ export function assembleSentences(
             };
             continue;
         }
+        if (
+            sentence.role === "modifier" &&
+            sentence.modifier.kind === "untap-them"
+        ) {
+            // CR 608.2c — "them" is the set the group pump in front of it
+            // swept. Re-reading that sweep names the same permanents (nothing
+            // between the two instructions moves one in or out — and a mass
+            // sweep never reads the power the pump moves: `massSubject.ts`
+            // refuses a power bound), but a sweep over an ANNOUNCED player's
+            // permanents would announce that player twice, so only an
+            // unannounced sweep is read.
+            const previous = effects[effects.length - 1];
+            if (
+                previous?.kind !== "pump" ||
+                previous.subject.kind !== "mass" ||
+                previous.subject.targetPlayerControls === true ||
+                previous.subject.targetOpponentControls === true ||
+                previous.subject.landControllerControls === true
+            )
+                return {
+                    ok: false,
+                    reason: '"Untap them." follows no pump of an unannounced sweep',
+                };
+            effects.push({
+                kind: "tap-untap",
+                action: "untap",
+                subject: previous.subject,
+            });
+            continue;
+        }
         if (sentence.role === "modifier") {
             const previous = effects[effects.length - 1];
             if (previous === undefined || previous.kind !== "destroy")
@@ -5554,10 +5597,45 @@ function sweepableSubject(span: string, ctx: unknown) {
 
 /** CR 601.2c — the head of an X-wide target group. */
 const X_TARGETS_HEAD = "X target ";
+/** CR 601.2c — "each of up to N target <plural>", a printed-width group. */
+const EACH_OF_UP_TO_TARGETS = /^each of up to (\S+) target (.+)$/;
+
+/**
+ * CR 601.2c — "each of up to N target <plural permanent
+ * descriptor>": a group of zero to N announced permanents, the verb applied
+ * to each one (`target-group`, the printed width). `null` = another subject.
+ * Battlefield permanents only, like the X-wide group.
+ */
+export function eachOfTargetsSubject(
+    span: string,
+    ctx: unknown
+): RuleResult<SubjectIR> | null {
+    const head = span.match(EACH_OF_UP_TO_TARGETS);
+    if (head === null) return null;
+    const width = readNumberWord(head[1]!);
+    if (width === null || width < 2)
+        return fail(`"up to ${head[1]}" is not a group width`, span);
+    const descriptor = targetDescriptorRule.run(head[2]!, ctx);
+    if (!descriptor.ok) return descriptor;
+    if (descriptor.value.card === true || descriptor.value.zone !== undefined)
+        return fail(
+            "a target group is read over battlefield permanents only",
+            span
+        );
+    const requirement = targetRequirementFromDescriptor(descriptor.value, {
+        min: 0,
+        max: width,
+    });
+    if (!requirement.ok) return requirement;
+    return ok({
+        kind: "target-group" as const,
+        requirement: requirement.value,
+    } satisfies SubjectIR);
+}
 
 /**
  * CR 601.2c + CR 107.3a — "X target <plural permanent descriptor>": the group
- * whose width the cast's X defines (`x-targets`). `null` = another subject.
+ * whose width the cast's X defines (`target-group`). `null` = another subject.
  * Battlefield permanents only: "X target creature cards from your graveyard"
  * is a graveyard group whose sweep would need its own zone reading, and stays
  * refused under its own reason.
@@ -5580,7 +5658,7 @@ export function xTargetsSubject(
     const requirement = targetRequirementFromDescriptor(descriptor.value, "X");
     if (!requirement.ok) return requirement;
     return ok({
-        kind: "x-targets" as const,
+        kind: "target-group" as const,
         requirement: requirement.value,
     } satisfies SubjectIR);
 }
@@ -6826,7 +6904,10 @@ const DAMAGE_TARGET_AND_EACH =
     /^(.+ deals )(\d+ damage to any target) and (\d+ damage to each creature)$/;
 /** CR 122.1 + CR 107.1 — "Put N <kind> counters on <object> for each <set>". */
 const COUNTERS_FOR_EACH = /^Put (\S+) (\S+) counters? on (.+?) (for each .+)$/;
-const COUNTERS = /^Put (\S+) (\S+) counters? on (.+)$/;
+/** CR 122.1 — "Put N <kind> counters on <object>". CR 122.1b — the one
+ *  two-word keyword counter a fixture shows ("a first strike counter",
+ *  Sanctuary Smasher); every other kind is one word. */
+const COUNTERS = /^Put (\S+) (first strike|\S+) counters? on (.+)$/;
 const DISCARD_RANDOM = /^(.+) discards (\S+) cards? at random$/;
 /** CR 603.7a — "You draw a card at the beginning of the next turn's upkeep". */
 const DELAYED_DRAW_NEXT_UPKEEP =
@@ -6908,7 +6989,7 @@ const TAP_AND_STUN_IT =
 /** CR 701.17a — "Mill three cards" (the controller's own library). */
 /** CR 400.7 — "Return all enchantment cards from your graveyard to the battlefield". */
 const RETURN_ALL_FROM_GRAVEYARD =
-    /^Return all (\w+) cards from your graveyard to the battlefield$/;
+    /^Return all (\w+) cards from your graveyard to the battlefield( tapped)?$/;
 /** CR 113.6b — "return this card from your graveyard to your hand". */
 const RETURN_SELF_FROM_GRAVEYARD =
     /^Return this card (?:from your graveyard )?to your hand$/;
@@ -7884,6 +7965,12 @@ export const sentenceRule: Rule<SentenceIR> = subGrammar(
         // CR 701.19c — the plural pronoun of a sweep ("Destroy all green
         // creatures. They can't be regenerated."); the fold checks the number
         // against the destroy it modifies.
+        // CR 608.2c — "Untap them.", the sweep the pump before it named.
+        if (span === "Untap them")
+            return ok({
+                role: "modifier" as const,
+                modifier: { kind: "untap-them" as const },
+            });
         if (span === "They can't be regenerated")
             return ok({
                 role: "modifier" as const,
@@ -10433,7 +10520,8 @@ function effectSentence(
                     ? sweepRecipient(sweep.value, withPlayers)
                     : // CR 303.4b — "… deals N damage to enchanted
                       // creature" on an Aura's own trigger: the host.
-                      (hostSubject(damage[3]!, ctx, TRIGGERED_ONLY) ??
+                      (eachOfTargetsSubject(damage[3]!, ctx) ??
+                      hostSubject(damage[3]!, ctx, TRIGGERED_ONLY) ??
                       subjectRule.run(damage[3]!, ctx));
         if (!to.ok) return to;
         return ok({
@@ -10905,7 +10993,7 @@ function effectSentence(
         if (!subject.ok) return subject;
         // CR 601.2c — "Tap X target creatures" is printed; no card untaps an
         // X-wide target group, so that neighbour stays unread.
-        if (subject.value.kind === "x-targets" && action === "untap")
+        if (subject.value.kind === "target-group" && action === "untap")
             return fail(
                 "an X-wide target group is tapped, never untapped",
                 span
@@ -11286,6 +11374,7 @@ function effectSentence(
             return fail(`"${counters[1]}" is not a count`, span);
         const subject =
             enteredThisTurnSweep(counters[3]!, ctx) ??
+            eachOfTargetsSubject(counters[3]!, ctx) ??
             equippedHostSubject(counters[3]!, ctx) ??
             hostSubject(counters[3]!, ctx, EITHER_SITE) ??
             subjectRule.run(counters[3]!, ctx);
@@ -11322,6 +11411,7 @@ function effectSentence(
         return ok({
             kind: "graveyard-sweep" as const,
             cardType,
+            ...(sweep[2] !== undefined ? { tapped: true as const } : {}),
         } satisfies EffectSentenceIR);
     }
     if (RETURN_SELF_FROM_GRAVEYARD.test(span))
