@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 677;
+export const UNGUARDED_SMOKE_SITES_CEILING = 675;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -144,7 +144,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Dark Depths (92409c3a-fb1a-4205-9fe1-0f5affc7b21d) ability "dark-depths-remove-ice"',
     'Dark Suspicions (d518e2fd-7767-43d7-92e3-62a4a465154c) ability "dark-suspicions-upkeep"',
     'Dauthi Voidwalker (dce5db87-4a78-4b8d-b5c2-918ccd1ba4e3) ability "dauthi-voidwalker-cast"',
-    "Death Bomb (f8a84715-c5dc-4a19-af6a-796c6ee912c2)",
     "Death or Glory (81f967c9-b38d-489d-96cc-44a6b1804e10)",
     'Death-Greeter\'s Champion (7cb2b582-1c45-4bb2-8aef-59a71a5a9e94) ability "dash-haste-and-return"',
     'Deathgrip (2371c126-f19a-472a-ba5f-3b1366274ea0) ability "deathgrip-counter"',
@@ -413,7 +412,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Nafs Asp (965f722c-2b18-4c22-8c30-12552def5940) ability "nafs-asp-damage"',
     'Natural Emergence (c3eb4857-7c66-42e4-913c-97a0306366d5) ability "natural-emergence-etb-bounce"',
     "Natural Order (0845f0b0-9413-4ddd-861d-9607636bebc6)",
-    "Nature's Claim (64ae5a91-ac54-4222-832e-d7a740a3f7cb)",
     "Nature's Lore (668d2969-b6b7-4507-bdd4-20bbaa68035a)",
     'Necrite (311d752a-ce8a-44cb-8aeb-1ed66705eb09) ability "necrite-unblocked"',
     'Necromancy (311a6257-dd77-4bb6-81cb-c8e7862350f3) ability "necromancy-cleanup-sacrifice"',

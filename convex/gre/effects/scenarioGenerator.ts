@@ -668,9 +668,25 @@ function resolveScenarioPlayer(
         if (inner === CASTER_ID) return OPPONENT_ID;
         if (inner === OPPONENT_ID) return CASTER_ID;
     }
+    // `$b.controller` of a binding an earlier Op snapshotted from an announced
+    // permanent slot (`recordSlotBinding`): the canned setup puts every
+    // permanent target under the opponent, and the snapshot keeps that
+    // controller after the object leaves (CR 608.2h).
+    if ("ref" in ref && boundSlotControllerOf(req, ref.ref) !== undefined)
+        return OPPONENT_ID;
     // `{ controllerOf }` / `{ ownerOf }` — a targeted object's player, unknown
     // until the object is set up; any other `{ ref }` — a runtime binding.
     return "ref";
+}
+
+/** The announced permanent slot whose snapshot a `$b.controller` player ref
+ *  reads, or undefined when `ref` names no such binding. */
+function boundSlotControllerOf(
+    req: Requirements,
+    ref: string
+): number | undefined {
+    if (!ref.endsWith(".controller")) return undefined;
+    return req.slotBindings.get(ref.slice(0, -".controller".length));
 }
 
 /** Reads player id for the ASSERTION (post-run) — same rules, but a targeted

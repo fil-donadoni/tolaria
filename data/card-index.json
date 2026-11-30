@@ -88559,6 +88559,14 @@
         "source": "compiled"
     },
     {
+        "name": "Smash to Smithereens",
+        "scryfallId": "7eda1524-44dd-4f70-ac21-bac51578860e",
+        "oracleId": "e0583f29-c344-4b56-b0dc-bef1089a95c7",
+        "firstSet": "shm",
+        "firstPrintId": "7eda1524-44dd-4f70-ac21-bac51578860e",
+        "firstPrintSet": "shm"
+    },
+    {
         "name": "Smashing Spree",
         "scryfallId": "1d607221-943f-469b-914b-24b1753a6d2e",
         "oracleId": "f0371d3d-ca11-432a-bebd-684caad5781f",
