@@ -61759,6 +61759,16 @@
         "source": "compiled"
     },
     {
+        "name": "Misery's Shadow",
+        "scryfallId": "514c5e77-9ecc-41c9-b104-76343601fafb",
+        "oracleId": "928c62fe-9c4d-4e89-bd7a-0d3b6a81f393",
+        "firstSet": "bro",
+        "firstPrintId": "514c5e77-9ecc-41c9-b104-76343601fafb",
+        "firstPrintSet": "bro",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Misguided Rage",
         "scryfallId": "74b5e00a-fef0-4711-9112-2fd067321890",
         "oracleId": "f5c77355-96dc-46af-a7de-f547a1368ff1",
@@ -94132,6 +94142,16 @@
         "firstPrintId": "36a1cdca-d48c-4936-ad6a-4610aeb991ce",
         "firstPrintSet": "pls",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Stone of Erech",
+        "scryfallId": "bc02e193-df33-4eb1-adc1-b51ee931218a",
+        "oracleId": "73dad679-1edb-41c9-9d43-56dc93c3e9fe",
+        "firstSet": "ltr",
+        "firstPrintId": "bc02e193-df33-4eb1-adc1-b51ee931218a",
+        "firstPrintSet": "ltr",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
