@@ -656,6 +656,7 @@ export const EFFECT_SENTENCE_KINDS = [
     "optional-hand-cost-then",
     "draw-then-ranged-topdeck",
     "discard",
+    "discard-whole-hand",
     "tap-chosen-per-counter",
     "conjunction",
     "optional",
@@ -2076,6 +2077,14 @@ export type EffectSentenceIR =
           readonly kind: "discard";
           readonly player: PlayerRefIR;
           readonly count: AmountIR;
+      }
+    | {
+          /**
+           * CR 701.9a — "Discard your hand": the controller discards every
+           * card in their hand, no choice made (the `discard` Op's whole-hand
+           * shape, `cards` omitted).
+           */
+          readonly kind: "discard-whole-hand";
       }
     | {
           /**
@@ -7255,6 +7264,8 @@ const KEEP_TYPE_NOUNS: ReadonlyMap<string, CardType> = new Map([
 ]);
 /** CR 701.22a — "Scry N": the controller looks at their own library's top N. */
 const SCRY_IMPERATIVE = /^Scry (\S+)$/;
+/** CR 701.9a — the controller discards every card in their hand. */
+const DISCARD_YOUR_HAND = "Discard your hand";
 /** CR 701.25a — "Surveil N": the same look, the rest to the graveyard. */
 const SURVEIL_IMPERATIVE = /^Surveil (\S+)$/;
 /** CR 401.4 — the same reorder, looked at by the previous sentence's player. */
@@ -11663,6 +11674,12 @@ function effectSentence(
         if (count === null) return fail(`"${scry[1]}" is not a count`, span);
         return ok({ kind: "scry" as const, count } satisfies EffectSentenceIR);
     }
+
+    // ── discard the whole hand (CR 701.9a) ──────────────────────────────────
+    if (span === DISCARD_YOUR_HAND)
+        return ok({
+            kind: "discard-whole-hand" as const,
+        } satisfies EffectSentenceIR);
 
     // ── surveil (CR 701.25a) ────────────────────────────────────────────────
     const surveil = span.match(SURVEIL_IMPERATIVE);

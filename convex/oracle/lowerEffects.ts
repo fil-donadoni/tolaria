@@ -5833,6 +5833,10 @@ function lowerSentenceBody(
                 },
             ]);
         }
+        case "discard-whole-hand":
+            // CR 701.9a — every card in the controller's hand, no choice: the
+            // `discard` Op's whole-hand shape (Wheel of Fortune's encoding).
+            return lowered([{ op: "discard", player: "controller" }]);
         case "surveil": {
             // CR 701.25a — look at the top N, any number into the graveyard,
             // the rest back on top in any order: `scryReorder` to the
