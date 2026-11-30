@@ -33,8 +33,4 @@ export const ROBUSTNESS_BASELINE: readonly RobustnessBaselineRow[] = [
         label: "counterspell: Mana Drain holds against a Savannah Lions",
         issue: 11226,
     },
-    {
-        label: "flash permanent NEGATIVE CONTROL: still casts hasty Raging Kavu for lethal this turn",
-        issue: 11321,
-    },
 ];
