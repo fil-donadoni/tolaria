@@ -138,6 +138,9 @@ const STORED: Required<ScenarioSpec> = {
     qualifyingActionLastTurn: { me: true },
     turnsTaken: { me: 4, opp: 3 },
     revolt: { me: true },
+    // Landfall, an ability word (CR 207.2c) — a land already dropped this
+    // turn, the Searing Blaze position.
+    landfall: { me: true },
     // CR 102.1 / 117.1 / 117.4 (issue #3454) — a curated row pinning an
     // instant-speed decision on the opponent's turn.
     activePlayer: "opp",

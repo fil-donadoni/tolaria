@@ -161,6 +161,7 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
             qualifyingActionLastTurn: { me: true },
             turnsTaken: { me: 2 },
             revolt: { me: true },
+            landfall: { me: true },
             activePlayer: "me",
             priority: "me",
             passCount: 1,

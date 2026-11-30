@@ -1804,6 +1804,13 @@ export function buildStateFromScenario(
         if (spec.revolt.me) p1.permanentYouControlledLeftThisTurn = true;
         if (spec.revolt.opp) p2.permanentYouControlledLeftThisTurn = true;
     }
+    // Landfall, an ability word (CR 207.2c) — re-seeded here, after the
+    // post-placement clear above, so a placed land never raises it and only
+    // the spec does.
+    if (spec.landfall) {
+        if (spec.landfall.me) p1.landEnteredUnderYourControlThisTurn = true;
+        if (spec.landfall.opp) p2.landEnteredUnderYourControlThisTurn = true;
+    }
     if (spec.turnsTaken) {
         if (spec.turnsTaken.me !== undefined) {
             p1.turnsTaken = spec.turnsTaken.me;
@@ -5528,6 +5535,9 @@ export const PLAYER_STATE_ALLOWLIST = new Set<string>([
     // Revolt, an ability word (CR 207.2c) — lowered into the spec's `revolt`
     // pair, named for the mechanic the way `stormCount` is.
     "permanentYouControlledLeftThisTurn",
+    // Landfall, an ability word (CR 207.2c) — lowered into the spec's
+    // `landfall` pair, the `revolt` precedent.
+    "landEnteredUnderYourControlThisTurn",
     "companion",
     // CR 400.11a — lowered into the spec's `outsideGame` list.
     "outsideGame",
@@ -6478,6 +6488,14 @@ export function specFromState(
         spec.revolt = {};
         if (me.permanentYouControlledLeftThisTurn) spec.revolt.me = true;
         if (opp.permanentYouControlledLeftThisTurn) spec.revolt.opp = true;
+    }
+    if (
+        me.landEnteredUnderYourControlThisTurn ||
+        opp.landEnteredUnderYourControlThisTurn
+    ) {
+        spec.landfall = {};
+        if (me.landEnteredUnderYourControlThisTurn) spec.landfall.me = true;
+        if (opp.landEnteredUnderYourControlThisTurn) spec.landfall.opp = true;
     }
 
     // CR 702.139c / ADR 0064 — the spec has exactly ONE companion slot; a

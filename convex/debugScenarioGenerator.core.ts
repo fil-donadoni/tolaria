@@ -302,6 +302,16 @@ export const SCENARIO_JSON_SCHEMA = {
             description:
                 "Revolt: whether a permanent each seat controlled has left the battlefield this turn — set it when the description says something died or was sacrificed (default false).",
         },
+        landfall: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+                me: { type: "boolean" },
+                opp: { type: "boolean" },
+            },
+            description:
+                "Landfall: whether a land entered the battlefield under each seat's control this turn, even one that has since left — set it when the description says a land was played or put onto the battlefield this turn (default false).",
+        },
         // CR 702.139c / ADR 0064 (issue #1392).
         companion: {
             type: "object",
@@ -523,7 +533,8 @@ export function buildScenarioSystemPrompt(
         "  `artifactDamageToPlayerThisTurn`, `lifeGainedThisTurn`,",
         "  `deathsThisTurn`, `permanentsToGraveyardThisTurn`, `creatureAttackedThisTurn`,",
         "  `qualifyingActionThisTurn`, `qualifyingActionLastTurn`,",
-        "  `hiddenHand`, `turnsTaken` and `revolt`: emit them ONLY when the",
+        "  `hiddenHand`, `turnsTaken`, `revolt` and `landfall`: emit them ONLY",
+        "  when the",
         "  description",
         "  actually calls for them, never as decoration. An",
         "  explicit 0 is a CLAIM, not a default — `stormCount: 0` says",
