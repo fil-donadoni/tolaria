@@ -1905,8 +1905,8 @@ const A_BASIC_LAND_TYPE = BASIC_LAND_SUBTYPE_ORDER.map(
     (type) => `${/^[AEIOU]/.test(type) ? "an" : "a"} ${type}`
 ).join("|");
 
-/** CR 305.6 — "Plains", "Islands", …: the plural of each basic land type
- *  ("Plains" is its own plural). */
+/** "Plains", "Islands", …: the English plural of each of CR 305.6's basic
+ *  land types; the word "Plains" takes no extra "s". */
 const BASIC_LAND_TYPES_PLURAL = BASIC_LAND_SUBTYPE_ORDER.map((type) =>
     type.endsWith("s") ? type : `${type}s`
 ).join("|");
