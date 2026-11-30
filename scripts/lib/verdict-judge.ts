@@ -28,9 +28,10 @@
 // output is a file the disagreement review reads.
 
 import { createHash } from "node:crypto";
-import type {
-    JudgePosition,
-    JudgePositionsFile,
+import {
+    JUDGE_BASELINE_ARM,
+    type JudgePosition,
+    type JudgePositionsFile,
 } from "../../convex/gre/ai/verdicts/judgePosition";
 import {
     JUDGE_ANSWER_SCHEMA,
@@ -46,7 +47,7 @@ export const JUDGE_MARGIN_POINTS = 10;
 export const JUDGE_MUST_FLOOR = 0.9;
 
 /** The arm with no guidance text. */
-export const BASELINE_ARM = "none";
+export const BASELINE_ARM = JUDGE_BASELINE_ARM;
 
 export const JUDGE_SYSTEM_PROMPT = [
     "You are playing a game of Magic: The Gathering and must make the decision in front of you.",

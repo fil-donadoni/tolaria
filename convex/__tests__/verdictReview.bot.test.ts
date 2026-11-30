@@ -15,10 +15,12 @@ import {
 import { putAttestation, putVerdict, readStoredCorpus } from "../verdictStore";
 import { createMemoryVerdictStore } from "../verdictStoreMemory";
 import {
+    concessionAgainst,
     localUserIdOf,
     openVerdictOf,
     resolutionAgainst,
     reviewSourcesOf,
+    reviewVerdictsOf,
     verdictReviewOf,
 } from "../verdictReview";
 import type { OutboxRow, VerdictDeployment } from "../verdictsOutbox";
@@ -223,5 +225,124 @@ describe("a resolution checked against the position it decides", () => {
         expect(resolutionAgainst(agreed, draft)).toMatch(
             /no contested position/
         );
+    });
+});
+
+describe("a disagreement with the model (PRD issue #11330)", () => {
+    const sourcesOf = (...rows: OutboxRow[]) =>
+        reviewSourcesOf({
+            stored: null,
+            verdictRows: rows,
+            resolutionRows: [],
+            here: HERE,
+        });
+
+    it("opens the asked Verdicts in order, leaving out an id nobody holds", () => {
+        const sources = sourcesOf(
+            row("v1", PASS, "alice"),
+            row("v2", LAND, "admin")
+        );
+        const opened = reviewVerdictsOf(
+            sources,
+            [verdictIdOf(LAND), "v1-unknown", verdictIdOf(PASS)],
+            nicknameOf
+        );
+        expect(opened.map((v) => v.verdictId)).toEqual([
+            verdictIdOf(LAND),
+            verdictIdOf(PASS),
+        ]);
+    });
+
+    it("concedes to the model's move: a corrected Verdict, the old one rejected with the reason", () => {
+        const sources = sourcesOf(row("v1", PASS, "alice"));
+        const concession = concessionAgainst(sources, {
+            verdictId: verdictIdOf(PASS),
+            rightIndexes: [1],
+            reason: "  Bolt kills the blocker first  ",
+        });
+        if (typeof concession === "string") throw new Error(concession);
+        expect(concession.corrected.answer).toEqual({
+            kind: "right",
+            rightIndexes: [1],
+        });
+        expect(concession.correctedId).toBe(verdictIdOf(BOLT));
+        expect(concession.positionKey).toBe(KEY);
+        expect(concession.rejected).toEqual([
+            {
+                verdictId: verdictIdOf(PASS),
+                reason: "Bolt kills the blocker first",
+            },
+        ]);
+    });
+
+    it("decides over every explicit Verdict at the position, and accepts one already given", () => {
+        const sources = sourcesOf(
+            row("v1", PASS, "alice"),
+            row("v2", BOLT, "bob"),
+            row("v3", LAND, "carol")
+        );
+        const concession = concessionAgainst(sources, {
+            verdictId: verdictIdOf(PASS),
+            rightIndexes: [1],
+            reason: "r",
+        });
+        if (typeof concession === "string") throw new Error(concession);
+        expect(concession.rejected.map((r) => r.verdictId)).toEqual(
+            [verdictIdOf(PASS), verdictIdOf(LAND)].sort()
+        );
+    });
+
+    it("refuses no reason, a move off the list, the same answer, and an unknown Verdict", () => {
+        const sources = sourcesOf(row("v1", PASS, "alice"));
+        const draft = {
+            verdictId: verdictIdOf(PASS),
+            rightIndexes: [1],
+            reason: "r",
+        };
+        expect(concessionAgainst(sources, { ...draft, reason: " " })).toMatch(
+            /Say why/
+        );
+        expect(
+            concessionAgainst(sources, { ...draft, rightIndexes: [3] })
+        ).toMatch(/not one of the position's 3 candidates/);
+        expect(
+            concessionAgainst(sources, { ...draft, rightIndexes: [0] })
+        ).toMatch(/already names the model's move/);
+        expect(
+            concessionAgainst(sources, { ...draft, verdictId: "v1-x" })
+        ).toMatch(/no explicit Verdict/);
+    });
+
+    it("refuses a Minimal Pair member", () => {
+        const anchor: VerdictJudgement = {
+            ...POSITION,
+            answer: { kind: "forbidden", forbiddenIndexes: [1] },
+            classification: {
+                kind: "conditional",
+                discriminant: { kind: "step", detail: "end step" },
+            },
+        };
+        const half: VerdictJudgement = {
+            ...POSITION,
+            spec: { ...POSITION.spec, turn: 2 },
+            answer: { kind: "right", rightIndexes: [1] },
+            pairOf: {
+                anchorId: verdictIdOf(anchor),
+                discriminant: { kind: "step", detail: "end step" },
+            },
+        };
+        const sources = sourcesOf(row("v1", anchor, "alice"), {
+            ...row("v2", half, "alice"),
+            positionKey: positionKeyOf(half),
+        });
+        for (const verdictId of [verdictIdOf(anchor), verdictIdOf(half)]) {
+            expect(
+                concessionAgainst(sources, {
+                    verdictId,
+                    rightIndexes: [2],
+                    reason: "r",
+                })
+            ).toMatch(/Minimal Pair member/);
+        }
     });
 });
