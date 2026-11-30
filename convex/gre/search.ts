@@ -4361,16 +4361,10 @@ function puctDescend(
     // the reward statistics are untouched, so the siblings are still opened
     // by UCB and the search still prefers whatever its own reward says.
     const forced = pid === botId ? lineKey : null;
-    const policyPriors =
+    const priors =
         forced !== null
             ? forcedPriors(keyed, forced)
             : computeActionPriors(world, pid, botId, keyed, weights, cache);
-    // The Playbook (ADR 0187 Decision 2): a preference on the root's own
-    // priors, never on the forced guide's, never below the root.
-    const priors =
-        preference && forced === null
-            ? playbookRootPriors(policyPriors, keyed, preference)
-            : policyPriors;
 
     // Parent statistics for the PUCT numerator and the FPU baseline. Every
     // child of a node shares one mover, so their stored rewards are in one
@@ -4437,6 +4431,7 @@ function puctDescend(
                   weights.ucbC *
                       Math.sqrt(Math.log(Math.max(parentVisits, 2)))) +
             puctBonus(priors.get(k.key) ?? 0, parentVisits, visits, config) +
+            playbookRootBonus(preference, k.key, parentVisits, visits) +
             reactivePrior(world, pid, k.move, visits, weights, held) +
             (edge ? (saturation?.get(edge) ?? 0) : 0);
         if (val > bestVal) {
@@ -4504,33 +4499,36 @@ export function forcedPriors(
 }
 
 /** The Playbook's proposal as the search reads it (ADR 0187 Decision 2): the
- *  tree key of the proposed root move and the share of the prior it takes
- *  (`EvalWeights.playbookRootShare`). Built only for a consulted decision with
- *  a proposal and a share above zero; `null` everywhere else. */
-export type PlaybookRootPreference = { key: string; share: number };
+ *  tree key of the proposed root move and how much it weighs
+ *  (`EvalWeights.playbookRootWeight`). Built only for a consulted decision
+ *  with a proposal and a weight above zero; `null` everywhere else. */
+export type PlaybookRootPreference = { key: string; weight: number };
 
-/** `priors` with the Playbook's proposal blended in: `(1 − share) · p` on
- *  every candidate, plus `share` on the proposed one — still a distribution
- *  summing to 1 when `priors` does. A proposal that is none of `keyed`'s
- *  keys leaves `priors` untouched (the move is not offered in this world).
- *  Read at the Bot's root decision only (`iterate`); exported as a test seam. */
-export function playbookRootPriors(
-    priors: Map<string, number>,
-    keyed: readonly KeyedMove[],
-    preference: PlaybookRootPreference
-): Map<string, number> {
-    if (!keyed.some((k) => k.key === preference.key)) return priors;
-    const keep = 1 - preference.share;
-    const out = new Map<string, number>();
-    for (let i = 0; i < keyed.length; i++) {
-        const k = keyed[i];
-        out.set(
-            k.key,
-            keep * (priors.get(k.key) ?? 0) +
-                (k.key === preference.key ? preference.share : 0)
-        );
-    }
-    return out;
+/** The Playbook's term in a root candidate's selection score: the PUCT
+ *  exploration term (`puctBonus`) of a prior of 1 at the coefficient
+ *  `weight`, on the proposed move alone — `weight · √(parentVisits) /
+ *  (1 + childVisits)` — and 0 on every other, at every node but the Bot's
+ *  root decision (`iterate` hands no preference anywhere else), and with no
+ *  preference.
+ *
+ *  Its own term, beside the policy prior rather than blended into it: the
+ *  policy prior's coefficient (`ActionPriorConfig.c`) is small next to UCB1's
+ *  exploration, so even the whole prior mass moves a root's visits too
+ *  little to change a pick. This one decays with the proposed move's own
+ *  visits, so a proposal the rollouts score as clearly worse is visited
+ *  about `weight · √N / gap` times and then left — a preference, never a
+ *  pick. Exported as a test seam. */
+export function playbookRootBonus(
+    preference: PlaybookRootPreference | null,
+    key: string,
+    parentVisits: number,
+    childVisits: number
+): number {
+    if (!preference || key !== preference.key) return 0;
+    return (
+        (preference.weight * Math.sqrt(Math.max(parentVisits, 1))) /
+        (1 + childVisits)
+    );
 }
 
 /** The child node a newly opened edge of `view` points at (issue #8939).
@@ -4782,19 +4780,6 @@ export function iterate(
             depth === 0 && pid === botId && lineKey === null
                 ? playbookPreference
                 : null;
-        // A choice root reads its candidates' own priors: the proposal is
-        // blended into them, as `playbookRootPriors` does for PUCT.
-        if (preference && atChoiceNode) {
-            const blended = playbookRootPriors(
-                new Map(keyed.map((k) => [k.key, k.prior])),
-                keyed,
-                preference
-            );
-            keyed = keyed.map((k) => ({
-                ...k,
-                prior: blended.get(k.key) ?? k.prior,
-            }));
-        }
         if (actionPriors && !atChoiceNode) {
             if (
                 puctDescend(
@@ -4855,15 +4840,22 @@ export function iterate(
             // its prior IS its estimate — a choice node opens its candidates in
             // descending prior order. Priority nodes carry a zero prior and keep
             // the historical uniform-random expansion.
-            const pick = selectOpeningCandidate(
-                openingPriors
-                    ? untried.map((k) => ({
-                          ...k,
-                          prior: openingPriors.get(k.key) ?? 0,
-                      }))
-                    : untried,
-                rng
-            )!;
+            // The Playbook's proposal, unopened, holds the largest term
+            // (`playbookRootBonus` at no visits): it is opened first.
+            const proposed = preference
+                ? untried.find((k) => k.key === preference.key)
+                : undefined;
+            const pick =
+                proposed ??
+                selectOpeningCandidate(
+                    openingPriors
+                        ? untried.map((k) => ({
+                              ...k,
+                              prior: openingPriors.get(k.key) ?? 0,
+                          }))
+                        : untried,
+                    rng
+                )!;
             stepLineTrack(
                 line,
                 pid,
@@ -4912,6 +4904,12 @@ export function iterate(
         }
 
         // All legal moves are in the tree: bump availability, then UCB-select.
+        let parentVisitsOf = 0;
+        if (preference) {
+            view.children.forEach((e) => {
+                parentVisitsOf += e.visits;
+            });
+        }
         let bestEdge: Edge | null = null;
         let bestKeyed: KeyedMove | null = null;
         let bestVal = -Infinity;
@@ -4932,7 +4930,13 @@ export function iterate(
                     weights,
                     held
                 ) +
-                choicePriorBonus(k.prior, edge.visits, weights);
+                choicePriorBonus(k.prior, edge.visits, weights) +
+                playbookRootBonus(
+                    preference,
+                    k.key,
+                    parentVisitsOf,
+                    edge.visits
+                );
             if (val > bestVal) {
                 bestVal = val;
                 bestEdge = edge;
@@ -5177,9 +5181,9 @@ export type DecisionTrace = {
  *  proposal and whether the Bot played it. */
 export type PlaybookTrace = {
     kind: PlaybookKind;
-    /** `EvalWeights.playbookRootShare` the search ran with; 0 is a reading
+    /** `EvalWeights.playbookRootWeight` the search ran with; 0 is a reading
      *  with no steering. */
-    share: number;
+    weight: number;
     /** Label of the proposed move (`describeMove`), `null` when the
      *  Playbook proposed nothing. */
     proposal: string | null;
@@ -9291,11 +9295,11 @@ function playbookTraceOf(
     state: GameState,
     playerId: string,
     chosen: Move,
-    share: number
+    weight: number
 ): PlaybookTrace {
     return {
         kind: consulted.kind,
-        share,
+        weight,
         proposal: consulted.move ? describeMove(consulted.move, state) : null,
         nearestDistance: consulted.proposal?.nearestDistance ?? null,
         entries: consulted.proposal?.support.slice() ?? [],
@@ -9593,8 +9597,9 @@ function runSearchWithTrace(
     }
 
     // ADR 0187 Decision 2 — the Playbook, once per real decision, on the real
-    // root and the final candidate set. Its proposal steers the root's priors
-    // only when the share is above zero; at zero it is read and recorded.
+    // root and the final candidate set. Its proposal steers the root's
+    // selection only when the weight is above zero; at zero it is read and
+    // recorded.
     const consulted = consultPlaybook(
         playbook,
         state,
@@ -9603,8 +9608,8 @@ function runSearchWithTrace(
         deckKnowledge
     );
     const playbookPreference: PlaybookRootPreference | null =
-        consulted?.key && weights.playbookRootShare > 0
-            ? { key: consulted.key, share: weights.playbookRootShare }
+        consulted?.key && weights.playbookRootWeight > 0
+            ? { key: consulted.key, weight: weights.playbookRootWeight }
             : null;
 
     // Issue #3393 — the greedy-concordance measurement. Only when a
@@ -9814,7 +9819,7 @@ function runSearchWithTrace(
                           state,
                           playerId,
                           move,
-                          weights.playbookRootShare
+                          weights.playbookRootWeight
                       ),
                   }
                 : {}),

@@ -14,7 +14,7 @@
 // remote implementation answers the question before the search starts and
 // hands the search a Playbook that returns that answer.
 //
-// HOW MUCH IT WEIGHS is not here: it is `EvalWeights.playbookRootShare`, 0 in
+// HOW MUCH IT WEIGHS is not here: it is `EvalWeights.playbookRootWeight`, 0 in
 // the shipped vector, read only at the root (`search.ts`).
 //
 // Light on purpose: no engine import at runtime, so the Brain Worker can name
