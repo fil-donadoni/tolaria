@@ -4922,9 +4922,11 @@ export function assembleSentences(
         ) {
             // CR 608.2c — "them" is the set the group pump in front of it
             // swept. Re-reading that sweep names the same permanents (nothing
-            // between the two instructions moves one in or out), but a sweep
-            // over an ANNOUNCED player's permanents would announce that player
-            // twice, so only an unannounced sweep is read.
+            // between the two instructions moves one in or out — and a mass
+            // sweep never reads the power the pump moves: `massSubject.ts`
+            // refuses a power bound), but a sweep over an ANNOUNCED player's
+            // permanents would announce that player twice, so only an
+            // unannounced sweep is read.
             const previous = effects[effects.length - 1];
             if (
                 previous?.kind !== "pump" ||

@@ -3,7 +3,7 @@
 //
 //  1. GOLDEN — a real Oracle card per accepted form, compiled whole:
 //     Surveil N (CR 701.25a), "another <permanent> you control" picked on
-//     resolution (CR 201.5), "each of up to N target <permanents>" for a
+//     resolution (CR 109.2), "each of up to N target <permanents>" for a
 //     counter and for damage (CR 601.2c), "Untap them." after a group pump
 //     (CR 608.2c), "Discard your hand" (CR 701.9a), a graveyard sweep
 //     returned tapped (CR 110.5b), a first strike counter (CR 122.1b), and
@@ -523,7 +523,7 @@ describe("effect-clause referents and target groups — goldens", () => {
     it.each([
         ["Surveil N, then draw (CR 701.25a)", SURVEIL_CARD, SURVEIL_EXPECTED],
         [
-            "another creature you control, picked on resolution (CR 201.5)",
+            "another creature you control, picked on resolution (CR 109.2)",
             ANOTHER_OWN_CARD,
             ANOTHER_OWN_EXPECTED,
         ],

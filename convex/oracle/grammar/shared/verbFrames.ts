@@ -1546,7 +1546,8 @@ const AT_RANDOM = /^(.+) at random$/;
 const CARD_NOUN_DISJUNCTION = /^(.+ card) or an? (.+ card)$/;
 /** CR 400.3 — "<a|an> <descriptor> you control". */
 const OWN_PERMANENT = /^(an? .+ you control)$/;
-/** CR 201.5 — "another <descriptor> you control": the same pick, not the source. */
+/** CR 109.2 — "another <descriptor> you control": a permanent on the
+ *  battlefield, the same pick with the source excluded. */
 const ANOTHER_OWN_PERMANENT = /^another (.+ you control)$/;
 
 /**
@@ -1651,8 +1652,9 @@ export function readOwnPermanentChoice(
     span: string,
     ctx: unknown
 ): RuleResult<EffectCardFilter> | null {
-    // CR 201.5 — "another": the source object itself is no candidate
-    // (`excludeSource`, honoured by the `choice` Op's battlefield pick).
+    // CR 109.2 — "another creature you control" names a permanent on the
+    // battlefield other than the source itself (`excludeSource`, honoured by
+    // the `choice` Op's battlefield pick).
     const another = span.match(ANOTHER_OWN_PERMANENT);
     if (another !== null) {
         const rest = readOwnPermanentChoice(`a ${another[1]!}`, ctx);
