@@ -127,6 +127,7 @@ export const PER_TURN_SPEC_KEYS = [
     "creatureAttackedThisTurn",
     "qualifyingActionThisTurn",
     "revolt",
+    "landfall",
 ] as const satisfies readonly (keyof ScenarioSpec)[];
 
 /** The anchor's turn holder: `activePlayer`, omitted meaning `me` (the base

@@ -465,6 +465,7 @@ describe("the implied state and the edges of each prefill (issue #4795, review)"
             ),
             turnsTaken: { me: 3, opp: 2 },
             qualifyingActionThisTurn: { me: true },
+            landfall: { me: true },
             restrictedMana: { me: [{ color: "R", amount: 1 }] },
         };
         const half = deriveRightHalfPosition(
@@ -477,6 +478,7 @@ describe("the implied state and the edges of each prefill (issue #4795, review)"
         expect(giant.activations).toBeUndefined();
         expect(half.turnsTaken).toEqual({ me: 3, opp: 3 });
         expect(half.qualifyingActionThisTurn).toBeUndefined();
+        expect(half.landfall).toBeUndefined();
         expect(half.qualifyingActionLastTurn).toEqual({ me: true });
         expect(half.restrictedMana).toBeUndefined();
     });
