@@ -23,7 +23,7 @@ import { isAlreadySelectedTarget } from "./targetFilters";
 import { activationEvidenceUnpayable } from "./collectEvidence";
 import { findPermanent } from "./lookup";
 import { playerNamedByPriorTarget } from "./targetGroupWalk";
-import { canonicalMoveKeyer } from "./canonicalMoveKey";
+import { canonicalMoveKeyer, canonicalTargetOrderer } from "./canonicalMoveKey";
 import { targetConditionalCostPricings } from "./targetConditionalCostPricing";
 import type {
     ActivatedAbility,
@@ -3165,6 +3165,7 @@ function enumerateTargetTuples(
     const { min, max } = targetCount(effReq, chosenX, announcement);
     if (max === 0) return [[]];
 
+    const canonicalOrder = canonicalTargetOrderer(state, player.id);
     const tuples: TargetSelection[][] = [];
     for (let size = min; size <= max; size++) {
         if (size === 0) {
@@ -3188,12 +3189,17 @@ function enumerateTargetTuples(
             }
             // CR 601.2c (issue #4193) — an ordered group's arrangements are
             // different announcements of the same spell, so each is its own
-            // Move. `combo` is already the identity ordering, so a size-1
-            // group (and the symmetric default) allocates nothing extra.
+            // Move. A size-1 group allocates nothing extra. A symmetric group
+            // is ONE announcement, arranged in the canonical frame (issue
+            // #11151): `combinations` follows the board walk — absolute seat,
+            // zone position — so two builds of one position announced the
+            // same set in two orders and keyed apart.
             const arrangementList =
-                orderedSlots && combo.length > 1
-                    ? permutations(combo)
-                    : [combo];
+                combo.length <= 1
+                    ? [combo]
+                    : orderedSlots
+                      ? permutations(combo)
+                      : [canonicalOrder(combo)];
             for (let j = 0; j < arrangementList.length; j++) {
                 const arrangement = arrangementList[j];
                 tuples.push(arrangement);
