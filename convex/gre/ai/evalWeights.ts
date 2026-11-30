@@ -355,6 +355,17 @@ export type EvalWeights = {
      *  gives up. Root only: the in-tree PUCT priors are unchanged. Never
      *  fitted. */
     rootHeuristicShare: number;
+    /** The Playbook Root Share (ADR 0187 Decision 2): the share of a root
+     *  candidate's PUCT prior the Playbook's proposal takes —
+     *  `(1 − w) · prior + w` on the proposed move, `(1 − w) · prior` on every
+     *  other (`playbookRootPriors` in `search.ts`). Root only, the Bot's own
+     *  decision only: inside the tree the priors are today's. A preference,
+     *  never a pick: `selectRootMove` still reads the search's statistics, so
+     *  a proposal that loses on the engine loses. `0` is off — the shipped
+     *  value, in every Difficulty (they differ by budget, never by weights),
+     *  until the Playbook is first read on the exam (ADR 0187 Decision 9). A
+     *  search-side constant, never fitted. */
+    playbookRootShare: number;
     /** Fitted logistic margin → win-probability constant, ladder corpus
      *  (`CALIBRATED_REWARD_K`; issue #1929). */
     calibratedRewardK: number;
@@ -567,6 +578,7 @@ export const FIT_BASE_EVAL_WEIGHTS: Readonly<EvalWeights> = Object.freeze({
     materialFull: 500,
     materialLinearShare: 1,
     rootHeuristicShare: 0.1,
+    playbookRootShare: 0,
     calibratedRewardK: 9.983957e-4,
     choicePriorC: 0.75,
     saturationPriorC: 4,
