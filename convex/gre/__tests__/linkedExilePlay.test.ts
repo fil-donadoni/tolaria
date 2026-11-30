@@ -221,12 +221,15 @@ describe("play cards exiled with Valgavoth (CR 607.2b, CR 601.3, CR 118.9)", () 
         expect(castRawManaCost(state, wrath, "exile")).toEqual({});
     });
 
-    it('is closed on the opponent\'s turn — "during your turn"', () => {
-        const state = board([linked(WRATH, "wrath")], { active: "p2" });
-        // p1 holds priority on p2's turn: an instant would be castable, but the
-        // permission itself is closed.
-        state.priorityPlayerId = "p1";
-        expect(actionsFor(state, "wrath")).not.toContain("cast");
+    it('is closed on the opponent\'s turn — "during your turn" — even for an instant', () => {
+        // p1 holds priority on p2's turn, so an instant's timing allows the
+        // cast: only the permission's own timing closes it.
+        const theirs = board([linked(BOLT, "bolt")], { active: "p2" });
+        theirs.priorityPlayerId = "p1";
+        expect(actionsFor(theirs, "bolt")).not.toContain("cast");
+        expect(actionsFor(board([linked(BOLT, "bolt")]), "bolt")).toContain(
+            "cast"
+        );
     });
 
     it("is closed once Valgavoth has left the battlefield (CR 611.3a)", () => {
