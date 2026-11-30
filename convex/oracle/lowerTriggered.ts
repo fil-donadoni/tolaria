@@ -96,7 +96,15 @@ function lowerHead(head: TriggerHeadIR): CompiledTriggerHead {
                           scope: head.scope,
                           filter: { types: [head.permanentType] },
                       }
-                    : { kind: "entered", scope: head.scope };
+                    : head.untapped === true
+                      ? // CR 603.6a + CR 110.5b — "enters untapped": the
+                        // entering permanent's tapped status as it entered.
+                        {
+                            kind: "entered",
+                            scope: head.scope,
+                            filter: { tapped: false },
+                        }
+                      : { kind: "entered", scope: head.scope };
         case "dies":
             // CR 603.6 — the event IS `CREATURE_DIED`, so the head carries no
             // type filter: a second authority on the same fact is a second

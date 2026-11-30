@@ -125,6 +125,7 @@ import {
     controlsRule,
     graveyardCountRule,
     opponentControlsRule,
+    atLeastOtherControlledFilter,
     atMostControlledFilter,
     singularControlledFilter,
     type ConditionIR,
@@ -1904,15 +1905,23 @@ const A_BASIC_LAND_TYPE = BASIC_LAND_SUBTYPE_ORDER.map(
     (type) => `${/^[AEIOU]/.test(type) ? "an" : "a"} ${type}`
 ).join("|");
 
+/** CR 305.6 — "Plains", "Islands", …: the plural of each basic land type
+ *  ("Plains" is its own plural). */
+const BASIC_LAND_TYPES_PLURAL = BASIC_LAND_SUBTYPE_ORDER.map((type) =>
+    type.endsWith("s") ? type : `${type}s`
+).join("|");
+
 const ENTERS_TAPPED_UNLESS_CONTROLS = new RegExp(
-    `^(.+) enters tapped unless you control (a basic land|${A_BASIC_LAND_TYPE}|\\S+ or fewer other lands)$`
+    `^(.+) enters tapped unless you control (a basic land|${A_BASIC_LAND_TYPE}|\\S+ or fewer other lands|\\S+ or more other (?:lands|${BASIC_LAND_TYPES_PLURAL}))$`
 );
 
 /**
  * CR 614.1d — "<self> enters tapped unless you control a basic land", "…
  * unless you control a Forest" (one basic land type, CR 305.6: the Eldraine
- * castles) and "… unless you control two or fewer other lands" (the fast
- * lands). The object is read through the shared controls-clause readers, with
+ * castles), "… unless you control two or fewer other lands" (the fast
+ * lands) and its lower bound "… unless you control three or more other
+ * Mountains" / "… two or more other lands" (the Eldraine and Star Trek
+ * untapped-payoff lands). The object is read through the shared controls-clause readers, with
  * live supertypes (CR 205.4c: "basic" is the supertype, never a basic land
  * type), but the pattern names only the three objects this rule has fixtures
  * for. Every other tail is a different form and refuses — "a Plains or an
@@ -1933,6 +1942,16 @@ const entersTappedUnlessControls: Rule<StaticClauseIR> = rule(
                 `"${match[1]}" is not this permanent (CR 109.2)`,
                 match[1]!
             );
+        if (/^\S+ or more other /.test(match[2]!)) {
+            const counted = atLeastOtherControlledFilter(match[2]!, span, ctx, {
+                supertypes: true,
+            });
+            if (!counted.ok) return counted;
+            return ok({
+                kind: "enters-tapped-unless-controls" as const,
+                condition: counted.value,
+            });
+        }
         if (match[2]!.endsWith(" or fewer other lands")) {
             const counted = atMostControlledFilter(match[2]!, span, ctx, {
                 supertypes: true,

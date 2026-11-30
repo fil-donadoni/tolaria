@@ -311,10 +311,6 @@ describe("enters tapped unless you control two or fewer other lands (CR 614.1d)"
             "This land enters tapped unless you control two or fewer lands.",
         ],
         [
-            "a lower bound",
-            "This land enters tapped unless you control two or more other lands.",
-        ],
-        [
             "another controller",
             "This land enters tapped unless an opponent controls two or fewer other lands.",
         ],
@@ -329,6 +325,86 @@ describe("enters tapped unless you control two or fewer other lands (CR 614.1d)"
         [
             "a trailing rider",
             "This land enters tapped unless you control two or fewer other lands and it's your turn.",
+        ],
+    ])("REFUSES %s", (_label, line) => {
+        expect(staticSlot.run(line, ctx).ok).toBe(false);
+    });
+});
+
+describe("enters tapped unless you control N or more other <lands> (CR 614.1d)", () => {
+    function condition(line: string) {
+        const parsed = staticSlot.run(line, ctx);
+        expect(parsed.ok, `expected "${line}" to parse`).toBe(true);
+        if (!parsed.ok || parsed.value.kind !== "static")
+            throw new Error("not a static clause");
+        return parsed.value.clause;
+    }
+
+    it("reads one basic land type, counted from below, the source excluded", () => {
+        expect(
+            condition(
+                "This land enters tapped unless you control three or more other Mountains."
+            )
+        ).toEqual({
+            kind: "enters-tapped-unless-controls",
+            condition: {
+                kind: "controls",
+                filter: { subtypes: ["Mountain"], excludeSource: true },
+                atLeast: 3,
+            },
+        });
+    });
+
+    it("reads Plains, its own plural", () => {
+        expect(
+            condition(
+                "This land enters tapped unless you control three or more other Plains."
+            )
+        ).toEqual({
+            kind: "enters-tapped-unless-controls",
+            condition: {
+                kind: "controls",
+                filter: { subtypes: ["Plains"], excludeSource: true },
+                atLeast: 3,
+            },
+        });
+    });
+
+    it("reads the land-count form (Federation Outpost)", () => {
+        expect(
+            condition(
+                "This land enters tapped unless you control two or more other lands."
+            )
+        ).toEqual({
+            kind: "enters-tapped-unless-controls",
+            condition: {
+                kind: "controls",
+                filter: { types: ["Land"], excludeSource: true },
+                atLeast: 2,
+            },
+        });
+    });
+
+    it.each([
+        [
+            'the count without "other"',
+            "This land enters tapped unless you control three or more Mountains.",
+        ],
+        [
+            "a non-basic subtype",
+            "This land enters tapped unless you control three or more other Deserts.",
+        ],
+        [
+            "another object",
+            "This land enters tapped unless you control two or more other creatures.",
+        ],
+        [
+            "a numeral count",
+            "This land enters tapped unless you control 3 or more other Mountains.",
+        ],
+        [
+            "a trailing rider",
+            "This land enters tapped unless you control two or more other lands and it's your turn.",
         ],
     ])("REFUSES %s", (_label, line) => {
         expect(staticSlot.run(line, ctx).ok).toBe(false);

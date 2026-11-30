@@ -104,6 +104,11 @@ export type TriggerHeadIR =
            *  is one of the entering permanents the head names, under scope
            *  `yours` (see `matchSelfOrAnotherHead`). */
           readonly orSelf?: true;
+          /** CR 603.6a + CR 110.5b — "when this land enters UNTAPPED": the
+           *  entering permanent's tapped status as it entered. Lowers to
+           *  `PermanentFilter.tapped: false`, read off the event's
+           *  `enteredTapped` snapshot. */
+          readonly untapped?: true;
       }
     /** CR 603.6 — "when [this / a creature] dies". */
     | { readonly kind: "dies"; readonly scope: TriggerSubjectScope }
@@ -898,6 +903,18 @@ export const SELF_HEADS: readonly {
         opener: "when ",
         tail: " enters",
         ir: { kind: "enters", scope: "self", creaturesOnly: false },
+    },
+    // CR 603.6a + CR 110.5b — "when this land enters untapped": the same
+    // self-entry, narrowed to an entry no effect tapped.
+    {
+        opener: "when ",
+        tail: " enters untapped",
+        ir: {
+            kind: "enters",
+            scope: "self",
+            creaturesOnly: false,
+            untapped: true,
+        },
     },
     { opener: "when ", tail: " dies", ir: { kind: "dies", scope: "self" } },
     {

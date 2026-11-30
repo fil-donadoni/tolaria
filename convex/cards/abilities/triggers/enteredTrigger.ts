@@ -286,6 +286,10 @@ export function enteredTrigger(args: EnteredTriggerArgs): TriggeredAbility {
                     // pinned in `gre/__tests__/tokenEnteredTrigger.test.ts` —
                     // only the first has a shipped card.
                     isToken: event.isToken,
+                    // CR 603.6a + CR 110.5b — the tapped status AS IT ENTERED
+                    // ("when this land enters untapped"), snapshotted by
+                    // `emitPermanentEntered`; absent = entered untapped.
+                    isTapped: event.enteredTapped === true,
                 };
                 if (
                     !matchesPermanentFilter(subject, args.filter, {
