@@ -239,7 +239,7 @@ function lowerHead(head: TriggerHeadIR): CompiledTriggerHead {
         case "damage-dealt":
             return {
                 kind: "damage-dealt",
-                // CR 109.4 — "a creature you control": a source of the
+                // CR 109.5 — "a creature you control": a source of the
                 // controller's, narrowed to the creature type.
                 ...(head.source === "creature-yours"
                     ? {
