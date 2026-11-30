@@ -90,6 +90,7 @@ import {
     stateWithPendingReturns,
     type PendingReturn,
 } from "./ai/pendingReturn";
+import { exileWaitingReturns } from "./ai/exileWaitingPayoff";
 import {
     hasGraveyardRecursionAccess,
     isSelfReachableInGraveyard,
@@ -957,6 +958,46 @@ function pendingReturnsWorth(
         } else {
             worth.permanents +=
                 landStandingAbilityValue(state, card, weights, pass) + etb;
+        }
+    }
+    return worth;
+}
+
+/** Issue #9728 — CR 113.6b: the cards a card waiting in exile on its own
+ *  counter-paced upkeep trigger will put onto the battlefield when its last
+ *  counter comes off (`ai/exileWaitingPayoff.ts`), credited to the player each
+ *  one enters under. Priced at zero, casting such a card read as mana spent
+ *  for nothing; credited to each card's owner, a symmetric payoff is signed by
+ *  the board it will meet.
+ *
+ *  Each card is read as `pendingReturnsWorth` reads a returning one — its
+ *  body as it would stand on the battlefield — and discounted for the wait the
+ *  way a hand card waiting on its owner's mana is (`deploymentShare`): one
+ *  share of `deploymentDelayDecay` per upkeep still to come. No ETB Ability is
+ *  read: its targets are chosen on a board turns away. */
+function exileWaitingReturnsWorth(
+    state: GameState,
+    player: PlayerState,
+    weights: EvalWeights,
+    pass: Layer7Pass
+): { creatures: number; permanents: number } {
+    const worth = { creatures: 0, permanents: 0 };
+    const entries = exileWaitingReturns(state);
+    for (let i = 0; i < entries.length; i++) {
+        const { card, to, wait } = entries[i];
+        if (to !== player.id) continue;
+        const share = deploymentShare(wait, weights.deploymentDelayDecay);
+        worth.permanents += weights.permanentWeight * share;
+        if (isCreature(card)) {
+            worth.creatures +=
+                evaluateCreature(state, card, weights.latent, pass, weights) *
+                share;
+        } else if (!isLand(card)) {
+            worth.permanents +=
+                nonCreatureBodyValue(state, card, weights, pass) * share;
+        } else {
+            worth.permanents +=
+                landStandingAbilityValue(state, card, weights, pass) * share;
         }
     }
     return worth;
@@ -2779,6 +2820,11 @@ function playerTerms(
     const returning = pendingReturnsWorth(state, player, weights, seat, pass);
     terms.creatures += returning.creatures;
     terms.permanents += returning.permanents;
+    // Issue #9728 — the cards an exile-waiting payoff returns to this player
+    // (see `exileWaitingReturnsWorth`).
+    const waiting = exileWaitingReturnsWorth(state, player, weights, pass);
+    terms.creatures += waiting.creatures;
+    terms.permanents += waiting.permanents;
     const manaCensus = availableManaUnitsFor(state, player, memo);
     for (let i = 0; i < faceDownBodies.length; i++) {
         const [perm, body] = faceDownBodies[i];

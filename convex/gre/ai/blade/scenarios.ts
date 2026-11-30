@@ -35860,4 +35860,90 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: { moves: [{ kind: "resolution-choice", option: "G" }] },
         note: "Issue #11125, right-hand half: only the spell in hand changed, to the {G}{G} Keen-Eyed Curator. Now the second green is the only pick that casts it.",
     },
+    {
+        label: "exile-waiting payoff: casts All Hallow's Eve onto its own creature-heavy graveyard",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "other",
+                detail: "the owner of the graveyard creature cards",
+            },
+        },
+        spec: {
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            cards: [
+                {
+                    name: "Swamp",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 4,
+                },
+                {
+                    name: "Swamp",
+                    owner: "opp",
+                    zone: "battlefield",
+                    count: 4,
+                },
+                { name: "All Hallow's Eve", owner: "me", zone: "hand" },
+                {
+                    name: "Shivan Dragon",
+                    owner: "me",
+                    zone: "graveyard",
+                    count: 3,
+                },
+            ],
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "cast-spell", card: "All Hallow's Eve" }] },
+        note: "Issue #9728, anchor. All Hallow's Eve exiles itself with two scream counters and, at the upkeep that removes the last one, every player returns all creature cards from their graveyard (CR 113.6b — its trigger functions in exile). The three Shivan Dragons are the Bot's own, so the payoff two upkeeps out is its board. Before the fix the cast never reached the search: the dominance probe forgave the card in exile as the spent spell and pruned the cast as a no-op, and with the prune lifted the leaf still read the exiled card as nothing (pass on every seed). `exileWaitingReturnsWorth` (`evaluate.ts`) credits each returning card to its owner, discounted by `deploymentDelayDecay` per upkeep still to come.",
+    },
+    {
+        label: "exile-waiting payoff: holds All Hallow's Eve when the opponent's graveyard holds the creatures",
+        pairOf: {
+            anchor: "exile-waiting payoff: casts All Hallow's Eve onto its own creature-heavy graveyard",
+            discriminant: {
+                kind: "other",
+                detail: "the owner of the graveyard creature cards",
+            },
+        },
+        spec: {
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            cards: [
+                {
+                    name: "Swamp",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 4,
+                },
+                {
+                    name: "Swamp",
+                    owner: "opp",
+                    zone: "battlefield",
+                    count: 4,
+                },
+                { name: "All Hallow's Eve", owner: "me", zone: "hand" },
+                {
+                    name: "Shivan Dragon",
+                    owner: "opp",
+                    zone: "graveyard",
+                    count: 3,
+                },
+            ],
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "pass" }] },
+        note: "Issue #9728, right-hand half: only the owner of the three Shivan Dragons changed. The payoff is symmetric, so here it returns them to the opponent: a reader that credited every returning card to the caster (unsigned by the board) casts it on both boards; here the only right move is to hold it.",
+    },
 ];
