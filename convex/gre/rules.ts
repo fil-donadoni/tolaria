@@ -3155,10 +3155,10 @@ function coloredCostLeftover(
     }
     const hybridPips = normalizedHybridPips(priced as Record<string, number>);
     const sources = buildManaSourceUnits(player, card, opts);
-    // Greedy: assign single-colour then guild-hybrid pips, each to the
-    // least-flexible source able to pay it, and return the leftover sources the
-    // generic portion ({cost.X}) draws from — or null when a coloured/hybrid pip
-    // can't be covered. The one shared primitive (`gre/payWith.ts`) the convoke
+    // Assign single-colour then guild-hybrid pips, each to its own source
+    // (an exact matching, so battlefield order never decides it), and return
+    // the leftover sources the generic portion ({cost.X}) draws from — or null
+    // when no assignment covers every coloured/hybrid pip. The one shared primitive (`gre/payWith.ts`) the convoke
     // coverage computation reuses (primitive-reuse rule).
     const leftover = coverColoredAndHybridPips(sources, priced, hybridPips);
     return leftover === null ? null : leftover - delved;

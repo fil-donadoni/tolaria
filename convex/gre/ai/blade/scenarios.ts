@@ -147,6 +147,36 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #10514: the enumerator priced the tap plan without targets and then dropped every target that did not earn the reduction, even when no matching spell was on the stack and the plan already paid the full cost, so Mystical Dispute was never offered against a non-blue spell (`bot:reach` read it `frozen`, `no-legal-move`). `targetConditionalCostPricings` prices each answer to the condition separately.",
     },
     {
+        // Overlapping duals (CR 601.2h, issue #10325). The bot's postcombat
+        // main, its land drop spent, Psychic Frog ({U}{B}) in hand and two
+        // untapped duals that each make {U}: Undercity Sewers (Island Swamp)
+        // FIRST on the battlefield, Hallowed Fountain (Plains Island) second.
+        //
+        // The planner's least-flexible pick broke the {U} tie by battlefield
+        // position, spent the Sewers on {U} and found no {B}, so the cast
+        // was never enumerated and the bot could only pass.
+        label: "Overlapping duals: casts a {U}{B} creature with the {U}/{B} dual first",
+        classification: { kind: "absolute" },
+        spec: {
+            phase: "POSTCOMBAT_MAIN",
+            turn: 4,
+            landCount: 0,
+            libraryCount: 20,
+            landsPlayed: { me: 1 },
+            cards: [
+                { name: "Undercity Sewers", owner: "me", zone: "battlefield" },
+                { name: "Hallowed Fountain", owner: "me", zone: "battlefield" },
+                { name: "Psychic Frog", owner: "me", zone: "hand" },
+            ],
+        },
+        bot: "me",
+        budget: { iterations: 300 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "cast-spell", card: "Psychic Frog" }] },
+        note: "Issue #10325: the coloured-pip greedy (castability gate and auto-tap planner) tied the two duals on {U} by battlefield order; with the Island Swamp first it left {B} unpaid, so neither the Cast affordance nor the bot's cast-spell Move existed. Each pip now keeps the least-flexible pick only while the remaining pips stay coverable by an exact matching.",
+    },
+    {
         // CONSPIRE reachability (CR 702.78a, issue #4012). The bot's main phase,
         // the opponent at 6 with two walls that stop both Hill Giants, and Burn
         // Trail in hand: 3 to the face wins nothing, tapping the two red
