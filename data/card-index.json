@@ -764,6 +764,16 @@
         "source": "compiled"
     },
     {
+        "name": "Adrix and Nev, Twincasters",
+        "scryfallId": "d495e084-92ec-4675-b6aa-8ade2775b796",
+        "oracleId": "12a6cad9-eb42-43bd-9e68-aaf862cd83db",
+        "firstSet": "c21",
+        "firstPrintId": "d495e084-92ec-4675-b6aa-8ade2775b796",
+        "firstPrintSet": "c21",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Adult Gold Dragon",
         "scryfallId": "67a76010-d932-4727-8b5e-b8e2d14e1362",
         "oracleId": "a361fdd1-7f97-4aed-8e24-ab2a03387f73",
@@ -3413,6 +3423,16 @@
         "firstPrintId": "9c977c67-b0c0-40b0-b129-28de094aaf40",
         "firstPrintSet": "m21",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Anointed Procession",
+        "scryfallId": "9a52c265-6920-4929-ba0a-70da08df01f1",
+        "oracleId": "7246d45b-2185-4cdd-981b-5419b7d52bce",
+        "firstSet": "akh",
+        "firstPrintId": "9a52c265-6920-4929-ba0a-70da08df01f1",
+        "firstPrintSet": "akh",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -30951,6 +30971,16 @@
         "firstPrintId": "b4859462-1a80-40a7-ab42-38ccb6443ea4",
         "firstPrintSet": "40k",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Exalted Sunborn",
+        "scryfallId": "7e1fe101-f634-41e5-9aa4-e8d7474535dc",
+        "oracleId": "43febbcd-ecbe-4edb-ad90-7fc6dc381d05",
+        "firstSet": "eoe",
+        "firstPrintId": "7e1fe101-f634-41e5-9aa4-e8d7474535dc",
+        "firstPrintSet": "eoe",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {
@@ -68785,6 +68815,16 @@
         "firstSet": "nem",
         "firstPrintId": "cef789e8-e4cc-4f61-bc15-debc2487777f",
         "firstPrintSet": "nem",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Parallel Lives",
+        "scryfallId": "01033dae-fec1-41f2-b7f2-cc6a43331790",
+        "oracleId": "84dc94b2-95fb-4d53-aaa2-191cb645639f",
+        "firstSet": "isd",
+        "firstPrintId": "01033dae-fec1-41f2-b7f2-cc6a43331790",
+        "firstPrintSet": "isd",
         "rarity": "rare",
         "source": "compiled"
     },
