@@ -82,6 +82,7 @@ import type {
 // alias resolves to the registry alone, and this module is in the page's
 // graph — the barrel would pull the catalogue in with it.
 import { tryGetDefinition } from "../../cards/registry";
+import { unescapeReservedFieldNames } from "../reservedFieldNames";
 
 // The per-seat deck-knowledge type lives in the ENGINE
 // (`convex/gre/deckKnowledge.ts`, issue #2789): `determinize` is a consumer
@@ -430,10 +431,13 @@ function overlayKnownLibraryCards(
  *  owed-input gates), which never determinize and are byte-identical without
  *  it. */
 export function projectedToGameState(
-    state: PublicGameState,
+    wire: PublicGameState,
     deckKnowledge?: DeckKnowledgeBySeat,
     viewerId?: string
 ): GameState {
+    // The projection escaped every `$`-led key (an Op body's `capture`
+    // record) for Convex; the engine reads the authored names.
+    const state = unescapeReservedFieldNames(wire);
     return {
         ...state,
         players: state.players.map((p) => ({

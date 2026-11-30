@@ -68,6 +68,7 @@ import {
     tryGetDefinition,
 } from "./cards";
 import { offersPrintedCast } from "./gre/splitCast";
+import { escapeReservedFieldNames } from "./gre/reservedFieldNames";
 
 /** CardInstanceState with the static card def stripped to { id } only. */
 export type SlimCardInstance = Omit<CardInstanceState, "card"> & {
@@ -2113,7 +2114,9 @@ export function projectPublicState(
         };
     });
 
-    return {
+    // The wire form: a `$`-led key is refused by Convex as a query value
+    // (`gre/reservedFieldNames.ts`); `projectedToGameState` reads it back.
+    return escapeReservedFieldNames({
         ...state,
         seq,
         players,
@@ -2231,7 +2234,7 @@ export function projectPublicState(
         // seat's decklist.
         deckColorKnowledge: undefined,
         autoOrderSeatIds: undefined,
-    };
+    });
 }
 
 /** Projects GameState into the full debug view: every zone is visible, card defs are slimmed. */
@@ -2373,7 +2376,9 @@ export function projectFullState(
         })
     );
 
-    return {
+    // The wire form: a `$`-led key is refused by Convex as a query value
+    // (`gre/reservedFieldNames.ts`); `projectedToGameState` reads it back.
+    return escapeReservedFieldNames({
         ...state,
         seq,
         players,
@@ -2412,5 +2417,5 @@ export function projectFullState(
         // spread above is exactly how an unnamed field would ride out anyway.
         deckColorKnowledge: undefined,
         autoOrderSeatIds: undefined,
-    };
+    });
 }
