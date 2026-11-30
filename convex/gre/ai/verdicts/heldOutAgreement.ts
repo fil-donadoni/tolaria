@@ -55,6 +55,12 @@ export type BurnedCount = {
     /** Held out by rule: the lock names them on the exam side
      *  (`VerdictLock.examIds`, ADR 0186 Decision 7) — whatever they hash to. */
     byRule: number;
+    /** Held-out Verdicts that replaced a conceded one
+     *  (`VerdictLock.corrections`, PRD issue #11330 story 6). */
+    corrected: number;
+    /** The newest of their corrections (ISO 8601), `null` with none: a
+     *  number read before it is not comparable with one read after. */
+    lastCorrectedAt: string | null;
 };
 
 /** `burnedOf` and the held-out `n` it reduced — printed beside every
@@ -65,25 +71,49 @@ export function burnedCountOf(
 ): BurnedCount {
     const heldOut = heldOutVerdicts(verdicts, testPositions);
     const byRule = heldOut.filter((v) => v.heldOutByRule === true).length;
+    const correctedAt = heldOut
+        .map((v) => v.correction?.correctedAt)
+        .filter((at): at is string => at !== undefined)
+        .sort();
     return {
         burned: burnedOf(verdicts, testPositions).length,
         heldOutN: heldOut.length,
         byHash: heldOut.length - byRule,
         byRule,
+        corrected: correctedAt.length,
+        lastCorrectedAt:
+            correctedAt.length === 0
+                ? null
+                : correctedAt[correctedAt.length - 1],
     };
 }
 
-/** The `burned` and `exam` lines of an agreement block. */
+/** The `burned`, `exam` and `corrected` lines of an agreement block. */
 export function formatBurned({
     burned,
     heldOutN,
     byHash,
     byRule,
+    corrected,
+    lastCorrectedAt,
 }: BurnedCount): string {
     return [
         `  burned             : ${burned} held-out positions admitted to the registry anyway (held-out n = ${heldOutN} remaining)`,
         `  exam               : n = ${heldOutN} (hash side ${byHash}, rule side ${byRule})`,
+        `  corrected          : ${formatCorrected(corrected, lastCorrectedAt)}`,
     ].join("\n");
+}
+
+/** How many exam Verdicts were corrected, and when the last one was — never
+ *  compare a number read before that date with one read after it. */
+export function formatCorrected(
+    corrected: number,
+    lastCorrectedAt: string | null
+): string {
+    if (corrected === 0 || lastCorrectedAt === null) {
+        return "0 verdicts corrected";
+    }
+    return `${corrected} verdicts corrected, last on ${lastCorrectedAt.slice(0, 10)} — compare no number across that date`;
 }
 
 /** One tally: how many of `n` agreed. */

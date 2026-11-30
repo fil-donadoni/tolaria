@@ -86,6 +86,25 @@ export type VerdictLock = {
      *  rewritten. Both halves of a Minimal Pair are named or neither is
      *  (`verdictsFromLock` refuses a split unit). */
     examIds?: string[];
+    /** The exam Verdicts that took a conceded one's place (PRD issue #11330
+     *  story 3): keyed by the corrected Verdict's id — always on the exam
+     *  side — naming the one it replaced, the resolution that conceded it and
+     *  when. The replaced Verdict stays in the Verdict Store with its reason
+     *  and is named nowhere else here, so no exam tool counts it. Absent when
+     *  nothing was ever corrected, so an older lock keeps its exact bytes. */
+    corrections?: Record<string, ExamCorrection>;
+};
+
+/** One exam Verdict's correction, as the lock records it. */
+export type ExamCorrection = {
+    /** The conceded Verdict this one replaced on the exam side. */
+    replaces: string;
+    /** The Verdict Resolution that accepted this one over it. */
+    resolutionId: string;
+    /** When the resolution was made, ISO 8601 — what an exam report dates
+     *  its numbers against, so two readings either side of a correction are
+     *  never compared as one. */
+    correctedAt: string;
 };
 
 /** One payload as the caller found it: the verdict id it was stored under
@@ -138,6 +157,7 @@ function checkVerdictLock(lock: VerdictLock): void {
         bad(VERDICT_LOCK_PATH, `"packHash" must be a sha256 hex digest`);
     }
     checkExamIds(lock.examIds, seen);
+    checkCorrections(lock.corrections, new Set(lock.examIds ?? []), seen);
     if (lock.readings === undefined) return;
     if (!isJsonObject(lock.readings)) {
         bad(VERDICT_LOCK_PATH, `"readings" must be an object`);
@@ -185,6 +205,67 @@ function checkExamIds(
     });
 }
 
+/** Throws, naming the lock, on a correction no exam may read: one keyed by
+ *  a Verdict off the exam side, or naming as replaced a Verdict the lock
+ *  still names — the conceded one is counted nowhere. */
+function checkCorrections(
+    corrections: VerdictLock["corrections"],
+    exam: ReadonlySet<string>,
+    named: ReadonlySet<string>
+): void {
+    if (corrections === undefined) return;
+    if (!isJsonObject(corrections)) {
+        bad(VERDICT_LOCK_PATH, `"corrections" must be an object`);
+    }
+    const entries = Object.entries(corrections);
+    for (let i = 0; i < entries.length; i++) {
+        const [id, c] = entries[i];
+        const where = `"corrections".${id}`;
+        if (!exam.has(id)) {
+            bad(VERDICT_LOCK_PATH, `${where}: "examIds" does not name it`);
+        }
+        if (!isJsonObject(c))
+            bad(VERDICT_LOCK_PATH, `${where} must be an object`);
+        const { replaces, resolutionId, correctedAt } = c as ExamCorrection;
+        if (
+            typeof replaces !== "string" ||
+            !VERDICT_HASH_PATTERN.test(replaces)
+        ) {
+            bad(VERDICT_LOCK_PATH, `${where}: "replaces" is not a verdict id`);
+        }
+        if (named.has(replaces)) {
+            bad(
+                VERDICT_LOCK_PATH,
+                `${where}: replaces ${replaces}, which "verdictIds" still names — a conceded Verdict is counted nowhere`
+            );
+        }
+        if (typeof resolutionId !== "string" || resolutionId === "") {
+            bad(VERDICT_LOCK_PATH, `${where}: "resolutionId" is missing`);
+        }
+        if (
+            typeof correctedAt !== "string" ||
+            Number.isNaN(Date.parse(correctedAt))
+        ) {
+            bad(VERDICT_LOCK_PATH, `${where}: "correctedAt" is not a date`);
+        }
+    }
+}
+
+/** `corrections` in id order, each copied to its three fields — `undefined`
+ *  when there are none, so an uncorrected lock keeps its exact bytes. */
+function sortedCorrections(
+    corrections: VerdictLock["corrections"]
+): VerdictLock["corrections"] {
+    const ids = Object.keys(corrections ?? {}).sort();
+    if (ids.length === 0) return undefined;
+    return Object.fromEntries(
+        ids.map((id) => {
+            const { replaces, resolutionId, correctedAt } = corrections![id];
+            return [id, { replaces, resolutionId, correctedAt }];
+        })
+    );
+}
+
 /** `examIds` sorted and copied — `undefined` when there are none, so a lock
  *  written before the rule keeps its exact bytes. */
 function sortedExamIds(examIds: VerdictLock["examIds"]): string[] | undefined {
@@ -222,15 +303,20 @@ export function parseVerdictLock(contents: string): VerdictLock {
         packHash: raw.packHash,
         ...(raw.readings === undefined ? {} : { readings: raw.readings }),
         ...(raw.examIds === undefined ? {} : { examIds: raw.examIds }),
+        ...(raw.corrections === undefined
+            ? {}
+            : { corrections: raw.corrections }),
     } as VerdictLock;
     checkVerdictLock(lock);
     const readings = sortedReadings(lock.readings);
     const examIds = sortedExamIds(lock.examIds);
+    const corrections = sortedCorrections(lock.corrections);
     return {
         verdictIds: lock.verdictIds.slice(),
         packHash: lock.packHash,
         ...(readings === undefined ? {} : { readings }),
         ...(examIds === undefined ? {} : { examIds }),
+        ...(corrections === undefined ? {} : { corrections }),
     };
 }
 
@@ -243,11 +329,13 @@ export function serializeVerdictLock(lock: VerdictLock): string {
     checkVerdictLock(lock);
     const readings = sortedReadings(lock.readings);
     const examIds = sortedExamIds(lock.examIds);
+    const corrections = sortedCorrections(lock.corrections);
     return `${JSON.stringify(
         {
             packHash: lock.packHash,
             ...(readings === undefined ? {} : { readings }),
             ...(examIds === undefined ? {} : { examIds }),
+            ...(corrections === undefined ? {} : { corrections }),
             verdictIds: lock.verdictIds,
         },
         null,
@@ -403,10 +491,19 @@ export function verdictsFromLock(
         }
         const verdict = verdictFromPayload(id, byId.get(id), schema);
         const reading = lock.readings?.[id];
+        const correction = lock.corrections?.[id];
         return {
             ...verdict,
             ...(reading === undefined ? {} : { reading: copyReading(reading) }),
             ...(exam.has(id) ? { heldOutByRule: true as const } : {}),
+            ...(correction === undefined
+                ? {}
+                : {
+                      correction: {
+                          replaces: correction.replaces,
+                          correctedAt: correction.correctedAt,
+                      },
+                  }),
         };
     });
     checkExamUnits(verdicts, exam);

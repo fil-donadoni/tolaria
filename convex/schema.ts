@@ -1783,6 +1783,34 @@ export default defineSchema({
         storedAt: v.optional(v.number()),
     }).index("by_storedAt", ["storedAt"]),
 
+    // The owner's rulings on the exam Verdicts a language model answered
+    // differently (PRD issue #11330, ADR 0187), from the admin disagreement
+    // review. `owner` ("I was right"): the Verdict is unchanged and the row is
+    // Play Guideline material. `model` ("the model was right"): the same act
+    // wrote a corrected Verdict and the Verdict Resolution accepting it — the
+    // resolution, not this row, is what the exam reads. Small, never slimmed,
+    // never uploaded: the Verdict Store holds the judgements themselves.
+    verdictJudgeRulings: defineTable({
+        // The exam Verdict ruled on.
+        verdictId: v.string(),
+        ruling: v.union(v.literal("owner"), v.literal("model")),
+        // `owner`: the optional note. `model`: the reason the old answer is
+        // wrong, also recorded on the resolution.
+        note: v.optional(v.string()),
+        // What the model said, as the loaded Judge result recorded it.
+        modelMove: v.string(),
+        modelReasoning: v.string(),
+        model: v.string(),
+        promptVersion: v.string(),
+        // `model` only: the corrected Verdict and the resolution written.
+        correctedVerdictId: v.optional(v.string()),
+        resolutionId: v.optional(v.string()),
+        // Stamped from `ctx.auth`, never from the client.
+        authorId: v.id("users"),
+        author: v.string(),
+        createdAt: v.number(),
+    }).index("by_verdictId", ["verdictId"]),
+
     // The decomposition queue and outbox (PRD issue #10083). A proposed
     // decomposition of one attestation's Rationale — the Factors it weighed,
     // the dominant one, the condition that would flip it — written by

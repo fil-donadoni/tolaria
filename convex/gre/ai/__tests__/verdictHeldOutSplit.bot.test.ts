@@ -383,6 +383,8 @@ describe("burned: held-out positions admitted to the registry anyway (issue #398
             heldOutN: 0,
             byHash: 0,
             byRule: 0,
+            corrected: 0,
+            lastCorrectedAt: null,
         });
     });
 

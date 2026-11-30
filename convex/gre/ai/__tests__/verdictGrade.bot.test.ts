@@ -322,6 +322,8 @@ describe("grades in the fit input and in agreement (PRD issue #10083)", () => {
             heldOutN: 2,
             byHash: 2,
             byRule: 0,
+            corrected: 0,
+            lastCorrectedAt: null,
         });
         expect(text).toContain("  all                : 1/1 (100.0%)");
         expect(text).toContain(

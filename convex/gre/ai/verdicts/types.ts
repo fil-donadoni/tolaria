@@ -337,6 +337,10 @@ export type Verdict = {
      *  reads it whatever its scenario hashes to (`heldOut.ts`). Set only by
      *  `verdictsFromLock`; not part of the judgement, so not of the id. */
     heldOutByRule?: true;
+    /** Set on an exam Verdict that replaced a conceded one
+     *  (`VerdictLock.corrections`): which one, and when. Set only by
+     *  `verdictsFromLock`; not part of the judgement, so not of the id. */
+    correction?: { replaces: string; correctedAt: string };
 };
 
 /** Why a blade entry produced NO verdict — listed by the report, never

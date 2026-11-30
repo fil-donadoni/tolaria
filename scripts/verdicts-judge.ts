@@ -22,7 +22,10 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, extname, join, resolve } from "node:path";
-import type { JudgePositionsFile } from "../convex/gre/ai/verdicts/judgePosition";
+import type {
+    JudgePositionsFile,
+    JudgeResultRead,
+} from "../convex/gre/ai/verdicts/judgePosition";
 import { parseJudgeArgs } from "./lib/verdict-judge-args";
 import {
     armsOf,
@@ -168,7 +171,9 @@ async function main(): Promise<void> {
     const out = resolve(
         args.out ?? join(tmpdir(), `verdicts-judge-${stamp}.json`)
     );
-    writeFileSync(out, JSON.stringify(result, null, 2) + "\n");
+    // The disagreement review reads this file: its shape is checked here.
+    const read: JudgeResultRead = result satisfies JudgeResultRead;
+    writeFileSync(out, JSON.stringify(read, null, 2) + "\n");
     console.log(`\n${report}\n\nresult file: ${out}`);
 }
 

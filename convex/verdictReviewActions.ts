@@ -34,8 +34,10 @@ import type { Verdict } from "./gre/ai/verdicts/types";
 import { verdictDeploymentOf, type OutboxRow } from "./verdictsOutbox";
 import type { ResolutionOutboxRow } from "./verdictResolutionsOutbox";
 import {
+    concessionAgainst,
     localUserIdOf,
     pairQueueOf,
+    reviewVerdictsOf,
     openVerdictOf,
     pairListOf,
     resolutionAgainst,
@@ -71,6 +73,29 @@ const refs = {
         },
         string
     >("verdictResolutions:record"),
+    recordConcession: makeFunctionReference<
+        "mutation",
+        {
+            verdictId: string;
+            positionKey: string;
+            corrected: unknown;
+            correctedId: string;
+            rejected: { verdictId: string; reason: string }[];
+            reason: string;
+            modelMove: string;
+            modelReasoning: string;
+            model: string;
+            promptVersion: string;
+        },
+        { correctedVerdictId: string; resolutionId: string }
+    >("verdictResolutions:recordConcession"),
+};
+
+const rulingProvenance = {
+    modelMove: v.string(),
+    modelReasoning: v.string(),
+    model: v.string(),
+    promptVersion: v.string(),
 };
 
 /** The store the review reads, by the credential this deployment holds: the
@@ -203,5 +228,57 @@ export const resolve = action({
         const refusal = resolutionAgainst(sources, args);
         if (refusal !== null) throw new Error(refusal);
         return await ctx.runMutation(refs.record, args);
+    },
+});
+
+/** The exam Verdicts a loaded Judge result disagrees on, opened for the
+ *  disagreement review (PRD issue #11330): each with its board, its answer
+ *  and who gave it. One store read for the whole list. `v.any()` for the
+ *  reason `review` is: a verdict carries a whole `ScenarioSpec`. */
+export const disagreementVerdicts = action({
+    args: { verdictIds: v.array(v.string()) },
+    returns: v.any(),
+    handler: async (ctx, args) => {
+        const { sources, nicknameOf, storeRead } = await loadReview(ctx);
+        return {
+            verdicts: reviewVerdictsOf(sources, args.verdictIds, nicknameOf),
+            storeRead,
+        };
+    },
+});
+
+/**
+ * "The model was right" (PRD issue #11330 story 3): ONE act writes the
+ * corrected Verdict and the Verdict Resolution accepting it over the
+ * conceded one, with `reason`. Refused when the concession is not one
+ * (`concessionAgainst`). Returns what was written.
+ */
+export const concedeToModel = action({
+    args: {
+        verdictId: v.string(),
+        rightIndexes: v.array(v.number()),
+        reason: v.string(),
+        ...rulingProvenance,
+    },
+    returns: v.object({
+        correctedVerdictId: v.string(),
+        resolutionId: v.string(),
+    }),
+    handler: async (ctx, args) => {
+        const { sources } = await loadReview(ctx);
+        const concession = concessionAgainst(sources, args);
+        if (typeof concession === "string") throw new Error(concession);
+        return await ctx.runMutation(refs.recordConcession, {
+            verdictId: args.verdictId,
+            positionKey: concession.positionKey,
+            corrected: concession.corrected,
+            correctedId: concession.correctedId,
+            rejected: concession.rejected,
+            reason: args.reason,
+            modelMove: args.modelMove,
+            modelReasoning: args.modelReasoning,
+            model: args.model,
+            promptVersion: args.promptVersion,
+        });
     },
 });
