@@ -30226,7 +30226,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
         deckKnowledge: [{ seat: "opp", cards: CONTROLLED_TURN_OPP_DECK }],
         bot: "me",
-        budget: { iterations: 1000 },
+        budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
@@ -30238,7 +30238,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 },
             ],
         },
-        note: "Issue #9541, CR 723.1 / 723.5 (ADR 0181). The Bot's own end step is the last window before the opponent's turn, and that turn holds a Serra Angel and two Swords to Plowshares against an even board: controlled, the Swords go at the opponent's own Angels. Activating wins on the search's mean on 5/5 seeds at 1000 iterations. Conditional on what the controlled turn holds: the other half, `discriminating pair: keeps Mindslaver when the opponent's next turn holds nothing to take`, empties it. DISCRIMINATING: before the fix the pick was `pass` on 5/5 seeds — `standing-spend-hold`, whose one-ply probe read the activation as Mindslaver lost for nothing (`evaluate` does not read a pending Turn Control), and `material-tiebreak` with the tree storing the controlled turn in the opponent's interest.",
+        note: "Issue #9541, CR 723.1 / 723.5 (ADR 0181). The Bot's own end step is the last window before the opponent's turn, and that turn holds a Serra Angel and two Swords to Plowshares against an even board: controlled, the Swords go at the opponent's own Angels. Activating is picked on 5/5 seeds at 400 iterations (on the mean, 0.398 against `pass` 0.358 on seed 0xb1ade, and on every seed by the mean alone at 1000). Conditional on what the controlled turn holds: the other half, `discriminating pair: keeps Mindslaver when the opponent's next turn holds nothing to take`, empties it. DISCRIMINATING: before the fix the pick was `pass` on 5/5 seeds — `standing-spend-hold`, whose one-ply probe read the activation as Mindslaver lost for nothing (`evaluate` does not read a pending Turn Control), and, with the hold disabled, 3/5 at 400 iterations while the tree stored the controlled turn in the opponent's interest (`Edge.interest`).",
     },
     {
         label: "discriminating pair: keeps Mindslaver when the opponent's next turn holds nothing to take",
@@ -30259,11 +30259,11 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
         deckKnowledge: [{ seat: "opp", cards: CONTROLLED_TURN_EMPTY_OPP_DECK }],
         bot: "me",
-        budget: { iterations: 1000 },
+        budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: { moves: [{ kind: "pass" }] },
-        note: "Issue #9541, CR 723.1. The same window with nothing in the opponent's next turn: no hand, no creature, a library of Plains (the Bot's two Serra Angels leave with theirs, keeping the board even and the reward off the clip). Controlling that turn takes nothing, so Mindslaver is kept for a turn that holds plays. Passes on 5/5 seeds at 1000 iterations, on `material-tiebreak`: the two lines are outcome-equal and the kept artifact is the material. Guards the narrowing of `standing-spend-hold` (`createsTurnControl`) against firing every Turn Control on sight. Paired with `discriminating pair: takes the opponent's next turn with Mindslaver at its own end step`.",
+        note: "Issue #9541, CR 723.1. The same window with nothing in the opponent's next turn: no hand, no creature, a library of Plains (the Bot's two Serra Angels leave with theirs, keeping the board even and the reward off the clip). Controlling that turn takes nothing, so Mindslaver is kept for a turn that holds plays. Passes on 5/5 seeds at 400 and at 1000 iterations, on `material-tiebreak`: the two lines are outcome-equal and the kept artifact is the material. Guards the narrowing of `standing-spend-hold` (`createsTurnControl`) against firing every Turn Control on sight. Paired with `discriminating pair: takes the opponent's next turn with Mindslaver at its own end step`.",
     },
     // Issue #9555 — the self-mill × graveyard-position reader class (CR 404.3):
     // a reveal that puts the whole library into the graveyard is a line only
