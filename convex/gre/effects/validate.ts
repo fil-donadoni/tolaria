@@ -6676,11 +6676,17 @@ const OP_SCHEMAS: OpSchemaTable = {
             bind: bindingDeclaration("picks"),
             matchCount: isPositiveInt,
             tapped: isBoolean,
+            attacking: isBoolean,
         },
         check: (entry) =>
-            "tapped" in entry && entry.match !== "battlefield"
-                ? ['field "tapped" is only valid with match: "battlefield"']
-                : [],
+            entry.match === "battlefield"
+                ? []
+                : (["tapped", "attacking"] as const)
+                      .filter((field) => field in entry)
+                      .map(
+                          (field) =>
+                              `field "${field}" is only valid with match: "battlefield"`
+                      ),
     },
     // CR 701.44 (issue #2376) — the Explore keyword action. ONE field: the
     // exploring permanent (`target`), an object selector like `counters`'
