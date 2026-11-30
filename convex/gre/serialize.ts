@@ -73,6 +73,10 @@ import { resolveZoneCharacteristics } from "./zoneCharacteristics";
 import { declaresAsEntersMode } from "./constants";
 import type { GrantedAbilityOrigin } from "./activatedAbilities";
 import { resolveGrantedActivatedAbility } from "./activatedAbilities";
+import {
+    escapeReservedFieldNames,
+    unescapeReservedFieldNames,
+} from "./reservedFieldNames";
 
 type CompactCard = Record<string, unknown>;
 // [instanceId, cardId] for the common case; a third element carries persistent
@@ -2062,7 +2066,9 @@ function compactStateWith(
         }
         out.lastKnownCopiable = packed;
     }
-    return out;
+    // An Op body riding in the state keeps its `$`-keyed `capture` records,
+    // a field name Convex refuses (`gre/reservedFieldNames.ts`).
+    return escapeReservedFieldNames(out);
 }
 
 // ---------------------------------------------------------------------------
@@ -2205,15 +2211,19 @@ export function splitCompactState(
     const libCtx = coldCtx();
     const libraries: CompactLibraries = {
         v: 3,
-        libraries: state.players.map((p) => compactLibrary(p.library, libCtx)),
+        libraries: escapeReservedFieldNames(
+            state.players.map((p) => compactLibrary(p.library, libCtx))
+        ),
     };
     if (libCtx.tokens.count > 0) libraries.tokenSpecs = libCtx.tokens.map;
     const outCtx = coldCtx();
     const outsideGame: CompactOutsideGame = {
         v: 3,
-        outsideGame: state.players.map((p) =>
-            (p.outsideGame ?? []).map((c) =>
-                compactCard(c, { ownerId: p.id }, outCtx)
+        outsideGame: escapeReservedFieldNames(
+            state.players.map((p) =>
+                (p.outsideGame ?? []).map((c) =>
+                    compactCard(c, { ownerId: p.id }, outCtx)
+                )
             )
         ),
     };
@@ -2314,10 +2324,16 @@ function expandSplitOutsideGame(
  *  Game's shared table in `parts`; a legacy document (no `v` field) is
  *  expanded exactly as before — `card.id` is already the real string. */
 export function expandState(
-    data: Record<string, unknown>,
-    libraries?: CompactLibraries | typeof OPAQUE_LIBRARIES,
-    parts?: ColdParts
+    stored: Record<string, unknown>,
+    storedLibraries?: CompactLibraries | typeof OPAQUE_LIBRARIES,
+    storedParts?: ColdParts
 ): GameState {
+    // The inverse of the `$`-key escape every compacted document went through
+    // (`gre/reservedFieldNames.ts`); a document that never held one comes back
+    // as the same object.
+    const data = unescapeReservedFieldNames(stored);
+    const libraries = unescapeReservedFieldNames(storedLibraries);
+    const parts = unescapeReservedFieldNames(storedParts);
     const splitLibraries = expandSplitLibraries(
         data,
         libraries,
