@@ -49572,6 +49572,14 @@
         "source": "compiled"
     },
     {
+        "name": "Iona, Shield of Emeria",
+        "scryfallId": "62458cfe-7231-4e09-b398-9c4d9330d08e",
+        "oracleId": "5e816472-561d-43d1-ad28-80a829e2a91a",
+        "firstSet": "zen",
+        "firstPrintId": "62458cfe-7231-4e09-b398-9c4d9330d08e",
+        "firstPrintSet": "zen"
+    },
+    {
         "name": "Iona's Judgment",
         "scryfallId": "6c2c308c-e681-4eba-8b62-bcc95f1e8548",
         "oracleId": "abbfbe50-4caf-48d0-b8f1-f2c9212bcd2f",
