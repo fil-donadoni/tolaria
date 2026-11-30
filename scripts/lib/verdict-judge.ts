@@ -1,0 +1,537 @@
+// The Judge instrument's model half and its arithmetic (`bun run
+// verdicts:judge`, issue #11332, ADR 0187): every rendered exam position put
+// to a language model, once per guidance arm and per pass, each answer kept
+// with the model's move, its reasoning and whether it matches the player;
+// then agreement per Decision Class and overall, the same figures with and
+// without each guidance text, and the Judge gate's admission rule per class.
+//
+// The admission rule is the one the owner confirmed before the Judge gate
+// (`docs/research/judge-gate-language-model-vs-brain.md` § The pass rule):
+//
+//   1. only a Decision Class with at least `JUDGE_MIN_CLASS_N` exam Verdicts
+//      is eligible;
+//   2. the comparator is the Brain's SEED-AVERAGED pick agreement for the
+//      class (agreeing seeds over seeds × n), read from a
+//      `verdicts:pick-agreement` run; the model's number is its agreement
+//      averaged over its passes;
+//   3. a class passes when the model beats the comparator by at least
+//      `JUDGE_MARGIN_POINTS` points;
+//   4. the `must`-tier floor (90% of the tier's positions) is NOT measured
+//      here: this instrument reads Verdicts, not blade entries, so every
+//      admission it prints is conditional on that floor, and says so.
+//
+// An answer that never came (the call failed, the number is off the list)
+// stays in the denominator as a disagreement — a failure can never raise a
+// class over the line — and is counted on its own line.
+//
+// Nothing here writes to the Verdict Lock or creates a Synthetic Verdict: the
+// output is a file the disagreement review reads.
+
+import { createHash } from "node:crypto";
+import type {
+    JudgePosition,
+    JudgePositionsFile,
+} from "../../convex/gre/ai/verdicts/judgePosition";
+import {
+    JUDGE_ANSWER_SCHEMA,
+    type JudgeModel,
+    type JudgeUsage,
+} from "./verdict-judge-model";
+
+/** Under this many exam Verdicts a class is not eligible (rule 1). */
+export const JUDGE_MIN_CLASS_N = 10;
+/** The margin over the Brain a class must clear, in points (rule 3). */
+export const JUDGE_MARGIN_POINTS = 10;
+/** The `must`-tier floor the Judge gate also required (rule 4). */
+export const JUDGE_MUST_FLOOR = 0.9;
+
+/** The arm with no guidance text. */
+export const BASELINE_ARM = "none";
+
+export const JUDGE_SYSTEM_PROMPT = [
+    "You are playing a game of Magic: The Gathering and must make the decision in front of you.",
+    "You are shown the board as you see it, the Oracle text of every card named, and a numbered list of candidate moves.",
+    "Choose the candidate that gives you the best chance of winning the game.",
+    "Answer with the candidate's number, your reasoning in a few sentences of your own words, and three to five short factors of the position that decided your choice.",
+].join("\n");
+
+/** A Play Guideline or an Archetype Primer, as read. */
+export type GuidanceText = { name: string; text: string };
+
+/** A guidance text as an answer records it: its name and content hash. */
+export type TextRead = { name: string; sha256: string };
+
+/** One answer: a position, under one arm, on one pass. */
+export type JudgeAnswer = {
+    verdictId: string;
+    decisionClass: string;
+    /** `BASELINE_ARM`, or the name of the one guidance text read. */
+    arm: string;
+    /** 1-based. */
+    pass: number;
+    model: string;
+    effort: string;
+    promptVersion: string;
+    textsRead: TextRead[];
+    /** The 1-based number picked, or null when no answer came. */
+    pick: number | null;
+    /** The picked candidate's text. */
+    move: string | null;
+    reasoning: string;
+    factors: string[];
+    /** Whether the pick agrees with the player's answer. */
+    agrees: boolean;
+    error?: string;
+    usage?: JudgeUsage;
+};
+
+export type AgreementTally = { agreed: number; n: number };
+
+export type JudgeRunOptions = {
+    model: string;
+    effort: string;
+    passes: number;
+    guidance: readonly GuidanceText[];
+    /** Calls in flight at once. */
+    concurrency: number;
+    /** Called after every answer (progress). */
+    onAnswer?: (answer: JudgeAnswer, done: number, total: number) => void;
+};
+
+export function sha256(text: string): string {
+    return createHash("sha256").update(text).digest("hex");
+}
+
+/** The system prompt an arm's calls carry: the fixed prompt, then the
+ *  guidance texts it reads. */
+export function systemPromptFor(texts: readonly GuidanceText[]): string {
+    if (texts.length === 0) return JUDGE_SYSTEM_PROMPT;
+    const blocks = texts.map((t) => `## ${t.name}\n${t.text.trim()}`);
+    return `${JUDGE_SYSTEM_PROMPT}\n\nGuidance to read before you judge:\n\n${blocks.join("\n\n")}`;
+}
+
+/** The user prompt of one position: the board, then the numbered candidates. */
+export function judgePromptOf(position: JudgePosition): string {
+    const list = position.candidates
+        .map((c, i) => `${i + 1}. ${c.label}`)
+        .join("\n");
+    return `${position.board}\n\n## Candidates\n${list}\n\nWhich candidate do you choose?`;
+}
+
+/** The positions a run asks: Indifferent ones carry no weight and are never
+ *  put to the model (as `searchVerdict` never searches them). */
+export function askedPositions(
+    positions: readonly JudgePosition[]
+): JudgePosition[] {
+    return positions.filter((p) => !p.indifferent);
+}
+
+/** Refuses guidance texts whose arms would merge: two of one name, or one
+ *  named as the no-guidance arm (its answers would fold into the baseline
+ *  column and both the delta and the admission would come out wrong). */
+export function checkGuidanceNames(guidance: readonly GuidanceText[]): void {
+    const names = new Set<string>();
+    for (const g of guidance) {
+        if (g.name === BASELINE_ARM) {
+            throw new Error(
+                `a guidance text may not be named ${BASELINE_ARM}: that is the no-guidance arm`
+            );
+        }
+        if (names.has(g.name)) {
+            throw new Error(`two guidance texts are named ${g.name}`);
+        }
+        names.add(g.name);
+    }
+}
+
+/** Every arm of a run: the baseline, then one per guidance text. */
+export function armsOf(
+    guidance: readonly GuidanceText[]
+): { name: string; texts: GuidanceText[] }[] {
+    return [
+        { name: BASELINE_ARM, texts: [] },
+        ...guidance.map((t) => ({ name: t.name, texts: [t] })),
+    ];
+}
+
+async function pool<T>(
+    jobs: readonly (() => Promise<T>)[],
+    concurrency: number
+): Promise<T[]> {
+    const out: T[] = new Array(jobs.length);
+    let next = 0;
+    const worker = async () => {
+        while (next < jobs.length) {
+            const i = next++;
+            out[i] = await jobs[i]();
+        }
+    };
+    await Promise.all(
+        Array.from({ length: Math.max(1, concurrency) }, () => worker())
+    );
+    return out;
+}
+
+/** Ask `model` every position under every arm, `passes` times. Answers come
+ *  back in a fixed order (arm, pass, position) whatever order they finish. */
+export async function runJudge(
+    file: JudgePositionsFile,
+    model: JudgeModel,
+    options: JudgeRunOptions
+): Promise<JudgeAnswer[]> {
+    const positions = askedPositions(file.positions);
+    const jobs: (() => Promise<JudgeAnswer>)[] = [];
+    const total =
+        positions.length * options.passes * armsOf(options.guidance).length;
+    let done = 0;
+    for (const arm of armsOf(options.guidance)) {
+        const system = systemPromptFor(arm.texts);
+        const textsRead = arm.texts.map((t) => ({
+            name: t.name,
+            sha256: sha256(t.text),
+        }));
+        for (let pass = 1; pass <= options.passes; pass++) {
+            for (const position of positions) {
+                jobs.push(async () => {
+                    const base = {
+                        verdictId: position.verdictId,
+                        decisionClass: position.decisionClass,
+                        arm: arm.name,
+                        pass,
+                        model: options.model,
+                        effort: options.effort,
+                        promptVersion: file.promptVersion,
+                        textsRead,
+                    };
+                    let answer: JudgeAnswer;
+                    try {
+                        const reply = await model({
+                            model: options.model,
+                            effort: options.effort,
+                            system,
+                            prompt: judgePromptOf(position),
+                            schema: JUDGE_ANSWER_SCHEMA,
+                        });
+                        const shown = position.candidates[reply.candidate - 1];
+                        answer = {
+                            ...base,
+                            pick: reply.candidate,
+                            move: shown?.label ?? null,
+                            reasoning: reply.reasoning,
+                            factors: reply.factors,
+                            agrees: shown?.agrees ?? false,
+                            usage: reply.usage,
+                            ...(shown
+                                ? {}
+                                : {
+                                      error: `candidate ${reply.candidate} is not on the ${position.candidates.length}-candidate list`,
+                                  }),
+                        };
+                    } catch (error) {
+                        answer = {
+                            ...base,
+                            pick: null,
+                            move: null,
+                            reasoning: "",
+                            factors: [],
+                            agrees: false,
+                            error:
+                                error instanceof Error
+                                    ? error.message
+                                    : String(error),
+                        };
+                    }
+                    options.onAnswer?.(answer, ++done, total);
+                    return answer;
+                });
+            }
+        }
+    }
+    return pool(jobs, options.concurrency);
+}
+
+// ── Arithmetic ───────────────────────────────────────────────────────────────
+
+/** Agreement of `answers` per Decision Class (sorted) and overall: agreeing
+ *  answers over answers, so a class of n Verdicts read over p passes has
+ *  n × p in its denominator. */
+export function agreementByClass(answers: readonly JudgeAnswer[]): {
+    byClass: Record<string, AgreementTally>;
+    all: AgreementTally;
+} {
+    const byClass = new Map<string, AgreementTally>();
+    const all: AgreementTally = { agreed: 0, n: 0 };
+    for (const a of answers) {
+        const t = byClass.get(a.decisionClass) ?? { agreed: 0, n: 0 };
+        t.n++;
+        all.n++;
+        if (a.agrees) {
+            t.agreed++;
+            all.agreed++;
+        }
+        byClass.set(a.decisionClass, t);
+    }
+    return {
+        byClass: Object.fromEntries(
+            [...byClass.entries()].sort(([x], [y]) => (x < y ? -1 : 1))
+        ),
+        all,
+    };
+}
+
+/** One row of a `verdicts:pick-agreement` run's `BLADE_VERDICT_SEARCH_OUT`
+ *  file (`VerdictSearchRow`), as far as the comparator reads it. */
+export type BrainRow = {
+    verdictId: string;
+    class: string;
+    agreed: number;
+    seeds: number;
+    error?: string;
+    indifferent?: true;
+};
+
+/** The Brain's seed-averaged agreement per class over the Verdicts judged
+ *  (rule 2): agreeing seeds over seeds. A row the search could not run, an
+ *  Indifferent one, or one this run did not judge is left out. */
+export function brainByClass(
+    rows: readonly BrainRow[],
+    judged: ReadonlySet<string>
+): Record<string, AgreementTally> {
+    const out = new Map<string, AgreementTally>();
+    for (const r of rows) {
+        if (!judged.has(r.verdictId)) continue;
+        if (r.error !== undefined || r.indifferent === true) continue;
+        const t = out.get(r.class) ?? { agreed: 0, n: 0 };
+        t.agreed += r.agreed;
+        t.n += r.seeds;
+        out.set(r.class, t);
+    }
+    return Object.fromEntries(
+        [...out.entries()].sort(([x], [y]) => (x < y ? -1 : 1))
+    );
+}
+
+export type ClassAdmission = {
+    decisionClass: string;
+    /** Exam Verdicts in the class. */
+    n: number;
+    model: AgreementTally;
+    brain?: AgreementTally;
+    /** Model share minus Brain share, in points. */
+    marginPoints?: number;
+    verdict: "PASS" | "fail" | "ineligible" | "no comparator";
+};
+
+const share = (t: AgreementTally) => (t.n === 0 ? 0 : t.agreed / t.n);
+
+/** The Judge gate's rule per class (rules 1–3). `verdictsByClass` counts the
+ *  exam Verdicts asked, per class. */
+export function admitClasses(
+    model: Record<string, AgreementTally>,
+    verdictsByClass: Record<string, number>,
+    brain: Record<string, AgreementTally> | undefined
+): ClassAdmission[] {
+    return Object.keys(verdictsByClass)
+        .sort()
+        .map((decisionClass) => {
+            const n = verdictsByClass[decisionClass];
+            const m = model[decisionClass] ?? { agreed: 0, n: 0 };
+            const b = brain?.[decisionClass];
+            const row: ClassAdmission = {
+                decisionClass,
+                n,
+                model: m,
+                brain: b,
+                verdict: "ineligible",
+            };
+            if (b && b.n > 0) {
+                row.marginPoints = 100 * (share(m) - share(b));
+            }
+            if (n < JUDGE_MIN_CLASS_N) return row;
+            if (row.marginPoints === undefined) {
+                return { ...row, verdict: "no comparator" };
+            }
+            // A margin of exactly ten points passes; float noise must not
+            // fail it.
+            return {
+                ...row,
+                verdict:
+                    row.marginPoints >= JUDGE_MARGIN_POINTS - 1e-9
+                        ? "PASS"
+                        : "fail",
+            };
+        });
+}
+
+/** Exam Verdicts asked, per class. */
+export function verdictsPerClass(
+    positions: readonly JudgePosition[]
+): Record<string, number> {
+    const out: Record<string, number> = {};
+    for (const p of askedPositions(positions)) {
+        out[p.decisionClass] = (out[p.decisionClass] ?? 0) + 1;
+    }
+    return out;
+}
+
+// ── Report ───────────────────────────────────────────────────────────────────
+
+function cell(t: AgreementTally | undefined): string {
+    if (!t || t.n === 0) return "—";
+    return `${t.agreed}/${t.n} ${(100 * share(t)).toFixed(1)}%`;
+}
+
+function signed(points: number): string {
+    return `${points >= 0 ? "+" : ""}${points.toFixed(1)}`;
+}
+
+export type JudgeReportInput = {
+    positions: JudgePositionsFile;
+    answers: readonly JudgeAnswer[];
+    model: string;
+    effort: string;
+    passes: number;
+    arms: readonly string[];
+    /** The Brain's `verdicts:pick-agreement` rows, when supplied. */
+    brainRows?: readonly BrainRow[];
+};
+
+/** The printed report: agreement per arm and class, the with/without deltas,
+ *  and the admission rule per arm. */
+export function formatJudgeReport(input: JudgeReportInput): string {
+    const { positions, answers, arms } = input;
+    const asked = askedPositions(positions.positions);
+    const perClass = verdictsPerClass(positions.positions);
+    const classes = Object.keys(perClass).sort();
+    const byArm = new Map(
+        arms.map((arm) => [
+            arm,
+            agreementByClass(answers.filter((a) => a.arm === arm)),
+        ])
+    );
+    const brain = input.brainRows
+        ? brainByClass(input.brainRows, new Set(asked.map((p) => p.verdictId)))
+        : undefined;
+    const out: string[] = [];
+    out.push(
+        `== verdicts:judge — ${input.model}, effort ${input.effort}, ${input.passes} pass(es), prompt ${positions.promptVersion}, positions built at ${positions.builtAt}`
+    );
+    out.push(
+        `  asked              : ${asked.length} Verdicts (${positions.positions.length - asked.length} Indifferent left out, ${positions.errors.length} could not be built)`
+    );
+    const failed = answers.filter((a) => a.error !== undefined).length;
+    out.push(
+        `  answers            : ${answers.length} (${failed} without a usable answer, counted as disagreement)`
+    );
+    const cost = answers.reduce((s, a) => s + (a.usage?.costUsd ?? 0), 0);
+    if (cost > 0) out.push(`  list cost          : $${cost.toFixed(2)}`);
+    out.push("");
+    out.push("== agreement with the player, per Decision Class");
+    const header = [
+        "class",
+        "n",
+        ...(brain ? ["Brain (seed-avg)"] : []),
+        ...arms,
+    ];
+    out.push(`  ${header.join(" | ")}`);
+    const row = (
+        cls: string,
+        n: number,
+        pick: (arm: string) => AgreementTally | undefined,
+        b?: AgreementTally
+    ) => {
+        const cells = arms.map((arm) => {
+            const t = pick(arm);
+            if (arm === BASELINE_ARM) return cell(t);
+            const base = pick(BASELINE_ARM);
+            const delta =
+                t && base && t.n > 0 && base.n > 0
+                    ? ` (${signed(100 * (share(t) - share(base)))})`
+                    : "";
+            return `${cell(t)}${delta}`;
+        });
+        return `  ${[cls, String(n), ...(brain ? [cell(b)] : []), ...cells].join(" | ")}`;
+    };
+    for (const cls of classes) {
+        out.push(
+            row(
+                cls,
+                perClass[cls],
+                (arm) => byArm.get(arm)?.byClass[cls],
+                brain?.[cls]
+            )
+        );
+    }
+    const brainAll = brain
+        ? Object.values(brain).reduce(
+              (s, t) => ({ agreed: s.agreed + t.agreed, n: s.n + t.n }),
+              { agreed: 0, n: 0 }
+          )
+        : undefined;
+    out.push(row("all", asked.length, (arm) => byArm.get(arm)?.all, brainAll));
+    if (arms.length > 1) {
+        out.push(
+            "  (a guidance column's bracket is its agreement minus the baseline's, in points: with the text against without it)"
+        );
+    }
+    out.push("");
+    out.push(
+        `== admission (the Judge gate's rule: n ≥ ${JUDGE_MIN_CLASS_N}, model beats the Brain's seed-averaged agreement by ≥ ${JUDGE_MARGIN_POINTS} points)`
+    );
+    if (input.brainRows) {
+        const covered = new Set(input.brainRows.map((r) => r.verdictId));
+        const matched = asked.filter((p) => covered.has(p.verdictId)).length;
+        out.push(
+            `  Brain rows matched : ${matched} of ${asked.length} judged Verdicts (a Verdict without a row is outside the comparator)`
+        );
+    }
+    if (!brain) {
+        out.push(
+            "  no Brain reading supplied (--brain <verdicts:pick-agreement OUT file>): no class can be admitted"
+        );
+    }
+    for (const arm of arms) {
+        const admissions = admitClasses(
+            byArm.get(arm)?.byClass ?? {},
+            perClass,
+            brain
+        );
+        out.push(`  arm ${arm}:`);
+        for (const a of admissions) {
+            const margin =
+                a.marginPoints !== undefined
+                    ? ` ${signed(a.marginPoints)}`
+                    : "";
+            out.push(
+                `    ${a.decisionClass.padEnd(18)} n=${String(a.n).padEnd(3)} ${a.verdict}${margin}`
+            );
+        }
+        const admitted = admissions
+            .filter((a) => a.verdict === "PASS")
+            .map((a) => a.decisionClass);
+        out.push(
+            `    admitted: ${admitted.length ? admitted.join(", ") : "none"}`
+        );
+    }
+    out.push(
+        `  must floor: not measured here — every admission holds only beside a \`must\`-tier reading of at least ${100 * JUDGE_MUST_FLOOR}% (rule 4)`
+    );
+    return out.join("\n");
+}
+
+/** The result file the disagreement review reads. */
+export type JudgeResultFile = {
+    promptVersion: string;
+    builtAt: string;
+    model: string;
+    effort: string;
+    passes: number;
+    arms: string[];
+    textsRead: TextRead[];
+    /** The positions asked, with their boards and graded candidates — what
+     *  the disagreement review shows beside each answer. */
+    positions: JudgePosition[];
+    positionErrors: JudgePositionsFile["errors"];
+    answers: JudgeAnswer[];
+    report: string;
+};

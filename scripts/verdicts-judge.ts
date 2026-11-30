@@ -1,0 +1,180 @@
+#!/usr/bin/env bun
+// `bun run verdicts:judge` — the Judge instrument (issue #11332, ADR 0187):
+// every exam Verdict put to a language model, its move, its reasoning and
+// whether it matches the player kept per answer, with agreement per Decision
+// Class and overall, with and without each guidance text, and the Judge
+// gate's admission rule applied per class. How to run it and what it costs:
+// `docs/guides/verdicts-judge.md`.
+//
+// Two halves: the engine half renders the positions inside the blade vitest
+// config (`convex/gre/ai/blade/__tests__/verdict-judge.spec.ts` — the engine
+// reaches `lib.dom`, which a `scripts/` entry cannot import); the model half
+// (`lib/verdict-judge.ts`) asks the model through its one seam
+// (`lib/verdict-judge-model.ts`). Writes a result file; never the Verdict
+// Lock, never a Synthetic Verdict.
+import { spawnSync } from "node:child_process";
+import {
+    existsSync,
+    mkdtempSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, extname, join, resolve } from "node:path";
+import type { JudgePositionsFile } from "../convex/gre/ai/verdicts/judgePosition";
+import { parseJudgeArgs } from "./lib/verdict-judge-args";
+import {
+    armsOf,
+    checkGuidanceNames,
+    formatJudgeReport,
+    runJudge,
+    sha256,
+    type BrainRow,
+    type GuidanceText,
+    type JudgeResultFile,
+} from "./lib/verdict-judge";
+import { claudeCliModel } from "./lib/verdict-judge-model";
+
+const ENGINE_SPEC = "convex/gre/ai/blade/__tests__/verdict-judge.spec.ts";
+const MAX_BUFFER = 256 * 1024 * 1024;
+
+function headSha(root: string): string {
+    const r = spawnSync("git", ["rev-parse", "HEAD"], {
+        cwd: root,
+        encoding: "utf8",
+    });
+    return r.status === 0 ? r.stdout.trim() : "unknown";
+}
+
+/** The engine half, through the blade vitest config. A failed run keeps its
+ *  directory and names the log. */
+function buildPositions(
+    root: string,
+    env: Record<string, string>
+): JudgePositionsFile {
+    const dir = mkdtempSync(join(tmpdir(), "verdicts-judge-"));
+    const outPath = join(dir, "positions.json");
+    const res = spawnSync(
+        "bunx",
+        ["vitest", "run", "--config", "vitest.blade.config.ts", ENGINE_SPEC],
+        {
+            cwd: root,
+            encoding: "utf8",
+            maxBuffer: MAX_BUFFER,
+            env: {
+                ...process.env,
+                ...env,
+                VERDICT_JUDGE_POSITIONS_OUT: outPath,
+                VERDICT_JUDGE_BUILT_AT: headSha(root),
+            },
+        }
+    );
+    if (res.status !== 0 || !existsSync(outPath)) {
+        const logPath = join(dir, "engine-half.log");
+        writeFileSync(logPath, `${res.stdout ?? ""}${res.stderr ?? ""}`);
+        throw new Error(
+            `the engine half failed (exit ${res.status}) — full log ${logPath}`
+        );
+    }
+    const file = JSON.parse(
+        readFileSync(outPath, "utf8")
+    ) as JudgePositionsFile;
+    rmSync(dir, { recursive: true, force: true });
+    return file;
+}
+
+function readGuidance(path: string): GuidanceText {
+    return {
+        name: basename(path, extname(path)),
+        text: readFileSync(path, "utf8"),
+    };
+}
+
+async function main(): Promise<void> {
+    const root = process.cwd();
+    const args = parseJudgeArgs(process.argv.slice(2));
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+
+    const positions: JudgePositionsFile = args.positions
+        ? (JSON.parse(
+              readFileSync(args.positions, "utf8")
+          ) as JudgePositionsFile)
+        : buildPositions(root, {
+              ...(args.side === "all" ? { VERDICT_JUDGE_SIDE: "all" } : {}),
+              ...(args.label ? { VERDICT_JUDGE_LABEL: args.label } : {}),
+          });
+    if (args.buildOnly) {
+        const out = resolve(
+            args.out ?? join(tmpdir(), `verdicts-judge-positions-${stamp}.json`)
+        );
+        writeFileSync(out, JSON.stringify(positions, null, 2) + "\n");
+        console.log(
+            `verdicts:judge: ${positions.positions.length} positions rendered (${positions.errors.length} could not be built) → ${out}`
+        );
+        return;
+    }
+
+    const guidance = args.guidance.map(readGuidance);
+    checkGuidanceNames(guidance);
+    const brainRows = args.brain
+        ? ((
+              JSON.parse(readFileSync(args.brain, "utf8")) as {
+                  rows: BrainRow[];
+              }
+          ).rows ?? [])
+        : undefined;
+
+    const answers = await runJudge(positions, claudeCliModel, {
+        model: args.model,
+        effort: args.effort,
+        passes: args.passes,
+        guidance,
+        concurrency: args.concurrency,
+        onAnswer: (a, done, total) => {
+            if (done % 10 === 0 || done === total || a.error) {
+                console.log(
+                    `  ${done}/${total}${a.error ? ` — ${a.verdictId}: ${a.error.slice(0, 120)}` : ""}`
+                );
+            }
+        },
+    });
+    const arms = armsOf(guidance).map((a) => a.name);
+    const report = formatJudgeReport({
+        positions,
+        answers,
+        model: args.model,
+        effort: args.effort,
+        passes: args.passes,
+        arms,
+        brainRows,
+    });
+    const result: JudgeResultFile = {
+        promptVersion: positions.promptVersion,
+        builtAt: positions.builtAt,
+        model: args.model,
+        effort: args.effort,
+        passes: args.passes,
+        arms,
+        textsRead: guidance.map((g) => ({
+            name: g.name,
+            sha256: sha256(g.text),
+        })),
+        positions: positions.positions,
+        positionErrors: positions.errors,
+        answers,
+        report,
+    };
+    const out = resolve(
+        args.out ?? join(tmpdir(), `verdicts-judge-${stamp}.json`)
+    );
+    writeFileSync(out, JSON.stringify(result, null, 2) + "\n");
+    console.log(`\n${report}\n\nresult file: ${out}`);
+}
+
+main().catch((error: unknown) => {
+    console.error(
+        `verdicts:judge: ${error instanceof Error ? error.message : String(error)}`
+    );
+    process.exit(1);
+});
