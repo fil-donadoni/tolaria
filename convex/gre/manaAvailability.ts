@@ -15,7 +15,7 @@
 // this module reads a hidden zone.
 //
 // Built over `getManaTapOptionsDetailed` (CR 605.1a / 305.6) and the shared
-// greedy `coverColoredAndHybridPips` (`payWith.ts`) the real castability gate
+// pip assignment `coverColoredAndHybridPips` (`payWith.ts`) the real castability gate
 // (`coloredCostLeftover`, `rules.ts`) uses, so the bot's model and the gate
 // cannot drift: `coloredCostLeftover` calls `boardManaUnits` below for its own
 // battlefield census, and `getProducibleManaUnits` MOVED here from `rules.ts`
@@ -769,7 +769,7 @@ export function castCostTotal(
 /** Whether `units` can pay `cost` outright — every coloured and hybrid pip
  *  matched to its OWN source, and enough sources left over for the generic
  *  portion. The colour-aware replacement for
- *  `manaValue(cost) <= availableManaFor(player)`, and the exact greedy
+ *  `manaValue(cost) <= availableManaFor(player)`, and the exact assignment
  *  (`coverColoredAndHybridPips`) the real castability gate runs from
  *  `coloredCostLeftover` (`rules.ts`), so the bot's model and the gate cannot
  *  disagree about what a board can cast. */
