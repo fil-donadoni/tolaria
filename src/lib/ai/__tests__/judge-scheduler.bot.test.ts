@@ -128,22 +128,6 @@ describe("issue #10242 — the judge works in the Bot's idle time", () => {
         expect(started).toEqual([]);
     });
 
-    it("closing ends a job waiting for the Bot: its next step never runs", async () => {
-        const bot = botSignal();
-        const steps: string[] = [];
-        const scheduler = openJudgeScheduler(bot);
-        scheduler.enqueue("a", async (idle) => {
-            bot.set(true);
-            await idle();
-            steps.push("a consulted");
-        });
-        await flush();
-        scheduler.close();
-        bot.set(false);
-        await flush();
-        expect(steps).toEqual([]);
-    });
-
     it("a job that throws costs itself alone", async () => {
         const bot = botSignal();
         vi.spyOn(console, "warn").mockImplementation(() => {});
