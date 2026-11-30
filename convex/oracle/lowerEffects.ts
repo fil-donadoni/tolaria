@@ -5837,6 +5837,52 @@ function lowerSentenceBody(
                 },
             ]);
         }
+        case "owner-library-end-choice": {
+            // CR 608.2d — the owner announces the end as the effect applies:
+            // an `optionChoice` raised to the owner of the one announced
+            // permanent, each mode the move to one end (CR 400.3 — its
+            // owner's library).
+            const target = objectSelector(sentence.subject, slots, site);
+            if (!target.ok) return target;
+            if (!("target" in target.value))
+                return unlowerable(
+                    "the owner's choice reads one announced permanent"
+                );
+            const announced = { target: target.value.target };
+            return lowered([
+                {
+                    op: "optionChoice",
+                    player: { ownerOf: announced },
+                    prompt: "Put it on the top or bottom of your library.",
+                    modes: [
+                        {
+                            id: "top",
+                            label: "Top of library",
+                            effects: [
+                                {
+                                    op: "moveZone",
+                                    target: announced,
+                                    to: "library",
+                                    position: 1,
+                                },
+                            ],
+                        },
+                        {
+                            id: "bottom",
+                            label: "Bottom of library",
+                            effects: [
+                                {
+                                    op: "moveZone",
+                                    target: announced,
+                                    to: "library",
+                                    position: "bottom",
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ]);
+        }
         case "discard-whole-hand":
             // CR 701.9a — every card in the controller's hand, no choice: the
             // `discard` Op's whole-hand shape (Wheel of Fortune's encoding).

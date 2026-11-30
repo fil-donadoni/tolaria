@@ -657,6 +657,7 @@ export const EFFECT_SENTENCE_KINDS = [
     "draw-then-ranged-topdeck",
     "discard",
     "discard-whole-hand",
+    "owner-library-end-choice",
     "tap-chosen-per-counter",
     "conjunction",
     "optional",
@@ -2080,6 +2081,16 @@ export type EffectSentenceIR =
           readonly kind: "discard";
           readonly player: PlayerRefIR;
           readonly count: AmountIR;
+      }
+    | {
+          /**
+           * CR 608.2d + CR 400.3 — "Target creature's owner puts it on their
+           * choice of the top or bottom of their library": the OWNER of the
+           * one announced permanent picks, as the effect applies, which end
+           * of their own library it goes to.
+           */
+          readonly kind: "owner-library-end-choice";
+          readonly subject: SubjectIR;
       }
     | {
           /**
@@ -7270,6 +7281,9 @@ const KEEP_TYPE_NOUNS: ReadonlyMap<string, CardType> = new Map([
 ]);
 /** CR 701.22a — "Scry N": the controller looks at their own library's top N. */
 const SCRY_IMPERATIVE = /^Scry (\S+)$/;
+/** CR 608.2d + CR 400.3 — the owner picks the end of their library. */
+const OWNER_LIBRARY_END_CHOICE =
+    /^(Target .+)'s owner puts it on their choice of the top or bottom of their library$/;
 /** CR 701.9a — the controller discards every card in their hand. */
 const DISCARD_YOUR_HAND = "Discard your hand";
 /** CR 701.25a — "Surveil N": the same look, the rest to the graveyard. */
@@ -11680,6 +11694,19 @@ function effectSentence(
         const count = readAmount(scry[1]!);
         if (count === null) return fail(`"${scry[1]}" is not a count`, span);
         return ok({ kind: "scry" as const, count } satisfies EffectSentenceIR);
+    }
+
+    // ── the owner's choice of library end (CR 608.2d, CR 400.3) ─────────────
+    const libraryEnd = span.match(OWNER_LIBRARY_END_CHOICE);
+    if (libraryEnd !== null) {
+        const subject = subjectRule.run(libraryEnd[1]!, ctx);
+        if (!subject.ok) return subject;
+        if (subject.value.kind !== "target")
+            return fail("only an announced permanent's owner is read", span);
+        return ok({
+            kind: "owner-library-end-choice" as const,
+            subject: subject.value,
+        } satisfies EffectSentenceIR);
     }
 
     // ── discard the whole hand (CR 701.9a) ──────────────────────────────────
