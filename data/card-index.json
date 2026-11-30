@@ -107615,6 +107615,14 @@
         "source": "compiled"
     },
     {
+        "name": "Valgavoth, Terror Eater",
+        "scryfallId": "7740ff55-67bb-409e-90f7-2c2c8b8c770a",
+        "oracleId": "cae3ec72-436d-4086-9dcb-17b3d92ad5c4",
+        "firstSet": "dsk",
+        "firstPrintId": "7740ff55-67bb-409e-90f7-2c2c8b8c770a",
+        "firstPrintSet": "dsk"
+    },
+    {
         "name": "Valgavoth's Faithful",
         "scryfallId": "995194a0-ceb7-48c2-be5d-a208b3971e77",
         "oracleId": "a871dfbf-1fb9-4d1c-81bb-e4f0b131a11b",

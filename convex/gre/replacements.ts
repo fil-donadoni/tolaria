@@ -1142,16 +1142,22 @@ export function graveyardDestinationFor(
     /** The card when its caller already lifted it out of every zone array
      *  (a spell popped off the stack before it is countered). */
     departing?: CardInstanceState
-): {
-    destination: "graveyard" | "exile" | "library";
-    tagCounters?: Record<string, number>;
-} {
+): GraveyardRedirect {
+    const card = findCardInstanceAnywhere(state, cardInstanceId) ?? departing;
     const result = applyGraveyardBoundReplacements(
         state,
         {
             kind: "graveyard-bound",
             cardInstanceId,
             ownerId,
+            // CR 108.4a — only a permanent or a spell has a controller; a card
+            // in any other zone answers with its owner.
+            controllerId:
+                card !== undefined &&
+                (fromZone === "battlefield" || fromZone === "stack")
+                    ? card.controllerId
+                    : ownerId,
+            ...(card?.isToken === true ? { isToken: true } : {}),
             fromZone,
             colors: graveyardBoundColors(state, cardInstanceId, departing),
             destination: "graveyard",
@@ -1177,7 +1183,41 @@ export function graveyardDestinationFor(
             });
         }
     }
-    return { destination: result.destination, tagCounters: result.tagCounters };
+    return {
+        destination: result.destination,
+        tagCounters: result.tagCounters,
+        ...(result.destination === "exile" &&
+        result.exiledWithSourceId !== undefined
+            ? { exiledWithSourceId: result.exiledWithSourceId }
+            : {}),
+    };
+}
+
+/** What a settled graveyard-bound event leaves the moving card with: where it
+ *  lands, and the marks it carries there ({@link applyGraveyardRedirectStamp}). */
+export interface GraveyardRedirect {
+    destination: "graveyard" | "exile" | "library";
+    tagCounters?: Record<string, number>;
+    /** CR 607.2b — the replacing permanent the exiled card is linked to. */
+    exiledWithSourceId?: string;
+}
+
+/** Everything a graveyard-bound replacement marks a redirected card with, put
+ *  on it once it has landed: its counters (Dauthi Voidwalker's void counter)
+ *  and, CR 607.2b, the link to the permanent whose replacement exiled it
+ *  (`exiledBySourceId`, Valgavoth, Terror Eater). The ONE stamp every
+ *  zone-change chokepoint that consults `graveyardDestinationFor` applies, so
+ *  no path can exile a card and drop its link. A no-op for a card that went
+ *  to the graveyard. */
+export function applyGraveyardRedirectStamp(
+    card: CardInstanceState,
+    redirect: Pick<GraveyardRedirect, "tagCounters" | "exiledWithSourceId">
+): void {
+    applyGraveyardRedirectCounters(card, redirect.tagCounters);
+    // `graveyardDestinationFor` sets the link only on an exile redirect.
+    if (redirect.exiledWithSourceId !== undefined) {
+        card.exiledBySourceId = redirect.exiledWithSourceId;
+    }
 }
 
 /** Stamps `tagCounters` (Dauthi Voidwalker's void counter) onto a card that

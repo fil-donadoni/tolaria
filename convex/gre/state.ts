@@ -466,6 +466,8 @@ import {
     applyDestroyReplacements,
     applyDiscardReplacements,
     applyGraveyardRedirectCounters,
+    applyGraveyardRedirectStamp,
+    type GraveyardRedirect,
     applyDamageLifeLossReplacements,
     applyLifeChangeReplacements,
     applyTapReplacements,
@@ -4484,13 +4486,14 @@ export function sendStackItemToGraveyard(
         emitSpellExiled(state, item);
         return;
     }
-    const { destination, tagCounters } = graveyardDestinationFor(
+    const redirect = graveyardDestinationFor(
         state,
         item.id,
         item.ownerId,
         "stack",
         item
     );
+    const { destination } = redirect;
     item.zone = destination;
     resetStackTransientState(item);
     if (destination === "graveyard") noteGraveyardArrival(item);
@@ -4507,7 +4510,7 @@ export function sendStackItemToGraveyard(
         emitCardsPutIntoLibrary(state, [libraryEntry(item, "stack")]);
         shuffleAfterGraveyardBoundLibraryRedirect(state, owner);
     } else if (destination !== "graveyard") {
-        applyGraveyardRedirectCounters(item, tagCounters);
+        applyGraveyardRedirectStamp(item, redirect);
         // A CR 614 graveyard-bound replacement (Rest in Peace) exiled it.
         emitSpellExiled(state, item);
     } else {
@@ -8314,10 +8317,10 @@ export function removePermanentTo(
     // library instead"); `redirectedToLibrary` distinguishes THAT from a
     // caller that requested `toZone: "library"` directly (a tuck effect),
     // which must NOT be shuffled.
-    let graveyardRedirectCounters: Record<string, number> | undefined;
+    let graveyardRedirect: GraveyardRedirect | undefined;
     let redirectedToLibrary = false;
     if (toZone === "graveyard") {
-        let { destination, tagCounters } = graveyardDestinationFor(
+        let redirect = graveyardDestinationFor(
             state,
             cardId,
             initial.card.ownerId,
@@ -8327,17 +8330,17 @@ export function removePermanentTo(
         // owners: a graveyard replacement applying to EITHER card's graveyard
         // applies to the event, and moves both cards.
         const other = initial.card.meldedFrom?.[1];
-        if (destination === "graveyard" && other) {
-            ({ destination, tagCounters } = graveyardDestinationFor(
+        if (redirect.destination === "graveyard" && other) {
+            redirect = graveyardDestinationFor(
                 state,
                 other.instanceId,
                 other.ownerId,
                 "battlefield"
-            ));
+            );
         }
-        toZone = destination;
-        graveyardRedirectCounters = tagCounters;
-        redirectedToLibrary = destination === "library";
+        toZone = redirect.destination;
+        graveyardRedirect = redirect;
+        redirectedToLibrary = redirect.destination === "library";
     }
     // CR 603.10 last-known-information snapshot for PERMANENT_LEFT. Capture
     // attachedTo here because the aura cleanup below clears it on the
@@ -8802,8 +8805,8 @@ export function removePermanentTo(
     if (toZone === "hand") {
         grantKnowledgeToAll(state, creature.ownerId, [creature.id]);
     }
-    if (toZone === "exile" && graveyardRedirectCounters) {
-        applyGraveyardRedirectCounters(creature, graveyardRedirectCounters);
+    if (toZone === "exile" && graveyardRedirect) {
+        applyGraveyardRedirectStamp(creature, graveyardRedirect);
     }
     // (issue #2106) — a self-referential graveyard-bound replacement
     // redirected this departure to the library instead of the graveyard
@@ -17450,12 +17453,13 @@ export function buildSpellContext(
                 // (Yawgmoth's Will / Dauthi Voidwalker) can redirect this
                 // mill to exile instead of the graveyard, or (issue #2106,
                 // Blightsteel Colossus) to the owner's library instead.
-                const { destination, tagCounters } = graveyardDestinationFor(
+                const redirect = graveyardDestinationFor(
                     state,
                     top.id,
                     top.ownerId,
                     "library"
                 );
+                const { destination } = redirect;
                 moveCard(player, top.id, "library", destination);
                 if (destination === "library") {
                     // The card left library[0] and was re-pushed at the
@@ -17464,7 +17468,7 @@ export function buildSpellContext(
                     // the bottom" — randomize once the whole batch is done.
                     needsLibraryShuffle = true;
                 } else if (destination === "exile") {
-                    applyGraveyardRedirectCounters(top, tagCounters);
+                    applyGraveyardRedirectStamp(top, redirect);
                 }
                 // Emit AFTER the move so the trigger scan finds the card in its
                 // destination graveyard (CR 603.10 emit-after-move discipline).
@@ -22205,13 +22209,18 @@ export function buildSpellContext(
                     const id = second[i];
                     const card = player.library.find((c) => c.id === id);
                     const ownerId = card?.ownerId ?? playerId;
-                    const { destination, tagCounters } =
-                        graveyardDestinationFor(state, id, ownerId, "library");
+                    const redirect = graveyardDestinationFor(
+                        state,
+                        id,
+                        ownerId,
+                        "library"
+                    );
+                    const { destination } = redirect;
                     const moved = moveCard(player, id, "library", destination);
                     if (destination === "library") {
                         needsLibraryShuffle = true;
                     } else if (destination === "exile") {
-                        applyGraveyardRedirectCounters(moved, tagCounters);
+                        applyGraveyardRedirectStamp(moved, redirect);
                     }
                 }
             } else if (opts.destination === "library-bottom") {
@@ -25386,12 +25395,13 @@ function moveCardWithGraveyardReplacementUnsynced(
         player[ZONE_TO_FIELD[from]] as CardInstanceState[]
     ).find((c) => c.id === cardInstanceId);
     const ownerId = sourceCard?.ownerId ?? player.id;
-    const { destination, tagCounters } = graveyardDestinationFor(
+    const redirect = graveyardDestinationFor(
         state,
         cardInstanceId,
         ownerId,
         from as Exclude<Zone, "graveyard">
     );
+    const { destination } = redirect;
     // CR 603.10 — snapshot the types BEFORE the move; a "permanent card was put
     // into a graveyard" filter reads last-known information.
     const movedTypes = sourceCard ? sourceCard.types.slice() : undefined;
@@ -25407,7 +25417,7 @@ function moveCardWithGraveyardReplacementUnsynced(
         return moved;
     }
     if (destination !== "graveyard") {
-        applyGraveyardRedirectCounters(moved, tagCounters);
+        applyGraveyardRedirectStamp(moved, redirect);
         // A CR 614 graveyard-bound replacement redirected the card to exile: it
         // was never put into a graveyard, so no event.
         return moved;
@@ -25944,7 +25954,6 @@ export function discardToGraveyard(
         "hand"
     );
     let destination = redirect.destination;
-    const tagCounters = redirect.tagCounters;
     // CR 702.35c — Madness's replacement: a discarded card with a madness cost
     // is exiled instead of being put into the graveyard, then a reflexive
     // triggered ability (built by `collectTriggers` off the CARD_DISCARDED event
@@ -25970,7 +25979,7 @@ export function discardToGraveyard(
         emitCardsPutIntoLibrary(state, [libraryEntry(moved, "hand")]);
         shuffleAfterGraveyardBoundLibraryRedirect(state, player);
     } else if (destination !== "graveyard") {
-        applyGraveyardRedirectCounters(moved, tagCounters);
+        applyGraveyardRedirectStamp(moved, redirect);
     }
     const cardId = (moved.card as { id?: string }).id;
     // issue #1558 — the graveyard-bound redirect (or Madness's own hand→exile

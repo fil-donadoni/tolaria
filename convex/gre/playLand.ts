@@ -64,6 +64,7 @@ import {
     stampGraveyardPermissionRider,
 } from "./rules";
 import { exileGrantPermitted } from "./castCost";
+import { linkedExilePlayGrant } from "./linkedExilePlay";
 import { checkAscendCityBlessing } from "./cityBlessing";
 import { tryGetDefinition } from "../cards";
 import type { MayPayCost } from "../cards/types";
@@ -710,8 +711,10 @@ export function resolvePlayLandSourceZone(
         .find((c) => c.id === cardInstanceId);
     if (
         exileCard &&
-        exileGrantPermitted(state, exileCard, player.id) &&
-        exileCard.castableFromExileIncludesLand === true
+        ((exileGrantPermitted(state, exileCard, player.id) &&
+            exileCard.castableFromExileIncludesLand === true) ||
+            // CR 607.2b / 305.1 — "you may play cards exiled with this".
+            linkedExilePlayGrant(state, exileCard, player.id) !== undefined)
     ) {
         return "exile";
     }

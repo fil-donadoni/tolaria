@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 667;
+export const UNGUARDED_SMOKE_SITES_CEILING = 663;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -334,7 +334,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Kaldra Compleat (87cc2855-6b14-44dd-a398-7dc2bbae081f) ability "kaldra-compleat-granted-exile"',
     'Kaldra Compleat (87cc2855-6b14-44dd-a398-7dc2bbae081f) ability "kaldra-compleat-living-weapon"',
     'Kappa Cannoneer (85a89077-b384-4fca-9d26-7297962c1541) ability "kappa-cannoneer-artifact-etb"',
-    'Kappa Cannoneer (85a89077-b384-4fca-9d26-7297962c1541) ability "ward"',
     'Karma (6f30ad61-fcb7-4d55-ba86-94de1bf545e4) ability "karma-upkeep"',
     'Karn, Scion of Urza (07a3d9e8-8597-498b-869c-cff79e0df516) ability "karn-scion-of-urza-minus1"',
     'Karn, the Great Creator (3ec0c0fb-1a4f-45f4-85b7-346a6d3ce2c5) ability "karn-the-great-creator-minus2"',
@@ -354,7 +353,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Last Stand (7dc3d054-6266-4ce0-89ed-f8b170794f2e)",
     'Lava Tubes (5e7c2cf6-f36f-451b-bba5-19a82c659c4c) ability "lava-tubes-upkeep-deplete"',
     'Lavaspur Boots (e50709de-e6ef-4dbc-af1e-290fed279f34) ability "lavaspur-boots-equip"',
-    'Lavaspur Boots (e50709de-e6ef-4dbc-af1e-290fed279f34) ability "lavaspur-boots-ward"',
     'Ledger Shredder (7ea4b5bc-18a4-45db-a56a-ab3f8bd2fb0d) ability "ledger-shredder-connive"',
     'Leshrac\'s Sigil (ad5ba7ee-d6df-4b62-a8a1-c81e6fca392a) ability "leshracs-sigil-return"',
     "Liberate (96794470-31ea-478f-b11c-dc8342a508e2)",
@@ -509,7 +507,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Seasoned Pyromancer (2e139ad1-1079-49e9-babd-6399c44ad333) ability "seasoned-pyromancer-etb"',
     'Securitron Squadron (b689a206-aec3-4a31-95cf-3d4b840db04c) ability "securitron-squadron-squad"',
     'Securitron Squadron (b689a206-aec3-4a31-95cf-3d4b840db04c) ability "securitron-squadron-token-counter"',
-    'Sedgemoor Witch (e900c1eb-968b-4046-b824-c167a7a5b682) ability "ward"',
     'Seer\'s Vision (0c94618a-808c-4b3c-8f34-45e64d0414d3) ability "seers-vision-discard"',
     'Seizures (da369c86-7e17-43d8-b626-b6842e3d2d50) ability "seizures-tapped"',
     'Sensei\'s Divining Top (4a08ca06-58db-4ce6-b490-be4bea8956a1) ability "senseis-divining-top-draw"',
@@ -562,7 +559,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Surgical Extraction (dca7e072-edb5-4f7e-bdec-a3a393053c80)",
     "Surprise Deployment (9a26148b-b981-4af5-995b-52b1426737e3)",
     'Survival of the Fittest (c060c178-3c0e-493f-b6f0-ead5b1d6f191) ability "survival-of-the-fittest-tutor"',
-    'Svyelun of Sea and Sky (c6f9ece1-669a-47c9-96c3-1e1dbf87421c) ability "svyelun-of-sea-and-sky-ward"',
     "Sway of Illusion (ff65e386-9aec-4deb-a4ec-d9a97bd87645)",
     'Swift Reconfiguration (975dcfab-0281-4fee-92aa-021ea6c524c7) ability "swift-reconfiguration-crew"',
     'Sword of the Meek (e9f13705-6ede-4c29-a2b4-a082bf69e9c5) ability "sword-of-the-meek-equip"',

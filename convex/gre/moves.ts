@@ -83,6 +83,7 @@ import {
     flashbackLifeCost,
     exileCastPermitted,
     exileCastRoutes,
+    lifeForManaCostPayment,
     stateWithDeclinedExileRoute,
     graveyardCastMechanism,
     modalBackCastLicensed,
@@ -6825,10 +6826,20 @@ function declinedExileCastMoves(
         .find((p) => p.id === zoneOwner.id)
         ?.exile.find((c) => c.id === card.id);
     if (!declinedCaster || !declinedCard) return [];
+    const declinedLife = lifeForManaCostPayment(
+        declined,
+        declinedCard,
+        "exile",
+        undefined,
+        true
+    )?.life;
     return enumerateCastMoves(declined, declinedCaster, declinedCard, {
         castFromZone: "exile",
         onTruncated,
         declineManaCostReplacement: true,
+        ...(declinedLife !== undefined
+            ? { lifeInsteadOfMana: declinedLife }
+            : {}),
     }).flatMap((m) =>
         m.kind === "cast-spell" && m.alternativeCostId === undefined
             ? [{ ...m, declineManaCostReplacement: true as const }]
@@ -7198,10 +7209,22 @@ function enumerateMovesInScope(
             }
             // One push for both permission choices: the same exile move
             // source `onlyPassIsLegal` already rules out.
+            // CR 607.2b / 119.4 — a linked-exile permission that has the cast
+            // pay life rather than its mana cost (Valgavoth, Terror Eater):
+            // priced by the one authority the commit charges, so the search
+            // values the life the server takes.
+            const exileLife = lifeForManaCostPayment(
+                state,
+                card,
+                "exile"
+            )?.life;
             moves.push(
                 ...enumerateCastMoves(state, player, card, {
                     castFromZone: "exile",
                     onTruncated,
+                    ...(exileLife !== undefined
+                        ? { lifeInsteadOfMana: exileLife }
+                        : {}),
                 }),
                 ...declinedExileCastMoves(
                     state,

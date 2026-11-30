@@ -94,3 +94,80 @@ export const enduringTenacity = defineCard(() => ({
         }),
     ],
 }));
+
+// Valgavoth, Terror Eater — {6}{B}{B}{B} Legendary Creature — Elder Demon, 9/9
+// (issue #10576, PRD #10522 modern Indomitable Creativity).
+//
+// "Ward—Sacrifice three nonland permanents." — the dashed ward string
+// `expandWard` reads (Ward, CR 702.21a): unless the targeting player
+// sacrifices three nonland permanents, the spell or ability is countered.
+//
+// "If a card you didn't control would be put into an opponent's graveyard from
+// anywhere, exile it instead." — a graveyard-bound replacement (CR 614.1a) on
+// the same chokepoint Dauthi Voidwalker rides. "A card": a token is left alone
+// (CR 111.1). "You didn't control": the event's controller is the permanent's
+// or spell's own, and for a card in any other zone its owner (CR 108.4a) — so a
+// stolen creature of the opponent's that dies under your control still goes to
+// its owner's graveyard. The redirect links the card to Valgavoth
+// (`exiledWithSourceId`, CR 607.2b).
+//
+// "During your turn, you may play cards exiled with Valgavoth. If you cast a
+// spell this way, pay life equal to its mana value rather than pay its mana
+// cost." — `playsCardsExiledWithThis`, the linked-exile permission read live
+// off the battlefield (`gre/linkedExilePlay.ts`, CR 607.2b): a land is played
+// under the usual drop and timing, a spell is cast for life rather than its
+// mana cost (CR 118.9 / 119.4).
+// hand-tail: If a card you didn't control would be put into an opponent's graveyard from anywhere, exile it instead. (#10576)
+export const valgavothTerrorEater = defineCard(() => ({
+    id: "7740ff55-67bb-409e-90f7-2c2c8b8c770a", // DSK 120
+    name: "Valgavoth, Terror Eater",
+    rarity: "mythic",
+    oracleText:
+        "Flying, lifelink\nWard—Sacrifice three nonland permanents.\nIf a card you didn't control would be put into an opponent's graveyard from anywhere, exile it instead.\nDuring your turn, you may play cards exiled with Valgavoth. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost.",
+    manaCost: { X: 6, B: 3 },
+    types: ["Creature"],
+    supertypes: ["Legendary"],
+    subtypes: ["Elder", "Demon"],
+    power: 9,
+    toughness: 9,
+    staticAbilities: [
+        "flying",
+        "lifelink",
+        "ward—sacrifice three nonland permanents",
+    ],
+    replacementEffects: [
+        {
+            id: "valgavoth-terror-eater-exile",
+            oracleText:
+                "If a card you didn't control would be put into an opponent's graveyard from anywhere, exile it instead.",
+            eventKind: "graveyard-bound",
+            appliesTo: (event, self) =>
+                event.kind === "graveyard-bound" &&
+                // CR 111.1 — "a card": a token is not one.
+                event.isToken !== true &&
+                // "an opponent's graveyard" — a card goes to its OWNER's.
+                event.ownerId !== self.controllerId &&
+                // CR 108.4a — "you didn't control".
+                event.controllerId !== self.controllerId,
+            replace: (event, ctx) => {
+                if (event.kind !== "graveyard-bound") {
+                    throw new Error("unexpected event kind");
+                }
+                return {
+                    kind: "modified",
+                    event: {
+                        ...event,
+                        destination: "exile",
+                        // CR 607.2b — the cards "exiled with Valgavoth".
+                        exiledWithSourceId: ctx.self.id,
+                    },
+                };
+            },
+        },
+    ],
+    // CR 607.2b / 601.3 / 305.1 / 118.9 — see the header.
+    playsCardsExiledWithThis: {
+        duringYourTurnOnly: true,
+        manaCostReplacement: "life-equal-to-mana-value",
+    },
+}));

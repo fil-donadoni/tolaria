@@ -2466,7 +2466,7 @@ export {
     castRawManaCost,
     flashbackStackFlags,
     graveyardCastStackFlags,
-    libraryTopCastPayment,
+    lifeForManaCostPayment,
     reboundCastStackFlags,
 } from "./gre/castCost";
 export type { CastFromZone } from "./gre/castCost";
@@ -2478,7 +2478,7 @@ import {
     graveyardCastMechanism,
     flashbackHandCostLeg,
     flashbackLifeCost,
-    libraryTopCastPayment,
+    lifeForManaCostPayment,
     modalBackCastLicensed,
     assertGraveyardCastAnnouncementLicensed,
 } from "./gre/castCost";
@@ -5733,7 +5733,7 @@ export function finalizeTargetSelection(
         // whole mana cost on a cast off the top of the library (Bolas's
         // Citadel). `castRawManaCost` already zeroed the mana half; this is
         // the other half of the same substitution. 0 for every other cast.
-        (libraryTopCastPayment(
+        (lifeForManaCostPayment(
             state,
             cardInHand,
             castZone,
@@ -6733,13 +6733,14 @@ export const announceCast = mutation({
         }
         // CR 601.2b (issue #2398) — "A player can't apply two alternative
         // methods of casting or two alternative costs to a single spell."
-        // Casting off the top of the library under a permission that replaces
-        // the mana cost with a life payment (Bolas's Citadel) IS such a
+        // Casting off the top of the library, or out of exile, under a
+        // permission that replaces the mana cost with a life payment (Bolas's
+        // Citadel; Valgavoth, Terror Eater's linked exile, CR 607.2b) IS such a
         // method, so no announced alternative cost may ride along with it —
         // otherwise the caster would pay the life AND the alt cost's legs
         // while `castRawManaCost` zeroed the mana for both. Fail CLOSED here,
         // at announcement, so neither commit path can reach a double payment.
-        const libraryTopPayment = libraryTopCastPayment(
+        const lifeForManaPayment = lifeForManaCostPayment(
             state,
             cardInHand,
             castFromZone,
@@ -6764,11 +6765,13 @@ export const announceCast = mutation({
         // follows the rules for paying alternative costs".
         if (
             chosenAltCost &&
-            libraryTopPayment &&
+            lifeForManaPayment &&
             !ridesManaCostReplacement(cardDef, args.alternativeCostId)
         ) {
             throw new Error(
-                "Can't apply an alternative cost to a spell cast from the top of your library"
+                castFromZone === "exile"
+                    ? "Can't apply an alternative cost to a spell cast by paying life rather than its mana cost"
+                    : "Can't apply an alternative cost to a spell cast from the top of your library"
             );
         }
         // CR 119.4 (PR review finding 3) — "a player may pay an amount of life
@@ -6782,9 +6785,9 @@ export const announceCast = mutation({
         // own life total negative — the gate's per-half verdict was being
         // discarded. Costs a non-split library-top cast nothing: its amount is
         // the one the gate already checked.
-        if (libraryTopPayment && player.life < libraryTopPayment.life) {
+        if (lifeForManaPayment && player.life < lifeForManaPayment.life) {
             throw new Error(
-                `Not enough life to cast ${castSubjectDefinition(cardDef, args.alternativeCostId)?.name ?? cardDef.name} from the top of your library (CR 119.4)`
+                `Not enough life to cast ${castSubjectDefinition(cardDef, args.alternativeCostId)?.name ?? cardDef.name} from ${castFromZone === "exile" ? "exile" : "the top of your library"} (CR 119.4)`
             );
         }
         // CR 702.74a — the chosen alt cost IS the card's Evoke cost. Tags the
@@ -7037,7 +7040,7 @@ export const announceCast = mutation({
             )?.X !== "string";
         const xLockedToZero =
             hasX &&
-            (libraryTopPayment !== undefined ||
+            (lifeForManaPayment !== undefined ||
                 freeCastUnderPermission ||
                 exileCostHasNoX);
         if (xLockedToZero) {
@@ -7905,7 +7908,7 @@ export const announceCast = mutation({
                 // `finalizeTargetSelection` — which is the only other place
                 // this leg was folded. Without it the half was free, and the
                 // Bot's own Move for the same cast already carried `payLife`.
-                (libraryTopPayment?.life ?? 0);
+                (lifeForManaPayment?.life ?? 0);
             // CR 118.9 / 601.2h — the alternative cost's GRAVEYARD exile leg,
             // pre-filled with its deterministic top-N pick: never a reason to
             // park, paid by the same commit as every other leg.
@@ -8228,7 +8231,7 @@ export const announceCast = mutation({
             // half. 0 for every other cast; the accumulator keeps its historic
             // name because it is this cast's single life payment, whatever
             // legs contributed to it.
-            (libraryTopCastPayment(
+            (lifeForManaCostPayment(
                 state,
                 cardInHand,
                 castFromZone,

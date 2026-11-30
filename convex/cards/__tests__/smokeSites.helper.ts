@@ -6,6 +6,7 @@
 // `scripts/purge-identity-tests.ts`).
 
 import type { CardDefinition, EffectOp, TargetRequirement } from "../types";
+import { wardAbility } from "../abilities/ward";
 import {
     abilityHost,
     activatedAbilitySourceOnBattlefield,
@@ -14,6 +15,47 @@ import {
     triggeredAbilitySourceOnBattlefield,
     type SmokeHost,
 } from "../../gre/effects/scenarioGenerator";
+
+/** True when `site` is a ward trigger: exactly the target requirement and the
+ *  script `wardAbility` builds (CR 702.21a — target the spell or ability that
+ *  targeted this permanent, `mayPay` the ward cost, then `if (!$paid) counter
+ *  target 0`), whatever its cost and prompt. A spell or ability that merely
+ *  shares the script ("counter unless its controller pays", Force Spike) has
+ *  another requirement and is not one. Such a site is covered by the factory's
+ *  own engine tests
+ *  (`convex/oracle/__tests__/wardLine.test.ts`,
+ *  `convex/cards/abilities/__tests__/ward.test.ts`), not by a per-card one.
+ *  A STOPGAP: the smoke generator seeds no spell on the stack for `counter`
+ *  to target, so every ward site is skipped. Issue #11298 models that, and
+ *  deletes this predicate. */
+export function isWardFactorySite(
+    site: Pick<DslSite, "effects" | "targetRequirement">
+): boolean {
+    const effects = site.effects;
+    const pay = effects[0];
+    if (effects.length !== 2 || pay?.op !== "mayPay") return false;
+    const ward = wardAbility({ cost: pay.cost, costLabel: "" });
+    if (
+        JSON.stringify(site.targetRequirement) !==
+        JSON.stringify(ward.targetRequirement)
+    ) {
+        return false;
+    }
+    const reference = ward.effects;
+    const withoutPrompt = (ops: readonly EffectOp[]) =>
+        JSON.stringify(
+            ops.map((op) => {
+                if (op.op !== "mayPay") return op;
+                const rest: Partial<typeof op> = { ...op };
+                delete rest.prompt;
+                return rest;
+            })
+        );
+    return (
+        reference !== undefined &&
+        withoutPrompt(effects) === withoutPrompt(reference)
+    );
+}
 
 /** A DSL Effect Script found in the catalogue, tagged by host so the harness
  *  can push the right stack item — and so the planner seeds a source of the
