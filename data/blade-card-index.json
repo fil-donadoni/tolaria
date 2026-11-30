@@ -156,6 +156,13 @@
             "needsSetup": true
         }
     ],
+    "Burning-Tree Emissary": [
+        {
+            "label": "wasted mana: casts a creature whose enters trigger adds mana with nothing to spend it on",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Caustic Bronco": [
         {
             "label": "saddles its Mount rather than attack with the saddlers when the drain outweighs their damage",
