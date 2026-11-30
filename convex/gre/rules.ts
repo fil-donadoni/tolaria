@@ -1976,6 +1976,25 @@ export function getLegalActions(
             hasPayableAdditionalCost(caster, card) &&
             anyCastAnnouncementLegal(state, caster, card, {
                 timingZone: "exile",
+                // An Adventure may ride a permission that replaces the mana
+                // cost — "Casting a card as an Adventure isn't casting it for
+                // an alternative cost" (Gatherer ruling, 2019-10-04) — and
+                // pays its own mana value in life.
+                announcements: [
+                    ...nonHandCastAnnouncements(
+                        card,
+                        modalBackCastLicensed(
+                            state,
+                            caster,
+                            card,
+                            "exile",
+                            caster.id
+                        )
+                    ),
+                    ...(adventureCastOptionFor(card)
+                        ? [adventureCastOptionFor(card)!.id]
+                        : []),
+                ],
                 cost: () => ({}),
                 alsoLegal: (subject) =>
                     caster.life >= manaValue(getInstanceManaCost(subject)),

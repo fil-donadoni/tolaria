@@ -143,6 +143,10 @@ export const valgavothTerrorEater = defineCard(() => ({
             eventKind: "graveyard-bound",
             appliesTo: (event, self) =>
                 event.kind === "graveyard-bound" &&
+                // CR 616.1f — an event another replacement already sent
+                // elsewhere is no longer one that "would be put into" a
+                // graveyard.
+                event.destination === "graveyard" &&
                 // CR 111.1 — "a card": a token is not one.
                 event.isToken !== true &&
                 // "an opponent's graveyard" — a card goes to its OWNER's.

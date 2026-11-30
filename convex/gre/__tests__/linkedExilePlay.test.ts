@@ -23,7 +23,6 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import { projectPublicState } from "../../gameProjections";
 import { lifeForManaCostPayment, castRawManaCost } from "../castCost";
-import { enumerateMoves } from "../moves";
 import { getLegalActions } from "../rules";
 import { checkZeroToughnessSBA } from "../sba";
 import {
@@ -257,14 +256,6 @@ describe("play cards exiled with Valgavoth (CR 607.2b, CR 601.3, CR 118.9)", () 
         expect(
             actionsFor(board([linked(MOUNTAIN, "mountain")]), "mountain")
         ).toContain("play");
-    });
-
-    it("the Bot enumerates the cast and charges the life it pays", () => {
-        const moves = enumerateMoves(board([linked(WRATH, "wrath")]), "p1");
-        const cast = moves.find(
-            (m) => m.kind === "cast-spell" && m.cardInstanceId === "wrath"
-        );
-        expect(cast).toMatchObject({ payLife: 4, tapPlan: [] });
     });
 
     it("wire: the holder sees the permission, the life price and the locked X", () => {

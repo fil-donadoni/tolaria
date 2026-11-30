@@ -4020,8 +4020,11 @@ function enumerateCastMovesFromZone(
     // announcement instead: an Adventure or morph cast licensed by a grant
     // that keeps the mana cost owes no life at all, so the library-top caller
     // drops each Move whose own life payment the caster cannot cover.
+    // CR 607.2b — out of exile under a linked-exile permission, likewise: the
+    // exile caller drops each Move whose own life payment is not covered.
     if (
         opts?.castFromZone !== "library" &&
+        opts?.castFromZone !== "exile" &&
         lifeInsteadOfMana !== undefined &&
         player.life < lifeInsteadOfMana &&
         offersPrintedCast(
@@ -5489,6 +5492,9 @@ function enumerateCastMovesFromZone(
         // (issue #7205): a filtered grant may license the HALF under a
         // different permission than the card, and the half's grant is what
         // `castRawManaCost` and `announceCast` charge (CR 601.3e).
+        // CR 607.2b / 709.3b — likewise out of exile under a linked-exile
+        // permission that replaces the mana cost: the announced half's or
+        // Adventure's own mana value, the amount `announceCast` charges.
         const altPayLife =
             castFromZone === "library"
                 ? libraryTopCastLifeCost(
@@ -5498,7 +5504,15 @@ function enumerateCastMovesFromZone(
                       alt.id,
                       opts?.declineManaCostReplacement
                   )
-                : 0;
+                : castFromZone === "exile"
+                  ? (lifeForManaCostPayment(
+                        state,
+                        card,
+                        "exile",
+                        alt.id,
+                        opts?.declineManaCostReplacement
+                    )?.life ?? 0)
+                  : 0;
         if (altPayLife > player.life) continue;
         // CR 601.2c — EVERY group the subject announces, in order: a fused
         // split spell (CR 702.102b) announces the left half's group and then
@@ -6833,6 +6847,11 @@ function declinedExileCastMoves(
         undefined,
         true
     )?.life;
+    // CR 119.4 — the whole-card refusal skips the exile zone (each caller
+    // checks its own announcement): the printed cast's life, here.
+    if (declinedLife !== undefined && declinedCaster.life < declinedLife) {
+        return [];
+    }
     return enumerateCastMoves(declined, declinedCaster, declinedCard, {
         castFromZone: "exile",
         onTruncated,
@@ -7218,6 +7237,18 @@ function enumerateMovesInScope(
                 card,
                 "exile"
             )?.life;
+            // CR 119.4 — each announcement's OWN life payment (an Adventure
+            // pays its own mana value), never only the whole card's.
+            const lifeCovered = (m: Move) =>
+                m.kind !== "cast-spell" ||
+                player.life >=
+                    (lifeForManaCostPayment(
+                        state,
+                        card,
+                        "exile",
+                        m.alternativeCostId,
+                        m.declineManaCostReplacement
+                    )?.life ?? 0);
             moves.push(
                 ...enumerateCastMoves(state, player, card, {
                     castFromZone: "exile",
@@ -7225,7 +7256,7 @@ function enumerateMovesInScope(
                     ...(exileLife !== undefined
                         ? { lifeInsteadOfMana: exileLife }
                         : {}),
-                }),
+                }).filter(lifeCovered),
                 ...declinedExileCastMoves(
                     state,
                     player,
