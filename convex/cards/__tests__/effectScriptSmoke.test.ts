@@ -41,7 +41,11 @@ import {
     type Plan,
     type SmokeSkip,
 } from "../../gre/effects/scenarioGenerator";
-import { collectDslSites, type DslSite } from "./smokeSites.helper";
+import {
+    collectDslSites,
+    isWardFactorySite,
+    type DslSite,
+} from "./smokeSites.helper";
 import { makeInstance } from "./setup.helper";
 import { resolveAnsweringChoices } from "./smokeChoices.helper";
 import { UnsupportedEffectShapeError } from "../../gre/effects/unsupportedShape";
@@ -311,11 +315,14 @@ function skipIsGuarded(
     );
 }
 
-/** A site every plan of which is a skip, with at least one unguarded skip. */
+/** A site every plan of which is a skip, with at least one unguarded skip. A
+ *  ward trigger is guarded by its factory's tests (`isWardFactorySite`, a
+ *  stopgap until issue #11298 seeds a spell on the stack). */
 function isUnguarded(
     verdict: SiteVerdict,
     exercised: ReadonlySet<string>
 ): boolean {
+    if (isWardFactorySite(verdict.site)) return false;
     return verdict.plans.every(
         (plan) =>
             plan.kind === "skip" &&

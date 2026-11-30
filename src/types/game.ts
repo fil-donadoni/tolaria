@@ -606,6 +606,10 @@ export interface CardInstance {
     /** CR 601.2b — the viewer's permission route for this exile cast, where it
      *  asks anything of the picker. Mirrors `SlimExileCard`'s. */
     exileCastRouteChoice?: ExileCastRouteChoice;
+    /** CR 607.2b — the player who may play this exiled card because it was
+     *  exiled with a permanent they control that says so. Mirrors
+     *  `SlimExileCard.linkedExilePlayBy`. */
+    linkedExilePlayBy?: string;
     /** CR 601.2f (issue #2383) — an OBJECT-SCOPED cost increase riding
      *  `castableFromExileBy`: "A spell cast this way costs {2} more to cast"
      *  (Elite Spellbinder). Crosses the wire via `slimCard` (which strips only

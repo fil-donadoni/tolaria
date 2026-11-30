@@ -34,6 +34,11 @@ import { alternativeCostConditionMet } from "./alternativeCost";
 import { getForetellCost, isForetellCast } from "./foretell";
 import { getMadnessCost } from "./madness";
 import { hasMaxSpeed } from "./speed";
+import { manaValue } from "./constants";
+import {
+    linkedExilePlayGrant,
+    type LinkedExilePlayPermission,
+} from "./linkedExilePlay";
 import {
     countDistinctCardTypes,
     getEscapeExileSpec,
@@ -207,7 +212,7 @@ export function reboundCastStackFlags(
  *  `.life` — so the two can never disagree about whether this cast is free.
  *  It is ALSO the CR 107.3b / 601.2b discriminator at announcement: an `{X}`
  *  is locked to 0 and no alternative cost may ride along on this cast. */
-export function libraryTopCastPayment(
+export function lifeForManaCostPayment(
     state: GameState,
     card: CardInstanceState,
     zone: CastFromZone,
@@ -223,6 +228,28 @@ export function libraryTopCastPayment(
      *  replacing grant when one covers the cast. */
     declineManaCostReplacement?: boolean
 ): { life: number } | undefined {
+    // CR 607.2b / 118.9 — a cast out of exile under a linked-exile permission
+    // that replaces the mana cost (Valgavoth, Terror Eater): "pay life equal
+    // to its mana value rather than pay its mana cost", "it" being the spell
+    // (CR 709.3b — an announced split half is priced as that half).
+    if (zone === "exile") {
+        const route = exileCastRoute(
+            state,
+            card,
+            state.priorityPlayerId,
+            declineManaCostReplacement
+        );
+        if (route !== "linked") return undefined;
+        const grant = linkedExilePlayGrant(state, card, state.priorityPlayerId);
+        if (grant?.manaCostReplacement !== "life-equal-to-mana-value") {
+            return undefined;
+        }
+        return {
+            life: manaValue(
+                getInstanceManaCost(castSubjectView(card, alternativeCostId))
+            ),
+        };
+    }
     if (zone !== "library") return undefined;
     const owner = state.players.find((p) => p.id === card.ownerId);
     if (!owner) return undefined;
@@ -322,7 +349,7 @@ export function castAlternativeCostForZone(
     const zonePriced =
         isFaceChoiceCastId(def ?? undefined, alternativeCostId) ||
         (isAdventureCastId(def ?? undefined, alternativeCostId) &&
-            libraryTopCastPayment(
+            lifeForManaCostPayment(
                 state,
                 card,
                 zone,
@@ -422,9 +449,21 @@ export function castRawManaCost(
         // CR 702.143a — "by paying any foretell cost it has rather than paying
         // that spell's mana cost" (an alternative cost, CR 601.2b / 601.2f–h).
         if (route === "foretell") return getForetellCost(card);
+        // CR 607.2b — a linked-exile permission that keeps the mana cost: the
+        // printed cost (a replacing one is priced below, with the library's).
+        if (route === "linked") {
+            if (
+                linkedExilePlayGrant(state, card, state.priorityPlayerId)
+                    ?.manaCostReplacement === undefined
+            ) {
+                return getInstanceManaCost(
+                    castSubjectView(card, alternativeCostId)
+                );
+            }
+        }
         // CR 702.185a — a warped card's recast is an ordinary cast for its
         // printed mana cost: no waiver or madness cost on a grant applies.
-        if (route !== "warp") {
+        if (route !== "warp" && route !== "linked") {
             // CR 601.3 / 118.9 (issue #1156) — Dauthi Voidwalker's "play it
             // without paying its mana cost" free-cast waiver: this specific
             // exile-sourced card was granted a cost-free cast
@@ -459,7 +498,7 @@ export function castRawManaCost(
     // Per ANNOUNCEMENT (issue #7205): a filtered grant may cover a split half
     // the whole card does not, so the half names the grant (CR 601.3e).
     if (
-        libraryTopCastPayment(
+        lifeForManaCostPayment(
             state,
             card,
             zone,
@@ -508,9 +547,11 @@ export function castRawManaCost(
 export type DesignationExileCastRoute = "plot" | "foretell" | "warp";
 /** The permission a cast from exile is made under: a designation, or the
  *  `castableFromExile*` grant record. */
-export type ExileCastRoute = DesignationExileCastRoute | "grant";
-/** What a route pays: nothing, a cost it states, or the printed mana cost. */
-export type ExileCastRoutePrice = "free" | "alternative" | "printed";
+export type ExileCastRoute = DesignationExileCastRoute | "grant" | "linked";
+/** What a route pays: nothing, a cost it states, life instead of its mana cost
+ *  (a linked-exile permission's `manaCostReplacement`), or the printed mana
+ *  cost. */
+export type ExileCastRoutePrice = "free" | "alternative" | "life" | "printed";
 
 // ---------------------------------------------------------------------------
 // Which mechanism licenses a cast from a NON-hand zone, and whether the Bot's
@@ -700,7 +741,7 @@ type ExileCastWindowFields = Pick<
 /** The fields {@link exileCastPermitted} reads: the window, plus the grant's
  *  board condition. */
 type ExileCastFields = ExileCastWindowFields &
-    Pick<CardInstanceState, "castableFromExileCondition">;
+    Pick<CardInstanceState, "castableFromExileCondition" | "exiledBySourceId">;
 
 /** The permissions a card's own designation derives, each on the turn after the
  *  designation: CR 702.170d (plotted, "any turn after the turn in which it
@@ -769,8 +810,10 @@ function exileGrantOpen(
 }
 
 /** Whether `casterId` holds ANY cast-from-exile permission on `card`, open or
- *  not: the grant, or a designated card's owner. What decides that the viewer
- *  gets a Cast button at all, enabled or not. */
+ *  not: the grant, a designated card's owner, or (CR 607.2b) the controller of
+ *  the permanent it was exiled with, as the projection's `linkedExilePlayBy`
+ *  names them. What decides that the viewer gets a Cast button at all,
+ *  enabled or not. */
 export function holdsExileCastPermission(
     card: Pick<
         Partial<CardInstanceState>,
@@ -779,11 +822,12 @@ export function holdsExileCastPermission(
         | "plottedOnTurn"
         | "foretoldOnTurn"
         | "warpExiledOnTurn"
-    >,
+    > & { linkedExilePlayBy?: string },
     casterId: string
 ): boolean {
     return (
         card.castableFromExileBy === casterId ||
+        card.linkedExilePlayBy === casterId ||
         (card.ownerId === casterId &&
             (card.plottedOnTurn !== undefined ||
                 card.foretoldOnTurn !== undefined ||
@@ -971,8 +1015,14 @@ export function exileRoutePrice(
         | "castFromExileAlternativeCost"
         | "madnessExiled"
     >,
-    route: ExileCastRoute
+    route: ExileCastRoute,
+    /** The linked-exile permission a `"linked"` route rides
+     *  (`linkedExilePlayGrant`); read only for that route. */
+    linked?: LinkedExilePlayPermission
 ): ExileCastRoutePrice {
+    if (route === "linked") {
+        return linked?.manaCostReplacement === undefined ? "printed" : "life";
+    }
     if (route === "plot") return "free";
     if (route === "foretell") return "alternative";
     if (route === "warp") return "printed";
@@ -984,7 +1034,8 @@ export function exileRoutePrice(
 const EXILE_ROUTE_PRICE_RANK: Record<ExileCastRoutePrice, number> = {
     free: 0,
     alternative: 1,
-    printed: 2,
+    life: 2,
+    printed: 3,
 };
 
 /** CR 601.3 / 601.2b — the permissions `casterId` may announce a cast of `card`
@@ -1046,8 +1097,34 @@ export function exileCastRoutes(
             ? [designation, "grant"]
             : ["grant", designation];
     })();
-    if (card.castDeclinedExileRoute === true && routes.length === 2) {
-        return [routes[1]];
+    const withLinked = withLinkedExileRoute(
+        routes,
+        card,
+        linkedExilePlayGrant(state, card, casterId)
+    );
+    if (card.castDeclinedExileRoute === true && withLinked.length === 2) {
+        return [withLinked[1]];
+    }
+    return withLinked;
+}
+
+/** CR 607.2b / 601.3 — the routes above, joined by the linked-exile permission
+ *  when `casterId` holds one: alone when nothing else is open, else ranked by
+ *  price against the default route like any second permission (a second
+ *  route only where the price differs, at most two). */
+function withLinkedExileRoute(
+    routes: ExileCastRoute[],
+    card: Parameters<typeof exileRoutePrice>[0],
+    linked: LinkedExilePlayPermission | undefined
+): ExileCastRoute[] {
+    if (linked === undefined) return routes;
+    if (routes.length === 0) return ["linked"];
+    const linkedRank =
+        EXILE_ROUTE_PRICE_RANK[exileRoutePrice(card, "linked", linked)];
+    const firstRank = EXILE_ROUTE_PRICE_RANK[exileRoutePrice(card, routes[0])];
+    if (linkedRank < firstRank) return ["linked", routes[0]];
+    if (linkedRank > firstRank && routes.length === 1) {
+        return [routes[0], "linked"];
     }
     return routes;
 }
@@ -1095,11 +1172,13 @@ export type ExileCastRouteChoice = ExileCastRouteView & {
 
 function exileRouteView(
     card: CardInstanceState,
-    route: ExileCastRoute
+    route: ExileCastRoute,
+    linked: LinkedExilePlayPermission | undefined
 ): ExileCastRouteView {
-    const price = exileRoutePrice(card, route);
+    const price = exileRoutePrice(card, route, linked);
     const cost: ManaCost | undefined =
-        price === "free"
+        // CR 107.3b — a life payment replaces the whole mana cost, X included.
+        price === "free" || price === "life"
             ? {}
             : route === "foretell"
               ? getForetellCost(card)
@@ -1119,9 +1198,10 @@ export function exileCastRouteChoice(
 ): ExileCastRouteChoice | undefined {
     const [route, declined] = exileCastRoutes(state, card, casterId);
     if (route === undefined) return undefined;
-    const view = exileRouteView(card, route);
+    const linked = linkedExilePlayGrant(state, card, casterId);
+    const view = exileRouteView(card, route, linked);
     if (declined !== undefined) {
-        return { ...view, declined: exileRouteView(card, declined) };
+        return { ...view, declined: exileRouteView(card, declined, linked) };
     }
     return view.price === "printed" ? undefined : view;
 }
@@ -1186,7 +1266,8 @@ export function exileCastPermitted(
 ): boolean {
     return (
         openDesignationRoutes(state, card, casterId).length > 0 ||
-        exileGrantPermitted(state, card, casterId)
+        exileGrantPermitted(state, card, casterId) ||
+        linkedExilePlayGrant(state, card, casterId) !== undefined
     );
 }
 

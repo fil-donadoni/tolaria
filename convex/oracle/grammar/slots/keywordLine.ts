@@ -733,8 +733,9 @@ export const cumulativeUpkeepRule: Rule<SlotIR> = rule(
 const WARD_DASH_HEAD = "Ward—";
 
 /**
- * CR 702.21a — "Ward—Pay N life.", "Ward—Discard a card." and "Ward—Sacrifice
- * a Food.": the dashed forms, each a whole line ended by its own full stop,
+ * CR 702.21a — "Ward—Pay N life.", "Ward—Discard a card.", "Ward—Sacrifice
+ * a Food." and "Ward—Sacrifice three nonland permanents.": the dashed forms,
+ * each a whole line ended by its own full stop,
  * emitting the string `expandWard` reads.
  *
  * Refused: every other dashed cost ("Discard a card at random", "Sacrifice a

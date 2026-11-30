@@ -1,6 +1,6 @@
 // Ward keyword lines (CR 702.21a, issue #7769): "Ward {N}" alone or inside a
-// keyword run, and the dashed "Ward—Pay N life.", "Ward—Discard a card." and
-// "Ward—Sacrifice a Food." lines.
+// keyword run, and the dashed "Ward—Pay N life.", "Ward—Discard a card.",
+// "Ward—Sacrifice a Food." and "Ward—Sacrifice three nonland permanents." lines.
 //
 //  1. GOLDEN fixtures — a real corpus card compiled whole produces the keyword
 //     string and nothing else; the trigger is `expandWard`'s (ADR 0054).
@@ -218,6 +218,15 @@ describe("Ward dashed action costs — goldens (CR 702.21a)", () => {
         });
     });
 
+    // Valgavoth, Terror Eater prints it beside clauses outside this rule.
+    it('reads a dashed "Ward—Sacrifice three nonland permanents." line (Valgavoth, Terror Eater)', () => {
+        const read = readLine("Ward—Sacrifice three nonland permanents.");
+        expect(read.ok && read.value).toMatchObject({
+            kind: "keywords",
+            keywords: [{ ability: "ward—sacrifice three nonland permanents" }],
+        });
+    });
+
     it("expands each dashed action cost into the payment `that player` makes", () => {
         expect(parseWard("ward—discard a card")?.cost).toEqual({
             hand: {
@@ -230,6 +239,15 @@ describe("Ward dashed action costs — goldens (CR 702.21a)", () => {
                 action: "sacrifice",
                 filter: { subtypes: ["Food"] },
                 count: 1,
+            },
+        });
+        expect(
+            parseWard("ward—sacrifice three nonland permanents")?.cost
+        ).toEqual({
+            permanent: {
+                action: "sacrifice",
+                filter: { excludeTypes: "Land" },
+                count: 3,
             },
         });
     });
@@ -385,6 +403,98 @@ describe("a compiled dashed action ward is paid by the targeting player (CR 702.
     );
 });
 
+describe("a compiled three-nonland sacrifice ward is paid with nonland permanents only (CR 702.21a, CR 701.21a)", () => {
+    const REMOVAL_ID = "ward-line-nonland-removal";
+    const RELIC_ID = "ward-line-nonland-relic";
+    const LAND_ID = "ward-line-nonland-land";
+    const WARDED_ID = "ward-line-nonland-warded";
+    registerTokenDefinition({
+        id: REMOVAL_ID,
+        name: REMOVAL_ID,
+        rarity: "common",
+        manaCost: { X: 1 },
+        types: ["Instant"],
+        targetRequirement: { type: "Creature", count: 1 },
+        effects: [{ op: "destroy", target: { target: 0 } }],
+    });
+    registerTokenDefinition({
+        id: RELIC_ID,
+        name: RELIC_ID,
+        rarity: "common",
+        types: ["Artifact"],
+    });
+    registerTokenDefinition({
+        id: LAND_ID,
+        name: LAND_ID,
+        rarity: "common",
+        types: ["Land"],
+    });
+    registerTokenDefinition({
+        ...compiled(
+            oracleCard({
+                name: WARDED_ID,
+                oracleText: "Ward—Sacrifice three nonland permanents.",
+            })
+        ),
+        id: WARDED_ID,
+        rarity: "common",
+    });
+
+    function targetedState(relics: number) {
+        const warded = makeInstance(WARDED_ID, {
+            id: "warded1",
+            controllerId: "p2",
+            ownerId: "p2",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    battlefield: [
+                        ...Array.from({ length: relics }, (_, i) =>
+                            makeInstance(RELIC_ID, { id: `relic${i + 1}` })
+                        ),
+                        makeInstance(LAND_ID, { id: "land1" }),
+                        makeInstance(LAND_ID, { id: "land2" }),
+                    ],
+                }),
+                makePlayer("p2", { battlefield: [warded] }),
+            ],
+        });
+        const spell = pushSpell(state, REMOVAL_ID, "p1", [
+            { type: "permanent", id: "warded1" },
+        ]);
+        emitBecameTargetEvents(state, spell.targets, "p1", spell.id, "spell");
+        processPendingActionTriggers(state);
+        return { state, spell };
+    }
+
+    it("accepted, the payer sacrifices three nonland permanents and the spell stays", () => {
+        const { state, spell } = targetedState(3);
+        expect(resolveTopOfStack(state)).toBeNull();
+        applyMayPaySubmit(state, { playerId: "p1", accept: true });
+        expect(state.players[0].graveyard.map((c) => c.id).sort()).toEqual([
+            "relic1",
+            "relic2",
+            "relic3",
+        ]);
+        expect(state.players[0].battlefield.map((c) => c.id).sort()).toEqual([
+            "land1",
+            "land2",
+        ]);
+        expect(state.stack.map((item) => item.id)).toEqual([spell.id]);
+    });
+
+    it("lands do not count: with two nonland permanents the spell is countered", () => {
+        const { state, spell } = targetedState(2);
+        resolveTopOfStack(state);
+        expect(state.stack).toHaveLength(0);
+        expect(state.players[0].graveyard.some((c) => c.id === spell.id)).toBe(
+            true
+        );
+        expect(state.players[0].battlefield).toHaveLength(4);
+    });
+});
+
 describe("Ward refusals — no `MayPayCost` reading (ADR 0105 § 2)", () => {
     it.each([
         ["a coloured mana ward", "Ward {W}"],
@@ -396,6 +506,10 @@ describe("Ward refusals — no `MayPayCost` reading (ADR 0105 § 2)", () => {
         ["a discard-or-pay ward", "Ward—Discard a card or pay {3}."],
         ["a sacrifice ward of another kind", "Ward—Sacrifice a creature."],
         ["a two-Food sacrifice ward", "Ward—Sacrifice two Foods."],
+        [
+            "a sacrifice ward of another count",
+            "Ward—Sacrifice two nonland permanents.",
+        ],
         ["a mana-and-life pair", "Ward—{2}, Pay 2 life."],
         [
             "a life amount the card computes",

@@ -189,3 +189,59 @@ describe("ExileCastButton under a CROSS-PLAYER land grant (issue #3280)", () => 
         expect(button.hasAttribute("disabled")).toBe(false);
     });
 });
+
+// CR 607.2b / 305.1 (issue #10576) — "you may PLAY cards exiled with
+// Valgavoth": a land linked to a permanent whose permission says "play" is a
+// play source for that permanent's controller, with no grant stamped on the
+// card at all. Full path: real GameState → `projectPublicState` → the button.
+describe("ExileCastButton under a linked-exile play permission (issue #10576)", () => {
+    beforeEach(() => {
+        playCard.mockClear();
+        announceCast.mockClear();
+        cleanup();
+    });
+
+    function projectedLinkedLand(active: string) {
+        const exiled = makeInstance(MOUNTAIN, {
+            id: "exiled-mountain",
+            controllerId: "p2",
+            ownerId: "p2",
+            zone: "exile",
+            exiledBySourceId: "valgavoth",
+        });
+        const valgavoth = makeInstance("7740ff55-67bb-409e-90f7-2c2c8b8c770a", {
+            id: "valgavoth",
+            controllerId: "p1",
+            ownerId: "p1",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [valgavoth] }),
+                makePlayer("p2", { exile: [exiled] }),
+            ],
+            activePlayerId: active,
+            priorityPlayerId: "p1",
+            turn: 1,
+        });
+        const projected = projectPublicState(state, 1, "p1");
+        return projected.players[1].exile.find(
+            (c) => c.id === "exiled-mountain"
+        )!;
+    }
+
+    it("renders an enabled Play on the holder's turn", () => {
+        const card = projectedLinkedLand("p1");
+        expect(card.linkedExilePlayBy).toBe("p1");
+        renderButton(card);
+        const button = screen.getByRole("button", { name: "Play" });
+        expect(button.hasAttribute("disabled")).toBe(false);
+    });
+
+    it('renders a disabled Play on the opponent\'s turn ("during your turn")', () => {
+        const card = projectedLinkedLand("p2");
+        expect(card.legalActions ?? []).not.toContain("play");
+        renderButton(card);
+        const button = screen.getByRole("button", { name: "Play" });
+        expect(button.hasAttribute("disabled")).toBe(true);
+    });
+});

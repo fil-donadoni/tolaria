@@ -51,6 +51,7 @@ import {
     requiredGraveyardAlternativeCostId,
     type ExileCastRouteChoice,
 } from "./gre/castCost";
+import { linkedExilePlayHolder } from "./gre/linkedExilePlay";
 import {
     computeLibraryTopLookedAtPlayers,
     computeLibraryTopRevealedPlayers,
@@ -150,6 +151,17 @@ export type SlimExileCard = SlimCardInstance & {
      *  anything of the picker: a price other than the printed cost, or a second
      *  route to choose (`exileCastRouteChoice`). */
     exileCastRouteChoice?: ExileCastRouteChoice;
+    /** CR 607.2b — the player who may play this card because it was exiled with
+     *  a permanent they control that says so ("you may play cards exiled with
+     *  this", `linkedExilePlayHolder`), whether or not the permission is open
+     *  right now. Public to every viewer, like the link itself; the client's
+     *  Play/Cast affordance appears for that player. */
+    linkedExilePlayBy?: string;
+    /** CR 118.9 / 107.3b — the viewer's default route for this cast pays life
+     *  rather than its mana cost (a linked-exile permission), so no other
+     *  alternative cost and no X may be announced. Mirrors
+     *  `SlimLibraryCard.castManaCostReplaced`; read only under `legalActions`. */
+    castManaCostReplaced?: true;
     /** Instance id of the battlefield permanent this exiled card is associated
      *  with — the permanent that exiled / holds it. Unifies every exile-linkage
      *  mechanism (Banishing Light / Tawnos's Coffin exile-and-return bundles,
@@ -908,6 +920,8 @@ function projectExileCard(
     opts?: {
         legalActionsFor?: () => CardAction[];
         exiledByPermanentId?: string;
+        /** CR 607.2b — see `SlimExileCard.linkedExilePlayBy`. */
+        linkedExilePlayBy?: string;
         /** CR 702.185a / 611.2b (issues #1268, #7295) — whether the VIEWER
          *  holds the cast permission right now: the window (`turn` against the
          *  grant's lower bound) AND the grant's board condition, both answered
@@ -934,6 +948,9 @@ function projectExileCard(
         if (opts?.exiledByPermanentId !== undefined) {
             out = { ...out, exiledByPermanentId: opts.exiledByPermanentId };
         }
+        if (opts?.linkedExilePlayBy !== undefined) {
+            out = { ...out, linkedExilePlayBy: opts.linkedExilePlayBy };
+        }
         // CR 702.185a (issue #1268) — through the shared authority, not a bare
         // field read: a warp grant exists on the card from the moment it is
         // exiled but does not OPEN until the following turn, and the client's
@@ -945,6 +962,11 @@ function projectExileCard(
             const route = opts.routeFor?.();
             if (route?.choice) {
                 out = { ...out, exileCastRouteChoice: route.choice };
+                // CR 118.9a — a life payment replacing the mana cost is the
+                // cast's one alternative cost (`announceCast` refuses another).
+                if (route.choice.price === "life") {
+                    out = { ...out, castManaCostReplaced: true };
+                }
             }
             // CR 715.3d — "it can't be cast as an Adventure THIS WAY" rides the
             // grant: under another permission the client's picker offers it.
@@ -1858,6 +1880,7 @@ export function projectPublicState(
                                 viewerId
                             ),
                         exiledByPermanentId: exileAssoc.get(c.id),
+                        linkedExilePlayBy: linkedExilePlayHolder(state, c),
                     }),
                     c
                 )

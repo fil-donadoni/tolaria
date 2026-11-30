@@ -2243,6 +2243,7 @@ export function exileRouteRowLabel(
 ): string {
     if (route.price === "free") return "Cast without paying its mana cost";
     if (route.price === "printed") return "Pay mana cost";
+    if (route.price === "life") return "Pay life equal to its mana value";
     return card.foretold ? "Pay its foretell cost" : "Pay its alternative cost";
 }
 

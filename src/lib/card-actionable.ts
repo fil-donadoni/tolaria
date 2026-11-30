@@ -101,6 +101,7 @@ type ProjectedZoneCard = {
     castKind?: unknown;
     castableFromExileBy?: string;
     castableFromExileIncludesLand?: boolean;
+    linkedExilePlayBy?: string;
     ownerId?: string;
     plottedOnTurn?: number;
     foretoldOnTurn?: number;
@@ -139,7 +140,14 @@ export function exileActionSources(
 ): CardActionSources {
     if (!holdsExileCastPermission(card, viewerId)) return {};
     const isLand = card.types?.includes("Land") ?? false;
-    if (isLand && card.castableFromExileIncludesLand !== true) return {};
+    // CR 607.2b / 305.1 — "you may PLAY cards exiled with this" covers a land.
+    if (
+        isLand &&
+        card.castableFromExileIncludesLand !== true &&
+        card.linkedExilePlayBy !== viewerId
+    ) {
+        return {};
+    }
     return onlyAction(card, isLand ? "play" : "cast");
 }
 

@@ -14654,7 +14654,6 @@
         {"key":"3c1359202afd","text":"Ward—Sacrifice a creature.","reason":"no slot consumed the line","cards":2,"attribution":{"slot":"static","path":["static clause"],"span":"Ward—Sacrifice a creature"}},
         {"key":"d19667695c69","text":"Ward—Sacrifice a legendary artifact or legendary creature.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Ward—Sacrifice a legendary artifact or legendary creature"}},
         {"key":"6f9541d2ccd1","text":"Ward—Sacrifice a permanent with mana value 1 or greater.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Ward—Sacrifice a permanent with mana value 1 or greater"}},
-        {"key":"3ef50d615bd3","text":"Ward—Sacrifice three nonland permanents.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Ward—Sacrifice three nonland permanents"}},
         {"key":"aa5538c342dd","text":"Ward—Sacrifice three permanents.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Ward—Sacrifice three permanents"}},
         {"key":"b217423d9dc8","text":"Ward—Sacrifice two permanents.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Ward—Sacrifice two permanents"}},
         {"key":"39f2fa038cec","text":"Ward—Waterbend {4}.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Ward—Waterbend {4}"}},
@@ -83576,7 +83575,7 @@
 
         {"oracleId":"cae2a057-95fe-46de-a479-a40c4b3a4b9d","name":"The Bear Force Pilot Runner","state":"unparsed","gaps":["04afe2cc53a9","339cb42538fd"]},
 
-        {"oracleId":"cae3ec72-436d-4086-9dcb-17b3d92ad5c4","name":"Valgavoth, Terror Eater","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["3ef50d615bd3","824b92ec7459","c8ef6a93692d"]},
+        {"oracleId":"cae3ec72-436d-4086-9dcb-17b3d92ad5c4","name":"Valgavoth, Terror Eater","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["824b92ec7459","c8ef6a93692d"]},
 
         {"oracleId":"cae60cf8-cd64-4595-a4dd-946694cf2bb1","name":"Felidar Cub","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["destroy"],"definition":{"name":"Felidar Cub","types":["Creature"],"subtypes":["Cat","Beast"],"manaCost":{"X":1,"W":1},"power":2,"toughness":2,"oracleText":"Sacrifice this creature: Destroy target enchantment.","activatedAbilities":[{"id":"felidar-cub-ability","oracleText":"Sacrifice this creature: Destroy target enchantment.","cost":{"sacrifice":true},"useStack":true,"effects":[{"op":"destroy","target":{"target":0}}],"targetRequirement":{"type":"Enchantment","count":1}}]},"botReach":"played"},
 
