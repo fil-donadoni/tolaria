@@ -82,7 +82,31 @@ export type CompiledReplacementEffect =
               { readonly kind: "multiply-count" }
           >;
           readonly condition?: CompiledReplacementCondition;
+      }
+    /**
+     * CR 614.1a — "If <object> would be put into a graveyard, exile it
+     * instead." Rebuilds into an `eventKind: "graveyard-bound"` replacement
+     * that rewrites the destination to exile, scoped by `scope`.
+     */
+    | {
+          readonly kind: "graveyard-exile";
+          readonly id: string;
+          readonly oracleText: string;
+          readonly scope: GraveyardExileScope;
+          readonly condition?: CompiledReplacementCondition;
       };
+
+/** Which graveyard-bound events a `graveyard-exile` replacement redirects.
+ *  Closed. */
+export type GraveyardExileScope =
+    /** CR 700.4 — "If a creature an opponent controls would die": a creature
+     *  put into a graveyard from the battlefield, controlled by a player
+     *  other than the effect's controller as it would leave (CR 102.2). */
+    | { readonly kind: "creature-dies"; readonly controller: "opponent" }
+    /** CR 400.3 — "If a card or token would be put into your graveyard from
+     *  anywhere": any object whose OWNER is the effect's controller, since an
+     *  object only ever goes to its owner's graveyard, from any zone. */
+    | { readonly kind: "into-graveyard"; readonly owner: "you" };
 
 /** CR 702.178a / 702.179e — the gate, read against the source's CURRENT
  *  controller (CR 109.5). Fails closed on a controller the view lacks. */
@@ -185,6 +209,78 @@ export function compiledTokenCountReplacement(
     };
 }
 
+/** CR 700.4 / 102.2 — the dying object as it still sits on the battlefield
+ *  (the death path consults the replacement before it moves the card), read
+ *  with its live types and controller. */
+function diesAsOpponentCreature(
+    cardInstanceId: string,
+    self: PermanentView,
+    state: ReplacementStateView
+): boolean {
+    const playerList = state.players;
+    for (let i = 0; i < playerList.length; i++) {
+        const permanent = playerList[i].battlefield.find(
+            (c) => c.id === cardInstanceId
+        );
+        if (permanent !== undefined)
+            return (
+                permanent.types.includes("Creature") &&
+                permanent.controllerId !== self.controllerId
+            );
+    }
+    return false;
+}
+
+/** CR 614.1a — the rebuilt graveyard exile replacement: a matching
+ *  graveyard-bound event lands in exile instead. */
+export function compiledGraveyardExileReplacement(
+    descriptor: Extract<CompiledReplacementEffect, { kind: "graveyard-exile" }>
+): ReplacementEffect {
+    const { scope, condition } = descriptor;
+    return {
+        id: descriptor.id,
+        oracleText: descriptor.oracleText,
+        eventKind: "graveyard-bound",
+        appliesTo: (event, self, state) => {
+            if (event.kind !== "graveyard-bound") return false;
+            // CR 614.6 — an event another replacement already sent elsewhere
+            // is no longer one that would put the object into a graveyard.
+            if (event.destination !== "graveyard") return false;
+            if (!replacementConditionHolds(condition, self, state))
+                return false;
+            switch (scope.kind) {
+                case "creature-dies":
+                    return (
+                        event.fromZone === "battlefield" &&
+                        diesAsOpponentCreature(
+                            event.cardInstanceId,
+                            self,
+                            state
+                        )
+                    );
+                case "into-graveyard":
+                    return event.ownerId === self.controllerId;
+                default: {
+                    const never: never = scope;
+                    throw new Error(
+                        `no graveyard exile scope ${JSON.stringify(never)}`
+                    );
+                }
+            }
+        },
+        replace: (event) => {
+            // The event never cancels (`GraveyardBoundReplacementEvent`): a
+            // foreign kind is passed through untouched rather than consumed.
+            if (event.kind !== "graveyard-bound")
+                return { kind: "modified", event };
+            return {
+                kind: "modified",
+                event: { ...event, destination: "exile" },
+            };
+        },
+    };
+}
+
 /**
  * ADR 0054 seam — rebuild `compiledReplacements` into `replacementEffects[]`
  * and `drawReplacement`, and REMOVE the field. A card holds one
@@ -218,6 +314,12 @@ export function expandCompiledReplacements(
                 if (!replacementEffects.some((r) => r.id === descriptor.id))
                     replacementEffects.push(
                         compiledTokenCountReplacement(descriptor)
+                    );
+                break;
+            case "graveyard-exile":
+                if (!replacementEffects.some((r) => r.id === descriptor.id))
+                    replacementEffects.push(
+                        compiledGraveyardExileReplacement(descriptor)
                     );
                 break;
             default: {

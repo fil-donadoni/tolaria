@@ -1384,6 +1384,20 @@ export function lowerStaticClause(
                     ],
                 },
             };
+        case "graveyard-exile-replacement":
+            return {
+                ok: true,
+                lowered: {
+                    replacements: [
+                        {
+                            kind: "graveyard-exile",
+                            id: nextId("graveyard-exile"),
+                            oracleText,
+                            scope: clause.scope,
+                        },
+                    ],
+                },
+            };
         case "enchanted-host":
         case "equipped-host":
             return lowerHostClause(clause, nextId);
