@@ -14,6 +14,12 @@ describe("graveyardExilePose", () => {
         expect(pose[0]).toMatchObject({ owner: "opp", zone: "graveyard" });
     });
 
+    it("poses the targets for Decompose, which exiles target cards from a graveyard", () => {
+        const pose = graveyardExilePose(getCardByName("Decompose")!);
+        expect(pose).toHaveLength(2);
+        expect(pose[0]).toMatchObject({ owner: "opp", zone: "graveyard" });
+    });
+
     it("poses nothing for a spell that leaves graveyards alone", () => {
         expect(graveyardExilePose(getCardByName("Lightning Bolt")!)).toEqual(
             []
@@ -29,4 +35,9 @@ describe("playBotReach on graveyard exile", () => {
         const verdict = playBotReach(getCardByName("Haunting Echoes")!);
         expect(verdict.outcome).toBe("played");
     });
+
+    it("plays Decompose against graveyard cards worth exiling", () => {
+        const verdict = playBotReach(getCardByName("Decompose")!);
+        expect(verdict.outcome).toBe("played");
+    }, 600_000);
 });
