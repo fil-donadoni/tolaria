@@ -96,7 +96,7 @@ const HAND_CANDIDATES = [
 ] as const;
 
 /** Cards a put-on-top search is posed against: the library candidates, then
- *  the typed ones. The card is drawn next turn (CR 504.1), not cast now, so
+ *  the typed and the subtyped ones. The card is drawn next turn (CR 504.1), not cast now, so
  *  no castability is asked of it. */
 const TOP_CANDIDATES = [
     ...LIBRARY_CANDIDATES,
