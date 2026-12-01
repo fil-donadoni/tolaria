@@ -258,3 +258,16 @@ seeds, NOISE-PINNED on the wide ones (18/20). Its baseline row is owned by
 issue #11485, which takes the price of a kept Turn Control source against the
 realized controlled turn. Per the owner's issue #9541 ruling, that price is
 chosen by a hosted `blade-census`, not by a probe.
+
+**Settled (2026-12-01, issue #11485): the board, not the price.** A line probe
+of both lines to the horizon showed the controlled turn held almost nothing.
+The two Swords to Plowshares are instants, and the opponent fired them at the
+Bot's Angels at the Bot's end step, in response to the activation, while it
+still controlled itself. Left: a one-turn delay of one Angel, about 90 margin
+against the ≈ 211 of Mindslaver kept, so `pass` was not wrong on that board.
+The owner's ruling: controlling the opponent's turn is almost always very
+profitable, because the controller makes it waste removal on its own creatures
+and make bad attacks. A board that shows this needs plays that wait for the
+controlled turn. With two Chainer's Edicts (sorcery) in place of the Swords,
+the entry reads ROBUST on `mean-reward`, 20/20 at every budget, and the
+baseline row is gone. No price changed.

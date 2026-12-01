@@ -752,18 +752,20 @@ export const GRAVEYARD_TOP_READER: Discriminant = {
     detail: "Volrath's Shapeshifter on the battlefield, reading the top creature card of the graveyard",
 };
 /** Issue #9541 — what the opponent's next turn holds for a controller: two
- *  Serra Angels on their side, a Serra Angel and two Swords to Plowshares in
- *  hand (the Bot's own two Serra Angels keep the board even). */
+ *  Serra Angels on their side, a Serra Angel and two Chainer's Edicts in hand
+ *  (sorcery-speed, so they wait for the controlled turn; issue #11485) — the
+ *  Bot's own two Serra Angels keep the board even. */
 export const CONTROLLED_TURN_HOLDS_PLAYS: Discriminant = {
     kind: "card",
-    detail: "the opponent's next turn holds plays: a Serra Angel and two Swords to Plowshares in hand, two Serra Angels on each side",
+    detail: "the opponent's next turn holds plays: a Serra Angel and two Chainer's Edicts in hand, two Serra Angels on each side",
 };
 /** Issue #9541 — the opponent's 30-card list behind the hidden hand of the
  *  Mindslaver pair's anchor, so the determinized hand holds real cards. */
 export const CONTROLLED_TURN_OPP_DECK = [
     ...Array<string>(6).fill("Serra Angel"),
-    ...Array<string>(6).fill("Swords to Plowshares"),
-    ...Array<string>(18).fill("Plains"),
+    ...Array<string>(6).fill("Chainer's Edict"),
+    ...Array<string>(9).fill("Plains"),
+    ...Array<string>(9).fill("Swamp"),
 ];
 /** Issue #9541 — the twin's list: nothing but Plains to draw. */
 export const CONTROLLED_TURN_EMPTY_OPP_DECK = Array<string>(30).fill("Plains");

@@ -30619,8 +30619,12 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     count: 2,
                 },
                 { name: "Serra Angel", owner: "opp", zone: "hand" },
-                { name: "Swords to Plowshares", owner: "opp", zone: "hand" },
-                { name: "Swords to Plowshares", owner: "opp", zone: "hand" },
+                {
+                    name: "Chainer's Edict",
+                    owner: "opp",
+                    zone: "hand",
+                    count: 2,
+                },
                 {
                     name: "Serra Angel",
                     owner: "opp",
@@ -30628,7 +30632,8 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     summoningSick: false,
                     count: 2,
                 },
-                { name: "Plains", owner: "opp", zone: "battlefield", count: 5 },
+                { name: "Plains", owner: "opp", zone: "battlefield", count: 3 },
+                { name: "Swamp", owner: "opp", zone: "battlefield", count: 3 },
             ],
             phase: "END_STEP",
             turn: 6,
@@ -30650,7 +30655,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 },
             ],
         },
-        note: "Issue #9541, CR 723.1 / 723.5 (ADR 0181). The Bot's own end step is the last window before the opponent's turn, and that turn holds a Serra Angel and two Swords to Plowshares against an even board: controlled, the Swords go at the opponent's own Angels. Activating is picked on 5/5 seeds at 400 iterations (on the mean, 0.398 against `pass` 0.358 on seed 0xb1ade, and on every seed by the mean alone at 1000). Conditional on what the controlled turn holds: its twin, `turn control: keeps Mindslaver when the opponent's next turn holds nothing to take`, empties it (conditional debt, not a Minimal Pair — see the twin's note). DISCRIMINATING: before the fix the pick was `pass` on 5/5 seeds — `standing-spend-hold`, whose one-ply probe read the activation as Mindslaver lost for nothing (`evaluate` does not read a pending Turn Control), and, with the hold disabled, 3/5 at 400 iterations while the tree stored the controlled turn in the opponent's interest (`Edge.interest`). Issue #11368: the opponent's hand is REVEALED (`reveal-hand`), so the plays the turn holds are a fact the Bot knows rather than a hand re-sampled from a list that is 60% Plains. Since the search stopped drawing a Turn Control past the rollout horizon (`isPastHorizonTurnControl`), `pass` keeps Mindslaver at its latent price instead of wasting it, and with the hidden hand the activation lost 0/5. Revealed, it passes 5/5, but on a near-tie (0.363 against `pass` 0.352 on seed 0xb1ade): NOISE-PINNED, a baseline row owned by issue #11485 (the kept source against the realised controlled turn).",
+        note: "Issue #9541, CR 723.1 / 723.5 (ADR 0181). The Bot's own end step is the last window before the opponent's turn, and that turn holds a Serra Angel and two Chainer's Edicts against an even board: controlled, each Edict makes the opponent sacrifice one of its own Angels. Conditional on what the controlled turn holds: its twin, `turn control: keeps Mindslaver when the opponent's next turn holds nothing to take`, empties it (conditional debt, not a Minimal Pair — see the twin's note). DISCRIMINATING: before the fix the pick was `pass` on 5/5 seeds — `standing-spend-hold`, whose one-ply probe read the activation as Mindslaver lost for nothing (`evaluate` does not read a pending Turn Control), and, with the hold disabled, 3/5 at 400 iterations while the tree stored the controlled turn in the opponent's interest (`Edge.interest`). Issue #11368: the opponent's hand is REVEALED (`reveal-hand`), so the plays the turn holds are a fact the Bot knows, not a hand re-sampled from the list. Issue #11485: the opponent's removal is SORCERY-speed. The board held two Swords to Plowshares, instants the opponent fired at the Bot's Angels in response to the activation, before control began, which left the controlled turn a one-turn delay of one Angel (≈ 90 margin against the ≈ 211 of Mindslaver kept) and the entry a near-tie on the wide seeds. A sorcery waits for the controlled turn: ROBUST on `mean-reward`, 20/20 wide seeds at ½×, 1× and 2×.",
     },
     {
         label: "turn control: keeps Mindslaver when the opponent's next turn holds nothing to take",
