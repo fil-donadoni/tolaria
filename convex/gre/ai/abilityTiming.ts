@@ -96,7 +96,10 @@ const WITHIN_TURN_DURATION_PHASES = new Set(["end-of-turn", "end-of-combat"]);
  *  `dealDamage`, `moveZone`, `createToken` …) is lasting, and one branch of a
  *  modal / conditional script being lasting makes the whole thing lasting. An
  *  empty script is not transient either — there is nothing to be transient. */
-function opsAllTransient(effects: readonly EffectOp[]): boolean {
+function opsAllTransient(
+    effects: readonly EffectOp[],
+    shieldIsTransient = false
+): boolean {
     if (effects.length === 0) return false;
     for (let i = 0; i < effects.length; i++) {
         const op = effects[i];
@@ -109,9 +112,19 @@ function opsAllTransient(effects: readonly EffectOp[]): boolean {
         // enumeration of them).
         const children = childOpArrays(op);
         if (children.length > 0) {
-            if (!children.every(opsAllTransient)) return false;
+            if (
+                !children.every((child) =>
+                    opsAllTransient(child, shieldIsTransient)
+                )
+            ) {
+                return false;
+            }
             continue;
         }
+        // CR 701.19a — a regeneration shield protects its permanent "the
+        // next time it would be destroyed this turn": it carries no
+        // `duration` field, yet nothing of it outlives the turn.
+        if (shieldIsTransient && op.op === "regenerate") continue;
         const duration = (op as { duration?: { phase?: string } }).duration;
         if (
             !duration ||
@@ -142,6 +155,22 @@ function opsAllTransient(effects: readonly EffectOp[]): boolean {
 export function isTransientOnlyAbility(ability: ActivatedAbility): boolean {
     return (
         ability.effects !== undefined && isTransientOnlyScript(ability.effects)
+    );
+}
+
+/** Whether `ability`'s whole effect expires this turn, a regeneration shield
+ *  included (CR 701.19a: the shield applies only "this turn").
+ *
+ *  Wider than {@link isTransientOnlyAbility}, and read only where a standing
+ *  permanent is given up for the payoff (`search.ts`'s sacrifice
+ *  conversions): a shield, like a pump, creates value only in the window a
+ *  destruction reaches its permanent, so a sacrifice for one outside that
+ *  window gives up a body for nothing. The narrower reading stays for the
+ *  hold-the-option and deferral sites, which weigh a mana-paid shield on
+ *  their own terms. Same fail-closed semantics. */
+export function isThisTurnPayoffAbility(ability: ActivatedAbility): boolean {
+    return (
+        ability.effects !== undefined && opsAllTransient(ability.effects, true)
     );
 }
 

@@ -16174,6 +16174,146 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Discriminating pair of the outlet-cast entry above. Issue #4271.",
     },
     {
+        // SACRIFICE-FOR-REGENERATION reachability (CR 701.21a, CR 701.19a,
+        // issue #6750). The sweep's board, moved to the postcombat main, for a
+        // creature whose ability is "Sacrifice a creature: Regenerate this
+        // creature": Cateran Overlord in hand, nine Swamps, a spare body on
+        // each side.
+        //
+        // Before the fix the cast edge read WORSE than `pass` on mean reward.
+        // A regeneration shield carries no `duration` field, so the transient
+        // prunes did not read it as a this-turn payoff: below the cast the
+        // rollout drew "sacrifice a creature: regenerate" at random (one
+        // variant per victim) and the tree opened it at the node after the
+        // cast, a body given up for a shield nothing threatened to use. The
+        // same body with the shield paid in mana was cast. Fixed by class,
+        // not by card: `isThisTurnPayoffAbility` (`ai/abilityTiming.ts`), read
+        // by `isTransientSacrificeConversion` and
+        // `isDeferrableTransientSacrifice` (`search.ts`).
+        label: "Sacrifice-for-regeneration outlet: casts the creature",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "an instant in hand that needs the same mana on the opponent's turn",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Cateran Overlord", owner: "me", zone: "hand" },
+                ...Array.from({ length: 9 }, () => ({
+                    name: "Swamp",
+                    owner: "me" as const,
+                    zone: "battlefield" as const,
+                })),
+                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
+                { name: "Ornithopter", owner: "me", zone: "battlefield" },
+                { name: "Castle", owner: "me", zone: "battlefield" },
+                { name: "Grizzly Bears", owner: "me", zone: "graveyard" },
+                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
+                { name: "Ornithopter", owner: "opp", zone: "battlefield" },
+                { name: "Castle", owner: "opp", zone: "battlefield" },
+                { name: "Grizzly Bears", owner: "opp", zone: "graveyard" },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 3,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb07, 0x5eed, 1, 2, 3],
+        tier: "must",
+        // A PREDICATE for the reason the Nantuko Husk entry gives: a
+        // reachability claim, kept out of the weight fit.
+        expect: {
+            predicate: (move, state) =>
+                move !== null &&
+                move.kind === "cast-spell" &&
+                instanceIdsForName(state, "Cateran Overlord").has(
+                    move.cardInstanceId
+                ),
+            describe: "casts Cateran Overlord",
+        },
+        note: "Bot Gap `never-chosen › Creature › choice+libraryLook+moveZone+regenerate`. Issue #6750.",
+    },
+    {
+        // The other half of the pair (CR 701.19a, issue #6750): the prune
+        // must never become a mute button. The opponent cast Murder at Cateran
+        // Overlord and passed; a regeneration shield bought with Grizzly Bears
+        // replaces the destruction (CR 701.19a), so the sacrifice is the play.
+        // The root is never pruned and a non-empty stack lifts the windowed
+        // prune below it.
+        label: "Sacrifice-for-regeneration outlet: regenerates in response to removal",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "stack",
+                detail: "no destruction aimed at the creature on the stack",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Cateran Overlord", owner: "me", zone: "battlefield" },
+                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
+                { name: "Swamp", owner: "me", zone: "battlefield" },
+                {
+                    name: "Swamp",
+                    owner: "opp",
+                    zone: "battlefield",
+                    tapped: true,
+                },
+                {
+                    name: "Swamp",
+                    owner: "opp",
+                    zone: "battlefield",
+                    tapped: true,
+                },
+                {
+                    name: "Swamp",
+                    owner: "opp",
+                    zone: "battlefield",
+                    tapped: true,
+                },
+                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            activePlayer: "opp",
+            priority: "me",
+            passCount: 1,
+            turn: 6,
+            libraryCount: 20,
+            stack: [
+                {
+                    kind: "spell",
+                    name: "Murder",
+                    controller: "opp",
+                    targets: [
+                        {
+                            kind: "permanent",
+                            name: "Cateran Overlord",
+                            seat: "me",
+                        },
+                    ],
+                },
+            ],
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        // A PREDICATE, like its pair: kept out of the weight fit.
+        expect: {
+            predicate: (move, state) =>
+                move !== null &&
+                move.kind === "activate-ability" &&
+                instanceIdsForName(state, "Cateran Overlord").has(
+                    move.cardInstanceId
+                ),
+            describe: "sacrifices a creature to regenerate Cateran Overlord",
+        },
+        note: "Discriminating pair of the outlet-cast entry above. Issue #6750.",
+    },
+    {
         // SACRIFICE-FOR-REMOVAL reachability (CR 701.21a, issue #4272). The
         // sweep's own board, moved to the postcombat main (below), for a
         // creature whose only ability is "Sacrifice
