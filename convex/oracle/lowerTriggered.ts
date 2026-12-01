@@ -431,6 +431,11 @@ function headAntecedents(head: TriggerHeadIR): SiteAntecedents {
         head.kind === "life-gained"
             ? { amount: { ref: "$event.amount" } }
             : {}),
+        // CR 122.6 — "that many" after a counters-put head is the number of
+        // counters that placement put on the one creature.
+        ...(head.kind === "counters-put"
+            ? { amount: { ref: "$event.added" } }
+            : {}),
         ...(head.kind === "dies" ||
         head.kind === "left-to-graveyard" ||
         head.kind === "graveyard-entry"
