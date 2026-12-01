@@ -223,6 +223,10 @@
         "reason": "Op \"mill\" moves top-of-library cards to the graveyard — covered by the Op's interpreter tests"
     },
     "monstrosity": "runs",
+    "moveCounters": {
+        "code": "unmodelled-object-or-zone",
+        "reason": "Op \"moveCounters\" reads counters on its source / departed object that the canned generator never seeds — covered by the Op's interpreter test"
+    },
     "moveSpellFromStack": {
         "code": "op-own-tests",
         "reason": "Op \"moveSpellFromStack\" targets a spell on the stack — covered by the Op's interpreter tests"

@@ -2603,6 +2603,18 @@ const proliferate: Valuer<"proliferate"> = (_op, ctx) => ({
     tags: ["pump"],
 });
 
+/** CR 122.5 / 122.8 (issue #11428) — every counter on one object moved onto
+ *  another (or, from a departed object, put there). The kinds and the count
+ *  are board state this valuer is never handed — a move is the source's
+ *  counters, a put the counters a departed object left with — so the static
+ *  read is the `proliferate` one: "counters land where I want them", priced
+ *  as a single +1/+1 counter. The SEARCH applies the Op through the real GRE
+ *  and scores what actually moved. Never `board-scaling`: no `EffectValue`. */
+const moveCounters: Valuer<"moveCounters"> = (_op, ctx) => ({
+    points: priced(ctx, "pump", 2),
+    tags: ["pump"],
+});
+
 /** CR 702.171a/b — "becomes saddled" changes no characteristic: the
  *  designation has no rules meaning of its own (CR 702.171b). What it buys is
  *  the Mount's own "if this creature is saddled" payoff, which the SEARCH
@@ -4000,6 +4012,7 @@ export const OP_VALUERS: {
     createToken,
     pump,
     counters,
+    moveCounters,
     setLevel,
     monstrosity,
     becomePrepared,
@@ -4305,6 +4318,11 @@ export const OP_BENEFICENCE: { [K in EffectOp["op"]]?: Beneficence } = {
     // CR 702.171a — a designation on the permanent itself, nothing taken
     // away: a gift to its controller, the `setLevel` reasoning exactly.
     becomeSaddled: "beneficial",
+    // CR 122.5 / 122.8 (issue #11428) — the recipient is `onto`, which only
+    // GAINS counters. Every printed carrier names "target creature you
+    // control" or the source itself, and the kinds that ride (+1/+1,
+    // loyalty, charge) are the recipient's own resources: a gift.
+    moveCounters: "beneficial",
     // CR 614.9 (issue #3810) — the sign is genuinely neutral AT THIS
     // AXIS, and not for want of a decision: a redirect conserves the
     // stake. It takes exactly as much off the recipient it shields as it
