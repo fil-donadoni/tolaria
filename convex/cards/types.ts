@@ -12314,6 +12314,40 @@ export type StaticActivationRestriction = {
       }
 );
 
+/** The trigger events a {@link StaticTriggerSuppression} can stop an object
+ *  from causing: entering the battlefield (CR 603.6a) and dying (CR 700.4). */
+export type TriggerSuppressionEvent = "PERMANENT_ENTERED" | "CREATURE_DIED";
+
+/** Battlefield-scanned "<objects> entering [or dying] don't cause abilities to
+ *  trigger" (the Torpor Orb family). CR 603.2 — an ability triggers when a
+ *  game event matches its trigger event; this effect removes the matching
+ *  events from the batch before any ability is checked, so no triggered
+ *  ability anywhere (battlefield, graveyard, exile, emblem, delayed) sees
+ *  them. No CR rule names the clause; its timing is the trigger's own:
+ *  entering looks forward (CR 603.6a — a suppressor entering at the same
+ *  time suppresses, one leaving at the same time does not), dying looks back
+ *  (CR 603.10a — a suppressor dying at the same time still suppresses, its
+ *  own death included).
+ *
+ *  `filter` is matched against the object the event is about as it exists on
+ *  the battlefield (CR 611.3c), with the suppressor as `self`. Replacement
+ *  effects and "as enters" statics are not triggers and are untouched
+ *  (CR 603.6d). Read live, like `activation-restriction`: nothing is
+ *  materialized, so the effect ends when its source leaves or loses its
+ *  abilities (CR 611.3b, 613.1f).
+ *
+ *  Consumed by `withoutSuppressedTriggerEvents` (`gre/triggerSuppression.ts`). */
+export type StaticTriggerSuppression = {
+    kind: "trigger-suppression";
+    id: string;
+    /** Which events of a matching object stop causing triggers. */
+    events: ReadonlyArray<TriggerSuppressionEvent>;
+    /** The objects whose entering / dying is suppressed. */
+    filter: PermanentFilter;
+    /** Oracle text, for display. */
+    oracleText: string;
+};
+
 /** Battlefield-scanned "<spells> can't be countered" (CR 701.6a — to counter
  *  a spell is to remove it from the stack; CR 101.2 — the "can't" effect
  *  beats the instruction to counter it). A PERMANENT's continuous ability
@@ -12745,6 +12779,7 @@ export type StaticEffect =
         | StaticCastPermission
         | StaticActivationRestriction
         | StaticSpellCounterImmunity
+        | StaticTriggerSuppression
     ) &
         CounterGatedStatic &
         DependencyReads;

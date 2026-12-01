@@ -677,6 +677,30 @@ export function lowerStaticClause(
                     ],
                 },
             };
+        // CR 603.2 / 603.6a / 603.10a — the id is a card-scoped private
+        // handle; entering always, dying when the sentence says so.
+        case "trigger-suppression":
+            return {
+                ok: true,
+                lowered: {
+                    effects: [
+                        {
+                            kind: "trigger-suppression",
+                            id: nextId("trigger-suppression"),
+                            events: clause.dying
+                                ? ["PERMANENT_ENTERED", "CREATURE_DIED"]
+                                : ["PERMANENT_ENTERED"],
+                            filter: {
+                                types:
+                                    clause.types.length === 1
+                                        ? clause.types[0]
+                                        : [...clause.types],
+                            },
+                            oracleText,
+                        },
+                    ],
+                },
+            };
         case "cast-permission": {
             // CR 601.3 — the permission's id is DERIVED from the clause, never
             // from the card: `collectCastPermissions` deduplicates on the bare

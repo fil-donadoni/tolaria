@@ -69,6 +69,7 @@ import type {
     StaticKeywordGrant,
     StaticPlayerGuard,
     StaticTargetChoiceRequirement,
+    StaticTriggerSuppression,
 } from "./types";
 import type { CompiledControlsCondition } from "./compiledTriggers";
 import type {
@@ -670,7 +671,15 @@ export type CompiledStaticEffect =
      * `StaticHandSizeOverride` is a value and a scope read at cleanup by
      * `effectiveMaxHandSize` (`gre/phases.ts`), with no predicate to rebuild.
      */
-    | StaticHandSizeOverride;
+    | StaticHandSizeOverride
+    /**
+     * CR 603.2 — "<objects> entering [or dying] don't cause abilities to
+     * trigger": the sixth member that is the engine's own effect verbatim. A
+     * `StaticTriggerSuppression` is a declarative `PermanentFilter` and an
+     * event list read by `withoutSuppressedTriggerEvents`, with no predicate
+     * to rebuild.
+     */
+    | StaticTriggerSuppression;
 
 /**
  * One descriptor's filter as a live predicate.
@@ -1355,6 +1364,9 @@ export function resolveCompiledStatic(
             return descriptor;
         // CR 402.2 — verbatim, by the same argument.
         case "hand-size-override":
+            return descriptor;
+        // CR 603.2 — verbatim, by the same argument.
+        case "trigger-suppression":
             return descriptor;
         default: {
             const never: never = descriptor;

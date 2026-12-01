@@ -155,6 +155,7 @@ export const STATIC_EFFECT_READS: Record<
     "target-choice-requirement": [],
     "activation-restriction": [],
     "spell-counter-immunity": [],
+    "trigger-suppression": [],
 };
 
 /** CR 604.3 — the `StaticEffect` kinds that generate a CHARACTERISTIC-DEFINING
