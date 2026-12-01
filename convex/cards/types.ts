@@ -16295,7 +16295,7 @@ export interface ReplacementEffect {
      *  the replacement is intrinsic to the object itself, not to it sitting
      *  on a battlefield, so it must keep applying while the card is milled
      *  from a library, discarded from a hand, or resolving off the stack —
-     *  none of which the normal `collectReplacements` battlefield scan can
+     *  none of which the normal `collectReplacementCandidates` battlefield scan can
      *  see. Set `true` ONLY on an `eventKind: "graveyard-bound"` effect
      *  whose `appliesTo` matches solely on `event.cardInstanceId === self.id`
      *  (never a broader scope like "any opponent's card" — that shape stays
@@ -16307,7 +16307,7 @@ export interface ReplacementEffect {
      *  is the only zone a discarded card ever leaves. Opt-in and defaults to
      *  `false`/undefined so every other `replacementEffects[]` entry keeps
      *  its existing battlefield-bound discovery unchanged. See
-     *  `gre/replacements.ts`'s `collectReplacements`. */
+     *  `gre/replacements.ts`'s `collectReplacementCandidates`. */
     appliesFromAnyZone?: boolean;
     /** Whether this replacement intercepts the given event. `self` is the
      *  permanent carrying the effect; `state` is a read-only view. */

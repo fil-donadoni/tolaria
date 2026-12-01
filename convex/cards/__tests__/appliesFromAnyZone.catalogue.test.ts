@@ -4,7 +4,7 @@
 // instead" clauses, issue #2106) and `"discard"` (a card's own "if … causes you
 // to discard this card … instead", read from the hand — issue #3814).
 //
-// `collectReplacements` (`gre/replacements.ts`) only ever reads
+// `collectReplacementCandidates` (`gre/replacements.ts`) only ever reads
 // `appliesFromAnyZone` inside its zone-agnostic self-lookup for those kinds —
 // an effect that set the flag on any OTHER `eventKind` (e.g.
 // `"damage"`, `"draw"`) would be silently inert: no code path consults the
