@@ -9433,6 +9433,9 @@ export const MELD_GROUP_DISPOSITION: Readonly<
     loseAllAbilities: BATTLEFIELD_ONLY,
     markAssignsNoCombatDamage: BATTLEFIELD_ONLY,
     monstrosity: BATTLEFIELD_ONLY,
+    // A departed source is read as last-known counters, never acted on: both
+    // live objects are battlefield permanents (issue #11428).
+    moveCounters: BATTLEFIELD_ONLY,
     phaseOut: BATTLEFIELD_ONLY,
     preventDamage: BATTLEFIELD_ONLY,
     preventRegeneration: BATTLEFIELD_ONLY,
