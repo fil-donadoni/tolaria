@@ -45,6 +45,8 @@ import type {
     EffectValue,
     GameEvent,
     GameEventType,
+    PermanentLeftEvent,
+    PermanentView,
     TargetRequirement,
     TargetSelection,
     TriggeredAbility,
@@ -140,6 +142,13 @@ export interface SmokeSourceSpec {
     readonly power?: number;
     readonly toughness?: number;
     readonly onBattlefieldAtResolution: boolean;
+    /** The zone the source's OWN departure from the battlefield moved it to,
+     *  when that departure is what fired the triggered ability; absent for
+     *  every other host. CR 603.6c / 603.10a — a leaves-the-battlefield
+     *  ability looks back in time: "for each +1/+1 counter on this
+     *  permanent" reads the counters it left with, which the firing event
+     *  carries. Present only with `onBattlefieldAtResolution: false`. */
+    readonly departedTo?: PermanentLeftEvent["toZone"];
 }
 
 /** Where a script is hosted, and — at an ability site — what its source is and
@@ -204,7 +213,9 @@ export function activatedAbilitySourceOnBattlefield(
  *  zone flags on `TriggeredAbility` are the only structured statement such an
  *  ability makes about where its source is; a self-death head carries no flag
  *  and is not decidable here (the COMPILED twin below is, and it is the one
- *  the Oracle gate goes through). */
+ *  the Oracle gate goes through). A self leaves-the-battlefield head is read
+ *  off its `matches` closure by `triggeredAbilitySourceDeparture`, which
+ *  `abilityHost` takes beside this. */
 export function triggeredAbilitySourceOnBattlefield(
     ability: Pick<
         TriggeredAbility,
@@ -328,6 +339,82 @@ const COMPILED_TRIGGER_SOURCE_SURVIVES: Record<
     "spell-cast": (head) => !("scope" in head && head.scope === "self"),
 };
 
+/** The zones a permanent's departure may move it to, in the order the probe
+ *  below tries them (CR 603.6c). */
+const DEPARTURE_ZONES: readonly PermanentLeftEvent["toZone"][] = [
+    "graveyard",
+    "exile",
+    "hand",
+    "library",
+];
+
+/** The id the departure probe gives the host's own permanent, and the one it
+ *  gives some other permanent leaving. Never on any board. */
+const DEPARTURE_PROBE_SELF_ID = "gen-departure-probe-self";
+const DEPARTURE_PROBE_OTHER_ID = "gen-departure-probe-other";
+
+/**
+ * CR 603.6c / 603.10a — the zone a HAND-AUTHORED triggered ability's own
+ * source departed to when that departure is what fires it ("When this
+ * permanent is put into a graveyard from the battlefield"), or undefined.
+ *
+ * A hand-authored head states its scope only inside its `matches` closure, so
+ * the closure is asked: a `PERMANENT_LEFT`-only ability that fires on its own
+ * permanent leaving and on no other permanent leaving is a self departure.
+ * One that also fires on another permanent ("whenever a creature leaves"), a
+ * multi-event head, or a closure that needs a state view the probe does not
+ * build (it throws) answers undefined — the host stays as
+ * `triggeredAbilitySourceOnBattlefield` decides it.
+ */
+export function triggeredAbilitySourceDeparture(
+    ability: Pick<TriggeredAbility, "event" | "matches">,
+    definition: {
+        types: readonly CardInstanceState["types"][number][];
+        subtypes?: readonly string[];
+    }
+): PermanentLeftEvent["toZone"] | undefined {
+    const events = asList<GameEventType>(ability.event);
+    if (events.length !== 1 || events[0] !== "PERMANENT_LEFT") return;
+    const self: PermanentView = {
+        id: DEPARTURE_PROBE_SELF_ID,
+        controllerId: CASTER_ID,
+        ownerId: CASTER_ID,
+        types: [...definition.types],
+        subtypes: [...(definition.subtypes ?? [])],
+        isTapped: false,
+        card: {},
+    };
+    const leaving = (
+        instanceId: string,
+        toZone: PermanentLeftEvent["toZone"]
+    ): PermanentLeftEvent => ({
+        type: "PERMANENT_LEFT",
+        instanceId,
+        controllerId: CASTER_ID,
+        ownerId: CASTER_ID,
+        types: definition.types,
+        subtypes: definition.subtypes ?? [],
+        wasAura: false,
+        toZone,
+    });
+    let found: PermanentLeftEvent["toZone"] | undefined;
+    try {
+        for (let i = 0; i < DEPARTURE_ZONES.length; i++) {
+            const zone = DEPARTURE_ZONES[i];
+            if (ability.matches(leaving(DEPARTURE_PROBE_OTHER_ID, zone), self))
+                return;
+            if (
+                found === undefined &&
+                ability.matches(leaving(DEPARTURE_PROBE_SELF_ID, zone), self)
+            )
+                found = zone;
+        }
+    } catch {
+        return;
+    }
+    return found;
+}
+
 export function compiledTriggerSourceOnBattlefield(
     head: CompiledTriggerHead
 ): boolean {
@@ -351,7 +438,12 @@ export function abilityHost(
     xAnnounced = false,
     /** A TRIGGERED ability's `event` (CR 603.2); omitted for any other
      *  ability, which leaves `$event` subjects unmodelled. */
-    triggerEvents?: GameEventType | readonly GameEventType[]
+    triggerEvents?: GameEventType | readonly GameEventType[],
+    /** Where the source's own departure put it, when that departure fired
+     *  the ability (`triggeredAbilitySourceDeparture`). Implies the source
+     *  is not on the battlefield at resolution, whatever the second
+     *  argument says. */
+    departedTo?: PermanentLeftEvent["toZone"]
 ): SmokeHost {
     return {
         site: "ability",
@@ -375,7 +467,9 @@ export function abilityHost(
             ...(definition.toughness === undefined
                 ? {}
                 : { toughness: definition.toughness }),
-            onBattlefieldAtResolution,
+            onBattlefieldAtResolution:
+                onBattlefieldAtResolution && departedTo === undefined,
+            ...(departedTo === undefined ? {} : { departedTo }),
         },
     };
 }
@@ -528,6 +622,11 @@ export interface Scenario {
      *  submits its `picks` through the real submit path and resumes; the
      *  `discard` assertor reads the hand they were picked from. */
     choiceAnswers?: Readonly<Record<string, SeededChoiceAnswer>>;
+    /** The canned answers to the script's costless `mayPay`s, by binding
+     *  (the may-pay's `choiceId`); absent when it has none. When the
+     *  resolution suspends on one, the caller submits the answer through the
+     *  real may-pay submit path and resumes. */
+    mayPayAnswers?: Readonly<Record<string, boolean>>;
     /** The fillers seeded in each graveyard a whole-zone `moveZone` exiles,
      *  by player; absent when the script exiles none. Read by the `moveZone`
      *  assertor. */
@@ -882,8 +981,15 @@ interface Requirements {
     readsChosenX?: boolean;
     /** An amount reads the controller's speed: seed `SMOKE_CONTROLLER_SPEED`. */
     readsControllerSpeed?: boolean;
-    /** Counter types an amount reads off `$source`: seeded on the source. */
+    /** Counter types an amount reads off `$source`: seeded on the source —
+     *  or, at a self-departure host, on the firing event. */
     sourceCounterReads: Set<string>;
+    /** The bindings of the costless controller `mayPay`s the canned
+     *  controller accepts (`analyseMayPay`). */
+    mayPayAccepts: Set<string>;
+    /** An amount reads the counters a source that has LEFT the battlefield
+     *  departed with (`departedSource`): the firing event carries them. */
+    sourceDepartureRead?: boolean;
     /** Counter types an Op of the same script puts on `$source` — a read of
      *  one of them would see a count the static prediction cannot size. */
     sourceCounterWrites: Set<string>;
@@ -1154,6 +1260,18 @@ function analyseValue(value: EffectValue, req: Requirements): void {
             seedableSource(req) !== undefined
         ) {
             req.sourceSubject = true;
+            req.sourceCounterReads.add(value.counters.type);
+            return;
+        }
+        // CR 603.10a / 608.2h — a leaves-the-battlefield ability reading its
+        // OWN departed source ("for each +1/+1 counter on this permanent")
+        // reads the counters it left with: the scenario builds the departure
+        // event carrying `SMOKE_SOURCE_COUNTERS` of the read type.
+        if (
+            isSourceRef(value.counters.of) &&
+            departedSource(req) !== undefined
+        ) {
+            req.sourceDepartureRead = true;
             req.sourceCounterReads.add(value.counters.type);
             return;
         }
@@ -1678,6 +1796,15 @@ function seedableSource(req: Requirements): SmokeSourceSpec | undefined {
     return req.host.source.onBattlefieldAtResolution
         ? req.host.source
         : undefined;
+}
+
+/** The source spec of a host whose source's own departure fired it
+ *  (`SmokeSourceSpec.departedTo`); undefined for any other host. */
+function departedSource(req: Requirements): SmokeSourceSpec | undefined {
+    if (req.host.site !== "ability") return undefined;
+    return req.host.source.departedTo === undefined
+        ? undefined
+        : req.host.source;
 }
 
 /** An `$event.<field>` subject the scenario seeds: the ref it answers and the
@@ -2299,20 +2426,12 @@ const SCENARIO_SKIPS = {
         code: "suspends-for-input",
         reason: `Op "vote" suspends once per voter for a permanent pick — covered by the Op's interpreter tests`,
     },
-    // A `mayPay` Op suspends resolution for a live Pay/Skip decision
-    // (issue #806) — a canned scenario cannot submit an answer, so the
-    // script is reported as an explicit skip; execution coverage comes
-    // from the card's own suspension/resume tests.
     // CR 701.61a — `forage` suspends for the half pick (and the card pick
     // behind it); a canned scenario cannot answer either. Covered by the Op's
     // interpreter tests.
     forage: {
         code: "suspends-for-input",
         reason: `Op "forage" suspends for the half pick and the graveyard or Food pick — covered by the Op's interpreter tests`,
-    },
-    mayPay: {
-        code: "suspends-for-input",
-        reason: `Op "mayPay" suspends for a Pay/Skip decision — covered by the Op's own suspension/resume tests`,
     },
     // A `scryReorder` Op suspends resolution for a live order-top drag
     // decision (issue #885) — a canned scenario cannot submit the
@@ -2944,6 +3063,29 @@ function isScenarioSkipped(
     op: EffectOp
 ): op is Extract<EffectOp, { op: ScenarioSkippedOp }> {
     return Object.prototype.hasOwnProperty.call(SCENARIO_SKIPS, op.op);
+}
+
+/** The skip a `mayPay` the generator does not answer raises. Spelled once and
+ *  never reworded: `smokeSkipForm` hashes the reason. */
+const MAY_PAY_SKIP_REASON = `Op "mayPay" suspends for a Pay/Skip decision — covered by the Op's own suspension/resume tests`;
+
+/**
+ * CR 608.2d — a `mayPay` with NO cost is a bare "you may" its controller
+ * answers while the effect is applied. The canned controller accepts, so the
+ * stored binding is true and an `if` gated on it takes its `then`
+ * (`branchPredicateHolds`); the caller submits the answer through the real
+ * may-pay submit path. A cost to pay, or another player answering, stays the
+ * suspension skip: nothing in the canned scenario pays it.
+ */
+function analyseMayPay(
+    op: Extract<EffectOp, { op: "mayPay" }>,
+    req: Requirements
+): void {
+    if (op.cost === undefined && op.player === "controller") {
+        req.mayPayAccepts.add(op.bind);
+        return;
+    }
+    skipBecause(req, "suspends-for-input", MAY_PAY_SKIP_REASON);
 }
 
 /** The skip a `sacrifice` the generator does not model raises. Spelled once:
@@ -4243,6 +4385,9 @@ function analyseOp(op: EffectOp, req: Requirements): void {
         case "choice":
             analyseChoice(op, req);
             return;
+        case "mayPay":
+            analyseMayPay(op, req);
+            return;
         case "discard":
             analyseDiscard(op, req);
             return;
@@ -4809,6 +4954,64 @@ function seedRandomPools(
     return pools;
 }
 
+/**
+ * CR 603.6c / 603.10a — the firing event of a self leaves-the-battlefield
+ * ability whose script reads the counters its source departed with: a
+ * `PERMANENT_LEFT` naming the source (`SOURCE_PERMANENT_ID`, the id the caller
+ * pushes the stack item's `triggerSourceId` under) carrying the seeded counts
+ * as `countersBeforeLeave`. The source itself is on no board — it left, and
+ * what it became is a new object (CR 400.7) — so the engine answers the read
+ * from the event (CR 608.2h). Undefined when the script reads no such count;
+ * a skip when something else would also need the source or the one firing
+ * event (CR 603.2), or a count set or sweep would be sized around a source
+ * that is not there.
+ */
+function departureEvent(
+    req: Requirements,
+    sourceCounters: Readonly<Record<string, number>> | undefined,
+    sourcePermanentId: string | undefined,
+    otherEventRead: { readonly ref: string } | undefined,
+    sweepCount: number
+): { event: PermanentLeftEvent } | { skip: SmokeSkip[] } | undefined {
+    const source = departedSource(req);
+    if (
+        req.sourceDepartureRead !== true ||
+        source === undefined ||
+        sourceCounters === undefined
+    )
+        return undefined;
+    const clash =
+        sourcePermanentId !== undefined
+            ? "a seeded $source permanent"
+            : otherEventRead !== undefined
+              ? `the firing event ${otherEventRead.ref} reads`
+              : req.countSets.length > 0 || sweepCount > 0
+                ? "a count set or sweep sized around the source"
+                : undefined;
+    if (clash !== undefined)
+        return {
+            skip: [
+                {
+                    code: "runtime-amount",
+                    reason: `amount reads the counters a departed $source left with beside ${clash} — the canned scenario builds one departure`,
+                },
+            ],
+        };
+    return {
+        event: {
+            type: "PERMANENT_LEFT",
+            instanceId: SOURCE_PERMANENT_ID,
+            controllerId: CASTER_ID,
+            ownerId: CASTER_ID,
+            types: source.types,
+            subtypes: source.subtypes ?? [],
+            wasAura: false,
+            toZone: source.departedTo!,
+            countersBeforeLeave: sourceCounters,
+        },
+    };
+}
+
 /** A caster-graveyard card a filtering pick must pass over: a type the filter
  *  does not name, with a subtype no filter names. None for an unfiltered pick —
  *  every card is in its pool. */
@@ -5196,6 +5399,15 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
             ],
         };
     }
+    const departure = departureEvent(
+        req,
+        sourceCounters,
+        sourcePermanentId,
+        otherEventRead ?? eventPlayer,
+        sweeps.length
+    );
+    if (departure !== undefined && "skip" in departure) return departure;
+    if (departure !== undefined) sourcePermanentId = SOURCE_PERMANENT_ID;
     if (eventSubject !== undefined) {
         if (req.countSets.length > 0 || sweeps.length > 0) {
             return {
@@ -5304,7 +5516,11 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         ...(sawSpellSlot ? { targetSpellIds } : {}),
         ...(sourcePermanentId === undefined
             ? {}
-            : { sourcePermanentId, sourceSpec: source }),
+            : {
+                  sourcePermanentId,
+                  sourceSpec: source ?? departedSource(req)!,
+              }),
+        ...(departure === undefined ? {} : { triggerEvent: departure.event }),
         ...(req.readsChosenX ? { chosenX: SMOKE_CHOSEN_X } : {}),
         ...(eventSubject === undefined
             ? {}
@@ -5340,6 +5556,13 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         ...(sweeps.length === 0 ? {} : { sweeps }),
         ...(randomPools === undefined ? {} : { randomPools }),
         ...(Object.keys(choiceAnswers).length === 0 ? {} : { choiceAnswers }),
+        ...(req.mayPayAccepts.size === 0
+            ? {}
+            : {
+                  mayPayAnswers: Object.fromEntries(
+                      [...req.mayPayAccepts].map((bind) => [bind, true])
+                  ),
+              }),
         ...(Object.keys(exiledGraveyards).length === 0
             ? {}
             : { exiledGraveyards }),
@@ -8158,6 +8381,9 @@ const OP_ASSERTORS: AssertorTable = {
     // A discard pick binds the answered cards and moves nothing; the `discard`
     // of its picks is what the assertion reads.
     choice: () => null,
+    // The accepted "you may" has no outcome of its own: what it gates is
+    // asserted by the Ops of the branch it opens.
+    mayPay: () => null,
     // CR 400.7 — the forced pick's cards leave the caster's graveyard for
     // their hand: exactly `count` of the `count + 1` seeded matching cards,
     // whichever the seeded PRNG drew, and never the card the filter passes
@@ -9118,6 +9344,7 @@ function emptyRequirements(
         sourceSubject: false,
         sourceCounterReads: new Set(),
         sourceCounterWrites: new Set(),
+        mayPayAccepts: new Set(),
         sweeps: [],
         sweepsRun: true,
         sourceSacrificeAdmitted: false,
@@ -9211,8 +9438,13 @@ function isBranchOperand(value: EffectValue): boolean {
     );
 }
 
-function isBranchPredicate(predicate: EffectPredicate): boolean {
+function isBranchPredicate(
+    predicate: EffectPredicate,
+    answered: ReadonlySet<string>
+): boolean {
     if ("targetIsAnother" in predicate) return true;
+    const read = bindingRead(predicate);
+    if (read !== undefined) return answered.has(read.binding);
     if ("left" in predicate && "right" in predicate)
         return (
             isBranchOperand(predicate.left) && isBranchOperand(predicate.right)
@@ -9305,11 +9537,55 @@ function compareValues(
 
 /** Whether the predicate holds in `scenario` cast in `world`; `null` when the
  *  scenario cannot say (the plan then skips rather than guess). */
+/** The bindings of the costless controller `mayPay`s a branch of the script
+ *  can reach (`analyseMayPay` accepts exactly these) — the only boolean
+ *  bindings a branch predicate may read. */
+function answeredMayPayBindings(effects: readonly EffectOp[]): Set<string> {
+    const found = new Set<string>();
+    const walk = (list: readonly EffectOp[]): void => {
+        for (let i = 0; i < list.length; i++) {
+            const op = list[i];
+            if (
+                op.op === "mayPay" &&
+                op.cost === undefined &&
+                op.player === "controller"
+            )
+                found.add(op.bind);
+            if (op.op === "if") {
+                walk(op.then);
+                walk(op.else ?? []);
+            }
+        }
+    };
+    walk(effects);
+    return found;
+}
+
+/** A boolean-binding predicate's binding and polarity; undefined for any
+ *  other predicate. */
+function bindingRead(
+    predicate: EffectPredicate
+): { readonly binding: string; readonly negated: boolean } | undefined {
+    if ("binding" in predicate)
+        return { binding: predicate.binding, negated: false };
+    if ("not" in predicate && "binding" in predicate.not)
+        return { binding: predicate.not.binding, negated: true };
+    return undefined;
+}
+
 function branchPredicateHolds(
     predicate: EffectPredicate,
     scenario: Scenario,
     world: Readonly<Record<string, number>>
 ): boolean | null {
+    // CR 608.2d — "if you do": the canned controller's answer to the costless
+    // `mayPay` that bound it; a binding the scenario did not answer is
+    // unreadable.
+    const read = bindingRead(predicate);
+    if (read !== undefined) {
+        const answer = scenario.mayPayAnswers?.[read.binding];
+        return answer === undefined ? null : answer !== read.negated;
+    }
     if ("targetIsAnother" in predicate) {
         // CR 702.165a — "another" permanent: the announced target is a
         // permanent other than the source. The canned target is a filler on
@@ -9370,7 +9646,9 @@ export function planSmokeBranches(
     });
     const ifs = reachableIfs(effects);
     if (ifs.length === 0) return legacy();
-    if (!ifs.every((op) => isBranchPredicate(op.predicate))) return legacy();
+    const answered = answeredMayPayBindings(effects);
+    if (!ifs.every((op) => isBranchPredicate(op.predicate, answered)))
+        return legacy();
 
     // The seeds every predicate operand needs, so a first scenario can read
     // them: a count set / source counters / announced X exist before any
@@ -9508,6 +9786,10 @@ export function planSmokeBranches(
             });
         }
     });
+    // A branch an answered "you may" opened is planned to be RUN; when no
+    // branch runs, the script reports its per-Op skips, attributed to their
+    // Ops, exactly as before the answer was modelled.
+    if (run.size === 0 && answered.size > 0) return legacy();
     if (run.size === 0) return { plans: [skipPlan(skipped)], skipped: [] };
     return { plans: [...run.values()], skipped };
 }

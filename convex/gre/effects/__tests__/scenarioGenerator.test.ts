@@ -30,9 +30,12 @@ import {
     SKIPPED_OP_KINDS,
     SOURCE_PERMANENT_ID,
     SPELL_HOST,
+    triggeredAbilitySourceDeparture,
     triggeredAbilitySourceOnBattlefield,
     type Plan,
 } from "../scenarioGenerator";
+import { MODULAR_TRIGGER } from "../../../cards/abilities/modular";
+import { leftTrigger } from "../../../cards/abilities/triggers/leftTrigger";
 import { EFFECT_OP_REGISTRY } from "../../../cards/mechanicsRegistry";
 import { makeInstance } from "../../../cards/__tests__/setup.helper";
 import { resolveTopOfStack } from "../../state";
@@ -383,6 +386,7 @@ describe("smoke skip classes (ADR 0105 § 7.1, issue #3823)", () => {
             {
                 op: "mayPay",
                 player: "controller",
+                cost: { U: 1 },
                 prompt: "Return it?",
                 bind: "$may1",
             },
@@ -3763,5 +3767,157 @@ describe("destroyed-this-way sweeps — announced targets, the payoff, the bound
             } as EffectOp,
         ]);
         expect(beside.kind).toBe("skip");
+    });
+});
+
+describe('a costless "you may" — answered yes (CR 608.2d)', () => {
+    // Ponder's "You may shuffle" shape, with an observable body.
+    const mayDraw: EffectOp[] = [
+        {
+            op: "mayPay",
+            player: "controller",
+            prompt: "Draw a card?",
+            bind: "$may",
+        },
+        {
+            op: "if",
+            predicate: { binding: "$may" },
+            then: [{ op: "draw", player: "controller", count: 1 }],
+        },
+    ];
+
+    it("plans the `then` branch, and the real submit path takes it", () => {
+        const { plans } = planSmokeBranches(mayDraw);
+        expect(plans).toHaveLength(1);
+        const [plan] = plans;
+        expect(plan.kind).toBe("run");
+        if (plan.kind !== "run") return;
+        expect(plan.scenario.mayPayAnswers).toEqual({ $may: true });
+        const id = "gen-may-draw-spell";
+        registerTokenDefinition({
+            id,
+            name: id,
+            rarity: "common",
+            manaCost: { U: 1 },
+            types: ["Sorcery"],
+            effects: mayDraw,
+        });
+        const state = plan.scenario.state;
+        state.stack.push({
+            ...makeInstance(id, {
+                controllerId: CASTER_ID,
+                ownerId: CASTER_ID,
+                zone: "hand",
+            }),
+            castById: CASTER_ID,
+            targets: [],
+        });
+        resolveAnsweringChoices(state, plan.scenario);
+        expect(state.pendingChoices ?? []).toEqual([]);
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
+    it("a `mayPay` with a cost to pay stays the suspension skip", () => {
+        const costed = [
+            { ...mayDraw[0], cost: { U: 1 } } as EffectOp,
+            mayDraw[1],
+        ];
+        const { plans } = planSmokeBranches(costed);
+        expect(plans.map((plan) => plan.kind)).toEqual(["skip"]);
+    });
+});
+
+describe("a self leaves-the-battlefield host — the departed source's counters (CR 603.10a, CR 608.2h)", () => {
+    const artifactCreature = {
+        types: ["Artifact", "Creature"] as ("Artifact" | "Creature")[],
+        power: 0,
+        toughness: 0,
+    };
+
+    it("reads a self departure off a hand-authored head's `matches`, and nothing else", () => {
+        expect(
+            triggeredAbilitySourceDeparture(MODULAR_TRIGGER, artifactCreature)
+        ).toBe("graveyard");
+        const watchesOthers = leftTrigger({
+            id: "gen-left-any-other",
+            oracleText: "smoke",
+            scope: "any-other",
+            effects: [{ op: "draw", player: "controller", count: 1 }],
+        });
+        expect(
+            triggeredAbilitySourceDeparture(watchesOthers, artifactCreature)
+        ).toBeUndefined();
+        const exiled = leftTrigger({
+            id: "gen-left-self-exile",
+            oracleText: "smoke",
+            scope: "self",
+            toZone: "exile",
+            effects: [{ op: "draw", player: "controller", count: 1 }],
+        });
+        expect(triggeredAbilitySourceDeparture(exiled, artifactCreature)).toBe(
+            "exile"
+        );
+    });
+
+    it("seeds the departure event's `countersBeforeLeave`, and the trigger moves that many", () => {
+        const host = abilityHost(
+            artifactCreature,
+            triggeredAbilitySourceOnBattlefield(MODULAR_TRIGGER),
+            false,
+            MODULAR_TRIGGER.event,
+            triggeredAbilitySourceDeparture(MODULAR_TRIGGER, artifactCreature)
+        );
+        const requirement = MODULAR_TRIGGER.targetRequirement;
+        const { plans } = planSmokeBranches(
+            MODULAR_TRIGGER.effects!,
+            host,
+            announcedSlotZone(requirement),
+            announcedTargetTypes(requirement, undefined)
+        );
+        expect(plans.map((plan) => plan.kind)).toEqual(["run"]);
+        const [plan] = plans;
+        if (plan.kind !== "run") return;
+        expect(plan.scenario.triggerEvent).toEqual(
+            expect.objectContaining({
+                type: "PERMANENT_LEFT",
+                instanceId: SOURCE_PERMANENT_ID,
+                countersBeforeLeave: { "+1/+1": 6 },
+            })
+        );
+        const hostId = "gen-modular-host";
+        registerTokenDefinition({
+            id: hostId,
+            name: hostId,
+            rarity: "common",
+            manaCost: { generic: 2 },
+            types: ["Artifact", "Creature"],
+            triggeredAbilities: [
+                {
+                    ...MODULAR_TRIGGER,
+                    id: `${hostId}-tr`,
+                    targetRequirement: { type: "any", count: 1 },
+                },
+            ],
+        });
+        const state = plan.scenario.state;
+        state.stack.push({
+            ...makeInstance(hostId, {
+                id: SOURCE_PERMANENT_ID,
+                controllerId: CASTER_ID,
+                ownerId: CASTER_ID,
+                zone: "stack",
+            }),
+            castById: CASTER_ID,
+            triggeredAbilityId: `${hostId}-tr`,
+            triggerSourceId: SOURCE_PERMANENT_ID,
+            triggerEvent: plan.scenario.triggerEvent,
+            targets: plan.scenario.targets,
+        });
+        resolveAnsweringChoices(state, plan.scenario);
+        expect(failedAssertions(plan)).toEqual([]);
+        const target = state.players
+            .flatMap((p) => p.battlefield)
+            .find((c) => c.id === plan.scenario.targetPermanentIds[0]);
+        expect(target?.counters?.["+1/+1"]).toBe(6);
     });
 });
