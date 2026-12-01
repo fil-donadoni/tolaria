@@ -97,10 +97,14 @@
  * "Equipped creature" is the one creature the Equipment is attached to
  * (CR 301.5a), lowered to the same `AURA_AFFECTS_HOST` scope the Aura frames
  * use — the hand-written Equipment (Batterskull, Skullclamp) declares it too.
- * The frame reads the P/T clause and the keyword list ONLY: a quoted grant,
- * "loses <keyword>", "is every creature type", a combat restriction and a
- * "for each" count are each refused, as is the sentence on a card that is
- * not an Equipment.
+ * The frame reads the P/T clause and the keyword list, and one more form:
+ *
+ *   "Equipped creature gets +N/+N and loses <keyword>"
+ *
+ * (Colossus Hammer, Starforged Sword). A quoted grant, "loses" with no P/T
+ * clause before it or more than one keyword after it, "is every creature
+ * type", a combat restriction and a "for each" count are each refused, as is
+ * the sentence on a card that is not an Equipment.
  *
  * SINGULAR "gets" with any OTHER subject is refused: essentially every printed
  * "<x> gets +N/+N." with a singular subject is either attached-scope or
@@ -734,7 +738,7 @@ export type StaticClauseIR =
      */
     | {
           readonly kind: "equipped-host";
-          readonly effects: readonly PumpOrKeywordIR[];
+          readonly effects: readonly (PumpOrKeywordIR | KeywordRemoveIR)[];
       }
     /**
      * CR 702.178a — "Max speed — <static ability>": an ability the object has
@@ -772,6 +776,10 @@ export type PumpOrKeywordIR = Extract<
     { kind: "pt-buff" } | { kind: "keyword-grant" }
 >;
 
+/** CR 613.1f layer 6 — the ability-removing half of "gets +N/+N and loses
+ *  <keyword>". */
+export type KeywordRemoveIR = Extract<HostEffectIR, { kind: "keyword-remove" }>;
+
 /** What a kicked entry rider's "and with …" tail grants the permanent itself
  *  — the three host-effect shapes that name an ABILITY (CR 614.1c). */
 export type SelfGrantIR = Extract<
@@ -802,6 +810,8 @@ export type HostEffectIR =
       }
     /** CR 613.1f layer 6. */
     | { readonly kind: "keyword-grant"; readonly keyword: KeywordIR }
+    /** CR 613.1f layer 6 — an ability-removing effect: "… and loses flying". */
+    | { readonly kind: "keyword-remove"; readonly keyword: KeywordIR }
     /** CR 113.1a / 613.1f — an ability granted in quotation marks. */
     | {
           readonly kind: "activated-grant";
@@ -3741,6 +3751,11 @@ const equippedHostRule: Rule<StaticClauseIR> = rule(
                 '"equipped creature" on a card that is not an Equipment (CR 301.5)',
                 span
             );
+        const loses = readPumpAndLosesKeyword(match[1]!, span);
+        if (loses !== undefined) {
+            if (!loses.ok) return loses;
+            return ok({ kind: "equipped-host" as const, effects: loses.value });
+        }
         const effects = readPumpAndKeywords(
             match[1]!,
             "an equipped creature",
@@ -3750,6 +3765,44 @@ const equippedHostRule: Rule<StaticClauseIR> = rule(
         return ok({ kind: "equipped-host" as const, effects: effects.value });
     }
 );
+
+const PUMP_AND_LOSES = /^gets ([+-]\d+)\/([+-]\d+) and loses (.+)$/;
+
+/**
+ * "gets +N/+N and loses <keyword>" — a P/T clause (CR 613.4c, layer 7c) and
+ * ONE keyword the creature loses (CR 613.1f, layer 6: an ability-removing
+ * effect). `undefined` when the predicate is not this shape, so the ordinary
+ * pump-and-grant reader gets it. A list after "loses", "loses all
+ * abilities" or a word the keyword vocabulary does not name fails whole.
+ */
+function readPumpAndLosesKeyword(
+    predicate: string,
+    /** The whole sentence, the span a refusal names. */
+    span: string
+): RuleResult<readonly (PumpOrKeywordIR | KeywordRemoveIR)[]> | undefined {
+    const match = predicate.match(PUMP_AND_LOSES);
+    if (match === null) return undefined;
+    const lost = match[3]!;
+    const keyword = keywordVocabulary().get(lost.toLowerCase());
+    if (keyword === undefined)
+        return fail(
+            `"loses ${lost}" — not ONE keyword the vocabulary names`,
+            span
+        );
+    if (keyword.status !== "implemented")
+        return fail(
+            `"loses ${lost}" — the engine does not implement the keyword`,
+            span
+        );
+    return ok([
+        {
+            kind: "pt-buff" as const,
+            power: signedModifier(match[1]!),
+            toughness: signedModifier(match[2]!),
+        },
+        { kind: "keyword-remove" as const, keyword },
+    ]);
+}
 
 /**
  * "gets +N/+N[ and has <keyword list>]" or "has <keyword list>" — a P/T
