@@ -1,5 +1,5 @@
 // Bot-play sweep (issue #4839) — a spell that exiles a creature its caster
-// controls and returns it to the battlefield (CR 400.7, CR 603.6a) is posed with a
+// may target and returns it to the battlefield (CR 400.7, CR 603.6a) is posed with a
 // creature on the caster's side whose enters trigger the blink replays.
 // Verdicts go through the real `playBotReach` pipeline.
 
@@ -22,6 +22,25 @@ describe("blinkPose", () => {
         expect(blinkPose(getCardByName("Lightning Bolt")!)).toEqual([]);
     });
 
+    it("poses the creature for a blink whose target is any nontoken permanent", () => {
+        const pose = blinkPose(getCardByName("Flicker")!);
+        expect(pose).toEqual([
+            expect.objectContaining({ owner: "me", zone: "battlefield" }),
+        ]);
+    });
+
+    it("poses nothing for a blink that can only target an opponent's creature", () => {
+        const opponentsOnly = {
+            ...getCardByName("Ephemerate")!,
+            targetRequirement: {
+                type: "Creature",
+                count: 1,
+                controller: "opponent",
+            },
+        } as CardDefinition;
+        expect(blinkPose(opponentsOnly)).toEqual([]);
+    });
+
     it("poses nothing for a creature-targeting instant that never returns it", () => {
         const exileOnly = {
             ...getCardByName("Ephemerate")!,
@@ -36,4 +55,9 @@ describe("playBotReach on a blink spell", () => {
         const verdict = playBotReach(getCardByName("Ephemerate")!);
         expect(verdict.outcome).toBe("played");
     });
+
+    it("plays Flicker — a sorcery blink of any nontoken permanent", () => {
+        const verdict = playBotReach(getCardByName("Flicker")!);
+        expect(verdict.outcome).toBe("played");
+    }, 600_000);
 });

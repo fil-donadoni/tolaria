@@ -1,6 +1,6 @@
 /**
  * What the Bot-play sweep puts on the CASTER's battlefield for a spell that
- * exiles a creature its caster controls and returns it to the battlefield
+ * exiles a creature the caster may target and returns it to the battlefield
  * (CR 400.7, CR 603.6a, issue #4839).
  *
  * A blink is worth the enters-the-battlefield trigger it replays. On the
@@ -9,7 +9,11 @@
  * passing is right. The spell read `never-chosen` — a limit of the harness,
  * not a fact about the Bot. The caster's board learns the shape instead: a
  * creature whose enters trigger removes an opposing creature, so the blink
- * has a payoff the caster can want.
+ * has a payoff the caster can want. A target that MAY be the caster's
+ * creature is enough — a blink of "target creature" or of "target nontoken
+ * permanent" replays the caster's trigger as well as one restricted to the
+ * caster's side; only a target the caster's creatures can never be (an
+ * opponent's) poses nothing.
  *
  * Lives beside `botReach.ts` for the same reason as its siblings: it decides
  * what the position CONTAINS, so it is a verdict input and sits inside the Bot
@@ -46,8 +50,9 @@ function returnsBoundToBattlefield(node: unknown): boolean {
 /** The caster's permanent the position hands a blink spell, or none. */
 export function blinkPose(def: CardDefinition): ScenarioCard[] {
     if (!def.types.some((t) => t === "Instant" || t === "Sorcery")) return [];
-    if (def.targetRequirement?.type !== "Creature") return [];
-    if (def.targetRequirement.controller !== "you") return [];
+    const req = def.targetRequirement;
+    if (req === undefined || ![req.type].flat().includes("Creature")) return [];
+    if (req.controller === "opponent") return [];
     if (!returnsBoundToBattlefield(def.effects ?? [])) return [];
     return [{ ...BLINK_PAYOFF }];
 }
