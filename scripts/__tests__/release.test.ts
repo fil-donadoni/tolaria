@@ -550,11 +550,24 @@ describe("release.yml — dispatch under the release Environment (issue #5647)",
 
     it("the push step is skipped on a dry run", () => {
         expect(yml).toMatch(
-            /if: \$\{\{ !inputs\.dry_run \}\}\n\s+run: bun run release --no-fix\n/
+            /if: \$\{\{ !inputs\.dry_run && !inputs\.deploy_only \}\}\n\s+run: bun run release --no-fix\n/
         );
         expect(yml).toMatch(
-            /if: \$\{\{ inputs\.dry_run \}\}\n\s+run: bun run release --no-fix --gate-only/
+            /if: \$\{\{ inputs\.dry_run && !inputs\.deploy_only \}\}\n\s+run: bun run release --no-fix --gate-only/
         );
+    });
+
+    // Issue #11476: a retry of the deploy alone never gates, and both steps
+    // that can reach Vercel carry the Deploy Hook secret for a redeploy.
+    it("deploy_only runs the deploy step alone, with the Deploy Hook secret", () => {
+        expect(yml).toMatch(
+            /if: \$\{\{ inputs\.deploy_only \}\}\n\s+run: bun run release --deploy-only\n/
+        );
+        expect(
+            yml.match(
+                /VERCEL_DEPLOY_HOOK_URL: \$\{\{ secrets\.VERCEL_DEPLOY_HOOK_URL \}\}/g
+            )
+        ).toHaveLength(2);
     });
 });
 

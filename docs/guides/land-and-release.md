@@ -201,7 +201,9 @@ read it were deleted.
 deploys the [release branch](#g-release-branch) and only it, so this is the
 production deploy.
 
-1. Fetches both branches. Same tip → "nothing to release", exit 0.
+1. Fetches both branches. Same tip → "nothing new to gate": no gate, only
+   step 8 for the release branch's tip — a retry after a red deploy (issue
+   #11476). `--deploy-only` goes straight to step 8 whatever the base did.
 2. `--dry-run` stops here, printing the tip and the commit count.
 3. Runs the [health gate](#g-health-gate) on the `origin/<base>` tip on the
    [heavy tier](#g-heavy-tier): a throwaway worktree at that sha,
@@ -222,6 +224,11 @@ production deploy.
    denies it for both configured branches).
 7. Fast-forwards the primary checkout's local release branch when it is the
    one checked out.
+8. Waits for production (issue #11476): the `Vercel` commit status on the
+   pushed sha. `success` → `release: complete — production serves <sha>`;
+   `failure`/`error`, or 30 minutes without a terminal state → exit 1 naming
+   the deploy URL. A build that already failed is redeployed once through the
+   Deploy Hook in `VERCEL_DEPLOY_HOOK_URL` (never printed).
 
 `bun run health:status` shows the last verdict at any time. `bun run health`
 runs the same gate by hand (`--branch=<name>` picks the tip).

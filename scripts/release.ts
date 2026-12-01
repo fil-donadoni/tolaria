@@ -36,6 +36,15 @@
 //   bun run release --gate-only         # everything except the push (release.yml's dry run)
 //   bun run release --no-fix            # today's behaviour: refuse on RED, spawn nothing
 //   bun run release --max-fix-attempts=N  # move the bound (default 3, min 2)
+//   bun run release --deploy-only       # no gate: settle the Vercel deploy of origin/<release>
+//
+// The release is complete when production serves the promoted sha (issue
+// #11476): after the push the script waits for the `Vercel` commit status on
+// it, and a failed or timed-out deploy is a red run. A retry repeats only the
+// deploy: a release branch already at the base tip — or `--deploy-only`,
+// whatever the base did since — skips the gate and settles the deploy of the
+// release branch's tip, redeploying through the Deploy Hook when its last
+// build failed (scripts/lib/vercel-deploy.ts).
 //
 // Runs from the primary checkout (health-main.ts insists on it: a linked
 // worktree's `.env.local` is absent and the health worktree is created
@@ -74,6 +83,11 @@ import {
     primaryBranchRefusal,
     skewRemedy,
 } from "./lib/deployment-skew";
+import {
+    readCommitStatuses,
+    settleDeploy,
+    triggerDeployHook,
+} from "./lib/vercel-deploy";
 
 const HEALTH_MAIN = resolve(__dirname, "health-main.ts");
 const HEALTH_FIX = resolve(__dirname, "health-fix.ts");
@@ -524,7 +538,31 @@ function giveUp(attempts: string[], reason: string): never {
     process.exit(1);
 }
 
-function main(): void {
+/**
+ * Waits until production serves `sha` (issue #11476); a failed or timed-out
+ * deploy ends the run red. The gate and the push are already done and are
+ * never repeated by a retry.
+ */
+async function awaitDeploy(sha: string): Promise<void> {
+    const outcome = await settleDeploy(sha, {
+        read: readCommitStatuses,
+        redeploy: () => triggerDeployHook(process.env.VERCEL_DEPLOY_HOOK_URL),
+        sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+        now: () => Date.now(),
+        log: (line) => console.log(line),
+    });
+    if (!outcome.ok) {
+        console.error(
+            `release: ${RELEASE_BRANCH} is at ${sha.slice(0, 8)} but production is not: ${outcome.reason}`
+        );
+        process.exit(1);
+    }
+    console.log(
+        `release: complete — production serves ${sha.slice(0, 8)}${outcome.url ? ` (${outcome.url})` : ""}`
+    );
+}
+
+async function main(): Promise<void> {
     // A gating lane never skips the committed-corpus tests (issue #5675).
     refuseCorpusExclusion("release");
     const cwd = process.cwd();
@@ -538,6 +576,12 @@ function main(): void {
         process.exit(2);
     }
     const maxAttempts = bound.max;
+    if (process.argv.includes("--deploy-only")) {
+        // A retry of the deploy alone: no gate, no checkout requirement.
+        git(["fetch", "origin", RELEASE_BRANCH, "-q"], cwd);
+        await awaitDeploy(git(["rev-parse", `origin/${RELEASE_BRANCH}`], cwd));
+        return;
+    }
     const common = git(["rev-parse", "--git-common-dir"], cwd);
     if (common !== ".git" && !inJobWorktree(cwd, process.env)) {
         console.error(
@@ -569,7 +613,10 @@ function main(): void {
         `release: ${ORIGIN_BASE} @ ${tip.slice(0, 8)} is ${ahead} commit(s) ahead of origin/${RELEASE_BRANCH} @ ${releaseTip.slice(0, 8)}`
     );
     if (tip === releaseTip) {
-        console.log("release: nothing to release");
+        console.log("release: nothing new to gate");
+        // A re-run after a red deploy: the tip is gated and pushed, only
+        // its deploy is owed (issue #11476).
+        if (!dryRun && !gateOnly) await awaitDeploy(releaseTip);
         return;
     }
     if (dryRun) {
@@ -699,8 +746,10 @@ function main(): void {
                 `release: could not fast-forward local ${RELEASE_BRANCH} — pull it by hand`
             );
     }
+
+    await awaitDeploy(promote);
 }
 
 if (import.meta.main) {
-    main();
+    await main();
 }
