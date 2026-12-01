@@ -7326,6 +7326,11 @@
         },
         {
             "kind": "scenario",
+            "key": "smoke-scenario › numeric ref \"$event.added\" — amount depends on a runtime snapshot",
+            "issue": 11441
+        },
+        {
+            "kind": "scenario",
             "key": "smoke-scenario › numeric ref \"$event.amount\" — amount depends on a runtime snapshot",
             "issue": 5216
         },
