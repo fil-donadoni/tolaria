@@ -80,4 +80,15 @@ describe("census-tests — every directory-walking test is declared or exempt (i
             admittedCensusTests(["src/components/admin/verdict-real-board.tsx"])
         ).toContain("src/lib/__tests__/cardSizingGuard.test.ts");
     });
+
+    it("a new test file anywhere a lane plans admits this census, so an undeclared sweep is refused at landing", () => {
+        for (const added of [
+            "src/lib/__tests__/new-sweep.guard.test.ts",
+            "convex/gre/__tests__/newSweep.test.ts",
+            "src/components/x/__tests__/new-sweep.test.tsx",
+        ])
+            expect(admittedCensusTests([added]), added).toContain(
+                "scripts/__tests__/census-tests.test.ts"
+            );
+    });
 });

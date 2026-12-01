@@ -132,10 +132,12 @@ export const CENSUS_TESTS: readonly CensusTest[] = [
         test: "scripts/__tests__/card-test-seam-boundary.test.ts",
         admits: /^convex\/cards\/sets\//,
     },
-    // scripts/__tests__/ — this table's own census
+    // every plannable test file — this table's own census (widened from
+    // scripts/__tests__/ by issue #11465: a new sweep under src/ must be
+    // refused at landing, not by the next health run)
     {
         test: "scripts/__tests__/census-tests.test.ts",
-        admits: /^scripts\/__tests__\//,
+        admits: /^(convex|src|scripts|dashboard)\/.*\.test\.tsx?$/,
     },
     // convex/ and src/ — nothing reaches the Combo Corpus; scripts/, .github/,
     // .husky/, .githooks/ and package.json — nothing runs its import (issue #8416)
