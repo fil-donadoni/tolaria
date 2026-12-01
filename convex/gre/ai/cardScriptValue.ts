@@ -636,6 +636,20 @@ export function dslAbilityScriptOpValue(
     return abilityScriptOpValue(def, ctx, self, "realized");
 }
 
+/** CR 602.2 — "only an object's controller ... can activate its activated
+ *  ability unless the object specifically says otherwise": true unless an
+ *  activation instruction (CR 602.1b) hands the ability to another player —
+ *  any player, the opponents only, or the enchanted permanent's controller.
+ *  Such an ability is the controller's option, which a script that reads as
+ *  a loss to them leaves unused. */
+function optionalToController(ability: ActivatedAbility): boolean {
+    return (
+        ability.activatableByAnyPlayer !== true &&
+        ability.activatableByOpponentsOnly !== true &&
+        ability.activatableByEnchantedController !== true
+    );
+}
+
 /** Which of a card's abilities a reading covers (issue #4758). An **ETB
  *  Ability** (`TriggeredAbility.etbAbility`, CR 603.6a) is spent the moment
  *  its permanent enters: it belongs to the latent face (hand, library,
@@ -679,10 +693,15 @@ function abilityScriptOpValue(
          *  one classified by the engine's one predicate
          *  (`isManaAbilityDefinition`), a triggered one by its own flag. */
         manaAbility?: boolean;
+        /** CR 602.2 — an activated ability only its source's controller can
+         *  activate: an option that controller may always decline
+         *  (`optionalToController`). */
+        controllerOption?: boolean;
     }[] = [
         ...(def.activatedAbilities ?? []).map((a) => ({
             ...a,
             manaAbility: isManaAbilityDefinition(a),
+            controllerOption: optionalToController(a),
         })),
         ...(def.triggeredAbilities ?? []),
     ];
@@ -839,6 +858,12 @@ function abilityScriptOpValue(
             weight === 1
                 ? raw
                 : { points: raw.points * weight, tags: raw.tags };
+        // CR 602.2 — nobody makes a controller activate its own ability: one
+        // whose script costs its controller more than it gives (a pump that
+        // skips their next turn) is an option they decline, worth nothing to
+        // the permanent, never a debt on it. A trigger has no such choice and
+        // keeps its sign.
+        if (ability.controllerOption === true && v.points < 0) continue;
         acc = acc ? mergeOpValue(acc, v) : v;
     }
     // CR 603.7a (issue #3383) — the card's own delayed-trigger TEMPLATES, on
