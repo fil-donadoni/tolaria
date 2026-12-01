@@ -7,8 +7,8 @@
 // whenever it is read. A local backend holds no write key and never drains:
 // for it the outbox IS the corpus, which is also what lets the browser lane
 // walk this surface. Duplicates across the two collapse by construction — a
-// verdict is its content, an attestation is (verdict, author), a resolution is
-// its decision — so nothing here de-duplicates by hand.
+// verdict is its content, a resolution is its decision — and an attestation
+// is the newest word per (verdict, author), the one rule every reader keeps.
 //
 // ONE SURFACE, THREE USES (ADR 0128): the contested list resolves conflicts
 // and re-judges what quarantine holds; `openVerdictOf` opens any single
@@ -27,6 +27,7 @@ import {
     type AttestedVerdict,
     type IdentifiedResolution,
 } from "./gre/ai/verdicts/quarantine";
+import { currentAttestations } from "./gre/ai/verdicts/currentAttestation";
 import { decidedVerdictIds } from "./gre/ai/verdicts/resolution";
 import type {
     Discriminant,
@@ -91,6 +92,10 @@ export function reviewSourcesOf(args: {
     for (const row of args.resolutionRows) {
         sources.resolutions.push(resolutionOfRow(row));
     }
+    // One word per (verdict, author), the newest (ADR 0128 §4): a revision
+    // still in the outbox overrides what the store holds, and the same word
+    // found in both places is one attestation.
+    sources.attestations = currentAttestations(sources.attestations);
     return sources;
 }
 
@@ -226,7 +231,8 @@ function projectResolution(
     };
 }
 
-/** The first record of each (verdict, author) — the provenance to show. */
+/** Each (verdict, author)'s record — the provenance to show. The sources
+ *  already hold one per key (`reviewSourcesOf`); the first wins otherwise. */
 function attestationsByKey(
     attestations: readonly VerdictAttestation[]
 ): Map<string, VerdictAttestation> {

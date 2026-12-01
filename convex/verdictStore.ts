@@ -27,6 +27,7 @@
 // IAM refusal.
 
 import {
+    VERDICT_CANONICALISATION,
     VERDICT_HASH_PATTERN,
     canonicalJson,
     verdictIdOf,
@@ -42,9 +43,10 @@ import {
     resolutionIdOf,
     resolutionProblems,
 } from "./gre/ai/verdicts/resolution";
+import { currentAttestations } from "./gre/ai/verdicts/currentAttestation";
 import { withoutLaneFixtures } from "./gre/ai/verdicts/laneFixture";
 import { readingOf, readingShapeProblem } from "./gre/ai/verdicts/reading";
-import { utf8Bytes } from "./gre/ai/verdicts/sha256";
+import { sha256Hex, utf8Bytes } from "./gre/ai/verdicts/sha256";
 import type {
     DecompositionReading,
     RationaleDecomposition,
@@ -213,7 +215,8 @@ export function decodeVerdictObject(
     return verdict;
 }
 
-function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+/** Byte-for-byte equality of two stored payloads. */
+export function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
     if (a.length !== b.length) return false;
     for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
     return true;
@@ -247,12 +250,16 @@ export async function readVerdict(
 
 // ── Attestations (issue #3580, ADR 0128 §4) ──────────────────────────────────
 //
-// One object per (verdict, author): `attestations/<verdictId>/<author>`. The
-// name is decided by what is attested and by whom, so a second upload of the
-// same author's word — a retried drain, the same tester judging the same
-// position twice — lands on the name that already exists and the port answers
-// `"exists"`. What the FIRST upload said (its time, its note) is what stays:
-// the port never overwrites, and nothing the fit reads is in either field.
+// One author's word on one verdict, and a word can be REVISED (issue #11395):
+// a changed reading — grade, accepted alternatives, note — is a newer object,
+// never an overwrite. Each attestation is named by its own content,
+// `attestations/<verdictId>/<author>/<revisionId>`, the revision id being the
+// hash of its canonical bytes, `createdAt` included. A retried drain uploads
+// the same bytes under the same name and the port answers `"exists"`; a
+// revision is other bytes under another name and is `"created"`. Objects
+// written before revisions existed sit at `attestations/<verdictId>/<author>`
+// and are still read. Which of an author's attestations counts is the
+// readers' rule — the newest (`currentAttestation.ts`) — never the store's.
 
 /** Where attestation objects live in the bucket. */
 export const ATTESTATION_OBJECT_PREFIX = "attestations/";
@@ -278,9 +285,19 @@ export function verdictAuthorOf(deployment: string, userId: string): string {
     return author;
 }
 
-/** `attestations/<verdictId>/<author>`. Throws on a malformed half, so an
+/** `attestations/<verdictId>/<author>/` — where every revision of one
+ *  author's word on one verdict lives. Throws on a malformed half, so an
  *  email can never become part of an object name. */
-export function attestationObjectName(
+export function attestationRevisionPrefix(
+    verdictId: string,
+    author: string
+): string {
+    return `${legacyAttestationObjectName(verdictId, author)}/`;
+}
+
+/** `attestations/<verdictId>/<author>`: the one name an attestation had
+ *  before revisions existed. Read, never written. */
+export function legacyAttestationObjectName(
     verdictId: string,
     author: string
 ): string {
@@ -291,6 +308,21 @@ export function attestationObjectName(
         throw new Error(`Not a verdict author: ${JSON.stringify(author)}`);
     }
     return `${ATTESTATION_OBJECT_PREFIX}${verdictId}/${author}`;
+}
+
+/** `attestations/<verdictId>/<author>/<revisionId>`. Throws on a malformed
+ *  part. */
+export function attestationObjectName(
+    verdictId: string,
+    author: string,
+    revisionId: string
+): string {
+    if (!VERDICT_HASH_PATTERN.test(revisionId)) {
+        throw new Error(
+            `Not an attestation revision id: ${JSON.stringify(revisionId)}`
+        );
+    }
+    return `${attestationRevisionPrefix(verdictId, author)}${revisionId}`;
 }
 
 const ATTESTATION_CONTENT_TYPE = "application/json";
@@ -325,15 +357,26 @@ function attestationPayload(
     };
 }
 
-/** An attestation as the object the store holds: its name and its bytes. */
+/** The revision id of an attestation: the hash of its canonical encoding. */
+function attestationRevisionIdOf(canonical: string): string {
+    return `${VERDICT_CANONICALISATION}-${sha256Hex(canonical)}`;
+}
+
+/** An attestation as the object the store holds: its revision name and its
+ *  bytes. */
 export function encodeAttestationObject(attestation: VerdictAttestation): {
     name: string;
     bytes: Uint8Array;
 } {
     const payload = attestationPayload(attestation);
+    const canonical = canonicalJson(payload);
     return {
-        name: attestationObjectName(payload.verdictId, payload.author),
-        bytes: utf8Bytes(canonicalJson(payload)),
+        name: attestationObjectName(
+            payload.verdictId,
+            payload.author,
+            attestationRevisionIdOf(canonical)
+        ),
+        bytes: utf8Bytes(canonical),
     };
 }
 
@@ -362,9 +405,13 @@ export function decodeAttestationObject(
             `unreadable (${error instanceof Error ? error.message : String(error)})`
         );
     }
+    // Either name an attestation can have: its content's revision name, or
+    // the legacy `<verdictId>/<author>` every object before revisions has.
     let expected: string;
+    let legacy: string;
     try {
-        expected = attestationObjectName(
+        expected = encodeAttestationObject(attestation).name;
+        legacy = legacyAttestationObjectName(
             attestation.verdictId,
             attestation.author
         );
@@ -374,7 +421,7 @@ export function decodeAttestationObject(
             error instanceof Error ? error.message : String(error)
         );
     }
-    if (expected !== name) {
+    if (name !== legacy && !name.startsWith(`${legacy}/`)) {
         throw new VerdictStoreIntegrityError(
             name,
             `attests ${attestation.verdictId} by ${attestation.author}, which is not what its name promises`
@@ -424,29 +471,63 @@ export function decodeAttestationObject(
             "bytes are not the canonical encoding of the attestation they carry"
         );
     }
+    // Last, once the bytes are known canonical: a revision's name is its
+    // content's hash, so other bytes under it are not that revision.
+    if (name !== legacy && name !== expected) {
+        throw new VerdictStoreIntegrityError(
+            name,
+            `its content is revision ${expected.slice(legacy.length + 1)}, which is not what its name promises`
+        );
+    }
     return attestation;
 }
 
-/** Store one attestation. Idempotent per (verdict, author). */
+/** Store one attestation. Idempotent per content: the same word uploaded
+ *  again answers `"exists"`; a revised one is a new object. */
 export async function putAttestation(
     store: VerdictStoreWriter,
     attestation: VerdictAttestation
-): Promise<{ name: string; outcome: VerdictStorePutOutcome }> {
+): Promise<{
+    name: string;
+    bytes: Uint8Array;
+    outcome: VerdictStorePutOutcome;
+}> {
     const { name, bytes } = encodeAttestationObject(attestation);
     const outcome = await store.put(name, bytes, ATTESTATION_CONTENT_TYPE);
-    return { name, outcome };
+    return { name, bytes, outcome };
 }
 
-/** Read one author's attestation of one verdict back, verified against its
- *  name. `null` when the store has none. */
+/** The attestation object named `name`, verified against that name, or
+ *  `null` when the store has no such object. */
+export async function readAttestationObject(
+    store: VerdictStoreReader,
+    name: string
+): Promise<{ attestation: VerdictAttestation; bytes: Uint8Array } | null> {
+    const bytes = await store.get(name);
+    return bytes === null
+        ? null
+        : { attestation: decodeAttestationObject(name, bytes), bytes };
+}
+
+/** One author's CURRENT attestation of one verdict — the newest of their
+ *  revisions and legacy object (`currentAttestation.ts`), each verified
+ *  against its name. `null` when the store has none. */
 export async function readAttestation(
     store: VerdictStoreReader,
     verdictId: string,
     author: string
 ): Promise<VerdictAttestation | null> {
-    const name = attestationObjectName(verdictId, author);
-    const bytes = await store.get(name);
-    return bytes === null ? null : decodeAttestationObject(name, bytes);
+    const legacy = legacyAttestationObjectName(verdictId, author);
+    const revisions = await store.list(
+        attestationRevisionPrefix(verdictId, author)
+    );
+    const found: VerdictAttestation[] = [];
+    const names = [legacy, ...revisions];
+    for (let i = 0; i < names.length; i++) {
+        const read = await readAttestationObject(store, names[i]);
+        if (read !== null) found.push(read.attestation);
+    }
+    return currentAttestations(found)[0] ?? null;
 }
 
 // ── Resolutions (issue #3582, ADR 0128 §6) ───────────────────────────────────
@@ -1037,8 +1118,11 @@ export async function readStoredCorpus(
     // The lane fixtures that leaked before the outbox refused them (issue
     // #4905): the store never deletes, so the reader drops them — and every
     // verdict only a fixture attests, unread.
-    const { attestations, fixtureOnlyVerdictIds } =
-        withoutLaneFixtures(allAttestations);
+    // Each author's word as it stands: the newest of their revisions (issue
+    // #11395) — so a fixture revised into a real word is read as the real one.
+    const { attestations, fixtureOnlyVerdictIds } = withoutLaneFixtures(
+        currentAttestations(allAttestations)
+    );
     const verdicts = await readAll(
         store,
         verdictNames.filter((name) => {

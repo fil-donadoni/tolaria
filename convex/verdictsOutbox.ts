@@ -41,7 +41,8 @@ import {
     VERDICT_DEPLOYMENT_NAME_PATTERN,
     putAttestation,
     putVerdict,
-    readAttestation,
+    readAttestationObject,
+    sameBytes,
     readVerdict,
     verdictAuthorOf,
     type VerdictStorePutOutcome,
@@ -347,6 +348,7 @@ export async function storeOutboxRow(
 
     let verdictOutcome: VerdictStorePutOutcome;
     let attestationOutcome: VerdictStorePutOutcome;
+    let written: { name: string; bytes: Uint8Array };
     try {
         // The verdict object BEFORE its attestation: an attestation naming a
         // verdict the store does not hold is what `classifyVerdicts` refuses
@@ -358,7 +360,9 @@ export async function storeOutboxRow(
             );
         }
         verdictOutcome = put.outcome;
-        attestationOutcome = (await putAttestation(store, attestation)).outcome;
+        const put2 = await putAttestation(store, attestation);
+        attestationOutcome = put2.outcome;
+        written = put2;
     } catch (error) {
         return pending(`upload failed: ${messageOf(error)}`);
     }
@@ -371,13 +375,12 @@ export async function storeOutboxRow(
                 `${stamp.verdictHash} is not in the store after its upload`
             );
         }
-        if (
-            (await readAttestation(
-                store,
-                stamp.verdictHash,
-                attribution.attestationAuthor
-            )) === null
-        ) {
+        // The EXACT object this upload wrote, byte for byte — never "some
+        // attestation by this author": an earlier word by the same author
+        // answering for a revision whose write was dropped is how a revised
+        // grade once vanished while its row slimmed (issue #11395).
+        const reread = await readAttestationObject(store, written.name);
+        if (reread === null || !sameBytes(reread.bytes, written.bytes)) {
             return pending(
                 `the attestation of ${stamp.verdictHash} by ${attribution.attestationAuthor} is not in the store after its upload`
             );

@@ -61,7 +61,7 @@ import {
     type ResolutionOutboxRow,
 } from "../verdictResolutionsOutbox";
 import {
-    attestationObjectName,
+    attestationRevisionPrefix,
     putAttestation,
     putVerdict,
     readAttestation,
@@ -261,7 +261,9 @@ describe("a local judgement reaches the bucket through the writer (issue #3745)"
 
         expect(report).toEqual({ stored: 1, alreadySlim: 0, pending: [] });
         expect([...store.objects.keys()].sort()).toEqual([
-            attestationObjectName(VERDICT_ID, LOCAL_AUTHOR),
+            expect.stringContaining(
+                attestationRevisionPrefix(VERDICT_ID, LOCAL_AUTHOR)
+            ),
             verdictObjectName(VERDICT_ID),
         ]);
         expect(await readVerdict(store, VERDICT_ID)).toEqual(JUDGEMENT);

@@ -59,7 +59,8 @@ derived from it. Training data that grows without bound is the second case.
    different name the lock does not carry, so verification is re-hashing and
    nothing else. The `v1-` prefix versions the CANONICALISATION, not the
    payload.
-4. **Attestations are separate objects**, `attestations/<verdictId>/<author>`.
+4. **Attestations are separate objects**, `attestations/<verdictId>/<author>`
+   (since issue #11395, one object per revision: § Amendment below).
    A verdict with no attestation never enters the lock. Two testers agreeing
    are one verdict with two attestations — agreement is counted, never fitted
    twice. The author is `${deployment}:${userId}`, never an email: user ids
@@ -242,3 +243,31 @@ a role, never a name in code); with none of theirs, the least committal grade
 present. Grades stay outside the verdict id (§3). A regrade is a lock change
 that the PR diff shows, never a silent one between two promotions.
 `convex/gre/ai/verdicts/grade.ts`.
+
+## Amendment (issue #11395, 2026-12-01): an author revises their attestation
+
+§4 named an attestation by (verdict, author), and the store never
+overwrites, so an author's second word on a Verdict (a new grade, other
+accepted alternatives) answered `"exists"` and was dropped. The drain re-read
+only that some attestation stood at that name, so the row slimmed anyway.
+
+**A revision is a new immutable object**, as a changed resolution already is
+(§6): `attestations/<verdictId>/<author>/<revisionId>`, the revision id being
+`v1-<sha256>` over the attestation's canonical bytes, `createdAt` included.
+The same word uploaded twice is one object (`"exists"`); a revised one is
+another. Every attestation is written this way. Objects at the old
+`attestations/<verdictId>/<author>` name are never rewritten and are still
+read.
+
+**Readers keep one attestation per (verdict, author): the newest
+`createdAt`** (an undated one is oldest; a tie goes to the larger canonical
+encoding, so a listing's order never decides). The rule is the readers', never
+the store's: `readStoredCorpus`, the review merge (store plus outbox) and a
+promotion's store validation all read through
+`convex/gre/ai/verdicts/currentAttestation.ts`. An earlier word stays in the
+bucket as history. The issue #10087 grade rule then reads one grade per author,
+the current one.
+
+**The drain confirms the exact object it wrote**: it re-reads the revision
+name and compares bytes, so an earlier word by the same author can never
+pass for a dropped write. The writer's grant stays create-only.
