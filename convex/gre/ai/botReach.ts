@@ -105,6 +105,7 @@ import { outsideGamePose } from "./botReachOutsideGame";
 import { costAlternativesPose } from "./botReachCostAlternatives";
 import { handRefillSpell } from "./botReachHandRefill";
 import { targetDiscardSpell } from "./botReachTargetDiscard";
+import { targetLibraryPose } from "./botReachTargetLibrary";
 export { castShape } from "./botReachForm";
 
 /** CR 115.1 — a spell that targets a SPELL needs one on the stack. Lives
@@ -1054,6 +1055,17 @@ export function botReachSpec(
         });
     }
     const wholeLibrary = paysBodyForDraw(def);
+    const targetLibrary = targetLibraryPose(def, cycle[0]!);
+    if (targetLibrary.ownsLibraries)
+        // The pose sizes the opponent's library itself; `libraryCount` would
+        // fill it too, so the holder's pile is seeded by hand instead.
+        cards.push({
+            name: cycle[0]!,
+            owner: "me",
+            zone: "library",
+            count: LIBRARY_FILLER,
+        });
+    cards.push(...targetLibrary.cards);
     if (drawsForController(def) || handRefillSpell(def))
         cards.push({
             name: DRAWN_SPELL,
@@ -1143,7 +1155,8 @@ export function botReachSpec(
                   ? "END_STEP"
                   : window,
         turn: 3,
-        libraryCount: wholeLibrary ? 0 : LIBRARY_FILLER,
+        libraryCount:
+            wholeLibrary || targetLibrary.ownsLibraries ? 0 : LIBRARY_FILLER,
         // CR 400.2 — a card the holder can discard or reveal that is never a
         // castable alternative: an opaque placeholder resolves to no
         // definition, so it cannot compete with the card for the decision.
