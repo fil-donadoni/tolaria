@@ -975,7 +975,7 @@
         {
             "label": "turn control: takes the opponent's next turn with Mindslaver at its own end step",
             "tier": "must",
-            "needsSetup": false
+            "needsSetup": true
         }
     ],
     "Mishra's Factory": [

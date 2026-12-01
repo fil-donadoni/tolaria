@@ -229,3 +229,32 @@ single visible card carries the difference.
 at the horizon an 8-mana card held with 8 lands is worth its latent `hand`
 value plus `manaDevelopment`, more than the controlled turn the cast realizes.
 That is the held-expensive-card bias, a class of its own (its own issue).
+
+## Amendment II (2026-12-01, issue #11368): below the root, a Turn Control past the horizon is not drawn
+
+The keep twin was an outcome tie, settled by `material-tiebreak` (default 9/10
+on the robustness audit's wide seeds). Mindslaver kept scored about 260 margin
+over Mindslaver sacrificed, yet `pass`'s mean margin read -24.1 against the
+activation's -23.6. In the `pass` line the rollout's ε draw activated it at
+nearly every Bot window of the opponent's turn. Made there, or anywhere after
+the root's own turn, the activation controls a turn that begins past the
+rollout horizon (ADR 0015: the Bot's next precombat main). The `pass` edge
+paid the cost and no leaf played the turn it bought.
+
+**Decision.** `isPastHorizonTurnControl` (`convex/gre/search.ts`) drops a Bot
+move whose script holds `controlNextTurn` from both rollout policies and from
+the tree below the root, unless it is made in the root's own turn with the Bot
+active. That is the one window where the controlled turn is the opponent's next
+one, inside the horizon. It is the same trade as the doomed-entry and
+one-sided-put prunes: only the root weighs it, wherever the root stands. The
+keep twin reads ROBUST on `mean-reward` (20/20; `pass` 0.618 against 0.489).
+
+**What it exposed.** The fire entry had won by the same bias. With `pass`
+keeping Mindslaver at its latent price, a controlled turn whose hand is
+re-sampled from a list that is 60% Plains realizes about what the kept source
+is worth, and the activation lost 0/5. The entry now reveals the opponent's
+hand (`reveal-hand`), so the plays the turn holds are known: 5/5 on its own
+seeds, NOISE-PINNED on the wide ones (18/20). Its baseline row is owned by
+issue #11485, which takes the price of a kept Turn Control source against the
+realized controlled turn. Per the owner's issue #9541 ruling, that price is
+chosen by a hosted `blade-census`, not by a probe.
