@@ -7,9 +7,9 @@
 // with ONE narrow exception (issue #2106): a self-referential "would be put
 // into a graveyard from anywhere ... instead" clause is intrinsic to the
 // object itself, not to it sitting on a battlefield, so `ReplacementEffect
-// .appliesFromAnyZone` lets `collectReplacements` also find it by instance id
+// .appliesFromAnyZone` lets `collectReplacementCandidates` also find it by instance id
 // while the card sits in hand/library/on the stack. See that flag's doc
-// comment and `collectReplacements` below.
+// comment and `collectReplacementCandidates` below.
 //
 // CR 616.1 — which effect applies first is ONE question with ONE answer:
 // `orderReplacementCandidates`. Every class of effect that can modify an event
@@ -92,7 +92,7 @@ import {
 
 /** Finds a card instance ANYWHERE in the game — every zone of every player,
  *  plus the stack — by its instance id. Used only by the self-referential
- *  graveyard-bound / discard lookup below: unlike the battlefield scan `collectReplacements`
+ *  graveyard-bound / discard lookup below: unlike the battlefield scan `collectReplacementCandidates`
  *  otherwise runs, this looks up exactly ONE known instance (never a wide
  *  scan), so it cannot leak a replacement onto a different copy of the same
  *  card. */
@@ -119,7 +119,7 @@ function findCardInstanceAnywhere(
     return state.stack.find((s) => s.id === instanceId);
 }
 
-/** The event kinds whose `collectReplacements` also runs the self-only lookup
+/** The event kinds whose `collectReplacementCandidates` also runs the self-only lookup
  *  honouring `ReplacementEffect.appliesFromAnyZone` — the kinds whose event
  *  names ONE specific card that may be off the battlefield. `"graveyard-bound"`
  *  (issue #2106 — Blightsteel Colossus, anywhere) and `"discard"` (issue #3814
@@ -525,7 +525,7 @@ export function buildPermanentView(card: CardInstanceState): PermanentView {
  *  each in battlefield-declaration order. A draw replacement lives on a card
  *  definition's `drawReplacement` field (NOT the sync `replacementEffects[]`,
  *  because a draw replacement is applied at the resumable draw seam), so this
- *  is a separate scan from `collectReplacements`. The seam (`planDrawStep`)
+ *  is a separate scan from `collectReplacementCandidates`. The seam (`planDrawStep`)
  *  walks this list: every count outcome applies — `modify-count` deltas add,
  *  `multiply-count` factors compound, folded in this order
  *  (CR 616.1f repeats the process until nothing is left to apply; CR 614.5
@@ -1566,7 +1566,7 @@ export function applyEnterBattlefieldReplacements(
  *
  *  ORDER WHEN SEVERAL APPLY (CR 616.1). The affected object's controller picks;
  *  the engine has no such prompt (issue #2054) and applies the deterministic
- *  `collectReplacements` order instead — APNAP from the active player, then
+ *  `orderReplacementCandidates` order instead — APNAP from the active player, then
  *  battlefield-declaration order within a player. For this kind the choice is
  *  UNOBSERVABLE while every member is a multiplier (multiplication commutes:
  *  two doublers give 4 either way, CR 614.5's own example), and becomes
@@ -1601,7 +1601,7 @@ export function applyTokenCreatedReplacements(
  *  token twin above: Michelangelo's "+1" and a hypothetical doubler do not
  *  commute (1 → (1+1)×2 = 4 vs 1 → 1×2+1 = 3). Paper gives the choice to the
  *  affected permanent's controller; the engine has no such prompt (issue #2054)
- *  and applies `collectReplacements`'s deterministic order — APNAP from the
+ *  and applies `orderReplacementCandidates`'s deterministic order — APNAP from the
  *  active player, then battlefield-declaration order. With Michelangelo the
  *  only shipped member of the family there is nothing yet to order against, and
  *  the prompt is #2054's to add, not this seam's to invent.

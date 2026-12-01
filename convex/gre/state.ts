@@ -1719,7 +1719,8 @@ export function firePreventionRider(
  *  covers a damage event from `sourceInstanceId`. Without `recipient` it reads
  *  only the recipient-AGNOSTIC shields: "prevent all damage <source> would
  *  deal" prevents it to a player, a creature, a planeswalker and anything
- *  else alike, and that call sits before CR 614 in `runDamageReplacement`.
+ *  else alike. The damage funnel reads that half one shield at a time
+ *  (`sourceShieldCoversEvent`), as the first-ranked CR 616.1 candidates.
  *
  *  `recipient` (CR 615.1a, issue #5410) switches to the OTHER half of the
  *  list: only the shields carrying `recipientPlayerId` ("dealt to you by a
@@ -6885,10 +6886,11 @@ export function bumpArtifactDamageToPlayer(
  *  CR 616.1 — when two or more replacement/prevention effects would apply to
  *  the same event, the RULES give the choice of which applies first to the
  *  affected object's controller (or that player, for an event affecting a
- *  player). This engine does not model that choice anywhere: the
- *  source-scoped shield is unconditionally applied FIRST, before any CR 614
- *  replacement (`applyDamageReplacements` / `state.damageRedirections`) or
- *  CR 615.1 target-keyed shield is even consulted. That is a CONSERVATIVE,
+ *  player). This engine does not model that choice anywhere: its fixed answer
+ *  is `orderReplacementCandidates` (`gre/replacements.ts`), which ranks the
+ *  source-scoped shield FIRST, before any CR 614 replacement
+ *  (`applyDamageReplacements` / `state.damageRedirections`) or CR 615.1
+ *  target-keyed shield in the same candidate set. That is a CONSERVATIVE,
  *  hard-coded resolution, not a proof of equivalence — for most shield
  *  shapes it happens to produce the same outcome (a source shield reduces
  *  the damage to 0, so a redirect or amount-rewrite has nothing left to act
@@ -6905,8 +6907,9 @@ export function bumpArtifactDamageToPlayer(
  *  (source-shield-first) order documented above instead of offering the
  *  choice. tracked-by: #2054.
  *
- *  Putting the gate here rather than at the four sinks is still deliberate:
- *  `runDamageReplacement` is the one funnel every sink already calls, so a
+ *  Consulting the shield in this funnel's candidate walk rather than at the
+ *  four sinks is deliberate: `runDamageReplacement` is the one funnel every
+ *  sink already calls (and `applyDamageReplacements` has no other caller), so a
  *  future fifth damage path cannot silently miss the shield (the failure
  *  mode a parallel per-sink check invites) — only the ORDER relative to
  *  other replacements is the open question, not whether the shield is

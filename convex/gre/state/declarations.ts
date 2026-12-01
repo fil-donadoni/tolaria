@@ -6047,7 +6047,7 @@ export type GameState = {
      *  ability created with NO object left to carry them: "they can't gain
      *  life for the rest of the game" (Screaming Nemesis, Stigma Lasher). The
      *  effect lives here, not on a permanent, so it outlasts its source's
-     *  leaving the battlefield — `collectReplacements` and the layer registry
+     *  leaving the battlefield — `collectReplacementCandidates` and the layer registry
      *  both scan objects, and this has none. Never cleared: an entry's
      *  duration is the rest of the game (a turn-scoped lock is a different
      *  boundary and keeps its own `…ThisTurn` slot). One entry per (player,
