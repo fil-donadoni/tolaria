@@ -106,6 +106,7 @@ import { costAlternativesPose } from "./botReachCostAlternatives";
 import { handRefillSpell } from "./botReachHandRefill";
 import { targetDiscardSpell } from "./botReachTargetDiscard";
 import { targetLibraryPose } from "./botReachTargetLibrary";
+import { discardsFromEachPlayer } from "./botReachEachPlayerDiscard";
 export { castShape } from "./botReachForm";
 
 /** CR 115.1 — a spell that targets a SPELL needs one on the stack. Lives
@@ -544,6 +545,13 @@ function discardsFromTarget(def: CardDefinition): boolean {
             (script) => visit(script.effects) || visit(script.modes)
         )
     );
+}
+
+/** CR 701.9a — does the opponent discard: a discard aimed at a target, or one
+ *  every player makes? Either way the opponent holds a hand of
+ *  spells for it to take. */
+function opponentDiscards(def: CardDefinition): boolean {
+    return discardsFromTarget(def) || discardsFromEachPlayer(def);
 }
 
 /**
@@ -1083,7 +1091,7 @@ export function botReachSpec(
             zone: "library",
             count: LIBRARY_FILLER,
         });
-    if (discardsFromTarget(def))
+    if (opponentDiscards(def))
         cards.push({
             name: targetDiscardSpell(def, DRAWN_SPELL),
             owner: "opp",
@@ -1165,7 +1173,7 @@ export function botReachSpec(
         // filler as the representative and the card read as never chosen.
         hiddenHand: {
             me: 1,
-            ...(discardsFromTarget(def) ? { opp: TARGET_HAND } : {}),
+            ...(opponentDiscards(def) ? { opp: TARGET_HAND } : {}),
         },
         activePlayer: window === OPPONENT_END_STEP_WINDOW ? "opp" : "me",
         priority: "me",
