@@ -57,6 +57,13 @@ import { delayedPayment } from "./botReachDelayedPayment";
  *  holds. */
 const LIBRARY_CANDIDATES = ["Craw Wurm", "Juggernaut"] as const;
 
+/** Creatures a search whose filter names a creature subtype none of the
+ *  candidates above carries is posed against, one per shipped filter: a
+ *  Dragon (CR 205.3m). They come after every other candidate of their list,
+ *  so a search some earlier candidate already meets is posed exactly as
+ *  before. */
+const SUBTYPED_CANDIDATES = ["Dragon Whelp"] as const;
+
 /** Cards a search whose filter names a card type or subtype no creature
  *  above carries is posed against, one per shipped filter: an instant, a
  *  sorcery, an enchantment, an Equipment (an artifact too), a Mercenary, a
@@ -85,12 +92,23 @@ const HAND_CANDIDATES = [
     "Trained Armodon",
     "Grizzly Bears",
     ...TYPED_CANDIDATES,
+    ...SUBTYPED_CANDIDATES,
 ] as const;
 
 /** Cards a put-on-top search is posed against: the library candidates, then
  *  the typed ones. The card is drawn next turn (CR 504.1), not cast now, so
  *  no castability is asked of it. */
-const TOP_CANDIDATES = [...LIBRARY_CANDIDATES, ...TYPED_CANDIDATES] as const;
+const TOP_CANDIDATES = [
+    ...LIBRARY_CANDIDATES,
+    ...TYPED_CANDIDATES,
+    ...SUBTYPED_CANDIDATES,
+] as const;
+
+/** Cards a search that puts its find onto the battlefield is posed against. */
+const BATTLEFIELD_CANDIDATES = [
+    ...LIBRARY_CANDIDATES,
+    ...SUBTYPED_CANDIDATES,
+] as const;
 
 /** The holder's library search (its filter and the binding its result lands
  *  in), at any depth, or undefined. */
@@ -281,7 +299,7 @@ export function libraryPutPose(
         ? TOP_CANDIDATES
         : toHand
           ? HAND_CANDIDATES
-          : LIBRARY_CANDIDATES;
+          : BATTLEFIELD_CANDIDATES;
     const victims = sacrificeCandidatesOf(def, permanents);
     const matchList: CardDefinition[] = [];
     for (let i = 0; i < candidates.length; i++) {
