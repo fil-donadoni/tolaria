@@ -15,12 +15,12 @@
 import { generatedVector } from "../generatedVector/generate";
 import { sortedNamedEntries } from "../generatedVector/vector";
 import { candidateSettledState } from "../verdicts/evalPairs";
-import { playbookReferenceAnswer, playbookRequestOf } from "./contract";
 import {
+    playbookReferenceAnswer,
+    playbookRequestOf,
     proposalOfAnswer,
-    type Playbook,
-    type PlaybookQuestion,
-} from "./consult";
+} from "./contract";
+import type { Playbook, PlaybookQuestion } from "./consult";
 import type { PlaybookEntry, PlaybookVectors } from "./types";
 
 /** How many nearest entries an in-memory Playbook reads, unless told. */

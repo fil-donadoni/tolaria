@@ -259,7 +259,7 @@ import type {
     PlaybookKind,
     PlaybookProposal,
 } from "./ai/playbook/consult";
-import type { PlaybookSupport } from "./ai/playbook/contract";
+import type { PlaybookSupport } from "./ai/playbook/source";
 // Ladder A/B config seam (issue #1924) — null in live play, so every knob
 // below stays at its production default outside a ladder run.
 import {

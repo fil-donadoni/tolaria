@@ -7,7 +7,8 @@
 // vector for it). `inMemoryPlaybook` (`./inMemory`) answers from a given set
 // of entries through the contract's exact reference answer — the tests' source
 // and the reference a remote one must reproduce. The remote one is a later
-// ticket; its network answer is read the same way (`proposalOfAnswer`).
+// ticket; its network answer is read the same way (`proposalOfAnswer`,
+// `./contract`).
 //
 // SYNCHRONOUS ON PURPOSE. The search asks once per real decision, on the real
 // root, before its first iteration, and a search is a synchronous loop. A
@@ -18,12 +19,14 @@
 // the shipped vector, read only at the root (`search.ts`).
 //
 // Light on purpose: no engine import at runtime, so the Brain Worker can name
-// the absent Playbook without bundling the vector code `./inMemory` needs.
+// the absent Playbook without bundling the vector code `./inMemory` needs, and
+// type imports of leaves only (`./source`), so the search's graph never
+// reaches the Verdict modules an entry is built from.
 
 import type { DeckKnowledgeBySeat } from "../../deckKnowledge";
 import type { Move } from "../../moves";
 import type { GameState } from "../../state";
-import type { PlaybookAnswer, PlaybookSupport } from "./contract";
+import type { PlaybookSupport } from "./source";
 
 /** What the search asks: the real root, the deciding seat, and the root
  *  candidates in the search's own order. */
@@ -58,25 +61,3 @@ export const ABSENT_PLAYBOOK: Playbook = {
     kind: "absent",
     propose: () => null,
 };
-
-/** The proposal a contract answer makes, or `null` when it makes none. The
- *  nearest distance is read over every neighbour, supporting or not. */
-export function proposalOfAnswer(
-    answer: PlaybookAnswer
-): PlaybookProposal | null {
-    if (answer.proposal === null) return null;
-    const row = answer.candidates.find((c) => c.index === answer.proposal);
-    if (!row || row.support.length === 0) return null;
-    let nearest = Infinity;
-    for (let i = 0; i < answer.candidates.length; i++) {
-        const list = answer.candidates[i].support;
-        for (let j = 0; j < list.length; j++) {
-            if (list[j].distance < nearest) nearest = list[j].distance;
-        }
-    }
-    return {
-        index: answer.proposal,
-        nearestDistance: nearest,
-        support: row.support.slice(),
-    };
-}

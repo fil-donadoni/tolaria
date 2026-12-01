@@ -10,8 +10,10 @@
 // Pure and client-only (ADR 0074): it reads a trace the search already built.
 
 import type { PlaybookTrace } from "@convex/gre";
-import type { PlaybookSupport } from "@convex/gre/ai/playbook/contract";
-import type { PlaybookSourceKind } from "@convex/gre/ai/playbook/types";
+import type {
+    PlaybookSourceKind,
+    PlaybookSupport,
+} from "@convex/gre/ai/playbook/source";
 
 /** How the box names each kind of source an entry comes from. */
 export const PLAYBOOK_SOURCE_LABELS: Record<PlaybookSourceKind, string> = {

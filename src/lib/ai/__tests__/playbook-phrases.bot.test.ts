@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { PlaybookTrace } from "@convex/gre";
-import { PLAYBOOK_SOURCE_KINDS } from "@convex/gre/ai/playbook/types";
+import { PLAYBOOK_SOURCE_KINDS } from "@convex/gre/ai/playbook/source";
 import {
     PLAYBOOK_SOURCE_LABELS,
     playbookEntryLine,
