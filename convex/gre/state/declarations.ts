@@ -652,6 +652,9 @@ export type CardInstanceState = {
          *  or already present). Exactly one occurrence is spliced out on
          *  expiry. */
         addedSubtype?: string;
+        /** Further subtypes the animation added (`AnimateSpec.subtypes`);
+         *  each is spliced out on expiry. */
+        addedSubtypes?: string[];
         /** CR 205.3m (issue #10511) — the animation adds EVERY creature type
          *  (`AnimateSpec.allCreatureTypes`, Mutavault). Recorded as a flag, not
          *  the ~300-name list: the layer-4 derivation expands it from

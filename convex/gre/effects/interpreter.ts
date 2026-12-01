@@ -5885,6 +5885,7 @@ export const OP_EXECUTORS: {
             power,
             toughness,
             subtype: op.subtype,
+            subtypes: op.subtypes,
             // CR 205.3m (issue #10511) — "with all creature types".
             allCreatureTypes: op.allCreatureTypes,
             additionalTypes: op.additionalTypes,

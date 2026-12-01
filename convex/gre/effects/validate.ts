@@ -6503,6 +6503,8 @@ const OP_SCHEMAS: OpSchemaTable = {
             power: isBaseStatValue,
             toughness: isBaseStatValue,
             subtype: isNonEmptyString,
+            subtypes: (v) =>
+                Array.isArray(v) && v.length > 0 && v.every(isNonEmptyString),
             // CR 205.3m (issue #10511) — "with all creature types".
             allCreatureTypes: (v) => v === true,
             additionalTypes: (v) => isStringArray(v, TOKEN_CARD_TYPES),

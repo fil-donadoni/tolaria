@@ -3139,6 +3139,7 @@ function lowerAnimation(
     }
     const lowered: AnimateSpecWithPT = { power, toughness };
     if (anim.addedSubtype !== undefined) lowered.subtype = anim.addedSubtype;
+    if (anim.addedSubtypes) lowered.subtypes = anim.addedSubtypes.slice();
     if (anim.addedAllCreatureTypes) lowered.allCreatureTypes = true;
     if (anim.addedTypes && anim.addedTypes.length > 0) {
         lowered.additionalTypes = anim.addedTypes.slice();

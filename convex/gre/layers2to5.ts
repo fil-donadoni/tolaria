@@ -791,13 +791,15 @@ function finishEffectsFor(
         // animation and a later creature-type set still replaces it.
         const addedSubtypes = (
             animation.addedSubtype !== undefined ? [animation.addedSubtype] : []
-        ).concat(
-            animation.addedAllCreatureTypes
-                ? [...CREATURE_SUBTYPES].filter(
-                      (s) => s !== animation.addedSubtype
-                  )
-                : []
-        );
+        )
+            .concat(animation.addedSubtypes ?? [])
+            .concat(
+                animation.addedAllCreatureTypes
+                    ? [...CREATURE_SUBTYPES].filter(
+                          (s) => s !== animation.addedSubtype
+                      )
+                    : []
+            );
         if (addedSubtypes.length > 0 && animation.seq !== undefined) {
             entries.push({
                 id: `ce-animate-subtype-${instance.id}`,
