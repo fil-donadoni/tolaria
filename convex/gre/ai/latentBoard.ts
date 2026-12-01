@@ -267,6 +267,48 @@ export function withCardEntered(
     };
 }
 
+/** The realised loss of the `count` permanents `casterId` would sacrifice
+ *  among its own matching `effectFilter` once `card` has entered: the
+ *  cheapest ones, `card` itself among the candidates (CR 603.6a — the
+ *  newcomer is on the battlefield when its enters trigger resolves;
+ *  CR 701.21a — only a permanent's controller sacrifices it, and it keeps its
+ *  best). Points; `undefined` for a filter the lens cannot match exactly. */
+function enteredSacrificeLoss(
+    state: GameState,
+    casterId: string,
+    card: CardInstanceState,
+    effectFilter: EffectCardFilter | undefined,
+    count: number,
+    realisedLoss: RealisedLoss
+): number | undefined {
+    const filter = sweepPermanentFilter(effectFilter);
+    if (filter === UNREADABLE_SWEEP_FILTER) return undefined;
+    const entered = withCardEntered(state, casterId, card);
+    const caster = entered.state.players.find((p) => p.id === casterId);
+    if (!caster) return undefined;
+    const losses: number[] = [];
+    const permList = caster.battlefield;
+    for (let i = 0; i < permList.length; i++) {
+        const perm = permList[i];
+        if (
+            filter !== undefined &&
+            !matchesPermanentFilter(
+                effectivePermanentView(entered.state, perm),
+                filter,
+                { supertypesOf: liveSupertypesOf }
+            )
+        ) {
+            continue;
+        }
+        losses.push(realisedLoss(perm));
+    }
+    losses.sort((a, b) => a - b);
+    let taken = 0;
+    const kept = Math.min(Math.max(0, count), losses.length);
+    for (let i = 0; i < kept; i++) taken += losses[i]!;
+    return taken;
+}
+
 /** Whether `player` controls a permanent with an ability that uses the stack
  *  (a non-mana activated ability or a triggered one). */
 function standsAbilityOnBoard(player: PlayerState): boolean {
@@ -600,6 +642,19 @@ export function makeLatentBoardLens(
     };
     if (card.zone !== "battlefield") {
         lens.heldEngineFraction = weights.heldDifferentialFraction;
+        lens.enteredSacrificeUnits = (effectFilter, count) => {
+            const units = enteredSacrificeLoss(
+                state,
+                casterId,
+                card,
+                effectFilter,
+                count,
+                realisedLoss
+            );
+            if (units === undefined) return undefined;
+            measured = true;
+            return units / denominator;
+        };
     }
     // Issue #5163 (ADR 0151) — a symmetric lock's standing worth, read on
     // the board the card would leave behind: the same per-leaf netting
