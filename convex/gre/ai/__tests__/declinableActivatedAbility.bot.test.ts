@@ -12,7 +12,10 @@ import type {
     EffectOp,
     TriggeredAbility,
 } from "../../../cards/types";
-import { dslRealizedAbilityScriptValue } from "../cardScriptValue";
+import {
+    dslAbilityScriptOpValue,
+    dslRealizedAbilityScriptValue,
+} from "../cardScriptValue";
 
 /** "You skip your next turn" — a script that reads as a loss to the
  *  controller of the ability. */
@@ -49,6 +52,16 @@ describe("a declinable activated ability never lowers its permanent's worth (CR 
     it("reads a controller-only ability whose script is a net loss as nothing", () => {
         const def = creatureWith({ activatedAbilities: [activated()] });
         expect(dslRealizedAbilityScriptValue(def)).toBe(0);
+    });
+
+    it("still READS the declined option, at zero, so the card keeps a reading", () => {
+        const def: CardDefinition = {
+            ...creatureWith({ activatedAbilities: [activated()] }),
+            types: ["Artifact"],
+            power: undefined,
+            toughness: undefined,
+        };
+        expect(dslAbilityScriptOpValue(def)).toEqual({ points: 0, tags: [] });
     });
 
     it("still charges an ability only the opponents may activate", () => {

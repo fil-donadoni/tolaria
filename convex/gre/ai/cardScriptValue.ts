@@ -862,9 +862,14 @@ function abilityScriptOpValue(
         // whose script costs its controller more than it gives (a pump that
         // skips their next turn) is an option they decline, worth nothing to
         // the permanent, never a debt on it. A trigger has no such choice and
-        // keeps its sign.
-        if (ability.controllerOption === true && v.points < 0) continue;
-        acc = acc ? mergeOpValue(acc, v) : v;
+        // keeps its sign. The declined option is still READ — at zero, on no
+        // feature dimension — so a card whose every script is such an option
+        // keeps a reading and never falls to the unread `base + MV` floor.
+        const read: OpValue =
+            ability.controllerOption === true && v.points < 0
+                ? { points: 0, tags: [] }
+                : v;
+        acc = acc ? mergeOpValue(acc, read) : read;
     }
     // CR 603.7a (issue #3383) — the card's own delayed-trigger TEMPLATES, on
     // top of its abilities: a delayed body is part of what the card does, and
