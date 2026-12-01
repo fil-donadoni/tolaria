@@ -1291,6 +1291,45 @@ export default defineSchema({
         // that used to live on the event row.
         pool: v.array(v.string()),
     }).index("by_event", ["eventId"]),
+    // The frozen DATABASE layer of one Draft's pick lookups (issue #10902):
+    // the event's `cardRatings` / `cardCapabilities` / `cardArchetypes` rows,
+    // kept to the cards it can deal, written once at the round-0 deal. Every
+    // Bot pick reads this ONE row instead of collecting the scope tables
+    // (`cardCapabilities` is scope-free, so that collect read the whole
+    // table). The seed layer stays the checked-in files. An Admin edit after
+    // start never reaches the event's picks. `convex/
+    // limitedPickSnapshotStore.ts` is the ONLY module that reads or writes it.
+    limitedPickSnapshots: defineTable({
+        eventId: v.id("limitedEvents"),
+        ratings: v.array(
+            v.object({
+                scope: v.string(),
+                cardId: v.string(),
+                rating: v.number(),
+            })
+        ),
+        capabilities: v.array(
+            v.object({
+                cardId: v.string(),
+                provides: v.array(v.string()),
+                requires: v.array(v.string()),
+                comboEdges: v.optional(
+                    v.array(
+                        v.object({ cardId: v.string(), weight: v.number() })
+                    )
+                ),
+                reviewed: v.boolean(),
+            })
+        ),
+        archetypes: v.array(
+            v.object({
+                scope: v.string(),
+                cardId: v.string(),
+                archetypes: v.array(v.string()),
+                reviewed: v.boolean(),
+            })
+        ),
+    }).index("by_event", ["eventId"]),
     // Who is seated at which event: one row per (User, event) pair, the
     // indexable mirror of `limitedEvents.seats[].userId`.
     //
