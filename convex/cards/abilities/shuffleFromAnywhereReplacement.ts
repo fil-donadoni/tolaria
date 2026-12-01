@@ -21,7 +21,7 @@
 //
 // Mechanism (`gre/replacements.ts`): `eventKind: "graveyard-bound"` +
 // `appliesFromAnyZone: true` opts this INTO the zone-agnostic self-lookup
-// `collectReplacements` runs for graveyard-bound events (in addition to its
+// `collectReplacementCandidates` runs for graveyard-bound events (in addition to its
 // normal battlefield scan), so the effect is found and applied while the
 // card is being milled from a library, discarded from a hand, or resolving
 // off the stack — none of which has the source on a battlefield to carry a

@@ -7,21 +7,39 @@
 // with ONE narrow exception (issue #2106): a self-referential "would be put
 // into a graveyard from anywhere ... instead" clause is intrinsic to the
 // object itself, not to it sitting on a battlefield, so `ReplacementEffect
-// .appliesFromAnyZone` lets `collectReplacements` also find it by instance id
+// .appliesFromAnyZone` lets `collectReplacementCandidates` also find it by instance id
 // while the card sits in hand/library/on the stack. See that flag's doc
-// comment and `collectReplacements` below.
+// comment and `collectReplacementCandidates` below.
 //
-// Apply order at any damage / life-change / discard / lose-game site:
-//   1. CR 614 replacement loop (this module)
-//   2. CR 615 prevention shields (existing `consumePreventionIfAny` /
-//      `applyTargetPrevention` in state.ts)
-//   3. Original action runs against the (possibly rewritten) payload.
+// CR 616.1 — which effect applies first is ONE question with ONE answer:
+// `orderReplacementCandidates`. Every class of effect that can modify an event
+// is a member of one candidate set (`ReplacementCandidate`), ranked by class
+// and then by an explicit seat/slot key:
+//   1. `source-prevention` — CR 615 source-scoped shields (damage only);
+//   2. `replacement` — CR 614 continuous replacements, APNAP from the active
+//      player, then battlefield-declaration order;
+//   3. `one-shot-replacement` — CR 614 transient shields
+//      (`state.damageRedirections`, destroy shields, graveyard grants);
+//   4. `target-prevention` — CR 615 shields keyed to the FINAL recipient.
+// The apply loop below applies classes 1–2 and stops at the first candidate of
+// a later class: classes 3–4 are applied by their own appliers once the loop
+// has settled the event (`applyTransientDamageRedirections`, the sinks'
+// `consumePreventionIfAny` / `applyTargetPrevention`), in exactly that rank.
+// The order is the engine's fixed stand-in for the affected player's choice
+// (CR 616.1e), which is not modelled. tracked-by: #2054
+//
+// CR 616.1a–d ladder, per family (census: `replacementOrderCensus.test.ts`):
+//   damage, draw, graveyard-bound, life-change, discard, lose-game, tap,
+//   destroy — implicitly satisfied: a self-replacement (CR 614.15) is part of
+//   the resolving effect's own script and settles the event BEFORE it reaches
+//   its entry point; 616.1b–d name entry events and cannot arise.
+//   enters-battlefield — 616.1a implicit as above; 616.1b–d UNENFORCED: the
+//   CR 614.1c "as it enters" choices (a copy among them) are read after this
+//   loop has already applied every CR 614 entry replacement.
 //
 // CR 614.5: a given replacement applies at most once per event. The loop
-// tracks `(sourceInstanceId|effectId)` keys to honor that, and is bounded by
-// a sanity cap (64 iterations) against pathological cycles. Player choice of
-// replacement order (CR 616.1e) is currently deterministic — APNAP, then
-// battlefield-declaration order. Adequate for the present LEA card set.
+// tracks one key per candidate to honor that, and is bounded by a sanity cap
+// (64 iterations) against pathological cycles.
 
 import { findPermanent } from "./lookup";
 import type {
@@ -47,6 +65,7 @@ import type {
     ReplacementEvent,
     ReplacementEventKind,
     ReplacementStateView,
+    SourceDamagePreventionShield,
     TapReplacementEvent,
     TokenCreatedReplacementEvent,
 } from "../cards/types";
@@ -68,11 +87,12 @@ import {
     payRemoveCounterCost,
     putHandCardOntoBattlefield,
     reduceLifeFromDamage,
+    sourceShieldCoversEvent,
 } from "./state";
 
 /** Finds a card instance ANYWHERE in the game — every zone of every player,
  *  plus the stack — by its instance id. Used only by the self-referential
- *  graveyard-bound / discard lookup below: unlike the battlefield scan `collectReplacements`
+ *  graveyard-bound / discard lookup below: unlike the battlefield scan `collectReplacementCandidates`
  *  otherwise runs, this looks up exactly ONE known instance (never a wide
  *  scan), so it cannot leak a replacement onto a different copy of the same
  *  card. */
@@ -99,7 +119,7 @@ function findCardInstanceAnywhere(
     return state.stack.find((s) => s.id === instanceId);
 }
 
-/** The event kinds whose `collectReplacements` also runs the self-only lookup
+/** The event kinds whose `collectReplacementCandidates` also runs the self-only lookup
  *  honouring `ReplacementEffect.appliesFromAnyZone` — the kinds whose event
  *  names ONE specific card that may be off the battlefield. `"graveyard-bound"`
  *  (issue #2106 — Blightsteel Colossus, anywhere) and `"discard"` (issue #3814
@@ -108,7 +128,187 @@ function findCardInstanceAnywhere(
 export const SELF_LOOKUP_EVENT_KINDS: ReadonlySet<ReplacementEventKind> =
     new Set(["graveyard-bound", "discard"]);
 
-function collectReplacements(
+/** CR 616.1 — the class of an effect that can modify an event, in the rank
+ *  `orderReplacementCandidates` resolves it at (see the header). */
+export type ReplacementCandidateClass =
+    | "source-prevention"
+    | "replacement"
+    | "one-shot-replacement"
+    | "target-prevention";
+
+/** Lower applies first. The single ranking every class is compared by. */
+const CANDIDATE_CLASS_RANK: Record<ReplacementCandidateClass, number> = {
+    "source-prevention": 0,
+    replacement: 1,
+    "one-shot-replacement": 2,
+    "target-prevention": 3,
+};
+
+/** The transient CR 614 stores, in the order their appliers consult them. */
+export type OneShotReplacementStore =
+    | "damageRedirections"
+    | "destroyReplacementShields"
+    | "graveyardBoundRedirectThisTurn";
+
+/** The CR 615 shields keyed to an event's FINAL recipient, in the order the
+ *  damage funnel (the first two) and then every sink (the last three) consult
+ *  them. Each candidate's `seat` is its store's index here. */
+export const TARGET_PREVENTION_STORES = [
+    "recipientPreventionShields",
+    "recipientKeyedSourceShields",
+    "preventionEffects",
+    "playerDamagePrevention",
+    "targetPreventionShields",
+] as const;
+
+export type TargetPreventionStore = (typeof TARGET_PREVENTION_STORES)[number];
+
+type CandidateOrderKey = {
+    /** Every candidate's effect kind for the CR 615.12 / 614.9 damage locks;
+     *  undefined off the damage family and for an unclassified replacement. */
+    damageEffectKind: DamageEffectKind | undefined;
+    /** Second sort key: a player's APNAP position for a CR 614 replacement,
+     *  a store's position for a stored shield. */
+    seat: number;
+    /** Third sort key: the position within the seat. */
+    slot: number;
+};
+
+/** CR 616.1 — one member of the candidate set an event's replacement walk
+ *  orders: every effect that could modify the event, whichever store holds
+ *  it, tagged by class and (damage) effect kind. */
+export type ReplacementCandidate =
+    | (CandidateOrderKey & {
+          candidateClass: "source-prevention";
+          shield: SourceDamagePreventionShield;
+      })
+    | (CandidateOrderKey & {
+          candidateClass: "replacement";
+          source: CardInstanceState;
+          effect: ReplacementEffect;
+      })
+    | (CandidateOrderKey & {
+          candidateClass: "one-shot-replacement";
+          store: OneShotReplacementStore;
+      })
+    | (CandidateOrderKey & {
+          candidateClass: "target-prevention";
+          store: TargetPreventionStore;
+      });
+
+type ContinuousCandidate = Extract<
+    ReplacementCandidate,
+    { candidateClass: "replacement" }
+>;
+
+/** The comparator: class rank, then seat, then slot. Total over the keys the
+ *  collector assigns, so the order never depends on the input array's. */
+export function compareReplacementCandidates(
+    a: ReplacementCandidate,
+    b: ReplacementCandidate
+): number {
+    return (
+        CANDIDATE_CLASS_RANK[a.candidateClass] -
+            CANDIDATE_CLASS_RANK[b.candidateClass] ||
+        a.seat - b.seat ||
+        a.slot - b.slot
+    );
+}
+
+/** CR 616.1 — the order in which the engine applies `candidates`: its fixed
+ *  stand-in for the affected player's choice (CR 616.1e). Returns a new
+ *  array; the input is untouched. */
+export function orderReplacementCandidates(
+    candidates: readonly ReplacementCandidate[]
+): ReplacementCandidate[] {
+    return candidates.slice().sort(compareReplacementCandidates);
+}
+
+/** The seat of a self-only lookup entry (`appliesFromAnyZone`): a discarded
+ *  card's OWN replacement goes ahead of every battlefield source (seat -1),
+ *  a graveyard-bound one behind them all. */
+function selfLookupSeat(kind: ReplacementEventKind, playerCount: number) {
+    return kind === "discard" ? -1 : playerCount;
+}
+
+/** The candidates the apply loop does NOT apply (classes 3–4), one per
+ *  stored entry, so the set is whole for whoever orders it. */
+function collectStoredCandidates(
+    state: GameState,
+    kind: ReplacementEventKind,
+    out: ReplacementCandidate[]
+): void {
+    const pushStore = (
+        candidateClass: "one-shot-replacement" | "target-prevention",
+        store: OneShotReplacementStore | TargetPreventionStore,
+        seat: number,
+        kinds: readonly (DamageEffectKind | undefined)[]
+    ) => {
+        for (let slot = 0; slot < kinds.length; slot++) {
+            out.push({
+                candidateClass,
+                store,
+                damageEffectKind: kinds[slot],
+                seat,
+                slot,
+            } as ReplacementCandidate);
+        }
+    };
+    if (kind === "damage") {
+        pushStore(
+            "one-shot-replacement",
+            "damageRedirections",
+            0,
+            (state.damageRedirections ?? []).map(
+                (sh) => SHIELD_DAMAGE_EFFECT_KIND[sh.kind]
+            )
+        );
+        const prevention = (n: number) =>
+            new Array<DamageEffectKind>(n).fill("prevention");
+        const counts: Record<TargetPreventionStore, number> = {
+            recipientPreventionShields: (state.recipientPreventionShields ?? [])
+                .length,
+            recipientKeyedSourceShields: (
+                state.sourcePreventionShields ?? []
+            ).filter((sh) => sh.recipientPlayerId !== undefined).length,
+            preventionEffects: (state.preventionEffects ?? []).length,
+            playerDamagePrevention: (state.playerDamagePrevention ?? []).length,
+            targetPreventionShields: (state.targetPreventionShields ?? [])
+                .length,
+        };
+        for (let seat = 0; seat < TARGET_PREVENTION_STORES.length; seat++) {
+            const store = TARGET_PREVENTION_STORES[seat];
+            pushStore(
+                "target-prevention",
+                store,
+                seat,
+                prevention(counts[store])
+            );
+        }
+    } else if (kind === "destroy") {
+        pushStore(
+            "one-shot-replacement",
+            "destroyReplacementShields",
+            0,
+            new Array((state.destroyReplacementShields ?? []).length).fill(
+                undefined
+            )
+        );
+    } else if (kind === "graveyard-bound") {
+        pushStore(
+            "one-shot-replacement",
+            "graveyardBoundRedirectThisTurn",
+            0,
+            new Array((state.graveyardBoundRedirectThisTurn ?? []).length).fill(
+                undefined
+            )
+        );
+    }
+}
+
+/** CR 616.1 — every candidate that could modify an event of `kind`, unordered
+ *  (`orderReplacementCandidates` orders them). */
+export function collectReplacementCandidates(
     state: GameState,
     kind: ReplacementEventKind,
     /** The event currently being resolved, when known. Only consulted for
@@ -118,18 +318,49 @@ function collectReplacements(
     /** The card instance the event names when it is no longer in any zone
      *  array (a stack item already popped by its caller). */
     departing?: CardInstanceState
-): { source: CardInstanceState; effect: ReplacementEffect }[] {
+): ReplacementCandidate[] {
+    const out: ReplacementCandidate[] = [];
+    if (kind === "damage") {
+        // CR 615 — the recipient-AGNOSTIC source-scoped shields. A shield that
+        // is a CR 510.1c assignment restriction (`assignsNone`) is not a
+        // prevention effect, so no CR 615.12 lock suppresses it.
+        const shields = state.sourcePreventionShields ?? [];
+        for (let slot = 0; slot < shields.length; slot++) {
+            const shield = shields[slot];
+            if (shield.recipientPlayerId !== undefined) continue;
+            out.push({
+                candidateClass: "source-prevention",
+                shield,
+                damageEffectKind: shield.assignsNone ? "other" : "prevention",
+                seat: 0,
+                slot,
+            });
+        }
+    }
+    collectContinuousCandidates(state, kind, out, event, departing);
+    collectStoredCandidates(state, kind, out);
+    return out;
+}
+
+function collectContinuousCandidates(
+    state: GameState,
+    kind: ReplacementEventKind,
+    out: ReplacementCandidate[],
+    event?: ReplacementEvent,
+    departing?: CardInstanceState
+): void {
     const active = state.players.find((p) => p.id === state.activePlayerId);
     const opponents = state.players.filter(
         (p) => p.id !== state.activePlayerId
     );
+    // CR 101.4 — APNAP: the active player's seat is 0.
     const ordered = active ? [active].concat(opponents) : state.players;
 
-    const out: { source: CardInstanceState; effect: ReplacementEffect }[] = [];
     const battlefieldSourceIds = new Set<string>();
-    for (let i = 0; i < ordered.length; i++) {
-        const player = ordered[i];
+    for (let seat = 0; seat < ordered.length; seat++) {
+        const player = ordered[seat];
         const cardList = player.battlefield;
+        let slot = 0;
         for (let j = 0; j < cardList.length; j++) {
             const card = cardList[j];
             battlefieldSourceIds.add(card.id);
@@ -138,7 +369,15 @@ function collectReplacements(
                 liveStaticDefinition(card)?.replacementEffects ?? [];
             for (let k = 0; k < effects.length; k++) {
                 const r = effects[k];
-                if (r.eventKind === kind) out.push({ source: card, effect: r });
+                if (r.eventKind !== kind) continue;
+                out.push({
+                    candidateClass: "replacement",
+                    source: card,
+                    effect: r,
+                    damageEffectKind: r.damageEffectKind,
+                    seat,
+                    slot: slot++,
+                });
             }
         }
     }
@@ -175,9 +414,6 @@ function collectReplacements(
             const cardId = (self.card as { id?: string }).id;
             const def = cardId ? tryGetDefinition(cardId) : undefined;
             const effects = def?.replacementEffects ?? [];
-            const selfEntries = effects
-                .filter((r) => r.eventKind === kind && r.appliesFromAnyZone)
-                .map((r) => ({ source: self, effect: r }));
             // CR 616.1 — the affected player chooses which replacement to
             // apply; that choice is not modelled (deterministic order, see the
             // header). For a discard, the discarded card's OWN replacement
@@ -185,12 +421,22 @@ function collectReplacements(
             // source (Library of Leng: library top) — the default a player
             // would pick, and otherwise the card's clause could never win
             // (issue #3814). A graveyard-bound self effect keeps last place.
-            if (kind === "discard") out.unshift(...selfEntries);
-            else out.push(...selfEntries);
+            const seat = selfLookupSeat(kind, ordered.length);
+            let slot = 0;
+            for (let k = 0; k < effects.length; k++) {
+                const r = effects[k];
+                if (r.eventKind !== kind || !r.appliesFromAnyZone) continue;
+                out.push({
+                    candidateClass: "replacement",
+                    source: self,
+                    effect: r,
+                    damageEffectKind: r.damageEffectKind,
+                    seat,
+                    slot: slot++,
+                });
+            }
         }
     }
-
-    return out;
 }
 
 /** Exported for tests that need to call a `ReplacementEffect.appliesTo`
@@ -279,7 +525,7 @@ export function buildPermanentView(card: CardInstanceState): PermanentView {
  *  each in battlefield-declaration order. A draw replacement lives on a card
  *  definition's `drawReplacement` field (NOT the sync `replacementEffects[]`,
  *  because a draw replacement is applied at the resumable draw seam), so this
- *  is a separate scan from `collectReplacements`. The seam (`planDrawStep`)
+ *  is a separate scan from `collectReplacementCandidates`. The seam (`planDrawStep`)
  *  walks this list: every count outcome applies — `modify-count` deltas add,
  *  `multiply-count` factors compound, folded in this order
  *  (CR 616.1f repeats the process until nothing is left to apply; CR 614.5
@@ -502,32 +748,53 @@ function damageLockSuppresses(
     return true;
 }
 
+/** One CR 614.5 bookkeeping key per candidate the loop applies. */
+function candidateKey(
+    c: Extract<
+        ReplacementCandidate,
+        { candidateClass: "source-prevention" | "replacement" }
+    >
+): string {
+    return c.candidateClass === "replacement"
+        ? `${c.source.id}|${c.effect.id}`
+        : `source-prevention|${c.slot}`;
+}
+
 function applyReplacementsLoop(
     state: GameState,
     kind: ReplacementEventKind,
     initial: ReplacementEvent,
     locks: DamageLocks = NO_DAMAGE_LOCKS,
-    departing?: CardInstanceState
+    departing?: CardInstanceState,
+    /** CR 614.5 — the event is a modified event whose CR 614 replacements
+     *  already had their one opportunity (a split damage remainder): only the
+     *  `source-prevention` candidates are consulted. */
+    replacementsSpent: boolean = false
 ): ReplacementEvent | null {
     let event = initial;
     const used = new Set<string>();
     for (let i = 0; i < 64; i++) {
-        const candidates = collectReplacements(state, kind, event, departing);
+        const candidates = orderReplacementCandidates(
+            collectReplacementCandidates(state, kind, event, departing)
+        );
         // Nothing on the board carries this kind at all — the overwhelmingly
         // common case at the two HOT chokepoints this loop now also serves
-        // (every counter placed, every token created). Returning here skips
-        // `buildStateView`, which maps every permanent of every player and is
-        // the only expensive step in an iteration that was always going to
-        // pick nothing.
+        // (every counter placed, every token created).
         if (candidates.length === 0) return event;
-        let pick: {
-            source: CardInstanceState;
-            effect: ReplacementEffect;
-        } | null = null;
-        const stateView = buildStateView(state);
+        let pick: ContinuousCandidate | null = null;
+        // Built at the first `appliesTo` it serves: it maps every permanent of
+        // every player, the only expensive step of an iteration.
+        let stateView: ReplacementStateView | undefined;
         for (let j = 0; j < candidates.length; j++) {
             const c = candidates[j];
-            const key = `${c.source.id}|${c.effect.id}`;
+            // Classes 3–4 are applied downstream, after the event settles; the
+            // set is ordered, so the first of them ends this walk.
+            if (
+                c.candidateClass === "one-shot-replacement" ||
+                c.candidateClass === "target-prevention"
+            )
+                break;
+            const key = candidateKey(c);
             if (used.has(key)) continue;
             // CR 615.12 / 614.9 (issue #2231) — a locked damage event skips the
             // suppressed CLASS of replacement and nothing else. It is skipped
@@ -540,9 +807,27 @@ function applyReplacementsLoop(
             // won't be reduced by damage that can't be prevented".
             if (
                 kind === "damage" &&
-                damageLockSuppresses(locks, c.effect.damageEffectKind)
+                damageLockSuppresses(locks, c.damageEffectKind)
             )
                 continue;
+            if (c.candidateClass === "source-prevention") {
+                // CR 615 — read once, against the event as it reached the
+                // funnel; covering it prevents the whole event.
+                used.add(key);
+                if (
+                    event.kind === "damage" &&
+                    sourceShieldCoversEvent(
+                        state,
+                        c.shield,
+                        event.sourceInstanceId,
+                        event.isCombat
+                    )
+                )
+                    return null;
+                continue;
+            }
+            if (replacementsSpent) continue;
+            stateView ??= buildStateView(state);
             const view = buildPermanentView(c.source);
             if (!c.effect.appliesTo(event, view, stateView)) continue;
             pick = c;
@@ -593,12 +878,26 @@ export function applyUntapReplacements(
     return true;
 }
 
+/** Runs the damage event's `source-prevention` and `replacement` candidates
+ *  (CR 615 source-scoped shields, then CR 614 replacements). Called only from
+ *  `runDamageReplacement` in production, the one funnel every damage sink
+ *  calls — which is what keeps the source-scoped shield consulted for every
+ *  damage path.
+ *  `replacementsSpent` (CR 614.5) consults the shields alone. */
 export function applyDamageReplacements(
     state: GameState,
     event: DamageReplacementEvent,
-    locks: DamageLocks = NO_DAMAGE_LOCKS
+    locks: DamageLocks = NO_DAMAGE_LOCKS,
+    replacementsSpent: boolean = false
 ): DamageReplacementEvent | null {
-    const result = applyReplacementsLoop(state, "damage", event, locks);
+    const result = applyReplacementsLoop(
+        state,
+        "damage",
+        event,
+        locks,
+        undefined,
+        replacementsSpent
+    );
     return result === null ? null : (result as DamageReplacementEvent);
 }
 
@@ -1268,7 +1567,7 @@ export function applyEnterBattlefieldReplacements(
  *
  *  ORDER WHEN SEVERAL APPLY (CR 616.1). The affected object's controller picks;
  *  the engine has no such prompt (issue #2054) and applies the deterministic
- *  `collectReplacements` order instead — APNAP from the active player, then
+ *  `orderReplacementCandidates` order instead — APNAP from the active player, then
  *  battlefield-declaration order within a player. For this kind the choice is
  *  UNOBSERVABLE while every member is a multiplier (multiplication commutes:
  *  two doublers give 4 either way, CR 614.5's own example), and becomes
@@ -1303,7 +1602,7 @@ export function applyTokenCreatedReplacements(
  *  token twin above: Michelangelo's "+1" and a hypothetical doubler do not
  *  commute (1 → (1+1)×2 = 4 vs 1 → 1×2+1 = 3). Paper gives the choice to the
  *  affected permanent's controller; the engine has no such prompt (issue #2054)
- *  and applies `collectReplacements`'s deterministic order — APNAP from the
+ *  and applies `orderReplacementCandidates`'s deterministic order — APNAP from the
  *  active player, then battlefield-declaration order. With Michelangelo the
  *  only shipped member of the family there is nothing yet to order against, and
  *  the prompt is #2054's to add, not this seam's to invent.

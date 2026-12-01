@@ -1719,7 +1719,8 @@ export function firePreventionRider(
  *  covers a damage event from `sourceInstanceId`. Without `recipient` it reads
  *  only the recipient-AGNOSTIC shields: "prevent all damage <source> would
  *  deal" prevents it to a player, a creature, a planeswalker and anything
- *  else alike, and that call sits before CR 614 in `runDamageReplacement`.
+ *  else alike. The damage funnel reads that half one shield at a time
+ *  (`sourceShieldCoversEvent`), as the first-ranked CR 616.1 candidates.
  *
  *  `recipient` (CR 615.1a, issue #5410) switches to the OTHER half of the
  *  list: only the shields carrying `recipientPlayerId` ("dealt to you by a
@@ -1814,21 +1815,64 @@ export function findSourcePreventionShield(
         ) {
             continue;
         }
-        if (shield.sourceIds?.includes(sourceInstanceId)) return shield;
-        const match = shield.match;
-        if (!match) continue;
-        const card = liveSource();
-        if (!card) continue;
-        if (match.cardType && !card.types.includes(match.cardType)) continue;
-        if (match.colors && match.colors.length > 0) {
-            // CR 202.2 — an OR-set: "blue creatures and black creatures" is a
-            // source that is blue OR black, not one that is both.
-            const colors = STATIC_EFFECT_CTX.getColors(card);
-            if (!match.colors.some((c) => colors.includes(c))) continue;
-        }
-        return shield;
+        if (sourceShieldArmsMatch(shield, sourceInstanceId, liveSource))
+            return shield;
     }
     return undefined;
+}
+
+/** CR 615 — do one source-scoped shield's SOURCE arms (`sourceIds`, `match`)
+ *  name `sourceInstanceId`? `liveSource` reads the source off the live
+ *  battlefield at the time of the event, and is a thunk so a caller walking
+ *  several shields scans the board once. The combat gate, the list half and
+ *  the CR 615.12 lock are the caller's. */
+function sourceShieldArmsMatch(
+    shield: SourceDamagePreventionShield,
+    sourceInstanceId: string,
+    liveSource: () => PermanentView | undefined
+): boolean {
+    if (shield.sourceIds?.includes(sourceInstanceId)) return true;
+    const match = shield.match;
+    if (!match) return false;
+    const card = liveSource();
+    if (!card) return false;
+    if (match.cardType && !card.types.includes(match.cardType)) return false;
+    if (match.colors && match.colors.length > 0) {
+        // CR 202.2 — an OR-set: "blue creatures and black creatures" is a
+        // source that is blue OR black, not one that is both.
+        const colors = STATIC_EFFECT_CTX.getColors(card);
+        if (!match.colors.some((c) => colors.includes(c))) return false;
+    }
+    return true;
+}
+
+/** CR 615 / 510.1c — does ONE recipient-agnostic source-scoped shield cover a
+ *  damage event from `sourceInstanceId`? The per-candidate form of the
+ *  recipient-less `sourcePreventionShieldApplies` call, for the CR 616.1
+ *  candidate walk (`orderReplacementCandidates`, `gre/replacements.ts`), which
+ *  ranks each shield as its own candidate and filters the CR 615.12 lock by
+ *  effect class itself — so, unlike `findSourcePreventionShield`, this takes
+ *  no `unpreventable`. A recipient-keyed shield (`recipientPlayerId`) is never
+ *  covered here: it is read against the final recipient, after CR 614. */
+export function sourceShieldCoversEvent(
+    state: SourcePreventionStateView,
+    shield: SourceDamagePreventionShield,
+    sourceInstanceId: string,
+    isCombat: boolean
+): boolean {
+    // CR 510 — a combat-only shield ignores non-combat damage entirely.
+    if (shield.combatOnly && !isCombat) return false;
+    if (shield.recipientPlayerId !== undefined) return false;
+    return sourceShieldArmsMatch(shield, sourceInstanceId, () => {
+        const playerList = state.players;
+        for (let i = 0; i < playerList.length; i++) {
+            const live = playerList[i].battlefield.find(
+                (c) => c.id === sourceInstanceId
+            );
+            if (live) return live;
+        }
+        return undefined;
+    });
 }
 
 /** Registers a SOURCE-scoped prevention shield (CR 615), de-duplicating the
@@ -6842,10 +6886,11 @@ export function bumpArtifactDamageToPlayer(
  *  CR 616.1 — when two or more replacement/prevention effects would apply to
  *  the same event, the RULES give the choice of which applies first to the
  *  affected object's controller (or that player, for an event affecting a
- *  player). This engine does not model that choice anywhere: the
- *  source-scoped shield is unconditionally applied FIRST, before any CR 614
- *  replacement (`applyDamageReplacements` / `state.damageRedirections`) or
- *  CR 615.1 target-keyed shield is even consulted. That is a CONSERVATIVE,
+ *  player). This engine does not model that choice anywhere: its fixed answer
+ *  is `orderReplacementCandidates` (`gre/replacements.ts`), which ranks the
+ *  source-scoped shield FIRST, before any CR 614 replacement
+ *  (`applyDamageReplacements` / `state.damageRedirections`) or CR 615.1
+ *  target-keyed shield in the same candidate set. That is a CONSERVATIVE,
  *  hard-coded resolution, not a proof of equivalence — for most shield
  *  shapes it happens to produce the same outcome (a source shield reduces
  *  the damage to 0, so a redirect or amount-rewrite has nothing left to act
@@ -6862,11 +6907,12 @@ export function bumpArtifactDamageToPlayer(
  *  (source-shield-first) order documented above instead of offering the
  *  choice. tracked-by: #2054.
  *
- *  Putting the gate here rather than at the four sinks is still deliberate:
- *  `runDamageReplacement` is the one funnel every sink already calls, so a
- *  future fifth damage path cannot silently miss the shield (the failure
- *  mode a parallel per-sink check invites) — only the ORDER relative to
- *  other replacements is the open question, not whether the shield is
+ *  Consulting the shield in this funnel's candidate walk rather than at the
+ *  four sinks is deliberate: `runDamageReplacement` is the one funnel every
+ *  sink already calls (and `applyDamageReplacements` has no other production
+ *  caller), so a future fifth damage path cannot silently miss the shield (the
+ *  failure mode a parallel per-sink check invites) — only the ORDER relative
+ *  to other replacements is the open question, not whether the shield is
  *  consulted at all.
  *
  *  `unpreventable` (Urza's Rage's kicked mode: "the damage can't be
@@ -6908,16 +6954,6 @@ export function runDamageReplacement(
      *  only the remainders survive. */
     residuals?: { target: TargetSelection; amount: number }[];
 } | null {
-    if (
-        sourcePreventionShieldApplies(
-            state,
-            sourceInstanceId,
-            isCombat,
-            unpreventable
-        )
-    ) {
-        return null;
-    }
     const desc = describeDamageSource(state, sourceInstanceId);
     // CR 615.12 / 614.9 (issue #2231) — the two locks are applied PER
     // REPLACEMENT EFFECT, never by skipping either loop wholesale. Both loops
@@ -6927,11 +6963,33 @@ export function runDamageReplacement(
     // prevention, CR 614.9), and skipping it under `unredirectable` would stop
     // Divine Presence's clamp, which is neither.
     const locks = { unpreventable, unredirectable };
-    // CR 614.5 — a split remainder skips the whole CR 614 layer (see
-    // `replacementsSpent`). Without this, `applyReplacementsLoop`'s per-call
-    // `used` set would let a continuous replacement apply a SECOND time to one
-    // event: Lashknife Barrier reduced the primary half by 1 and would reduce
-    // the remainder by 1 again, losing a point of damage outright.
+    // CR 616.1 — the source-scoped shields are the FIRST-ranked candidates of
+    // the CR 614 walk (`orderReplacementCandidates`), so they are consulted
+    // here, at the one funnel, ahead of every replacement.
+    const continuous = applyDamageReplacements(
+        state,
+        {
+            kind: "damage",
+            sourceInstanceId,
+            sourceControllerId,
+            sourceColors: desc.colors,
+            sourceTypes: desc.types,
+            sourceSubtypes: desc.subtypes,
+            sourceStaticAbilities: desc.staticAbilities,
+            target,
+            amount,
+            isCombat,
+        },
+        locks,
+        // CR 614.5 — a split remainder skips the whole CR 614 layer (see
+        // `replacementsSpent`) and meets the source-scoped shields alone.
+        // Without this, `applyReplacementsLoop`'s per-call `used` set would
+        // let a continuous replacement apply a SECOND time to one event:
+        // Lashknife Barrier reduced the primary half by 1 and would reduce the
+        // remainder by 1 again, losing a point of damage outright.
+        replacementsSpent
+    );
+    if (continuous === null) return null;
     if (replacementsSpent) {
         if (
             recipientPreventionShieldApplies(
@@ -6952,23 +7010,6 @@ export function runDamageReplacement(
             return null;
         return { target, amount };
     }
-    const continuous = applyDamageReplacements(
-        state,
-        {
-            kind: "damage",
-            sourceInstanceId,
-            sourceControllerId,
-            sourceColors: desc.colors,
-            sourceTypes: desc.types,
-            sourceSubtypes: desc.subtypes,
-            sourceStaticAbilities: desc.staticAbilities,
-            target,
-            amount,
-            isCombat,
-        },
-        locks
-    );
-    if (continuous === null) return null;
     const split: TransientRedirectionResidual = { residuals: [] };
     const transient = applyTransientDamageRedirections(
         state,
