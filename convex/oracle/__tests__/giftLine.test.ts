@@ -108,13 +108,6 @@ describe("Gift — accepted forms (CR 702.174d/e/f/h)", () => {
             "Sorcery",
             "Gift a tapped Fish (You may promise an opponent a gift as you cast this spell. If you do, they create a tapped 1/1 blue Fish creature token before its other effects.)\nTarget player draws three cards. If the gift was promised, tap target creature an opponent controls and put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)",
         ],
-        // CR 702.174f on an Equipment.
-        [
-            "Starforged Sword",
-            "{4}",
-            "Artifact — Equipment",
-            "Gift a tapped Fish (You may promise an opponent a gift as you cast this spell. If you do, when it enters, they create a tapped 1/1 blue Fish creature token.)\nWhen this Equipment enters, if the gift was promised, attach this Equipment to target creature you control.\nEquipped creature gets +3/+3 and loses flying.\nEquip {3}",
-        ],
     ])(
         "%s: its gift line is never the refused one",
         (name, manaCost, typeLine, oracleText) => {
@@ -132,6 +125,21 @@ describe("Gift — accepted forms (CR 702.174d/e/f/h)", () => {
             expect(lines.filter((l) => l.startsWith("Gift"))).toEqual([]);
         }
     );
+});
+
+// CR 702.174f on an Equipment: since issue #10592 read its "loses flying"
+// line, Starforged Sword compiles whole — the gift line included.
+it("Starforged Sword: an Equipment's gift line compiles with the rest of the card", () => {
+    const card = oracleCard({
+        name: "Starforged Sword",
+        manaCost: "{4}",
+        typeLine: "Artifact — Equipment",
+        oracleText:
+            "Gift a tapped Fish (You may promise an opponent a gift as you cast this spell. If you do, when it enters, they create a tapped 1/1 blue Fish creature token.)\nWhen this Equipment enters, if the gift was promised, attach this Equipment to target creature you control.\nEquipped creature gets +3/+3 and loses flying.\nEquip {3}",
+        power: undefined,
+        toughness: undefined,
+    });
+    expect(unparsedLines(card)).toEqual([]);
 });
 
 describe("Gift — lowering places the second ability (CR 702.174b/j)", () => {
