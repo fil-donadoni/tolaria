@@ -1,4 +1,5 @@
-// Modular N (CR 702.43, issue #10527).
+// Modular N (CR 702.43, issue #10527), and a replacement scoped to its
+// trigger (Zabaz, the Glimmerwasp).
 //
 // CR 702.43a — "Modular N" means "This permanent enters with N +1/+1 counters
 // on it" and "When this permanent is put into a graveyard from the
@@ -30,12 +31,14 @@ import {
 } from "../../cards/abilities/modular";
 import { withTemporaryDefinition } from "../../cards/registry";
 import { grizzlyBears } from "../../cards/sets/lea/green.cards";
+import { zabazTheGlimmerwasp } from "../../cards/sets/mh2/colorless.cards";
 import type { CardDefinition } from "../../cards/types";
 import { finalizeTargetSelection } from "../../game";
 import { validateAbilityEffectScript } from "../effects/validate";
 import { getEffectivePower, getEffectiveToughness } from "../layers";
 import { applyMayPaySubmit } from "../pendingChoiceSubmit";
 import {
+    addCounterToCard,
     beginApplyingStaticEffects,
     processPendingActionTriggers,
     removePermanentTo,
@@ -372,6 +375,84 @@ describe("Modular — multiple instances (CR 702.43b)", () => {
             resolveAndAnswer(state, true);
             resolveAndAnswer(state, true);
             expect(find(state, "rec")!.counters).toEqual({ "+1/+1": 6 });
+        });
+    });
+});
+
+describe("a counter-placement replacement scoped to modular triggers (CR 614.1a)", () => {
+    /** Zabaz, the Glimmerwasp: "If a modular triggered ability would put one
+     *  or more +1/+1 counters on a creature you control, that many plus one
+     *  +1/+1 counters are put on it instead." */
+    const zabaz = () => getDefinition(zabazTheGlimmerwasp().id);
+
+    it("a modular trigger's counters on a creature you control get one more", () => {
+        withDefs(() => {
+            const state = board([
+                permanent(zabaz().id, "zabaz", "p1", {
+                    counters: { "+1/+1": 1 },
+                }),
+                permanent(MODULAR.id, "mod", "p1", {
+                    counters: { "+1/+1": 2 },
+                }),
+                permanent(RECIPIENT.id, "rec"),
+            ]);
+            dies(state, "mod");
+            const pending = state.pendingTarget!;
+            pending.selected = [{ type: "permanent", id: "rec" }];
+            finalizeTargetSelection(state, pending, "p1");
+            resolveAndAnswer(state, true);
+            expect(find(state, "rec")!.counters).toEqual({ "+1/+1": 3 });
+        });
+    });
+
+    it("an opponent's creature gets no bonus: the scope is a creature you control", () => {
+        withDefs(() => {
+            const state = board(
+                [
+                    permanent(zabaz().id, "zabaz", "p1", {
+                        counters: { "+1/+1": 1 },
+                    }),
+                    permanent(MODULAR.id, "mod", "p1", {
+                        counters: { "+1/+1": 2 },
+                    }),
+                ],
+                [permanent(RECIPIENT.id, "theirs", "p2")]
+            );
+            dies(state, "mod");
+            const pending = state.pendingTarget!;
+            pending.selected = [{ type: "permanent", id: "theirs" }];
+            finalizeTargetSelection(state, pending, "p1");
+            resolveAndAnswer(state, true);
+            expect(find(state, "theirs")!.counters).toEqual({ "+1/+1": 2 });
+        });
+    });
+
+    it("the entry half of modular is a static ability, not a trigger: no bonus on entering", () => {
+        withDefs(() => {
+            const state = board([
+                permanent(zabaz().id, "zabaz", "p1", {
+                    counters: { "+1/+1": 1 },
+                }),
+            ]);
+            pushSpell(state, MODULAR.id, "p1");
+            resolveTopOfStack(state);
+            const entered = state.players[0].battlefield.find(
+                (c) => (c.card as { id?: string }).id === MODULAR.id
+            )!;
+            expect(entered.counters).toEqual({ "+1/+1": 2 });
+        });
+    });
+
+    it("counters from a non-modular source get no bonus", () => {
+        withDefs(() => {
+            const state = board([
+                permanent(zabaz().id, "zabaz", "p1", {
+                    counters: { "+1/+1": 1 },
+                }),
+                permanent(RECIPIENT.id, "rec"),
+            ]);
+            addCounterToCard(state, find(state, "rec")!, "+1/+1", 2, "p1");
+            expect(find(state, "rec")!.counters).toEqual({ "+1/+1": 2 });
         });
     });
 });
