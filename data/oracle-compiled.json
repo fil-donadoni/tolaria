@@ -27597,7 +27597,6 @@
         {"key":"never-chosen › Instant › choice+forEach+sacrifice","outcome":"ignored","cards":1},
         {"key":"never-chosen › Instant › dealDamage+forEach","outcome":"ignored","cards":1},
         {"key":"never-chosen › Instant › loseGame","outcome":"ignored","cards":1},
-        {"key":"never-chosen › Sorcery X › choice+forEach+sacrifice","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery X › choice+libraryLook+moveZone","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery [cascade,rebound] › cascade","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery [conspire] › createToken+delayedTrigger+exile","outcome":"ignored","cards":1},
@@ -48027,7 +48026,7 @@
 
         {"oracleId":"4a3acbf7-0699-4d7c-b4fa-aa15c7cde189","name":"Seraph of the Scales","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["034a3111cc03"]},
 
-        {"oracleId":"4a3c6d0e-6d77-4434-95f4-737879de026f","name":"Tectonic Break","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["choice","forEach","sacrifice"],"definition":{"name":"Tectonic Break","types":["Sorcery"],"manaCost":{"X":"X","R":2},"oracleText":"Each player sacrifices X lands of their choice.","effects":[{"op":"forEach","select":{"set":"players"},"simultaneous":true,"effects":[{"op":"choice","kind":"sacrifice-permanents","player":{"ref":"$each"},"zone":"battlefield","filter":{"type":"Land"},"count":{"X":true},"prompt":"Sacrifice X lands.","bind":"$sacrifice1"},{"op":"sacrifice","permanents":{"ref":"$sacrifice1"}}]}]},"botReach":"ignored","botGap":"never-chosen › Sorcery X › choice+forEach+sacrifice"},
+        {"oracleId":"4a3c6d0e-6d77-4434-95f4-737879de026f","name":"Tectonic Break","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["choice","forEach","sacrifice"],"definition":{"name":"Tectonic Break","types":["Sorcery"],"manaCost":{"X":"X","R":2},"oracleText":"Each player sacrifices X lands of their choice.","effects":[{"op":"forEach","select":{"set":"players"},"simultaneous":true,"effects":[{"op":"choice","kind":"sacrifice-permanents","player":{"ref":"$each"},"zone":"battlefield","filter":{"type":"Land"},"count":{"X":true},"prompt":"Sacrifice X lands.","bind":"$sacrifice1"},{"op":"sacrifice","permanents":{"ref":"$sacrifice1"}}]}]},"botReach":"played"},
 
         {"oracleId":"4a3cc4f6-037f-461d-a3b7-9f9e24c4b8cf","name":"Vanquish the Weak","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["destroy"],"definition":{"name":"Vanquish the Weak","types":["Instant"],"manaCost":{"X":2,"B":1},"oracleText":"Destroy target creature with power 3 or less.","effects":[{"op":"destroy","target":{"target":0}}],"targetRequirement":{"type":"Creature","count":1,"powerFilter":{"max":3}}},"botReach":"played"},
 

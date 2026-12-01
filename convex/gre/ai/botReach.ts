@@ -610,7 +610,31 @@ function paysBodyForDraw(def: CardDefinition): boolean {
  * CONTAINS, so it is a verdict input and must be inside the Bot hash.
  */
 function edictedTypes(def: CardDefinition): ReadonlySet<SweepableType> {
-    const edicted = new Set<SweepableType>();
+    return new Set(symmetricEdicts(def).map((e) => e.type));
+}
+
+/**
+ * The edicted types whose sacrifice count is the spell's X ("each player
+ * sacrifices X lands", Tectonic Break). Such an edict takes as many from the
+ * holder as from the opponent, and the holder's lands pay for X on top: it
+ * wins only where the opponent holds no more of the type than X, so X
+ * empties the opponent's side and the holder keeps the rest.
+ */
+function xCountedEdictedTypes(def: CardDefinition): ReadonlySet<SweepableType> {
+    return new Set(
+        symmetricEdicts(def)
+            .filter((e) => e.countsX)
+            .map((e) => e.type)
+    );
+}
+
+/** Every symmetric edict of the card's spell script, by type — see
+ *  {@link edictedTypes} for the shape it reads. `countsX` when the choice's
+ *  count is the spell's X. */
+function symmetricEdicts(
+    def: CardDefinition
+): { type: SweepableType; countsX: boolean }[] {
+    const edicts: { type: SweepableType; countsX: boolean }[] = [];
     const visitBody = (node: unknown): void => {
         if (Array.isArray(node)) return node.forEach(visitBody);
         if (node === null || typeof node !== "object") return;
@@ -627,11 +651,13 @@ function edictedTypes(def: CardDefinition): ReadonlySet<SweepableType> {
             filter?.type !== undefined &&
             Object.keys(filter).length === 1
         ) {
+            const count = record.count as { X?: unknown } | undefined;
+            const countsX = typeof count === "object" && count.X === true;
             const tList = [filter.type].flat();
             for (let i = 0; i < tList.length; i++) {
                 const t = tList[i];
                 if ((SWEEPABLE_TYPES as readonly string[]).includes(t))
-                    edicted.add(t as SweepableType);
+                    edicts.push({ type: t as SweepableType, countsX });
             }
         }
         Object.values(record).forEach(visitBody);
@@ -647,7 +673,7 @@ function edictedTypes(def: CardDefinition): ReadonlySet<SweepableType> {
     };
     visit(def.effects);
     visit(def.modes);
-    return edicted;
+    return edicts;
 }
 
 export type BotReachOutcome = "played" | "ignored" | "frozen";
@@ -951,6 +977,7 @@ export function botReachSpec(
     const blocked =
         window === BLOCKED_ATTACK_WINDOW ? blockedAttackPose(def) : null;
     const edicted = edictedTypes(def);
+    const xCountedEdicted = xCountedEdictedTypes(def);
     const swept = sweptTypes(def);
     const enchantment =
         swept.has("Enchantment") && !def.types.includes("Enchantment")
@@ -1010,10 +1037,14 @@ export function botReachSpec(
         Artifact: FILLER_ARTIFACT,
         Enchantment: enchantment,
     };
-    if (swept.size > 0 && !swept.has("Creature")) {
+    if (
+        (swept.size > 0 && !swept.has("Creature")) ||
+        xCountedEdicted.has("Land")
+    ) {
         // What the sweep leaves standing is the holder's: a wipe of lands or
         // enchantments is the obvious play from ahead on the board, and a
-        // position where the bodies are level does not pose it. (An artifact
+        // position where the bodies are level does not pose it. An X-counted
+        // land edict is the same wipe of the opponent's lands. (An artifact
         // sweep is the exception that is not exercised: its surplus is
         // Ornithopter, a body, so it poses the bodies level. No shipped card.)
         cards.push({
@@ -1034,8 +1065,15 @@ export function botReachSpec(
         if (type === "Land") {
             // A land sweep or a land edict needs lands on the opponent's side
             // to take; the holder's own are its cost, so the opponent's exceed
-            // them by the surplus.
-            for (let i = 0; i < landCount + SWEEP_SURPLUS; i++)
+            // them by the surplus. An X-counted land edict is the reverse: X
+            // takes as many of the holder's lands as of the opponent's, so it
+            // is posed from ahead — the opponent holds exactly the X the
+            // holder's spare lands fund, and loses every land to it.
+            const opposing =
+                xCountedEdicted.has(type) && !swept.has(type)
+                    ? EXTRA_LANDS
+                    : landCount + SWEEP_SURPLUS;
+            for (let i = 0; i < opposing; i++)
                 cards.push({
                     name: cycle[i % cycle.length]!,
                     owner: "opp",
