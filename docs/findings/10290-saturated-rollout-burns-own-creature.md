@@ -23,3 +23,9 @@ later on the Cat. With one copy or none of the Ocelot Pride the position plays 3
 0176 measured: a compressive tail in the rollout policy fixes it and flips 7 to 8
 of 540 `must` entries. A narrower fix would break the tie by the unclipped value
 at the greedy pick only, and owes the same full-blade measurement.
+
+**Update (issue #6775).** `selectRolloutMove` now drops, for the Bot as
+mover, a tied candidate valued below the decline. The opponent's ties stay a
+coin flip. The position above is unchanged by it: with the rule on and with it
+off, the energy payment is 1 or 2 on seeds 0xb1ade and 1 to 7 at 400
+iterations, never 3.
