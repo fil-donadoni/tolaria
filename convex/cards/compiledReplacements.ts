@@ -99,6 +99,11 @@ export type CompiledReplacementEffect =
           readonly oracleText: string;
           readonly counterType: "+1/+1";
           readonly controller: "you";
+          /** CR 614.1a — "If a <keyword> triggered ability would put…": only
+           *  counters put on by a resolving triggered ability with this id
+           *  (a keyword trigger's injected id, e.g. `"modular"`). Absent =
+           *  every source, the "enters with" declaration included. */
+          readonly byTriggeredAbility?: string;
           readonly outcome: Extract<
               DrawReplacementOutcome,
               { readonly kind: "modify-count" }
@@ -237,7 +242,7 @@ export function compiledTokenCountReplacement(
 export function compiledCounterCountReplacement(
     descriptor: Extract<CompiledReplacementEffect, { kind: "counter-count" }>
 ): ReplacementEffect {
-    const { counterType, condition } = descriptor;
+    const { counterType, condition, byTriggeredAbility } = descriptor;
     const { delta } = descriptor.outcome;
     return {
         id: descriptor.id,
@@ -248,6 +253,8 @@ export function compiledCounterCountReplacement(
             event.counterType === counterType &&
             event.controllerId === self.controllerId &&
             event.types.includes("Creature") &&
+            (byTriggeredAbility === undefined ||
+                event.byTriggeredAbilityId === byTriggeredAbility) &&
             replacementConditionHolds(condition, self, state),
         replace: (event) => {
             // The event never cancels (`CounterPlacedReplacementEvent`): a
