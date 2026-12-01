@@ -12,6 +12,7 @@ import { resolutionIdOf } from "../gre/ai/verdicts/resolution";
 import {
     markResolutionStored,
     record,
+    recordBothStand,
     recordConcession,
     recordOwnerRuling,
 } from "../verdictResolutions";
@@ -244,5 +245,66 @@ describe("verdictResolutions.recordOwnerRuling (PRD issue #11330)", () => {
             note: "holding Bolt for the flier",
             authorId: "u-admin",
         });
+    });
+});
+
+describe("verdictResolutions.recordBothStand (PRD issue #11330 story 5)", () => {
+    const BOTH = {
+        verdictId: verdictIdOf(PASS),
+        positionKey: positionKeyOf(PASS),
+        judgement: PASS,
+        acceptedIndexes: [1],
+        note: "  both win the race  ",
+        ...PROVENANCE,
+    };
+
+    it("attests the same Verdict again, Preferred with the model's move accepted, and keeps the ruling", async () => {
+        const stub = makeMutationCtx("u-admin", [ADMIN]);
+        await runMutation(recordBothStand, stub.ctx, BOTH);
+        expect(stub.writes.map((w) => w.table)).toEqual([
+            "verdicts",
+            "verdictJudgeRulings",
+        ]);
+        const [attestation, ruling] = stub.writes.map((w) => stub.doc(w.id));
+        expect(attestation).toMatchObject({
+            answer: PASS.answer,
+            verdictHash: verdictIdOf(PASS),
+            positionKey: positionKeyOf(PASS),
+            grade: "preferred",
+            acceptedIndexes: [1],
+            authorId: "u-admin",
+            attestationAuthor: "jovial-guineapig-250:u-admin",
+        });
+        expect(ruling).toMatchObject({
+            verdictId: verdictIdOf(PASS),
+            ruling: "both",
+            note: "both win the race",
+            ...PROVENANCE,
+        });
+    });
+
+    it("refuses a judgement sent under another name, and a reading that accepts the move on record, writing nothing", async () => {
+        const stub = makeMutationCtx("u-admin", [ADMIN]);
+        await expect(
+            runMutation(recordBothStand, stub.ctx, {
+                ...BOTH,
+                verdictId: verdictIdOf(BOLT),
+            })
+        ).rejects.toThrow(/does not hash/);
+        await expect(
+            runMutation(recordBothStand, stub.ctx, {
+                ...BOTH,
+                acceptedIndexes: [0],
+            })
+        ).rejects.toThrow(/the preferred move itself/);
+        expect(stub.writes).toEqual([]);
+    });
+
+    it("refuses a tester", async () => {
+        const stub = makeMutationCtx("u-tester", [TESTER]);
+        await expect(
+            runMutation(recordBothStand, stub.ctx, BOTH)
+        ).rejects.toThrow();
+        expect(stub.writes).toEqual([]);
     });
 });

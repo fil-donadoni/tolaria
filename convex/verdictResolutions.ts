@@ -29,6 +29,7 @@ import {
     type VerdictJudgement,
 } from "./gre/ai/verdicts/identity";
 import { LANE_FIXTURE_NOTE } from "./gre/ai/verdicts/laneFixture";
+import { readingOf, readingProblem } from "./gre/ai/verdicts/reading";
 import {
     resolutionIdOf,
     resolutionProblems,
@@ -273,11 +274,103 @@ export const recordConcession = internalMutation({
     },
 });
 
+/**
+ * "Both stand" (PRD issue #11330 story 5), in ONE transaction: the owner's
+ * attestation of the SAME Verdict enters the outbox with the Verdict Grade
+ * _Preferred_ and the model's move as an accepted alternative
+ * (`gre/ai/verdicts/reading.ts`), and the ruling is kept. No new Verdict:
+ * the judgement is the one on record, so the row hashes to its id, and the
+ * next promotion reads the grade into the lock (`grade.ts`), where every
+ * agreement measure counts the model's move as agreement. Reached only
+ * through `verdictReviewActions.bothStand`, which built the attestation
+ * against the Verdict Store (`bothStandAgainst`); this re-derives the name
+ * and re-checks the reading, refusing a mismatch.
+ */
+export const recordBothStand = internalMutation({
+    args: {
+        verdictId: v.string(),
+        positionKey: v.string(),
+        // The judgement on record, as `bothStandAgainst` found it — `v.any()`
+        // for the reason `recordConcession`'s `corrected` is.
+        judgement: v.any(),
+        acceptedIndexes: v.array(v.number()),
+        note: v.optional(v.string()),
+        ...rulingProvenance,
+    },
+    returns: v.id("verdictJudgeRulings"),
+    handler: async (ctx, args) => {
+        const user = await assertIsAdmin(ctx);
+        const judgement = args.judgement as VerdictJudgement;
+        const stamp = verdictStampOf(judgement);
+        if (
+            stamp.verdictHash !== args.verdictId ||
+            stamp.positionKey !== args.positionKey
+        ) {
+            throw new Error(
+                "the attested Verdict does not hash to the name it was sent under"
+            );
+        }
+        const reading = {
+            grade: "preferred" as const,
+            acceptedIndexes: args.acceptedIndexes,
+        };
+        const problem = readingProblem(
+            reading,
+            judgement.answer,
+            judgement.candidates.length
+        );
+        if (problem !== null) throw new Error(problem);
+        const here = verdictDeploymentOf(process.env.CONVEX_CLOUD_URL);
+        const note = args.note?.trim();
+        await ctx.db.insert("verdicts", {
+            spec: judgement.spec,
+            ...(judgement.setup === undefined
+                ? {}
+                : { setup: judgement.setup }),
+            seat: judgement.seat,
+            ...(judgement.deckKnowledge === undefined
+                ? {}
+                : { deckKnowledge: judgement.deckKnowledge }),
+            candidates: judgement.candidates,
+            answer: judgement.answer,
+            ...(judgement.classification === undefined
+                ? {}
+                : { classification: judgement.classification }),
+            ...(judgement.pairOf === undefined
+                ? {}
+                : { pairOf: judgement.pairOf }),
+            authorId: user._id,
+            author: user.nickname ?? "admin",
+            createdAt: Date.now(),
+            note: `Both stand beside the model's move (${args.model}, ${args.promptVersion})${note ? `: ${note}` : "."}`,
+            ...readingOf(reading),
+            ...stamp,
+            attestationAuthor: verdictAuthorOf(here.name, user._id),
+            deployment: here.name,
+            deploymentKind: here.kind,
+        });
+        const rulingId = await ctx.db.insert("verdictJudgeRulings", {
+            verdictId: args.verdictId,
+            ruling: "both",
+            ...(note ? { note } : {}),
+            modelMove: args.modelMove,
+            modelReasoning: args.modelReasoning,
+            model: args.model,
+            promptVersion: args.promptVersion,
+            authorId: user._id,
+            author: user.nickname ?? "admin",
+            createdAt: Date.now(),
+        });
+        await ctx.scheduler.runAfter(0, DRAIN_OUTBOX, {});
+        return rulingId;
+    },
+});
+
 /** One ruling as the review reads it. */
 const judgeRulingValidator = v.object({
     _id: v.id("verdictJudgeRulings"),
     verdictId: v.string(),
-    ruling: v.union(v.literal("owner"), v.literal("model")),
+    ruling: v.union(v.literal("owner"), v.literal("model"), v.literal("both")),
     note: v.optional(v.string()),
     modelMove: v.string(),
     modelReasoning: v.string(),

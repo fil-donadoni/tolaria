@@ -34,6 +34,7 @@ import type { Verdict } from "./gre/ai/verdicts/types";
 import { verdictDeploymentOf, type OutboxRow } from "./verdictsOutbox";
 import type { ResolutionOutboxRow } from "./verdictResolutionsOutbox";
 import {
+    bothStandAgainst,
     concessionAgainst,
     localUserIdOf,
     pairQueueOf,
@@ -89,6 +90,21 @@ const refs = {
         },
         { correctedVerdictId: string; resolutionId: string }
     >("verdictResolutions:recordConcession"),
+    recordBothStand: makeFunctionReference<
+        "mutation",
+        {
+            verdictId: string;
+            positionKey: string;
+            judgement: unknown;
+            acceptedIndexes: number[];
+            note?: string;
+            modelMove: string;
+            modelReasoning: string;
+            model: string;
+            promptVersion: string;
+        },
+        string
+    >("verdictResolutions:recordBothStand"),
 };
 
 const rulingProvenance = {
@@ -275,6 +291,38 @@ export const concedeToModel = action({
             correctedId: concession.correctedId,
             rejected: concession.rejected,
             reason: args.reason,
+            modelMove: args.modelMove,
+            modelReasoning: args.modelReasoning,
+            model: args.model,
+            promptVersion: args.promptVersion,
+        });
+    },
+});
+
+/**
+ * "Both stand" (PRD issue #11330 story 5): the owner's attestation of the
+ * Verdict on record with the Verdict Grade _Preferred_ and the model's move
+ * as an accepted alternative, and the ruling, in one act. Refused when the
+ * reading cannot be attested (`bothStandAgainst`). Returns the ruling's id.
+ */
+export const bothStand = action({
+    args: {
+        verdictId: v.string(),
+        acceptedIndexes: v.array(v.number()),
+        note: v.optional(v.string()),
+        ...rulingProvenance,
+    },
+    returns: v.string(),
+    handler: async (ctx, args) => {
+        const { sources } = await loadReview(ctx);
+        const stand = bothStandAgainst(sources, args);
+        if (typeof stand === "string") throw new Error(stand);
+        return await ctx.runMutation(refs.recordBothStand, {
+            verdictId: args.verdictId,
+            positionKey: stand.positionKey,
+            judgement: stand.judgement,
+            acceptedIndexes: stand.acceptedIndexes,
+            ...(args.note === undefined ? {} : { note: args.note }),
             modelMove: args.modelMove,
             modelReasoning: args.modelReasoning,
             model: args.model,

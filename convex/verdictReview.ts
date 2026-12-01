@@ -28,6 +28,7 @@ import {
     type IdentifiedResolution,
 } from "./gre/ai/verdicts/quarantine";
 import { currentAttestations } from "./gre/ai/verdicts/currentAttestation";
+import { readingProblem } from "./gre/ai/verdicts/reading";
 import { decidedVerdictIds } from "./gre/ai/verdicts/resolution";
 import type {
     Discriminant,
@@ -785,4 +786,60 @@ export function concessionAgainst(
         correctedId,
         rejected,
     };
+}
+
+/** "Both stand", as the review submits it. */
+export type BothStandDraft = {
+    verdictId: string;
+    /** The model's move, as the Verdict's candidate indexes. */
+    acceptedIndexes: number[];
+};
+
+/** What one "both stand" ruling attests: the Verdict's own judgement,
+ *  unchanged (so it hashes to the same id), read with a Preferred grade
+ *  naming the model's move as an accepted alternative. */
+export type BothStand = {
+    positionKey: string;
+    judgement: VerdictJudgement;
+    acceptedIndexes: number[];
+};
+
+/**
+ * The attestation "both stand" (PRD issue #11330 story 5) writes, or why it
+ * cannot be one. No new Verdict and no second notion of an accepted move: the
+ * owner attests the SAME judgement again with the Verdict Grade _Preferred_
+ * and the model's move among its accepted alternatives (`reading.ts`), which
+ * the next promotion reads into the lock (`grade.ts`) and every agreement
+ * measure already honours. Checked with `readingProblem`, the rule every
+ * attestation door applies: the answer must name a right move, and the
+ * model's move must be a listed candidate that is not that move itself.
+ */
+export function bothStandAgainst(
+    sources: ReviewSources,
+    draft: BothStandDraft
+): BothStand | string {
+    const old = explicitVerdictsOf(sources).find(
+        (v) => v.verdictId === draft.verdictId
+    );
+    if (old === undefined) {
+        return `no explicit Verdict has the id ${draft.verdictId}`;
+    }
+    const { judgement } = old;
+    const acceptedIndexes = [...new Set(draft.acceptedIndexes)].sort(
+        (a, b) => a - b
+    );
+    const bound = judgement.candidates.length;
+    if (
+        acceptedIndexes.length === 0 ||
+        acceptedIndexes.some((i) => !Number.isInteger(i) || i < 0 || i >= bound)
+    ) {
+        return `the model's move is not one of the position's ${bound} candidates`;
+    }
+    const problem = readingProblem(
+        { grade: "preferred", acceptedIndexes },
+        judgement.answer,
+        bound
+    );
+    if (problem !== null) return problem;
+    return { positionKey: old.positionKey, judgement, acceptedIndexes };
 }
