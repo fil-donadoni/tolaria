@@ -4335,6 +4335,92 @@ function exiledCounterHolder(
     return undefined;
 }
 
+const NO_COUNTERS: Readonly<Record<string, number>> = Object.freeze({});
+
+/** A copy of a permanent's counters with at least one counter on it, or
+ *  undefined when it has none — the departure events omit the field then. */
+function liveCounterSnapshot(
+    counters: Readonly<Record<string, number>> | undefined
+): Record<string, number> | undefined {
+    if (counters === undefined) return undefined;
+    const kinds = Object.keys(counters);
+    let out: Record<string, number> | undefined;
+    for (let i = 0; i < kinds.length; i++) {
+        const n = counters[kinds[i]!]!;
+        if (n > 0) (out ??= {})[kinds[i]!] = n;
+    }
+    return out;
+}
+
+/** The counters a departed object left with, as the firing
+ *  leaves-the-battlefield event snapshotted them (CR 603.10a) — when `id` IS
+ *  that event's object (a `PERMANENT_LEFT` or a `CREATURE_DIED`, issue
+ *  #11428). `undefined` when the event names another object, or there is
+ *  none, so the caller keeps looking. */
+function departureCounters(
+    event: StackItem["triggerEvent"],
+    id: string
+): Readonly<Record<string, number>> | undefined {
+    if (event?.type === "PERMANENT_LEFT" && event.instanceId === id)
+        return event.countersBeforeLeave ?? NO_COUNTERS;
+    if (event?.type === "CREATURE_DIED" && event.creatureInstanceId === id)
+        return event.countersBeforeLeave ?? NO_COUNTERS;
+    return undefined;
+}
+
+/** CR 122.1 / 608.2h — every counter, of every kind, on `target` as the
+ *  resolving `item` sees it: the ONE read behind `SpellContext.getCounterCount`
+ *  (one kind) and `getCounters` (all kinds, issue #11428). Live counters for
+ *  an object still where it was expected; last-known information for one that
+ *  left. */
+function counterRecordOf(
+    state: GameState,
+    item: StackItem,
+    target: TargetSelection
+): Readonly<Record<string, number>> {
+    const exiled = exiledCounterHolder(state, target);
+    if (exiled) return exiled.counters ?? NO_COUNTERS;
+    if (target.type !== "permanent") return NO_COUNTERS;
+    // CR 608.2h / 400.7 — the resolving ability's own source, gone since
+    // the ability went on the stack: its departure-time counters answer,
+    // even when a same-id permanent (a new object) has re-entered. The
+    // same gate `getChosenSubtypes` reads.
+    if (item.sourceLki && target.id === (item.triggerSourceId ?? item.id)) {
+        return item.sourceLki.counters ?? NO_COUNTERS;
+    }
+    // CR 608.2h / 603.10a — a leaves-the-battlefield trigger reading the
+    // object whose departure fired it: its own source ("for each +1/+1
+    // counter on this permanent", Modular) or ANOTHER object ("whenever a
+    // creature you control leaves the battlefield, … put those counters",
+    // CR 122.8). It left before the trigger existed, so no `sourceLki` was
+    // stamped; the departure event is the last known information, and it
+    // answers even when a same-id permanent (a new object, CR 400.7) is
+    // back on the battlefield.
+    const departed = departureCounters(item.triggerEvent, target.id);
+    if (departed) return departed;
+    const found = findOnBattlefield(state, target.id);
+    if (found) return found.card.counters ?? NO_COUNTERS;
+    // CR 608.2h last-known information: a "Sacrifice this artifact:
+    // ... equal to the number of [counter] counters on it" ability
+    // (Engineered Explosives, Powder Keg) pays its sacrifice cost at
+    // activation, so by resolution the source is gone from the
+    // battlefield. The resolving stack item is a snapshot of the source
+    // taken AFTER cost payment, when the departure has already deleted
+    // its live `counters` (CR 122.2) and kept them as `countersAtLeave`,
+    // so the departure snapshot is the count; `counters` answers a
+    // snapshot taken while the source was still on the battlefield.
+    // A leaves-the-battlefield TRIGGER (CR 603.10a — "When this
+    // creature dies, … for each +1/+1 counter on this creature") is the
+    // same read: its stack item snapshots the departed source, so it
+    // carries `countersAtLeave` too, but is keyed by `triggerSourceId`
+    // (its own `id` is a fresh stack id) — the gate the `sourceLki`
+    // branch above already uses.
+    if (target.id === (item.triggerSourceId ?? item.id)) {
+        return item.countersAtLeave ?? item.counters ?? NO_COUNTERS;
+    }
+    return NO_COUNTERS;
+}
+
 /** CR 707.2 / 702.47c — `item` without the splice reveal's text change, for
  *  every site that produces a COPY of a spell (CR 707.10 — a copy is put onto
  *  the stack, not cast, and "other effects, including text-changing effects,
@@ -8454,6 +8540,11 @@ export function removePermanentTo(
     // CR 603.10a / 613.1f — the keywords it had, before an Aura's or its own
     // effects stop applying and before the identity reverts recompose layer 6.
     const lkiKeywords = initial.card.staticAbilities.slice();
+    // CR 603.10a / 122.8 (issue #11428) — the counters it had, for the
+    // departure events, read BEFORE any reset: a bounce or a tuck strips the
+    // live map through the CR 400.7 reset below, yet "whenever a creature you
+    // control leaves the battlefield, … put those counters" still reads them.
+    const lkiCounters = liveCounterSnapshot(initial.card.counters);
     // CR 603.10a (issue #8730) — and, at the same instant, whether it had lost
     // its abilities and which triggered abilities it was granted: every
     // departure ends both on the card below (CR 400.7), so the look-back reads
@@ -8926,6 +9017,10 @@ export function removePermanentTo(
                 ...(lkiAttachments.length > 0
                     ? { attachmentsBeforeLeave: lkiAttachments }
                     : {}),
+                // CR 603.10a / 122.8 (issue #11428) — the counters it died
+                // with, the PERMANENT_LEFT snapshot's twin, for a death
+                // trigger that puts "its counters" on another object.
+                ...(lkiCounters ? { countersBeforeLeave: lkiCounters } : {}),
             },
         ];
         // Running tally of creatures that have died this turn. Read by
@@ -8972,10 +9067,9 @@ export function removePermanentTo(
             types: lkiTypes,
             subtypes: lkiSubtypes,
             wasAura: lkiWasAura,
-            // CR 603.10a / 702.79a — the counters it left with (Persist).
-            ...(creature.countersAtLeave
-                ? { countersBeforeLeave: { ...creature.countersAtLeave } }
-                : {}),
+            // CR 603.10a / 702.79a — the counters it left with (Persist), to
+            // any zone (issue #11428).
+            ...(lkiCounters ? { countersBeforeLeave: lkiCounters } : {}),
             attachedToBeforeLeave: lkiAttachedTo,
             ...(lkiAttachments.length > 0
                 ? { attachmentsBeforeLeave: lkiAttachments }
@@ -16608,54 +16702,10 @@ export function buildSpellContext(
             syncLayer6(state);
         },
         getCounterCount(target: TargetSelection, type: string): number {
-            const exiled = exiledCounterHolder(state, target);
-            if (exiled) return exiled.counters?.[type] ?? 0;
-            if (target.type !== "permanent") return 0;
-            // CR 608.2h / 400.7 — the resolving ability's own source, gone since
-            // the ability went on the stack: its departure-time counters answer,
-            // even when a same-id permanent (a new object) has re-entered. The
-            // same gate `getChosenSubtypes` reads.
-            if (
-                item.sourceLki &&
-                target.id === (item.triggerSourceId ?? item.id)
-            ) {
-                return item.sourceLki.counters?.[type] ?? 0;
-            }
-            // CR 608.2h / 603.10a — a leaves-the-battlefield trigger reading its
-            // OWN source ("for each +1/+1 counter on this permanent", Modular):
-            // the source left before the trigger existed, so no `sourceLki` was
-            // stamped; the departure event that fired it is the last known
-            // information, and it answers even when a same-id permanent (a new
-            // object, CR 400.7) is back on the battlefield.
-            const left = item.triggerEvent;
-            if (
-                left?.type === "PERMANENT_LEFT" &&
-                item.triggerSourceId === left.instanceId &&
-                target.id === left.instanceId
-            ) {
-                return left.countersBeforeLeave?.[type] ?? 0;
-            }
-            const found = findOnBattlefield(state, target.id);
-            if (found) return found.card.counters?.[type] ?? 0;
-            // CR 608.2h last-known information: a "Sacrifice this artifact:
-            // ... equal to the number of [counter] counters on it" ability
-            // (Engineered Explosives, Powder Keg) pays its sacrifice cost at
-            // activation, so by resolution the source is gone from the
-            // battlefield. The resolving stack item is a snapshot of the source
-            // taken AFTER cost payment, when the departure has already deleted
-            // its live `counters` (CR 122.2) and kept them as `countersAtLeave`,
-            // so the departure snapshot is the count; `counters` answers a
-            // snapshot taken while the source was still on the battlefield.
-            // A leaves-the-battlefield TRIGGER (CR 603.10a — "When this
-            // creature dies, … for each +1/+1 counter on this creature") is the
-            // same read: its stack item snapshots the departed source, so it
-            // carries `countersAtLeave` too, but is keyed by `triggerSourceId`
-            // (its own `id` is a fresh stack id) — the gate the `sourceLki`
-            // branch above already uses.
-            if (target.id === (item.triggerSourceId ?? item.id)) {
-                return (item.countersAtLeave ?? item.counters)?.[type] ?? 0;
-            }
-            return 0;
+            return counterRecordOf(state, item, target)[type] ?? 0;
+        },
+        getCounters(target: TargetSelection): Readonly<Record<string, number>> {
+            return counterRecordOf(state, item, target);
         },
         getCounterKinds(permanentId: string): string[] {
             // CR 122.1 — live battlefield counters only: a proliferate (CR

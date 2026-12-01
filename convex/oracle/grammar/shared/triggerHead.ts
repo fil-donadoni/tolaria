@@ -147,10 +147,12 @@ export type TriggerHeadIR =
     /**
      * CR 603.6c — "when this <permanent> leaves the battlefield": the source
      * moving from the battlefield to ANY zone, whatever the body does
-     * (Thragtusk's token, Phyrexian Bloodstock's targeted destroy). Self
-     * only: "another creature … leaves" is a different scope, unread.
+     * (Thragtusk's token, Phyrexian Bloodstock's targeted destroy). `yours`
+     * is "whenever a creature you control leaves the battlefield" (issue
+     * #11428, The Ozolith): a CREATURE of the controller's, to any zone.
+     * "Another creature … leaves" is a different scope, unread.
      */
-    | { readonly kind: "leaves"; readonly scope: "self" }
+    | { readonly kind: "leaves"; readonly scope: "self" | "yours" }
     /**
      * CR 603.2 + CR 603.6a + CR 603.6c — "when this <permanent> enters or
      * leaves the battlefield": ONE Oracle line over the source's own entry
@@ -692,6 +694,12 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
             ownedBy: "you",
             causedBy: "opponent",
         },
+    ],
+    // CR 603.6c + CR 603.10a — a creature of yours moving from the
+    // battlefield to ANY zone (issue #11428, The Ozolith).
+    [
+        "whenever a creature you control leaves the battlefield",
+        { kind: "leaves", scope: "yours" },
     ],
     ["whenever a creature dies", { kind: "dies", scope: "any" }],
     ["whenever another creature dies", { kind: "dies", scope: "any-other" }],

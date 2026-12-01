@@ -20200,4 +20200,102 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 603.6c + CR 122.8 — "whenever a creature you control leaves the
+    // battlefield" (any exit zone), its "if it had counters on it" gate and
+    // "put those counters on ~"; CR 122.5 — the self-gated "move all
+    // counters from ~ onto target creature" (issue #11428).
+    {
+        rule: "trigger head",
+        card: {
+            oracleId: "1946ded1-5f53-409f-b0a6-5433bb0357d2",
+            name: "The Ozolith",
+            manaCost: "{1}",
+            typeLine: "Legendary Artifact",
+            oracleText:
+                "Whenever a creature you control leaves the battlefield, if it had counters on it, put those counters on The Ozolith.\nAt the beginning of combat on your turn, if The Ozolith has counters on it, you may move all counters from The Ozolith onto target creature.",
+            layout: "normal",
+        },
+        expected: {
+            name: "The Ozolith",
+            types: ["Artifact"],
+            supertypes: ["Legendary"],
+            manaCost: {
+                X: 1,
+            },
+            oracleText:
+                "Whenever a creature you control leaves the battlefield, if it had counters on it, put those counters on The Ozolith.\nAt the beginning of combat on your turn, if The Ozolith has counters on it, you may move all counters from The Ozolith onto target creature.",
+            compiledTriggeredAbilities: [
+                {
+                    id: "the-ozolith-trigger",
+                    oracleText:
+                        "Whenever a creature you control leaves the battlefield, if it had counters on it, put those counters on The Ozolith.",
+                    head: {
+                        kind: "left",
+                        scope: "yours",
+                        filter: {
+                            types: ["Creature"],
+                        },
+                    },
+                    condition: {
+                        kind: "has-counters",
+                        object: "departed",
+                    },
+                    effects: [
+                        {
+                            op: "moveCounters",
+                            source: {
+                                departed: true,
+                            },
+                            onto: {
+                                ref: "$source",
+                            },
+                        },
+                    ],
+                },
+                {
+                    id: "the-ozolith-trigger-2",
+                    oracleText:
+                        "At the beginning of combat on your turn, if The Ozolith has counters on it, you may move all counters from The Ozolith onto target creature.",
+                    head: {
+                        kind: "phase",
+                        phase: "BEGINNING_OF_COMBAT",
+                        scope: "your",
+                    },
+                    condition: {
+                        kind: "has-counters",
+                        object: "self",
+                    },
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 1,
+                    },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Move all counters from The Ozolith onto target creature?",
+                            bind: "$may1",
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                binding: "$may1",
+                            },
+                            then: [
+                                {
+                                    op: "moveCounters",
+                                    source: {
+                                        ref: "$source",
+                                    },
+                                    onto: {
+                                        target: 0,
+                                    },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

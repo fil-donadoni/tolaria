@@ -2564,6 +2564,17 @@ function canAttachTo(
     return what.subtypes.includes("Aura");
 }
 
+/** CR 603.10a (issue #11428) — the instance id of the object whose departure
+ *  from the battlefield fired the resolving trigger (`{ departed: true }`),
+ *  or undefined when the firing event is not a departure. */
+function departedObjectId(
+    event: SpellContext["triggerEvent"]
+): string | undefined {
+    if (event?.type === "PERMANENT_LEFT") return event.instanceId;
+    if (event?.type === "CREATURE_DIED") return event.creatureInstanceId;
+    return undefined;
+}
+
 /** Resolves an object selector to a TargetSelection: the announced target
  *  slot, or — inside a `forEach` over permanents (issue #807) — the bare
  *  `{ ref: "$each" }` naming the current member. Returns undefined when the
@@ -5550,6 +5561,41 @@ export const OP_EXECUTORS: {
         // }` value sees only what is left.
         if (op.bindCount !== undefined) {
             ctx.noteChoice(op.bindCount, writeTaggedNumber(Math.max(0, moved)));
+        }
+    },
+    // CR 122.5 / 122.8 (issue #11428) — every counter of every kind from
+    // `source` onto `onto`. A thin declarative skin over `getCounters` +
+    // `removeCounter` / `addCounter`, ONE execution path (ADR 0045).
+    moveCounters(ctx, op) {
+        const onto = resolveObjectRef(ctx, op.onto);
+        // no-op (CR 608.2b): the receiving permanent is gone.
+        if (!onto || onto.type !== "permanent") return;
+        if ("departed" in op.source) {
+            // CR 122.8 — the departed object has no counters to move (CR
+            // 122.2); the same number of each kind it LEFT WITH is put on
+            // `onto` (its last-known information, CR 603.10a / 608.2h).
+            const id = departedObjectId(ctx.triggerEvent);
+            if (id === undefined) return;
+            const had = ctx.getCounters({ type: "permanent", id });
+            const kinds = Object.keys(had);
+            for (let i = 0; i < kinds.length; i++) {
+                const n = had[kinds[i]!]!;
+                if (n > 0) ctx.addCounter(onto, kinds[i]!, n);
+            }
+            return;
+        }
+        const from = resolveObjectRef(ctx, op.source);
+        // CR 122.5 — a move off an object that is gone, or onto itself, is
+        // not possible: nothing is removed and nothing is put.
+        if (!from || from.type !== "permanent" || from.id === onto.id) return;
+        const had = ctx.getCounters(from);
+        const kinds = Object.keys(had);
+        for (let i = 0; i < kinds.length; i++) {
+            const kind = kinds[i]!;
+            const n = had[kind]!;
+            if (n <= 0) continue;
+            const removed = ctx.removeCounter(from, kind, n);
+            if (removed > 0) ctx.addCounter(onto, kind, removed);
         }
     },
     // CR 716.2a (issue #3234) — "this Class's level becomes N". A thin
@@ -9387,6 +9433,9 @@ export const MELD_GROUP_DISPOSITION: Readonly<
     loseAllAbilities: BATTLEFIELD_ONLY,
     markAssignsNoCombatDamage: BATTLEFIELD_ONLY,
     monstrosity: BATTLEFIELD_ONLY,
+    // A departed source is read as last-known counters, never acted on: both
+    // live objects are battlefield permanents (issue #11428).
+    moveCounters: BATTLEFIELD_ONLY,
     phaseOut: BATTLEFIELD_ONLY,
     preventDamage: BATTLEFIELD_ONLY,
     preventRegeneration: BATTLEFIELD_ONLY,

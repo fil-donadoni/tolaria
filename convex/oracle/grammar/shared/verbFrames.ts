@@ -944,6 +944,20 @@ export type FrameIR =
           readonly duration?: DurationIR;
       }
     | {
+          /**
+           * CR 122.5 — "move all counters from <object> onto <object>": every
+           * counter, of every kind, leaves the first and lands on the second.
+           * CR 122.8 — "put its / those counters on <object>": `from` is
+           * `"departed"`, the object whose departure fired the trigger, whose
+           * counters are put on the second as last-known information. The
+           * lowering SITE confirms a departure head names that object
+           * (issue #11428).
+           */
+          readonly frame: "moveCounters";
+          readonly from: SubjectIR | "departed";
+          readonly onto: SubjectIR;
+      }
+    | {
           /** CR 112.2 — the announced spell whose control changes. */
           readonly frame: "gainControlOfSpell";
           readonly requirement: TargetRequirement;
@@ -1319,6 +1333,10 @@ export const VERB_FRAMES: readonly {
             `^.+? loses? (?:${KEYWORD_ALTERNATION})(?: and (?:${KEYWORD_ALTERNATION}))?(?: until .+)?$`,
             "i"
         ),
+    },
+    {
+        name: "moveCounters",
+        opens: /^(?:put (?:its|those) counters on |move all counters from .+? onto )/i,
     },
     {
         name: "gainControlOfSpell",
@@ -2579,6 +2597,36 @@ function readAddSubtypeFrame(
     };
 }
 
+/** CR 122.8 — "put its / those counters on <object>". */
+const PUT_DEPARTED_COUNTERS = /^put (?:its|those) counters on (.+)$/i;
+
+/** CR 122.5 — "move all counters from <object> onto <object>". */
+const MOVE_ALL_COUNTERS = /^move all counters from (.+?) onto (.+)$/i;
+
+/** CR 122.5 / 122.8 (issue #11428) — the `moveCounters` frame's two forms;
+ *  both objects are the shared `subjectRule`'s. */
+function readMoveCountersFrame(
+    lower: string,
+    ctx: unknown
+):
+    | Extract<FrameIR, { frame: "moveCounters" }>
+    | { readonly refused: string; readonly failure?: RuleResult<never> } {
+    const put = lower.match(PUT_DEPARTED_COUNTERS);
+    if (put !== null) {
+        const onto = subjectRule.run(put[1]!, ctx);
+        if (!onto.ok) return { refused: onto.reason, failure: onto };
+        return { frame: "moveCounters", from: "departed", onto: onto.value };
+    }
+    const move = lower.match(MOVE_ALL_COUNTERS);
+    if (move === null)
+        return { refused: `"${lower}" is not a counter move this frame reads` };
+    const from = subjectRule.run(move[1]!, ctx);
+    if (!from.ok) return { refused: from.reason, failure: from };
+    const onto = subjectRule.run(move[2]!, ctx);
+    if (!onto.ok) return { refused: onto.reason, failure: onto };
+    return { frame: "moveCounters", from: from.value, onto: onto.value };
+}
+
 const LOSE_ABILITY = /^(.+?) (loses|lose) (.+?)(?: (until .+))?$/i;
 
 /**
@@ -2754,6 +2802,13 @@ function readMember(
 
     if (opensFrame("exileReturnTransformed", lower)) {
         const read = readExileReturnTransformed(lower);
+        return "refused" in read ? read : { frames: [read], referent };
+    }
+
+    // CR 122.5 / 122.8 — read before the `moveZone` frame, whose "put"
+    // opener would otherwise take "put its counters on …" for a zone move.
+    if (opensFrame("moveCounters", lower)) {
+        const read = readMoveCountersFrame(lower, ctx);
         return "refused" in read ? read : { frames: [read], referent };
     }
 

@@ -130,6 +130,7 @@ export const EVENT_FIELD_KINDS: {
         creatureToughness: "scalar",
         combatPartnerIds: "objectList",
         attachmentsBeforeLeave: "objectList",
+        countersBeforeLeave: "scalar",
     },
     // CR 603.6a — a permanent entered.
     PERMANENT_ENTERED: {
@@ -446,12 +447,15 @@ export type TriggerEventLowering =
 /** The Effect Script selector sets the interpreter fills from the firing
  *  event rather than from the board (`selectForEachMembers`,
  *  `effects/interpreter.ts`): CR 508.3b "those creatures" and the CR 607.2a
- *  pile a departed source held. Matched as a string wherever it sits in the
- *  script, key or value, so the object-selector spelling
- *  `{ exiledWithSource: true }` is caught by the same test. */
+ *  pile a departed source held — and `moveCounters`' `{ departed: true }`,
+ *  the object whose departure fired the trigger (CR 122.8, issue #11428).
+ *  Matched as a string wherever it sits in the script, key or value, so the
+ *  object-selector spelling `{ exiledWithSource: true }` is caught by the
+ *  same test. */
 const EVENT_READING_SCRIPT_WORDS: ReadonlySet<string> = new Set([
     "eventAttackers",
     "exiledWithSource",
+    "departed",
 ]);
 
 /** The reserved ref prefix the interpreter resolves from the firing event

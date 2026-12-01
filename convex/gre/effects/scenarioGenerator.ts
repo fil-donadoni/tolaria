@@ -2215,6 +2215,15 @@ const SCENARIO_SKIPS = {
         code: "target-slot-shape",
         reason: "distributeCountersAsChosen — announced multi-target division cannot be scenario-ized",
     },
+    // CR 122.5 / 122.8 (issue #11428) — the outcome is the counters the
+    // SOURCE carried (a move) or left the battlefield with (a put, read off
+    // the departure event), and the canned generator seeds neither: its
+    // filler permanents carry no counters and it fires no departure. Covered
+    // by the Op's hand-written interpreter test (`moveCounters.test.ts`).
+    moveCounters: {
+        code: "op-own-tests",
+        reason: `Op "moveCounters" reads counters on its source / departed object that the canned generator never seeds — covered by the Op's interpreter test`,
+    },
     // CR 500.7 (issue #686) — scheduling an extra turn mutates
     // `state.extraTurns`, a queue the turn-advance machinery (not the
     // stack-resolution scenario harness) later drains — not a

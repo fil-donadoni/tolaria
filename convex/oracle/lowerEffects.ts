@@ -346,6 +346,14 @@ export interface SiteAntecedents {
      * opening on the pronoun is refused rather than pointed at a guess.
      */
     readonly object?: EffectObjectSelector;
+    /**
+     * CR 603.10a + CR 122.8 — the head fires on an object LEAVING the
+     * battlefield (it dies, leaves, is put into a graveyard from it), so "its
+     * counters" / "those counters" name the counters that object left with
+     * (`moveCounters`' `{ departed: true }`). Absent = no departure is in
+     * scope, and the sentence is refused.
+     */
+    readonly departed?: true;
 }
 
 /** CR 608.2h — true when this site's "it" names the ability's own source. The
@@ -7200,6 +7208,31 @@ function lowerFrameChain(
                     );
                 ops.push({ op: "becomePrepared", target: { ref: "$source" } });
                 break;
+            // CR 122.5 / 122.8 (issue #11428) — every counter of every kind.
+            // "its / those counters" names the object whose departure fired
+            // the trigger; only a departure head supplies it.
+            case "moveCounters": {
+                if (
+                    frame.from === "departed" &&
+                    site.antecedents?.departed !== true
+                )
+                    return unlowerable(
+                        '"its counters" names a departed object only behind a leaves-the-battlefield head'
+                    );
+                const source =
+                    frame.from === "departed"
+                        ? lowered({ departed: true as const })
+                        : objectSelector(frame.from, walk.targets, site);
+                if (!source.ok) return source;
+                const onto = objectSelector(frame.onto, walk.targets, site);
+                if (!onto.ok) return onto;
+                ops.push({
+                    op: "moveCounters",
+                    source: source.value,
+                    onto: onto.value,
+                });
+                break;
+            }
             // CR 613.1f (issue #2125) — one Op per keyword removed; an omitted
             // duration is INDEFINITE (CR 611.2a), so the field is omitted, not
             // written. A group's loss is the same Ops over ONE sweep (CR
