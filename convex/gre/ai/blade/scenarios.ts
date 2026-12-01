@@ -28562,9 +28562,16 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     zone: "battlefield",
                     count: 1,
                 },
-                // Six mana with the Elves, five once the Clamp kills them: the
-                // Angels drawn are castable (issue #11473 — on one Forest the
-                // lone wait reads a five-drop as a card the base cannot cast).
+                {
+                    name: "Serra Angel",
+                    owner: "me",
+                    zone: "library",
+                    count: 10,
+                },
+                // Issue #11473 — both bases cast the Angels. On one Forest and
+                // a land-free deck the lone wait reads a drawn five-drop as
+                // the dead card it then is; and with the opponent unable to
+                // cast anything every line reads as won.
                 {
                     name: "Plains",
                     owner: "me",
@@ -28572,54 +28579,10 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     count: 4,
                 },
                 {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
+                    name: "Plains",
+                    owner: "opp",
+                    zone: "battlefield",
+                    count: 5,
                 },
             ],
         },
@@ -28675,9 +28638,16 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     zone: "battlefield",
                     count: 1,
                 },
-                // Six mana with the Elves, five once the Clamp kills them: the
-                // Angels drawn are castable (issue #11473 — on one Forest the
-                // lone wait reads a five-drop as a card the base cannot cast).
+                {
+                    name: "Serra Angel",
+                    owner: "me",
+                    zone: "library",
+                    count: 10,
+                },
+                // Issue #11473 — both bases cast the Angels. On one Forest and
+                // a land-free deck the lone wait reads a drawn five-drop as
+                // the dead card it then is; and with the opponent unable to
+                // cast anything every line reads as won.
                 {
                     name: "Plains",
                     owner: "me",
@@ -28685,54 +28655,10 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     count: 4,
                 },
                 {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
+                    name: "Plains",
+                    owner: "opp",
+                    zone: "battlefield",
+                    count: 5,
                 },
             ],
         },
