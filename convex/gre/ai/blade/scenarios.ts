@@ -16314,10 +16314,11 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Discriminating pair of the outlet-cast entry above. Issue #6750.",
     },
     {
-        // A WINNING BODY WITH A FORCED SACRIFICE (CR 701.21a, CR 701.19a,
-        // issue #6775). The sweep's board, postcombat, for Devouring Strossus
-        // (a 9/9 flier whose upkeep trigger sacrifices a creature and whose
-        // "Sacrifice a creature: Regenerate this creature" is its outlet), with
+        // A WINNING BODY WITH A FORCED SACRIFICE (CR 701.21a) AND A REGENERATE
+        // OUTLET (CR 701.19a), issue #6775. The sweep's board, postcombat, for
+        // Devouring Strossus (a 9/9 flier whose upkeep trigger sacrifices a
+        // creature and whose "Sacrifice a creature: Regenerate this creature"
+        // is its outlet), with
         // three Ornithopters beside the Bears (cheap bodies for the upkeep) and
         // seven uncastable Counterspells in hand, so holding the creature costs
         // a cleanup discard (CR 514.1) inside the search horizon, as casting it
