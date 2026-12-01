@@ -1416,9 +1416,15 @@ function boardGrounding(
     const units = requirement && board.requirementUnits?.(requirement);
     if (units === undefined) return undefined;
     // Answered once: `etbGrounding` asks the lens again, and each answer is
-    // a walk of the legal targets.
+    // a walk of the legal targets. An activated ability resolves on a later
+    // board, never the one its card enters: the entered-board sacrifice
+    // reading stays the ETB walk's.
     const grounded = etbGrounding(
-        withLatentLens(ctx, { ...board, requirementUnits: () => units }),
+        withLatentLens(ctx, {
+            ...board,
+            requirementUnits: () => units,
+            enteredSacrificeUnits: undefined,
+        }),
         ability
     );
     const lens = grounded.latent;
