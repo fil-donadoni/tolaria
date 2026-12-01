@@ -310,6 +310,27 @@ describe("Bot-play sweep (ADR 0105 § 7.2) — sweep positions and the plays tha
         ]);
     }, 600_000);
 
+    // An X-counted land edict ("each player sacrifices X lands") takes as many
+    // of the holder's lands as of the opponent's, so posed with the opponent
+    // ahead it was an even trade of lands plus the card, and the Bot rightly
+    // passed (issue #6777). It is the Armageddon play from ahead: the
+    // opponent holds no more lands than the X the holder funds, and the
+    // holder holds the bodies.
+    it("an X-counted land edict's position puts the holder ahead in lands and bodies", () => {
+        for (const seat of [0, 1] as const) {
+            const def = getCardByName("Tectonic Break");
+            expect(ahead(def, seat, "Land")).toBeLessThan(0);
+            expect(ahead(def, seat, "Creature")).toBeLessThan(0);
+        }
+    });
+
+    it("played — an X-counted land edict, from ahead", () => {
+        expect(playBotReachSeats(getCardByName("Tectonic Break"))).toEqual([
+            { holderId: "p1", verdict: { outcome: "played" } },
+            { holderId: "p2", verdict: { outcome: "played" } },
+        ]);
+    }, 600_000);
+
     it("no claim is made where the edict is not a plain type filter", () => {
         // A subtype-filtered edict is not read: the level pose stays.
         const def = eachPlayerSacrifices("edict-subtype", {
