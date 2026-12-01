@@ -508,6 +508,7 @@ describe("isThisTurnPayoffAbility — a regeneration shield ends with the turn (
     /** "Sacrifice a creature: Regenerate this creature." */
     const regenerate: ActivatedAbility = {
         id: "regen",
+        oracleText: "Sacrifice a creature: Regenerate this creature.",
         cost: { sacrificeFilter: { types: ["Creature"] } },
         useStack: true,
         effects: [{ op: "regenerate", target: { ref: "$source" } }],
