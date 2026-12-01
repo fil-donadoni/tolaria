@@ -16281,6 +16281,17 @@ export interface DamageAsCounters {
     noncombatOnly?: boolean;
 }
 
+/** CR 616.1a–d — the four kinds of replacement/prevention effect that force
+ *  the affected player's pick, in ladder order: a self-replacement effect
+ *  (616.1a, CR 614.15); one modifying under whose control an object enters
+ *  the battlefield (616.1b); one making an object enter as a copy of another
+ *  (616.1c); one making a card enter with its back face up (616.1d). */
+export type ReplacementPrecedenceRung =
+    | "self-replacement"
+    | "enters-control"
+    | "enters-as-copy"
+    | "enters-back-face-up";
+
 export interface ReplacementEffect {
     id: string;
     oracleText: string;
@@ -16309,6 +16320,11 @@ export interface ReplacementEffect {
      *  its existing battlefield-bound discovery unchanged. See
      *  `gre/replacements.ts`'s `collectReplacementCandidates`. */
     appliesFromAnyZone?: boolean;
+    /** The CR 616.1a–d rung this effect occupies, when it is one of the four
+     *  kinds the affected player MUST choose ahead of the rest. Absent = any
+     *  applicable effect may be chosen (CR 616.1e), every shipped effect's
+     *  case. Read only by `narrowByPrecedenceLadder` (`gre/replacements.ts`). */
+    precedenceRung?: ReplacementPrecedenceRung;
     /** Whether this replacement intercepts the given event. `self` is the
      *  permanent carrying the effect; `state` is a read-only view. */
     appliesTo: (
