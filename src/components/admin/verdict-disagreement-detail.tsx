@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { ReviewVerdict } from "@convex/verdictReview";
 import type { JudgeRuling } from "@convex/verdictResolutions";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,10 @@ import { rulingLabel, type JudgeDisagreement } from "./verdict-review-model";
 /**
  * One owner–model disagreement opened (PRD issue #11330): the rebuilt board,
  * the player's answer on record, each move the model made instead with its
- * reasoning, and the ruling — or the one already given.
+ * reasoning, and the ruling — or the one already given. A standing "I was
+ * right" can be changed: it wrote nothing but the ruling row, so a newer
+ * ruling supersedes it with nothing to undo. "The model was right" and "both
+ * stand" each wrote a Verdict Store object and stay final here.
  */
 export default function VerdictDisagreementDetail({
     disagreement,
@@ -28,6 +32,8 @@ export default function VerdictDisagreementDetail({
     onBack: () => void;
     onRuled: () => void;
 }) {
+    const [changing, setChanging] = useState(false);
+    const showForm = ruling === undefined || changing;
     return (
         <section
             data-testid="verdict-disagreement-detail"
@@ -68,21 +74,32 @@ export default function VerdictDisagreementDetail({
                     </p>
                 </article>
             ))}
-            {ruling !== undefined ? (
+            {ruling !== undefined && (
                 <p className="break-words text-sm text-text">
                     {rulingLabel(ruling)}
                     {ruling.note ? ` — ${ruling.note}` : ""}
                 </p>
-            ) : (
-                verdict !== undefined && (
-                    <VerdictDisagreementRuling
-                        verdictId={disagreement.verdictId}
-                        modelMoves={disagreement.modelMoves}
-                        model={model}
-                        promptVersion={promptVersion}
-                        onRuled={onRuled}
-                    />
-                )
+            )}
+            {ruling?.ruling === "owner" && !changing && (
+                <div>
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setChanging(true)}
+                    >
+                        Change ruling
+                    </Button>
+                </div>
+            )}
+            {showForm && verdict !== undefined && (
+                <VerdictDisagreementRuling
+                    verdictId={disagreement.verdictId}
+                    modelMoves={disagreement.modelMoves}
+                    model={model}
+                    promptVersion={promptVersion}
+                    onRuled={onRuled}
+                />
             )}
         </section>
     );

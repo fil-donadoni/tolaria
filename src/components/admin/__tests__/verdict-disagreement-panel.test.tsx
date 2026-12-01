@@ -280,6 +280,50 @@ describe("the disagreement review", () => {
         ).toBeTruthy();
     });
 
+    const standing = (ruling: JudgeRuling["ruling"]): JudgeRuling => ({
+        _id: "r1" as JudgeRuling["_id"],
+        verdictId: ID_A,
+        ruling,
+        note: "we agree",
+        modelMove: "Cast Lightning Bolt targeting Grizzly Bears",
+        modelReasoning: "…",
+        model: "claude-opus-5-5",
+        promptVersion: "judge-2",
+        author: "Owner",
+        createdAt: Date.parse("2026-11-30T10:00:00Z"),
+    });
+
+    it('changes a standing "I was right": the three rulings come back, and "Both stand" records it', async () => {
+        rulings = [standing("owner")];
+        await loadFile();
+        fireEvent.click(await screen.findByTestId("verdict-disagreement-row"));
+        expect(screen.queryByRole("button", { name: "Both stand" })).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Change ruling" }));
+        fireEvent.click(screen.getByRole("button", { name: "Both stand" }));
+        await waitFor(() => expect(bothStand).toHaveBeenCalledTimes(1));
+        expect(bothStand.mock.calls[0][0]).toMatchObject({
+            verdictId: ID_A,
+            acceptedIndexes: [1, 2],
+        });
+    });
+
+    it.each(["model", "both"] as const)(
+        'offers no change to a standing "%s" ruling: it wrote to the Verdict Store',
+        async (ruling) => {
+            rulings = [standing(ruling)];
+            await loadFile();
+            fireEvent.click(
+                await screen.findByTestId("verdict-disagreement-row")
+            );
+            expect(
+                screen.queryByRole("button", { name: "Change ruling" })
+            ).toBeNull();
+            expect(
+                screen.queryByRole("button", { name: "Both stand" })
+            ).toBeNull();
+        }
+    );
+
     it('lists a standing "I was right" as Guideline material and marks the row ruled', async () => {
         rulings = [
             {
