@@ -277,6 +277,76 @@ export function narrowByPrecedenceLadder(
     return candidates.filter((c) => precedenceRungIndex(c, event) === top);
 }
 
+/** CR 616.1e — how a free-choice candidate behaves under EVERY order, for the
+ *  two shapes whose behaviour the data proves; any other candidate has none.
+ *  - `zeroes-whole-event`: a recipient-agnostic source-scoped shield (CR 615,
+ *    or the CR 510.1c assignment restriction riding its list). It removes the
+ *    whole event, is never spent (turn-scoped, cleared at cleanup), reports
+ *    nothing, and keys only on the source and on combat-ness — which a
+ *    redirect never changes — so it still applies to whatever event a
+ *    redirect rewrites this one into.
+ *  - `rewrites-recipient`: a CR 614.9 continuous redirection. It rewrites the
+ *    recipient and nothing else — no rider, nothing spent; the contract is
+ *    checked catalogue-wide by `damageReplacementKinds.test.ts`. A one-shot
+ *    redirect (`damageRedirections`) is NOT this shape: applying it spends it. */
+type OrderNeutralShape = "zeroes-whole-event" | "rewrites-recipient";
+
+function orderNeutralShape(
+    c: ReplacementCandidate
+): OrderNeutralShape | undefined {
+    if (c.candidateClass === "source-prevention") return "zeroes-whole-event";
+    if (
+        c.candidateClass === "replacement" &&
+        c.effect.eventKind === "damage" &&
+        c.damageEffectKind === "redirection"
+    )
+        return "rewrites-recipient";
+    return undefined;
+}
+
+/** CR 616.1e — is the affected player's choice among `choices` owed, i.e. can
+ *  the order they pick change the final event or any side effect? False means
+ *  every order ends the same, so the engine applies its conservative order
+ *  (`orderReplacementCandidates`) and nobody is asked.
+ *
+ *  `choices` is the free-choice set: the effects applicable to the event now,
+ *  after the CR 616.1a–d ladder and the damage locks. `others` is the rest of
+ *  the event kind's candidate set (`collectReplacementCandidates`): effects
+ *  that do not apply now but could apply to a rewritten event at the next
+ *  CR 616.1f round. Over-including `others` costs at most a prompt.
+ *
+ *  Total and fail-loud: a candidate of any shape but the two proven ones makes
+ *  the choice owed, never silently auto-picked. Not owed only when:
+ *  - there is at most one choice (nothing to choose); or
+ *  - every choice is a `zeroes-whole-event` shield: whichever is chosen ends
+ *    the event, and none is spent; or
+ *  - the choices are such shields and CR 614.9 redirects, and no unproven
+ *    effect sits in `others`: a redirect chosen first leaves the shield
+ *    applicable (CR 614.5 — it has not applied yet), so every order ends with
+ *    no event and no side effect, the redirect having nothing left to redirect
+ *    once the shield is chosen first. The `others` condition covers an effect
+ *    that applies only to the redirected recipient, whose controller could
+ *    then choose it ahead of the shield (CR 616.1f).
+ *  Two or more redirects with no shield are owed: where the damage lands
+ *  depends on which redirects first. */
+export function isReplacementChoiceOwed(
+    choices: readonly ReplacementCandidate[],
+    others: readonly ReplacementCandidate[]
+): boolean {
+    if (choices.length < 2) return false;
+    let shields = 0;
+    let redirects = 0;
+    for (let i = 0; i < choices.length; i++) {
+        const shape = orderNeutralShape(choices[i]);
+        if (shape === undefined) return true;
+        if (shape === "zeroes-whole-event") shields++;
+        else redirects++;
+    }
+    if (shields === 0) return true;
+    if (redirects === 0) return false;
+    return others.some((c) => orderNeutralShape(c) === undefined);
+}
+
 /** The seat of a self-only lookup entry (`appliesFromAnyZone`): a discarded
  *  card's OWN replacement goes ahead of every battlefield source (seat -1),
  *  a graveyard-bound one behind them all. */
