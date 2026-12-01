@@ -18,7 +18,12 @@
 
 import { describe, expect, it } from "vitest";
 import { getAllCards } from "../index";
-import type { DamageEffectKind } from "../types";
+import type {
+    DamageEffectKind,
+    DamageReplacementEvent,
+    PermanentView,
+    ReplacementApplyContext,
+} from "../types";
 
 const VALID: readonly DamageEffectKind[] = [
     "prevention",
@@ -85,6 +90,67 @@ describe("damage replacement classification (CR 614.9 / 615.1a, issue #2231)", (
                 }
             }
         }
+        expect(wrong).toEqual([]);
+    });
+
+    it("a redirection rewrites the recipient and nothing else (CR 614.9)", () => {
+        // `isReplacementChoiceOwed` (`gre/replacements.ts`) auto-resolves a
+        // CR 616.1e choice between a source-scoped shield and a redirect on
+        // this contract: applying the redirect first changes only WHERE the
+        // damage goes — no rider through the apply context, no other field
+        // rewritten — so the shield still ends the event the same way.
+        const event: DamageReplacementEvent = {
+            kind: "damage",
+            sourceInstanceId: "src",
+            sourceControllerId: "p2",
+            sourceColors: ["R"],
+            sourceTypes: ["Instant"],
+            sourceStaticAbilities: [],
+            target: { type: "player", id: "p1" },
+            amount: 3,
+            isCombat: false,
+        };
+        const self = {
+            id: "redirect-host",
+            controllerId: "p1",
+            ownerId: "p1",
+        } as PermanentView;
+        const wrong: string[] = [];
+        let seen = 0;
+        for (const card of getAllCards()) {
+            for (const r of card.replacementEffects ?? []) {
+                if (r.eventKind !== "damage") continue;
+                if (r.damageEffectKind !== "redirection") continue;
+                seen++;
+                const calls: string[] = [];
+                const ctx = new Proxy({} as ReplacementApplyContext, {
+                    get: (_t, prop) =>
+                        prop === "self"
+                            ? self
+                            : () => {
+                                  calls.push(String(prop));
+                              },
+                });
+                const before = structuredClone(event);
+                const out = r.replace(event, ctx);
+                const label = `${card.name} (${r.id})`;
+                if (calls.length > 0) {
+                    wrong.push(`${label}: calls ${calls.join(", ")}`);
+                    continue;
+                }
+                if (out.kind !== "modified" || out.event.kind !== "damage") {
+                    wrong.push(`${label}: does not return a damage event`);
+                    continue;
+                }
+                const { target: after, ...rest } = out.event;
+                const { target: original, ...restBefore } = before;
+                if (JSON.stringify(rest) !== JSON.stringify(restBefore))
+                    wrong.push(`${label}: rewrites more than the recipient`);
+                if (JSON.stringify(after) === JSON.stringify(original))
+                    wrong.push(`${label}: leaves the recipient unchanged`);
+            }
+        }
+        expect(seen).toBeGreaterThan(3);
         expect(wrong).toEqual([]);
     });
 });
