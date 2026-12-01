@@ -60,13 +60,34 @@ function permanent(state: GameState, id: string): CardInstanceState {
     return found;
 }
 
-/** What returning `id` to its owner's hand gains p1, on `evaluate`'s scale,
- *  after the state-based actions (CR 704.5d) have run. */
-function bounceGain(state: GameState, id: string): number {
+/** What moving `id` to `zone` gains p1, on `evaluate`'s scale, after the
+ *  state-based actions (CR 704.5d) have run. */
+function removalGain(
+    state: GameState,
+    id: string,
+    zone: "hand" | "graveyard"
+): number {
     const before = evaluate(state, "p1");
-    removePermanentTo(state, id, "hand");
+    removePermanentTo(state, id, zone);
     checkStateBasedActions(state);
     return evaluate(state, "p1") - before;
+}
+
+/** p2 controls a token copy of Grizzly Bears (the original already gone). */
+function boardWithCopy(): { state: GameState; copy: string } {
+    const { state, bears } = boardWithBears();
+    const [copy] = createTokenPermanents(
+        state,
+        BEAR_TOKEN,
+        "p2",
+        1,
+        undefined,
+        {
+            copyOf: { source: bears },
+        }
+    );
+    removePermanentTo(state, "bears", "graveyard");
+    return { state, copy };
 }
 
 describe("realized creature body ignores mana value (issue #11450)", () => {
@@ -88,23 +109,23 @@ describe("realized creature body ignores mana value (issue #11450)", () => {
         expect(card).toBe(creatureValueRaw(2, 2, []));
     });
 
-    it("a token copy's fragility stays priced by simulation: bouncing it gains more than bouncing the original", () => {
+    it("a token copy's fragility stays priced by simulation: bouncing it is a full removal, worth more than bouncing the original", () => {
         const original = boardWithBears();
-        const originalGain = bounceGain(original.state, "bears");
+        const originalGain = removalGain(original.state, "bears", "hand");
 
-        const withCopy = boardWithBears();
-        const [copy] = createTokenPermanents(
-            withCopy.state,
-            BEAR_TOKEN,
-            "p2",
-            1,
-            undefined,
-            { copyOf: { source: withCopy.bears } }
+        const bounced = boardWithCopy();
+        const copyBounceGain = removalGain(bounced.state, bounced.copy, "hand");
+        const killed = boardWithCopy();
+        const copyKillGain = removalGain(
+            killed.state,
+            killed.copy,
+            "graveyard"
         );
-        removePermanentTo(withCopy.state, "bears", "graveyard");
-        const copyGain = bounceGain(withCopy.state, copy);
 
-        expect(copyGain).toBeGreaterThan(originalGain);
+        // CR 704.5d — the token ceases to exist wherever it went, so the
+        // bounce takes the whole body: exactly what a kill takes.
+        expect(copyBounceGain).toBeCloseTo(copyKillGain, 6);
+        expect(copyBounceGain).toBeGreaterThan(originalGain);
     });
 
     it("in hand, a creature's worth does not read its mana value either", () => {
