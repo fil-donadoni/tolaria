@@ -655,7 +655,7 @@
     "Hibernation": [
         {
             "label": "bounce sweep: casts Hibernation when the opponent's green board outweighs its mana",
-            "tier": "must",
+            "tier": "stretch",
             "needsSetup": false
         }
     ],
