@@ -444,6 +444,12 @@ function lowerAmount(
         return site.antecedents?.amount !== undefined
             ? lowered(site.antecedents.amount)
             : unlowerable('"that much" names no amount at this site');
+    // CR 208.1 — only the draw's unless-payment lowers this amount itself;
+    // every other site refuses it rather than reading the cast or paid X.
+    if (amount.kind === "source-power")
+        return unlowerable(
+            '"this creature\'s power" is read only by an unless-payment'
+        );
     if (amount.kind === "sacrificed-source-characteristic")
         return site.sourceSacrificed === true
             ? lowered({ sacrificed: { read: amount.characteristic } })
@@ -3765,8 +3771,35 @@ function lowerSentenceBody(
             if (!player.ok) return player;
             const count = lowerLifeAmount(sentence.count, walk, site);
             if (!count.ok) return count;
+            const draw: EffectOp = {
+                op: "draw",
+                player: player.value,
+                count: count.value,
+            };
+            if (sentence.unlessPays === undefined) return lowered([draw]);
+            // CR 118.12 — "unless that player pays {X}" is the `mayPay` +
+            // `if not` pair: the payer may pay, and only a refusal draws.
+            if (sentence.unlessPays.amount.kind !== "source-power")
+                return unlowerable(
+                    "an unless-payment reads only a source power"
+                );
+            const payer = playerRef(sentence.unlessPays.payer, slots, site);
+            if (!payer.ok) return payer;
+            const bind = walk.nextBind("may");
             return lowered([
-                { op: "draw", player: player.value, count: count.value },
+                {
+                    op: "mayPay",
+                    player: payer.value,
+                    // CR 208.1 — X is the source's power as the effect resolves.
+                    cost: { genericEqualTo: { ref: "$source.power" } },
+                    prompt: `Pay {X}, where X is ${site.selfName}'s power, to stop its controller drawing a card?`,
+                    bind,
+                },
+                {
+                    op: "if",
+                    predicate: { not: { binding: bind } },
+                    then: [draw],
+                },
             ]);
         }
         case "destroy": {

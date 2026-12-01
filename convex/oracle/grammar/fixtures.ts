@@ -20298,4 +20298,80 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 118.12 + CR 601.2i + CR 205.2b — "draw a card unless that player pays
+    // {X}, where X is this creature's power", behind "an opponent casts their
+    // first noncreature spell each turn": the payer is the caster
+    // (`$event.caster`) and X reads the source's live power (`$source.power`) —
+    // both runtime bindings the canned smoke scenario cannot stage.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "5def9f38-0a0b-4e8d-9f9d-29dcb46520b4",
+            name: "Esper Sentinel",
+            manaCost: "{W}",
+            typeLine: "Artifact Creature — Human Soldier",
+            oracleText:
+                "Whenever an opponent casts their first noncreature spell each turn, draw a card unless that player pays {X}, where X is this creature's power.",
+            power: "1",
+            toughness: "1",
+            layout: "normal",
+        },
+        expected: {
+            name: "Esper Sentinel",
+            types: ["Artifact", "Creature"],
+            subtypes: ["Human", "Soldier"],
+            manaCost: {
+                W: 1,
+            },
+            power: 1,
+            toughness: 1,
+            oracleText:
+                "Whenever an opponent casts their first noncreature spell each turn, draw a card unless that player pays {X}, where X is this creature's power.",
+            compiledTriggeredAbilities: [
+                {
+                    id: "esper-sentinel-trigger",
+                    oracleText:
+                        "Whenever an opponent casts their first noncreature spell each turn, draw a card unless that player pays {X}, where X is this creature's power.",
+                    head: {
+                        kind: "spell-cast",
+                        scope: "opponent",
+                        filter: {
+                            excludeTypes: ["Creature"],
+                        },
+                        nthSpellThisTurn: 1,
+                    },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: {
+                                ref: "$event.caster",
+                            },
+                            cost: {
+                                genericEqualTo: {
+                                    ref: "$source.power",
+                                },
+                            },
+                            prompt: "Pay {X}, where X is Esper Sentinel's power, to stop its controller drawing a card?",
+                            bind: "$may1",
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                not: {
+                                    binding: "$may1",
+                                },
+                            },
+                            then: [
+                                {
+                                    op: "draw",
+                                    player: "controller",
+                                    count: 1,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

@@ -31290,6 +31290,16 @@
         "source": "compiled"
     },
     {
+        "name": "Esper Sentinel",
+        "scryfallId": "f3537373-ef54-4578-9d05-6216420ee349",
+        "oracleId": "5def9f38-0a0b-4e8d-9f9d-29dcb46520b4",
+        "firstSet": "mh2",
+        "firstPrintId": "f3537373-ef54-4578-9d05-6216420ee349",
+        "firstPrintSet": "mh2",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Esperzoa",
         "scryfallId": "def637cb-40b2-4715-9b43-872c8f9aaabe",
         "oracleId": "c9a188f9-2e65-4a66-826f-0150f25730af",
