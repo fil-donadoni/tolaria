@@ -824,7 +824,7 @@ describe("OP_VALUERS — charter valuers (PRD #1423, issue #1426)", () => {
                 controller: "controller",
             };
             const v = valueOp(op, cf);
-            // 0.85 × creatureValueRaw(2,2,0,[]) = 0.85 × (100+30+28) = 134.3
+            // 0.85 × creatureValueRaw(2,2,[]) = 0.85 × (100+30+28) = 134.3
             expect(v.points).toBeCloseTo(
                 158 * DEFAULT_EVAL_WEIGHTS.latent.tokens,
                 1
@@ -1252,7 +1252,7 @@ describe("OP_VALUERS — representative backfilled valuers (issue #1430)", () =>
                 controller: "controller",
             };
             const v = valueOp(op, cf);
-            // 0.85 × creatureValueRaw(2,2,0,[]) = 0.85 × (100+30+28) = 134.3 —
+            // 0.85 × creatureValueRaw(2,2,[]) = 0.85 × (100+30+28) = 134.3 —
             // the SAME representative magnitude as createToken's 2/2 example,
             // since the copied body is unknown until runtime.
             expect(v.points).toBeCloseTo(
@@ -1293,7 +1293,7 @@ describe("OP_VALUERS — representative backfilled valuers (issue #1430)", () =>
                 controller: "controller",
                 except: { basePower: 4, baseToughness: 4 },
             };
-            // 0.85 × creatureValueRaw(4,4,0,[]) = 0.85 × (100+60+56) = 183.6.
+            // 0.85 × creatureValueRaw(4,4,[]) = 0.85 × (100+60+56) = 183.6.
             expect(valueOp(big, cf).points).toBeCloseTo(
                 216 * DEFAULT_EVAL_WEIGHTS.latent.tokens,
                 1

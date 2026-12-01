@@ -364,16 +364,17 @@ describe("evaluateCreature — Forge scale & keyword vocabulary (ADR 0018)", () 
         );
     });
 
-    it("higher mana value adds worth, all else equal", () => {
+    it("mana value adds no realized worth, all else equal (issue #11450)", () => {
         // Same body (2/2), different embedded mana cost — `getInstanceManaCost`
-        // reads the embedded cost first, so this isolates the MV term.
+        // reads the embedded cost first, so this isolates the MV term. What a
+        // creature in play cost is not a board characteristic.
         const cheap = loneCreature(BEARS, {
             card: { id: BEARS, manaCost: { G: 1, C: 1 } }, // MV 2
         });
         const pricey = loneCreature(BEARS, {
             card: { id: BEARS, manaCost: { G: 1, C: 5 } }, // MV 6
         });
-        expect(evaluateCreature(pricey.state, pricey.inst)).toBeGreaterThan(
+        expect(evaluateCreature(pricey.state, pricey.inst)).toBe(
             evaluateCreature(cheap.state, cheap.inst)
         );
     });

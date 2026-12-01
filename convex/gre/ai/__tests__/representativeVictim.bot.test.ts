@@ -64,7 +64,7 @@ describe("representativeVictimUnits — one victim of the requirement's type (is
 
     it("the denominator is still the vanilla 2/2", () => {
         expect(representativeVictimLoss(W)).toBe(
-            creatureValueRaw(2, 2, 2, []) + W.permanentWeight
+            creatureValueRaw(2, 2, []) + W.permanentWeight
         );
     });
 });

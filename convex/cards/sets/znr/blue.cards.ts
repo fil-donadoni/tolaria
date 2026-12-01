@@ -41,10 +41,10 @@ export const glasspoolMimicGlasspoolShore = defineCard(() => ({
     copySourceFilter: { types: "Creature" },
     // Phantasmal Image's valuation (m12/blue.cards.ts): a creature's own
     // as-enters copy declaration is invisible to `latentValue`, so a
-    // representative 2/2 body at this card's mana value stands in for "a copy
-    // of a creature you already control".
+    // representative 2/2 body stands in for "a copy of a creature you already
+    // control".
     aiValue: {
-        representativeBody: { power: 2, toughness: 2, manaValue: 3 },
+        representativeBody: { power: 2, toughness: 2 },
         premium: 0,
     },
     entersWith: {

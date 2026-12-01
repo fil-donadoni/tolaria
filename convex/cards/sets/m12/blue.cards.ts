@@ -96,7 +96,7 @@ export const phantasmalImage = defineCard(() => ({
     // the sacrifice-on-becoming-a-target drawback and the (rarer) whiff when
     // no legal copy target exists.
     aiValue: {
-        representativeBody: { power: 2, toughness: 2, manaValue: 2 },
+        representativeBody: { power: 2, toughness: 2 },
         premium: 0,
     },
     // The granted trigger's template lives here (kept off `triggeredAbilities`

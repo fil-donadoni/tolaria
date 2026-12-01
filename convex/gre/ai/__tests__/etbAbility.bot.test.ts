@@ -43,7 +43,6 @@ import {
 } from "../cardScriptValue";
 import { cardValueById, creatureValueRaw } from "../../cardValue";
 import { EVOKE_SACRIFICE_TRIGGER_ID } from "../../../cards/abilities/evoke";
-import { manaValue } from "../../constants";
 import { latentGraveyardValue } from "../graveyardReach";
 import { withTemporaryDefinition } from "../../../cards/registry";
 import {
@@ -413,7 +412,6 @@ describe("value model — latent vs realized faces (issue #4758)", () => {
             creatureValueRaw(
                 archon.power ?? 0,
                 archon.toughness ?? 0,
-                manaValue(archon.manaCost),
                 archon.staticAbilities ?? []
             );
         expect(dslAbilityScriptValue(archon)).toBeGreaterThan(300);

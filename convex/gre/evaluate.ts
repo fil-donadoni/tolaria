@@ -140,7 +140,6 @@ import {
 } from "./ai/colorCoverage";
 import {
     cardValueById,
-    creatureValueRaw,
     declaresStandingLock,
     dslEtbAbilityInFlightValueById,
     dslEtbAbilityValueById,
@@ -152,7 +151,11 @@ import {
     standingAbilityValueById,
 } from "./cardValue";
 import { findTriggeredAbility } from "./copy";
-import { creatureBlockShareRaw, keywordBonusFor } from "./creatureBody";
+import {
+    creatureBlockShareRaw,
+    creatureValueRaw,
+    keywordBonusFor,
+} from "./creatureBody";
 // Issue #5154 — attack/block/untap restrictions priced on the RESTRICTED side
 // and credited to their source, off the engine's own legality collections.
 import {
@@ -337,10 +340,12 @@ export function evaluateCreature(
     const lastingPower = Math.max(0, pt.power);
     const quietGrants = quietDefensiveGrants(state, card);
     return (
+        // Issue #11450 — the board body only: P/T and keywords, never the
+        // mana value the creature was cast for (a vanilla 2/2 token and
+        // Grizzly Bears are the same on the board).
         creatureValueRaw(
             Math.max(0, pt.power),
             Math.max(0, pt.toughness),
-            manaValue(getInstanceManaCost(card)),
             card.staticAbilities,
             card.counters ?? {}
         ) -
@@ -2272,19 +2277,16 @@ function departingBodyAdditions(
     pass: Layer7Pass
 ): number {
     const pt = getEffectivePT(state, perm, { includeTemporary: false, pass });
-    const mv = manaValue(getInstanceManaCost(perm));
     const counters = perm.counters ?? {};
     const now = creatureValueRaw(
         Math.max(0, pt.power),
         Math.max(0, pt.toughness),
-        mv,
         perm.staticAbilities,
         counters
     );
     const printed = creatureValueRaw(
         Math.max(0, perm.power ?? 0),
         Math.max(0, perm.toughness ?? 0),
-        mv,
         perm.baseStaticAbilities ?? perm.staticAbilities,
         counters
     );
