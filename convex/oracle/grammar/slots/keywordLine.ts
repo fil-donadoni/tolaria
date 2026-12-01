@@ -814,6 +814,37 @@ export const mobilizeRule: Rule<SlotIR> = rule("mobilize", (span) => {
     });
 });
 
+// ── Modular N (CR 702.43a) ─────────────────────────────────────────────────
+
+const MODULAR = /^Modular (\d+)$/;
+
+/**
+ * CR 702.43a — "Modular N" means "This permanent enters with N +1/+1 counters
+ * on it" and "When this permanent is put into a graveyard from the
+ * battlefield, you may put a +1/+1 counter on target artifact creature for
+ * each +1/+1 counter on this permanent." Both halves are expanded from the one
+ * `staticAbilities` string "modular N" at the `getDefinition` seam (ADR 0054,
+ * `expandModular`), so the rule emits that string and nothing else — the
+ * `mobilizeRule` shape.
+ *
+ * Refused: "Modular 0" (no printed card), "Modular X" (no printed card), and
+ * "Modular—Sunburst" (CR 702.44c — sunburst sets N, another head the engine's
+ * expansion does not read).
+ */
+export const modularRule: Rule<SlotIR> = rule("modular", (span) => {
+    const match = MODULAR.exec(span);
+    if (match === null) return fail('a modular line is "Modular N"', span);
+    const count = Number(match[1]);
+    if (count < 1) return fail("modular counts from 1", span);
+    const row = KEYWORD_VOCABULARY.get("modular");
+    if (row === undefined)
+        return fail("the Mechanics Registry names no modular row", span);
+    return ok({
+        kind: "keywords" as const,
+        keywords: [{ ...row, ability: `modular ${count}` }],
+    });
+});
+
 // ── Affinity for <subtype> (CR 702.41) ─────────────────────────────────────
 
 const AFFINITY = /^Affinity for (.+)$/;
@@ -1202,7 +1233,7 @@ export const giftRule: Rule<SlotIR> = rule("gift", (span) => {
 /**
  * The keyword line: a run of registry keywords, one `Enchant <descriptor>`,
  * one kicker or replicate line, or one cost-parameter keyword (cycling, madness, plot,
- * foretell, miracle, harmonize, splice, overload, morph, fading, mobilize, affinity, firebending, hideaway, ward dashed cost, impending, suspend, warp, spectacle, equip,
+ * foretell, miracle, harmonize, splice, overload, morph, fading, mobilize, modular, affinity, firebending, hideaway, ward dashed cost, impending, suspend, warp, spectacle, equip,
  * reconfigure, crew,
  * saddle, ninjutsu, transmute, offspring, gift). They are disjoint by construction — no registry keyword name
  * carries a trailing descriptor, cost or number, a bare "Enchant" names no
@@ -1229,6 +1260,7 @@ export const keywordLineRule: Rule<SlotIR> = oneOf("keyword line", [
     cumulativeUpkeepRule,
     fadingRule,
     mobilizeRule,
+    modularRule,
     affinityRule,
     firebendingRule,
     hideawayRule,

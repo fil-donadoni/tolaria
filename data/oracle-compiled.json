@@ -10241,11 +10241,6 @@
         {"key":"1ea120227b6d","text":"Modified creatures you control have lifelink.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Modified creatures you control have lifelink"}},
         {"key":"8d1c7cbab2fe","text":"Modified creatures you control have menace.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Modified creatures you control have menace"}},
         {"key":"1ea17f8ea93a","text":"Modified creatures you control have trample.","reason":"no slot consumed the line","cards":2,"attribution":{"slot":"static","path":["static clause"],"span":"Modified creatures you control have trample"}},
-        {"key":"f7830d56f23e","text":"Modular 1","reason":"no slot consumed the line","cards":9,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Modular 1"}},
-        {"key":"6518c095e75e","text":"Modular 2","reason":"no slot consumed the line","cards":7,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Modular 2"}},
-        {"key":"2561918e4286","text":"Modular 3","reason":"no slot consumed the line","cards":4,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Modular 3"}},
-        {"key":"bb602baddb8c","text":"Modular 4","reason":"no slot consumed the line","cards":2,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Modular 4"}},
-        {"key":"8e04c3b03327","text":"Modular 6","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Modular 6"}},
         {"key":"1034bdbca61a","text":"Modular—Sunburst","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"keyword-line","path":["keyword ability"],"span":"Modular—Sunburst"}},
         {"key":"28ecf367531a","text":"Mold Earth — Whenever one or more lands enter under an opponent's control without being played, you may search your library for a Plains card, put it onto the battlefield tapped, then shuffle. Do this only once each turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever one or more lands enter under an opponent's control without being played"}},
         {"key":"39a5f95af6d6","text":"Mold Harvest — {1}, Sacrifice another creature or an artifact: Put a +1/+1 counter on this creature.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"activated","path":["activation cost"],"span":"Mold Harvest — {1}"}},
@@ -42551,7 +42546,7 @@
 
         {"oracleId":"3686fd97-49ff-4a92-9cb2-7d8e9438d945","name":"Agency Coroner","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["b657f63b0450"]},
 
-        {"oracleId":"36875030-8094-4e2c-860d-c0820825a24e","name":"Arcbound Whelp","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["6518c095e75e"]},
+        {"oracleId":"36875030-8094-4e2c-860d-c0820825a24e","name":"Arcbound Whelp","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["activated","keyword-line"],"opsUsed":["pump"],"definition":{"name":"Arcbound Whelp","types":["Artifact","Creature"],"subtypes":["Dragon"],"manaCost":{"X":3,"R":1},"power":0,"toughness":0,"oracleText":"Flying\n{R}: This creature gets +1/+0 until end of turn.\nModular 2 (This creature enters with two +1/+1 counters on it. When it dies, you may put its +1/+1 counters on target artifact creature.)","staticAbilities":["flying","modular 2"],"activatedAbilities":[{"id":"arcbound-whelp-ability","oracleText":"{R}: This creature gets +1/+0 until end of turn.","cost":{"mana":{"R":1}},"useStack":true,"effects":[{"op":"pump","target":{"ref":"$source"},"power":1,"toughness":0,"duration":{"phase":"end-of-turn"}}]}]},"botReach":"played"},
 
         {"oracleId":"3688ad0d-653b-4d5d-a57e-444db679d83e","name":"The Serpent Society","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["12e4a6c61058","952d937b70b3"]},
 
@@ -47685,7 +47680,7 @@
 
         {"oracleId":"48e3d832-2fe9-4ffd-8258-75451100dcfc","name":"Hythonia the Cruel","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["425815bcc0bb"]},
 
-        {"oracleId":"48e3f6dd-68ab-420a-ad4d-fe7ee39486d3","name":"Arcbound Javelineer","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["6b1285d8faf5","f7830d56f23e"]},
+        {"oracleId":"48e3f6dd-68ab-420a-ad4d-fe7ee39486d3","name":"Arcbound Javelineer","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["6b1285d8faf5"]},
 
         {"oracleId":"48e603a2-b965-4fbc-ad57-4388bce5ac8b","name":"Gods Willing","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["grantAbility","optionChoice","scryReorder"],"definition":{"name":"Gods Willing","types":["Instant"],"manaCost":{"W":1},"oracleText":"Target creature you control gains protection from the color of your choice until end of turn. (It can't be blocked, targeted, dealt damage, enchanted, or equipped by anything of that color.)\nScry 1.","effects":[{"op":"optionChoice","prompt":"Choose a color (Gods Willing).","modes":[{"id":"protection-white","label":"Protection from white","color":"W","effects":[{"op":"grantAbility","ability":"protection from white","target":{"target":0},"duration":{"phase":"end-of-turn"}}]},{"id":"protection-blue","label":"Protection from blue","color":"U","effects":[{"op":"grantAbility","ability":"protection from blue","target":{"target":0},"duration":{"phase":"end-of-turn"}}]},{"id":"protection-black","label":"Protection from black","color":"B","effects":[{"op":"grantAbility","ability":"protection from black","target":{"target":0},"duration":{"phase":"end-of-turn"}}]},{"id":"protection-red","label":"Protection from red","color":"R","effects":[{"op":"grantAbility","ability":"protection from red","target":{"target":0},"duration":{"phase":"end-of-turn"}}]},{"id":"protection-green","label":"Protection from green","color":"G","effects":[{"op":"grantAbility","ability":"protection from green","target":{"target":0},"duration":{"phase":"end-of-turn"}}]}]},{"op":"scryReorder","player":"controller","count":1,"destination":"library-bottom"}],"targetRequirement":{"type":"Creature","count":1,"controller":"you"}},"botReach":"played"},
 
@@ -48535,7 +48530,7 @@
 
         {"oracleId":"4bd42070-4454-43df-a3e9-ebd77da9b4ec","name":"Cats","state":"unparsed","gaps":["c674ab8328b9"]},
 
-        {"oracleId":"4bd7b380-ed4b-46a1-8211-1c4b651a52c6","name":"Arcbound Hybrid","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["6518c095e75e"]},
+        {"oracleId":"4bd7b380-ed4b-46a1-8211-1c4b651a52c6","name":"Arcbound Hybrid","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Arcbound Hybrid","types":["Artifact","Creature"],"subtypes":["Beast"],"manaCost":{"X":4},"power":0,"toughness":0,"oracleText":"Haste\nModular 2 (This creature enters with two +1/+1 counters on it. When it dies, you may put its +1/+1 counters on target artifact creature.)","staticAbilities":["haste","modular 2"]},"botReach":"played"},
 
         {"oracleId":"4bda947d-493f-47a0-b0d2-516a6ef6b2c0","name":"Gilanra, Caller of Wirewood","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["400076187633"]},
 
@@ -49541,7 +49536,7 @@
 
         {"oracleId":"4f9e07ae-6341-4b46-9f77-f17ab659d266","name":"Guardian Project","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["ea49abbfbae0"]},
 
-        {"oracleId":"4fa113da-44aa-4c84-8f63-b1cad63da926","name":"Arcbound Slith","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["f7830d56f23e"]},
+        {"oracleId":"4fa113da-44aa-4c84-8f63-b1cad63da926","name":"Arcbound Slith","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["counters"],"definition":{"name":"Arcbound Slith","types":["Artifact","Creature"],"subtypes":["Slith"],"manaCost":{"X":2},"power":0,"toughness":0,"oracleText":"Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.\nModular 1 (This creature enters with a +1/+1 counter on it. When it dies, you may put its +1/+1 counters on target artifact creature.)","staticAbilities":["modular 1"],"compiledTriggeredAbilities":[{"id":"arcbound-slith-trigger","oracleText":"Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.","head":{"kind":"combat-damage-to-player"},"effects":[{"op":"counters","action":"add","counter":"+1/+1","target":{"ref":"$source"},"count":1}]}]},"botReach":"played"},
 
         {"oracleId":"4fa23be3-a192-45ab-bdf6-646d4be305e1","name":"Cartouche of Zeal","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line","static","triggered"],"opsUsed":["restrictCombat"],"definition":{"name":"Cartouche of Zeal","types":["Enchantment"],"subtypes":["Aura","Cartouche"],"manaCost":{"R":1},"oracleText":"Enchant creature you control\nWhen this Aura enters, target creature can't block this turn.\nEnchanted creature gets +1/+1 and has haste. (It can attack and {T} no matter when it came under your control.)","compiledTriggeredAbilities":[{"id":"cartouche-of-zeal-trigger","oracleText":"When this Aura enters, target creature can't block this turn.","head":{"kind":"entered","scope":"self"},"targetRequirement":{"type":"Creature","count":1},"effects":[{"op":"restrictCombat","restriction":"cant-block","target":{"target":0}}]}],"compiledStaticEffects":[{"kind":"pt-buff","appliesTo":"host","power":1,"toughness":1},{"kind":"keyword-grant","appliesTo":"host","keyword":"haste"}],"targetRequirement":{"type":"Creature","count":1,"controller":"you"}},"botReach":"played"},
 
@@ -50031,7 +50026,7 @@
 
         {"oracleId":"51571fa8-fd52-4439-8331-4eb4f651e764","name":"Retaliation","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["acfad5f668ff"]},
 
-        {"oracleId":"51577a8b-28d6-4f9e-8d3f-6a1380270fab","name":"Arcbound Bruiser","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["2561918e4286"]},
+        {"oracleId":"51577a8b-28d6-4f9e-8d3f-6a1380270fab","name":"Arcbound Bruiser","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Arcbound Bruiser","types":["Artifact","Creature"],"subtypes":["Golem"],"manaCost":{"X":5},"power":0,"toughness":0,"oracleText":"Modular 3 (This creature enters with three +1/+1 counters on it. When it dies, you may put its +1/+1 counters on target artifact creature.)","staticAbilities":["modular 3"]},"botReach":"played"},
 
         {"oracleId":"515c1604-59f0-45b4-91be-d2f20fdd3e1e","name":"Frostbridge Guard","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["tapUntap"],"definition":{"name":"Frostbridge Guard","types":["Creature"],"subtypes":["Elemental","Soldier"],"manaCost":{"X":1,"W":1},"power":2,"toughness":2,"oracleText":"{2}{W}, {T}: Tap target creature.","activatedAbilities":[{"id":"frostbridge-guard-ability","oracleText":"{2}{W}, {T}: Tap target creature.","cost":{"mana":{"X":2,"W":1},"tap":true},"useStack":true,"effects":[{"op":"tapUntap","action":"tap","target":{"target":0}}],"targetRequirement":{"type":"Creature","count":1}}]},"botReach":"played"},
 
@@ -50953,7 +50948,7 @@
 
         {"oracleId":"549a3f53-f90e-4af0-bbc5-2c4b9df30008","name":"Wolf Cove Villager","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":["static"],"opsUsed":[],"definition":{"name":"Wolf Cove Villager","types":["Creature"],"subtypes":["Human","Peasant"],"manaCost":{"W":1},"power":2,"toughness":2,"oracleText":"This creature enters tapped.","entersTapped":true},"botReach":"played"},
 
-        {"oracleId":"549dc9f3-1fda-4ad3-87bc-8a990800380b","name":"Zabaz, the Glimmerwasp","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["2df9bc41bf7e","f7830d56f23e"]},
+        {"oracleId":"549dc9f3-1fda-4ad3-87bc-8a990800380b","name":"Zabaz, the Glimmerwasp","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["2df9bc41bf7e"]},
 
         {"oracleId":"549e6de7-56e9-4f5c-8c88-30e446bc53bb","name":"Glittering Lion","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["167ef264030f","872e95d15c2a"]},
 
@@ -52335,7 +52330,7 @@
 
         {"oracleId":"59bfeacc-f80b-49fc-8a35-f7e1ad905161","name":"Graceful Restoration","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["f57ac9e91b51"]},
 
-        {"oracleId":"59c2af34-a2e5-4c67-af2d-a782e41a8e1e","name":"Blaster, Combat DJ // Blaster, Morale Booster","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["2561918e4286","bc42dcda4046","c8fe8bcbb144","f52e3ad536f3","f5d89c2bff22"]},
+        {"oracleId":"59c2af34-a2e5-4c67-af2d-a782e41a8e1e","name":"Blaster, Combat DJ // Blaster, Morale Booster","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["bc42dcda4046","c8fe8bcbb144","f52e3ad536f3","f5d89c2bff22"]},
 
         {"oracleId":"59c620fb-a58d-4038-a7e2-0185324b5123","name":"Morbid Curiosity","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["959ce44939cd"]},
 
@@ -53567,7 +53562,7 @@
 
         {"oracleId":"5e57a8cd-f4f0-40b2-84a0-e002751c0d40","name":"Portable Hole","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["exileWithAttachments","returnExiledForSource"],"definition":{"name":"Portable Hole","types":["Artifact"],"manaCost":{"W":1},"oracleText":"When this artifact enters, exile target nonland permanent an opponent controls with mana value 2 or less until this artifact leaves the battlefield.","compiledTriggeredAbilities":[{"id":"portable-hole-trigger","oracleText":"When this artifact enters, exile target nonland permanent an opponent controls with mana value 2 or less until this artifact leaves the battlefield.","head":{"kind":"entered","scope":"self"},"targetRequirement":{"type":["Artifact","Battle","Creature","Enchantment","Land","Planeswalker"],"count":1,"excludeTypes":["Land"],"mvFilter":{"max":2},"controller":"opponent"},"effects":[{"op":"exileWithAttachments","target":{"target":0}}]},{"id":"portable-hole-trigger-2","oracleText":"When Portable Hole leaves the battlefield, return the exiled card to the battlefield under its owner's control.","head":{"kind":"left","scope":"self"},"condition":{"kind":"holds-exile-bundle"},"effects":[{"op":"returnExiledForSource"}]}]},"botReach":"played","retired":{"at":"2026-11-20","issue":4034}},
 
-        {"oracleId":"5e59199c-facc-46b4-9681-988de0cfaba2","name":"Arcbound Mouser","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["f7830d56f23e"]},
+        {"oracleId":"5e59199c-facc-46b4-9681-988de0cfaba2","name":"Arcbound Mouser","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Arcbound Mouser","types":["Artifact","Creature"],"subtypes":["Cat"],"manaCost":{"W":1},"power":0,"toughness":0,"oracleText":"Lifelink\nModular 1 (This creature enters with a +1/+1 counter on it. When it dies, you may put its +1/+1 counters on target artifact creature.)","staticAbilities":["lifelink","modular 1"]},"botReach":"played"},
 
         {"oracleId":"5e5f92b3-204b-42a3-b86f-8e2a1d263d1d","name":"Take into Custody","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["e7e877bb6fc4"]},
 
@@ -54823,7 +54818,7 @@
 
         {"oracleId":"62e54c6d-d775-4597-bd4d-dc38460b33ec","name":"Push the Limit","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["5046eae9c89d","97622271d63f"]},
 
-        {"oracleId":"62e7e7b1-9887-4d15-b0e5-a8ddc711bd88","name":"Arcbound Ravager","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["f7830d56f23e"]},
+        {"oracleId":"62e7e7b1-9887-4d15-b0e5-a8ddc711bd88","name":"Arcbound Ravager","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["activated","keyword-line"],"opsUsed":["counters"],"definition":{"name":"Arcbound Ravager","types":["Artifact","Creature"],"subtypes":["Beast"],"manaCost":{"X":2},"power":0,"toughness":0,"oracleText":"Sacrifice an artifact: Put a +1/+1 counter on this creature.\nModular 1 (This creature enters with a +1/+1 counter on it. When it dies, you may put its +1/+1 counters on target artifact creature.)","staticAbilities":["modular 1"],"activatedAbilities":[{"id":"arcbound-ravager-ability","oracleText":"Sacrifice an artifact: Put a +1/+1 counter on this creature.","cost":{"sacrificeFilter":{"types":["Artifact"]}},"useStack":true,"effects":[{"op":"counters","action":"add","counter":"+1/+1","target":{"ref":"$source"},"count":1}]}]},"botReach":"played"},
 
         {"oracleId":"62e86e38-2f8d-4cee-aa7e-4519add79d4d","name":"Drowned Rusalka","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["choice","discard","draw"],"definition":{"name":"Drowned Rusalka","types":["Creature"],"subtypes":["Spirit"],"manaCost":{"U":1},"power":1,"toughness":1,"oracleText":"{U}, Sacrifice a creature: Discard a card, then draw a card.","activatedAbilities":[{"id":"drowned-rusalka-ability","oracleText":"{U}, Sacrifice a creature: Discard a card, then draw a card.","cost":{"mana":{"U":1},"sacrificeFilter":{"types":["Creature"]}},"useStack":true,"effects":[{"op":"choice","kind":"choose-hand-card","player":"controller","zone":"hand","count":1,"prompt":"Discard a card.","bind":"$discard1"},{"op":"discard","player":"controller","cards":{"ref":"$discard1"}},{"op":"draw","player":"controller","count":1}]}]},"botReach":"played"},
 
@@ -55211,7 +55206,7 @@
 
         {"oracleId":"6467cbb7-1e4e-482d-a20f-6cb9fc0f1ad1","name":"Whirlwind of Thought","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["draw"],"definition":{"name":"Whirlwind of Thought","types":["Enchantment"],"manaCost":{"X":1,"W":1,"U":1,"R":1},"oracleText":"Whenever you cast a noncreature spell, draw a card.","compiledTriggeredAbilities":[{"id":"whirlwind-of-thought-trigger","oracleText":"Whenever you cast a noncreature spell, draw a card.","head":{"kind":"spell-cast","scope":"you","filter":{"excludeTypes":["Creature"]}},"effects":[{"op":"draw","player":"controller","count":1}]}]},"botReach":"played"},
 
-        {"oracleId":"64687880-03f9-4f38-985b-1027c797e33f","name":"Power Depot","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["3dff7a41aa2c","f7830d56f23e"]},
+        {"oracleId":"64687880-03f9-4f38-985b-1027c797e33f","name":"Power Depot","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["3dff7a41aa2c"]},
 
         {"oracleId":"6469c7fd-6c0f-4233-8c38-4742ddcf3c3f","name":"Soulcipher Board // Cipherbound Spirit","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["3d65f150f3f8","61ccc11b5759"]},
 
@@ -57813,7 +57808,7 @@
 
         {"oracleId":"6d9ac636-3c6c-40ca-90f3-1a3387836bb4","name":"Blade of the Oni","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["52b3e52bbc04"]},
 
-        {"oracleId":"6d9af084-cd5d-4242-b0f0-24a36d0a75d4","name":"Arcbound Worker","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["f7830d56f23e"]},
+        {"oracleId":"6d9af084-cd5d-4242-b0f0-24a36d0a75d4","name":"Arcbound Worker","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Arcbound Worker","types":["Artifact","Creature"],"subtypes":["Construct"],"manaCost":{"X":1},"power":0,"toughness":0,"oracleText":"Modular 1 (This creature enters with a +1/+1 counter on it. When it dies, you may put its +1/+1 counters on target artifact creature.)","staticAbilities":["modular 1"]},"botReach":"played"},
 
         {"oracleId":"6d9dc632-414e-480c-85ef-c2b98a6460ad","name":"Pang Tong, \"Young Phoenix\"","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["08c8bb1b6e84"]},
 
@@ -59353,7 +59348,7 @@
 
         {"oracleId":"72e61b73-980c-4ee4-b529-a367897620ec","name":"Shinen of Fear's Chill","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["activated","static"],"opsUsed":["restrictCombat"],"definition":{"name":"Shinen of Fear's Chill","types":["Creature"],"subtypes":["Spirit"],"manaCost":{"X":4,"B":1},"power":3,"toughness":2,"oracleText":"This creature can't block.\nChannel — {1}{B}, Discard this card: Target creature can't block this turn.","activatedAbilities":[{"id":"shinen-of-fear-s-chill-ability","oracleText":"Channel — {1}{B}, Discard this card: Target creature can't block this turn.","cost":{"mana":{"X":1,"B":1},"discardThis":true},"useStack":true,"effects":[{"op":"restrictCombat","restriction":"cant-block","target":{"target":0}}],"activateFromHand":true,"targetRequirement":{"type":"Creature","count":1}}],"compiledStaticEffects":[{"kind":"block-restriction","id":"shinen-of-fear-s-chill-cant-block","oracleText":"This creature can't block."}]},"botReach":"played"},
 
-        {"oracleId":"72e6cc74-0574-4421-a6b8-97d180484950","name":"Arcbound Fiend","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["2561918e4286","9b14763256df"]},
+        {"oracleId":"72e6cc74-0574-4421-a6b8-97d180484950","name":"Arcbound Fiend","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["9b14763256df"]},
 
         {"oracleId":"72e8c978-f66d-42e1-ac5f-d1c307d7b93c","name":"Oreplate Pangolin","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["44beb9773717"]},
 
@@ -62543,7 +62538,7 @@
 
         {"oracleId":"7e6cfec7-3b54-43db-853a-27c164776a5f","name":"Savannah Sage","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["gainLife"],"definition":{"name":"Savannah Sage","types":["Creature"],"subtypes":["Cat","Cleric"],"manaCost":{"X":1,"W":1},"power":2,"toughness":2,"oracleText":"When this creature enters, you gain 2 life.","compiledTriggeredAbilities":[{"id":"savannah-sage-trigger","oracleText":"When this creature enters, you gain 2 life.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"gainLife","player":"controller","amount":2}]}]},"botReach":"played"},
 
-        {"oracleId":"7e6e2c37-3a06-456a-ae0f-37b7dc1a3e2b","name":"Arcbound Stinger","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["f7830d56f23e"]},
+        {"oracleId":"7e6e2c37-3a06-456a-ae0f-37b7dc1a3e2b","name":"Arcbound Stinger","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Arcbound Stinger","types":["Artifact","Creature"],"subtypes":["Insect"],"manaCost":{"X":2},"power":0,"toughness":0,"oracleText":"Flying\nModular 1 (This creature enters with a +1/+1 counter on it. When it dies, you may put its +1/+1 counters on target artifact creature.)","staticAbilities":["flying","modular 1"]},"botReach":"played"},
 
         {"oracleId":"7e6fcbc0-691a-4bd7-b063-debc86f4506a","name":"Hold the Gates","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["25be23e337cf"]},
 
@@ -75025,7 +75020,7 @@
 
         {"oracleId":"ac0f161a-e5ec-4a95-9f37-305bdf1ac900","name":"Hapatra, the Desert Frost","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["c565f68cd5a0"]},
 
-        {"oracleId":"ac1003b4-1f7c-4801-9dd3-5cb7d9881af8","name":"Arcbound Prototype","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["6518c095e75e"]},
+        {"oracleId":"ac1003b4-1f7c-4801-9dd3-5cb7d9881af8","name":"Arcbound Prototype","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Arcbound Prototype","types":["Artifact","Creature"],"subtypes":["Assembly-Worker"],"manaCost":{"X":1,"W":1},"power":0,"toughness":0,"oracleText":"Modular 2 (This creature enters with two +1/+1 counters on it. When it dies, you may put its +1/+1 counters on target artifact creature.)","staticAbilities":["modular 2"]},"botReach":"played"},
 
         {"oracleId":"ac10d218-f9a6-4058-9cda-a15ca1b0b7b5","name":"Assassin's Trophy","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["efecef344e6e"]},
 
@@ -75221,7 +75216,7 @@
 
         {"oracleId":"acb58839-2b26-4724-9e9b-b49b8217b13f","name":"Flinthoof Boar","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["activated","static"],"opsUsed":["grantAbility"],"definition":{"name":"Flinthoof Boar","types":["Creature"],"subtypes":["Boar"],"manaCost":{"X":1,"G":1},"power":2,"toughness":2,"oracleText":"This creature gets +1/+1 as long as you control a Mountain.\n{R}: This creature gains haste until end of turn. (It can attack and {T} this turn.)","activatedAbilities":[{"id":"flinthoof-boar-ability","oracleText":"{R}: This creature gains haste until end of turn.","cost":{"mana":{"R":1}},"useStack":true,"effects":[{"op":"grantAbility","target":{"ref":"$source"},"ability":"haste","duration":{"phase":"end-of-turn"}}]}],"compiledStaticEffects":[{"kind":"pt-buff","appliesTo":"self","power":1,"toughness":1,"condition":{"kind":"controls","filter":{"subtypes":["Mountain"]},"atLeast":1}}]},"botReach":"played"},
 
-        {"oracleId":"acb8d6a0-4bbd-4a42-bcac-3656367cc051","name":"Arcbound Shikari","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["6518c095e75e","74dfe78a3563"]},
+        {"oracleId":"acb8d6a0-4bbd-4a42-bcac-3656367cc051","name":"Arcbound Shikari","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["74dfe78a3563"]},
 
         {"oracleId":"acba24c1-168c-473b-96bb-1ba836c69f22","name":"Ratcatcher","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["choice","if","libraryLook","mayPay","moveZone","reveal"],"definition":{"name":"Ratcatcher","types":["Creature"],"subtypes":["Ogre","Rogue"],"manaCost":{"X":4,"B":2},"power":4,"toughness":4,"oracleText":"Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)\nAt the beginning of your upkeep, you may search your library for a Rat card, reveal it, put it into your hand, then shuffle.","staticAbilities":["fear"],"compiledTriggeredAbilities":[{"id":"ratcatcher-trigger","oracleText":"At the beginning of your upkeep, you may search your library for a Rat card, reveal it, put it into your hand, then shuffle.","head":{"kind":"phase","phase":"UPKEEP","scope":"your"},"effects":[{"op":"mayPay","player":"controller","prompt":"Search your library for a Rat card, reveal it, put it into your hand, then shuffle?","bind":"$may2"},{"op":"if","predicate":{"binding":"$may2"},"then":[{"op":"choice","kind":"search-library","player":"controller","zone":"library","filter":{"subtype":"Rat"},"count":{"min":0,"max":1},"prompt":"Search your library for a Rat card.","bind":"$found1"},{"op":"reveal","player":"controller","cards":{"ref":"$found1"}},{"op":"moveZone","cards":{"ref":"$found1"},"player":"controller","from":"library","to":"hand"},{"op":"libraryLook","action":"shuffle","player":"controller"}]}]}]},"botReach":"played"},
 
@@ -80407,7 +80402,7 @@
 
         {"oracleId":"bf84a598-12d3-406d-8eeb-40592e782b87","name":"Ainok Tracker","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Ainok Tracker","types":["Creature"],"subtypes":["Dog","Scout"],"manaCost":{"X":5,"R":1},"power":3,"toughness":3,"oracleText":"First strike\nMorph {4}{R} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)","staticAbilities":["first strike"],"morph":{"X":4,"R":1}},"botReach":"played"},
 
-        {"oracleId":"bf86376d-474d-4658-8cf3-d0e2a01cdfff","name":"Arcbound Slasher","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["bb602baddb8c"]},
+        {"oracleId":"bf86376d-474d-4658-8cf3-d0e2a01cdfff","name":"Arcbound Slasher","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Arcbound Slasher","types":["Artifact","Creature"],"subtypes":["Cat"],"manaCost":{"X":4,"R":1},"power":0,"toughness":0,"oracleText":"Modular 4 (This creature enters with four +1/+1 counters on it. When it dies, you may put its +1/+1 counters on target artifact creature.)\nRiot (This creature enters with your choice of an additional +1/+1 counter or haste.)","staticAbilities":["modular 4","riot"]},"botReach":"played"},
 
         {"oracleId":"bf89bd6d-aa6c-4fd8-9278-151529ab0e62","name":"Hourglass of the Lost","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["42b3a002136f","5906aaae6bfe"]},
 
@@ -82239,7 +82234,7 @@
 
         {"oracleId":"c6423251-759a-48f1-a9ae-b49b98172c08","name":"Creeperhulk","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["39a771965986"]},
 
-        {"oracleId":"c6424a3e-dbc7-403f-867f-a81cccd17ab8","name":"Arcbound Reclaimer","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["6518c095e75e"]},
+        {"oracleId":"c6424a3e-dbc7-403f-867f-a81cccd17ab8","name":"Arcbound Reclaimer","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["activated","keyword-line"],"opsUsed":["moveZone"],"definition":{"name":"Arcbound Reclaimer","types":["Artifact","Creature"],"subtypes":["Golem"],"manaCost":{"X":4},"power":0,"toughness":0,"oracleText":"Remove a +1/+1 counter from this creature: Put target artifact card from your graveyard on top of your library.\nModular 2 (This creature enters with two +1/+1 counters on it. When it dies, you may put its +1/+1 counters on target artifact creature.)","staticAbilities":["modular 2"],"activatedAbilities":[{"id":"arcbound-reclaimer-ability","oracleText":"Remove a +1/+1 counter from this creature: Put target artifact card from your graveyard on top of your library.","cost":{"removeCounter":{"type":"+1/+1","count":1}},"useStack":true,"effects":[{"op":"moveZone","target":{"target":0},"to":"library-top"}],"targetRequirement":{"type":"Artifact","count":1,"zone":"graveyard","controller":"you"}}]},"botReach":"played"},
 
         {"oracleId":"c643365a-4255-4d23-adb9-0f8b456f0838","name":"Highland Lake","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["mana-ability","static"],"opsUsed":[],"definition":{"name":"Highland Lake","types":["Land"],"oracleText":"This land enters tapped.\n{T}: Add {U} or {R}.","activatedAbilities":[{"id":"highland-lake-mana","oracleText":"{T}: Add {U} or {R}.","cost":{"tap":true},"useStack":false,"manaChoices":[{"U":1},{"R":1}]}],"entersTapped":true},"botReach":"played"},
 
@@ -86327,7 +86322,7 @@
 
         {"oracleId":"d483f61b-6000-43ca-b5eb-8ab1c924ffd6","name":"Dwarven Confluencer","state":"unparsed","gaps":["25358f767eff"]},
 
-        {"oracleId":"d484be42-5dd4-49e0-afcd-2d3c1a2c3037","name":"Arcbound Condor","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["2561918e4286","84df1b9a13ee"]},
+        {"oracleId":"d484be42-5dd4-49e0-afcd-2d3c1a2c3037","name":"Arcbound Condor","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["84df1b9a13ee"]},
 
         {"oracleId":"d4870995-f434-4985-a921-1dc9556cee41","name":"Moonglove Winnower","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Moonglove Winnower","types":["Creature"],"subtypes":["Elf","Rogue"],"manaCost":{"X":3,"B":1},"power":2,"toughness":3,"oracleText":"Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)","staticAbilities":["deathtouch"]},"botReach":"played"},
 
@@ -86635,7 +86630,7 @@
 
         {"oracleId":"d57d1988-5962-4df9-8342-cf04233fd6c7","name":"Zada's Commando","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["faa1ff0b104f"]},
 
-        {"oracleId":"d57eb294-9707-4f93-82ad-b22d5f68c6c9","name":"Arcbound Overseer","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["36557c3c9dc5","8e04c3b03327"]},
+        {"oracleId":"d57eb294-9707-4f93-82ad-b22d5f68c6c9","name":"Arcbound Overseer","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["36557c3c9dc5"]},
 
         {"oracleId":"d5862292-9ef9-4bf2-b468-45bfe0d70f7a","name":"Crisis of Conscience","state":"ready","poolIn":["legacy","vintage","commander"],"slots":["spell"],"opsUsed":["destroy","forEach"],"definition":{"name":"Crisis of Conscience","types":["Sorcery"],"manaCost":{"X":4,"W":2},"oracleText":"Choose one —\n• Destroy all tokens.\n• Destroy all nonland, nontoken permanents.","modes":[{"id":"crisis-of-conscience-mode-1","label":"Destroy all tokens","oracleText":"Destroy all tokens.","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","filter":{"isToken":true}},"effects":[{"op":"destroy","target":{"ref":"$each"}}]}]},{"id":"crisis-of-conscience-mode-2","label":"Destroy all nonland, nontoken permanents","oracleText":"Destroy all nonland, nontoken permanents.","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","filter":{"excludeType":"Land","isToken":false}},"effects":[{"op":"destroy","target":{"ref":"$each"}}]}]}]},"botReach":"played"},
 
@@ -93155,7 +93150,7 @@
 
         {"oracleId":"ecef9e3d-dce8-405f-bba3-14732444258f","name":"Lightshield Parry","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["draw","pump"],"definition":{"name":"Lightshield Parry","types":["Instant"],"manaCost":{"W":1},"oracleText":"Target creature gets +2/+2 until end of turn.\nCycling {2} ({2}, Discard this card: Draw a card.)","activatedAbilities":[{"id":"cycling","oracleText":"Cycling {2} ({2}, Discard this card: Draw a card.)","cost":{"mana":{"generic":2},"discardThis":true,"cyclingCost":true},"activateFromHand":true,"useStack":true,"effects":[{"op":"draw","player":"controller","count":1}]}],"effects":[{"op":"pump","target":{"target":0},"power":2,"toughness":2,"duration":{"phase":"end-of-turn"}}],"targetRequirement":{"type":"Creature","count":1}},"botReach":"played"},
 
-        {"oracleId":"ecf09f2d-a886-4ec8-8ff6-fe15d87b1375","name":"Scrapyard Recombiner","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["6518c095e75e"]},
+        {"oracleId":"ecf09f2d-a886-4ec8-8ff6-fe15d87b1375","name":"Scrapyard Recombiner","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["activated","keyword-line"],"opsUsed":["choice","libraryLook","moveZone","reveal"],"definition":{"name":"Scrapyard Recombiner","types":["Artifact","Creature"],"subtypes":["Construct"],"manaCost":{"X":3},"power":0,"toughness":0,"oracleText":"Modular 2 (This creature enters with two +1/+1 counters on it. When it dies, you may put its +1/+1 counters on target artifact creature.)\n{T}, Sacrifice an artifact: Search your library for a Construct card, reveal it, put it into your hand, then shuffle.","staticAbilities":["modular 2"],"activatedAbilities":[{"id":"scrapyard-recombiner-ability","oracleText":"{T}, Sacrifice an artifact: Search your library for a Construct card, reveal it, put it into your hand, then shuffle.","cost":{"tap":true,"sacrificeFilter":{"types":["Artifact"]}},"useStack":true,"effects":[{"op":"choice","kind":"search-library","player":"controller","zone":"library","filter":{"subtype":"Construct"},"count":{"min":0,"max":1},"prompt":"Search your library for a Construct card.","bind":"$found1"},{"op":"reveal","player":"controller","cards":{"ref":"$found1"}},{"op":"moveZone","cards":{"ref":"$found1"},"player":"controller","from":"library","to":"hand"},{"op":"libraryLook","action":"shuffle","player":"controller"}]}]},"botReach":"played"},
 
         {"oracleId":"ecf0b5ad-5989-4b99-9552-c5a24504f983","name":"Leap of Faith","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["a662977f6d38"]},
 
@@ -93577,7 +93572,7 @@
 
         {"oracleId":"ee45c80c-699c-4e37-97e6-1859c6601c99","name":"Scoria Wurm","state":"unparsed","poolIn":["premodern","modern","legacy","vintage","commander"],"gaps":["e04f433fce3c"]},
 
-        {"oracleId":"ee496b34-d8e0-482a-a2c2-3122ea376da0","name":"Arcbound Crusher","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["ec915f568449","f7830d56f23e"]},
+        {"oracleId":"ee496b34-d8e0-482a-a2c2-3122ea376da0","name":"Arcbound Crusher","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["ec915f568449"]},
 
         {"oracleId":"ee4b7aca-31dd-4369-8e85-b300892b9b41","name":"Perennial Behemoth","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","static"],"opsUsed":["delayedTrigger","exile","exileOnLeave","grantAbility","moveZone"],"definition":{"name":"Perennial Behemoth","types":["Artifact","Creature"],"subtypes":["Beast"],"manaCost":{"X":5},"power":2,"toughness":7,"oracleText":"You may play lands from your graveyard.\nUnearth {G}{G} ({G}{G}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)","activatedAbilities":[{"id":"unearth","oracleText":"Unearth {G}{G} ({G}{G}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)","cost":{"mana":{"G":2}},"activateFromGraveyard":true,"sorcerySpeedOnly":true,"useStack":true,"effects":[{"op":"moveZone","target":{"ref":"$source"},"from":"graveyard","to":"battlefield","bind":"$returned"},{"op":"grantAbility","target":{"ref":"$returned"},"ability":"haste"},{"op":"exileOnLeave","target":{"ref":"$returned"}},{"op":"delayedTrigger","timing":"next-end-step","oracleText":"Exile it at the beginning of the next end step.","capture":{"$self":{"ref":"$returned"}},"effects":[{"op":"exile","target":{"ref":"$self"}}]}]}],"graveyardPlayPermission":{"actions":["play-land"]}},"botReach":"played"},
 
@@ -97827,7 +97822,7 @@
 
         {"oracleId":"fd6e1967-237a-41f6-bbf4-2c869f9447c8","name":"Twitching Doll","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["02586ba58147","fb786f0d7179"]},
 
-        {"oracleId":"fd6ffa00-170b-46d2-810a-f255de62b9d7","name":"Arcbound Lancer","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["bb602baddb8c"]},
+        {"oracleId":"fd6ffa00-170b-46d2-810a-f255de62b9d7","name":"Arcbound Lancer","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Arcbound Lancer","types":["Artifact","Creature"],"subtypes":["Beast"],"manaCost":{"X":7},"power":0,"toughness":0,"oracleText":"First strike\nModular 4 (This creature enters with four +1/+1 counters on it. When it dies, you may put its +1/+1 counters on target artifact creature.)","staticAbilities":["first strike","modular 4"]},"botReach":"played"},
 
         {"oracleId":"fd74d0f6-bbe5-47f6-af15-a127489ca7f3","name":"Scourge Wolf","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["d8167c7f061b"]},
 
@@ -98399,7 +98394,7 @@
 
         {"oracleId":"ff812a78-3fe7-47bc-9984-1c2380cff5b1","name":"Twinmaw Stormbrood // Charring Bite","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","spell","triggered"],"opsUsed":["dealDamage","gainLife"],"definition":{"name":"Twinmaw Stormbrood","types":["Creature"],"subtypes":["Dragon"],"manaCost":{"X":5,"W":1},"power":5,"toughness":4,"oracleText":"Flying\nWhen this creature enters, you gain 5 life.","staticAbilities":["flying"],"compiledTriggeredAbilities":[{"id":"twinmaw-stormbrood-trigger","oracleText":"When this creature enters, you gain 5 life.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"gainLife","player":"controller","amount":5}]}],"insetSpell":{"kind":"adventure","name":"Charring Bite","manaCost":{"X":1,"R":1},"types":["Sorcery"],"subtypes":["Omen"],"oracleText":"Charring Bite deals 5 damage to target creature without flying. (Then shuffle this card into its owner's library.)","effects":[{"op":"dealDamage","amount":5,"to":{"target":0}}],"targetRequirement":{"type":"Creature","count":1,"excludeAbility":"flying"}}},"botReach":"played"},
 
-        {"oracleId":"ff86f385-dc3e-4bfe-83e7-9229afab4aa9","name":"Arcbound Tracker","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["6518c095e75e","98d993b7792c"]},
+        {"oracleId":"ff86f385-dc3e-4bfe-83e7-9229afab4aa9","name":"Arcbound Tracker","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["98d993b7792c"]},
 
         {"oracleId":"ff8cf669-a38a-44ae-baff-420f59492371","name":"Go-Shintai of Hidden Cruelty","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["f13575fec395"]},
 
