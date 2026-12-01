@@ -188,6 +188,12 @@ function seededDeployment(): Record<string, InMemoryRow[]> {
             { _id: "scenarioshared", label: "UI stress" },
         ],
         limitedCubePools: [{ _id: "cubepoollane", eventId: "eventlane" }],
+        limitedPickSnapshots: [
+            { _id: "picksnapshotlane", eventId: "eventlane" },
+        ],
+        limitedPickSnapshots: [
+            { _id: "picksnapshotlane", eventId: "eventlane" },
+        ],
         authRateLimits: [
             { _id: "ratelane", identifier: LANE_EMAIL },
             { _id: "rateother", identifier: "test@example.com" },
