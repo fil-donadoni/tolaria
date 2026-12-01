@@ -28,14 +28,20 @@
 // The order is the engine's fixed stand-in for the affected player's choice
 // (CR 616.1e), which is not modelled. tracked-by: #2054
 //
-// CR 616.1a–d ladder, per family (census: `replacementOrderCensus.test.ts`):
+// CR 616.1a–d ladder: before the order above is consulted,
+// `narrowByPrecedenceLadder` forces the pick onto the highest rung any
+// applicable candidate occupies (a declared `ReplacementEffect
+// .precedenceRung`); the order then picks within it. No shipped effect
+// declares a rung, and per family (census: `replacementOrderCensus.test.ts`):
 //   damage, draw, graveyard-bound, life-change, discard, lose-game, tap,
-//   destroy — implicitly satisfied: a self-replacement (CR 614.15) is part of
-//   the resolving effect's own script and settles the event BEFORE it reaches
-//   its entry point; 616.1b–d name entry events and cannot arise.
-//   enters-battlefield — 616.1a implicit as above; 616.1b–d UNENFORCED: the
-//   CR 614.1c "as it enters" choices (a copy among them) are read after this
-//   loop has already applied every CR 614 entry replacement.
+//   destroy — 616.1a implicitly satisfied as well: a self-replacement (CR
+//   614.15) is part of the resolving effect's own script and settles the event
+//   BEFORE it reaches its entry point; 616.1b–d name entry events and cannot
+//   arise.
+//   enters-battlefield — 616.1a implicit as above; 616.1b–d hold among the
+//   CR 614 entry replacements, but the CR 614.1c "as it enters" choices (a
+//   copy among them) are not candidates: they are read after this loop has
+//   applied every CR 614 entry replacement.
 //
 // CR 614.5: a given replacement applies at most once per event. The loop
 // tracks one key per candidate to honor that, and is bounded by a sanity cap
@@ -64,6 +70,7 @@ import type {
     ReplacementEffect,
     ReplacementEvent,
     ReplacementEventKind,
+    ReplacementPrecedenceRung,
     ReplacementStateView,
     SourceDamagePreventionShield,
     TapReplacementEvent,
@@ -222,6 +229,52 @@ export function orderReplacementCandidates(
     candidates: readonly ReplacementCandidate[]
 ): ReplacementCandidate[] {
     return candidates.slice().sort(compareReplacementCandidates);
+}
+
+/** CR 616.1a–d, top rung first. */
+export const PRECEDENCE_LADDER: readonly ReplacementPrecedenceRung[] = [
+    "self-replacement",
+    "enters-control",
+    "enters-as-copy",
+    "enters-back-face-up",
+];
+
+/** The index in `PRECEDENCE_LADDER` of the rung `c` occupies for `event`, or
+ *  -1 (CR 616.1e).
+ *  Only a CR 614 replacement declares one (`ReplacementEffect
+ *  .precedenceRung`): a stored shield or a CR 615 prevention is never a
+ *  self-replacement and never names an entry. Rungs b–d are about an object
+ *  ENTERING the battlefield, so they force a pick only on an
+ *  `"enters-battlefield"` event. */
+function precedenceRungIndex(
+    c: ReplacementCandidate,
+    event: ReplacementEvent
+): number {
+    if (c.candidateClass !== "replacement") return -1;
+    const rung = c.effect.precedenceRung;
+    if (rung === undefined) return -1;
+    if (rung !== "self-replacement" && event.kind !== "enters-battlefield")
+        return -1;
+    return PRECEDENCE_LADDER.indexOf(rung);
+}
+
+/** CR 616.1a–e — narrows `candidates` by the precedence ladder: the members
+ *  of the highest rung any of them occupies (616.1a–d: one of THEM must be
+ *  chosen), or `candidates` itself, the same array, when none does (616.1e:
+ *  any may be chosen). Pure: it mutates nothing and keeps the input order.
+ *  CR 616.1f repeats the question after each application, so a caller
+ *  re-narrows over what is still applicable every round. */
+export function narrowByPrecedenceLadder(
+    candidates: readonly ReplacementCandidate[],
+    event: ReplacementEvent
+): readonly ReplacementCandidate[] {
+    let top = -1;
+    for (let i = 0; i < candidates.length; i++) {
+        const rung = precedenceRungIndex(candidates[i], event);
+        if (rung !== -1 && (top === -1 || rung < top)) top = rung;
+    }
+    if (top === -1) return candidates;
+    return candidates.filter((c) => precedenceRungIndex(c, event) === top);
 }
 
 /** The seat of a self-only lookup entry (`appliesFromAnyZone`): a discarded
@@ -760,6 +813,75 @@ function candidateKey(
         : `source-prevention|${c.slot}`;
 }
 
+/** What one walk over a candidate list found: the CR 614 replacement to
+ *  apply, a source-scoped shield preventing the whole event, or nothing. */
+type CandidateWalk = ContinuousCandidate | "prevented" | null;
+
+/** Walks `candidates` in order and returns the first one that applies to
+ *  `event`. Marks every source-scoped shield it reads as used (read once per
+ *  event); the caller marks the replacement it applies. */
+function walkCandidates(
+    state: GameState,
+    kind: ReplacementEventKind,
+    event: ReplacementEvent,
+    candidates: readonly ReplacementCandidate[],
+    used: Set<string>,
+    locks: DamageLocks,
+    replacementsSpent: boolean,
+    /** Built at the first `appliesTo` it serves: it maps every permanent of
+     *  every player, the only expensive step of an iteration. */
+    view: { stateView?: ReplacementStateView }
+): CandidateWalk {
+    for (let j = 0; j < candidates.length; j++) {
+        const c = candidates[j];
+        // Classes 3–4 are applied downstream, after the event settles; the
+        // set is ordered, so the first of them ends this walk.
+        if (
+            c.candidateClass === "one-shot-replacement" ||
+            c.candidateClass === "target-prevention"
+        )
+            break;
+        const key = candidateKey(c);
+        if (used.has(key)) continue;
+        // CR 615.12 / 614.9 (issue #2231) — a locked damage event skips the
+        // suppressed CLASS of replacement and nothing else. It is skipped
+        // ENTIRELY rather than applied-and-discarded: CR 615.12's "any
+        // additional effects they have will take place" is about riders
+        // measured on the amount PREVENTED, which is zero here, so every
+        // catalogue member behaves identically either way (Reverse Damage
+        // gains life "equal to the damage prevented"). It also keeps the
+        // one-shot bookkeeping honest — "existing damage prevention shields
+        // won't be reduced by damage that can't be prevented".
+        if (
+            kind === "damage" &&
+            damageLockSuppresses(locks, c.damageEffectKind)
+        )
+            continue;
+        if (c.candidateClass === "source-prevention") {
+            // CR 615 — read once, against the event as it reached the
+            // funnel; covering it prevents the whole event.
+            used.add(key);
+            if (
+                event.kind === "damage" &&
+                sourceShieldCoversEvent(
+                    state,
+                    c.shield,
+                    event.sourceInstanceId,
+                    event.isCombat
+                )
+            )
+                return "prevented";
+            continue;
+        }
+        if (replacementsSpent) continue;
+        view.stateView ??= buildStateView(state);
+        const permanentView = buildPermanentView(c.source);
+        if (!c.effect.appliesTo(event, permanentView, view.stateView)) continue;
+        return c;
+    }
+    return null;
+}
+
 function applyReplacementsLoop(
     state: GameState,
     kind: ReplacementEventKind,
@@ -781,63 +903,37 @@ function applyReplacementsLoop(
         // common case at the two HOT chokepoints this loop now also serves
         // (every counter placed, every token created).
         if (candidates.length === 0) return event;
-        let pick: ContinuousCandidate | null = null;
-        // Built at the first `appliesTo` it serves: it maps every permanent of
-        // every player, the only expensive step of an iteration.
-        let stateView: ReplacementStateView | undefined;
-        for (let j = 0; j < candidates.length; j++) {
-            const c = candidates[j];
-            // Classes 3–4 are applied downstream, after the event settles; the
-            // set is ordered, so the first of them ends this walk.
-            if (
-                c.candidateClass === "one-shot-replacement" ||
-                c.candidateClass === "target-prevention"
-            )
-                break;
-            const key = candidateKey(c);
-            if (used.has(key)) continue;
-            // CR 615.12 / 614.9 (issue #2231) — a locked damage event skips the
-            // suppressed CLASS of replacement and nothing else. It is skipped
-            // ENTIRELY rather than applied-and-discarded: CR 615.12's "any
-            // additional effects they have will take place" is about riders
-            // measured on the amount PREVENTED, which is zero here, so every
-            // catalogue member behaves identically either way (Reverse Damage
-            // gains life "equal to the damage prevented"). It also keeps the
-            // one-shot bookkeeping honest — "existing damage prevention shields
-            // won't be reduced by damage that can't be prevented".
-            if (
-                kind === "damage" &&
-                damageLockSuppresses(locks, c.damageEffectKind)
-            )
-                continue;
-            if (c.candidateClass === "source-prevention") {
-                // CR 615 — read once, against the event as it reached the
-                // funnel; covering it prevents the whole event.
-                used.add(key);
-                if (
-                    event.kind === "damage" &&
-                    sourceShieldCoversEvent(
-                        state,
-                        c.shield,
-                        event.sourceInstanceId,
-                        event.isCombat
-                    )
-                )
-                    return null;
-                continue;
-            }
-            if (replacementsSpent) continue;
-            stateView ??= buildStateView(state);
-            const view = buildPermanentView(c.source);
-            if (!c.effect.appliesTo(event, view, stateView)) continue;
-            pick = c;
-            break;
+        const view: { stateView?: ReplacementStateView } = {};
+        // CR 616.1a–d — a forced rung is walked alone. The ladder is asked of
+        // the effects actually attempting to modify the event, so a rung none
+        // of whose members applies forces nothing: drop it and ask again.
+        // With no rung declared the narrowing returns `pool` itself and this
+        // is one walk over the whole ordered set.
+        let pool: readonly ReplacementCandidate[] = candidates;
+        let walk: CandidateWalk;
+        for (;;) {
+            const forced = narrowByPrecedenceLadder(pool, event);
+            walk = walkCandidates(
+                state,
+                kind,
+                event,
+                forced,
+                used,
+                locks,
+                replacementsSpent,
+                view
+            );
+            if (walk !== null || forced === pool) break;
+            pool = pool.filter((c) => !forced.includes(c));
         }
-        if (!pick) return event;
-        used.add(`${pick.source.id}|${pick.effect.id}`);
-        const ctx = buildApplyCtx(state, pick.source);
-        const result = pick.effect.replace(event, ctx);
+        if (walk === "prevented") return null;
+        if (!walk) return event;
+        used.add(candidateKey(walk));
+        const ctx = buildApplyCtx(state, walk.source);
+        const result = walk.effect.replace(event, ctx);
         if (result.kind === "consumed") return null;
+        // CR 616.1f — the next iteration re-collects and re-narrows over
+        // what is applicable to the modified event.
         event = result.event;
     }
     return event;
