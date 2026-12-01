@@ -20712,17 +20712,16 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // could ever face (CR 702.16a) and Terror is not spent on the carrier
         // for its keyword.
         //
-        // The rival is a Hurloon Minotaur, not a second 2/2 (issue #10448).
-        // Either kill is outcome-equal at this horizon, so the pick is the
+        // The rival is a Hurloon Minotaur, not a second 2/2. Either kill is outcome-equal at this horizon, so the pick is the
         // material tie-break (outcome-equal contenders ranked by material
         // margin). With two identical Bears the discounted carrier TIED its
         // rival on material too, and rollout order chose: green on its own
         // seeds, red on a wide seed. The Minotaur's body prices one more
         // toughness (+14), inside the 15 of the protection row: the
         // discounted carrier loses the tie-break on a real board difference,
-        // and the undiscounted one still wins it. (Issue #11450: the rival
-        // was a Gray Ogre, a 2/2 whose only difference was its mana value —
-        // no longer part of a creature's worth.)
+        // and the undiscounted one still wins it. A rival differing only by
+        // mana value would tie again: mana value is not part of a creature's
+        // worth.
         label: "keyword relevance (protection): against a bot showing no red, protection from red does not make the Runeclaw Bear Terror's target (issue #5356)",
         classification: { kind: "absolute" },
         spec: {
