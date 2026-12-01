@@ -96,6 +96,7 @@ import { holdsExileBundle } from "./abilities/exileBundle";
 import { stateTrigger } from "./abilities/triggers/stateTrigger";
 import { phaseTrigger } from "./abilities/triggers/phaseTrigger";
 import {
+    nthSpellOfTypeThisTurn,
     nthSpellThisTurn,
     spellCastTrigger,
     type SpellCastTriggerArgs,
@@ -1353,6 +1354,7 @@ function resolveCompiledTriggerHead(
                 ...(head.filter !== undefined ? { filter: head.filter } : {}),
                 ...spellOrdinalGate(
                     head.nthSpellThisTurn,
+                    head.filter,
                     (gating as { condition?: SpellCastCondition }).condition
                 ),
             });
@@ -1456,10 +1458,27 @@ type SpellCastCondition = NonNullable<SpellCastTriggerArgs["condition"]>;
  *  it decides whether the ability triggers and is never re-checked. */
 function spellOrdinalGate(
     n: number | undefined,
+    filter: SpellFilter | undefined,
     printed: SpellCastCondition | undefined
 ): { condition?: SpellCastCondition } {
     if (n === undefined) return {};
-    const nth = nthSpellThisTurn(n);
+    // CR 205.2b — "their first noncreature spell" counts only spells without
+    // that type; an unfiltered head counts every spell the caster cast.
+    const excluded = filter?.excludeTypes;
+    // A per-type tally answers one type only; any other ordinal scope has no
+    // counter to read, so it fails loud rather than miscounting.
+    if (
+        filter?.types !== undefined ||
+        (Array.isArray(excluded) && excluded.length > 1)
+    )
+        throw new Error(
+            `compiled trigger: an ordinal over ${JSON.stringify(filter)} has no per-type tally`
+        );
+    const excludedType = Array.isArray(excluded) ? excluded[0] : excluded;
+    const nth =
+        excludedType !== undefined
+            ? nthSpellOfTypeThisTurn(n, { excludeTypes: excludedType })
+            : nthSpellThisTurn(n);
     return {
         condition:
             printed === undefined

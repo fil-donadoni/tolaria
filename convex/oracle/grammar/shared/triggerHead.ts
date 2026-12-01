@@ -876,6 +876,18 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
         "whenever an opponent casts a spell",
         { kind: "spell-cast", scope: "opponent" },
     ],
+    // CR 601.2i + CR 205.2b — "their first noncreature spell each turn": the
+    // ordinal counts the caster's spells WITHOUT the creature type, so the
+    // head's Nth gate is scoped by its own `excludeTypes` filter.
+    [
+        "whenever an opponent casts their first noncreature spell each turn",
+        {
+            kind: "spell-cast",
+            scope: "opponent",
+            filter: { excludeTypes: ["Creature"] },
+            nthSpellThisTurn: 1,
+        },
+    ],
     ["whenever a player casts a spell", { kind: "spell-cast", scope: "any" }],
     // The "when" opener reads the same event as "whenever" (CR 603.1): only
     // the plain "a player casts a spell" is printed with it.

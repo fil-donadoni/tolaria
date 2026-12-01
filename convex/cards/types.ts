@@ -5110,6 +5110,12 @@ export interface SpellContext {
         filter: PermanentFilter,
         controllerId?: string
     ) => boolean | undefined;
+    /** CR 608.2h — the source's last-known effective power, when it left the
+     *  battlefield after the ability was put on the stack (the stack item's
+     *  `sourceLkiPower`); `undefined` while it is still there or was not a
+     *  creature. Seeds the `$source.power` numeric binding. Optional so a
+     *  hand-built context stays valid. */
+    getSourceLkiPower?: () => number | undefined;
     /** True if the given permanent currently has a keyword removal record
      *  for `keyword` (set by a keyword-remove static effect). */
     hasRemovedKeyword: (permanentId: string, keyword: string) => boolean;

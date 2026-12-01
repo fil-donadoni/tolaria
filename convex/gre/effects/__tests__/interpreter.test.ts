@@ -17741,6 +17741,41 @@ describe("Effect Script Op: mayPay dynamic GENERIC cost (genericEqualTo, issue #
         expect(state.players[1].manaPool.C).toBe(3); // nothing spent
         expect(state.players[0].hand.map((c) => c.id)).toEqual(["topdeck"]);
     });
+
+    it("prices `$source.power` at the source's last-known power once it has left (CR 608.2h)", () => {
+        const id = registerScript("test-op-maypay-generic-source-lki", [
+            {
+                op: "mayPay",
+                player: "opponent",
+                cost: { genericEqualTo: { ref: "$source.power" } },
+                prompt: "Pay the source's power?",
+                bind: "$paid",
+            },
+            {
+                op: "if",
+                predicate: { not: { binding: "$paid" } },
+                then: [{ op: "draw", player: "controller", count: 1 }],
+            },
+        ]);
+        const state = boardWithGraveyard(0, 3);
+        const item = pushSpell(state, id, "p1");
+        // The source left before resolution: its departure snapshot rides the
+        // stack item, and no live permanent answers `$source`.
+        item.sourceLki = makeInstance(BEAR_ID, {
+            id: "gone-source",
+            controllerId: "p1",
+            ownerId: "p1",
+        });
+        item.sourceLkiPower = 3;
+        resolveTopOfStack(state);
+        // The payer is asked at the last-known price instead of the Op
+        // skipping and the controller drawing for free.
+        const head = state.pendingChoices![0];
+        expect(head.kind).toBe("may-pay");
+        expect(head.cost).toEqual({ mana: { generic: 3 } });
+        applyMayPaySubmit(state, { playerId: "p2", accept: true });
+        expect(state.players[0].hand).toHaveLength(0);
+    });
 });
 
 describe("Effect Script construct: if (ADR 0045, CR 608.2c, issue #806)", () => {

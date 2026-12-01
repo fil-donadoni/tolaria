@@ -15224,6 +15224,9 @@ export function buildSpellContext(
                 { supertypesOf: liveSupertypesOf }
             );
         },
+        getSourceLkiPower(): number | undefined {
+            return item.sourceLki ? item.sourceLkiPower : undefined;
+        },
         getChosenSubtypes(): string[] | undefined {
             if (item.sourceLki) return item.sourceLki.chosenSubtypes;
             const src = findOnBattlefield(
