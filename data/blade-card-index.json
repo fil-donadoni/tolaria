@@ -184,6 +184,13 @@
             "needsSetup": true
         }
     ],
+    "Chronatog": [
+        {
+            "label": "declinable activated ability: casts Chronatog, whose skip-your-turn pump is an option, not a debt",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "City of Traitors": [
         {
             "label": "doomed mana float: City of Traitors taps in response to its own sacrifice to fund a three-drop (#8355)",
