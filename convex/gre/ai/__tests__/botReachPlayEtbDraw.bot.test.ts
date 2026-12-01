@@ -61,6 +61,15 @@ describe("Bot-play sweep (ADR 0105 § 7.2) — draw sorceries and enters-trigger
         });
     });
 
+    // Issue #8530 (CR 115.1, CR 603.3d): "target card in your graveyard that
+    // was put there this turn" found nothing in a built graveyard, so the
+    // trigger had no target and the hold read `position-unmodelled`.
+    it("played — an ETB Ability aimed at a card put into the graveyard this turn finds one", () => {
+        expect(
+            playBotReach(getCardByName("Night Nurse, Healer of Heroes"))
+        ).toEqual({ outcome: "played" });
+    }, 300_000);
+
     it("played — an ETB Ability that aims a discard finds a hand worth taking (issue #4904)", () => {
         withTemporaryDefinition(ETB_DISCARDER, () => {
             expect(playBotReach(ETB_DISCARDER)).toEqual({ outcome: "played" });
