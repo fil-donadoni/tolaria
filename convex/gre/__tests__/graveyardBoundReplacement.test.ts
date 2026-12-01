@@ -114,7 +114,7 @@ const opponentGraveyardRedirector: CardDefinition = {
 // Self-referential "would be put into a graveyard from anywhere ... shuffle
 // it into its owner's library instead" (Blightsteel Colossus's shape, issue
 // #2106) — `appliesFromAnyZone: true` opts this into the zone-agnostic
-// self-lookup `collectReplacements` runs for graveyard-bound events, in
+// self-lookup `collectReplacementCandidates` runs for graveyard-bound events, in
 // addition to its normal battlefield scan.
 const SELF_ANY_ZONE_REDIRECTOR_ID = "test-graveyard-bound-self-any-zone";
 
@@ -479,7 +479,7 @@ describe("graveyard-bound replacement (CR 614, issue #1145)", () => {
 // ... shuffle it into its owner's library instead" (Blightsteel Colossus's
 // shape, issue #2106). Unlike the two redirectors above, this effect must
 // keep applying while its OWN card is off the battlefield (mid mill/
-// discard/library-move) — `collectReplacements`'s normal battlefield scan
+// discard/library-move) — `collectReplacementCandidates`'s normal battlefield scan
 // cannot see it there, so `ReplacementEffect.appliesFromAnyZone` opts it
 // into a second, zone-agnostic lookup keyed on the event's own
 // `cardInstanceId` (never a battlefield-wide scan, so it cannot leak onto a
