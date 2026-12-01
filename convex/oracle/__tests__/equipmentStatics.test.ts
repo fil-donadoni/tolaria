@@ -9,6 +9,8 @@
 //     alone, the P/T clause with a keyword list (one keyword and several), a
 //     keyword list alone, the enters trigger's "attach it", and an activated
 //     "Attach this Equipment".
+//     A P/T clause with "loses <keyword>" (Colossus Hammer)
+//     has its own golden.
 //  2. REFUSALS — the neighbours the corpus prints that these rules do not
 //     read, so fail-closed is pinned rather than assumed.
 
@@ -179,6 +181,64 @@ describe("Equipped creature — golden fixtures (CR 301.5a)", () => {
     });
 });
 
+// CR 613.4c + CR 613.1f — "gets +N/+N and loses <keyword>": a layer-7c buff
+// and a layer-6 ability-removing effect on the one equipped creature, the
+// same `keyword-remove` static the hand-written Earthbind declares.
+describe("Equipped creature loses a keyword — golden fixture (CR 613.1f)", () => {
+    it("a P/T clause and 'loses flying': Colossus Hammer", () => {
+        const text =
+            "Equipped creature gets +10/+10 and loses flying.\nEquip {8} ({8}: Attach to target creature you control. Equip only as a sorcery.)";
+        expectDefinition(equipment("Colossus Hammer", "{1}", text), {
+            ...EQUIPMENT_SHELL,
+            name: "Colossus Hammer",
+            manaCost: { X: 1 },
+            oracleText: text,
+            activatedAbilities: [equip("colossus-hammer", 8, "Equip {8}")],
+            compiledStaticEffects: [
+                {
+                    kind: "pt-buff",
+                    appliesTo: "host",
+                    power: 10,
+                    toughness: 10,
+                },
+                {
+                    kind: "keyword-remove",
+                    appliesTo: "host",
+                    keyword: "flying",
+                },
+            ],
+        });
+    });
+
+    // The corpus prints only the one form; its neighbours are Colossus
+    // Hammer's line reshaped, each a reading the frame must not guess.
+    const HAMMER = equipment(
+        "Colossus Hammer",
+        "{1}",
+        "Equipped creature gets +10/+10 and loses flying.\nEquip {8}"
+    );
+    it.each([
+        [
+            "'loses' with no P/T clause before it",
+            "Equipped creature loses flying.",
+        ],
+        [
+            "a keyword LIST after 'loses'",
+            "Equipped creature gets +10/+10 and loses flying and reach.",
+        ],
+        [
+            "'loses all abilities'",
+            "Equipped creature gets +10/+10 and loses all abilities.",
+        ],
+        [
+            "a word the keyword vocabulary does not name",
+            "Equipped creature gets +10/+10 and loses wings.",
+        ],
+    ])("refuses %s", (_label, line) => {
+        expect(routeLine(line, parseContext(HAMMER)).ok).toBe(false);
+    });
+});
+
 describe("Attach this Equipment — golden fixtures (CR 701.3a, CR 301.5)", () => {
     // CR 608.2h — "it" behind the Equipment's own enters head IS the source.
     it("triggered, 'attach it' on the Equipment's own enters head: Utility Knife", () => {
@@ -263,10 +323,6 @@ describe("Equipment — refused neighbours", () => {
         [
             "a parameterised keyword outside the vocabulary (Lightning Rig-style ward)",
             "Equipped creature gets +1/+0 and has haste and ward {1}.",
-        ],
-        [
-            "an ability loss (Starforged Sword)",
-            "Equipped creature gets +3/+3 and loses flying.",
         ],
         [
             "a type change (Runed Stalactite)",

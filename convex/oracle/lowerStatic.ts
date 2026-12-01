@@ -1951,6 +1951,22 @@ function lowerHostClause(
                 });
                 break;
             }
+            case "keyword-remove":
+                // CR 613.1f — removing a keyword an expander turns into
+                // triggers or definition fields would strip the word and
+                // leave its abilities; only a keyword the engine reads off
+                // `staticAbilities[]` is lost honestly.
+                if (isDefinitionLevelKeyword(effect.keyword.ability))
+                    return {
+                        ok: false,
+                        reason: `"loses ${effect.keyword.ability}": a definition-level keyword cannot be removed by a static`,
+                    };
+                effects.push({
+                    kind: "keyword-remove",
+                    appliesTo: "host",
+                    keyword: effect.keyword.ability,
+                });
+                break;
             case "control-change":
                 effects.push({ kind: "control-change", appliesTo: "host" });
                 break;

@@ -18158,6 +18158,16 @@
         "source": "compiled"
     },
     {
+        "name": "Colossus Hammer",
+        "scryfallId": "fa35b2b5-3e91-4a6c-90b1-8581b4ecaf8b",
+        "oracleId": "8ec03b88-8d3a-4a32-8b7c-7da59b0c03d0",
+        "firstSet": "m20",
+        "firstPrintId": "fa35b2b5-3e91-4a6c-90b1-8581b4ecaf8b",
+        "firstPrintSet": "m20",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Colossus of Sardia",
         "scryfallId": "067c44e9-1b23-42fd-9acb-daafb62c32a2",
         "oracleId": "9be9625e-b98b-416b-aac4-9f7b2dfbd39d",
@@ -94934,6 +94944,16 @@
         "firstPrintId": "ecf2358f-542d-45c9-b5c5-c57b2b0c1122",
         "firstPrintSet": "trc",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Starforged Sword",
+        "scryfallId": "c23d8e96-b972-4c6c-b0c4-b6627621f048",
+        "oracleId": "2cdc1d82-30dc-4f0a-af20-33dde90269b1",
+        "firstSet": "blb",
+        "firstPrintId": "c23d8e96-b972-4c6c-b0c4-b6627621f048",
+        "firstPrintSet": "blb",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
