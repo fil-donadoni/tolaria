@@ -294,7 +294,6 @@ describe("damage trigger heads — refusals (fail-closed, ADR 0105)", () => {
     it("refuses 'that much' behind a head whose event carries no magnitude", () => {
         for (const head of [
             "Whenever this creature attacks",
-            "Whenever this creature deals combat damage to a player",
             "When this creature dies",
             "At the beginning of your upkeep",
         ]) {
@@ -322,15 +321,23 @@ describe("damage trigger heads — refusals (fail-closed, ADR 0105)", () => {
         ).toBe(true);
     });
 
-    it("refuses 'that many' — only the life sentence reads a back-referenced amount", () => {
-        expect(
-            refused(
-                creature(
-                    "Test G",
-                    "Whenever this creature deals damage, draw that many cards."
-                )
-            )
-        ).toBe(true);
+    it("refuses 'that many' outside the life and own-draw sentences", () => {
+        // "draw that many cards" reads the amount too (issue #11412); a mill
+        // or another player's draw is a neighbour no rule reads yet.
+        for (const body of [
+            "you mill that many cards",
+            "target player draws that many cards",
+        ]) {
+            expect(
+                refused(
+                    creature(
+                        "Test G",
+                        `Whenever this creature deals damage, ${body}.`
+                    )
+                ),
+                body
+            ).toBe(true);
+        }
     });
 
     it("refuses 'that player' behind heads whose recipient may be a creature", () => {
