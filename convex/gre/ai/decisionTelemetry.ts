@@ -263,7 +263,25 @@ export type RootDecisionRecord = {
     greedyMoveKey?: string;
     chosenMoveKey?: string;
     greedyAgrees?: boolean;
+    /** The Playbook's reading of this decision (ADR 0187 Decision 2) —
+     *  present on every decision a Playbook was consulted on, whatever its
+     *  share: the first reading measures how often the proposal is right per
+     *  distance to the nearest entry, steering or not. */
+    playbook?: PlaybookDecisionReading;
 } & Partial<SearchStats>;
+
+/** One consulted decision, as the record carries it. */
+export type PlaybookDecisionReading = {
+    /** Tree key of the proposed root move; `null` when the Playbook proposed
+     *  nothing. */
+    proposalKey: string | null;
+    /** L1 to the nearest entry read; `null` with no proposal. */
+    nearestDistance: number | null;
+    /** How many entries support the proposal (0 with none). */
+    support: number;
+    /** The proposal was the move made. */
+    followed: boolean;
+};
 
 export type RootDecisionSink = (record: RootDecisionRecord) => void;
 

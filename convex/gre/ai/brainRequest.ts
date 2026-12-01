@@ -33,6 +33,7 @@ import { actedSeatFor } from "../expectedInput";
 import { recordRepetition, type RepetitionHistory } from "./repetition";
 import { projectedToGameState } from "./stateAdapter";
 import type { DeckKnowledgeBySeat } from "../deckKnowledge";
+import { ABSENT_PLAYBOOK, type Playbook } from "./playbook/consult";
 import {
     continueKeptTree,
     ponderedVisits,
@@ -123,7 +124,11 @@ export type BrainOutcome =
 export function handleBrainRequest(
     req: BrainRequest,
     search: typeof searchWithTrace = searchWithTrace,
-    keeper?: TreeKeeper
+    keeper?: TreeKeeper,
+    // ADR 0187 Decision 2 — the Playbook the search consults. Not part of the
+    // request: it is an object, not data, so it never crosses `postMessage`;
+    // the host that runs the handler owns it. Absent, the search is today's.
+    playbook: Playbook = ABSENT_PLAYBOOK
 ): BrainResponse {
     const { id, state, botId, budget, deckKnowledge, repetition } = req;
     const seed = req.seed ?? (Math.random() * 0x100000000) | 0;
@@ -196,7 +201,8 @@ export function handleBrainRequest(
                           ? { kept: continued.node }
                           : {}),
                   }
-                : undefined
+                : undefined,
+            playbook
         );
         const trace =
             searched && ledger

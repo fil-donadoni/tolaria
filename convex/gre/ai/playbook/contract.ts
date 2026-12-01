@@ -24,7 +24,9 @@
 // distance, then the lowest index; `null` when no entry is near.
 
 import { canonicalJson } from "../verdicts/identity";
-import type { NamedVector, PlaybookEntry, PlaybookSource } from "./types";
+import type { PlaybookProposal } from "./consult";
+import type { PlaybookSupport } from "./source";
+import type { NamedVector, PlaybookEntry } from "./types";
 
 /** The layout of a request and an answer. Bumped on any change of either. */
 export const PLAYBOOK_CONTRACT_VERSION = 1;
@@ -44,15 +46,8 @@ export type PlaybookRequest = {
     candidates: NamedVector[];
 };
 
-/** One neighbour's support for one candidate. */
-export type PlaybookSupport = {
-    entryId: string;
-    source: PlaybookSource;
-    /** L1 between the request's position and the entry's. */
-    distance: number;
-    /** L1 between the entry's right move's change and this candidate's. */
-    moveDistance: number;
-};
+// One neighbour's support for one candidate: the leaf `./source`.
+export type { PlaybookSupport } from "./source";
 
 /** The answer to one request. */
 export type PlaybookAnswer = {
@@ -244,4 +239,26 @@ export function playbookContractText(fixture: PlaybookContractFixture): string {
         { kind: "request", request: fixture.request },
         { kind: "answer", answer: fixture.answer },
     ]);
+}
+
+/** The proposal a contract answer makes, or `null` when it makes none. The
+ *  nearest distance is read over every neighbour, supporting or not. */
+export function proposalOfAnswer(
+    answer: PlaybookAnswer
+): PlaybookProposal | null {
+    if (answer.proposal === null) return null;
+    const row = answer.candidates.find((c) => c.index === answer.proposal);
+    if (!row || row.support.length === 0) return null;
+    let nearest = Infinity;
+    for (let i = 0; i < answer.candidates.length; i++) {
+        const list = answer.candidates[i].support;
+        for (let j = 0; j < list.length; j++) {
+            if (list[j].distance < nearest) nearest = list[j].distance;
+        }
+    }
+    return {
+        index: answer.proposal,
+        nearestDistance: nearest,
+        support: row.support.slice(),
+    };
 }
