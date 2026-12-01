@@ -57337,6 +57337,14 @@
         "source": "compiled"
     },
     {
+        "name": "Loading Zone",
+        "scryfallId": "0d2c95bd-79af-4a23-b265-62cc0b164e3e",
+        "oracleId": "16156274-8dc0-439c-94c4-e8c89bbb5687",
+        "firstSet": "eoe",
+        "firstPrintId": "0d2c95bd-79af-4a23-b265-62cc0b164e3e",
+        "firstPrintSet": "eoe"
+    },
+    {
         "name": "Loafing Giant",
         "scryfallId": "fab5f738-04d0-44c9-88ec-28469b668040",
         "oracleId": "038dce4c-f754-45ef-98a4-4e16f931a65c",
