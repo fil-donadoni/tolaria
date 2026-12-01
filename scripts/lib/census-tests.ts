@@ -20,17 +20,16 @@
  * input is a red base.
  *
  * A row over the lane's guard budget carries `healthOnly` with its measured
- * cost and is never admitted (issue #4963's tier rule).
+ * cost and is never admitted (the guard tier rule).
  *
  * `census-tests.test.ts` keeps the table honest: every test file a lane can
  * plan (`generalTests` ∪ `botTests` — `convex/`, `src/`, `scripts/`,
  * `dashboard/`) matching `DIRECTORY_WALK` is a row here or in
- * `CENSUS_WALK_EXEMPT` with the reason its walk censuses no repo corpus. The
- * scope was `scripts/__tests__` alone until issue #11465: PR #11458 added a
- * bare `min(80dvh, …)` clamp under `src/`, `src/lib/__tests__/cardSizingGuard`
- * (a `readdirSync` sweep of `src/`) was undeclared and so never planned, and
- * the base went RED. A `*.bot.test.ts` row is admitted only into the `full`
- * lane's bot half (`botRelatedTests`, issue #6149).
+ * `CENSUS_WALK_EXEMPT` with the reason its walk censuses no repo corpus. A
+ * sweep of `src/` outside that census is never planned: a bare viewport
+ * clamp under `src/` once landed past a lane that never ran
+ * `cardSizingGuard`, and the base went RED. A `*.bot.test.ts` row is admitted
+ * only into the `full` lane's bot half (`botRelatedTests`).
  */
 
 export interface CensusTest {
@@ -401,7 +400,7 @@ export const CENSUS_TESTS: readonly CensusTest[] = [
         test: "convex/gre/__tests__/protectionQuality.test.ts",
         admits: /^(convex|src)\//,
     },
-    // convex/ — sacrifice routes through the one guarded primitive (CR 701.21a)
+    // convex/ — sacrifice routes through the one guarded primitive
     {
         test: "convex/gre/__tests__/sacrificeGuard.test.ts",
         admits: /^convex\//,

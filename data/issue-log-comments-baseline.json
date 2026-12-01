@@ -203,7 +203,6 @@
     "scripts/issue-inherit-band.ts#8950d10171",
     "scripts/lib/ai-effects-baseline.ts#d16782759d",
     "scripts/lib/backlog-triage.ts#2d9785ea98",
-    "scripts/lib/census-tests.ts#0baefb3f1d",
     "scripts/lib/convex-bundle-size.ts#ca53e8b10b",
     "scripts/lib/convex-bundle-size.ts#fb55174354",
     "scripts/lib/declared-section.ts#3619707793",
