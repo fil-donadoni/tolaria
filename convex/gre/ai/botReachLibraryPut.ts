@@ -41,7 +41,7 @@ import {
 } from "../alternativeCost";
 import { matchesPermanentFilter } from "../../cards/filters";
 import { tryGetCardByName } from "../../cards";
-import { getColorsFromCost } from "../../cards/colors";
+import { basicLandsForColors, getColorsFromCost } from "../../cards/colors";
 import type {
     CardDefinition,
     Color,
@@ -57,15 +57,40 @@ import { delayedPayment } from "./botReachDelayedPayment";
  *  holds. */
 const LIBRARY_CANDIDATES = ["Craw Wurm", "Juggernaut"] as const;
 
+/** Cards a search whose filter names a card type or subtype no creature
+ *  above carries is posed against, one per shipped filter: an instant, a
+ *  sorcery, an enchantment, an Equipment (an artifact too), a Mercenary, a
+ *  planeswalker. Each is a card the evaluator prices above the basic land the
+ *  filler library would otherwise hand the search — a draw, a global +1/+1 on
+ *  the holder's creatures, a body, a loyalty permanent. They come after the
+ *  creatures, so a filterless or creature search is posed exactly as before. */
+const TYPED_CANDIDATES = [
+    "Ancestral Recall",
+    "Divination",
+    "Glorious Anthem",
+    "Bonesplitter",
+    "Cateran Brute",
+    "Cateran Persuader",
+    "Karn, Scion of Urza",
+] as const;
+
 /** Cards a tutor (a search into the HAND) is posed against, strongest first:
- *  the library candidates, then smaller green and artifact creatures. A card
- *  in hand is worth what the holder does with it, so the first the filter
- *  matches AND the holder's lands can cast is the one the library holds. */
+ *  the library candidates, then smaller green and artifact creatures, then the
+ *  typed candidates. A card in hand is worth what the holder does with it, so
+ *  the first the filter matches AND the holder's lands can cast is the one the
+ *  library holds; when no match is castable, the first match is posed with the
+ *  lands that cast it ({@link landsToCast}). */
 const HAND_CANDIDATES = [
     ...LIBRARY_CANDIDATES,
     "Trained Armodon",
     "Grizzly Bears",
+    ...TYPED_CANDIDATES,
 ] as const;
+
+/** Cards a put-on-top search is posed against: the library candidates, then
+ *  the typed ones. The card is drawn next turn (CR 504.1), not cast now, so
+ *  no castability is asked of it. */
+const TOP_CANDIDATES = [...LIBRARY_CANDIDATES, ...TYPED_CANDIDATES] as const;
 
 /** The holder's library search (its filter and the binding its result lands
  *  in), at any depth, or undefined. */
@@ -147,6 +172,38 @@ function castableFrom(
     );
 }
 
+/** CR 601.2h — the basic lands the holder must ADD to `lands` to cast `card`
+ *  after paying `spent` mana for the spell: one of each colour the card's
+ *  coloured symbols ask for beyond what `lands` hold, then basics of the
+ *  card's first colour (or the holder's first land, for a colourless card) up
+ *  to its mana value. Empty when {@link castableFrom} already holds. */
+function landsToCast(
+    card: CardDefinition,
+    lands: readonly string[],
+    spent: number
+): string[] {
+    const added: string[] = [];
+    const colorList = getColorsFromCost(card.manaCost);
+    for (let i = 0; i < colorList.length; i++) {
+        const color = colorList[i];
+        const held = lands.filter((land) =>
+            (tryGetCardByName(land)?.subtypes ?? []).some(
+                (subtype) => LAND_SUBTYPE_MANA[subtype] === color
+            )
+        ).length;
+        const missing = (card.manaCost?.[color] ?? 0) - held;
+        for (let j = 0; j < missing; j++)
+            added.push(basicLandsForColors([color])[0]!);
+    }
+    const filler =
+        colorList.length > 0
+            ? basicLandsForColors([colorList[0]])[0]!
+            : (lands[0] ?? basicLandsForColors([])[0]!);
+    while (lands.length + added.length - spent < manaValue(card.manaCost))
+        added.push(filler);
+    return added;
+}
+
 /** CR 608.2h — what the spell's "sacrifice a <filter>" cost could take from
  *  the holder's `permanents` (card names), read off their printed
  *  characteristics; undefined when the spell owes no such cost. */
@@ -220,21 +277,40 @@ export function libraryPutPose(
         manaValue(def.manaCost),
         payment === undefined ? 0 : manaValue(payment)
     );
-    const candidates = toHand ? HAND_CANDIDATES : LIBRARY_CANDIDATES;
+    const candidates = toTop
+        ? TOP_CANDIDATES
+        : toHand
+          ? HAND_CANDIDATES
+          : LIBRARY_CANDIDATES;
     const victims = sacrificeCandidatesOf(def, permanents);
+    const matchList: CardDefinition[] = [];
     for (let i = 0; i < candidates.length; i++) {
-        const name = candidates[i];
-        const candidate = tryGetCardByName(name);
+        const candidate = tryGetCardByName(candidates[i]);
         if (
-            !candidate ||
-            (filter &&
-                !definitionMatchesFilter(candidate, filter, "hand", victims)) ||
-            (toHand && !castableFrom(candidate, lands, spent))
+            candidate &&
+            (!filter ||
+                definitionMatchesFilter(candidate, filter, "hand", victims))
         )
-            continue;
-        return [
-            { name, owner: "me", zone: "library", position: toTop ? 2 : 1 },
-        ];
+            matchList.push(candidate);
     }
-    return [];
+    const library = (name: string): ScenarioCard => ({
+        name,
+        owner: "me",
+        zone: "library",
+        position: toTop ? 2 : 1,
+    });
+    if (!toHand)
+        return matchList.length > 0 ? [library(matchList[0].name)] : [];
+    const castable = matchList.find((c) => castableFrom(c, lands, spent));
+    if (castable) return [library(castable.name)];
+    // No match the holder's lands can follow up: the first match, with the
+    // lands that cast it — a find never cast is worth less than the mana spent.
+    if (matchList.length === 0) return [];
+    const find = matchList[0];
+    return [
+        library(find.name),
+        ...landsToCast(find, lands, spent).map(
+            (name): ScenarioCard => ({ name, owner: "me", zone: "battlefield" })
+        ),
+    ];
 }

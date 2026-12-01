@@ -65,10 +65,72 @@ describe("libraryPutPose", () => {
         ]);
     });
 
-    it("poses nothing for a hand tutor the lands cannot follow up", () => {
-        expect(libraryPutPose(getCardByName("Summoner's Pact")!, [])).toEqual(
-            []
-        );
+    // CR 601.2h — a find the lands cannot cast is posed with the lands that
+    // cast it: a card found and never cast is worth less than the mana spent.
+    it("adds the lands a hand tutor's uncastable find needs", () => {
+        expect(libraryPutPose(getCardByName("Summoner's Pact")!, [])).toEqual([
+            { name: "Craw Wurm", owner: "me", zone: "library", position: 1 },
+            // The Pact's upkeep payment (4) is paid first: 4 + Craw Wurm's 6.
+            ...Array(10).fill({
+                name: "Forest",
+                owner: "me",
+                zone: "battlefield",
+            }),
+        ]);
+    });
+
+    // A filter no creature candidate meets — a card type or subtype — is
+    // posed with a typed candidate that meets it.
+    it.each([
+        ["Fabricate", 5, "Island", "Bonesplitter"],
+        ["Steelshaper's Gift", 3, "Plains", "Bonesplitter"],
+        ["Cateran Summons", 3, "Swamp", "Cateran Persuader"],
+        ["Solve the Equation", 5, "Island", "Ancestral Recall"],
+    ])(
+        "poses a castable typed match for %s on %i lands",
+        (name, count, land, find) => {
+            // The generated position's lands: the spell's mana value + 2.
+            const lands = Array<string>(count).fill(land);
+            expect(libraryPutPose(getCardByName(name)!, lands)).toEqual([
+                { name: find, owner: "me", zone: "library", position: 1 },
+            ]);
+        }
+    );
+
+    it("adds the coloured and generic lands a typed find needs", () => {
+        const lands = Array<string>(5).fill("Plains");
+        expect(
+            libraryPutPose(getCardByName("Call the Gatewatch")!, lands)
+        ).toEqual([
+            {
+                name: "Karn, Scion of Urza",
+                owner: "me",
+                zone: "library",
+                position: 1,
+            },
+            { name: "Plains", owner: "me", zone: "battlefield" },
+            { name: "Plains", owner: "me", zone: "battlefield" },
+        ]);
+        const islands = Array<string>(5).fill("Island");
+        expect(
+            libraryPutPose(getCardByName("Idyllic Tutor")!, islands)
+        ).toEqual([
+            {
+                name: "Glorious Anthem",
+                owner: "me",
+                zone: "library",
+                position: 1,
+            },
+            // Its two white symbols; the Islands cover the generic one.
+            { name: "Plains", owner: "me", zone: "battlefield" },
+            { name: "Plains", owner: "me", zone: "battlefield" },
+        ]);
+    });
+
+    it("poses a typed card below the top for a put-on-top typed search", () => {
+        expect(libraryPutPose(getCardByName("Personal Tutor")!)).toEqual([
+            { name: "Divination", owner: "me", zone: "library", position: 2 },
+        ]);
     });
 
     // Issue #10965 — CR 608.2h. "Mana value X or less, where X is 2 plus the
@@ -111,6 +173,15 @@ describe("playBotReach on a library search", () => {
         "Summoner's Pact",
         // A tutor that reveals its find before putting it into the hand.
         "Gaea's Bounty",
+        // Typed tutors: a card type or subtype no creature carries.
+        "Call the Gatewatch",
+        "Cateran Summons",
+        "Fabricate",
+        "Idyllic Tutor",
+        "Personal Tutor",
+        "Plea for Guidance",
+        "Solve the Equation",
+        "Steelshaper's Gift",
     ])("plays %s", (name) => {
         expect(playBotReach(getCardByName(name)!).outcome).toBe("played");
     });
