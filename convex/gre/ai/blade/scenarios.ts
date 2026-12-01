@@ -16314,6 +16314,67 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Discriminating pair of the outlet-cast entry above. Issue #6750.",
     },
     {
+        // A WINNING BODY WITH A FORCED SACRIFICE (CR 701.21a, CR 701.19a,
+        // issue #6775). The sweep's board, postcombat, for Devouring Strossus:
+        // a 9/9 flier whose upkeep trigger sacrifices a creature and whose
+        // "Sacrifice a creature: Regenerate this creature" is its outlet.
+        //
+        // Before the fix the cast edge read worse than `pass` on mean reward.
+        // With the 9/9 out every leaf sits past the reward clip, so the
+        // rollout's greedy pick saw "feed the outlet" and `pass` as a tie and
+        // flipped a coin: after blocks nothing threatened, or in answer to its
+        // own upkeep trigger (a sacrifice is no destruction, CR 701.21a, so the
+        // shield never saves it). Once the spare bodies were gone the trigger
+        // took the 9/9 itself. Fixed by class, not by card: on a reward tie
+        // the Bot's own greedy pick reads the unclipped value
+        // (`selectRolloutMove`, `search.ts`).
+        label: "Winning body with a forced sacrifice: casts the creature",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "other",
+                detail: "no spare creature to feed the upkeep sacrifice",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Devouring Strossus", owner: "me", zone: "hand" },
+                ...Array.from({ length: 9 }, () => ({
+                    name: "Swamp",
+                    owner: "me" as const,
+                    zone: "battlefield" as const,
+                })),
+                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
+                { name: "Ornithopter", owner: "me", zone: "battlefield" },
+                { name: "Castle", owner: "me", zone: "battlefield" },
+                { name: "Grizzly Bears", owner: "me", zone: "graveyard" },
+                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
+                { name: "Ornithopter", owner: "opp", zone: "battlefield" },
+                { name: "Castle", owner: "opp", zone: "battlefield" },
+                { name: "Grizzly Bears", owner: "opp", zone: "graveyard" },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 3,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb07, 0x5eed, 1, 2, 3],
+        tier: "must",
+        // A PREDICATE for the reason the Nantuko Husk entry gives: a
+        // reachability claim, kept out of the weight fit.
+        expect: {
+            predicate: (move, state) =>
+                move !== null &&
+                move.kind === "cast-spell" &&
+                instanceIdsForName(state, "Devouring Strossus").has(
+                    move.cardInstanceId
+                ),
+            describe: "casts Devouring Strossus",
+        },
+        note: "Bot Gap `never-chosen › Creature [flying,trample] › choice+regenerate+sacrifice`. Issue #6775.",
+    },
+    {
         // SACRIFICE-FOR-REMOVAL reachability (CR 701.21a, issue #4272). The
         // sweep's own board, moved to the postcombat main (below), for a
         // creature whose only ability is "Sacrifice
