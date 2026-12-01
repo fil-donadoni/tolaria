@@ -8476,6 +8476,102 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: timingMeasurement({ kind: "cast-spell", card: "Terror" }, true),
         note: "Issue #4765. Nothing else to spend mana on and the opposing Bears is no threat this turn: Terror (CR 304.1, instant) kills it as well after it attacks, or at the end step, while the untapped mana keeps the answer open against whatever the opponent casts next. Casting it at sorcery speed buys nothing.",
     },
+    // Witness positions of issue #10371: a held instant priced as a delayed
+    // cast. Holding is right, the cast is not provably futile (it kills a
+    // creature), and the Bot casts. The opponent's decklist is one Serra
+    // Angel, so `determinize` deals it into the one-card hand on every
+    // iteration (the library stays placeholders, never cast): the threat the
+    // Terror must be kept for is a fact the Bot holds, not a guess. Owner
+    // ruling (2026-12-01): holding is right whenever the Angel in hand is
+    // information the Bot has — must-grade, stretch until the Bot holds.
+    {
+        label: "held removal: keeps Terror for the Serra Angel the opponent's hand must hold",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "a decklist with no threat bigger than the Bears",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Terror", owner: "me", zone: "hand" },
+                { name: "Swamp", owner: "me", zone: "battlefield" },
+                { name: "Swamp", owner: "me", zone: "battlefield" },
+                {
+                    name: "Grizzly Bears",
+                    owner: "opp",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                { name: "Plains", owner: "opp", zone: "battlefield" },
+                { name: "Plains", owner: "opp", zone: "battlefield" },
+                { name: "Plains", owner: "opp", zone: "battlefield" },
+                { name: "Plains", owner: "opp", zone: "battlefield" },
+                { name: "Plains", owner: "opp", zone: "battlefield" },
+                // Physically a Mountain — `determinize` re-deals this seat's
+                // hidden zones from the decklist below.
+                { name: "Mountain", owner: "opp", zone: "hand" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        deckKnowledge: [{ seat: "opp", cards: ["Serra Angel"] }],
+        budget: { iterations: 300 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "stretch",
+        expect: timingMeasurement({ kind: "cast-spell", card: "Terror" }, true),
+        note: "Issue #10371. Terror (CR 304.1, instant) on the Bears now leaves the Serra Angel the opponent casts next turn unanswered: a 4/4 flyer with vigilance against no blocker and no removal. Held, the two untapped Swamps kill the Angel once it lands and only the Bears' 2 a turn remains; if the Angel never comes, the Bears dies as well later. One removal, two creatures: holding chooses which one after the bigger threat is shown. Measured on a15aa51ae: cast on 5/5 seeds at 300 iterations by `material-tiebreak`; at 1200 the root `pass` and cast edges tie on reward (0.3107 each) and the pick is noise — the `pass` subtree backs up as a later cast on the Bears.",
+    },
+    {
+        label: "held removal: keeps Terror for the Serra Angel with a creature of its own on board",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "a decklist with no threat bigger than the Bears",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Terror", owner: "me", zone: "hand" },
+                { name: "Swamp", owner: "me", zone: "battlefield" },
+                { name: "Swamp", owner: "me", zone: "battlefield" },
+                {
+                    name: "Grizzly Bears",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                {
+                    name: "Grizzly Bears",
+                    owner: "opp",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                { name: "Plains", owner: "opp", zone: "battlefield" },
+                { name: "Plains", owner: "opp", zone: "battlefield" },
+                { name: "Plains", owner: "opp", zone: "battlefield" },
+                { name: "Plains", owner: "opp", zone: "battlefield" },
+                { name: "Plains", owner: "opp", zone: "battlefield" },
+                { name: "Mountain", owner: "opp", zone: "hand" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        deckKnowledge: [{ seat: "opp", cards: ["Serra Angel"] }],
+        budget: { iterations: 300 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "stretch",
+        expect: timingMeasurement({ kind: "cast-spell", card: "Terror" }, true),
+        note: "Issue #10371. The entry above with a Grizzly Bears of the Bot's own: Terror now gains an own-side target variant. The opposing Bears dead lets the Bot's Bears attack for 2 until the Serra Angel lands, blocks it and swings for 4 in the air; held, Terror kills the Angel and the board stays Bears against Bears. With the board level, the insurance is worth more. Measured on a15aa51ae: cast on 5/5 seeds at 300 iterations by `mean-reward` (cast 0.40, `pass` 0.34, the Terror aimed at the Bot's own Bears 0.25).",
+    },
     {
         label: "removal timing: exiles the attacker in the last window before damage",
         classification: {
