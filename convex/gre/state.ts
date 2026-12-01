@@ -6909,7 +6909,7 @@ export function bumpArtifactDamageToPlayer(
  *
  *  Consulting the shield in this funnel's candidate walk rather than at the
  *  four sinks is deliberate: `runDamageReplacement` is the one funnel every
- *  sink already calls (and `applyDamageReplacements` has no other caller), so a
+ *  sink already calls (and `applyDamageReplacements` has no other production caller), so a
  *  future fifth damage path cannot silently miss the shield (the failure
  *  mode a parallel per-sink check invites) — only the ORDER relative to
  *  other replacements is the open question, not whether the shield is
