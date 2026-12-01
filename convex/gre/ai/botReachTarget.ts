@@ -821,6 +821,28 @@ export function etbAbilityScripts(def: CardDefinition): CardDefinition[] {
     return scripts;
 }
 
+/**
+ * Does a target requirement of `def` — its own, a mode's, or an ETB
+ * Ability's ({@link etbAbilityScripts}) — keep only graveyard cards put there
+ * THIS turn (`TargetRequirement.putIntoGraveyardThisTurn`)? The position's
+ * graveyards are built, not filled by play, so no card in them wears the stamp
+ * and such a requirement finds no legal target (CR 115.1, CR 603.3d): the
+ * caller stamps them instead. The scenario spec has no field for the stamp,
+ * which is why this is a predicate and not a {@link TargetPose}.
+ */
+export function wantsGraveyardThisTurn(def: CardDefinition): boolean {
+    const defs = [def].concat(etbAbilityScripts(def));
+    for (let i = 0; i < defs.length; i++) {
+        const d = defs[i];
+        const reqs = [d.targetRequirement]
+            .concat(d.additionalTargetRequirements ?? [])
+            .concat((d.modes ?? []).map((m) => m.targetRequirement))
+            .flat();
+        if (reqs.some((r) => r?.putIntoGraveyardThisTurn === true)) return true;
+    }
+    return false;
+}
+
 /** Every `lookDistribute` the controller's ETB Abilities run whose kept cards
  *  a literal subtype restricts, as the subtypes. */
 function etbLookedForSubtypes(def: CardDefinition): string[] {
