@@ -127,7 +127,7 @@ describe("Gift — accepted forms (CR 702.174d/e/f/h)", () => {
     );
 });
 
-// CR 702.174f on an Equipment: since issue #10592 read its "loses flying"
+// CR 702.174f on an Equipment: since issue #10592 read its keyword-loss
 // line, Starforged Sword compiles whole — the gift line included.
 it("Starforged Sword: an Equipment's gift line compiles with the rest of the card", () => {
     const card = oracleCard({
