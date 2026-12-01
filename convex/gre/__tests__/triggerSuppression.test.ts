@@ -19,7 +19,8 @@ import {
     type GameState,
 } from "../state";
 import { findOnBattlefield } from "../lookup";
-import { registerTokenDefinition } from "../../cards";
+import { registerTokenDefinition, tryGetDefinition } from "../../cards";
+import { projectPublicState } from "../../gameProjections";
 import { lifeAndLimb } from "../../cards/sets/plc/green.cards";
 import { forest } from "../../cards/sets/lea/colorless.cards";
 import {
@@ -384,5 +385,21 @@ describe("trigger suppression — dying (CR 603.2 / 603.10a)", () => {
         const state = board([HUSH, SELFISH]);
         removePermanentTo(state, bfId(state, SELFISH), "exile");
         expect(stacked(state)).toEqual(["test-11397-selfish-ltb"]);
+    });
+});
+
+describe("trigger suppression — wire format", () => {
+    it("the suppressor's static survives projection for both seats", () => {
+        const state = board([ORB]);
+        for (const viewer of ["p1", "p2"]) {
+            const row = projectPublicState(state, 1, viewer).players[0]
+                .battlefield[0]!;
+            const statics = tryGetDefinition(
+                (row.card as { id: string }).id
+            )?.staticEffects;
+            expect(statics?.map((e) => e.kind)).toEqual([
+                "trigger-suppression",
+            ]);
+        }
     });
 });
