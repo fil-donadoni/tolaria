@@ -134,7 +134,7 @@ describe("CR 616.1e auto-resolution — is a choice owed?", () => {
             expect(isReplacementChoiceOwed([], [])).toBe(false);
         });
 
-        it("a single candidate is not owed, whatever its shape (CR 616.1e needs two)", () => {
+        it("a single candidate is not owed, whatever its shape (CR 616.1 needs two or more)", () => {
             const state = board({ rider: SYNTHETIC.rider });
             expect(owed(state, ["rider"])).toBe(false);
         });
