@@ -213,10 +213,7 @@
         "reason": "Op \"manifestDread\" suspends for a look-distribute pick and manifests face down — covered by the Op's interpreter tests"
     },
     "markAssignsNoCombatDamage": "runs",
-    "mayPay": {
-        "code": "suspends-for-input",
-        "reason": "Op \"mayPay\" suspends for a Pay/Skip decision — covered by the Op's own suspension/resume tests"
-    },
+    "mayPay": "runs",
     "meld": {
         "code": "op-own-tests",
         "reason": "Op \"meld\" needs a real meld pair on the battlefield — covered by the Op's own interpreter tests"
