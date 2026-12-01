@@ -73,7 +73,7 @@ export default function VerdictRealBoard({
     return (
         <div
             data-testid="verdict-real-board"
-            className="relative h-[max(420px,min(80dvh,760px))] w-full overflow-hidden rounded-sm border border-border-subtle"
+            className="relative h-[max(420px,min(80dvh,760px))] min-h-[420px] w-full overflow-hidden rounded-sm border border-border-subtle"
         >
             <StaticBoardView
                 state={view.state as StaticBoardState}

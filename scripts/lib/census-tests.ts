@@ -342,7 +342,8 @@ export const CENSUS_TESTS: readonly CensusTest[] = [
     // ── Sweeps under convex/ and src/ (issue #11465). Declared once the guard
     // widened past scripts/__tests__; each `admits` is the tree its walk reads.
     // Measured 2026-12-01 (light tier, one vitest run of all 31 non-bot rows):
-    // 1 ms – 1.3 s of tests per file, ~6.5 s summed — every row is a lane row.
+    // 1 ms – 1.3 s of tests per file, ~6.5 s summed — no row is healthOnly.
+    // The two BOT rows ride the `full` lane's bot half only (header above).
 
     // convex/ — deckStore.ts is the only writer of games/matches (#2506)
     {
