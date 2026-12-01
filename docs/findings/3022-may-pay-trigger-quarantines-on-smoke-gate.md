@@ -29,3 +29,9 @@ cannot smoke. That question belongs to PRD #2693's gate design, and the answer
 is a judgement call (teach the generator to answer a canned Pay/Skip; or make a
 skip a non-blocking note; or leave the class quarantined and say so in the
 report), not a fix this ticket could have made.
+
+**Since issue #11442.** The generator now answers a costless controller
+`mayPay` yes (`analyseMayPay`), and `planSmokeBranches` runs an `if` reading
+its binding — the catalogue sweep's path. `runGates` still calls
+`planSmokeTest`, which keeps the `if` skip, so the compiled class above still
+quarantines: the gate question stands.
