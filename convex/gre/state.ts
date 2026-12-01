@@ -1823,7 +1823,7 @@ export function findSourcePreventionShield(
 
 /** CR 615 — do one source-scoped shield's SOURCE arms (`sourceIds`, `match`)
  *  name `sourceInstanceId`? `liveSource` reads the source off the live
- *  battlefield (CR 615.6), and is a thunk so a caller walking several shields
+ *  battlefield at the time of the event, and is a thunk so a caller walking several shields
  *  scans the board once. The combat gate, the list half and the CR 615.12 lock
  *  are the caller's. */
 function sourceShieldArmsMatch(
