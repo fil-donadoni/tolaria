@@ -69,6 +69,8 @@ nickname from `ctx.auth`; clients cannot spoof identity.
   `gameLibraries` (ADR 0179).
 - `gameTicks` — ~150-byte wake-up row per `gameStates` save, so subscribers
   skip the fat row.
+- **A Convex data change owes an I/O analysis** (ADR 0188,
+  `docs/agents/convex-io.md`): a read bills the whole document.
 - **No event log.** `game_events` was designed, never built; the snapshot is
   the source of truth (`docs/PROJECT.md` § Data model).
 

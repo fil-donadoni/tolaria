@@ -281,6 +281,13 @@ reset-ladder line; never hand-write either) plus its value in
 `__tests__/fixtures/everyOptionalCardField.fixture.ts`; `check:ts` names what you
 forgot. Derivation: the module's doc comment.
 
+## Convex I/O analysis (ADR 0188)
+
+A diff touching a table, field, index or Convex read/write path owes the
+analysis in `docs/agents/convex-io.md` (brief, PR `Convex I/O:` line). Blocks
+landing: cold field on a hot row, unbounded `.collect()`, per-call re-read of
+data fixed for the entity's life. Narrowed read set → read-set test.
+
 ## Code patterns
 
 - Game state mutations are pure functions (no side effects, no async)

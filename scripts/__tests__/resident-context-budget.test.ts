@@ -66,7 +66,7 @@ const RESIDENT = ["CLAUDE.md", ".claude/rules"];
  * above to ~2%: the slack the old 35,500 left was room for regrowth, not for
  * norms.
  */
-const RESIDENT_CEILING_BYTES = 29_292; // +153: the owner-asked "Asking the owner" rule in CLAUDE.md § Collaboration Mode (issue #10864); +64: the `/profile-census` line in CLAUDE.md § Skills (issue #8901)
+const RESIDENT_CEILING_BYTES = 29_415; // +123: the owner-asked Convex I/O analysis line in CLAUDE.md § Data model (ADR 0188); +153: the owner-asked "Asking the owner" rule in CLAUDE.md § Collaboration Mode (issue #10864); +64: the `/profile-census` line in CLAUDE.md § Skills (issue #8901)
 
 /**
  * Measured 2026-09-28: 24,718 bytes across `convex/CLAUDE.md` (20,370) and
@@ -92,7 +92,7 @@ const RESIDENT_CEILING_BYTES = 29_292; // +153: the owner-asked "Asking the owne
  * Raised by 354 for the doc-comment convention (ticket 6170): a new norm
  * the guard `check:issue-log-comments` enforces.
  */
-const ON_DEMAND_CEILING_BYTES = 25_543; // +89: the ui-owed pointer in src/CLAUDE.md (issue #9122); +250: the undecided-scope pointer in src/CLAUDE.md (issue #6144)
+const ON_DEMAND_CEILING_BYTES = 25_879; // +336: the owner-asked Convex I/O analysis section in convex/CLAUDE.md (ADR 0188); +89: the ui-owed pointer in src/CLAUDE.md (issue #9122); +250: the undecided-scope pointer in src/CLAUDE.md (issue #6144)
 
 /**
  * TIER 3 — SKILL MANIFEST (PRD #5096 D6, issue #5100). A skill's `SKILL.md`
@@ -127,7 +127,7 @@ const SKILL_MANIFEST_CEILING_BYTES: Record<string, number> = {
     "rules-check": 4_280,
     "new-card": 20_844,
     "new-op": 15_073,
-    "create-ticket": 16_518,
+    "create-ticket": 16_618, // +100 B: the owner-asked `**Convex I/O:**` brief paragraph (ADR 0188)
     "new-set": 33_135,
     "next-ticket": 12_232, // +84 B: the ui-owed cue (issue #9122); +107 B: the draft:audit receipt cue (issue #8895); +120 B: the §4 opus-reviewer row and `review-brief.md` pointer (issue #7659); +285 B: the `job.md` pointer and its one-line cue (issue #5641); +80 B: the undecided-scope cue (issue #6144); +541 B: the base-drift preflight cue (issue #6647)
     "profile-census": 8_179,
