@@ -39,9 +39,11 @@ import {
     planSmokePartial,
     SMOKE_SKIP_CLASS,
     smokeSkipGuard,
+    SOURCE_PERMANENT_ID,
     type Plan,
     type SmokeSkip,
 } from "../../gre/effects/scenarioGenerator";
+import { expandModular, MODULAR_TRIGGER_ID } from "../abilities/modular";
 import { collectDslSites, type DslSite } from "./smokeSites.helper";
 import { makeInstance } from "./setup.helper";
 import { resolveAnsweringChoices } from "./smokeChoices.helper";
@@ -580,5 +582,58 @@ describe("DSL Effect Script smoke sweep (ADR 0045, issue #804)", () => {
             for (const skip of skipped)
                 expect(skip.reason.length, s.label).toBeGreaterThan(0);
         }
+    });
+});
+
+describe("a self leaves-the-battlefield trigger in the sweep — Modular (CR 702.43a, CR 603.10a)", () => {
+    // A hand-written card carrying "modular 2": the injected trigger reads the
+    // +1/+1 counters its source LEFT with, off the departure event (CR
+    // 608.2h), asks its controller "you may" (CR 608.2d), and puts that many
+    // on the announced artifact creature.
+    const modularCard = expandModular({
+        id: "smoke-modular-host",
+        name: "Smoke Modular Host",
+        rarity: "common",
+        manaCost: { generic: 2 },
+        types: ["Artifact", "Creature"],
+        power: 0,
+        toughness: 0,
+        staticAbilities: ["modular 2"],
+    });
+    const site = collectDslSites([modularCard]).find((s) =>
+        s.label.endsWith(`ability "${MODULAR_TRIGGER_ID}"`)
+    )!;
+
+    it("runs and asserts the counters moved — no unguarded site", () => {
+        expect(site).toBeDefined();
+        const verdict = verdictOf(site);
+        expect(isUnguarded(verdict, opsExercisedByTests())).toBe(false);
+        const runs = verdict.plans.filter(
+            (plan): plan is Extract<Plan, { kind: "run" }> =>
+                plan.kind === "run"
+        );
+        expect(runs).toHaveLength(1);
+        const [plan] = runs;
+        // The departed source is on no board: the event carries its counters.
+        expect(plan.scenario.triggerEvent).toMatchObject({
+            type: "PERMANENT_LEFT",
+            instanceId: SOURCE_PERMANENT_ID,
+            toZone: "graveyard",
+        });
+        expect(
+            plan.scenario.state.players.some((p) =>
+                p.battlefield.some((c) => c.id === SOURCE_PERMANENT_ID)
+            )
+        ).toBe(false);
+        expect(plan.assertions.map((a) => a.label)).toEqual([
+            expect.stringMatching(/^add 6 \+1\/\+1 counter\(s\) to permanent /),
+        ]);
+        runAndAssert(
+            site,
+            plan,
+            site.effects,
+            "smoke-modular-departure",
+            site.label
+        );
     });
 });

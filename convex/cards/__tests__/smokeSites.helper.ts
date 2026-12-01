@@ -11,6 +11,7 @@ import {
     activatedAbilitySourceOnBattlefield,
     GRANTED_ABILITY_HOST,
     SPELL_HOST,
+    triggeredAbilitySourceDeparture,
     triggeredAbilitySourceOnBattlefield,
     type SmokeHost,
 } from "../../gre/effects/scenarioGenerator";
@@ -94,7 +95,8 @@ export function collectDslSites(cards: readonly CardDefinition[]): DslSite[] {
                     card,
                     triggeredAbilitySourceOnBattlefield(ability),
                     false,
-                    ability.event
+                    ability.event,
+                    triggeredAbilitySourceDeparture(ability, card)
                 ),
             })),
             // A GRANT template's source is whatever permanent received the

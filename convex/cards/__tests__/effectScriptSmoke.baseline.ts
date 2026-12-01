@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 627;
+export const UNGUARDED_SMOKE_SITES_CEILING = 622;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -25,7 +25,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Accumulated Knowledge (ab061406-38f4-40e7-a9ea-e3cbcaabc127)",
     "Addle (e8afb9d0-affa-4599-bf29-729cfe64703b)",
     'Aether Rift (692c186a-997c-4f7e-a339-bf84884e1019) ability "aether-rift-upkeep-discard"',
-    'Aether Vial (741c479b-5e92-4837-9673-9bc72aa11d26) ability "aether-vial-charge"',
     'Aether Vial (741c479b-5e92-4837-9673-9bc72aa11d26) ability "aether-vial-put"',
     'Aftermath Analyst (1c1aa6f8-2d34-4f4b-9184-0eab2e4745f7) ability "aftermath-analyst-return-lands"',
     'Agatha\'s Soul Cauldron (019b51b0-e5c6-4208-922b-7736686dddcd) ability "agathas-soul-cauldron-exile"',
@@ -369,7 +368,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Meteor Shower (50b4851e-677b-468e-9baa-e47a3b4b8339)",
     "Mind Extraction (7d77ddcc-e66b-4036-8a55-ec42953918d1)",
     'Mindspring Merfolk (b6250b8b-1943-445f-ada9-30b41eb6d29b) ability "mindspring-merfolk-ability"',
-    'Mindstab Thrull (499a791f-ac4f-4a96-b59b-37043686a79a) ability "mindstab-thrull-unblocked"',
     'Minsc & Boo, Timeless Heroes (928036c9-11b8-493e-b9f2-8fbd3487cd19) ability "minsc-and-boo-minus2"',
     'Mishra, Claimed by Gix (a469d7ec-42de-45de-9d8f-469bb979de58) ability "mishra-claimed-by-gix-attack"',
     'Misty Rainforest (24a5cc2c-0fbf-4a5f-b175-6e0ffd0d0787) ability "misty-rainforest-fetch"',
@@ -381,7 +379,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Natural Emergence (c3eb4857-7c66-42e4-913c-97a0306366d5) ability "natural-emergence-etb-bounce"',
     "Natural Order (0845f0b0-9413-4ddd-861d-9607636bebc6)",
     "Nature's Lore (668d2969-b6b7-4507-bdd4-20bbaa68035a)",
-    'Necrite (311d752a-ce8a-44cb-8aeb-1ed66705eb09) ability "necrite-unblocked"',
     'Necromancy (311a6257-dd77-4bb6-81cb-c8e7862350f3) ability "necromancy-cleanup-sacrifice"',
     'Necromancy (311a6257-dd77-4bb6-81cb-c8e7862350f3) ability "necromancy-etb-reanimate"',
     "Neoform (92d8f67e-4f2f-4a1f-b190-7c3f39e477e4)",
@@ -428,7 +425,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Pollen Remedy (9797c813-0cda-44ad-ae41-330e9bde9cb9)",
     'Polluted Delta (0f7585c8-9e21-4eef-afc1-2852de23db2f) ability "polluted-delta-fetch"',
     'Powder Keg (4d9715c2-9036-4ae2-a5b4-1b190d50c963) ability "powder-keg-detonate"',
-    'Powder Keg (4d9715c2-9036-4ae2-a5b4-1b190d50c963) ability "powder-keg-fuse"',
     'Power Armor (ed1981dd-c0f3-4e9d-a1f1-8bea823326ef) ability "power-armor-pump"',
     'Power Leak (ccc982b6-35b2-4e33-ace2-86cb79123e4f) ability "power-leak-upkeep"',
     "Price of Progress (8e5283db-3e22-4862-9d95-56d03d09c2ae)",
@@ -549,7 +545,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Thassa\'s Oracle (726e8b29-13e9-4138-b6a9-d2a0d8188d1c) ability "thassas-oracle-etb"',
     'The Brute (f9ffb265-872f-47b3-974c-92bcbebd557e) ability "the-brute-regenerate"',
     'The Fallen (f4a176e1-b22b-4f36-ba7b-c506cb4e1bed) ability "the-fallen-upkeep"',
-    'The Fantasticar (ed0beb69-8441-4104-9990-81bd82f81f9a) ability "the-fantasticar-animate"',
     'The Fantasticar (ed0beb69-8441-4104-9990-81bd82f81f9a) ability "the-fantasticar-constructs"',
     'The Legend of Roku (95f2f5af-d405-4534-8683-5a9001f997b4) ability "saga-chapter-1"',
     'The Legend of Roku (95f2f5af-d405-4534-8683-5a9001f997b4) ability "saga-chapter-3"',
