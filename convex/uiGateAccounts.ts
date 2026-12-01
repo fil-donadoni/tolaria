@@ -51,6 +51,7 @@ import {
 import { seatBelongsToUser } from "./gameLifecycle";
 import { deleteDeckPool } from "./limitedDeckPoolStore";
 import { deleteSeats } from "./limitedSeatStore";
+import { deletePickLayerSnapshot } from "./limitedPickSnapshotStore";
 import {
     isLaneAccountEmail,
     isLocalDeploymentUrl,
@@ -279,7 +280,8 @@ async function deleteIndexedAccountRows(
         .query("limitedEvents")
         .withIndex("by_createdBy", (q) => q.eq("createdBy", user._id))
         .collect()) {
-        // Seats + selections, then the frozen cube pool, then the event.
+        // Seats + selections, then the frozen cube pool and pick layer, then
+        // the event.
         await deleteSeats(ctx, event._id);
         for (const pool of await ctx.db
             .query("limitedCubePools")
@@ -287,6 +289,7 @@ async function deleteIndexedAccountRows(
             .collect()) {
             await ctx.db.delete(pool._id);
         }
+        await deletePickLayerSnapshot(ctx, event._id);
         await ctx.db.delete(event._id);
         bump("limitedEvents");
     }

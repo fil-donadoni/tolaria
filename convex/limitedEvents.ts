@@ -29,6 +29,14 @@ import {
     saveCubePool,
 } from "./limitedCubePoolStore";
 import {
+    buildPickLayerSnapshot,
+    deletePickLayerSnapshot,
+    loadPickLayerSnapshot,
+    savePickLayerSnapshot,
+    type PickLayerSnapshot,
+    type SnapshotRatingRow,
+} from "./limitedPickSnapshotStore";
+import {
     loadStoredAutoBuiltDeck,
     loadStoredAutoBuiltDecks,
     saveAutoBuiltDeck,
@@ -759,39 +767,60 @@ export function makeObservePack(
     };
 }
 
-/** Loads this event's Pick Rating layer (PRD #1296 Slice A, issue #1297):
- *  every `cardRatings` row for each of the event's DISTINCT `packSlots`
- *  scopes, folded into the layered `GetPickRating` via
- *  `resolveEventPickRating`. The only place this module touches the
- *  `cardRatings` table directly — every bot-pick call site below calls this
- *  once per mutation invocation, then feeds the result into
- *  `makeBotChoosePick`. Uses the `by_scope` index, so this is bounded per
- *  scope (never a full-table scan) and cheap even for a multi-round Draft on
- *  a single set (one distinct scope, queried once, not once per round). */
+/** Every `cardRatings` row of the event's DISTINCT `packSlots` scopes (scope
+ *  lowercased, the `by_scope` index — never a full scan). */
+async function loadScopeRatingRows(
+    ctx: QueryCtx | MutationCtx,
+    packSlots: readonly string[]
+): Promise<SnapshotRatingRow[]> {
+    const scopes = Array.from(
+        new Set(packSlots.map((scope) => scope.toLowerCase()))
+    );
+    const rows: SnapshotRatingRow[] = [];
+    for (const scope of scopes) {
+        const docs = await ctx.db
+            .query("cardRatings")
+            .withIndex("by_scope", (q) => q.eq("scope", scope))
+            .collect();
+        for (const doc of docs) {
+            rows.push({ scope, cardId: doc.cardId, rating: doc.rating });
+        }
+    }
+    return rows;
+}
+
+/** Folds database `cardRatings` rows over the checked-in seed — the layered
+ *  `GetPickRating` (`resolveEventPickRating`). */
+function pickRatingFromRows(
+    packSlots: readonly string[],
+    rows: readonly SnapshotRatingRow[]
+): GetPickRating {
+    const dbRatings = new Map<string, number>();
+    for (const row of rows) {
+        dbRatings.set(`${row.scope}::${row.cardId}`, row.rating);
+    }
+    const getDbRating: GetDbRating = (scope, cardId) =>
+        dbRatings.get(`${scope}::${cardId}`) ?? null;
+    return resolveEventPickRating(packSlots, getDbRating);
+}
+
+/** Loads this event's Pick Rating layer (PRD #1296 Slice A) from the LIVE
+ *  tables: every `cardRatings` row for each of the event's DISTINCT
+ *  `packSlots` scopes, folded into the layered `GetPickRating` via
+ *  `resolveEventPickRating`. A started Draft reads its frozen copy instead
+ *  (`loadEventPickLookups`). */
 export async function loadEventPickRating(
     ctx: QueryCtx | MutationCtx,
     packSlots: readonly string[]
 ): Promise<GetPickRating> {
-    const scopes = Array.from(
-        new Set(packSlots.map((scope) => scope.toLowerCase()))
+    return pickRatingFromRows(
+        packSlots,
+        await loadScopeRatingRows(ctx, packSlots)
     );
-    const dbRatings = new Map<string, number>();
-    for (const scope of scopes) {
-        const rows = await ctx.db
-            .query("cardRatings")
-            .withIndex("by_scope", (q) => q.eq("scope", scope))
-            .collect();
-        for (const row of rows) {
-            dbRatings.set(`${scope}::${row.cardId}`, row.rating);
-        }
-    }
-    const getDbRating: GetDbRating = (scope, cardId) =>
-        dbRatings.get(`${scope}::${cardId}`) ?? null;
-    return resolveEventPickRating(scopes, getDbRating);
 }
 
-/** Loads this event's Card Profile (ADR 0072, issue #1611; two layers since
- *  ADR 0167, issue #8890) — the sibling of `loadEventPickRating` above: the
+/** Loads this event's Card Profile (ADR 0072; two layers since ADR 0167) from
+ *  the LIVE tables — the sibling of `loadEventPickRating` above: the
  *  database rows of both layers for the event's DISTINCT `packSlots` scopes
  *  (`loadProfileLayerRows`), folded over the checked-in seed by
  *  `resolveEventCardProfile`. Capabilities reach every scope; Archetypes come
@@ -803,6 +832,82 @@ export async function loadEventCardProfile(
 ): Promise<GetCardProfile> {
     const rows = await loadProfileLayerRows(ctx, packSlots);
     return resolveEventCardProfile(packSlots, buildDbProfileLayers(rows));
+}
+
+/** Both pick lookups of one event. */
+export interface EventPickLookups {
+    getPickRating: GetPickRating;
+    getCardProfile: GetCardProfile;
+}
+
+/** Both lookups over a frozen database layer, folded over the seed by the
+ *  SAME resolvers the live path uses — so a snapshot holding the live rows
+ *  answers exactly what the live path answers. */
+export function pickLookupsFromSnapshot(
+    packSlots: readonly string[],
+    snapshot: PickLayerSnapshot
+): EventPickLookups {
+    return {
+        getPickRating: pickRatingFromRows(packSlots, snapshot.ratings),
+        getCardProfile: resolveEventCardProfile(
+            packSlots,
+            buildDbProfileLayers({
+                capabilities: snapshot.capabilities,
+                archetypes: snapshot.archetypes,
+            })
+        ),
+    };
+}
+
+/** The pick lookups of a started event (issue #10902): its frozen
+ *  `limitedPickSnapshots` row — ONE document read — when it has one, else
+ *  (an event started before the snapshot existed) the live scope tables. */
+export async function loadEventPickLookups(
+    ctx: QueryCtx | MutationCtx,
+    event: Pick<Doc<"limitedEvents">, "_id" | "packSlots">
+): Promise<EventPickLookups> {
+    const snapshot = await loadPickLayerSnapshot(ctx, event._id);
+    if (snapshot) return pickLookupsFromSnapshot(event.packSlots, snapshot);
+    return {
+        getPickRating: await loadEventPickRating(ctx, event.packSlots),
+        getCardProfile: await loadEventCardProfile(ctx, event.packSlots),
+    };
+}
+
+/** Every id a pick lookup of this event can be asked about: each card the
+ *  event can deal, as dealt (a Booster Config printing id, a cube Card ID)
+ *  and as resolved to its canonical Card ID — the key the scorer looks
+ *  ratings and profiles up by. */
+function eventPickCardIds(
+    packSlots: readonly string[],
+    cubePool: readonly string[] | undefined,
+    resolveCardMeta: ResolveCardMeta
+): Set<string> {
+    const ids = new Set<string>();
+    for (const id of [...eventSheetCardIds(packSlots), ...(cubePool ?? [])]) {
+        ids.add(id);
+        const canonical = resolveCardMeta(id)?.cardId;
+        if (canonical !== undefined) ids.add(canonical);
+    }
+    return ids;
+}
+
+/** Reads the live database layer, keeps the event's cards, and stores it as
+ *  the event's frozen snapshot — the round-0 deal's one write of it. Returns
+ *  the snapshot so round 0 picks on exactly what every later pick reads. */
+async function freezePickLayerSnapshot(
+    ctx: MutationCtx,
+    eventId: Id<"limitedEvents">,
+    packSlots: readonly string[],
+    cardIds: ReadonlySet<string>
+): Promise<PickLayerSnapshot> {
+    const snapshot = buildPickLayerSnapshot(
+        await loadScopeRatingRows(ctx, packSlots),
+        await loadProfileLayerRows(ctx, packSlots),
+        cardIds
+    );
+    await savePickLayerSnapshot(ctx, eventId, snapshot);
+    return snapshot;
 }
 
 /** Resolves a drawn card's Scryfall id to the printed characteristics
@@ -982,8 +1087,10 @@ async function loadAutoBuildInputs(ctx: QueryCtx, event: Doc<"limitedEvents">) {
         ctx,
         event.packSlots[0] ?? ""
     );
-    const getCardProfile = await loadEventCardProfile(ctx, event.packSlots);
-    const getPickRating = await loadEventPickRating(ctx, event.packSlots);
+    const { getPickRating, getCardProfile } = await loadEventPickLookups(
+        ctx,
+        event
+    );
     const archetypeScopeShare =
         archetypeScopeShareForPackSlots(event.packSlots, getCardProfile) ??
         undefined;
@@ -1262,12 +1369,11 @@ async function projectEventForViewer(
                 !humanDecksBySeat.has(seat.seatIndex) &&
                 !storedDecks.has(seat.seatIndex)
         );
-    const getCardProfile = needsFallback
-        ? await loadEventCardProfile(ctx, event.packSlots)
+    const lookups = needsFallback
+        ? await loadEventPickLookups(ctx, event)
         : undefined;
-    const getPickRating = needsFallback
-        ? await loadEventPickRating(ctx, event.packSlots)
-        : undefined;
+    const getCardProfile = lookups?.getCardProfile;
+    const getPickRating = lookups?.getPickRating;
     const archetypeScopeShare = getCardProfile
         ? (archetypeScopeShareForPackSlots(event.packSlots, getCardProfile) ??
           undefined)
@@ -1331,7 +1437,7 @@ async function buildSeatStrengthResolver(
     ctx: QueryCtx | MutationCtx,
     event: Doc<"limitedEvents">
 ): Promise<ResolveSeatStrength> {
-    const getPickRating = await loadEventPickRating(ctx, event.packSlots);
+    const { getPickRating } = await loadEventPickLookups(ctx, event);
     const { getCardEvalMeta } = await loadEventCardResolvers(
         ctx,
         event.packSlots
@@ -2149,8 +2255,10 @@ async function dropSeatInDraft(
     const hydratedSeats = dropSeat(await hydrateSeats(ctx, event), userId, now);
     const cubePool = await loadCubePool(ctx, event);
     const timerConfig = buildTimerConfig(event.timerEnabled, now);
-    const getPickRating = await loadEventPickRating(ctx, event.packSlots);
-    const getCardProfile = await loadEventCardProfile(ctx, event.packSlots);
+    const { getPickRating, getCardProfile } = await loadEventPickLookups(
+        ctx,
+        event
+    );
     const cardResolvers = await loadEventCardResolvers(ctx, event.packSlots);
     const botChoosePick = makeBotChoosePick(
         getPickRating,
@@ -2304,6 +2412,7 @@ export const cancelLimitedEvent = mutation({
             // Same "delete unconditionally rather than assume" discipline for
             // the cube pool row — a no-op for an event that never started.
             await deleteCubePool(ctx, args.eventId);
+            await deletePickLayerSnapshot(ctx, args.eventId);
             await ctx.db.delete(args.eventId);
             return null;
         }
@@ -2342,18 +2451,27 @@ async function dealDraftRound0(
 ): Promise<void> {
     const { seed, timerEnabled, now } = opts;
     const timerConfig = buildTimerConfig(timerEnabled, now);
-    const getPickRating = await loadEventPickRating(ctx, packSlots);
-    const getCardProfile = await loadEventCardProfile(ctx, packSlots);
     const cardResolvers = await loadEventCardResolvers(ctx, packSlots);
+    // The cube pool is FROZEN here, once, and persisted on the event
+    // (ADR 0062): every later round is dealt from THIS array, never from a
+    // `buildCubePool()` re-read.
+    const cubePool = packSlots.some(isCubeSource) ? buildCubePool() : undefined;
+    // The pick lookups' database layer is frozen here too (issue #10902):
+    // round 0 picks on the stored snapshot, as every later pick will.
+    const { getPickRating, getCardProfile } = pickLookupsFromSnapshot(
+        packSlots,
+        await freezePickLayerSnapshot(
+            ctx,
+            eventId,
+            packSlots,
+            eventPickCardIds(packSlots, cubePool, cardResolvers.resolveCardMeta)
+        )
+    );
     const botChoosePick = makeBotChoosePick(
         getPickRating,
         getCardProfile,
         cardResolvers.getCardEvalMeta
     );
-    // The cube pool is FROZEN here, once, and persisted on the event
-    // (ADR 0062): every later round is dealt from THIS array, never from a
-    // `buildCubePool()` re-read.
-    const cubePool = packSlots.some(isCubeSource) ? buildCubePool() : undefined;
     const observePack = makeObservePack(
         packSlots,
         cubePool,
@@ -2778,8 +2896,10 @@ export const submitPick = mutation({
         // receives a pack this turn — the pass target, the picker's own
         // dequeued pack, or a whole round advance — and each of those needs
         // its Default Pick stamped too (ADR 0095, issue #2271).
-        const getPickRating = await loadEventPickRating(ctx, event.packSlots);
-        const getCardProfile = await loadEventCardProfile(ctx, event.packSlots);
+        const { getPickRating, getCardProfile } = await loadEventPickLookups(
+            ctx,
+            event
+        );
         const cardResolvers = await loadEventCardResolvers(
             ctx,
             event.packSlots
@@ -3162,8 +3282,10 @@ export const autoPickSeatTimeout = internalMutation({
         // Same reasoning as `submitPick`: an Auto-Pick can be the pick that
         // empties the round, so a cube draft loads its frozen pool here too.
         const cubePool = await loadCubePool(ctx, event);
-        const getPickRating = await loadEventPickRating(ctx, event.packSlots);
-        const getCardProfile = await loadEventCardProfile(ctx, event.packSlots);
+        const { getPickRating, getCardProfile } = await loadEventPickLookups(
+            ctx,
+            event
+        );
         const cardResolvers = await loadEventCardResolvers(
             ctx,
             event.packSlots
