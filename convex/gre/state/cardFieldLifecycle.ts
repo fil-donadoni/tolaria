@@ -207,6 +207,7 @@ export const CARD_FIELD_LIFECYCLE = {
     // Both tallies clear at turn START (`gre/phases.ts`), not at cleanup.
     activationsThisTurn:        { codec: "record",  reset: ["custom:turn", "zone-change"] },
     triggersThisTurn:           { codec: "record",  reset: ["custom:turn", "zone-change"] },
+    actionsTakenThisTurn:       { codec: "list",    reset: ["custom:turn", "zone-change"] },
     colorOverride:              { codec: "list",    reset: DEPART },
     colorOverrideSeq:           { codec: "defined", reset: DEPART },
     grantedColors:              { codec: "list",    reset: DEPART },

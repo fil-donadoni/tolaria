@@ -937,6 +937,13 @@ export type CardInstanceState = {
      *  tallies its own quota independently of every other recipient — which is
      *  what "this ability" in the granted text refers to. */
     triggersThisTurn?: Record<string, number>;
+    /** CR 603.2h — ids of this object's triggered abilities whose indicated
+     *  action ("Do this only once each turn", `TriggeredAbility.
+     *  oncePerTurnAction`) its controller has TAKEN this turn. Written when the
+     *  capped "you may" is answered yes, read by `collectTriggers` to stop the
+     *  ability triggering, cleared at the turn boundary and on any zone
+     *  change. Read and written through `gre/oncePerTurnAction.ts`. */
+    actionsTakenThisTurn?: string[];
     /** When set, the lethal-damage SBA exiles this creature instead of sending
      *  it to the graveyard (CR 614.1a — Disintegrate). Also incompatible with
      *  regeneration: the SBA path treats this identically to `cantBeRegenerated`.

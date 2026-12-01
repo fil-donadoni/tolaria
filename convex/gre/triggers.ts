@@ -33,6 +33,7 @@ import type {
     StackItem,
 } from "./state/declarations";
 import { getPlayer, allocInstanceId } from "./lookup";
+import { indicatedActionTaken } from "./oncePerTurnAction";
 import { buildEncodedCardTrigger } from "./cipher";
 import { buildMiracleTrigger } from "./miracle";
 import { isFaceDownExile } from "./faceDown";
@@ -472,7 +473,8 @@ function firingEvents(
 }
 
 /** True if `ability` has already triggered its per-turn maximum on this exact
- *  source object (CR 603.2 — "this ability triggers only twice each turn").
+ *  source object (CR 603.2 — "this ability triggers only twice each turn"), or
+ *  its source has already taken its once-each-turn action (CR 603.2h).
  *  Uncapped abilities (the overwhelming majority) always return false. The
  *  tally is per PERMANENT INSTANCE, so a battlefield-wide grant gives each
  *  recipient its own quota. */
@@ -480,6 +482,9 @@ function triggerCapReached(
     permanent: CardInstanceState,
     ability: TriggeredAbility
 ): boolean {
+    // CR 603.2h — "Do this only once each turn": gated on the indicated
+    // action having been TAKEN, not on how often the ability fired.
+    if (indicatedActionTaken(permanent, ability)) return true;
     const max = ability.maxTriggersPerTurn;
     if (max === undefined) return false;
     return (permanent.triggersThisTurn?.[ability.id] ?? 0) >= max;

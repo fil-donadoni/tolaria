@@ -623,6 +623,12 @@ export interface CompiledTriggeredAbility {
      */
     readonly maxTriggersPerTurn?: number;
     /**
+     * CR 603.2h — "Do this only once each turn.": the bind of the body's one
+     * `mayPay` decision, whose "yes" is the indicated action
+     * (`TriggeredAbility.oncePerTurnAction`). Battlefield abilities only.
+     */
+    readonly oncePerTurnAction?: string;
+    /**
      * CR 113.6b — the zone the ability functions from, when not the
      * battlefield. "At the beginning of your upkeep, if this card is in your
      * graveyard, …" (Gigapede, Genesis): the printed intervening-if IS the
@@ -855,7 +861,22 @@ function controlsMore(
 export function resolveCompiledTrigger(
     descriptor: CompiledTriggeredAbility
 ): TriggeredAbility {
-    const ability = resolveCompiledTriggerHead(descriptor);
+    const headAbility = resolveCompiledTriggerHead(descriptor);
+    if (
+        descriptor.oncePerTurnAction !== undefined &&
+        descriptor.zone !== undefined
+    )
+        throw new Error(
+            `compiled trigger ${descriptor.id}: oncePerTurnAction is read on the battlefield only (CR 603.2h)`
+        );
+    // CR 603.2h — the action gate is read by the trigger scan for every head.
+    const ability: TriggeredAbility =
+        descriptor.oncePerTurnAction === undefined
+            ? headAbility
+            : {
+                  ...headAbility,
+                  oncePerTurnAction: descriptor.oncePerTurnAction,
+              };
     const twin = descriptor.additionalCostTwin;
     if (twin === undefined) return ability;
     const condition = descriptor.condition;

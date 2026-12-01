@@ -4070,6 +4070,9 @@ function advanceTurn(state: GameState): void {
             // as the activation tally or every capped ability goes inert
             // after its first turn.
             if (c.triggersThisTurn) c.triggersThisTurn = undefined;
+            // CR 603.2h — "Do this only once each turn": the indicated
+            // action is taken at most once per turn, so its record ends here.
+            if (c.actionsTakenThisTurn) c.actionsTakenThisTurn = undefined;
             // CR 606.3 — the loyalty-activation tally is per turn; clear it so
             // each planeswalker gets its whole allowance again next turn.
             if (c.loyaltyActivationsThisTurn) {
