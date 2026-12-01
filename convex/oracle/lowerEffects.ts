@@ -4329,27 +4329,6 @@ function lowerSentenceBody(
                 },
             ]);
         }
-        case "move-counters": {
-            // CR 122.8 — "its / those counters" names the object whose
-            // departure fired the trigger; only a departure head supplies it.
-            if (
-                sentence.from === "departed" &&
-                site.antecedents?.departed !== true
-            )
-                return unlowerable(
-                    '"its counters" names a departed object only behind a leaves-the-battlefield head'
-                );
-            const source =
-                sentence.from === "departed"
-                    ? lowered({ departed: true as const })
-                    : objectSelector(sentence.from, slots, site);
-            if (!source.ok) return source;
-            const onto = objectSelector(sentence.onto, slots, site);
-            if (!onto.ok) return onto;
-            return lowered([
-                { op: "moveCounters", source: source.value, onto: onto.value },
-            ]);
-        }
         case "graveyard-sweep":
             // CR 400.7 — one simultaneous `forEach` over the controller's
             // graveyard cards of the type (Replenish).
@@ -7229,6 +7208,31 @@ function lowerFrameChain(
                     );
                 ops.push({ op: "becomePrepared", target: { ref: "$source" } });
                 break;
+            // CR 122.5 / 122.8 (issue #11428) — every counter of every kind.
+            // "its / those counters" names the object whose departure fired
+            // the trigger; only a departure head supplies it.
+            case "moveCounters": {
+                if (
+                    frame.from === "departed" &&
+                    site.antecedents?.departed !== true
+                )
+                    return unlowerable(
+                        '"its counters" names a departed object only behind a leaves-the-battlefield head'
+                    );
+                const source =
+                    frame.from === "departed"
+                        ? lowered({ departed: true as const })
+                        : objectSelector(frame.from, walk.targets, site);
+                if (!source.ok) return source;
+                const onto = objectSelector(frame.onto, walk.targets, site);
+                if (!onto.ok) return onto;
+                ops.push({
+                    op: "moveCounters",
+                    source: source.value,
+                    onto: onto.value,
+                });
+                break;
+            }
             // CR 613.1f (issue #2125) — one Op per keyword removed; an omitted
             // duration is INDEFINITE (CR 611.2a), so the field is omitted, not
             // written. A group's loss is the same Ops over ONE sweep (CR
