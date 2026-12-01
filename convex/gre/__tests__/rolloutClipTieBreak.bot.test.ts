@@ -1,6 +1,7 @@
-// The rollout's greedy pick past the reward clip (ADR 0176): a tie on the
-// clipped reward is broken by the unclipped policy value when the Bot is the
-// mover, and stays a coin flip for the opponent.
+// The rollout's greedy pick past the reward clip (ADR 0176): when the Bot is
+// the mover, a move tied with the decline on the clipped reward but valued
+// below it (unclipped) leaves the draw. Ties among moves that lose nothing,
+// and every opponent tie, stay a coin flip.
 //
 // The fixture is a SHAPE, never a name the code reads: a creature with
 // "Sacrifice a creature: Regenerate this creature" and enough board to sit past
@@ -27,6 +28,8 @@ import type { CardInstanceState, GameState } from "../state";
 const OUTLET = getCardByName("Devouring Strossus").id;
 const BEARS = getCardByName("Grizzly Bears").id;
 const BOLT = getCardByName("Lightning Bolt").id;
+const TEMPLE = getCardByName("Abandoned Air Temple").id;
+const PLAINS = getCardByName("Plains").id;
 
 function perm(cardId: string, id: string, owner: string): CardInstanceState {
     return makeInstance(cardId, {
@@ -42,8 +45,15 @@ function perm(cardId: string, id: string, owner: string): CardInstanceState {
  *  spell at the other player's face on the stack. A live stack lifts the
  *  windowed prune of a this-turn sacrifice (`isDeferrableTransientSacrifice`),
  *  so the two candidates meet on reward alone. */
-function farAhead(owner: "p1" | "p2"): GameState {
-    const board = [perm(OUTLET, "outlet", owner), perm(BEARS, "bears", owner)];
+function farAhead(
+    owner: "p1" | "p2",
+    extra: CardInstanceState[] = []
+): GameState {
+    const board = [
+        perm(OUTLET, "outlet", owner),
+        perm(BEARS, "bears", owner),
+        ...extra,
+    ];
     const state = makeState({
         phase: "POSTCOMBAT_MAIN",
         activePlayerId: owner,
@@ -103,5 +113,31 @@ describe("selectRolloutMove past the reward clip (CR 701.19a, ADR 0176)", () => 
         expect(
             selectRolloutMove(state, "p2", "p1", [feed, pass], () => 0)
         ).toEqual(feed);
+    });
+
+    it("a tie between the decline and a gain stays a coin flip", () => {
+        // A land whose instant-speed ability puts a +1/+1 counter on each
+        // creature, and four Plains to pay for it: a gain the clip hides, not a
+        // loss, so it keeps sharing the draw with `pass`.
+        const lands = [
+            perm(TEMPLE, "temple", "p1"),
+            ...[1, 2, 3, 4].map((n) => perm(PLAINS, `plains${n}`, "p1")),
+        ];
+        const state = farAhead("p1", lands);
+        const pump = enumerateMoves(state, "p1").find(
+            (m) =>
+                m.kind === "activate-ability" &&
+                m.cardInstanceId === "temple" &&
+                m.abilityId === "abandoned-air-temple-counters"
+        );
+        expect(pump).toBeDefined();
+        const pass: Move = { kind: "pass" };
+        const pumped = read(state, "p1", pump!);
+        const kept = read(state, "p1", pass);
+        expect(pumped.reward).toBe(kept.reward);
+        expect(pumped.value).toBeGreaterThan(kept.value);
+        expect(
+            selectRolloutMove(state, "p1", "p1", [pass, pump!], () => 0)
+        ).toEqual(pass);
     });
 });

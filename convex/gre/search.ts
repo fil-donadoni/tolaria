@@ -244,7 +244,7 @@ import { abilityIsDrainExchange } from "./ai/drainExchange";
 import { abilityIsDrawExchange } from "./ai/drawExchange";
 import { abilityIsRemovalExchange } from "./ai/removalExchange";
 import { assertNever } from "./assertNever";
-import { rolloutProbeCandidates } from "./rolloutProbeCut";
+import { isRolloutDecline, rolloutProbeCandidates } from "./rolloutProbeCut";
 // Root-decision telemetry (issue #1893, map #1892) — off by default.
 import {
     getRootDecisionSink,
@@ -2931,11 +2931,13 @@ function moverInterest(view: GameState, pid: string): string {
  *  board it fed its creatures to a sacrifice outlet for a shield nothing
  *  threatened, until a forced "sacrifice a creature" took the winner itself,
  *  and the cast that built the board read worse than passing. When the Bot
- *  is the mover, a tie on reward is broken by the unclipped policy value it
- *  was clipped from (`policyValue`), then by the RNG draw as before. Below
- *  the clip a reward tie is a value tie, so nothing changes there. The
- *  opponent's ties stay a coin flip: ADR 0176 measured a greedy far-ahead
- *  opponent as the change that moves the Bot's far-behind lines.
+ *  is the mover and the ply's decline (`isRolloutDecline`) is among the tied
+ *  moves, a tied move whose unclipped policy value (`policyValue`) is below
+ *  the decline's leaves the draw: the clip hid a loss. Ties among moves that
+ *  lose nothing stay a coin flip, as does any tie below the clip, where a
+ *  reward tie is a value tie. The opponent's ties stay a coin flip too: ADR
+ *  0176 measured a greedy far-ahead opponent as the change that moves the
+ *  Bot's far-behind lines.
  *
  *  Exposed as a named seam (like `selectRootMove` / `isDiscouragedRolloutMove`)
  *  so it is unit-testable in isolation without running a full search.
@@ -2959,7 +2961,7 @@ export function selectRolloutMove(
     let bestScore = -Infinity;
     let best: Move[] = [];
     // The unclipped policy value of each move in `best`, index for index:
-    // read only to break a tie on reward when the Bot is the mover.
+    // read only to thin a tie on reward when the Bot is the mover.
     let bestValues: number[] = [];
     // Once for the ply, like `held`: it reads the pre-move window only.
     const passResolved = passResolvedItemId(state, pid);
@@ -3003,18 +3005,19 @@ export function selectRolloutMove(
             bestValues.push(value);
         }
     }
-    const pool = moverIsBot ? highestValued(best, bestValues) : best;
+    const pool = moverIsBot ? noWorseThanDecline(best, bestValues) : best;
     // One draw whatever the pool's size: the stream is the same as before.
     return pool[Math.floor(rng() * pool.length)];
 }
 
-/** The moves of `moves` whose `values` entry is the highest (same index).
- *  `moves` itself when they all share it, so a tie below the clip keeps its
- *  whole set. */
-function highestValued(moves: Move[], values: readonly number[]): Move[] {
-    let high = -Infinity;
-    for (let i = 0; i < values.length; i++) high = Math.max(high, values[i]);
-    const kept = moves.filter((_, i) => values[i] === high);
+/** The moves of `moves` whose `values` entry (same index) is not below the
+ *  decline's (`isRolloutDecline`), or `moves` itself when it holds no decline
+ *  or every move clears it. */
+function noWorseThanDecline(moves: Move[], values: readonly number[]): Move[] {
+    const at = moves.findIndex(isRolloutDecline);
+    if (at < 0) return moves;
+    const floor = values[at];
+    const kept = moves.filter((_, i) => values[i] >= floor);
     return kept.length === moves.length ? moves : kept;
 }
 
