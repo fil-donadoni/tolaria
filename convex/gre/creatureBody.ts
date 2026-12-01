@@ -6,8 +6,11 @@
 // `cardValue.ts`.
 
 // Realized worth of a creature on the battlefield: a base, power- and
-// toughness-weighted body, a mana-value term, plus keyword bonuses. Forge
-// magnitudes (a vanilla 2/2 ≈ 170). Power-scales evasion / combat amplifiers
+// toughness-weighted body plus keyword bonuses — its BOARD characteristics
+// only (issue #11450: what it cost is not on the board, so a vanilla 2/2 token
+// and Grizzly Bears are worth the same in play). The latent worth of a card
+// not yet cast adds a mana-value term on top, its cost proxy. Forge
+// magnitudes (a vanilla 2/2 ≈ 160). Power-scales evasion / combat amplifiers
 // (their value grows with the damage they push through), flat for binary
 // keywords, negative for defender.
 const CREATURE_BASE = 100;
@@ -273,29 +276,45 @@ export function creatureBlockShareRaw(
     return share;
 }
 
-/** Pure Forge-scale creature body value from raw characteristics — no game
- *  state. Shared by the realized `evaluateCreature` (effective P/T), the
- *  latent `cardValue*` (base P/T), and the per-Op `createToken` valuer, so all
- *  read the identical formula. Power / toughness must already be floored at 0. */
-export function creatureValueRaw(
+/** The REALIZED body of a creature on the battlefield, from raw board
+ *  characteristics — no game state, no mana value (issue #11450). Shared by
+ *  the realized `evaluateCreature` (effective P/T), the Representative Victim
+ *  and the per-Op token / animation valuers, so a permanent in play is priced
+ *  by what it brings to the board and never by what it cost: a token copy and
+ *  its original (CR 707.2), and a vanilla token and the card it mirrors, read
+ *  the same. A token's fragility (CR 111.7, 704.5d) is priced by simulation,
+ *  not here. Power / toughness must already be floored at 0. */
+export function creatureBoardValueRaw(
     power: number,
     toughness: number,
-    mv: number,
     staticAbilities: readonly string[],
     /** The live instance's counters (fading / vanishing read them); omitted on
      *  the definition path, which uses the printed count. */
     counters?: KeywordCounters
 ): number {
-    let value =
-        CREATURE_BASE +
-        power * W_CR_POWER +
-        toughness * W_CR_TOUGHNESS +
-        mv * W_CR_MV;
+    let value = CREATURE_BASE + power * W_CR_POWER + toughness * W_CR_TOUGHNESS;
     for (let i = 0; i < staticAbilities.length; i++) {
         const keyword = staticAbilities[i];
         value += keywordBonusFor(keyword, power, counters);
     }
     return value;
+}
+
+/** The LATENT creature body of a card not yet in play (hand, library,
+ *  graveyard: `cardValue*`): {@link creatureBoardValueRaw} plus a mana-value
+ *  term, the proxy for what the card still has to be cast for (issue #11450).
+ *  Power / toughness must already be floored at 0. */
+export function creatureValueRaw(
+    power: number,
+    toughness: number,
+    mv: number,
+    staticAbilities: readonly string[],
+    counters?: KeywordCounters
+): number {
+    return (
+        creatureBoardValueRaw(power, toughness, staticAbilities, counters) +
+        mv * W_CR_MV
+    );
 }
 
 // The non-creature twin (issue #4903): the latent worth of a non-creature

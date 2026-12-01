@@ -85,13 +85,14 @@ const LAND_ON_BOARD =
     DEFAULT_EVAL_WEIGHTS.permanentWeight + DEFAULT_EVAL_WEIGHTS.manaWeight;
 
 describe("the representative victim (issue #3398)", () => {
-    it("is a vanilla 2/2 for two plus the flat board-presence weight", () => {
-        // 168 (`creatureValueRaw(2, 2, 2)`, weight-free) plus the flat
+    it("is a vanilla 2/2 body plus the flat board-presence weight", () => {
+        // 158 (`creatureBoardValueRaw(2, 2)`, weight-free — no mana value on
+        // the board, issue #11450) plus the flat
         // `permanentWeight`. ONE unit of `boardRemoval` costs
         // `latent.boardRemoval`, the fitted successor of the deleted
         // `DESTROY_VALUE` (issue #3398, refitted by issue #3401).
         expect(representativeVictimLoss(DEFAULT_EVAL_WEIGHTS)).toBe(
-            168 + DEFAULT_EVAL_WEIGHTS.permanentWeight
+            158 + DEFAULT_EVAL_WEIGHTS.permanentWeight
         );
     });
 

@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { getCardByName, tryGetDefinition } from "../../../cards";
 import type { TargetRequirement } from "../../../cards/types";
-import { creatureValueRaw, nonCreatureBodyRaw } from "../../creatureBody";
+import { creatureBoardValueRaw, nonCreatureBodyRaw } from "../../creatureBody";
 import { dslAbilityScriptValue } from "../cardScriptValue";
 import { DEFAULT_EVAL_WEIGHTS, FIT_BASE_EVAL_WEIGHTS } from "../evalWeights";
 import {
@@ -64,7 +64,7 @@ describe("representativeVictimUnits — one victim of the requirement's type (is
 
     it("the denominator is still the vanilla 2/2", () => {
         expect(representativeVictimLoss(W)).toBe(
-            creatureValueRaw(2, 2, 2, []) + W.permanentWeight
+            creatureBoardValueRaw(2, 2, []) + W.permanentWeight
         );
     });
 });

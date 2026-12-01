@@ -36,7 +36,7 @@ import type {
     RevealRouteDestination,
 } from "../../cards/types";
 import { isChoiceCountRange } from "../../cards/types";
-import { creatureValueRaw } from "../creatureBody";
+import { creatureBoardValueRaw } from "../creatureBody";
 import { PLAYER_COUNTER_IS_RESOURCE } from "../playerCounters";
 import type { Feature, OpValue, ValueTag } from "./featureBasis";
 import { ZERO_OP_VALUE } from "./featureBasis";
@@ -2438,10 +2438,9 @@ const createToken: Valuer<"createToken"> = (op, ctx) => {
     const ptScaling = (p?.scaling ?? false) || (t?.scaling ?? false);
     const per = isCreatureToken
         ? ctx.latent.weights.tokens *
-          creatureValueRaw(
+          creatureBoardValueRaw(
               Math.max(0, p?.amount ?? 0),
               Math.max(0, t?.amount ?? 0),
-              0, // a token has no mana value (CR 111.4 — no mana cost)
               spec.staticAbilities ?? []
           )
         : NONCREATURE_TOKEN_VALUE; // a utility token (Clue, Treasure) — flat presence
@@ -2468,13 +2467,7 @@ const createTokenCopy: Valuer<"createTokenCopy"> = (op, ctx) => {
     const toughness =
         op.except?.baseToughness ?? COPY_TOKEN_REPRESENTATIVE_STAT;
     const per =
-        ctx.latent.weights.tokens *
-        creatureValueRaw(
-            power,
-            toughness,
-            0, // a token copy has no mana value (CR 111.4 — no mana cost)
-            []
-        );
+        ctx.latent.weights.tokens * creatureBoardValueRaw(power, toughness, []);
     const tags = tagScaling(true, "tokens");
     if (isAnnouncedTarget(op.source)) tags.push("targeted");
     return {
@@ -2492,10 +2485,9 @@ const createTokenCopy: Valuer<"createTokenCopy"> = (op, ctx) => {
 // exactly the tag `animate` uses for its timed form). The `additionalTypes`
 // rider adds no body of its own.
 const becomeCopy: Valuer<"becomeCopy"> = (op) => {
-    const body = creatureValueRaw(
+    const body = creatureBoardValueRaw(
         op.except?.basePower ?? COPY_TOKEN_REPRESENTATIVE_STAT,
         op.except?.baseToughness ?? COPY_TOKEN_REPRESENTATIVE_STAT,
-        0,
         op.except?.additionalStaticAbilities ?? []
     );
     const points =
@@ -2666,7 +2658,7 @@ const addSubtype: Valuer<"addSubtype"> = () => ZERO_OP_VALUE;
 const animate: Valuer<"animate"> = (op, ctx) => {
     const points =
         ANIMATE_DISCOUNT *
-        creatureValueRaw(
+        creatureBoardValueRaw(
             // Both absent (issue #7212): the body is the permanent's own, which
             // a leaf valuer has no state to read; the animation prices as the
             // bare type change. A value read off the game (issue #10555 —
@@ -2681,7 +2673,6 @@ const animate: Valuer<"animate"> = (op, ctx) => {
                 0,
                 op.toughness === undefined ? 0 : ctx.value(op.toughness).amount
             ),
-            0,
             op.grantedAbilities ?? []
         );
     const tags: ValueTag[] = op.duration ? ["pump", "tempo"] : ["pump"];
@@ -2887,7 +2878,7 @@ const hideaway: Valuer<"hideaway"> = () => ({
 // `EffectValue`, so nothing about it scales with the board.
 const manifestDread: Valuer<"manifestDread"> = (_op, ctx) => ({
     points:
-        ctx.latent.weights.tokens * creatureValueRaw(2, 2, 0, []) +
+        ctx.latent.weights.tokens * creatureBoardValueRaw(2, 2, []) +
         SCRY_PER_CARD_VALUE,
     tags: ["tokens", "cardAdvantage"],
 });
