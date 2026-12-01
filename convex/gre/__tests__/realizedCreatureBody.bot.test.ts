@@ -1,19 +1,22 @@
-// Issue #11450 — a creature's REALIZED value on the battlefield reads its board
-// characteristics (P/T, keywords, abilities), never the mana it cost. Two
+// Issue #11450 — a creature's body is worth its board characteristics (P/T,
+// keywords, abilities), never the mana it costs, on BOTH faces. In play, two
 // permanents identical on the board — a vanilla 2/2 Bear token and Grizzly
-// Bears, or a token copy and its original (CR 707.2) — are worth the same in
-// play. The one place they differ, a token vanishing once it leaves the
+// Bears, or a token copy and its original (CR 707.2) — are worth the same.
+// The one place they differ, a token vanishing once it leaves the
 // battlefield (CR 111.7, CR 704.5d), is priced by SIMULATION: the leaf sees
 // the token gone after the move and the SBA, so no static discount is owed.
-// The LATENT value (a card not yet cast) keeps MV as its cost proxy.
+// In hand, the body is the same one discounted: a mana-value term kept on
+// the hand face alone would make casting a creature cost value.
 import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../cards";
-import type { TokenSpec } from "../../cards/types";
+import { withTemporaryDefinition } from "../../cards/registry";
+import type { CardDefinition, TokenSpec } from "../../cards/types";
 import {
     makeInstance,
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
+import { DEFAULT_EVAL_WEIGHTS } from "../ai/evalWeights";
 import { cardValueById } from "../cardValue";
 import { creatureValueRaw } from "../creatureBody";
 import { evaluate, evaluateCreature } from "../evaluate";
@@ -82,7 +85,7 @@ describe("realized creature body ignores mana value (issue #11450)", () => {
         expect(evaluateCreature(state, permanent(state, token))).toBe(card);
         expect(evaluateCreature(state, permanent(state, copy))).toBe(card);
         // The body is exactly the MV-0 body: what it costs is not on the board.
-        expect(card).toBe(creatureValueRaw(2, 2, 0, []));
+        expect(card).toBe(creatureValueRaw(2, 2, []));
     });
 
     it("a token copy's fragility stays priced by simulation: bouncing it gains more than bouncing the original", () => {
@@ -104,12 +107,34 @@ describe("realized creature body ignores mana value (issue #11450)", () => {
         expect(copyGain).toBeGreaterThan(originalGain);
     });
 
-    it("the latent (in-hand) value still reads mana value", () => {
-        // A card not yet in play must still be cast: MV stays its cost proxy.
-        // Pinned at its value before the realized change (production vector).
-        expect(cardValueById(BEARS.id)).toBeCloseTo(114.520896, 5);
-        expect(creatureValueRaw(2, 2, 2, [])).toBeGreaterThan(
-            creatureValueRaw(2, 2, 0, [])
+    it("in hand, a creature's worth does not read its mana value either", () => {
+        // The same vanilla 2/2 printed at {1}{G} and at {6}{G}: one body.
+        const atTwo = cardValueById(BEARS.id);
+        const pricey: CardDefinition = {
+            ...BEARS,
+            manaCost: { X: 6, G: 1 },
+        };
+        const atSeven = withTemporaryDefinition(pricey, () =>
+            cardValueById(BEARS.id)
         );
+        expect(atSeven).toBe(atTwo);
+        expect(atTwo).toBeCloseTo(
+            DEFAULT_EVAL_WEIGHTS.latentCreatureDiscount *
+                creatureValueRaw(2, 2, []),
+            6
+        );
+    });
+
+    it("casting a vanilla creature is a gain whatever its mana value: in hand it is the discounted board body", () => {
+        const pricey: CardDefinition = {
+            ...BEARS,
+            manaCost: { X: 6, G: 1 },
+        };
+        withTemporaryDefinition(pricey, () => {
+            const { state, bears } = boardWithBears();
+            expect(evaluateCreature(state, bears)).toBeGreaterThan(
+                cardValueById(BEARS.id)
+            );
+        });
     });
 });

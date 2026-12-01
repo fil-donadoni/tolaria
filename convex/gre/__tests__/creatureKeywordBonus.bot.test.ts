@@ -221,7 +221,7 @@ describe("creature keyword bonus table (issue #5152)", () => {
     });
 
     const body = (kw: string[], counters?: Record<string, number>) =>
-        creatureValueRaw(2, 2, 2, kw, counters);
+        creatureValueRaw(2, 2, kw, counters);
 
     it.each(["deathtouch", "lifelink", "menace"])(
         "a 2/2 %s values above a vanilla 2/2 of the same MV",
@@ -231,21 +231,21 @@ describe("creature keyword bonus table (issue #5152)", () => {
     );
 
     it("a 4/4 with does-not-untap values below a vanilla 4/4", () => {
-        expect(creatureValueRaw(4, 4, 4, ["does-not-untap"])).toBeLessThan(
-            creatureValueRaw(4, 4, 4, [])
+        expect(creatureValueRaw(4, 4, ["does-not-untap"])).toBeLessThan(
+            creatureValueRaw(4, 4, [])
         );
     });
 
     it("a 3/3 vanishing 1 values below a 3/3 vanishing 3 (definition path)", () => {
-        expect(creatureValueRaw(3, 3, 3, ["vanishing 1"])).toBeLessThan(
-            creatureValueRaw(3, 3, 3, ["vanishing 3"])
+        expect(creatureValueRaw(3, 3, ["vanishing 1"])).toBeLessThan(
+            creatureValueRaw(3, 3, ["vanishing 3"])
         );
     });
 
     it("reads the live counters on the instance path", () => {
         expect(
-            creatureValueRaw(3, 3, 3, ["vanishing 3"], { time: 1 })
-        ).toBeLessThan(creatureValueRaw(3, 3, 3, ["vanishing 3"], { time: 3 }));
+            creatureValueRaw(3, 3, ["vanishing 3"], { time: 1 })
+        ).toBeLessThan(creatureValueRaw(3, 3, ["vanishing 3"], { time: 3 }));
     });
 });
 

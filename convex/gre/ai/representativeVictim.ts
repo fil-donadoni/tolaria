@@ -19,7 +19,7 @@
 // CARD-AGNOSTIC (ADR 0102): it reads a target requirement's types, nothing
 // else.
 import type { CardType, TargetRequirement } from "../../cards/types";
-import { creatureBoardValueRaw, nonCreatureBodyRaw } from "../creatureBody";
+import { creatureValueRaw, nonCreatureBodyRaw } from "../creatureBody";
 import type { EvalWeights } from "./evalWeights";
 import { FIT_BASE_EVAL_WEIGHTS } from "./evalWeights";
 import type { LatentLens } from "./grounding";
@@ -27,7 +27,7 @@ import type { LatentLens } from "./grounding";
 /** The REPRESENTATIVE victim's body: a vanilla 2/2 for two. Not a new tuning
  *  constant — it is the body `DESTROY_VALUE = 160` was hand-tuned against
  *  ("destroy a representative permanent (≈ a 2/2 body)"), priced by the same
- *  `creatureBoardValueRaw` primitive every real creature goes through, so the unit
+ *  `creatureValueRaw` primitive every real creature goes through, so the unit
  *  and the board it is measured against can never drift apart. */
 const REPRESENTATIVE_VICTIM_POWER = 2;
 const REPRESENTATIVE_VICTIM_TOUGHNESS = 2;
@@ -36,7 +36,7 @@ const REPRESENTATIVE_VICTIM_MANA_VALUE = 2;
 /** The representative victim's BODY alone — its realised loss without the
  *  flat board-presence weight. Weight-free, so the fit can bound
  *  `latent.boardRemoval` against it (`FIT_BANDS`, `verdicts/fit.ts`). */
-export const REPRESENTATIVE_VICTIM_BODY = creatureBoardValueRaw(
+export const REPRESENTATIVE_VICTIM_BODY = creatureValueRaw(
     REPRESENTATIVE_VICTIM_POWER,
     REPRESENTATIVE_VICTIM_TOUGHNESS,
     []

@@ -36,10 +36,11 @@ type CardId = string;
  *  freezing a number computed at one fitted discount. The body carries no
  *  keywords. */
 export interface RepresentativeBodyValue {
+    /** P/T only: a creature's mana value is not part of its worth (issue
+     *  #11450). */
     representativeBody: {
         power: number;
         toughness: number;
-        manaValue: number;
     };
     /** Forge points added on top of the discounted body, undiscounted. */
     premium: number;

@@ -153,7 +153,7 @@ import {
 import { findTriggeredAbility } from "./copy";
 import {
     creatureBlockShareRaw,
-    creatureBoardValueRaw,
+    creatureValueRaw,
     keywordBonusFor,
 } from "./creatureBody";
 // Issue #5154 — attack/block/untap restrictions priced on the RESTRICTED side
@@ -343,7 +343,7 @@ export function evaluateCreature(
         // Issue #11450 — the board body only: P/T and keywords, never the
         // mana value the creature was cast for (a vanilla 2/2 token and
         // Grizzly Bears are the same on the board).
-        creatureBoardValueRaw(
+        creatureValueRaw(
             Math.max(0, pt.power),
             Math.max(0, pt.toughness),
             card.staticAbilities,
@@ -355,7 +355,7 @@ export function evaluateCreature(
         // block share when it cannot block, both while it sits tapped under a
         // hard untap lock. Zero on every board with no restriction source.
         creatureRestrictionDiscount(state, card, weights, pass) -
-        // Issue #2937 — `creatureBoardValueRaw` prices EVERY occurrence in
+        // Issue #2937 — `creatureValueRaw` prices EVERY occurrence in
         // `staticAbilities` off the flat `KEYWORD_BONUS` table, which is right
         // for a printed characteristic and wrong for a duration-scoped
         // defensive GRANT in a position where nothing can reach the creature:
@@ -1531,7 +1531,7 @@ function quietDefensiveGrants(
     return isQuietFor(state, card) ? keywords : [];
 }
 
-/** The flat `KEYWORD_BONUS` value `creatureBoardValueRaw` added for `keywords` at
+/** The flat `KEYWORD_BONUS` value `creatureValueRaw` added for `keywords` at
  *  `power` — read off the same table that added it (`keywordBonusFor`), so
  *  the two can never drift. */
 function flatBonusOf(keywords: readonly string[], power: number): number {
@@ -2266,7 +2266,7 @@ function boardCreatureWorth(
     return body - departingBodyAdditions(state, perm, pass);
 }
 
-/** What `creatureBoardValueRaw` credits a body for beyond its printed
+/** What `creatureValueRaw` credits a body for beyond its printed
  *  characteristics (base P/T, the layer-6 base keyword line): its lasting
  *  P/T modifications (CR 613.4c) and the keywords granted to it. Never
  *  negative: a body shrunk below its printed shape keeps the lower value
@@ -2278,13 +2278,13 @@ function departingBodyAdditions(
 ): number {
     const pt = getEffectivePT(state, perm, { includeTemporary: false, pass });
     const counters = perm.counters ?? {};
-    const now = creatureBoardValueRaw(
+    const now = creatureValueRaw(
         Math.max(0, pt.power),
         Math.max(0, pt.toughness),
         perm.staticAbilities,
         counters
     );
-    const printed = creatureBoardValueRaw(
+    const printed = creatureValueRaw(
         Math.max(0, perm.power ?? 0),
         Math.max(0, perm.toughness ?? 0),
         perm.baseStaticAbilities ?? perm.staticAbilities,

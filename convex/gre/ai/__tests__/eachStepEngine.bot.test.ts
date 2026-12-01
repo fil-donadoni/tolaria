@@ -29,7 +29,7 @@ import {
 } from "../../evaluate";
 import { DEFAULT_EVAL_WEIGHTS } from "../evalWeights";
 import { cardValueById, MAX_LATENT_SCRIPT_VALUE } from "../../cardValue";
-import { creatureBoardValueRaw, nonCreatureBodyRaw } from "../../creatureBody";
+import { creatureValueRaw, nonCreatureBodyRaw } from "../../creatureBody";
 import { isCreature } from "../../constants";
 import { syncLayers2to5 } from "../../layers2to5";
 import { withTemporaryDefinition } from "../../../cards/registry";
@@ -269,7 +269,7 @@ describe("an animated each-step engine keeps its Differential Reading (issue #55
     function engineHalf(state: GameState): number {
         const mine = state.players[0].battlefield[0];
         expect(isCreature(mine)).toBe(true);
-        return evaluateCreature(state, mine) - creatureBoardValueRaw(2, 2, []);
+        return evaluateCreature(state, mine) - creatureValueRaw(2, 2, []);
     }
 
     it("the creature face carries the engine the non-creature board face reads, whatever the sign", () => {
@@ -313,8 +313,7 @@ describe("an animated each-step engine keeps its Differential Reading (issue #55
                 );
                 const mine = state.players[0].battlefield[0];
                 return (
-                    evaluateCreature(state, mine) -
-                    creatureBoardValueRaw(2, 2, [])
+                    evaluateCreature(state, mine) - creatureValueRaw(2, 2, [])
                 );
             };
             const feeds = half(1, 7);

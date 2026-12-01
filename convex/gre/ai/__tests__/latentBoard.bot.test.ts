@@ -86,7 +86,7 @@ const LAND_ON_BOARD =
 
 describe("the representative victim (issue #3398)", () => {
     it("is a vanilla 2/2 body plus the flat board-presence weight", () => {
-        // 158 (`creatureBoardValueRaw(2, 2)`, weight-free — no mana value on
+        // 158 (`creatureValueRaw(2, 2)`, weight-free — no mana value on
         // the board, issue #11450) plus the flat
         // `permanentWeight`. ONE unit of `boardRemoval` costs
         // `latent.boardRemoval`, the fitted successor of the deleted

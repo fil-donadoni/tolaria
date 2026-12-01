@@ -7,19 +7,16 @@
 
 // Realized worth of a creature on the battlefield: a base, power- and
 // toughness-weighted body plus keyword bonuses — its BOARD characteristics
-// only (issue #11450: what it cost is not on the board, so a vanilla 2/2 token
-// and Grizzly Bears are worth the same in play). The latent worth of a card
-// not yet cast adds a mana-value term on top, its cost proxy. Forge
-// magnitudes (a vanilla 2/2 ≈ 160). Power-scales evasion / combat amplifiers
+// only, never its mana value (issue #11450). Forge magnitudes (a vanilla 2/2
+// ≈ 160). Power-scales evasion / combat amplifiers
 // (their value grows with the damage they push through), flat for binary
 // keywords, negative for defender.
 const CREATURE_BASE = 100;
 const W_CR_POWER = 15;
 const W_CR_TOUGHNESS = 14;
-const W_CR_MV = 5;
 
 /** The realized worth of the SMALLEST creature this scale can produce: a 1/1
- *  with mana value 0 and no keywords. Nothing on a battlefield moves the
+ *  with no keywords. Nothing on a battlefield moves the
  *  `creatures` eval term by less than this and is still a creature — a +1/+1
  *  counter is `W_CR_POWER + W_CR_TOUGHNESS`, a fifth of it.
  *
@@ -276,15 +273,19 @@ export function creatureBlockShareRaw(
     return share;
 }
 
-/** The REALIZED body of a creature on the battlefield, from raw board
- *  characteristics — no game state, no mana value (issue #11450). Shared by
- *  the realized `evaluateCreature` (effective P/T), the Representative Victim
- *  and the per-Op token / animation valuers, so a permanent in play is priced
- *  by what it brings to the board and never by what it cost: a token copy and
- *  its original (CR 707.2), and a vanilla token and the card it mirrors, read
- *  the same. A token's fragility (CR 111.7, 704.5d) is priced by simulation,
- *  not here. Power / toughness must already be floored at 0. */
-export function creatureBoardValueRaw(
+/** Pure Forge-scale creature body value from raw BOARD characteristics — no
+ *  game state. Shared by the realized `evaluateCreature` (effective P/T), the
+ *  latent `cardValue*` (base P/T, discounted), the Representative Victim and
+ *  the per-Op token / animation valuers, so all read the identical formula.
+ *
+ *  No mana-value term (issue #11450): what a creature costs is not what it is
+ *  worth. Forge adds `+MV` as a proxy for text its evaluator cannot read; the
+ *  DSL prices that text on both faces here, so the proxy double-counted it,
+ *  made a vanilla 2/2 token worth less than Grizzly Bears, and — kept on one
+ *  face only — made casting a creature cost value. A token's fragility
+ *  (CR 111.7, 704.5d) is priced by simulation, not here. Power / toughness
+ *  must already be floored at 0. */
+export function creatureValueRaw(
     power: number,
     toughness: number,
     staticAbilities: readonly string[],
@@ -298,23 +299,6 @@ export function creatureBoardValueRaw(
         value += keywordBonusFor(keyword, power, counters);
     }
     return value;
-}
-
-/** The LATENT creature body of a card not yet in play (hand, library,
- *  graveyard: `cardValue*`): {@link creatureBoardValueRaw} plus a mana-value
- *  term, the proxy for what the card still has to be cast for (issue #11450).
- *  Power / toughness must already be floored at 0. */
-export function creatureValueRaw(
-    power: number,
-    toughness: number,
-    mv: number,
-    staticAbilities: readonly string[],
-    counters?: KeywordCounters
-): number {
-    return (
-        creatureBoardValueRaw(power, toughness, staticAbilities, counters) +
-        mv * W_CR_MV
-    );
 }
 
 // The non-creature twin (issue #4903): the latent worth of a non-creature

@@ -108,8 +108,8 @@ import { creatureValueRaw, nonCreatureBodyRaw } from "./creatureBody";
 export const MAX_LATENT_SCRIPT_VALUE = 300;
 
 /** Issue #7744 — an `aiValue` override's worth at `discount`. A scalar is
- *  taken verbatim; a representative body is `discount × creatureValueRaw(body)
- *  + premium`, so it moves with the valuing weights' latent creature discount
+ *  taken verbatim; a representative body is `discount ×
+ *  creatureValueRaw(body) + premium`, so it moves with the valuing weights' latent creature discount
  *  exactly as every vanilla creature's latent worth does, and no source
  *  literal goes stale when a refit moves that discount. */
 export function resolveAiValue(
@@ -117,10 +117,8 @@ export function resolveAiValue(
     discount: number
 ): number {
     if (typeof override === "number") return override;
-    const { power, toughness, manaValue: mv } = override.representativeBody;
-    return (
-        discount * creatureValueRaw(power, toughness, mv, []) + override.premium
-    );
+    const { power, toughness } = override.representativeBody;
+    return discount * creatureValueRaw(power, toughness, []) + override.premium;
 }
 
 /** Latent worth from a card's raw characteristics (ADR 0018), with the
@@ -292,10 +290,13 @@ export function latentValue(chars: {
         const body =
             discount *
             (1 - (chars.etbSelfSacrificeWeight ?? 0)) *
+            // Issue #11450 — the board body the creature will be, discounted:
+            // P/T and keywords, never its mana value. What it costs is not
+            // what it is worth (a Forge-era proxy for text the evaluator
+            // could not read, which the DSL now prices on both faces).
             creatureValueRaw(
                 Math.max(0, chars.power),
                 Math.max(0, chars.toughness),
-                chars.manaValue,
                 chars.staticAbilities
             );
         // Issue #4758 — the same `MAX_LATENT_SCRIPT_VALUE` bound the
