@@ -15,6 +15,7 @@ import {
 import { putAttestation, putVerdict, readStoredCorpus } from "../verdictStore";
 import { createMemoryVerdictStore } from "../verdictStoreMemory";
 import {
+    bothStandAgainst,
     concessionAgainst,
     localUserIdOf,
     openVerdictOf,
@@ -344,5 +345,57 @@ describe("a disagreement with the model (PRD issue #11330)", () => {
                 })
             ).toMatch(/Minimal Pair member/);
         }
+    });
+});
+
+describe('"both stand" against the Verdict on record (PRD issue #11330 story 5)', () => {
+    const sourcesOf = (...rows: OutboxRow[]) =>
+        reviewSourcesOf({
+            stored: null,
+            verdictRows: rows,
+            resolutionRows: [],
+            here: HERE,
+        });
+
+    it("attests the same judgement, so the same id, with the model's move accepted", () => {
+        const sources = sourcesOf(row("v1", PASS, "alice"));
+        const stand = bothStandAgainst(sources, {
+            verdictId: verdictIdOf(PASS),
+            acceptedIndexes: [2, 1, 2],
+        });
+        if (typeof stand === "string") throw new Error(stand);
+        expect(verdictIdOf(stand.judgement)).toBe(verdictIdOf(PASS));
+        expect(stand.positionKey).toBe(KEY);
+        expect(stand.acceptedIndexes).toEqual([1, 2]);
+    });
+
+    it("refuses the move on record, a move off the list, a forbidding answer and an unknown Verdict", () => {
+        const forbidding: VerdictJudgement = {
+            ...POSITION,
+            answer: { kind: "forbidden", forbiddenIndexes: [0] },
+        };
+        const sources = sourcesOf(
+            row("v1", PASS, "alice"),
+            row("v2", forbidding, "alice")
+        );
+        const draft = { verdictId: verdictIdOf(PASS), acceptedIndexes: [1] };
+        expect(
+            bothStandAgainst(sources, { ...draft, acceptedIndexes: [0] })
+        ).toMatch(/the preferred move itself/);
+        expect(
+            bothStandAgainst(sources, { ...draft, acceptedIndexes: [3] })
+        ).toMatch(/not one of the position's 3 candidates/);
+        expect(
+            bothStandAgainst(sources, { ...draft, acceptedIndexes: [] })
+        ).toMatch(/not one of the position's 3 candidates/);
+        expect(
+            bothStandAgainst(sources, {
+                ...draft,
+                verdictId: verdictIdOf(forbidding),
+            })
+        ).toMatch(/need an answer that names the right move/);
+        expect(
+            bothStandAgainst(sources, { ...draft, verdictId: "v1-x" })
+        ).toMatch(/no explicit Verdict/);
     });
 });

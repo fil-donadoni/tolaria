@@ -2,10 +2,19 @@ import { useState } from "react";
 import { useAction, useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
+import type { JudgeRuling } from "@convex/verdictResolutions";
 import type { ModelMove } from "./verdict-review-model";
 
+type Ruling = JudgeRuling["ruling"];
+
+const RECORDED_TEXT: Record<Ruling, string> = {
+    owner: "Recorded: your answer stands, kept as Guideline material.",
+    model: "Recorded: the corrected Verdict and its resolution. The next verdicts:exam puts it on the exam in the old one's place.",
+    both: "Recorded: your answer stands, graded Preferred with the model's move accepted. The next promotion counts that move as agreement.",
+};
+
 /**
- * Rule one owner–model disagreement (PRD issue #11330, ADR 0187), two ways:
+ * Rule one owner–model disagreement (PRD issue #11330, ADR 0187), three ways:
  *
  * - "I was right": the Verdict is unchanged; the note (optional) and the
  *   model's move and reasoning are kept as Play Guideline material.
@@ -13,9 +22,13 @@ import type { ModelMove } from "./verdict-review-model";
  *   Verdict Resolution accepting it over the answer on record, with the
  *   reason. The old Verdict stays in the Verdict Store; the next
  *   `verdicts:exam` puts the corrected one in its place on the exam.
+ * - "Both stand": the Verdict is unchanged; the owner attests it again with
+ *   the Verdict Grade Preferred and the model's move as an accepted
+ *   alternative, so every agreement measure counts that move as agreement
+ *   from the next promotion on. The note is optional.
  *
  * With several model moves (one per pass that disagreed), the one conceded
- * to is chosen. Disabled while a ruling is in flight, and after one lands.
+ * to (or accepted) is chosen. Disabled while a ruling is in flight, and after one lands.
  */
 export default function VerdictDisagreementRuling({
     verdictId,
@@ -32,10 +45,11 @@ export default function VerdictDisagreementRuling({
 }) {
     const recordOwner = useMutation(api.verdictResolutions.recordOwnerRuling);
     const concede = useAction(api.verdictReviewActions.concedeToModel);
+    const bothStand = useAction(api.verdictReviewActions.bothStand);
     const [chosen, setChosen] = useState(0);
     const [note, setNote] = useState("");
     const [saving, setSaving] = useState(false);
-    const [recorded, setRecorded] = useState<"owner" | "model" | null>(null);
+    const [recorded, setRecorded] = useState<Ruling | null>(null);
     const [error, setError] = useState<string | null>(null);
     const move = modelMoves[chosen] ?? modelMoves[0];
     const provenance = {
@@ -45,7 +59,7 @@ export default function VerdictDisagreementRuling({
         promptVersion,
     };
 
-    async function rule(ruling: "owner" | "model") {
+    async function rule(ruling: Ruling) {
         if (saving || recorded !== null) return;
         if (ruling === "model" && note.trim() === "") {
             setError("Say why the answer on record is wrong.");
@@ -57,6 +71,13 @@ export default function VerdictDisagreementRuling({
             if (ruling === "owner") {
                 await recordOwner({
                     verdictId,
+                    ...(note.trim() ? { note: note.trim() } : {}),
+                    ...provenance,
+                });
+            } else if (ruling === "both") {
+                await bothStand({
+                    verdictId,
+                    acceptedIndexes: move.rightIndexes,
                     ...(note.trim() ? { note: note.trim() } : {}),
                     ...provenance,
                 });
@@ -110,7 +131,7 @@ export default function VerdictDisagreementRuling({
                 </fieldset>
             )}
             <label className="flex flex-col gap-1 text-sm text-text">
-                Note — optional if you were right, the reason if the model was
+                Note — the reason if the model was right, optional otherwise
                 <textarea
                     rows={2}
                     disabled={saving || recorded !== null}
@@ -143,12 +164,19 @@ export default function VerdictDisagreementRuling({
                     >
                         The model was right
                     </Button>
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        disabled={saving}
+                        onClick={() => void rule("both")}
+                    >
+                        Both stand
+                    </Button>
                 </div>
             ) : (
                 <p className="text-sm text-text-muted">
-                    {recorded === "owner"
-                        ? "Recorded: your answer stands, kept as Guideline material."
-                        : "Recorded: the corrected Verdict and its resolution. The next verdicts:exam puts it on the exam in the old one's place."}
+                    {RECORDED_TEXT[recorded]}
                 </p>
             )}
         </form>

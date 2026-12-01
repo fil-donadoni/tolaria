@@ -1793,9 +1793,14 @@ export default defineSchema({
     verdictJudgeRulings: defineTable({
         // The exam Verdict ruled on.
         verdictId: v.string(),
-        ruling: v.union(v.literal("owner"), v.literal("model")),
-        // `owner`: the optional note. `model`: the reason the old answer is
-        // wrong, also recorded on the resolution.
+        ruling: v.union(
+            v.literal("owner"),
+            v.literal("model"),
+            v.literal("both")
+        ),
+        // `owner` / `both`: the optional note. `model`: the reason the old
+        // answer is wrong, also recorded on the resolution. `both` also wrote
+        // the owner's Preferred attestation accepting the model's move.
         note: v.optional(v.string()),
         // What the model said, as the loaded Judge result recorded it.
         modelMove: v.string(),

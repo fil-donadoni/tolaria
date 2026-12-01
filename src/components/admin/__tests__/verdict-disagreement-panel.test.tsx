@@ -17,6 +17,7 @@ import { judgeDisagreementsOf } from "../verdict-review-model";
 const disagreementVerdicts = vi.fn();
 const concedeToModel = vi.fn();
 const recordOwnerRuling = vi.fn();
+const bothStand = vi.fn();
 let rulings: JudgeRuling[] = [];
 
 vi.mock("convex/react", () => ({
@@ -25,7 +26,9 @@ vi.mock("convex/react", () => ({
             ? disagreementVerdicts
             : fn._name === "concedeToModel"
               ? concedeToModel
-              : vi.fn(),
+              : fn._name === "bothStand"
+                ? bothStand
+                : vi.fn(),
     useMutation: (fn: { _name: string }) =>
         fn._name === "recordOwnerRuling" ? recordOwnerRuling : vi.fn(),
     useQuery: () => rulings,
@@ -149,6 +152,7 @@ beforeEach(() => {
         resolutionId: "v1-r",
     });
     recordOwnerRuling.mockResolvedValue("row");
+    bothStand.mockResolvedValue("row");
 });
 
 describe("which Verdicts are disagreements", () => {
@@ -246,6 +250,28 @@ describe("the disagreement review", () => {
             modelMove: "Cast Lightning Bolt targeting Grizzly Bears",
         });
         expect(recordOwnerRuling.mock.calls[0][0]).not.toHaveProperty("note");
+    });
+
+    it('records "both stand" with the model\'s move as the accepted alternative, no reason required', async () => {
+        await loadFile();
+        fireEvent.click(await screen.findByTestId("verdict-disagreement-row"));
+        fireEvent.click(screen.getByRole("button", { name: "Both stand" }));
+        await waitFor(() => expect(bothStand).toHaveBeenCalledTimes(1));
+        expect(bothStand).toHaveBeenCalledWith({
+            verdictId: ID_A,
+            acceptedIndexes: [1, 2],
+            modelMove: "Cast Lightning Bolt targeting Grizzly Bears",
+            modelReasoning: "The Bears are the only blocker.",
+            model: "claude-opus-5-5",
+            promptVersion: "judge-2",
+        });
+        expect(concedeToModel).not.toHaveBeenCalled();
+        expect(recordOwnerRuling).not.toHaveBeenCalled();
+        expect(
+            await screen.findByText(
+                /graded Preferred with the model's move accepted/
+            )
+        ).toBeTruthy();
     });
 
     it('lists a standing "I was right" as Guideline material and marks the row ruled', async () => {
