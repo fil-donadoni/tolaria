@@ -43,7 +43,7 @@ import {
     dslSpellScriptValue,
 } from "./ai";
 import { parsePtCounter } from "./ai/opValuers";
-import type { LatentLens } from "./ai/grounding";
+import type { GroundingContext, LatentLens } from "./ai/grounding";
 import { declaresDamageShield } from "./ai/replacementPricing";
 import { declaresSpellCostModifier } from "./ai/costModifierPricing";
 import {
@@ -257,6 +257,12 @@ export function latentValue(chars: {
      *  unless it escaped", the gate's weight for an evoke sacrifice, 0 for
      *  every creature that keeps its body. */
     etbSelfSacrificeWeight?: number;
+    /** True when the creature's ETB Ability priced a sacrifice of its
+     *  controller's own permanents off the board it enters
+     *  (`LatentLens.enteredSacrificeUnits`): the creature's worth in hand is
+     *  then floored at zero — a card whose cast costs more than it brings can
+     *  stay in hand, so holding it is never a loss. */
+    etbSacrificeMeasured?: boolean;
     /** Issue #9592 — the option a NON-CREATURE permanent's self-consuming
      *  ability gives it (`dslSelfConsumingOption`): read by the non-creature
      *  branch only, through `withSelfConsumingOption`. */
@@ -299,9 +305,10 @@ export function latentValue(chars: {
         // and nothing on the battlefield, which pins the reward band and
         // makes the card uncastable. Before, the realized face carried the
         // same number and the two cancelled.
-        return (
-            body + Math.min(chars.dslAbilityValue ?? 0, MAX_LATENT_SCRIPT_VALUE)
-        );
+        const worth =
+            body +
+            Math.min(chars.dslAbilityValue ?? 0, MAX_LATENT_SCRIPT_VALUE);
+        return chars.etbSacrificeMeasured === true ? Math.max(0, worth) : worth;
     }
     // A non-creature: an explicit `aiValue` override wins outright (issue
     // #1512 — PRD #1423's order applied to this branch too, matching the
@@ -537,6 +544,26 @@ function isLandOnlyFilter(filter: PermanentFilter): boolean {
     return onlyLand && Object.keys(filter).length === 1;
 }
 
+/** `ctx` (context-free) carrying the board's one reading an ETB Ability
+ *  resolves on: what a sacrifice of the controller's own permanents costs on
+ *  the board the card enters (`LatentLens.enteredSacrificeUnits`). Every
+ *  other ability reading stays context-free — its targets are chosen on a
+ *  future board — and `etbGrounding` hands the reading to the ETB walk
+ *  alone. */
+function withEnteredSacrifice(
+    ctx: GroundingContext,
+    entered: NonNullable<LatentLens["enteredSacrificeUnits"]>,
+    onRead: () => void
+): GroundingContext {
+    const lens = contextFreeLatentLens(ctx.latent.weights);
+    lens.enteredSacrificeUnits = (filter, count) => {
+        const units = entered(filter, count);
+        if (units !== undefined) onRead();
+        return units;
+    };
+    return withLatentLens(ctx, lens);
+}
+
 /** Derive the two DSL-script value pieces from a `CardDefinition` (context-free
  *  grounding — the card's worth in hand). Split out so both the id-keyed and
  *  the live-instance `cardValue` entry points share one derivation. */
@@ -571,6 +598,7 @@ export function dslLatentPieces(
     dslScriptComplete?: boolean;
     standingLockValue?: number;
     etbSelfSacrificeWeight?: number;
+    etbSacrificeMeasured?: boolean;
     selfConsumingOption?: SelfConsumingOption;
     dslLoyaltyAbilityValue?: number;
 } {
@@ -584,11 +612,19 @@ export function dslLatentPieces(
     // branch never reads `dslAbilityValue`, and the lens's `measured` flag
     // must stay its spell script's own.
     const abilityCtx = contextFreeGrounding(latent);
+    const isCreatureCard = def.types.includes("Creature");
+    let etbSacrificeMeasured = false;
     const dslAbilityValue = dslAbilityScriptValue(
         def,
-        board && selfSacrificeWeight > 0 && def.types.includes("Creature")
+        board && selfSacrificeWeight > 0 && isCreatureCard
             ? withLatentLens(abilityCtx, board)
-            : abilityCtx
+            : board?.enteredSacrificeUnits && isCreatureCard
+              ? withEnteredSacrifice(
+                    abilityCtx,
+                    board.enteredSacrificeUnits,
+                    () => (etbSacrificeMeasured = true)
+                )
+              : abilityCtx
     );
     // Only a value the lens actually ANSWERED counts as measured — a
     // board that could not resolve the card's target slots leaves the
@@ -633,6 +669,7 @@ export function dslLatentPieces(
             contextFreeGrounding(latent)
         ),
         etbSelfSacrificeWeight: selfSacrificeWeight,
+        etbSacrificeMeasured,
         dslStandingAbilityValue,
         dslSpellValueMeasured,
         dslStandingAbilityMeasured: engine?.measured() === true,
@@ -708,6 +745,7 @@ export function dslLatentPiecesById(
     dslScriptComplete?: boolean;
     standingLockValue?: number;
     etbSelfSacrificeWeight?: number;
+    etbSacrificeMeasured?: boolean;
     selfConsumingOption?: SelfConsumingOption;
     dslLoyaltyAbilityValue?: number;
 } {

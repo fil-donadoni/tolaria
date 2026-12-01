@@ -16389,6 +16389,105 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Bot Gap `never-chosen › Creature [flying,trample] › choice+regenerate+sacrifice`. Issue #6775.",
     },
     {
+        // ETB OWN-SACRIFICE reachability (CR 603.6a, CR 701.21a, issue
+        // #6776). A creature whose enters trigger makes its controller
+        // sacrifice a creature, cast beside a spare body worth less than it:
+        // Accursed Centaur in hand, a 1/1 beside it, a 2/2 across.
+        //
+        // Before the fix `pass` won on the static share at every seed, the
+        // rollouts tied. The card in hand priced the sacrifice at the flat
+        // self-cost, far under the creature it takes, so the hand face held
+        // the discounted 2/2 nearly whole while casting netted a 2/2 for the
+        // creature given up. Fixed by class, not by card: a controller-chosen
+        // battlefield sacrifice in an ETB Ability is priced off the board
+        // the card enters (`LatentLens.enteredSacrificeUnits`,
+        // `ai/latentBoard.ts`; `ownSacrificeCost`, `ai/opValuers.ts`).
+        label: "ETB own-sacrifice creature: casts it beside a cheaper body",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "Mons's Goblin Raiders, a spare body worth less than the entering creature",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Accursed Centaur", owner: "me", zone: "hand" },
+                { name: "Swamp", owner: "me", zone: "battlefield" },
+                { name: "Swamp", owner: "me", zone: "battlefield" },
+                {
+                    name: "Mons's Goblin Raiders",
+                    owner: "me",
+                    zone: "battlefield",
+                },
+                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 3,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb07, 0x5eed, 1, 2, 3],
+        tier: "must",
+        // A PREDICATE, like the reachability entries above: kept out of the
+        // weight fit.
+        expect: {
+            predicate: (move, state) =>
+                move !== null &&
+                move.kind === "cast-spell" &&
+                instanceIdsForName(state, "Accursed Centaur").has(
+                    move.cardInstanceId
+                ),
+            describe: "casts Accursed Centaur",
+        },
+        note: "Bot Gap `never-chosen › Creature › choice+sacrifice`. Issue #6776.",
+    },
+    {
+        // The other half of the pair (CR 603.6a, CR 701.21a, issue #6776):
+        // the only other creature is a 4/4 flier, so the trigger's cheapest
+        // victim is the Centaur itself and the cast throws away a card and a
+        // mana for nothing. The board reading takes the newcomer as a victim
+        // and the hand face is floored at zero, so holding never reads as a
+        // loss the cast relieves.
+        label: "ETB own-sacrifice creature: holds it when it would sacrifice itself",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "Serra Angel, the only other creature, worth more than the entering one",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Accursed Centaur", owner: "me", zone: "hand" },
+                { name: "Swamp", owner: "me", zone: "battlefield" },
+                { name: "Swamp", owner: "me", zone: "battlefield" },
+                { name: "Serra Angel", owner: "me", zone: "battlefield" },
+                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 3,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb07, 0x5eed, 1, 2, 3],
+        tier: "must",
+        expect: {
+            predicate: (move, state) =>
+                !(
+                    move !== null &&
+                    move.kind === "cast-spell" &&
+                    instanceIdsForName(state, "Accursed Centaur").has(
+                        move.cardInstanceId
+                    )
+                ),
+            describe: "does not cast Accursed Centaur",
+        },
+        note: "Discriminating pair of the ETB own-sacrifice cast entry above. Issue #6776.",
+    },
+    {
         // SACRIFICE-FOR-REMOVAL reachability (CR 701.21a, issue #4272). The
         // sweep's own board, moved to the postcombat main (below), for a
         // creature whose only ability is "Sacrifice

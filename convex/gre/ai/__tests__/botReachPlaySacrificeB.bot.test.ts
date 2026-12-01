@@ -69,6 +69,18 @@ describe("Bot-play sweep (ADR 0105 § 7.2) — sacrifice creatures, second half"
         }
     }, 600_000);
 
+    // Issue #6776: a creature whose ETB Ability makes its controller
+    // sacrifice a creature is played beside a body worth less than it. The
+    // hand face prices that sacrifice off the board the card enters (its
+    // cheapest creature, the newcomer among them), not at the flat
+    // self-cost that left the card worth more held than cast.
+    it("played — a creature whose enters trigger sacrifices a creature of its controller's", () => {
+        expect(playBotReachSeats(getCardByName("Accursed Centaur"))).toEqual([
+            { holderId: "p1", verdict: { outcome: "played" } },
+            { holderId: "p2", verdict: { outcome: "played" } },
+        ]);
+    }, 600_000);
+
     // Issue #4275: a flier whose only ability sacrifices a creature for a
     // transient pump of ITSELF is played. Its sacrifice variants are kept out
     // of the rollout's random draw (`isTransientSacrificeConversion`) and out

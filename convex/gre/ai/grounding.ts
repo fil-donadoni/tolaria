@@ -154,6 +154,27 @@ export interface LatentLens {
      *  lens attached to a real board; read by `dslLatentPieces`, whose
      *  `latentValue` then drops the Latent Floor (a measured reading). */
     standingLockWorth?(): number;
+    /** `boardRemoval` units (the `sweepUnits` scale) of the `count`
+     *  permanents the card's controller would choose to sacrifice among its
+     *  own matching `filter` on the board the card ENTERS: the cheapest ones,
+     *  the entering card itself among them (CR 603.6a — it is on the
+     *  battlefield when its enters trigger resolves; CR 701.21a — only a
+     *  permanent's controller can sacrifice it). Present only on a lens
+     *  attached to a real board for a card not yet on the battlefield;
+     *  `undefined` for a filter the lens cannot match exactly. Never read by
+     *  a valuer directly: `etbGrounding` hands it on as `ownSacrificeUnits`
+     *  to the ETB Ability walk alone, the one walk resolving on that board. */
+    enteredSacrificeUnits?(
+        filter: EffectCardFilter | undefined,
+        count: number
+    ): number | undefined;
+    /** The reading a controller-chosen battlefield `sacrifice` is priced at
+     *  (`opValuers.ts`): `enteredSacrificeUnits`, set only on an ETB
+     *  Ability's lens. Absent, the valuer keeps the flat self-cost. */
+    ownSacrificeUnits?(
+        filter: EffectCardFilter | undefined,
+        count: number
+    ): number | undefined;
     /** Issue #9597 — the flat worth a permanent carries on this board for
      *  being there (`permanentWeight`), beyond its body: what a
      *  self-consuming ability's source gives up besides its own reading
