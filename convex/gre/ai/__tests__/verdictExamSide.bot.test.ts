@@ -503,9 +503,28 @@ describe("a conceded exam Verdict is corrected in place (PRD issue #11330 story 
         expect(promoted.corrections).toEqual(plan.lock.corrections);
     });
 
+    it("corrects a conceded Verdict held out by its hash, and names the correction on the exam by rule", async () => {
+        const store = createMemoryVerdictStore();
+        const old = boardHashing(false);
+        const oldId = await stored(store, old);
+        // Locked by a Promotion: on the exam side by its bucket, not by rule.
+        const locked = planPromotion(null, await validate(store)).lock;
+        expect(locked.examIds).toBeUndefined();
+
+        const correctedId = await concede(store, old);
+        const plan = planExam(locked, await validate(store), NO_TEST_POSITIONS);
+        expect(plan.corrected).toEqual([
+            { replaces: oldId, verdictId: correctedId },
+        ]);
+        expect(plan.lock.verdictIds).toEqual([correctedId]);
+        // The correction hashes wherever it hashes: the rule holds it out.
+        expect(plan.lock.examIds).toEqual([correctedId]);
+        expect(plan.lock.corrections?.[correctedId]?.replaces).toBe(oldId);
+    });
+
     it("never corrects a fit-side Verdict: dropping it would move the weights", async () => {
         const store = createMemoryVerdictStore();
-        const old = judgementAt(1);
+        const old = boardHashing(true);
         await stored(store, old);
         const locked = planPromotion(null, await validate(store)).lock;
         await concede(store, old);
@@ -543,5 +562,64 @@ describe("a conceded exam Verdict is corrected in place (PRD issue #11330 story 
                 },
             })
         ).toThrow(/"examIds" does not name it/);
+    });
+});
+
+describe('a "both stand" regrade reaches the lock on the exam step (PRD issue #11330 story 5)', () => {
+    /** The review's "both stand": the owner attests the SAME Verdict again,
+     *  Preferred, with the model's move accepted. */
+    const bothStand = (store: MemoryVerdictStore, verdictId: string) =>
+        putAttestation(store, {
+            verdictId,
+            author: "prod-a:alice",
+            sourceAxis: "explicit",
+            grade: "preferred",
+            acceptedIndexes: [0],
+            // Newer than `stored`'s undated one: this revision is current.
+            createdAt: Date.parse("2026-12-01T17:00:00.000Z"),
+        });
+
+    it("regrades a locked exam Verdict, by rule or by hash, and is a no-op re-run", async () => {
+        const store = createMemoryVerdictStore();
+        const byHashId = await stored(store, boardHashing(false));
+        const locked = planPromotion(null, await validate(store)).lock;
+        const byRuleId = await stored(store, boardHashing(true, 600));
+        const exam = planExam(locked, await validate(store), NO_TEST_POSITIONS);
+        expect(exam.lock.examIds).toEqual([byRuleId]);
+
+        await bothStand(store, byHashId);
+        await bothStand(store, byRuleId);
+        const plan = planExam(
+            exam.lock,
+            await validate(store),
+            NO_TEST_POSITIONS
+        );
+        expect(plan.noop).toBe(false);
+        expect(plan.regraded).toEqual([byHashId, byRuleId].sort());
+        const preferred = { grade: "preferred", acceptedIndexes: [0] };
+        expect(plan.lock.readings).toEqual({
+            [byHashId]: preferred,
+            [byRuleId]: preferred,
+        });
+        expect(plan.lock.verdictIds).toEqual(exam.lock.verdictIds);
+
+        const again = planExam(
+            plan.lock,
+            await validate(store),
+            NO_TEST_POSITIONS
+        );
+        expect(again.noop).toBe(true);
+        expect(again.lock).toEqual(plan.lock);
+    });
+
+    it("never regrades a fit-side Verdict: that moves the weights, a Promotion's act", async () => {
+        const store = createMemoryVerdictStore();
+        const fitId = await stored(store, boardHashing(true));
+        const locked = planPromotion(null, await validate(store)).lock;
+        await bothStand(store, fitId);
+        const plan = planExam(locked, await validate(store), NO_TEST_POSITIONS);
+        expect(plan.regraded).toEqual([]);
+        expect(plan.noop).toBe(true);
+        expect(plan.lock.readings).toBeUndefined();
     });
 });
