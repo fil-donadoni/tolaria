@@ -61,6 +61,9 @@ What should happen after the fix. Be specific about edge cases.
 - `TypeName` — what needs to change and why
 - `functionName()` — current vs expected behavior
 
+**Convex I/O:** (Convex data only, ADR 0188) per path: reads/writes,
+frequency, fan-out, expected shape.
+
 ## Acceptance criteria
 
 - [ ] Specific, testable criterion 1

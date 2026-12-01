@@ -58,6 +58,10 @@ Be specific about edge cases and error conditions.
 - `functionName()` return type — what it currently returns vs what it should return
 - Config shape — any new configuration options needed
 
+**Convex I/O:** (only when the work stores or reads Convex data, ADR 0188)
+Documents each new or changed path reads and writes, how often it runs, who
+re-runs on its writes, and the shape expected (`docs/agents/convex-io.md`).
+
 ## Acceptance criteria
 
 - [ ] Specific, testable criterion 1
