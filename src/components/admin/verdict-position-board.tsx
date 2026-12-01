@@ -1,5 +1,6 @@
 import type { ReviewVerdict } from "@convex/verdictReview";
 import ScenarioSpecBoard from "@/components/debug/scenario-spec-board";
+import VerdictRealBoard from "./verdict-real-board";
 import { candidateMarks, decidingSeatLabels } from "./verdict-review-model";
 
 /**
@@ -11,11 +12,16 @@ import { candidateMarks, decidingSeatLabels } from "./verdict-review-model";
  * Every verdict at one position key shares the spec, the setup and the
  * candidate keys by construction, so the first one's are the position's.
  * The same renderer the quiz and the scenario preview use, never a second.
+ *
+ * `real` draws it as the game board instead (issue #11452): the position
+ * after its setup steps, read-only — what the disagreement review shows.
  */
 export default function VerdictPositionBoard({
     verdicts,
+    real = false,
 }: {
     verdicts: readonly ReviewVerdict[];
+    real?: boolean;
 }) {
     const { judgement } = verdicts[0];
     const marks = candidateMarks(verdicts);
@@ -23,14 +29,18 @@ export default function VerdictPositionBoard({
 
     return (
         <div className="flex min-w-0 flex-col gap-3">
-            <div className="rounded-sm border border-border-subtle p-3 text-sm [&_[data-testid=scenario-board]]:text-xs">
-                <ScenarioSpecBoard
-                    spec={judgement.spec}
-                    revealedHands={[judgement.seat]}
-                    seatLabels={decidingSeatLabels(judgement.seat)}
-                />
-            </div>
-            {setupSteps > 0 && (
+            {real ? (
+                <VerdictRealBoard judgement={judgement} />
+            ) : (
+                <div className="rounded-sm border border-border-subtle p-3 text-sm [&_[data-testid=scenario-board]]:text-xs">
+                    <ScenarioSpecBoard
+                        spec={judgement.spec}
+                        revealedHands={[judgement.seat]}
+                        seatLabels={decidingSeatLabels(judgement.seat)}
+                    />
+                </div>
+            )}
+            {setupSteps > 0 && !real && (
                 <p className="text-xs text-text-muted">
                     {setupSteps} setup{" "}
                     {setupSteps === 1 ? "step walks" : "steps walk"} this board

@@ -223,6 +223,10 @@ type GameContext = {
     onSwitchGame: (gameId: Id<"games">, playerId: string) => void;
 };
 
+/** The value a board provides — exported for a provider built outside
+ *  `board.tsx` (the read-only board, `~/lib/static-game-context`). */
+export type GameContextValue = GameContext;
+
 export const GameContext = createContext<GameContext | null>(null);
 
 export function useGameContext(): GameContext {
