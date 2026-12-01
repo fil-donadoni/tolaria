@@ -6,17 +6,17 @@
 // `cardValue.ts`.
 
 // Realized worth of a creature on the battlefield: a base, power- and
-// toughness-weighted body, a mana-value term, plus keyword bonuses. Forge
-// magnitudes (a vanilla 2/2 ≈ 170). Power-scales evasion / combat amplifiers
+// toughness-weighted body plus keyword bonuses — its BOARD characteristics
+// only, never its mana value (issue #11450). Forge magnitudes (a vanilla 2/2
+// ≈ 160). Power-scales evasion / combat amplifiers
 // (their value grows with the damage they push through), flat for binary
 // keywords, negative for defender.
 const CREATURE_BASE = 100;
 const W_CR_POWER = 15;
 const W_CR_TOUGHNESS = 14;
-const W_CR_MV = 5;
 
 /** The realized worth of the SMALLEST creature this scale can produce: a 1/1
- *  with mana value 0 and no keywords. Nothing on a battlefield moves the
+ *  with no keywords. Nothing on a battlefield moves the
  *  `creatures` eval term by less than this and is still a creature — a +1/+1
  *  counter is `W_CR_POWER + W_CR_TOUGHNESS`, a fifth of it.
  *
@@ -273,24 +273,27 @@ export function creatureBlockShareRaw(
     return share;
 }
 
-/** Pure Forge-scale creature body value from raw characteristics — no game
- *  state. Shared by the realized `evaluateCreature` (effective P/T), the
- *  latent `cardValue*` (base P/T), and the per-Op `createToken` valuer, so all
- *  read the identical formula. Power / toughness must already be floored at 0. */
+/** Pure Forge-scale creature body value from raw BOARD characteristics — no
+ *  game state. Shared by the realized `evaluateCreature` (effective P/T), the
+ *  latent `cardValue*` (base P/T, discounted), the Representative Victim and
+ *  the per-Op token / animation valuers, so all read the identical formula.
+ *
+ *  No mana-value term (issue #11450): what a creature costs is not what it is
+ *  worth. Forge adds `+MV` as a proxy for text its evaluator cannot read; the
+ *  DSL prices that text on both faces here, so the proxy double-counted it,
+ *  made a vanilla 2/2 token worth less than Grizzly Bears, and — kept on one
+ *  face only — made casting a creature cost value. A token's fragility
+ *  (CR 111.7, 704.5d) is priced by simulation, not here. Power / toughness
+ *  must already be floored at 0. */
 export function creatureValueRaw(
     power: number,
     toughness: number,
-    mv: number,
     staticAbilities: readonly string[],
     /** The live instance's counters (fading / vanishing read them); omitted on
      *  the definition path, which uses the printed count. */
     counters?: KeywordCounters
 ): number {
-    let value =
-        CREATURE_BASE +
-        power * W_CR_POWER +
-        toughness * W_CR_TOUGHNESS +
-        mv * W_CR_MV;
+    let value = CREATURE_BASE + power * W_CR_POWER + toughness * W_CR_TOUGHNESS;
     for (let i = 0; i < staticAbilities.length; i++) {
         const keyword = staticAbilities[i];
         value += keywordBonusFor(keyword, power, counters);

@@ -2441,7 +2441,6 @@ const createToken: Valuer<"createToken"> = (op, ctx) => {
           creatureValueRaw(
               Math.max(0, p?.amount ?? 0),
               Math.max(0, t?.amount ?? 0),
-              0, // a token has no mana value (CR 111.4 — no mana cost)
               spec.staticAbilities ?? []
           )
         : NONCREATURE_TOKEN_VALUE; // a utility token (Clue, Treasure) — flat presence
@@ -2468,13 +2467,7 @@ const createTokenCopy: Valuer<"createTokenCopy"> = (op, ctx) => {
     const toughness =
         op.except?.baseToughness ?? COPY_TOKEN_REPRESENTATIVE_STAT;
     const per =
-        ctx.latent.weights.tokens *
-        creatureValueRaw(
-            power,
-            toughness,
-            0, // a token copy has no mana value (CR 111.4 — no mana cost)
-            []
-        );
+        ctx.latent.weights.tokens * creatureValueRaw(power, toughness, []);
     const tags = tagScaling(true, "tokens");
     if (isAnnouncedTarget(op.source)) tags.push("targeted");
     return {
@@ -2495,7 +2488,6 @@ const becomeCopy: Valuer<"becomeCopy"> = (op) => {
     const body = creatureValueRaw(
         op.except?.basePower ?? COPY_TOKEN_REPRESENTATIVE_STAT,
         op.except?.baseToughness ?? COPY_TOKEN_REPRESENTATIVE_STAT,
-        0,
         op.except?.additionalStaticAbilities ?? []
     );
     const points =
@@ -2681,7 +2673,6 @@ const animate: Valuer<"animate"> = (op, ctx) => {
                 0,
                 op.toughness === undefined ? 0 : ctx.value(op.toughness).amount
             ),
-            0,
             op.grantedAbilities ?? []
         );
     const tags: ValueTag[] = op.duration ? ["pump", "tempo"] : ["pump"];
@@ -2887,7 +2878,7 @@ const hideaway: Valuer<"hideaway"> = () => ({
 // `EffectValue`, so nothing about it scales with the board.
 const manifestDread: Valuer<"manifestDread"> = (_op, ctx) => ({
     points:
-        ctx.latent.weights.tokens * creatureValueRaw(2, 2, 0, []) +
+        ctx.latent.weights.tokens * creatureValueRaw(2, 2, []) +
         SCRY_PER_CARD_VALUE,
     tags: ["tokens", "cardAdvantage"],
 });

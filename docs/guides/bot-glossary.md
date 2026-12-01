@@ -361,7 +361,7 @@ answer or stops.
 <a id="evaluation"></a>**Evaluation (eval)** — the number that says how good a
 position is for a player: a weighted sum of life, untapped mana, permanents,
 [card value](#card-value) in hand, creature quality, the [danger
-clock](#danger-clock), plus combat terms. "Forge scale" (a vanilla 2/2 ≈ 170
+clock](#danger-clock), plus combat terms. "Forge scale" (a vanilla 2/2 ≈ 160
 points). The weights are one data object (`EvalWeights`, issue #2683) FITTED
 from player [Verdicts](#player-verdict) by the Weight Fit (ADR 0124; the
 [fitted evaluation](#fitted-evaluation) entry), no longer hand-tuned. Code:
@@ -440,7 +440,10 @@ interactions over the term vector open only on ADR 0138's trigger.
 _latent_ while in hand/library (potential), _realized_ once on the
 battlefield. Derived from the card's own Effect Script through the
 [valuers](#valuer); an explicit `aiValue` override exists for cards the
-heuristic misjudges. Code: `convex/gre/ai/cardValue.ts`.
+heuristic misjudges. A creature's body is its P/T and keywords on both faces
+(discounted in hand), never its mana value: what a card costs is not what it
+is worth (issue #11450). Code: `convex/gre/cardValue.ts`,
+`convex/gre/creatureBody.ts`.
 
 <a id="valuer"></a>**Valuer (OP_VALUERS)** — a per-Op function that turns one
 Effect Script verb (`dealDamage`, `draw`, `destroy`, …) into value points and

@@ -86,7 +86,7 @@ export const mirrorwoodTreefolk = defineCard(() => ({
     // per use rather than being a free static shield). Latent worth only —
     // the realized battlefield eval is unaffected (`cardValue.ts` doc).
     aiValue: {
-        representativeBody: { power: 2, toughness: 4, manaValue: 4 },
+        representativeBody: { power: 2, toughness: 4 },
         premium: 25,
     },
     activatedAbilities: [

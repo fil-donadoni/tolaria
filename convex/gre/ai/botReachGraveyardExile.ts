@@ -22,6 +22,12 @@
  * the cap is deliberate (`graveyardReachTerm`: a trade must not become a
  * wash). Measured in issue #5071.
  *
+ * WHICH BODY. The posed creature's latent worth IS the credit, so it is a
+ * real body: Vengevine (4/3, returns itself from the graveyard on a trigger).
+ * Until issue #11450 it was Ashen Ghoul, a 3/1 whose worth leaned on its mana
+ * value; with mana value out of a creature's worth the credit fell (~40 →
+ * ~35) and Decompose's near-tie read `ignored`.
+ *
  * TARGET CARDS. A spell exiling target cards in a graveyard ("up to three
  * target cards from a single graveyard") meets the same filler and the same
  * zero: the pose is the same two recursive bodies, now its targets.
@@ -34,9 +40,10 @@
 import type { CardDefinition } from "../../cards/types";
 import type { ScenarioCard } from "../../debugScenarioSpec";
 
-/** A creature the opponent can return from its graveyard on its own
- *  (`activateFromGraveyard`); it prices at a creature's latent worth. */
-const RECURSIVE_CARD = "Ashen Ghoul";
+/** A creature the opponent can return from its graveyard on its own (a
+ *  graveyard-zone trigger returning `$source`, `isSelfReachableInGraveyard`);
+ *  it prices at a creature's latent worth. */
+const RECURSIVE_CARD = "Vengevine";
 
 /** `graveyardReachCap` cards: the most the term credits a graveyard. */
 const POSED_COPIES = 2;

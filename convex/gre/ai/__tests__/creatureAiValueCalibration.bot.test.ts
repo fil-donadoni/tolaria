@@ -15,10 +15,10 @@ import { creatureValueRaw } from "../../creatureBody";
 import { DEFAULT_EVAL_WEIGHTS } from "../evalWeights";
 
 const CASES = [
-    // body = a representative 2/2 at MV2 (the copied body is unknowable).
-    { def: phantasmalImage(), body: [2, 2, 2], premium: 0 },
-    // vanilla 2/4 MV4 + 25 for the repeatable redirect.
-    { def: mirrorwoodTreefolk(), body: [2, 4, 4], premium: 25 },
+    // body = a representative 2/2 (the copied body is unknowable).
+    { def: phantasmalImage(), body: [2, 2], premium: 0 },
+    // vanilla 2/4 + 25 for the repeatable redirect.
+    { def: mirrorwoodTreefolk(), body: [2, 4], premium: 25 },
 ] as const;
 
 /** Two discounts far enough apart that a frozen literal cannot match both. */
@@ -27,8 +27,8 @@ const HIGH = { creature: 0.8, flash: 0.9 };
 
 describe("creature aiValue overrides resolve against the live discount (issues #5012, #7744)", () => {
     for (const { def, body, premium } of CASES) {
-        const [p, t, mv] = body;
-        const raw = creatureValueRaw(p, t, mv, []);
+        const [p, t] = body;
+        const raw = creatureValueRaw(p, t, []);
 
         it(`${def.name}: latent worth = committed discount × body + ${premium}`, () => {
             const derived =
