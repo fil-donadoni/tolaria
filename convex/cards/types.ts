@@ -2985,6 +2985,10 @@ export interface AnimateSpec {
     toughness?: number;
     /** Optional creature subtype to add while animated (e.g. "Golem"). */
     subtype?: string;
+    /** Further creature subtypes added beside `subtype` (CR 205.3m — "a 1/1
+     *  Phyrexian Blinkmoth artifact creature" is two: `subtype: "Phyrexian"`,
+     *  `subtypes: ["Blinkmoth"]`). Same layer-4 add, same lifetime. */
+    subtypes?: string[];
     /** CR 205.3m (issue #10511) — "becomes a 2/2 creature with ALL CREATURE
      *  TYPES" (Mutavault): every creature type on the CR 205.3m list is ADDED
      *  to the subtype line while animated (layer 4, CR 613.1d), and leaves
@@ -20745,6 +20749,8 @@ export type EffectOp =
           power?: EffectValue;
           toughness?: EffectValue;
           subtype?: string;
+          /** Further subtypes; see `AnimateSpec.subtypes`. */
+          subtypes?: string[];
           /** CR 205.3m (issue #10511) — "with all creature types"; see
            *  `AnimateSpec.allCreatureTypes`. */
           allCreatureTypes?: true;

@@ -11302,6 +11302,9 @@ export function animatePermanentAsCreature(
             spec.subtype !== undefined && !card.subtypes.includes(spec.subtype)
                 ? spec.subtype
                 : undefined;
+        const addedSubtypes = (spec.subtypes ?? []).filter(
+            (s) => s !== addedSubtype && !card.subtypes.includes(s)
+        );
         card.animation = {
             savedPower: card.power,
             savedToughness: card.toughness,
@@ -11312,6 +11315,7 @@ export function animatePermanentAsCreature(
             addedCreatureType,
             addedTypes: addedTypes.length > 0 ? addedTypes : undefined,
             addedSubtype,
+            ...(addedSubtypes.length > 0 ? { addedSubtypes } : {}),
             // CR 205.3m (issue #10511) — "with all creature types": a flag the
             // layer-4 derivation expands (`layers2to5EffectsFor`).
             ...(spec.allCreatureTypes ? { addedAllCreatureTypes: true } : {}),
@@ -11522,6 +11526,15 @@ export function animatePermanentAsCreature(
 export function revertAnimation(card: CardInstanceState): void {
     const anim = card.animation;
     if (!anim) return;
+    const extras = anim.addedSubtypes ?? [];
+    for (let i = 0; i < extras.length; i++) {
+        const at = card.subtypes.indexOf(extras[i]);
+        if (at !== -1) {
+            card.subtypes = card.subtypes
+                .slice(0, at)
+                .concat(card.subtypes.slice(at + 1));
+        }
+    }
     if (anim.addedSubtype !== undefined) {
         const idx = card.subtypes.indexOf(anim.addedSubtype);
         if (idx !== -1) {

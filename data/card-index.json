@@ -49930,6 +49930,14 @@
         "source": "compiled"
     },
     {
+        "name": "Inkmoth Nexus",
+        "scryfallId": "ec50c1c3-885e-47d3-ada7-cc0edbf09df1",
+        "oracleId": "675281ff-b81f-4e5e-9f85-9f8cd202b50b",
+        "firstSet": "mbs",
+        "firstPrintId": "ec50c1c3-885e-47d3-ada7-cc0edbf09df1",
+        "firstPrintSet": "mbs"
+    },
+    {
         "name": "Inkrise Infiltrator",
         "scryfallId": "cbb6e447-5f40-4039-8a17-257b4a55382c",
         "oracleId": "6a45d09a-6af3-45fb-8f7c-cf630cb37f24",
