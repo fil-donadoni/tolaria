@@ -475,17 +475,6 @@ const REFUSED_WICKED_GUARDIAN = oracleCard({
     toughness: "2",
     layout: "normal",
 });
-const REFUSED_DOCKWORKER_DRONE = oracleCard({
-    oracleId: "aa704b26-729a-4d0f-b92d-56aadb1e20b9",
-    name: "Dockworker Drone",
-    manaCost: "{1}{W}",
-    typeLine: "Artifact Creature — Robot",
-    oracleText:
-        "This creature enters with a +1/+1 counter on it.\nWhen this creature dies, put its counters on target creature you control.",
-    power: "1",
-    toughness: "1",
-    layout: "normal",
-});
 const REFUSED_RUN_OUT_OF_TOWN = oracleCard({
     oracleId: "96189b18-8cab-4709-b3b6-c4f2003829eb",
     name: "Run Out of Town",
@@ -579,12 +568,6 @@ describe("effect-clause referents and target groups — refusals", () => {
     it("refuses another creature you control as a damage recipient", () => {
         expect(gapSpans(REFUSED_WICKED_GUARDIAN)).toContain(
             "another creature you control"
-        );
-    });
-
-    it("refuses its counters put on a target (no last-known counter read)", () => {
-        expect(gapSpans(REFUSED_DOCKWORKER_DRONE)).toContain(
-            "target creature you control"
         );
     });
 

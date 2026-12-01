@@ -3325,6 +3325,26 @@ function isMoveZoneTarget(value: unknown): boolean {
     );
 }
 
+/** `{ departed: true }` (issue #11428) — the object whose departure fired
+ *  the resolving trigger (CR 603.10a / 122.8). Exactly that key, `true`. */
+function isDepartedObjectSelector(value: unknown): boolean {
+    if (typeof value !== "object" || value === null) return false;
+    const keys = Object.keys(value);
+    return (
+        keys.length === 1 &&
+        keys[0] === "departed" &&
+        (value as { departed: unknown }).departed === true
+    );
+}
+
+/** `moveCounters.source` only (issue #11428): a live object to move counters
+ *  off (CR 122.5), or the departed object a trigger puts the counters of
+ *  (CR 122.8). Not folded into `isObjectSelector`, for the reason
+ *  `isMoveZoneTarget` gives. */
+function isCounterSource(value: unknown): boolean {
+    return isObjectSelector(value) || isDepartedObjectSelector(value);
+}
+
 /** `moveZone`'s `entersAs` field (issue #2993) — the complete layer-4 type
  *  line a returning permanent ENTERS with (CR 205.1a / 613.1d): a non-empty
  *  `types` array over the shared card-type vocabulary plus a `subtypes` array,
@@ -5935,6 +5955,16 @@ const OP_SCHEMAS: OpSchemaTable = {
             bindCount: bindingDeclaration("number"),
         },
     },
+    // CR 122.5 / 122.8 (issue #11428) — every counter of every kind from
+    // `source` onto `onto`. `source` is a live object (a MOVE) or `{ departed:
+    // true }` (a PUT from the departed object's last-known information),
+    // which the ref pass admits only at a departure-trigger site.
+    moveCounters: {
+        required: {
+            source: isCounterSource,
+            onto: isObjectSelector,
+        },
+    },
     // CR 716.2a (issue #3234) — "this Class's level becomes N". `target` is an
     // object selector (announced slot, `$source` — the only shape a class level
     // bar uses — or a forEach `$each`); `level` is a LITERAL integer >= 2, the
@@ -8404,6 +8434,11 @@ function collectRefUses(value: unknown, keyHint: string, out: RefUse[]): void {
                             : keyHint === "target" ||
                                 keyHint === "to" ||
                                 keyHint === "of" ||
+                                // `moveCounters.onto` (issue #11428) — the
+                                // receiving permanent, an `EffectObjectSelector`
+                                // exactly like `target`; its `source` shares the
+                                // `createTokenCopy.source` row below.
+                                keyHint === "onto" ||
                                 // `dealDamage.to`'s `{ attackTargetOf }` (issue
                                 // #3244) — names the ATTACKING CREATURE, an
                                 // `EffectObjectSelector` exactly like `target`.
@@ -9971,6 +10006,22 @@ function checkOpListRefs(
         // checked against the removals BEFORE it; its own removal is recorded
         // after its nested lists are walked, below.
         checkRemovedTargetReads(entry, at, removed, errors);
+        // CR 122.8 (issue #11428) — `{ departed: true }` names the object
+        // whose departure fired this trigger, so every event in scope must be
+        // a departure, and live (never a delayed body whose event is gone).
+        if (
+            entry.op === "moveCounters" &&
+            isDepartedObjectSelector(entry.source) &&
+            (eventScope.inDelayedBody ||
+                eventScope.eventTypes === undefined ||
+                !eventScope.eventTypes.every(
+                    (t) => t === "PERMANENT_LEFT" || t === "CREATURE_DIED"
+                ))
+        ) {
+            errors.push(
+                `${at}: { departed: true } reads the object whose departure fired this trigger, which needs a PERMANENT_LEFT / CREATURE_DIED event in scope`
+            );
+        }
 
         // Removals made by this Op's nested lists, each walked with its own
         // clone so a sibling branch never sees another's (issue #2988).
