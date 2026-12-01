@@ -20,15 +20,16 @@
  * input is a red base.
  *
  * A row over the lane's guard budget carries `healthOnly` with its measured
- * cost and is never admitted (issue #4963's tier rule).
+ * cost and is never admitted (the guard tier rule).
  *
- * `census-tests.test.ts` keeps the table honest: every `scripts/__tests__`
- * file matching `DIRECTORY_WALK` is a row here or in `CENSUS_WALK_EXEMPT`
- * with the reason its walk censuses no repo corpus. SCOPE: `scripts/__tests__`
- * only, where the tree's census guards live; a directory-walking test under
- * `convex/` or `src/` is not seen by the guard and stays health's unless a
- * row declares it by hand. A `*.bot.test.ts` row is admitted only into the
- * `full` lane's bot half (`botRelatedTests`, issue #6149).
+ * `census-tests.test.ts` keeps the table honest: every test file a lane can
+ * plan (`generalTests` ∪ `botTests` — `convex/`, `src/`, `scripts/`,
+ * `dashboard/`) matching `DIRECTORY_WALK` is a row here or in
+ * `CENSUS_WALK_EXEMPT` with the reason its walk censuses no repo corpus. A
+ * sweep of `src/` outside that census is never planned: a bare viewport
+ * clamp under `src/` once landed past a lane that never ran
+ * `cardSizingGuard`, and the base went RED. A `*.bot.test.ts` row is admitted
+ * only into the `full` lane's bot half (`botRelatedTests`).
  */
 
 export interface CensusTest {
@@ -130,10 +131,12 @@ export const CENSUS_TESTS: readonly CensusTest[] = [
         test: "scripts/__tests__/card-test-seam-boundary.test.ts",
         admits: /^convex\/cards\/sets\//,
     },
-    // scripts/__tests__/ — this table's own census
+    // every plannable test file — this table's own census (widened from
+    // scripts/__tests__/ by issue #11465: a new sweep under src/ must be
+    // refused at landing, not by the next health run)
     {
         test: "scripts/__tests__/census-tests.test.ts",
-        admits: /^scripts\/__tests__\//,
+        admits: /^(convex|src|scripts|dashboard)\/.*\.test\.tsx?$/,
     },
     // convex/ and src/ — nothing reaches the Combo Corpus; scripts/, .github/,
     // .husky/, .githooks/ and package.json — nothing runs its import (issue #8416)
@@ -334,6 +337,174 @@ export const CENSUS_TESTS: readonly CensusTest[] = [
         test: "scripts/__tests__/workflow-structure.test.ts",
         admits: /^\.github\/|^\.mergify\.yml$|^scripts\/ci\//,
     },
+
+    // ── Sweeps under convex/ and src/ (issue #11465). Declared once the guard
+    // widened past scripts/__tests__; each `admits` is the tree its walk reads.
+    // Measured 2026-12-01 (light tier, one vitest run of all 31 non-bot rows):
+    // 1 ms – 1.3 s of tests per file, ~6.5 s summed — no row is healthOnly.
+    // The two BOT rows ride the `full` lane's bot half only (header above).
+
+    // convex/ — deckStore.ts is the only writer of games/matches (#2506)
+    {
+        test: "convex/__tests__/deckStore.test.ts",
+        admits: /^convex\//,
+    },
+    // data/json/*.json — the MTGJSON card data conforms
+    {
+        test: "convex/cards/__tests__/cardDataConformance.test.ts",
+        admits: /^data\/json\//,
+    },
+    // every convex/, src/, scripts/ test file — only registry-seam tests name
+    // registeredDefinitions (issue #7873). 1.3 s.
+    {
+        test: "convex/cards/__tests__/catalogueDefinitions.test.ts",
+        admits: /^(convex|src|scripts)\/.*\.test\.tsx?$/,
+    },
+    // convex/cards/sets/ — no raw ctx.drawCards in a resolve() closure
+    {
+        test: "convex/cards/__tests__/drawPrimitiveGuard.test.ts",
+        admits: /^convex\/cards\/sets\//,
+    },
+    // convex/ — a registry row's engine wiring is self-verifying (issue #959)
+    {
+        test: "convex/cards/__tests__/mechanicsRegistry.test.ts",
+        admits: /^convex\//,
+    },
+    // convex/cards/sets/ — no eager card definition
+    {
+        test: "convex/cards/__tests__/noEagerDefinition.test.ts",
+        admits: /^convex\/cards\/sets\//,
+    },
+    // convex/gre/, convex/cards/ — shared lists replaced, never mutated (#10026)
+    {
+        test: "convex/gre/__tests__/clone.test.ts",
+        admits: /^convex\/(gre|cards)\//,
+    },
+    // convex/gre/ — the engine never reads printed characteristics directly
+    {
+        test: "convex/gre/__tests__/enginePrintBlindness.test.ts",
+        admits: /^convex\/gre\//,
+    },
+    // convex/, src/ — the three ADR 0100 battlefield-entry callers
+    {
+        test: "convex/gre/__tests__/entersBattlefieldReplacement.test.ts",
+        admits: /^(convex|src)\//,
+    },
+    // convex/game.ts and convex/gre/ — one authority lowers a life total (#3237)
+    {
+        test: "convex/gre/__tests__/lifeLostThisTurn.test.ts",
+        admits: /^convex\/(gre\/|game\.ts$)/,
+    },
+    // convex/, src/ — the targeting/protection source shape is built in one place
+    {
+        test: "convex/gre/__tests__/protectionQuality.test.ts",
+        admits: /^(convex|src)\//,
+    },
+    // convex/ — sacrifice routes through the one guarded primitive
+    {
+        test: "convex/gre/__tests__/sacrificeGuard.test.ts",
+        admits: /^convex\//,
+    },
+    // convex/ — PendingChoice.subjectCardId producer allowlist (#1982)
+    {
+        test: "convex/gre/__tests__/subjectCardIdProducers.test.ts",
+        admits: /^convex\//,
+    },
+    // convex/gre/ — every ctx.triggerEvent read is accounted for
+    {
+        test: "convex/gre/__tests__/triggerEventVocabulary.test.ts",
+        admits: /^convex\/gre\//,
+    },
+    // BOT: convex/, src/ test and helper files — points subtraction is rounded
+    {
+        test: "convex/gre/ai/__tests__/pointsSubtractionRounded.bot.test.ts",
+        admits: /^(convex|src)\/.*\.(test|helper)\.tsx?$/,
+    },
+    // BOT: the blade/robustness shard spec files beside the test
+    {
+        test: "convex/gre/ai/blade/__tests__/bladeShard.bot.test.ts",
+        admits: /^convex\/gre\/ai\/blade\/__tests__\//,
+    },
+    // src/ — no ring on a replaced element
+    {
+        test: "src/__tests__/card-ring-replaced-elements.test.ts",
+        admits: /^src\//,
+    },
+    // src/ (`git ls-files`) — control-edge usage
+    {
+        test: "src/__tests__/control-edge-usage.test.ts",
+        admits: /^src\//,
+    },
+    // src/, index.html, the check:ui probe — design-token recipes
+    {
+        test: "src/__tests__/design-tokens.test.ts",
+        admits: /^src\/|^index\.html$|^scripts\/ui-gate\/probe\.js$/,
+    },
+    // src/index.css and the editing/deckbuilder/limited/lobby surfaces
+    {
+        test: "src/__tests__/focus-visibility.test.ts",
+        admits: /^src\//,
+    },
+    // src/components/ and src/index.css — one modal scrim
+    {
+        test: "src/components/__tests__/modal-scrim.guard.test.ts",
+        admits: /^src\//,
+    },
+    // src/components/board/ — the prompt banner's mobile position
+    {
+        test: "src/components/board/__tests__/prompt-banner-mobile-position.test.tsx",
+        admits: /^src\/components\/board\//,
+    },
+    // src/ — the editing-surface census is closed (#2583)
+    {
+        test: "src/components/cards/__tests__/editing-surface-hold-preview.test.tsx",
+        admits: /^src\//,
+    },
+    // src/ — viewport-height claims and route roots (#2274)
+    {
+        test: "src/components/chrome/__tests__/shell-height-claims.guard.test.tsx",
+        admits: /^src\//,
+    },
+    // src/ — Draft Lab never calls a Convex mutation (ADR 0074)
+    {
+        test: "src/components/draft-lab/__tests__/draft-lab-no-mutation.test.ts",
+        admits: /^src\//,
+    },
+    // src/ — every button meets the touch floor
+    {
+        test: "src/components/ui/__tests__/button-touch-floor.guard.test.ts",
+        admits: /^src\//,
+    },
+    // src/ — one keycap source
+    {
+        test: "src/components/ui/__tests__/keycap-single-source.guard.test.ts",
+        admits: /^src\//,
+    },
+    // src/ — no bare min(…vh) card-size clamp (#2056); the RED of issue #11465
+    {
+        test: "src/lib/__tests__/cardSizingGuard.test.ts",
+        admits: /^src\//,
+    },
+    // src/ and index.html — no bare 100vh
+    {
+        test: "src/lib/__tests__/no-bare-100vh.guard.test.ts",
+        admits: /^src\/|^index\.html$/,
+    },
+    // src/ — public-state args go through the one helper
+    {
+        test: "src/lib/__tests__/publicStateArgs.test.ts",
+        admits: /^src\//,
+    },
+    // public/img/symbols/ — every mana symbol file is named
+    {
+        test: "src/lib/__tests__/symbol-names.test.ts",
+        admits: /^public\/img\/symbols\//,
+    },
+    // src/routes/ — every route sets a document title
+    {
+        test: "src/routes/__tests__/document-title-coverage.test.ts",
+        admits: /^src\/routes\//,
+    },
 ];
 
 /** Directory-walking tests that census no repo corpus, each with its reason. */
@@ -366,6 +537,8 @@ export const CENSUS_WALK_EXEMPT: Readonly<Record<string, string>> = {
         "scratch cache dirs; it censuses no repo corpus",
     "scripts/__tests__/vitest-fs-cache-invalidation.test.ts":
         "a scratch vitest cache dir; it censuses no repo corpus",
+    "convex/limited/__tests__/boosterConfigGuard.test.ts":
+        "`readdirSync` named in a comment only (the booster files are a hand list); it censuses no repo corpus",
 };
 
 /** The census tests `changed` admits, in table order. */
