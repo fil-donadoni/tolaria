@@ -17078,6 +17078,10 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
                 { name: "Ornithopter", owner: "opp", zone: "battlefield" },
                 { name: "Castle", owner: "opp", zone: "battlefield" },
+                // The opponent's base casts the Angels it holds (issue #11473
+                // — with no land the lone wait reads its hand as dead cards,
+                // and stripping them as buying nothing).
+                { name: "Plains", owner: "opp", zone: "battlefield", count: 5 },
                 { name: "Grizzly Bears", owner: "opp", zone: "graveyard" },
                 {
                     name: "Serra Angel",
@@ -33691,8 +33695,11 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     owner: "me",
                     zone: "graveyard",
                 },
+                // Instants: held by choice, never scheduled against the base
+                // (issue #11473 — seven five-drops off two Swamps and a
+                // land-free deck read as seven dead cards to the lone wait).
                 {
-                    name: "Serra Angel",
+                    name: "Lightning Bolt",
                     owner: "me",
                     zone: "library",
                     count: 30,
