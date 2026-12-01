@@ -98,3 +98,50 @@ export const icetillExplorer = defineCard(() => ({
         }),
     ],
 }));
+
+// Loading Zone — {3}{G} Enchantment (issue #10587, modern Hardened Scales).
+// "If one or more counters would be put on a creature, Spacecraft, or Planet
+// you control, twice that many of each of those kinds of counters are put on
+// it instead." A replacement effect (CR 614.1a) on the `"counter-placed"`
+// event — the seam Michelangelo, Weirdness to 11 rides, with "twice that
+// many" as `count * 2` instead of `count + 1`. That event fires for counters
+// put on a permanent AND for counters it enters with (CR 122.6), once per
+// counter KIND, so "each of those kinds" is the per-event rewrite. No
+// counter-type scope: every kind doubles. The object scope is the card type
+// Creature or the Spacecraft / Planet subtype, read off the event's snapshot.
+// Warp {G}: the shared `warp` alternative-cost field (CR 702.185a).
+// hand-tail: If one or more counters would be put on a creature, Spacecraft, or Planet you control, twice that many of each of those kinds of counters are put on it instead. (#10587)
+export const loadingZone = defineCard(() => ({
+    id: "0d2c95bd-79af-4a23-b265-62cc0b164e3e",
+    name: "Loading Zone",
+    rarity: "rare",
+    oracleText:
+        "If one or more counters would be put on a creature, Spacecraft, or Planet you control, twice that many of each of those kinds of counters are put on it instead.\nWarp {G} (You may cast this card from your hand for its warp cost. Exile this enchantment at the beginning of the next end step, then you may cast it from exile on a later turn.)",
+    manaCost: { X: 3, G: 1 },
+    types: ["Enchantment"],
+    staticAbilities: ["warp"],
+    warp: { id: "warp", description: "Warp {G}", mana: { G: 1 } },
+    replacementEffects: [
+        {
+            id: "loading-zone-counter-doubling",
+            oracleText:
+                "If one or more counters would be put on a creature, Spacecraft, or Planet you control, twice that many of each of those kinds of counters are put on it instead.",
+            eventKind: "counter-placed",
+            appliesTo: (event, self) =>
+                event.kind === "counter-placed" &&
+                event.controllerId === self.controllerId &&
+                (event.types.includes("Creature") ||
+                    event.subtypes.includes("Spacecraft") ||
+                    event.subtypes.includes("Planet")),
+            replace: (event) => {
+                // The event never cancels: a foreign kind passes through.
+                if (event.kind !== "counter-placed")
+                    return { kind: "modified", event };
+                return {
+                    kind: "modified",
+                    event: { ...event, count: event.count * 2 },
+                };
+            },
+        },
+    ],
+}));
