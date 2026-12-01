@@ -1,6 +1,6 @@
 /**
  * What the Bot-play sweep puts in the OPPONENT's graveyard for a spell that
- * exiles a player's graveyard (CR 404.1, CR 406.1).
+ * exiles a player's graveyard, or target cards from one (CR 404.1, CR 406.1).
  *
  * The position's graveyards hold a filler creature that nothing can cast from
  * there, and the evaluator prices a graveyard card at zero unless its owner can
@@ -21,6 +21,10 @@
  * 40/40 and at the default budget. The pose was the noise, not the valuation —
  * the cap is deliberate (`graveyardReachTerm`: a trade must not become a
  * wash). Measured in issue #5071.
+ *
+ * TARGET CARDS. A spell exiling target cards in a graveyard ("up to three
+ * target cards from a single graveyard") meets the same filler and the same
+ * zero: the pose is the same two recursive bodies, now its targets.
  *
  * Lives beside `botReach.ts` for the same reason as its siblings: it decides
  * what the position CONTAINS, so it is a verdict input and sits inside the Bot
@@ -50,14 +54,40 @@ function exilesGraveyard(node: unknown): boolean {
     return Object.values(rec).some(exilesGraveyard);
 }
 
+/** A `moveZone` to exile of a chosen target, at any depth of the script. */
+function exilesTarget(node: unknown): boolean {
+    if (Array.isArray(node)) return node.some(exilesTarget);
+    if (node === null || typeof node !== "object") return false;
+    const rec = node as Record<string, unknown>;
+    if (rec.op === "moveZone" && rec.to === "exile") {
+        const target = rec.target;
+        if (
+            target !== null &&
+            typeof target === "object" &&
+            "target" in (target as Record<string, unknown>)
+        )
+            return true;
+    }
+    return Object.values(rec).some(exilesTarget);
+}
+
+/** Does the spell exile a graveyard's cards: a whole graveyard of a target
+ *  player, or target cards chosen in a graveyard? */
+function exilesFromGraveyard(def: CardDefinition): boolean {
+    const req = def.targetRequirement;
+    if (!req || Array.isArray(req)) return false;
+    const effects = def.effects ?? [];
+    if (req.type === "player") return exilesGraveyard(effects);
+    if (req.type === "card" && req.zone === "graveyard")
+        return exilesTarget(effects);
+    return false;
+}
+
 /** The opposing graveyard cards the position hands a spell that exiles a
  *  graveyard, or none. */
 export function graveyardExilePose(def: CardDefinition): ScenarioCard[] {
     if (!def.types.some((t) => t === "Instant" || t === "Sorcery")) return [];
-    if (!def.targetRequirement || Array.isArray(def.targetRequirement))
-        return [];
-    if (def.targetRequirement.type !== "player") return [];
-    if (!exilesGraveyard(def.effects ?? [])) return [];
+    if (!exilesFromGraveyard(def)) return [];
     return Array.from({ length: POSED_COPIES }, () => ({
         name: RECURSIVE_CARD,
         owner: "opp" as const,
