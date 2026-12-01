@@ -17,8 +17,15 @@ import {
     makePlayer,
     makeState,
     pushSpell,
+    resolveActivated,
     resolveTriggerOrder,
 } from "../../../__tests__/setup.helper";
+import { advancePhase } from "../../../../gre/phases";
+import { revertAnimation, type GameState } from "../../../../gre/state";
+import { projectPublicState } from "../../../../gameProjections";
+import { preloadDefinitions } from "../../../registry";
+import { resolveCardExport } from "../../../defineCard";
+import { inkmothNexus as inkmothNexusExport } from "../colorless.cards";
 import {
     removePermanentTo,
     discardToGraveyard,
@@ -159,5 +166,65 @@ describe("Blightsteel Colossus (CR 702.19 trample, 702.90 infect, 702.12b indest
         expect(state.players[0].library.some((c) => c.id === "colossus")).toBe(
             true
         );
+    });
+});
+
+// Inkmoth Nexus — `animate` with `subtype` + `subtypes` (CR 205.3m, 613.1d),
+// artifact type (CR 205.1b), granted flying + infect (CR 611.2a) until EOT.
+preloadDefinitions([resolveCardExport(inkmothNexusExport)!]);
+const inkmothNexus = getDefinition("ec50c1c3-885e-47d3-ada7-cc0edbf09df1");
+
+function animatedNexus(): GameState {
+    const nexus = makeInstance(inkmothNexus.id, {
+        id: "nexus",
+        controllerId: "p1",
+        ownerId: "p1",
+    });
+    const state = makeState({
+        players: [makePlayer("p1", { battlefield: [nexus] }), makePlayer("p2")],
+    });
+    resolveActivated(state, nexus, "inkmoth-nexus-animate");
+    return state;
+}
+
+const nexusOf = (state: GameState) => state.players[0].battlefield[0];
+
+describe("Inkmoth Nexus — becomes a 1/1 Phyrexian Blinkmoth artifact creature with flying and infect (CR 205.3m, 611.2a)", () => {
+    it("animates into a land artifact creature with BOTH subtypes", () => {
+        const live = nexusOf(animatedNexus());
+        expect(live.types).toEqual(
+            expect.arrayContaining(["Land", "Artifact", "Creature"])
+        );
+        expect(live.subtypes).toEqual(
+            expect.arrayContaining(["Phyrexian", "Blinkmoth"])
+        );
+        expect(live.power).toBe(1);
+        expect(live.toughness).toBe(1);
+    });
+
+    it("projects both subtypes onto the wire", () => {
+        const slim = projectPublicState(animatedNexus(), 1, "p1").players[0]
+            .battlefield[0];
+        expect(slim.subtypes).toEqual(
+            expect.arrayContaining(["Phyrexian", "Blinkmoth"])
+        );
+    });
+
+    it("loses both subtypes at cleanup (CR 514.2)", () => {
+        const state = animatedNexus();
+        state.activePlayerId = "p1";
+        state.turn = 1;
+        state.phase = "END_STEP" as GameState["phase"];
+        advancePhase(state);
+        const live = nexusOf(state);
+        expect(live.types).toEqual(["Land"]);
+        expect(live.subtypes).toEqual([]);
+    });
+
+    it("a reverted copy drops both subtypes without a layer sync", () => {
+        const shape = { ...nexusOf(animatedNexus()) };
+        revertAnimation(shape);
+        expect(shape.types).toEqual(["Land"]);
+        expect(shape.subtypes).toEqual([]);
     });
 });

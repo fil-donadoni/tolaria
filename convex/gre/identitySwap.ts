@@ -253,6 +253,9 @@ function replayAnimation(
         addedCreatureType,
         addedTypes: addedTypes.length > 0 ? addedTypes : undefined,
         addedSubtype,
+        addedSubtypes: (anim.addedSubtypes ?? []).filter(
+            (t) => !base.subtypes.includes(t)
+        ),
     };
 }
 
