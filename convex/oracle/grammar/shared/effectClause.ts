@@ -9547,14 +9547,13 @@ function bindWhereX(
 ): EffectSentenceIR | null {
     switch (sentence.kind) {
         case "draw":
-            // CR 118.12 — the payment's X; its source-power tail binds
-            // nowhere else (no other printed form is fixtured).
+            // CR 118.12 — the payment's X is the one a power tail binds; a draw
+            // count reading it is refused at lowering.
             if (sentence.unlessPays?.amount.kind === "x")
                 return {
                     ...sentence,
                     unlessPays: { ...sentence.unlessPays, amount },
                 };
-            if (amount.kind === "source-power") return null;
             return sentence.count.kind === "x"
                 ? { ...sentence, count: amount }
                 : null;
