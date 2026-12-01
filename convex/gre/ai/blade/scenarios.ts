@@ -8621,7 +8621,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             card: "Swords to Plowshares",
             target: "Craw Wurm",
         }),
-        note: "Issue #4765. The removal belongs HERE, after attackers are declared: the attacker is committed, no later window precedes its damage, and exiling it now saves 6 life on top of the creature. A pass is not a deferral to a later window but a strictly worse line. This is the COMPLEMENT of the Terror hold above, not a timing discrimination on its own: it measures that a held removal is actually fired once the attack gives it a reason, so the hold is never a mute button. The earlier window (`haltForDefenderResponse`) is deliberately not the position: there casting now and casting after blocks are both correct.",
+        note: 'Issue #4765. The removal belongs HERE, after attackers are declared: the attacker is committed, no later window precedes its damage, and exiling it now saves 6 life on top of the creature. A pass is not a deferral to a later window but a strictly worse line. This is the COMPLEMENT of the Terror hold "removal timing: holds Terror in its own main with no immediate threat", not a timing discrimination on its own: it measures that a held removal is actually fired once the attack gives it a reason, so the hold is never a mute button. The earlier window (`haltForDefenderResponse`) is deliberately not the position: there casting now and casting after blocks are both correct.',
     },
     {
         label: "response timing: bolts the attacker in response to its pump",
