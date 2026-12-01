@@ -881,8 +881,8 @@ export function applyUntapReplacements(
 /** Runs the damage event's `source-prevention` and `replacement` candidates
  *  (CR 615 source-scoped shields, then CR 614 replacements). Called only from
  *  `runDamageReplacement` in production, the one funnel every damage sink
- *  calls — which is
- *  what keeps the source-scoped shield consulted for every damage path.
+ *  calls — which is what keeps the source-scoped shield consulted for every
+ *  damage path.
  *  `replacementsSpent` (CR 614.5) consults the shields alone. */
 export function applyDamageReplacements(
     state: GameState,
