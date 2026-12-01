@@ -197,6 +197,12 @@ export type AmountIR =
      */
     | { readonly kind: "event-amount" }
     /**
+     * CR 208.1 + CR 107.3 — "this creature's power", read live off the source
+     * as the effect resolves; defined by a "where X is …" tail and bound by a
+     * site that supports it (the draw's unless-payment).
+     */
+    | { readonly kind: "source-power" }
+    /**
      * CR 107.1 — "2 life for each Swamp you control": a printed multiplier
      * over the cardinality of a SET. Read only where a site's lowering can
      * resolve the set (`lowerAmount`); every other site refuses it.
@@ -1334,6 +1340,16 @@ export type EffectSentenceIR =
            * (`SiteOptions.ownDrawStep`); every other site refuses.
            */
           readonly additional?: true;
+          /**
+           * CR 118.12 — "draw a card unless that player pays {X}": the payer
+           * may pay `amount` generic mana; only if they do not does the draw
+           * happen. `amount` is the printed `{X}` until a "where X is …" tail
+           * binds it.
+           */
+          readonly unlessPays?: {
+              readonly payer: PlayerRefIR;
+              readonly amount: AmountIR;
+          };
       }
     /**
      * CR 705.2 (issue #3813, ADR 0144) — "Choose a number. Flip a coin that
@@ -6624,6 +6640,8 @@ const BASIC_LAND_TYPE_LEGS: ReadonlyMap<string, string> = new Map(
 const DRAW_SELF = /^Draw (\S+|that many) cards?$/;
 /** CR 504.1 + CR 121.1 — "Draw N additional cards", whole; plural only. */
 const DRAW_ADDITIONAL_SELF = /^Draw (\S+) additional cards$/;
+/** CR 118.12 — the punisher draw: the payer is the head's "that player". */
+const DRAW_UNLESS_PAYS = /^Draw a card unless (that player) pays \{X\}$/;
 const DRAW_PLAYER = /^(.+) draws (\S+) cards?$/;
 /** CR 608.2d — "Target opponent may draw a card": the announced player's option. */
 const TARGET_PLAYER_MAY_DRAW = /^(.+) may draw (\S+) (cards?)$/;
@@ -6647,7 +6665,8 @@ const RETURN_UP_TO_X_BOUNDED =
  * player's speed under start your engines! (CR 702.179f).
  */
 const WHERE_X_IS =
-    /^(.+), where X is (the number of .+|\S+ minus the number of .+|the exiled card(?:'|’)s mana value|your speed)$/;
+    /^(.+), where X is (the number of .+|\S+ minus the number of .+|the exiled card(?:'|’)s mana value|your speed|this creature(?:'|’)s power)$/;
+const SOURCE_POWER = /^this creature(?:'|’)s power$/;
 const EXILED_CARD_MANA_VALUE = /^the exiled card(?:'|’)s mana value$/;
 /** CR 207.2c + CR 305.6 — the controller's Domain, the one owner printed. */
 const YOUR_DOMAIN = "the number of basic land types among lands you control";
@@ -9455,6 +9474,8 @@ function libraryHalf(span: string, ctx: unknown) {
 export function whereXAmount(tail: string, ctx: unknown): RuleResult<AmountIR> {
     // CR 702.179f — the controller's speed, read as the effect resolves.
     if (tail === YOUR_SPEED) return ok({ kind: "speed" as const });
+    // CR 208.1 — the source's power, read as the effect resolves.
+    if (SOURCE_POWER.test(tail)) return ok({ kind: "source-power" as const });
     // CR 207.2c + CR 305.6 — the controller's Domain, read as it resolves.
     if (tail === YOUR_DOMAIN) return ok({ kind: "domain" as const });
     // CR 202.3 — the card the activation cost exiled; the site binds it.
@@ -9526,6 +9547,14 @@ function bindWhereX(
 ): EffectSentenceIR | null {
     switch (sentence.kind) {
         case "draw":
+            // CR 118.12 — the payment's X; its source-power tail binds
+            // nowhere else (no other printed form is fixtured).
+            if (sentence.unlessPays?.amount.kind === "x")
+                return {
+                    ...sentence,
+                    unlessPays: { ...sentence.unlessPays, amount },
+                };
+            if (amount.kind === "source-power") return null;
             return sentence.count.kind === "x"
                 ? { ...sentence, count: amount }
                 : null;
@@ -10645,6 +10674,20 @@ function effectSentence(
     }
 
     // ── draw (CR 121.1) ────────────────────────────────────────────────────
+    // CR 118.12 — "draw a card unless that player pays {X}": X stays printed
+    // until its "where X is …" tail binds it (`bindWhereX`).
+    const drawUnless = span.match(DRAW_UNLESS_PAYS);
+    if (drawUnless !== null) {
+        const payer = playerSubject(drawUnless[1]!, ctx);
+        if (payer === null || payer.kind !== "that-player")
+            return fail(`"${drawUnless[1]}" is not the head's player`, span);
+        return ok({
+            kind: "draw" as const,
+            player: { kind: "you" as const },
+            count: { kind: "fixed" as const, value: 1 },
+            unlessPays: { payer, amount: { kind: "x" as const } },
+        } satisfies EffectSentenceIR);
+    }
     const drawSelf = span.match(DRAW_SELF);
     if (drawSelf !== null) {
         const count =
