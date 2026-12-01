@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { runBladeScenario } from "../../blade/runner";
 import { inMemoryPlaybook } from "../inMemory";
-import { entryProposing, LETHAL_BOLT, STEERING } from "./playbookFixtures";
+import { entryProposing, LETHAL_BOLT, STEERING } from "./playbook.fixture";
 
 describe("Playbook root preference: a losing proposal is overridden (ADR 0187 Decision 2)", () => {
     it("a proposal that loses on the engine is overridden", () => {

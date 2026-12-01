@@ -7,7 +7,7 @@ import { runBladeScenario } from "../../blade/runner";
 import type { BladeScenario } from "../../blade/types";
 import type { SearchVariant } from "../../searchVariant";
 import { inMemoryPlaybook } from "../inMemory";
-import { entryProposing, STEERING, THREE_CREATURES } from "./playbookFixtures";
+import { entryProposing, STEERING, THREE_CREATURES } from "./playbook.fixture";
 
 describe("Playbook root preference: a proposal is made (ADR 0187 Decision 2)", () => {
     it("the search alone casts the mana dork, not the Grizzly Bears", () => {

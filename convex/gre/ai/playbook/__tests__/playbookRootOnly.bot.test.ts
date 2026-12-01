@@ -14,7 +14,7 @@ import {
     LAND_THEN_CREATURE,
     rootMoves,
     THREE_CREATURES,
-} from "./playbookFixtures";
+} from "./playbook.fixture";
 
 describe("the preference is applied at the root only", () => {
     /** Every edge of the tree, as `path → visits/reward`, depth first. */

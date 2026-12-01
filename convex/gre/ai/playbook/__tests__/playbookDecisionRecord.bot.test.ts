@@ -20,7 +20,7 @@ import {
     entryProposing,
     rootMoves,
     THREE_CREATURES,
-} from "./playbookFixtures";
+} from "./playbook.fixture";
 
 afterEach(() => setRootDecisionSink(null));
 

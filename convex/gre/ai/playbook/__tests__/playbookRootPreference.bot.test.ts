@@ -12,7 +12,7 @@ import {
     picks,
     STEERING,
     THREE_CREATURES,
-} from "./playbookFixtures";
+} from "./playbook.fixture";
 
 describe("Playbook root preference: nothing moves unweighed (ADR 0187 Decision 2)", () => {
     it("the shipped weight reads the proposal and steers nothing", () => {
