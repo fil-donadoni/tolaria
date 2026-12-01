@@ -1226,13 +1226,17 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         cr: "702.42",
         status: "planned",
     },
-    // 702.43 Modular
+    // 702.43 Modular (issue #10527) — both halves expanded from the
+    // `"modular N"` string (`convex/cards/abilities/modular.ts`, ADR 0054).
     {
         id: "modular",
         name: "Modular",
         kind: "keyword-ability",
         cr: "702.43",
-        status: "planned",
+        status: "implemented",
+        bindingPattern: /^modular \d+$/,
+        binding: "convex/cards/abilities/modular.ts expandModular",
+        note: 'Issue #10527. CR 702.43a names a static AND a triggered ability, and `expandModular` declares both from the one `staticAbilities` string at the `getDefinition` seam, the annihilator/mobilize shape: a card can never print the keyword with nothing enforcing it. (1) "This permanent enters with N +1/+1 counters on it" is a CR 614.1c replacement, so it becomes an `entersWith.counters` entry: every entry path applies it through `applyEntersWithCounters`, which gates it on a loss of abilities (CR 613.1f — nothing under Humility) and runs it through the counter-placement replacements (Hardened Scales), and a copy owes it through the copied definition. (2) The dies trigger is a self `leftTrigger` to the graveyard ("this permanent" — a modular artifact that is not a creature still triggers), targeting `type: "Creature"` + `requireTypes: "Artifact"` (CR 205.2b: the target filter for a stacked type, added for this keyword because `type` is a union), whose body is `if counters ≥ 1 → mayPay (the "may") → counters add` on `{ target: 0 }`, the count read off `$source`. That read is CR 608.2h last-known information: the source left before the trigger existed, so `getCounterCount` answers from the firing `PERMANENT_LEFT` event\'s `countersBeforeLeave` (CR 603.10a) — every +1/+1 counter it had, from any source. No counter to move: nobody is asked. No artifact creature to target: the trigger leaves the stack (CR 603.3d). CR 702.43b: every matching string expands, so two instances SUM their entry counters and put two triggers on the stack, each moving the FULL count (the count reads the permanent, not the instance); one shared id auto-orders them. Definition-level, both halves, so `isDefinitionLevelKeyword` quarantines a compiled GRANT of modular (CR 614.12 would owe the entry clause to a permanent entering under the grant). Out of scope: "Modular—Sunburst" (CR 702.44c) — the grammar refuses it, the pattern does not match it.',
     },
     // 702.44 Sunburst
     {

@@ -733,6 +733,19 @@ const excludeTypesDescriptor = defineFilter<CardType[]>({
     },
 });
 
+// CR 205.2b — "target artifact creature": the permanent has EVERY listed card
+// type, read off its live `types` exactly as `excludeTypes` reads them. The
+// conjunction `TargetRequirement.type` cannot express (its array is a union).
+const requireTypesDescriptor = defineFilter<CardType[]>({
+    lower: (req) => shorthandArray(req.requireTypes),
+    checks: {
+        permanent: (card, value) =>
+            value.every((t) => card.types.includes(t))
+                ? null
+                : `Target must be ${value.join(" and ")}`,
+    },
+});
+
 // CR 111.5 — token-ness filter ("target nontoken creature", Dance of Many /
 // Satya, Aetherflux Genius, issue #1195). Exact-match, mirroring
 // `PermanentFilter.isToken` / `EffectCardFilter.isToken`'s own semantics:
@@ -1728,6 +1741,7 @@ export const PERMANENT_FILTER_KEYS = [
     "excludeSubtypes",
     "excludeSupertypes",
     "excludeTypes",
+    "requireTypes",
     "excludeColors",
     "colorFilter",
     "colorFilterAny",
@@ -1813,6 +1827,7 @@ export const REGISTRY = {
     excludeSubtypes: excludeSubtypesDescriptor as FilterDescriptor<unknown>,
     excludeSupertypes: excludeSupertypesDescriptor as FilterDescriptor<unknown>,
     excludeTypes: excludeTypesDescriptor as FilterDescriptor<unknown>,
+    requireTypes: requireTypesDescriptor as FilterDescriptor<unknown>,
     excludeColors: excludeColorsDescriptor as FilterDescriptor<unknown>,
     colorFilter: colorFilterDescriptor as FilterDescriptor<unknown>,
     colorFilterAny: colorFilterAnyDescriptor as FilterDescriptor<unknown>,
@@ -1883,6 +1898,7 @@ export type PermanentFilterValues = Partial<{
     excludeSubtypes: string[];
     excludeSupertypes: string[];
     excludeTypes: CardType[];
+    requireTypes: CardType[];
     excludeColors: Color[];
     colorFilter: Color;
     colorFilterAny: ReadonlyArray<Color>;

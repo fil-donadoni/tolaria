@@ -1526,6 +1526,7 @@ export const PENDING_TARGET_FILTER_KEYS = {
     excludeSubtypes: true,
     excludeSupertypes: true,
     excludeTypes: true,
+    requireTypes: true,
     excludeColors: true,
     excludeInstanceIds: true,
     tappedFilter: true,
@@ -16573,6 +16574,20 @@ export function buildSpellContext(
                 target.id === (item.triggerSourceId ?? item.id)
             ) {
                 return item.sourceLki.counters?.[type] ?? 0;
+            }
+            // CR 608.2h / 603.10a — a leaves-the-battlefield trigger reading its
+            // OWN source ("for each +1/+1 counter on this permanent", Modular):
+            // the source left before the trigger existed, so no `sourceLki` was
+            // stamped; the departure event that fired it is the last known
+            // information, and it answers even when a same-id permanent (a new
+            // object, CR 400.7) is back on the battlefield.
+            const left = item.triggerEvent;
+            if (
+                left?.type === "PERMANENT_LEFT" &&
+                item.triggerSourceId === left.instanceId &&
+                target.id === left.instanceId
+            ) {
+                return left.countersBeforeLeave?.[type] ?? 0;
             }
             const found = findOnBattlefield(state, target.id);
             if (found) return found.card.counters?.[type] ?? 0;

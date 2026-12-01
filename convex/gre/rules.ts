@@ -3904,6 +3904,7 @@ export interface IntrinsicPermanentTargetFilters {
     excludeSubtypes?: string | string[];
     excludeSupertypes?: string | string[];
     excludeTypes?: CardType | CardType[];
+    requireTypes?: CardType | CardType[];
     excludeColors?: Color | Color[];
     colorFilter?: Color;
     colorFilterAny?: ReadonlyArray<Color>;
@@ -3964,6 +3965,7 @@ export function intrinsicPermanentTargetViolation(
         excludeSubtypes: shorthandArray(f.excludeSubtypes),
         excludeSupertypes: shorthandArray(f.excludeSupertypes),
         excludeTypes: shorthandArray(f.excludeTypes),
+        requireTypes: shorthandArray(f.requireTypes),
         excludeColors: shorthandArray(f.excludeColors),
         colorFilter: f.colorFilter,
         colorFilterAny: shorthandArray(f.colorFilterAny),

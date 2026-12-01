@@ -49,6 +49,7 @@ import { expandIngest } from "../cards/abilities/ingest";
 import { expandCipher } from "../cards/abilities/cipher";
 import { expandUndaunted } from "../cards/abilities/undaunted";
 import { expandMobilize } from "../cards/abilities/mobilize";
+import { expandModular } from "../cards/abilities/modular";
 import { expandUnleash } from "../cards/abilities/unleash";
 import { expandRiot } from "../cards/abilities/riot";
 import { expandExtort } from "../cards/abilities/extort";
@@ -347,20 +348,22 @@ const GRANT_PROBE: CardDefinition = {
  * which is what makes identity the honest test.
  */
 function expandKeywords(def: CardDefinition): CardDefinition {
-    return expandCipher(
-        expandDemonstrate(
-            expandChangeling(
-                expandUndaunted(
-                    expandIngest(
-                        expandMobilize(
-                            expandAnnihilator(
-                                expandHideaway(
-                                    expandFadingVanishing(
-                                        expandKeywordTriggers(
-                                            expandExtort(
-                                                expandMentor(
-                                                    expandRiot(
-                                                        expandUnleash(def)
+    return expandModular(
+        expandCipher(
+            expandDemonstrate(
+                expandChangeling(
+                    expandUndaunted(
+                        expandIngest(
+                            expandMobilize(
+                                expandAnnihilator(
+                                    expandHideaway(
+                                        expandFadingVanishing(
+                                            expandKeywordTriggers(
+                                                expandExtort(
+                                                    expandMentor(
+                                                        expandRiot(
+                                                            expandUnleash(def)
+                                                        )
                                                     )
                                                 )
                                             )

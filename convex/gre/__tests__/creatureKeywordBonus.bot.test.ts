@@ -45,6 +45,9 @@ const SCRIPT_PRICED: Record<
     mobilize: { declared: "mobilize 2" },
     // CR 702.134a — the expanded attack trigger's counters script.
     mentor: { declared: "mentor" },
+    // CR 702.43a — the entry counters are real on the board (the body reads
+    // them); the expanded graveyard trigger's counters script prices the rest.
+    modular: { declared: "modular 2" },
     ward: {
         declared: "ward {2}",
         triggered: [

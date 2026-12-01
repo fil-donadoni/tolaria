@@ -3084,6 +3084,8 @@ describe("getLegalTargets: the OFFERED set honours EVERY PERMANENT_FILTER_KEYS e
         // earlier player pick (issue #11230); SUBJECT's controller is real.
         controlledByPlayerId: { req: { controlledByPlayerId: "nobody" } },
         isToken: { req: { isToken: true } },
+        // SUBJECT is a creature with no other card type.
+        requireTypes: { req: { requireTypes: "Artifact" } },
         // SUBJECT carries no counters at all.
         hasCounter: { req: { hasCounter: { type: "stun" } } },
         // SUBJECT's mana value is 1; its controller p1 has an empty graveyard.
