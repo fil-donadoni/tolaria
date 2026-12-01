@@ -405,6 +405,16 @@ export type CompiledStaticEffect =
           /** CR 611.3a — "… and you control a <descriptor>". */
           readonly condition?: CompiledStaticCondition;
       } & CompiledStaticScope)
+    /** CR 613.1f layer 6 — an ability-removing effect: "Equipped creature
+     *  gets +10/+10 and loses flying". The host only: the one scope a
+     *  compiled "loses <keyword>" sentence names. Rebuilt into the same
+     *  `keyword-remove` static the hand-written catalogue declares
+     *  (Earthbind), tracked through `removedKeywords`. */
+    | {
+          readonly kind: "keyword-remove";
+          readonly appliesTo: "host";
+          readonly keyword: string;
+      }
     /** CR 613.1b layer 2 — "You control enchanted creature." The host only:
      *  no printed control-change sentence names a SET this way. */
     | { readonly kind: "control-change"; readonly appliesTo: "host" }
@@ -1103,6 +1113,12 @@ export function resolveCompiledStatic(
                               ),
                       }
                     : {}),
+            };
+        case "keyword-remove":
+            return {
+                kind: "keyword-remove",
+                applies: AURA_AFFECTS_HOST,
+                keyword: descriptor.keyword,
             };
         case "control-change":
             return { kind: "control-change", applies: AURA_AFFECTS_HOST };
