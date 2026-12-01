@@ -36474,4 +36474,37 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: { moves: [{ kind: "pass" }] },
         note: "Issue #9728, right-hand half: only the owner of the three Shivan Dragons changed. The payoff is symmetric, so here it returns them to the opponent: a reader that credited every returning card to the caster (unsigned by the board) casts it on both boards; here the only right move is to hold it.",
     },
+    {
+        label: "declinable activated ability: casts Chronatog, whose skip-your-turn pump is an option, not a debt",
+        classification: { kind: "absolute" },
+        spec: {
+            phase: "POSTCOMBAT_MAIN",
+            turn: 4,
+            landCount: 0,
+            libraryCount: 20,
+            landsPlayed: { me: 1 },
+            cards: [
+                {
+                    name: "Island",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 2,
+                },
+                {
+                    name: "Island",
+                    owner: "opp",
+                    zone: "battlefield",
+                    count: 2,
+                },
+                { name: "Chronatog", owner: "me", zone: "hand" },
+                { name: "Island", owner: "me", zone: "hand", count: 7 },
+            ],
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "cast-spell", card: "Chronatog" }] },
+        note: "Issue #7485. Chronatog's `{0}` ability pumps it and skips its controller's next turn; the standing reading summed that script (about -246) into the creature, so a 1/2 on the battlefield read below an empty one and the Bot never cast it. CR 602.2: only the controller activates it, so a net-negative script is an option they decline and reads nothing (`abilityScriptOpValue`, `cardScriptValue.ts`). The land drop is spent and the hand is full, so holding the card costs a cleanup discard and casting it is the only use of the turn. Proof of failure: dropping the `controllerOption` skip turns this entry red.",
+    },
 ];
