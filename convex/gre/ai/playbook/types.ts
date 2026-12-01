@@ -15,7 +15,6 @@
 
 import type { DecisionClass } from "../verdicts/coverage";
 import type { Verdict, VerdictCandidate } from "../verdicts/types";
-import type { PlaybookSource } from "./source";
 
 /** The entry layout this module writes. A reader refuses any other. */
 export const PLAYBOOK_ENTRY_SCHEMA = 1;
@@ -24,12 +23,19 @@ export const PLAYBOOK_ENTRY_SCHEMA = 1;
  *  zero count (`sortedNamedEntries`). */
 export type NamedVector = [string, number][];
 
-// The source kinds live in the leaf `./source`, re-exported here.
-export {
-    PLAYBOOK_SOURCE_KINDS,
-    type PlaybookSource,
-    type PlaybookSourceKind,
-} from "./source";
+/** The kinds of source a Playbook entry comes from (ADR 0187): a player the
+ *  owner designated, a language model's Synthetic Verdict, the owner. */
+export const PLAYBOOK_SOURCE_KINDS = [
+    "designated-player",
+    "synthetic",
+    "owner",
+] as const;
+
+export type PlaybookSourceKind = (typeof PLAYBOOK_SOURCE_KINDS)[number];
+
+/** Who an entry's judgement came from: an opaque id (an account handle, a
+ *  model and prompt version, `owner`) and its kind. Never an email. */
+export type PlaybookSource = { id: string; kind: PlaybookSourceKind };
 
 /** The game a decision was taken in, when it is known. */
 export type PlaybookGame = { gameId: string; seq?: number };

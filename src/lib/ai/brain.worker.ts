@@ -50,7 +50,6 @@
 
 /// <reference lib="webworker" />
 import { handleBrainRequest } from "./brain-request";
-import { ABSENT_PLAYBOOK } from "@convex/gre/ai/playbook/consult";
 import type { BrainRequest, BrainResponse, TreeKeeper } from "./brain-request";
 import {
     handleCalibration,
@@ -104,14 +103,7 @@ let messageEpoch = 0;
 let chain: Promise<void> = Promise.resolve();
 
 function serve(request: BrainRequest): void {
-    // ADR 0187 Decision 2 — no Playbook is reachable yet (the remote one is a
-    // later ticket): the Brain plays as it does today.
-    const response = handleBrainRequest(
-        request,
-        undefined,
-        keeper,
-        ABSENT_PLAYBOOK
-    );
+    const response = handleBrainRequest(request, undefined, keeper);
     // Free console.log: readable from DevTools (select the worker context, or
     // it surfaces in the main console). The structured trace also goes to the
     // Debug panel via the response below.
