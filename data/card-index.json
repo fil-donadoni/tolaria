@@ -3782,6 +3782,16 @@
         "source": "compiled"
     },
     {
+        "name": "April, Reporter of the Weird",
+        "scryfallId": "31aa943f-c9db-43dc-8a72-7ef56f9f5c8b",
+        "oracleId": "1c371003-e4f0-4d7c-b021-273176772f97",
+        "firstSet": "tmt",
+        "firstPrintId": "31aa943f-c9db-43dc-8a72-7ef56f9f5c8b",
+        "firstPrintSet": "tmt",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Aquatic Incursion",
         "scryfallId": "56cb8fa2-337b-4596-9c31-01f0c0b171b7",
         "oracleId": "e4212b05-d397-49fb-af8b-9e52a60e6d1e",
@@ -17882,6 +17892,16 @@
         "firstSet": "ice",
         "firstPrintId": "81b87a58-b20c-4f38-afa3-59d398195740",
         "firstPrintSet": "ice"
+    },
+    {
+        "name": "Cold-Eyed Selkie",
+        "scryfallId": "38b266c6-20f9-46ae-990d-0017144971e7",
+        "oracleId": "f33cd975-ab70-4209-a6d8-e0d727772bf2",
+        "firstSet": "eve",
+        "firstPrintId": "38b266c6-20f9-46ae-990d-0017144971e7",
+        "firstPrintSet": "eve",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Cold-Water Snapper",
@@ -33322,6 +33342,16 @@
         "source": "compiled"
     },
     {
+        "name": "Fear of Failed Tests",
+        "scryfallId": "a87c39df-7636-454b-8485-a1cc9362fd84",
+        "oracleId": "34fd461b-a913-4a60-9477-ce2bd5c6fc5a",
+        "firstSet": "dsk",
+        "firstPrintId": "a87c39df-7636-454b-8485-a1cc9362fd84",
+        "firstPrintSet": "dsk",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Fear of Fear Itself",
         "scryfallId": "d180b660-21e5-4a92-9d1e-2e3f490fe557",
         "oracleId": "a8ab0a68-5b08-4b03-b8e1-ef145447079d",
@@ -40409,6 +40439,16 @@
         "firstPrintId": "284c4710-4183-4743-9c8b-515cc98cbbb8",
         "firstPrintSet": "som",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Glint-Eye Nephilim",
+        "scryfallId": "08fc68fa-d6cf-4f6d-8f44-4d62c9cdd5c3",
+        "oracleId": "d6b6d965-1401-4566-adb3-90b03218af8d",
+        "firstSet": "gpt",
+        "firstPrintId": "08fc68fa-d6cf-4f6d-8f44-4d62c9cdd5c3",
+        "firstPrintSet": "gpt",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -48886,6 +48926,16 @@
         "firstSet": "ice",
         "firstPrintId": "17eeeef2-2ced-42b8-a5e0-1095c9e13b02",
         "firstPrintSet": "ice"
+    },
+    {
+        "name": "Illusory Ambusher",
+        "scryfallId": "5178477b-73e6-4497-a9d4-5dedf966e412",
+        "oracleId": "ad3add32-cb87-4cd4-8c36-a737a897a8c8",
+        "firstSet": "c15",
+        "firstPrintId": "5178477b-73e6-4497-a9d4-5dedf966e412",
+        "firstPrintSet": "c15",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Illvoi Galeblade",
@@ -74215,6 +74265,16 @@
         "source": "compiled"
     },
     {
+        "name": "Professor Hulk",
+        "scryfallId": "1b03fa4e-b3a1-4c23-8341-e9ce89aa872f",
+        "oracleId": "b8a627a1-d6d7-45d1-aeea-ff7b834cbb29",
+        "firstSet": "msc",
+        "firstPrintId": "1b03fa4e-b3a1-4c23-8341-e9ce89aa872f",
+        "firstPrintSet": "msc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Professor Zei, Anthropologist",
         "scryfallId": "27baccc0-7e25-4f39-be0d-31cd98ca0dc5",
         "oracleId": "59a10335-72df-44a5-a514-5bac392cd282",
@@ -94972,6 +95032,16 @@
         "firstPrintId": "25b4aec5-0a7d-4b1c-8819-ea675d415eac",
         "firstPrintSet": "gpt",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Starwinder",
+        "scryfallId": "27d1a010-5790-4b35-9fdc-0e366eed021d",
+        "oracleId": "face2dc0-37ba-4efe-b900-b5521567c943",
+        "firstSet": "eoe",
+        "firstPrintId": "27d1a010-5790-4b35-9fdc-0e366eed021d",
+        "firstPrintSet": "eoe",
+        "rarity": "rare",
         "source": "compiled"
     },
     {

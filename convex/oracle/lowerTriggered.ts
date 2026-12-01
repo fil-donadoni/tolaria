@@ -420,10 +420,13 @@ function headAntecedents(head: TriggerHeadIR): SiteAntecedents {
         ...(head.kind === "spell-cast"
             ? { spell: { ref: "$event.spell" } }
             : {}),
-        // CR 120.3 — "that much" after a damage head is the damage dealt;
-        // CR 119.9 — after a life-gain head, the life gained. The two-event
-        // "gain or lose" head names no one amount, so it gives none.
+        // CR 120.3 — "that much" / "that many" after a damage head is the
+        // damage dealt (CR 510.1 — the self combat-damage head is built on the
+        // same `DAMAGE_DEALT` trigger); CR 119.9 — after a life-gain head, the
+        // life gained. The two-event "gain or lose" head names no one amount,
+        // so it gives none.
         ...(head.kind === "damage-dealt" ||
+        head.kind === "combat-damage-to-player" ||
         head.kind === "damage-taken" ||
         head.kind === "life-gained"
             ? { amount: { ref: "$event.amount" } }

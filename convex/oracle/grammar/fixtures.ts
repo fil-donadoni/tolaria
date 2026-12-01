@@ -20080,4 +20080,67 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 120.3 + CR 510.1 + CR 121.1 (issue #11412) — "you may draw that many
+    // cards" behind a combat-damage head: a `mayPay` gating a draw whose count
+    // is the firing event's damage. Under the `mayPay` gate the canned smoke
+    // scenario reads `$event.amount` as a runtime snapshot, not the event it
+    // seeds.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "f33cd975-ab70-4209-a6d8-e0d727772bf2",
+            name: "Cold-Eyed Selkie",
+            manaCost: "{1}{G/U}{G/U}",
+            typeLine: "Creature — Merfolk Rogue",
+            oracleText:
+                "Islandwalk (This creature can't be blocked as long as defending player controls an Island.)\nWhenever this creature deals combat damage to a player, you may draw that many cards.",
+            power: "1",
+            toughness: "1",
+            layout: "normal",
+        },
+        expected: {
+            name: "Cold-Eyed Selkie",
+            types: ["Creature"],
+            subtypes: ["Merfolk", "Rogue"],
+            manaCost: {
+                X: 1,
+                hybrid: [
+                    ["G", "U"],
+                    ["G", "U"],
+                ],
+            },
+            power: 1,
+            toughness: 1,
+            oracleText:
+                "Islandwalk (This creature can't be blocked as long as defending player controls an Island.)\nWhenever this creature deals combat damage to a player, you may draw that many cards.",
+            staticAbilities: ["islandwalk"],
+            compiledTriggeredAbilities: [
+                {
+                    id: "cold-eyed-selkie-trigger",
+                    oracleText:
+                        "Whenever this creature deals combat damage to a player, you may draw that many cards.",
+                    head: { kind: "combat-damage-to-player" },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Draw that many cards?",
+                            bind: "$may1",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$may1" },
+                            then: [
+                                {
+                                    op: "draw",
+                                    player: "controller",
+                                    count: { ref: "$event.amount" },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

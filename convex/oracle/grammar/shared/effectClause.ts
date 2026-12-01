@@ -6616,7 +6616,12 @@ const BASIC_LAND_TYPE_LEGS: ReadonlyMap<string, string> = new Map(
         type,
     ])
 );
-const DRAW_SELF = /^Draw (\S+) cards?$/;
+/**
+ * CR 121.1 — "Draw N cards", whole. CR 120.3 — "that many" is the count-noun
+ * twin of "that much": the magnitude the trigger's own event carried, bound
+ * by the lowering site (a head with no amount refuses the line).
+ */
+const DRAW_SELF = /^Draw (\S+|that many) cards?$/;
 /** CR 504.1 + CR 121.1 — "Draw N additional cards", whole; plural only. */
 const DRAW_ADDITIONAL_SELF = /^Draw (\S+) additional cards$/;
 const DRAW_PLAYER = /^(.+) draws (\S+) cards?$/;
@@ -10642,7 +10647,10 @@ function effectSentence(
     // ── draw (CR 121.1) ────────────────────────────────────────────────────
     const drawSelf = span.match(DRAW_SELF);
     if (drawSelf !== null) {
-        const count = readAmount(drawSelf[1]!);
+        const count =
+            drawSelf[1] === "that many"
+                ? ({ kind: "event-amount" } as const)
+                : readAmount(drawSelf[1]!);
         if (count === null)
             return fail(`"${drawSelf[1]}" is not a count`, span);
         return ok({
