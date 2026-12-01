@@ -907,8 +907,9 @@ function applyReplacementsLoop(
         // CR 616.1a–d — a forced rung is walked alone. The ladder is asked of
         // the effects actually attempting to modify the event, so a rung none
         // of whose members applies forces nothing: drop it and ask again.
-        // With no rung declared the narrowing returns `pool` itself and this
-        // is one walk over the whole ordered set.
+        // With no rung declared the narrowing returns the whole pool and this
+        // is one walk over the whole ordered set. The narrowed set is a
+        // subset, so an unchanged size means nothing was forced.
         let pool: readonly ReplacementCandidate[] = candidates;
         let walk: CandidateWalk;
         for (;;) {
@@ -923,7 +924,7 @@ function applyReplacementsLoop(
                 replacementsSpent,
                 view
             );
-            if (walk !== null || forced === pool) break;
+            if (walk !== null || forced.length === pool.length) break;
             pool = pool.filter((c) => !forced.includes(c));
         }
         if (walk === "prevented") return null;
