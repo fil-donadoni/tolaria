@@ -66,7 +66,7 @@ import {
 } from "./fit";
 import { currentAttestations } from "./currentAttestation";
 import { withoutLaneFixtures } from "./laneFixture";
-import { judgementSplitRefusals } from "./heldOut";
+import { judgementSplitRefusals, verdictSidesOf } from "./heldOut";
 import { minimalPairStandings } from "./minimalPair";
 import { encodeVerdictPack } from "./pack";
 import {
@@ -673,22 +673,72 @@ type ConcededExamVerdict = {
 };
 
 /**
+ * The locked Verdicts on the exam side, by id — the side every held-out
+ * measure reads (`heldOutVerdicts`): named by rule in `examIds`, OR held out
+ * by their scenario's hash bucket, each Minimal Pair resolved as one unit and
+ * the Test Position override applied (`verdictSidesOf`). A rule id stays on
+ * it whatever the split says, as the lock wrote it. The judgements come from
+ * every quarantine list, so a locked Verdict a resolution has since rejected
+ * still has its side.
+ */
+function lockedExamSide(
+    current: VerdictLock,
+    validation: StoreValidation,
+    testPositions: ReadonlySet<string>
+): Set<string> {
+    const rule = new Set(current.examIds ?? []);
+    const locked = new Set(current.verdictIds);
+    const q = validation.quarantine;
+    const judgementOf = new Map<string, VerdictJudgement>();
+    const known = [
+        ...q.promotable,
+        ...q.contested.flatMap((c) => c.verdicts),
+        ...q.resolved.flatMap((r) =>
+            r.rejected
+                .map((x) => x.verdict)
+                .concat(r.accepted === null ? [] : [r.accepted])
+        ),
+        ...q.implicitOnly,
+        ...q.unattested,
+    ];
+    for (let i = 0; i < known.length; i++) {
+        const v = known[i];
+        if (locked.has(v.verdictId)) judgementOf.set(v.verdictId, v.judgement);
+    }
+    const verdicts: Verdict[] = [...judgementOf].map(([id, judgement]) => ({
+        ...judgement,
+        id,
+        author: "",
+        createdAt: "",
+        source: "store",
+        ...(rule.has(id) ? { heldOutByRule: true as const } : {}),
+    }));
+    const sides = verdictSidesOf(verdicts, testPositions);
+    const out = new Set(rule);
+    sides.forEach((side, id) => {
+        if (side === "held-out") out.add(id);
+    });
+    return out;
+}
+
+/**
  * Every locked exam Verdict a human conceded (PRD issue #11330 story 3): a
  * resolution applied at its position rejects it and accepts another, which
  * is promotable and not yet locked. Keyed by the conceded id.
  *
- * Only the exam side: dropping a fit-side Verdict moves the weights, which
- * only a Promotion does. Never a Minimal Pair member: the unit's halves stay
- * on one side together (ADR 0148), and a corrected half would leave it.
+ * Only the exam side (`lockedExamSide`: by rule or by hash): dropping a
+ * fit-side Verdict moves the weights, which only a Promotion does. Never a
+ * Minimal Pair member: the unit's halves stay on one side together (ADR
+ * 0148), and a corrected half would leave it.
  */
 function concededExamVerdicts(
     current: VerdictLock | null,
     validation: StoreValidation,
-    promotable: ReadonlyMap<string, StoredVerdictPayload>
+    promotable: ReadonlyMap<string, StoredVerdictPayload>,
+    exam: ReadonlySet<string>
 ): Map<string, ConcededExamVerdict> {
     const out = new Map<string, ConcededExamVerdict>();
     if (current === null) return out;
-    const exam = new Set(current.examIds ?? []);
     const locked = new Set(current.verdictIds);
     const resolvedList = validation.quarantine.resolved;
     for (let i = 0; i < resolvedList.length; i++) {
@@ -743,6 +793,9 @@ export type ExamPlan = {
      *  id leaves the lock (it stays in the store with its reason), the
      *  corrected one takes its place on the exam side. */
     corrected: { replaces: string; verdictId: string }[];
+    /** Locked exam Verdicts whose reading this plan changes, sorted: a
+     *  regrade read from their attestations (the review's "both stand"). */
+    regraded: string[];
     /** Promotable ids left out of the lock, each with why — they wait for a
      *  Promotion. */
     skipped: { verdictId: string; why: string }[];
@@ -782,7 +835,16 @@ export function planExam(
             .map((r) => [r.verdictId as string, r])
     );
     const lockedIds = current?.verdictIds ?? [];
-    const conceded = concededExamVerdicts(current, validation, promotable);
+    const examSide =
+        current === null
+            ? new Set<string>()
+            : lockedExamSide(current, validation, testPositions);
+    const conceded = concededExamVerdicts(
+        current,
+        validation,
+        promotable,
+        examSide
+    );
     const kept: StoredVerdictPayload[] = [];
     const corrected: ExamPlan["corrected"] = [];
     for (let i = 0; i < lockedIds.length; i++) {
@@ -853,16 +915,35 @@ export function planExam(
     const entries = kept.concat(named);
     const replacedIds = new Set(corrected.map((c) => c.replaces));
     const correctedIds = corrected.map((c) => c.verdictId);
+    // A locked exam Verdict is re-read from its attestations, so a regrade
+    // (the review's "both stand", a Preferred attestation) reaches the lock
+    // here: the fit never reads that side, so no weight moves. A fit-side
+    // reading is carried as committed — regrading it is a Promotion's.
+    const regradable = kept
+        .map((e) => e.verdictId)
+        .filter((id) => examSide.has(id));
+    const regradableSet = new Set(regradable);
     const readings = Object.fromEntries(
         Object.entries({
-            ...(current?.readings ?? {}),
+            ...Object.fromEntries(
+                Object.entries(current?.readings ?? {}).filter(
+                    ([id]) => !regradableSet.has(id)
+                )
+            ),
             ...promotionReadings(
                 validation,
-                correctedIds.concat(namedIds),
+                regradable.concat(correctedIds, namedIds),
                 isReferenceJudge
             ),
         }).filter(([id]) => !replacedIds.has(id))
     );
+    const regraded = regradable
+        .filter(
+            (id) =>
+                JSON.stringify(readings[id] ?? null) !==
+                JSON.stringify(current?.readings?.[id] ?? null)
+        )
+        .sort(byString);
     const examIds = (current?.examIds ?? [])
         .filter((id) => !replacedIds.has(id))
         .concat(correctedIds, namedIds);
@@ -887,12 +968,14 @@ export function planExam(
         ...(examIds.length === 0 ? {} : { examIds }),
         ...(Object.keys(corrections).length === 0 ? {} : { corrections }),
     };
-    const noop = named.length === 0 && corrected.length === 0;
+    const noop =
+        named.length === 0 && corrected.length === 0 && regraded.length === 0;
     return {
         lock: noop && current !== null ? current : lock,
         entries,
         named: namedIds,
         corrected,
+        regraded,
         skipped: [...skippedWhy.entries()]
             .map(([verdictId, why]) => ({ verdictId, why }))
             .sort((a, b) => byString(a.verdictId, b.verdictId)),
@@ -906,7 +989,7 @@ export function formatExamReport(plan: ExamPlan, lockedBefore: number): string {
     const examN = plan.lock.examIds?.length ?? 0;
     const out = [
         `== Verdict exam (issue #10851, ADR 0186 Decision 7) — player Verdicts the Weight Fit never reads`,
-        `  lock                   : ${lockedBefore} → ${plan.lock.verdictIds.length} verdicts (+${plan.named.length}, all on the exam side; ${plan.corrected.length} corrected in place)`,
+        `  lock                   : ${lockedBefore} → ${plan.lock.verdictIds.length} verdicts (+${plan.named.length}, all on the exam side; ${plan.corrected.length} corrected in place; ${plan.regraded.length} regraded)`,
         `  exam side by rule      : ${examN} verdicts`,
         `  pack                   : packs/${plan.lock.packHash}.jsonl.gz`,
         `  weights moved          : 0 (the fit side is unchanged)`,
@@ -920,6 +1003,18 @@ export function formatExamReport(plan: ExamPlan, lockedBefore: number): string {
         for (let i = 0; i < plan.corrected.length; i++) {
             const c = plan.corrected[i];
             out.push(`  ${c.replaces} → ${c.verdictId}`);
+        }
+    }
+    if (plan.regraded.length > 0) {
+        out.push(
+            `\n== exam verdicts regraded from their attestations (${plan.regraded.length}) — read with their new grade from now on`
+        );
+        for (let i = 0; i < plan.regraded.length; i++) {
+            const id = plan.regraded[i];
+            const reading = plan.lock.readings?.[id];
+            out.push(
+                `  ${id} → ${reading === undefined ? "clear" : JSON.stringify(reading)}`
+            );
         }
     }
     if (plan.skipped.length > 0) {
