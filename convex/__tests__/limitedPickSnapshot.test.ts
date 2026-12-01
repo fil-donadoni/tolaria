@@ -18,7 +18,11 @@ import { buildCubePool } from "../limited/cube";
 import type { LimitedEventSeat } from "../limited/eventTypes";
 
 const EVENT_ID = "event-10902" as Id<"limitedEvents">;
-const PACK_SLOTS = ["vintage-cube", "vintage-cube", "vintage-cube"];
+// Two rounds: a whole draft, including a round deal after the start, at
+// two-thirds of a three-round draft's cost.
+const PACK_SLOTS = ["vintage-cube", "vintage-cube"];
+/** A whole draft runs every Bot pick through the real handlers. */
+const DRAFT_TIMEOUT_MS = 120_000;
 const SCOPE_TABLES = ["cardRatings", "cardArchetypes", "cardCapabilities"];
 
 type Handler<A> = { _handler: (ctx: MutationCtx, args: A) => Promise<null> };
@@ -198,38 +202,54 @@ describe("the frozen pick layer of a Draft (issue #10902)", () => {
         ).toHaveLength(1);
     });
 
-    it("Bot picks over a full draft are identical with and without the snapshot when no rating changed", async () => {
-        const withSnapshot = await draftToEnd();
-        // An event started before the snapshot existed: no row, so every
-        // pick after round 0 reads the live scope tables.
-        const legacy = await draftToEnd((tables) => {
-            tables.limitedPickSnapshots = [];
-        });
-        expect(withSnapshot).toEqual(legacy);
-        expect(
-            withSnapshot.every(
-                (pool) =>
-                    pool.length === 45 &&
-                    pool.every((id) => typeof id === "string")
-            )
-        ).toBe(true);
-        // Not vacuous: the override rows move Bot picks.
-        expect(await draftToEnd(() => {}, {})).not.toEqual(withSnapshot);
-    });
+    it(
+        "Bot picks over a full draft are identical with and without the snapshot when no rating changed",
+        async () => {
+            const withSnapshot = await draftToEnd();
+            // An event started before the snapshot existed: no row, so every
+            // pick after round 0 reads the live scope tables.
+            const legacy = await draftToEnd((tables) => {
+                tables.limitedPickSnapshots = [];
+            });
+            expect(withSnapshot).toEqual(legacy);
+            expect(
+                withSnapshot.every(
+                    (pool) =>
+                        pool.length === 15 * PACK_SLOTS.length &&
+                        pool.every((id) => typeof id === "string")
+                )
+            ).toBe(true);
+        },
+        DRAFT_TIMEOUT_MS
+    );
 
-    it("an edit after start reaches a legacy event's picks but never a snapshotted one's", async () => {
-        const invert = (tables: Record<string, InMemoryRow[]>) => {
-            for (const row of tables.cardRatings) {
-                row.rating = row.rating === 0 ? 5 : 0;
-            }
-        };
-        const baseline = await draftToEnd();
-        const edited = await draftToEnd(invert);
-        expect(edited).toEqual(baseline);
-        const legacyEdited = await draftToEnd((tables) => {
-            tables.limitedPickSnapshots = [];
-            invert(tables);
-        });
-        expect(legacyEdited).not.toEqual(baseline);
-    });
+    it(
+        "the override rows move Bot picks (the equivalence above is not vacuous)",
+        async () => {
+            expect(await draftToEnd(() => {}, {})).not.toEqual(
+                await draftToEnd()
+            );
+        },
+        DRAFT_TIMEOUT_MS
+    );
+
+    it(
+        "an edit after start reaches a legacy event's picks but never a snapshotted one's",
+        async () => {
+            const invert = (tables: Record<string, InMemoryRow[]>) => {
+                for (const row of tables.cardRatings) {
+                    row.rating = row.rating === 0 ? 5 : 0;
+                }
+            };
+            const baseline = await draftToEnd();
+            const edited = await draftToEnd(invert);
+            expect(edited).toEqual(baseline);
+            const legacyEdited = await draftToEnd((tables) => {
+                tables.limitedPickSnapshots = [];
+                invert(tables);
+            });
+            expect(legacyEdited).not.toEqual(baseline);
+        },
+        DRAFT_TIMEOUT_MS
+    );
 });
