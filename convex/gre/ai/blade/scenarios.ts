@@ -21075,11 +21075,14 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
     },
     {
         label: "lone wait: keeps the Shivan Dragon a sixth Mountain casts next turn (issue #11473)",
-        pairOf: {
-            anchor: "lone wait: discards the Shivan Dragon five Mountains and a land-free library never cast, not the Uthden Troll (issue #11473)",
+        // Not a `pairOf` half: both entries assert a property of the
+        // activation's discard cost (a predicate), which lowers to no Verdict,
+        // so the registry could not link them as a Minimal Pair.
+        classification: {
+            kind: "conditional",
             discriminant: {
                 kind: "card",
-                detail: "A sixth Mountain: the base casts Shivan Dragon next turn.",
+                detail: "One Mountain fewer: the base never casts Shivan Dragon.",
             },
         },
         spec: {

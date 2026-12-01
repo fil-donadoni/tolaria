@@ -33,16 +33,19 @@
 // holds an answer reads the hold as a loss.
 //
 // A card takes TWO waits, each priced by its own fitted decay:
-//   - its LONE wait: the index of the first window whose whole mana covers
-//     its effective cost on its own (a six-drop on two lands), or the horizon
-//     when no window within it does. Mana value enters the hand term here as
+//   - its LONE wait: the index of the first window whose whole mana base
+//     covers its effective cost on its own (a six-drop on two lands), or the
+//     horizon when no window within it does. The base, tapped or not: mana
+//     left unspent this turn is not saved (CR 500.5), so spending it now never
+//     reads as delaying the hand — that is the queue's reading. Mana value enters the hand term here as
 //     COST, a delay, never as worth (issue #11473): a seven-drop alone on
 //     three lands, no land to come, keeps `deploymentLoneDecay ^ 4` of its
 //     worth, a two-drop
 //     castable now all of it;
-//   - its QUEUE wait: the index of its window less its lone wait, both capped
-//     at `DEPLOYMENT_WAIT_HORIZON` — the turns it waits while the cards ahead
-//     of it spend the mana. A hand the base deploys in parallel queues
+//   - its QUEUE wait: the index of its window less the index of the first
+//     window that could cast it alone out of what that window can still
+//     spend, both capped at `DEPLOYMENT_WAIT_HORIZON` — the turns it waits
+//     while the cards ahead of it spend the mana. A hand the base deploys in parallel queues
 //     nothing, and a hand a tax or a thin base serialises reads as the delay
 //     it is.
 // Its worth in hand is multiplied by
@@ -110,9 +113,10 @@ export type DeploymentWaits = {
 
 /** The waits of each card, given its effective cost and its worth, under
  *  `base`. Cards are placed most valuable first (ties: the earlier index),
- *  each in the earliest window whose remaining mana covers its cost; a card's
- *  lone wait is the first window that covers it alone, its queue wait the
- *  window it is placed in less that one. */
+ *  each in the earliest window whose remaining mana covers its cost. A card's
+ *  lone wait is the first window whose whole base (the first window's
+ *  untapped or not) covers it alone; its queue wait is the window it is
+ *  placed in less the first window that could cast it alone. */
 export function deploymentWaits(
     costs: readonly number[],
     worths: readonly number[],
@@ -129,6 +133,14 @@ export function deploymentWaits(
     for (let w = 0; w < DEPLOYMENT_WAIT_HORIZON; w++) {
         left.push(windowMana(base, w));
     }
+    // The lone wait reads the BASE, never what is left untapped of it: mana
+    // not spent this turn is not saved (CR 500.5), so tapping a land now must
+    // not read as pushing the rest of the hand a turn away. That is the
+    // queue's reading, over what the turn under way can still spend.
+    const whole: DeploymentBase = {
+        ...base,
+        firstWindowMana: Math.max(base.firstWindowMana, base.perTurnMana),
+    };
     for (let k = 0; k < n; k++) {
         const i = order[k];
         const cost = costs[i];
@@ -141,8 +153,8 @@ export function deploymentWaits(
                 break;
             }
         }
-        lone[i] = firstWindowCovering(cost, base);
-        queue[i] = wait - lone[i];
+        lone[i] = firstWindowCovering(cost, whole);
+        queue[i] = wait - firstWindowCovering(cost, base);
     }
     return { queue, lone };
 }

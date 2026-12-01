@@ -134,14 +134,24 @@ describe("deployment schedule: the lone wait (issue #11473)", () => {
 });
 
 /** `p1`, the active player in their main phase, holds one `held` on
- *  `untapped` untapped and `tapped` tapped Forests, no land in hand and a
- *  land-free library: its base never grows. */
-function loneCard(held: string, untapped: number, tapped = 0): GameState {
+ *  `forests` Forests (the first `tapped` of them tapped) and no land in hand.
+ *  Its library holds `libraryForests` Forests and nothing else (none: its
+ *  base never grows); `landsPlayed` land drops are spent this turn. */
+function loneCard(
+    held: string,
+    forests: number,
+    {
+        tapped = 0,
+        landsPlayed = 0,
+        libraryForests = 0,
+    }: { tapped?: number; landsPlayed?: number; libraryForests?: number } = {}
+): GameState {
     const forest = getCardByName("Forest")!.id;
     return makeState({
         activePlayerId: "p1",
         players: [
             makePlayer("p1", {
+                landsPlayedThisTurn: landsPlayed,
                 hand: [
                     makeInstance(getCardByName(held)!.id, {
                         id: "held",
@@ -150,12 +160,20 @@ function loneCard(held: string, untapped: number, tapped = 0): GameState {
                         zone: "hand",
                     }),
                 ],
-                battlefield: Array.from({ length: untapped + tapped }, (_, i) =>
+                battlefield: Array.from({ length: forests }, (_, i) =>
                     makeInstance(forest, {
                         id: `forest-${i}`,
                         controllerId: "p1",
                         ownerId: "p1",
-                        isTapped: i >= untapped,
+                        isTapped: i < tapped,
+                    })
+                ),
+                library: Array.from({ length: libraryForests }, (_, i) =>
+                    makeInstance(forest, {
+                        id: `library-forest-${i}`,
+                        controllerId: "p1",
+                        ownerId: "p1",
+                        zone: "library",
                     })
                 ),
             }),
@@ -279,10 +297,21 @@ describe("hand term: the lone wait, cost read as delay (issue #11473)", () => {
         // A two-drop on two untapped Forests: castable now, lone wait 0.
         const now = loneCard("Grizzly Bears", 2);
         expect(hand(now)).toBeCloseTo(hand(now, LONE_BLIND), 6);
-        // One of the two Forests tapped: castable only next turn.
-        const later = loneCard("Grizzly Bears", 1, 1);
+        // One Forest, this turn's land drop spent, a library of Forests: the
+        // second land comes next turn, and the Bears with it.
+        const later = loneCard("Grizzly Bears", 1, {
+            landsPlayed: 1,
+            libraryForests: 5,
+        });
         expect(hand(later)).toBeCloseTo(hand(later, LONE_BLIND) * lone, 6);
-        expect(hand(later)).toBeLessThan(hand(now));
+        expect(hand(later)).toBeLessThan(hand(later, LONE_BLIND));
+    });
+
+    it("reads the whole base: mana tapped this turn never delays a lone card (CR 500.5)", () => {
+        // Two Forests, both tapped: the Bears waits for the untap, not for
+        // its base, and keeps its whole worth.
+        const spent = loneCard("Grizzly Bears", 2, { tapped: 2 });
+        expect(hand(spent)).toBeCloseTo(hand(spent, BLIND), 6);
     });
 
     it("a card no window covers within the horizon takes the whole horizon's discount", () => {
