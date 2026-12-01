@@ -44630,6 +44630,14 @@
         "source": "compiled"
     },
     {
+        "name": "Hangarback Walker",
+        "scryfallId": "791c21fb-fc78-4106-9a42-abc73f41ab8b",
+        "oracleId": "dde55256-5259-44e7-a267-fca45a7f0d04",
+        "firstSet": "ori",
+        "firstPrintId": "791c21fb-fc78-4106-9a42-abc73f41ab8b",
+        "firstPrintSet": "ori"
+    },
+    {
         "name": "Hanged Executioner",
         "scryfallId": "e0d6cea1-83d1-4045-b4da-40560af86df9",
         "oracleId": "6ff4ff67-ad08-447f-a112-1a071c1474a4",
