@@ -20143,4 +20143,61 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 122.6 + CR 121.1 + CR 603.2h — "you may draw that many cards" behind
+    // the counters-put head: the count is the counters that placement put on
+    // the one creature (`$event.added`), and "Do this only once each turn"
+    // pins the action to the `mayPay` decision. Under the `mayPay` gate the
+    // canned smoke scenario reads `$event.added` as a runtime snapshot.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "4ac94586-3ac7-4ade-af31-ad0d0e3ffc4a",
+            name: "Terrasymbiosis",
+            manaCost: "{2}{G}",
+            typeLine: "Enchantment",
+            oracleText:
+                "Whenever you put one or more +1/+1 counters on a creature you control, you may draw that many cards. Do this only once each turn.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Terrasymbiosis",
+            types: ["Enchantment"],
+            manaCost: { X: 2, G: 1 },
+            oracleText:
+                "Whenever you put one or more +1/+1 counters on a creature you control, you may draw that many cards. Do this only once each turn.",
+            compiledTriggeredAbilities: [
+                {
+                    id: "terrasymbiosis-trigger",
+                    oracleText:
+                        "Whenever you put one or more +1/+1 counters on a creature you control, you may draw that many cards. Do this only once each turn.",
+                    head: {
+                        kind: "counters-put",
+                        placedBy: "you",
+                        scope: "yours",
+                        counterType: "+1/+1",
+                    },
+                    oncePerTurnAction: "$may1",
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Draw that many cards?",
+                            bind: "$may1",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$may1" },
+                            then: [
+                                {
+                                    op: "draw",
+                                    player: "controller",
+                                    count: { ref: "$event.added" },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);

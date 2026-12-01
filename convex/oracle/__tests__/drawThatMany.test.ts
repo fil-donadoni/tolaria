@@ -12,12 +12,31 @@
 //     runtime snapshot, so the fixture is what lets the form reach `ready`.
 //  2. REFUSALS — "that many" behind a head that carries no amount: the
 //     lowering site binds nothing, so the line stays `unparsed` rather than
-//     drawing 0. Terrasymbiosis's counters-put head is one of them until it
-//     carries `COUNTER_ADDED.added`.
+//     drawing 0.
+//  3. ENGINE PATH — the counters-put head names `COUNTER_ADDED.added` (CR
+//     122.6): Terrasymbiosis compiled, resolved onto the engine trigger and
+//     fired by the real counter mutator draws the counters that placement put
+//     on. Its golden is a `GOLDEN_FIXTURES` row (the `mayPay` gate again).
 
 import { describe, expect, it } from "vitest";
+import { registerTokenDefinition } from "../../cards";
+import {
+    makeInstance,
+    makePlayer,
+    makeState,
+} from "../../cards/__tests__/setup.helper";
+import { resolveCompiledTrigger } from "../../cards/compiledTriggers";
+import { getEventFieldRow } from "../../cards/eventFields";
+import type { CardInstanceState, GameState } from "../../gre/state";
+import {
+    addCounterToCard,
+    processPendingActionTriggers,
+    resolveTopOfStack,
+} from "../../gre/state";
+import { applyMayPaySubmit } from "../../gre/pendingChoiceSubmit";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
+import { GOLDEN_FIXTURES } from "../grammar/fixtures";
 import { oracleCard } from "./oracle.fixture";
 
 function definitionOf(card: ReturnType<typeof oracleCard>) {
@@ -244,20 +263,102 @@ describe("draw that many cards — refusals (issue #11412)", () => {
             )
         ).toBe(true);
     });
+});
 
-    it("refuses 'that many' behind the counters-put head: it carries no amount yet", () => {
-        expect(
-            refused(
-                oracleCard({
-                    name: "Terrasymbiosis",
-                    manaCost: "{2}{G}",
-                    typeLine: "Enchantment",
-                    oracleText:
-                        "Whenever you put one or more +1/+1 counters on a creature you control, you may draw that many cards.",
-                    power: undefined,
-                    toughness: undefined,
-                })
-            )
-        ).toBe(true);
+describe("draw that many cards — the counters-put head (CR 122.6, CR 603.2h)", () => {
+    const TERRASYMBIOSIS = GOLDEN_FIXTURES.find(
+        (row) => row.card.name === "Terrasymbiosis"
+    )!;
+    const SOURCE_ID = "test-counters-put-draw-that-many";
+    const compiled = compileCard(TERRASYMBIOSIS.card);
+    if (compiled.state !== "ready")
+        throw new Error(`Terrasymbiosis compiled ${compiled.state}`);
+    registerTokenDefinition({
+        id: SOURCE_ID,
+        name: SOURCE_ID,
+        rarity: "common",
+        manaCost: { X: 2, G: 1 },
+        types: ["Enchantment"],
+        triggeredAbilities: (
+            compiled.definition.compiledTriggeredAbilities ?? []
+        ).map(resolveCompiledTrigger),
+    });
+    const CREATURE_ID = "test-counters-put-vanilla-creature";
+    registerTokenDefinition({
+        id: CREATURE_ID,
+        name: CREATURE_ID,
+        rarity: "common",
+        manaCost: { X: 1, G: 1 },
+        types: ["Creature"],
+        subtypes: ["Bear"],
+        power: 2,
+        toughness: 2,
+    });
+
+    function setup(): { state: GameState; bear: CardInstanceState } {
+        const library = Array.from({ length: 6 }, (_, i) =>
+            makeInstance(SOURCE_ID, {
+                id: `lib-${i}`,
+                controllerId: "p1",
+                ownerId: "p1",
+                zone: "library",
+            })
+        );
+        const bear = makeInstance(CREATURE_ID, {
+            id: "bear",
+            controllerId: "p1",
+            ownerId: "p1",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    library,
+                    battlefield: [
+                        makeInstance(SOURCE_ID, {
+                            id: "terrasymbiosis",
+                            controllerId: "p1",
+                            ownerId: "p1",
+                        }),
+                        bear,
+                    ],
+                }),
+                makePlayer("p2"),
+            ],
+            activePlayerId: "p1",
+            priorityPlayerId: "p1",
+        });
+        return { state, bear };
+    }
+
+    function putAndResolve(
+        state: GameState,
+        bear: CardInstanceState,
+        count: number
+    ): void {
+        addCounterToCard(state, bear, "+1/+1", count, "p1");
+        processPendingActionTriggers(state);
+        expect(state.stack).toHaveLength(1);
+        resolveTopOfStack(state);
+        applyMayPaySubmit(state, { playerId: "p1", accept: true });
+    }
+
+    it("Terrasymbiosis: three counters put on one creature draw three cards", () => {
+        const { state, bear } = setup();
+        putAndResolve(state, bear, 3);
+        expect(state.players[0].hand).toHaveLength(3);
+    });
+
+    it("Terrasymbiosis: once the draw is taken, a second placement that turn does not trigger", () => {
+        const { state, bear } = setup();
+        putAndResolve(state, bear, 2);
+        addCounterToCard(state, bear, "+1/+1", 1, "p1");
+        processPendingActionTriggers(state);
+        expect(state.stack).toHaveLength(0);
+        expect(state.players[0].hand).toHaveLength(2);
+    });
+
+    it("the `COUNTER_ADDED.added` field is a censused number", () => {
+        const row = getEventFieldRow("COUNTER_ADDED", "added");
+        expect(row?.family).toBe("number");
     });
 });

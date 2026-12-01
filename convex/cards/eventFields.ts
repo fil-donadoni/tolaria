@@ -321,6 +321,18 @@ export const EVENT_FIELD_REGISTRY: Record<
                     : undefined,
         },
     },
+    // CR 122.6 — "whenever you put one or more +1/+1 counters on a creature
+    // you control, draw THAT MANY cards": the counters the event actually put
+    // on that one object (post-replacement), the `LIFE_GAINED.amount` shape.
+    COUNTER_ADDED: {
+        added: {
+            family: "number",
+            resolve: (e) =>
+                e.type === "COUNTER_ADDED" && Number.isFinite(e.added)
+                    ? String(e.added)
+                    : undefined,
+        },
+    },
     // CR 603.6a — "at the beginning of [step]". `activePlayerId` is the player
     // on whose step the event fired (issue #1066 — Collapsing Borders' "at the
     // beginning of EACH PLAYER'S upkeep, THAT PLAYER gains life…"). Unblocks a
