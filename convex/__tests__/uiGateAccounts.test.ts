@@ -191,9 +191,6 @@ function seededDeployment(): Record<string, InMemoryRow[]> {
         limitedPickSnapshots: [
             { _id: "picksnapshotlane", eventId: "eventlane" },
         ],
-        limitedPickSnapshots: [
-            { _id: "picksnapshotlane", eventId: "eventlane" },
-        ],
         authRateLimits: [
             { _id: "ratelane", identifier: LANE_EMAIL },
             { _id: "rateother", identifier: "test@example.com" },
