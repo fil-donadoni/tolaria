@@ -50,7 +50,7 @@ export default function VerdictDisagreementDetail({
                 </p>
             ) : (
                 <>
-                    <VerdictPositionBoard verdicts={[verdict]} />
+                    <VerdictPositionBoard verdicts={[verdict]} real />
                     <VerdictAnswerCard verdict={verdict} index={0} />
                 </>
             )}

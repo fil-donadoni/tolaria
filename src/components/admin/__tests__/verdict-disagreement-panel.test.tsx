@@ -11,6 +11,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { JudgeResultRead } from "@convex/gre/ai/verdicts/judgePosition";
 import type { JudgeRuling } from "@convex/verdictResolutions";
 import type { ReviewVerdict } from "@convex/verdictReview";
+import { verdictPositionView } from "@convex/verdictPositionView";
 import VerdictDisagreementPanel from "../verdict-disagreement-panel";
 import { judgeDisagreementsOf } from "../verdict-review-model";
 
@@ -19,6 +20,8 @@ const concedeToModel = vi.fn();
 const recordOwnerRuling = vi.fn();
 const bothStand = vi.fn();
 let rulings: JudgeRuling[] = [];
+const positionView = () =>
+    verdictPositionView(VERDICT_A.judgement.spec, undefined, "me");
 
 vi.mock("convex/react", () => ({
     useAction: (fn: { _name: string }) =>
@@ -31,7 +34,10 @@ vi.mock("convex/react", () => ({
                 : vi.fn(),
     useMutation: (fn: { _name: string }) =>
         fn._name === "recordOwnerRuling" ? recordOwnerRuling : vi.fn(),
-    useQuery: () => rulings,
+    // The real board's position (issue #11452) is its own query; every other
+    // read here is the rulings list.
+    useQuery: (fn: { _name: string }) =>
+        fn._name === "positionView" ? positionView() : rulings,
 }));
 
 vi.mock("@convex/_generated/api", () => {
@@ -200,7 +206,7 @@ describe("the disagreement review", () => {
     it("opens one with the board, both moves and the reasoning", async () => {
         await loadFile();
         fireEvent.click(await screen.findByTestId("verdict-disagreement-row"));
-        expect(screen.getByTestId("scenario-board")).toBeTruthy();
+        expect(await screen.findByTestId("static-board")).toBeTruthy();
         expect(screen.getByTestId("verdict-answer-card").textContent).toContain(
             "Pass priority"
         );
