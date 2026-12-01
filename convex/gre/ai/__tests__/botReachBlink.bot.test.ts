@@ -1,7 +1,9 @@
 // Bot-play sweep (issue #4839) — a spell that exiles a creature its caster
-// may target and returns it to the battlefield (CR 400.7, CR 603.6a) is posed with a
+// controls and returns it to the battlefield (CR 400.7, CR 603.6a) is posed with a
 // creature on the caster's side whose enters trigger the blink replays.
 // Verdicts go through the real `playBotReach` pipeline.
+// The target need only admit the caster's creature: "target creature" or
+// "target nontoken permanent" is posed the same way.
 
 import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../../cards";
