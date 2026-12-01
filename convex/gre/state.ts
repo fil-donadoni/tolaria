@@ -400,6 +400,10 @@ import {
     getOpponentId,
     getPlayer,
 } from "./lookup";
+import {
+    indicatedActionSpent,
+    noteIndicatedActionTaken,
+} from "./oncePerTurnAction";
 // The lookup leaf's helpers stay importable from the core (issue #4452); a
 // module the core imports takes them from `./lookup` instead, so it does not
 // join the core's import cycle.
@@ -21159,7 +21163,23 @@ export function buildSpellContext(
             const step = item.resolutionStep ?? 0;
             const key = `${step}:${req.choiceId}`;
             const stored = item.collectedChoices?.[key];
-            if (stored) return stored[0] === "yes";
+            if (stored) {
+                const paid = stored[0] === "yes";
+                // CR 603.2h — a "yes" to a once-each-turn instruction is the
+                // indicated action taken (no-op for any other decision).
+                if (paid) noteIndicatedActionTaken(state, item, req.choiceId);
+                return paid;
+            }
+            // CR 603.2h — "Do this only once each turn": a trigger already on
+            // the stack when its action was taken resolves without offering
+            // it again, answered inline as a Skip.
+            if (indicatedActionSpent(state, item, req.choiceId)) {
+                item.collectedChoices = {
+                    ...(item.collectedChoices ?? {}),
+                    [key]: ["no"],
+                };
+                return false;
+            }
             // ADR 0037 (#580) — a may-pay during a controlled cast's resolution
             // is the acting player's decision; resources still come from the
             // controlled player (whose pool pays the cost).

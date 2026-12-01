@@ -365,6 +365,7 @@ describe("Card Field Lifecycle — reset scopes (issue #4453)", () => {
     const KEPT_IN_GRAVEYARD_AND_EXILE = [
         "abilitiesAtLeave",
         "acceptedEntryCounters",
+        "actionsTakenThisTurn",
         "activationsThisTurn",
         "attackedDuringLastTurn",
         "baseControllerId",
@@ -569,6 +570,7 @@ describe("Card Field Lifecycle — reset scopes (issue #4453)", () => {
             "abilitiesSuppressedBy",
             "abilityLossHolds",
             "acceptedEntryCounters",
+            "actionsTakenThisTurn",
             "activationsThisTurn",
             "attackedDuringLastTurn",
             "baseControllerId",

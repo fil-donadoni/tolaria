@@ -355,7 +355,7 @@ const TRIGGER_LIMIT_COUNT = { once: 1, twice: 2 } as const;
  * and the rest is the ordinary triggered body. The limit stays attached to the
  * IR; lowering refuses any head whose factory cannot count it.
  */
-const limitedTriggeredBody: Rule<SlotIR> = rule(
+const countLimitedTriggeredBody: Rule<SlotIR> = rule(
     "triggered body with a per-turn limit",
     (span, ctx) => {
         const match = span.match(TRIGGER_LIMIT_SENTENCE);
@@ -371,6 +371,34 @@ const limitedTriggeredBody: Rule<SlotIR> = rule(
                     match[2] as keyof typeof TRIGGER_LIMIT_COUNT
                 ],
         });
+    }
+);
+
+/** CR 603.2h — the instruction a trigger's body may end on. */
+const ONCE_EACH_TURN_ACTION_SENTENCE = /^(.+)\. Do this only once each turn$/;
+
+/**
+ * "<trigger>, you may <effect>. Do this only once each turn." (CR 603.2h) —
+ * like the count limit above, a property of the ability rather than an effect
+ * sentence: read off the end, with the rest the ordinary triggered body. The
+ * instruction it caps is the body's "you may" decision, which the sentence
+ * grammar reads in several IR shapes (a bare optional, an optional cost with
+ * "If you do"), so lowering is the authority: it pins the field to the ONE
+ * top-level `mayPay` the body emits and refuses any other body.
+ */
+const limitedTriggeredBody: Rule<SlotIR> = rule(
+    "triggered body with a once-each-turn action",
+    (span, ctx) => {
+        const match = span.match(ONCE_EACH_TURN_ACTION_SENTENCE);
+        if (match === null) return countLimitedTriggeredBody.run(span, ctx);
+        const body = countLimitedTriggeredBody.run(match[1]!, ctx);
+        if (!body.ok) return body;
+        if (body.value.kind !== "triggered")
+            return fail(
+                '"Do this only once each turn" behind a non-triggered body',
+                span
+            );
+        return ok({ ...body.value, oncePerTurnAction: true as const });
     }
 );
 

@@ -379,21 +379,25 @@ describe("Ancient Cornucopia (may gain life = colours of a cast spell, once/turn
         expect(state.stack).toHaveLength(0);
     });
 
-    // CR 603.2h "Do this only once each turn" — approximated as a per-turn
-    // trigger cap (`maxTriggersPerTurn: 1`, a documented simplification, see
-    // the definition's own comment and docs/findings/2761-ancient-cornucopia-
-    // cr603-2h.md): a SECOND colored spell the same turn does not trigger the
-    // ability again at all, regardless of whether the first's may-gain was
-    // accepted.
-    it("(regression) a second colored spell the same turn does not trigger again", () => {
+    // CR 603.2h "Do this only once each turn" — the gate is the life gain
+    // TAKEN, not the trigger: a declined gain leaves the ability triggering
+    // on the next coloured spell, an accepted one ends it for the turn.
+    it("a declined gain does not spend the turn; an accepted one does (CR 603.2h)", () => {
         const { state } = setup();
         castSpell(state, ["U"]);
         resolveTopOfStack(state);
+        applyMayPaySubmit(state, { playerId: "p1", accept: false });
+        expect(state.players[0].life).toBe(20);
+
+        castSpell(state, ["W", "B"]);
+        expect(state.stack).toHaveLength(1);
+        resolveTopOfStack(state);
         applyMayPaySubmit(state, { playerId: "p1", accept: true });
-        expect(state.players[0].life).toBe(21);
+        expect(state.players[0].life).toBe(22);
+
         castSpell(state, ["W", "B", "G"]);
         expect(state.stack).toHaveLength(0);
-        expect(state.players[0].life).toBe(21);
+        expect(state.players[0].life).toBe(22);
     });
 
     // The `{T}: Add one mana of any color` ability is the established

@@ -243,6 +243,9 @@ export const vaultbornTyrant = defineCard(() => ({
     triggeredAbilities: [vaultbornTyrantEtbTrigger, vaultbornTyrantDiesTrigger],
 }));
 
+/** The may-gain decision's choice id — the indicated action of CR 603.2h. */
+const ANCIENT_CORNUCOPIA_LIFEGAIN_CHOICE = "ancient-cornucopia-lifegain";
+
 // Ancient Cornucopia — "Whenever you cast a spell that's one or more colors,
 // you may gain 1 life for each of that spell's colors. Do this only once
 // each turn.\n{T}: Add one mana of any color."
@@ -265,15 +268,9 @@ export const vaultbornTyrant = defineCard(() => ({
 // last-known-information payload (`convex/cards/abilities/triggers/
 // spellCastTrigger.ts`). Migrate to `effects[]` once #2066 lands.
 //
-// `maxTriggersPerTurn: 1` is an out-of-scope-for-this-pass simplification —
-// see docs/findings/2761-ancient-cornucopia-cr603-2h.md for the full writeup.
-// CR 603.2h conditions the trigger on whether the indicated action (gaining
-// life) was actually TAKEN this turn, not on trigger count — a player who
-// DECLINES the life gain on an earlier, low-colour-count spell should still
-// see the ability trigger again later that turn. This engine has no existing
-// "action taken" flag distinct from "ability triggered" (that would be new
-// `convex/gre/**` state); `maxTriggersPerTurn` is the nearest already-shipped
-// primitive and the one this ticket named.
+// CR 603.2h "Do this only once each turn" is `oncePerTurnAction`, naming the
+// may-gain decision: a "yes" is the indicated action, so a declined gain on an
+// earlier spell leaves the ability triggering again later that turn.
 export const ancientCornucopia = defineCard(() => ({
     id: "f977975d-0439-4731-b129-270cc4cdbb23",
     name: "Ancient Cornucopia",
@@ -299,16 +296,16 @@ export const ancientCornucopia = defineCard(() => ({
                     const colorCount = spell.colors.length;
                     const paid = ctx.requestMayPay({
                         playerId: ctx.controller,
-                        choiceId: `ancient-cornucopia-lifegain-${ctx.sourceInstanceId}`,
+                        choiceId: ANCIENT_CORNUCOPIA_LIFEGAIN_CHOICE,
                         prompt: `Gain ${colorCount} life from Ancient Cornucopia?`,
                     });
                     if (paid === undefined) return; // suspended for the decision
                     if (paid) ctx.gainLife(ctx.controller, colorCount);
                 },
             }),
-            // CR 603.2h "Do this only once each turn" — see the note above
-            // the definition (out of scope for this pass to make CR-precise).
-            maxTriggersPerTurn: 1,
+            // CR 603.2h — "Do this only once each turn": the may-gain is the
+            // indicated action.
+            oncePerTurnAction: ANCIENT_CORNUCOPIA_LIFEGAIN_CHOICE,
             // aiEffects (PRD #1423, issue #1431/#1519) — bare `resolve()`
             // trigger (the life-gain amount reads the firing spell's live
             // colour count, which no Effect Script value can read yet —

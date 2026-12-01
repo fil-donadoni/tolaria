@@ -135,8 +135,10 @@ describe("Jennifer Walters // The Sensational She-Hulk (issue #8171)", () => {
                     );
                 expect(fire(theirs, 3)).toHaveLength(0);
                 expect(fire(mine, 2)).toHaveLength(1);
-                // Second damage event the same turn: capped.
-                expect(fire(mine, 2)).toHaveLength(0);
+                // CR 603.2h — the redirect has not been taken yet (the
+                // trigger only went on the stack), so a second event still
+                // triggers.
+                expect(fire(mine, 2)).toHaveLength(1);
             });
         });
     });
@@ -145,7 +147,7 @@ describe("Jennifer Walters // The Sensational She-Hulk (issue #8171)", () => {
         const ability = twin.triggeredAbilities?.find(
             (t) => t.id === SHE_HULK_TRIGGER
         );
-        expect(ability?.maxTriggersPerTurn).toBe(1);
+        expect(ability?.oncePerTurnAction).toBe("$deal");
         expect(ability?.targetRequirement).toEqual({ type: "any", count: 1 });
         expect(JSON.stringify(ability?.effects)).toContain("$event.amount");
     });
