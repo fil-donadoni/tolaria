@@ -676,8 +676,7 @@ type ConcededExamVerdict = {
  * The locked Verdicts on the exam side, by id — the side every held-out
  * measure reads (`heldOutVerdicts`): named by rule in `examIds`, OR held out
  * by their scenario's hash bucket, each Minimal Pair resolved as one unit and
- * the Test Position override applied (`verdictSidesOf`). A rule id stays on
- * it whatever the split says, as the lock wrote it. The judgements come from
+ * the Test Position override applied (`verdictSidesOf`). The judgements come from
  * every quarantine list, so a locked Verdict a resolution has since rejected
  * still has its side.
  */
@@ -714,7 +713,9 @@ function lockedExamSide(
         ...(rule.has(id) ? { heldOutByRule: true as const } : {}),
     }));
     const sides = verdictSidesOf(verdicts, testPositions);
-    const out = new Set(rule);
+    // A rule id with no judgement to place keeps the side the lock wrote; one
+    // with a judgement takes the split's (a Test Position burns it fit-side).
+    const out = new Set([...rule].filter((id) => !judgementOf.has(id)));
     sides.forEach((side, id) => {
         if (side === "held-out") out.add(id);
     });

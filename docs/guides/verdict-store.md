@@ -379,14 +379,15 @@ the decision on the permanent split.
 1. Every promotable verdict the lock does not name enters it on the exam
    side. It is appended to `verdictIds` and listed in `examIds`. Nothing
    already locked moves, with two exceptions on the exam side, whether a
-   verdict sits there by rule (`examIds`) or by its hash bucket. An exam
-   verdict the owner conceded to the model (the
+   verdict sits there by rule (`examIds`) or by its hash bucket. First, an
+   exam verdict whose attestations changed its grade (the review's "both
+   stand") is read with the new grade; a fit-side verdict's grade waits for a
+   promotion. Second, an exam verdict the owner conceded to the model (the
    [disagreement review](verdicts-judge.md#review)) is replaced, in its slot,
    by the corrected verdict its resolution accepts, which is then named in
-   `examIds`. An exam verdict whose attestations changed its grade (the
-   review's "both stand") is read with the new grade; a fit-side verdict's
-   grade waits for a promotion. The lock records the swap in `corrections`; the conceded verdict stays in
-   the [bucket](#g-bucket), rejected with its reason, and leaves the lock. Any
+   `examIds`. The lock records the swap in `corrections`; the conceded
+   verdict stays in the [bucket](#g-bucket), rejected with its reason, and
+   leaves the lock. Any
    other locked verdict that is no longer promotable stops the run, because
    dropping it would move the weights. A Minimal Pair enters whole or not at
    all: a half whose anchor is already locked waits for a promotion, and a
