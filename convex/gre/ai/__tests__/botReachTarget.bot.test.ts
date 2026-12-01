@@ -886,6 +886,17 @@ describe("costPose — discard leg of a caster-chosen additional cost", () => {
     });
 });
 
+// Issue #8531 (CR 601.2h) — "exile six cards from your graveyard" as an
+// additional cost is unpayable on the position's one-card graveyard, so the
+// engine refused the cast and the card read `position-unmodelled`.
+describe("costPose — graveyard exile as an additional cost", () => {
+    it("plays Abhorrent Oculus", () => {
+        expect(playBotReach(getCardByName("Abhorrent Oculus")!)).toEqual({
+            outcome: "played",
+        });
+    }, 300_000);
+});
+
 // CR 701.12 — an enters-trigger that exchanges control of the card itself for
 // an opposing creature is only worth casting against a better body than its own.
 describe("targetPose — exchange of control", () => {
