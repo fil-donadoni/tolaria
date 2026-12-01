@@ -32,15 +32,23 @@
 // holding mana up so the hand behind it waits), every one-ply Eval Pair that
 // holds an answer reads the hold as a loss.
 //
-// A card's WAIT is the QUEUE it stands in: the index of its window less the
-// index of the first window that could cast it alone, both capped at
-// `DEPLOYMENT_WAIT_HORIZON`. Its worth in hand is multiplied by
-// `deploymentDelayDecay ^ wait`. The turns a card needs on its own — a
-// six-drop on two lands — are what the fitted latent discounts already price,
-// across every cost the corpus holds; what they cannot see is the hand
-// competing for one base, the turns a card waits while the cards ahead of it
-// spend the mana. So a hand the base deploys in parallel is unchanged, and a
-// hand a tax or a thin base serialises reads as the delay it is.
+// A card takes TWO waits, each priced by its own fitted decay:
+//   - its LONE wait: the index of the first window whose whole mana covers
+//     its effective cost on its own (a six-drop on two lands), or the horizon
+//     when no window within it does. Mana value enters the hand term here as
+//     COST, a delay, never as worth (issue #11473): a seven-drop alone on
+//     three lands, no land to come, keeps `deploymentLoneDecay ^ 4` of its
+//     worth, a two-drop
+//     castable now all of it;
+//   - its QUEUE wait: the index of its window less its lone wait, both capped
+//     at `DEPLOYMENT_WAIT_HORIZON` — the turns it waits while the cards ahead
+//     of it spend the mana. A hand the base deploys in parallel queues
+//     nothing, and a hand a tax or a thin base serialises reads as the delay
+//     it is.
+// Its worth in hand is multiplied by
+// `deploymentLoneDecay ^ lone × deploymentDelayDecay ^ queue`. The two decays
+// are fitted apart: one shared decay refit to about 0.93 in PR #11008, which
+// erases the queue reading the Trinisphere witness needs (below about 0.68).
 //
 // Known limits, listed so nobody reads a full value as a verdict:
 //   - only the TOTAL is read, not colours: a hand its base cannot colour reads
@@ -48,7 +56,8 @@
 //   - a source that will not untap (an untap lock) still counts in the base,
 //     and a land that makes no mana (a utility land) counts as one;
 //   - a card the base cannot cast on its own within the horizon (a tax
-//     pushing a lone spell past every window) waits nothing here;
+//     pushing a lone spell past every window) takes the whole horizon as its
+//     lone wait, never more: a twelve-drop on two lands reads as a seven-drop;
 //   - lands are never scheduled (CR 305.1 — they are played, not cast) and
 //     keep their worth.
 
@@ -91,18 +100,28 @@ function firstWindowCovering(cost: number, base: DeploymentBase): number {
     return DEPLOYMENT_WAIT_HORIZON;
 }
 
-/** The queue wait of each card, given its effective cost and its worth,
- *  under `base`. Cards are placed most valuable first (ties: the earlier
- *  index), each in the earliest window whose remaining mana covers its cost;
- *  a card's wait is that window less the first one that covers it alone. */
+/** The two waits of each card (indices follow the input). */
+export type DeploymentWaits = {
+    /** Windows the card waits behind the cards placed before it. */
+    queue: number[];
+    /** Windows until its base covers its cost on its own. */
+    lone: number[];
+};
+
+/** The waits of each card, given its effective cost and its worth, under
+ *  `base`. Cards are placed most valuable first (ties: the earlier index),
+ *  each in the earliest window whose remaining mana covers its cost; a card's
+ *  lone wait is the first window that covers it alone, its queue wait the
+ *  window it is placed in less that one. */
 export function deploymentWaits(
     costs: readonly number[],
     worths: readonly number[],
     base: DeploymentBase
-): number[] {
+): DeploymentWaits {
     const n = costs.length;
-    const waits = new Array<number>(n).fill(0);
-    if (n === 0) return waits;
+    const queue = new Array<number>(n).fill(0);
+    const lone = new Array<number>(n).fill(0);
+    if (n === 0) return { queue, lone };
     const order = Array.from({ length: n }, (_, i) => i).sort(
         (a, b) => worths[b] - worths[a] || a - b
     );
@@ -122,9 +141,10 @@ export function deploymentWaits(
                 break;
             }
         }
-        waits[i] = wait - firstWindowCovering(cost, base);
+        lone[i] = firstWindowCovering(cost, base);
+        queue[i] = wait - lone[i];
     }
-    return waits;
+    return { queue, lone };
 }
 
 /** The share of its worth a card waiting `wait` windows keeps. */
