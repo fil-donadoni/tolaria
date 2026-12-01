@@ -536,7 +536,10 @@ gave them, their reading of the decision: the Plan in force, their verbatim
 words, the Verdict Grade (`clear` / `preferred` / `indifferent`) and, on
 `preferred` only, the candidates they would also accept (issue #10086). None
 of that enters the verdict id. Two testers agreeing — even with different
-grades — are one verdict object with two attestations.
+grades — are one verdict object with two attestations. An author who changes
+their reading writes a new revision, at
+`attestations/<verdictId>/<author>/<revisionId>`; every reader keeps each
+author's newest (ADR 0128 § Amendment, issue #11395).
 
 ### <a id="g-outbox"></a>Outbox
 

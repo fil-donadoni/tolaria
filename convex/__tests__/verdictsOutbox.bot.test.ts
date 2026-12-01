@@ -20,7 +20,8 @@ import {
 } from "../gre/ai/verdicts/identity";
 import {
     VerdictStoreIntegrityError,
-    attestationObjectName,
+    attestationRevisionPrefix,
+    legacyAttestationObjectName,
     decodeAttestationObject,
     encodeAttestationObject,
     encodeVerdictObject,
@@ -217,7 +218,9 @@ describe("the drain stores, re-reads, and only then slims (issue #3580)", () => 
         expect(report).toEqual({ stored: 1, alreadySlim: 0, pending: [] });
         const author = "jovial-guineapig-250:u-tester";
         expect([...store.objects.keys()].sort()).toEqual([
-            attestationObjectName(VERDICT_ID, author),
+            expect.stringContaining(
+                attestationRevisionPrefix(VERDICT_ID, author)
+            ),
             verdictObjectName(VERDICT_ID),
         ]);
         expect(await readVerdict(store, VERDICT_ID)).toEqual(JUDGEMENT);
@@ -412,8 +415,15 @@ describe("one judgement on two deployments (issue #3580, ADR 0128 §3/§4)", () 
             verdictObjectName(VERDICT_ID),
         ]);
         expect(await store.list("attestations/")).toEqual([
-            attestationObjectName(VERDICT_ID, "jovial-guineapig-250:k17prod"),
-            attestationObjectName(VERDICT_ID, "local-3210:j57dev"),
+            expect.stringContaining(
+                attestationRevisionPrefix(
+                    VERDICT_ID,
+                    "jovial-guineapig-250:k17prod"
+                )
+            ),
+            expect.stringContaining(
+                attestationRevisionPrefix(VERDICT_ID, "local-3210:j57dev")
+            ),
         ]);
         expect(
             (await readAttestation(store, VERDICT_ID, "local-3210:j57dev"))
@@ -457,7 +467,7 @@ describe("the attestation's author is ${deployment}:${userId} (issue #3580)", ()
         expect(() =>
             verdictAuthorOf("jovial-guineapig-250", "tessa@example.com")
         ).toThrow("Not a verdict author");
-        expect(() => attestationObjectName(VERDICT_ID, "Tessa")).toThrow(
+        expect(() => attestationRevisionPrefix(VERDICT_ID, "Tessa")).toThrow(
             "Not a verdict author"
         );
     });
@@ -478,7 +488,10 @@ describe("attestation objects are verified against their names (issue #3580)", (
 
     it("refuses an attestation stored under another author's name", () => {
         const { bytes } = encodeAttestationObject(attestation);
-        const name = attestationObjectName(VERDICT_ID, "local-3210:someone");
+        const name = legacyAttestationObjectName(
+            VERDICT_ID,
+            "local-3210:someone"
+        );
         expect(() => decodeAttestationObject(name, bytes)).toThrow(
             VerdictStoreIntegrityError
         );
@@ -626,7 +639,7 @@ describe("an attestation written before the reading existed (issue #10086)", () 
     // Bytes as the store held them before issue #10086, written out by hand:
     // re-encoding with today's code would prove only that today agrees with
     // itself.
-    const name = attestationObjectName(
+    const name = legacyAttestationObjectName(
         "v1-" + "a".repeat(64),
         "jovial-guineapig-250:u-tester"
     );

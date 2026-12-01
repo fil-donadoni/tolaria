@@ -272,8 +272,9 @@ export function quarantineContestedPositions<V extends VerdictJudgement>(
         }
     }
 
-    // One attestation per (verdict, author): the store names the object by
-    // both, so a second one in the input is the same object read twice.
+    // One attestation per (verdict, author): every store reader keeps only
+    // the author's newest word (`currentAttestation.ts`), so a second one in
+    // the input is the same word read twice, from the store and the outbox.
     // The judge's grade rides along (`grade.ts` reads it); the rest of an
     // attestation's provenance is not this classification's.
     type Attested = Pick<
