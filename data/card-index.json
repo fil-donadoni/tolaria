@@ -26196,6 +26196,16 @@
         "source": "compiled"
     },
     {
+        "name": "Doorkeeper Thrull",
+        "scryfallId": "80a1cd28-d2a5-4d1a-aa03-a6a5958ae432",
+        "oracleId": "0eaea4fd-a377-4541-9bdd-14921034a975",
+        "firstSet": "mkm",
+        "firstPrintId": "80a1cd28-d2a5-4d1a-aa03-a6a5958ae432",
+        "firstPrintSet": "mkm",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Dori, Bearer of Friends",
         "scryfallId": "d2f60ad0-c887-4585-85f8-afcf72fb80d0",
         "oracleId": "58acd6b2-730c-4472-a34a-f2784977aca8",
@@ -48190,6 +48200,26 @@
         "source": "compiled"
     },
     {
+        "name": "Hushbringer",
+        "scryfallId": "663b3e6f-1099-4de8-a0a7-6f1919c38010",
+        "oracleId": "3d21f710-6bbc-41ae-a8e5-02debe3e02bd",
+        "firstSet": "eld",
+        "firstPrintId": "663b3e6f-1099-4de8-a0a7-6f1919c38010",
+        "firstPrintSet": "eld",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Hushwing Gryff",
+        "scryfallId": "7b44eb0d-5a3a-4624-aee4-11d6978fb4b0",
+        "oracleId": "a0d615b3-7ee3-43d7-ad37-5f7f1544a8db",
+        "firstSet": "m15",
+        "firstPrintId": "7b44eb0d-5a3a-4624-aee4-11d6978fb4b0",
+        "firstPrintSet": "m15",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Huskburster Swarm",
         "scryfallId": "ed2f61d7-4eb0-41c5-8a34-a0793c2abc51",
         "oracleId": "faefb352-575c-49f7-9f7a-96f2279a077b",
@@ -52508,6 +52538,16 @@
         "firstSet": "ody",
         "firstPrintId": "c2ffb8e7-7ae3-4846-b3da-ca6b4598eb7c",
         "firstPrintSet": "ody"
+    },
+    {
+        "name": "Karn, Argent Defender",
+        "scryfallId": "1ebbbddb-2dc3-4194-b72b-13bcebe2ab89",
+        "oracleId": "aecc621f-67da-41a7-9d47-05ded302ae35",
+        "firstSet": "fra",
+        "firstPrintId": "1ebbbddb-2dc3-4194-b72b-13bcebe2ab89",
+        "firstPrintSet": "fra",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Karn, Scion of Urza",
@@ -103557,6 +103597,16 @@
         "source": "compiled"
     },
     {
+        "name": "Tocatli Honor Guard",
+        "scryfallId": "a3fc3501-e7bd-4589-98c5-4476258842ea",
+        "oracleId": "ac946047-4933-4b55-a4eb-85abde1839bb",
+        "firstSet": "xln",
+        "firstPrintId": "a3fc3501-e7bd-4589-98c5-4476258842ea",
+        "firstPrintSet": "xln",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Toe-Breaking Helmet",
         "scryfallId": "f8b749f3-e118-4419-a478-2a9c644b9137",
         "oracleId": "fd254cdd-746b-4b03-ac82-76b6d8525470",
@@ -103948,6 +103998,16 @@
         "firstPrintId": "8840551f-d43a-487f-a960-9b220dec5df4",
         "firstPrintSet": "shm",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Torpor Orb",
+        "scryfallId": "953610f6-ea96-4e71-969f-50ecac09c091",
+        "oracleId": "97326cad-b13c-4e52-82ce-850a39e5ff08",
+        "firstSet": "nph",
+        "firstPrintId": "953610f6-ea96-4e71-969f-50ecac09c091",
+        "firstPrintSet": "nph",
+        "rarity": "rare",
         "source": "compiled"
     },
     {

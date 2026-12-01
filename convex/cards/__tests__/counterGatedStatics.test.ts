@@ -98,6 +98,7 @@ const KIND_MATERIALIZATION: Record<
     "cast-timing-lock": "recomputed",
     "activation-restriction": "recomputed",
     "spell-counter-immunity": "recomputed",
+    "trigger-suppression": "recomputed",
     "cast-permission": "recomputed",
     // --- materialized by beginApplyingStaticEffects -----------------------
     "keyword-grant": "materialized",

@@ -286,6 +286,14 @@ export type StaticClauseIR =
      *  activated": every creature's activated abilities, mana abilities
      *  included, are locked while the source is on the battlefield. */
     | { readonly kind: "creature-activation-lock" }
+    /** CR 603.2 — "<objects> entering [or dying] don't cause abilities to
+     *  trigger": the matching objects' entering (and dying) events trigger
+     *  nothing while the source is on the battlefield. */
+    | {
+          readonly kind: "trigger-suppression";
+          readonly types: readonly ("Artifact" | "Creature")[];
+          readonly dying: boolean;
+      }
     /** CR 601.3 / 118.9 — a board permission to cast a CLASS of spells. */
     | {
           readonly kind: "cast-permission";
@@ -1626,6 +1634,30 @@ export const creatureActivationLockRule: Rule<StaticClauseIR> = pattern(
     /^Activated abilities of creatures can't be activated$/,
     (): RuleResult<StaticClauseIR> =>
         ok({ kind: "creature-activation-lock" as const })
+);
+
+// ── Frame: trigger suppression (CR 603.2) ──────────────────────────────────
+
+/**
+ * CR 603.2 — "Creatures entering don't cause abilities to trigger" (Torpor
+ * Orb), "Artifacts and creatures entering [the battlefield] …" (Doorkeeper
+ * Thrull, Karn, Argent Defender) and "Creatures entering or dying …"
+ * (Hushbringer). Anchored on the whole sentence: only the two printed nouns,
+ * only entering with an optional dying, so a controller scope, another verb
+ * or a narrower noun ("nontoken creatures") refuses.
+ */
+export const triggerSuppressionRule: Rule<StaticClauseIR> = pattern(
+    "trigger suppression",
+    /^(Creatures|Artifacts and creatures) entering(?: the battlefield)?( or dying)? don't cause abilities to trigger$/,
+    (match): RuleResult<StaticClauseIR> =>
+        ok({
+            kind: "trigger-suppression" as const,
+            types:
+                match[1] === "Creatures"
+                    ? (["Creature"] as const)
+                    : (["Artifact", "Creature"] as const),
+            dying: match[2] !== undefined,
+        })
 );
 
 // ── Frame: board cast permission (CR 601.3 / 118.9) ────────────────────────
@@ -4228,6 +4260,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         attackManaTaxRule,
         attackProhibitionRule,
         creatureActivationLockRule,
+        triggerSuppressionRule,
         castPermissionRule,
         entersTappedPlain,
         entersTappedWithCounters,
