@@ -44,6 +44,7 @@ import {
 import {
     effectiveAbilityOf,
     isDeferrableStackAbility,
+    isThisTurnPayoffAbility,
     isTransientOnlyAbility,
     spendsStandingPermanent,
 } from "../ai/abilityTiming";
@@ -494,6 +495,49 @@ describe("isTransientOnlyAbility — Op-derived, fail-closed (issue #1890)", () 
                 ],
             })
         ).toBe(false);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// 4b. The sacrifice conversions' wider reading: a regeneration shield is a
+//     this-turn payoff (CR 701.19a, issue #6750)
+// ---------------------------------------------------------------------------
+describe("isThisTurnPayoffAbility — a regeneration shield ends with the turn (CR 701.19a)", () => {
+    const mother = effectiveAbilityOf(perm(MOTHER, "mom"), MOTHER_ABILITY)!;
+    const zap = effectiveAbilityOf(perm(SORCERER, "tim"), SORCERER_ZAP)!;
+    /** "Sacrifice a creature: Regenerate this creature." */
+    const regenerate: ActivatedAbility = {
+        id: "regen",
+        cost: { sacrificeFilter: { types: ["Creature"] } },
+        useStack: true,
+        effects: [{ op: "regenerate", target: { ref: "$source" } }],
+    };
+
+    it("TRUE for a regeneration shield, which the narrower reading refuses", () => {
+        expect(isThisTurnPayoffAbility(regenerate)).toBe(true);
+        expect(isTransientOnlyAbility(regenerate)).toBe(false);
+    });
+
+    it("TRUE for an until-end-of-turn effect, as the narrower reading is", () => {
+        expect(isThisTurnPayoffAbility(mother)).toBe(true);
+    });
+
+    it("FALSE when a lasting Op rides beside the shield", () => {
+        expect(
+            isThisTurnPayoffAbility({
+                ...regenerate,
+                effects: [...regenerate.effects!, ...zap.effects!],
+            })
+        ).toBe(false);
+    });
+
+    it("FALSE with no Effect Script to read — fail closed", () => {
+        expect(
+            isThisTurnPayoffAbility({ ...regenerate, effects: undefined })
+        ).toBe(false);
+        expect(isThisTurnPayoffAbility({ ...regenerate, effects: [] })).toBe(
+            false
+        );
     });
 });
 
