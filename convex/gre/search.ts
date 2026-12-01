@@ -2926,6 +2926,17 @@ function moverInterest(view: GameState, pid: string): string {
  *    * makes the sane block — `policyValue` folds the declared block exchange in,
  *      so a profitable block out-scores a bad one or no block.
  *
+ *  Past the reward clip (`materialFull`, ADR 0176) every candidate maps to the
+ *  same reward, so the Bot's own pick there was a coin flip: with a winning
+ *  board it fed its creatures to a sacrifice outlet for a shield nothing
+ *  threatened, until a forced "sacrifice a creature" took the winner itself,
+ *  and the cast that built the board read worse than passing. When the Bot
+ *  is the mover, a tie on reward is broken by the unclipped policy value it
+ *  was clipped from (`policyValue`), then by the RNG draw as before. Below
+ *  the clip a reward tie is a value tie, so nothing changes there. The
+ *  opponent's ties stay a coin flip: ADR 0176 measured a greedy far-ahead
+ *  opponent as the change that moves the Bot's far-behind lines.
+ *
  *  Exposed as a named seam (like `selectRootMove` / `isDiscouragedRolloutMove`)
  *  so it is unit-testable in isolation without running a full search.
  *  Deterministic given the `rng` stream. */
@@ -2947,6 +2958,9 @@ export function selectRolloutMove(
     const held = heldInstantProbe(state, pid, memo);
     let bestScore = -Infinity;
     let best: Move[] = [];
+    // The unclipped policy value of each move in `best`, index for index:
+    // read only to break a tie on reward when the Bot is the mover.
+    let bestValues: number[] = [];
     // Once for the ply, like `held`: it reads the pre-move window only.
     const passResolved = passResolvedItemId(state, pid);
     // Every candidate below is cloned, applied and evaluated: one probe each.
@@ -2957,18 +2971,16 @@ export function selectRolloutMove(
         applyMoveInSearch(probe, pid, move);
         // `policyValue` is from the bot's view; flip for the opponent so each
         // mover greedily maximizes ITS own reward (a competent opponent).
-        const r = rewardFromValue(
-            policyValue(
-                probe,
-                botId,
-                move,
-                weights,
-                pid,
-                answeredStackItemId(state, pid, move),
-                passResolved
-            ),
-            weights
+        const value = policyValue(
+            probe,
+            botId,
+            move,
+            weights,
+            pid,
+            answeredStackItemId(state, pid, move),
+            passResolved
         );
+        const r = rewardFromValue(value, weights);
         let moverReward = moverIsBot ? r : 1 - r;
         if (isDiscouragedRolloutMove(state, pid, move)) {
             moverReward -= weights.rolloutGuardrailPenalty;
@@ -2985,11 +2997,25 @@ export function selectRolloutMove(
         if (moverReward > bestScore) {
             bestScore = moverReward;
             best = [move];
+            bestValues = [value];
         } else if (moverReward === bestScore) {
             best.push(move);
+            bestValues.push(value);
         }
     }
-    return best[Math.floor(rng() * best.length)];
+    const pool = moverIsBot ? highestValued(best, bestValues) : best;
+    // One draw whatever the pool's size: the stream is the same as before.
+    return pool[Math.floor(rng() * pool.length)];
+}
+
+/** The moves of `moves` whose `values` entry is the highest (same index).
+ *  `moves` itself when they all share it, so a tie below the clip keeps its
+ *  whole set. */
+function highestValued(moves: Move[], values: readonly number[]): Move[] {
+    let high = -Infinity;
+    for (let i = 0; i < values.length; i++) high = Math.max(high, values[i]);
+    const kept = moves.filter((_, i) => values[i] === high);
+    return kept.length === moves.length ? moves : kept;
 }
 
 // ---------------------------------------------------------------------------
