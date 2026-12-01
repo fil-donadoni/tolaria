@@ -4515,9 +4515,16 @@ export type PlaybookRootPreference = { key: string; weight: number };
  *  policy prior's coefficient (`ActionPriorConfig.c`) is small next to UCB1's
  *  exploration, so even the whole prior mass moves a root's visits too
  *  little to change a pick. This one decays with the proposed move's own
- *  visits, so a proposal the rollouts score as clearly worse is visited
- *  about `weight · √N / gap` times and then left — a preference, never a
- *  pick. Exported as a test seam. */
+ *  visits, so a proposal the rollouts score as worse by `gap` is visited
+ *  about `weight · √N / gap` times and then left.
+ *
+ *  How far that is from a pick depends on the weight AND the budget:
+ *  `selectRootMove` reads only the candidates within `visitTol` of the most
+ *  visited, so once `weight · √N / gap` approaches the whole budget `N` the
+ *  proposal is the only one left and is played whatever its mean. The pull is
+ *  strongest on a small budget and a narrow reward band. Measured on a lethal
+ *  Bolt at 300 iterations: weight 1 leaves the Bolt to the search, weight 2
+ *  plays the proposed `pass`. Exported as a test seam. */
 export function playbookRootBonus(
     preference: PlaybookRootPreference | null,
     key: string,

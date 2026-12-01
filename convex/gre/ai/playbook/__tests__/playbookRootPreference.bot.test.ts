@@ -198,6 +198,33 @@ describe("Playbook root preference (ADR 0187 Decision 2)", () => {
         expect(steered.ok, steered.failureMessage).toBe(true);
     }, 120_000);
 
+    it("the UCB1 control arm makes the proposal too", () => {
+        const playbook = inMemoryPlaybook([
+            entryProposing(THREE_CREATURES, {
+                kind: "cast-spell",
+                card: "Grizzly Bears",
+            }),
+        ]);
+        const expectBears: BladeScenario = {
+            ...THREE_CREATURES,
+            expect: {
+                moves: [{ kind: "cast-spell", card: "Grizzly Bears" }],
+            },
+        };
+        const control: SearchVariant = { name: "ucb1", actionPriors: null };
+        expect(
+            runBladeScenario(expectBears, control).ok,
+            "the UCB1 arm alone must not already cast the Bears"
+        ).toBe(false);
+        const steered = runBladeScenario(
+            expectBears,
+            { ...STEERING, actionPriors: null },
+            "search",
+            playbook
+        );
+        expect(steered.ok, steered.failureMessage).toBe(true);
+    }, 120_000);
+
     it("a proposal that loses on the engine is overridden", () => {
         const playbook = inMemoryPlaybook([
             entryProposing(LETHAL_BOLT, { kind: "pass" }),

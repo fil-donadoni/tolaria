@@ -359,9 +359,11 @@ export type EvalWeights = {
      *  the Playbook's own PUCT term on the proposed root move,
      *  `w · √(parentVisits) / (1 + childVisits)` (`playbookRootBonus` in
      *  `search.ts`). Root only, the Bot's own decision only: inside the tree
-     *  the selection is today's. A preference, never a pick:
-     *  `selectRootMove` still reads the search's statistics, so a proposal
-     *  that loses on the engine loses. `0` is off — the shipped value, in
+     *  the selection is today's. `selectRootMove` still reads the search's
+     *  statistics, so at a moderate weight a proposal that loses on the
+     *  engine loses; a weight large next to the reward gap and the budget
+     *  crowds every other candidate out of the visit band, and then the
+     *  proposal is played whatever it scores (`playbookRootBonus`). `0` is off — the shipped value, in
      *  every Difficulty (they differ by budget, never by weights), until the
      *  Playbook is first read on the exam (ADR 0187 Decision 9). A
      *  search-side constant, never fitted. */
