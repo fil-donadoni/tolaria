@@ -100809,6 +100809,16 @@
         "source": "compiled"
     },
     {
+        "name": "Terrasymbiosis",
+        "scryfallId": "26008c7d-5dbe-4da2-b475-4dd307e7bc68",
+        "oracleId": "4ac94586-3ac7-4ade-af31-ad0d0e3ffc4a",
+        "firstSet": "eoe",
+        "firstPrintId": "26008c7d-5dbe-4da2-b475-4dd307e7bc68",
+        "firstPrintSet": "eoe",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Terravore",
         "scryfallId": "c39c412b-2f21-483a-b744-5d55bc007c0d",
         "oracleId": "f44fb61a-9aa5-4178-b958-5115d62a7f50",
