@@ -30274,6 +30274,7 @@
         {"id":"613.7a","line":"// CR 613.7a — the source's layer timestamp. Minted BEFORE the derivations","sites":1,"status":"baseline"},
         {"id":"709.4b","line":"* half is priced as the half rather than as the CR 709.4b summed card.","sites":1,"status":"baseline"},
         {"id":"603.4","line":"// to exist, so a CR 603.4 intervening-if re-check at resolution must read","sites":1,"status":"baseline"},
+        {"id":"603.10","line":"// CR 603.10 — the creature is found in its graveyard by its (raw)","sites":1,"status":"confirmed","ruleHash":"fef9f8dba4f8cdd2"},
         {"id":"105.2b","line":"describe(\"SpellFilter.colorCountAtLeast (CR 105.2b)\", () => {","sites":1,"status":"confirmed","ruleHash":"e603a0129bbf0c12"},
         {"id":"118.1","line":"// cost — \"Exile the top card of your library\" (CR 118.1 / 118.3). The ability","sites":1,"status":"confirmed","ruleHash":"35ee7c531519b8b9"},
         {"id":"514.2","line":"it(\"reverts control at cleanup and taps the artifact (CR 514.2 / 701.20a)\", () => {","sites":1,"status":"baseline"},
