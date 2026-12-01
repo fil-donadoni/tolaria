@@ -154,6 +154,14 @@ describe("libraryPutPose", () => {
         expect(library.map((c) => c.name)).toEqual(["Juggernaut"]);
     });
 
+    // CR 205.3m — a filter naming a creature type no other candidate carries
+    // ("a Dragon permanent card") is posed with a creature of that type.
+    it("poses a Dragon for a search whose filter names the Dragon subtype", () => {
+        expect(libraryPutPose(getCardByName("Dragonstorm")!)).toEqual([
+            { name: "Dragon Whelp", owner: "me", zone: "library", position: 1 },
+        ]);
+    });
+
     it("poses nothing for a search split into per-category filters", () => {
         expect(libraryPutPose(getCardByName("Gaea's Balance")!)).toEqual([]);
     });
@@ -182,6 +190,8 @@ describe("playBotReach on a library search", () => {
         "Plea for Guidance",
         "Solve the Equation",
         "Steelshaper's Gift",
+        // A battlefield search whose filter names a creature subtype.
+        "Dragonstorm",
     ])("plays %s", (name) => {
         expect(playBotReach(getCardByName(name)!).outcome).toBe("played");
     });
