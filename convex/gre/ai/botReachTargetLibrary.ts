@@ -149,7 +149,7 @@ export function targetLibraryPose(
         const name = GRAVEYARD_CANDIDATES.find((n) => {
             const card = tryGetCardByName(n);
             return (
-                card !== undefined &&
+                card != null &&
                 card.flashback !== undefined &&
                 (search.filter === undefined ||
                     definitionMatchesFilter(card, search.filter, "graveyard"))
