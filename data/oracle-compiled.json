@@ -27587,7 +27587,6 @@
         {"key":"never-chosen › Creature [haste,trample] › sacrifice","outcome":"ignored","cards":1},
         {"key":"never-chosen › Creature [menace] › exileTopOfLibrary+grantCastFromExile","outcome":"ignored","cards":1},
         {"key":"never-chosen › Creature [persist] › moveZone","outcome":"ignored","cards":1},
-        {"key":"never-chosen › Creature › choice+sacrifice","outcome":"ignored","cards":1},
         {"key":"never-chosen › Creature › createToken+gainLife","outcome":"ignored","cards":1},
         {"key":"never-chosen › Creature › destroy+forEach+pump","outcome":"ignored","cards":1},
         {"key":"never-chosen › Creature › exile+if+mayPay+moveZone","outcome":"ignored","cards":1},
@@ -76679,7 +76678,7 @@
 
         {"oracleId":"b1e650eb-aa18-4fda-bb8d-9c60ffc9d136","name":"Quickbeast Amulet","state":"unparsed","gaps":["08c18079a728","7a24d5ebf0ec"]},
 
-        {"oracleId":"b1e6921e-e460-4e58-82b0-d98ee31c279d","name":"Accursed Centaur","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["choice","sacrifice"],"definition":{"name":"Accursed Centaur","types":["Creature"],"subtypes":["Zombie","Centaur"],"manaCost":{"B":1},"power":2,"toughness":2,"oracleText":"When this creature enters, sacrifice a creature.","compiledTriggeredAbilities":[{"id":"accursed-centaur-trigger","oracleText":"When this creature enters, sacrifice a creature.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"choice","kind":"sacrifice-permanents","player":"controller","zone":"battlefield","filter":{"type":"Creature"},"count":1,"prompt":"Sacrifice a creature.","bind":"$sacrifice1"},{"op":"sacrifice","permanents":{"ref":"$sacrifice1"}}]}]},"botReach":"ignored","botGap":"never-chosen › Creature › choice+sacrifice"},
+        {"oracleId":"b1e6921e-e460-4e58-82b0-d98ee31c279d","name":"Accursed Centaur","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["choice","sacrifice"],"definition":{"name":"Accursed Centaur","types":["Creature"],"subtypes":["Zombie","Centaur"],"manaCost":{"B":1},"power":2,"toughness":2,"oracleText":"When this creature enters, sacrifice a creature.","compiledTriggeredAbilities":[{"id":"accursed-centaur-trigger","oracleText":"When this creature enters, sacrifice a creature.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"choice","kind":"sacrifice-permanents","player":"controller","zone":"battlefield","filter":{"type":"Creature"},"count":1,"prompt":"Sacrifice a creature.","bind":"$sacrifice1"},{"op":"sacrifice","permanents":{"ref":"$sacrifice1"}}]}]},"botReach":"played"},
 
         {"oracleId":"b1e76ce9-6f39-419c-99e3-ede2dfa4858c","name":"Nebelgast Beguiler","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["tapUntap"],"definition":{"name":"Nebelgast Beguiler","types":["Creature"],"subtypes":["Spirit"],"manaCost":{"X":4,"W":1},"power":2,"toughness":5,"oracleText":"{W}, {T}: Tap target creature.","activatedAbilities":[{"id":"nebelgast-beguiler-ability","oracleText":"{W}, {T}: Tap target creature.","cost":{"mana":{"W":1},"tap":true},"useStack":true,"effects":[{"op":"tapUntap","action":"tap","target":{"target":0}}],"targetRequirement":{"type":"Creature","count":1}}]},"botReach":"played"},
 

@@ -272,9 +272,15 @@ const COPY_TOKEN_REPRESENTATIVE_STAT = 2; // unknown copied body's P/T — same 
  *
  *  `ownPermanents` holds the names bound to a permanent the script itself put
  *  onto its controller's battlefield (`ownPermanentBoundBy`). Read by
- *  {@link namesOwnPermanent}. */
+ *  {@link namesOwnPermanent}.
+ *
+ *  `ownSacrificePools` maps a `controllerChosenPicks` name bound by a
+ *  `sacrifice-permanents` pick of the controller's OWN battlefield, at a
+ *  literal count, to that pick's filter and count: what a lens attached to a
+ *  real board reads the sacrifice's cost off (`LatentLens.ownSacrificeUnits`). */
 type ScriptScope = {
     readonly controllerChosenPicks: ReadonlySet<string>;
+    readonly ownSacrificePools: ReadonlyMap<string, OwnSacrificePool>;
     readonly coinFlipSeriesWinProbability: ReadonlyMap<string, number>;
     readonly counteredSourceBindings: ReadonlySet<string>;
     readonly ownPermanents: ReadonlySet<string>;
@@ -288,6 +294,7 @@ type ScriptScope = {
 /** The scope a script walk starts from — nothing bound yet. */
 const EMPTY_SCRIPT_SCOPE: ScriptScope = {
     controllerChosenPicks: new Set<string>(),
+    ownSacrificePools: new Map<string, OwnSacrificePool>(),
     coinFlipSeriesWinProbability: new Map<string, number>(),
     counteredSourceBindings: new Set<string>(),
     ownPermanents: new Set<string>(),
@@ -1456,7 +1463,38 @@ function withBindingsOf(
         return scope;
     }
     if (op.candidates !== undefined) return scope;
-    return withControllerChosenPick(scope, op.bind);
+    return withOwnSacrificePool(withControllerChosenPick(scope, op.bind), op);
+}
+
+/** The filter and count of a controller-chosen sacrifice of the controller's
+ *  own permanents (`ScriptScope.ownSacrificePools`). */
+type OwnSacrificePool = {
+    readonly filter: EffectCardFilter | undefined;
+    readonly count: number;
+};
+
+/** Records `op`'s pool when it is a `sacrifice-permanents` pick of the
+ *  controller's own battlefield at a literal count, and nothing narrows the
+ *  pool past its filter (a superlative, every controller's battlefield, a
+ *  category split). `scope` itself otherwise. */
+function withOwnSacrificePool(
+    scope: ScriptScope,
+    op: OpOf<"choice">
+): ScriptScope {
+    if (
+        op.bind === undefined ||
+        op.kind !== "sacrifice-permanents" ||
+        op.zone !== "battlefield" ||
+        typeof op.count !== "number" ||
+        op.allControllers !== undefined ||
+        op.superlative !== undefined ||
+        op.categories !== undefined
+    ) {
+        return scope;
+    }
+    const pools = new Map(scope.ownSacrificePools);
+    pools.set(op.bind, { filter: op.filter, count: op.count });
+    return { ...scope, ownSacrificePools: pools };
 }
 
 /** The name an Op binds to a permanent it just put onto its controller's
@@ -1702,6 +1740,29 @@ function withCapturedScopeAliases(
         }
     }
     return seeded;
+}
+
+/** What a controller-chosen sacrifice of `picks` costs its controller: the
+ *  board reading of an ETB Ability's lens (`LatentLens.ownSacrificeUnits`),
+ *  at the `destroy` completeness an edict's own side takes (CR 701.21a — the
+ *  controller gives up its cheapest), else the flat `SAC_SELF_COST`. The flat
+ *  cost priced the creature an ETB sacrifice takes well under that
+ *  creature's board worth, so such a card read as worth more held than cast. */
+function ownSacrificeCost(
+    picks: EffectRef,
+    ctx: GroundingContext,
+    scope: ScriptScope
+): number {
+    const pool = scope.ownSacrificePools.get(picks.ref);
+    const units =
+        pool && ctx.latent.ownSacrificeUnits?.(pool.filter, pool.count);
+    if (units === undefined) return SAC_SELF_COST;
+    return -pricedFraction(
+        ctx,
+        "boardRemoval",
+        REMOVAL_COMPLETENESS.destroy,
+        units
+    );
 }
 
 /** issue #3292 — true when a `sacrifice`'s bare picks ref names a binding this
@@ -2146,7 +2207,7 @@ const sacrifice: Valuer<"sacrifice"> = (op, ctx, scope) => {
         //     OPEN to the edict, never silently negative.
         if (isControllerChosenPicksRef(op.permanents, scope)) {
             return {
-                points: SAC_SELF_COST,
+                points: ownSacrificeCost(op.permanents, ctx, scope),
                 tags: ["boardRemoval", "self-cost"],
             };
         }

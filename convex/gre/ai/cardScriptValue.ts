@@ -928,9 +928,20 @@ export function dslEtbAbilityScriptValue(
  *  in-flight reading runs context-free: its trigger is already on the stack
  *  and the search settles it before a leaf, so the split is deliberate. */
 function etbGrounding(
-    ctx: GroundingContext,
+    outer: GroundingContext,
     ability: { targetRequirement?: TargetRequirement }
 ): GroundingContext {
+    // CR 603.6a — the ETB Ability resolves on the board its card entered, so
+    // a sacrifice its controller chooses there is priced off that board
+    // (`LatentLens.enteredSacrificeUnits`), the newcomer among the victims.
+    const entered = outer.latent.enteredSacrificeUnits;
+    const ctx =
+        entered === undefined
+            ? outer
+            : withLatentLens(outer, {
+                  ...outer.latent,
+                  ownSacrificeUnits: entered,
+              });
     const requirement = ability.targetRequirement;
     if (!requirement) return ctx;
     const typed = withTypedRepresentativeVictim(ctx.latent, requirement);
@@ -1405,9 +1416,15 @@ function boardGrounding(
     const units = requirement && board.requirementUnits?.(requirement);
     if (units === undefined) return undefined;
     // Answered once: `etbGrounding` asks the lens again, and each answer is
-    // a walk of the legal targets.
+    // a walk of the legal targets. An activated ability resolves on a later
+    // board, never the one its card enters: the entered-board sacrifice
+    // reading stays the ETB walk's.
     const grounded = etbGrounding(
-        withLatentLens(ctx, { ...board, requirementUnits: () => units }),
+        withLatentLens(ctx, {
+            ...board,
+            requirementUnits: () => units,
+            enteredSacrificeUnits: undefined,
+        }),
         ability
     );
     const lens = grounded.latent;
