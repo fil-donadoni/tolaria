@@ -262,6 +262,17 @@ export type CompiledTriggerCondition =
      */
     | { readonly kind: "self-on-battlefield" }
     /**
+     * CR 122.1 + CR 603.4 (issue #11428) — the object carries a counter of
+     * ANY kind, checked as the trigger would trigger and again as it
+     * resolves. `self`: the source's live counters ("if The Ozolith has
+     * counters on it"). `departed`: the counters the object whose departure
+     * fired the trigger LEFT WITH ("if it had counters on it"), read off the
+     * firing `PERMANENT_LEFT` / `CREATURE_DIED` (CR 603.10a) — the same
+     * event both times, so the answer cannot change. Any other event fails
+     * closed.
+     */
+    | { readonly kind: "has-counters"; readonly object: "self" | "departed" }
+    /**
      * CR 725.1 + CR 603.4 — "if you're the monarch": the ability's controller
      * holds the monarch designation (`TriggerStateView.monarchId`), checked as
      * the trigger would trigger and again as it resolves. No monarch in the
@@ -379,13 +390,14 @@ export type CompiledTriggerHead =
      * control leaves the battlefield without dying": a permanent of yours
      * matching `filter` moving from the battlefield to one of `toZone`
      * (`leftTrigger`; the source's own departure is found by the look-back
-     * scan, CR 603.10a).
+     * scan, CR 603.10a). `toZone` omitted is every exit: "whenever a creature
+     * you control leaves the battlefield" (issue #11428).
      */
     | {
           readonly kind: "left";
           readonly scope: "yours";
           readonly filter: PermanentFilter;
-          readonly toZone: readonly LeftZone[];
+          readonly toZone?: readonly LeftZone[];
       }
     /**
      * CR 603.2 / 603.6a / 603.6c — "when this permanent enters or leaves the
@@ -723,6 +735,16 @@ function conditionHolds(
         return selfDecidedGate(condition)!(self);
     if (condition.kind === "self-has-type")
         return self.types.includes(condition.type);
+    if (condition.kind === "has-counters") {
+        const counters =
+            condition.object === "self"
+                ? self.counters
+                : event?.type === "PERMANENT_LEFT" ||
+                    event?.type === "CREATURE_DIED"
+                  ? event.countersBeforeLeave
+                  : undefined;
+        return Object.values(counters ?? {}).some((n) => n > 0);
+    }
     if (state === undefined) return false;
     if (condition.kind === "self-on-battlefield")
         return state.players.some((p) =>
@@ -995,7 +1017,9 @@ function resolveCompiledTriggerHead(
                       ...common,
                       scope: head.scope,
                       filter: head.filter,
-                      toZone: head.toZone,
+                      ...(head.toZone !== undefined
+                          ? { toZone: head.toZone }
+                          : {}),
                   });
         case "enters-or-leaves":
             return entersOrLeavesTrigger(common);

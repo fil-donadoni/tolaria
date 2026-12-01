@@ -4337,6 +4337,21 @@ function exiledCounterHolder(
 
 const NO_COUNTERS: Readonly<Record<string, number>> = Object.freeze({});
 
+/** A copy of a permanent's counters with at least one counter on it, or
+ *  undefined when it has none — the departure events omit the field then. */
+function liveCounterSnapshot(
+    counters: Readonly<Record<string, number>> | undefined
+): Record<string, number> | undefined {
+    if (counters === undefined) return undefined;
+    const kinds = Object.keys(counters);
+    let out: Record<string, number> | undefined;
+    for (let i = 0; i < kinds.length; i++) {
+        const n = counters[kinds[i]!]!;
+        if (n > 0) (out ??= {})[kinds[i]!] = n;
+    }
+    return out;
+}
+
 /** The counters a departed object left with, as the firing
  *  leaves-the-battlefield event snapshotted them (CR 603.10a) — when `id` IS
  *  that event's object (a `PERMANENT_LEFT` or a `CREATURE_DIED`, issue
@@ -8525,6 +8540,11 @@ export function removePermanentTo(
     // CR 603.10a / 613.1f — the keywords it had, before an Aura's or its own
     // effects stop applying and before the identity reverts recompose layer 6.
     const lkiKeywords = initial.card.staticAbilities.slice();
+    // CR 603.10a / 122.8 (issue #11428) — the counters it had, for the
+    // departure events, read BEFORE any reset: a bounce or a tuck strips the
+    // live map through the CR 400.7 reset below, yet "whenever a creature you
+    // control leaves the battlefield, … put those counters" still reads them.
+    const lkiCounters = liveCounterSnapshot(initial.card.counters);
     // CR 603.10a (issue #8730) — and, at the same instant, whether it had lost
     // its abilities and which triggered abilities it was granted: every
     // departure ends both on the card below (CR 400.7), so the look-back reads
@@ -9000,9 +9020,7 @@ export function removePermanentTo(
                 // CR 603.10a / 122.8 (issue #11428) — the counters it died
                 // with, the PERMANENT_LEFT snapshot's twin, for a death
                 // trigger that puts "its counters" on another object.
-                ...(creature.countersAtLeave
-                    ? { countersBeforeLeave: { ...creature.countersAtLeave } }
-                    : {}),
+                ...(lkiCounters ? { countersBeforeLeave: lkiCounters } : {}),
             },
         ];
         // Running tally of creatures that have died this turn. Read by
@@ -9049,10 +9067,9 @@ export function removePermanentTo(
             types: lkiTypes,
             subtypes: lkiSubtypes,
             wasAura: lkiWasAura,
-            // CR 603.10a / 702.79a — the counters it left with (Persist).
-            ...(creature.countersAtLeave
-                ? { countersBeforeLeave: { ...creature.countersAtLeave } }
-                : {}),
+            // CR 603.10a / 702.79a — the counters it left with (Persist), to
+            // any zone (issue #11428).
+            ...(lkiCounters ? { countersBeforeLeave: lkiCounters } : {}),
             attachedToBeforeLeave: lkiAttachedTo,
             ...(lkiAttachments.length > 0
                 ? { attachmentsBeforeLeave: lkiAttachments }

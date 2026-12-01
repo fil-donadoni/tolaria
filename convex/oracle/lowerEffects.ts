@@ -346,6 +346,14 @@ export interface SiteAntecedents {
      * opening on the pronoun is refused rather than pointed at a guess.
      */
     readonly object?: EffectObjectSelector;
+    /**
+     * CR 603.10a + CR 122.8 — the head fires on an object LEAVING the
+     * battlefield (it dies, leaves, is put into a graveyard from it), so "its
+     * counters" / "those counters" name the counters that object left with
+     * (`moveCounters`' `{ departed: true }`). Absent = no departure is in
+     * scope, and the sentence is refused.
+     */
+    readonly departed?: true;
 }
 
 /** CR 608.2h — true when this site's "it" names the ability's own source. The
@@ -4319,6 +4327,27 @@ function lowerSentenceBody(
                     target: target.value,
                     count: count.value,
                 },
+            ]);
+        }
+        case "move-counters": {
+            // CR 122.8 — "its / those counters" names the object whose
+            // departure fired the trigger; only a departure head supplies it.
+            if (
+                sentence.from === "departed" &&
+                site.antecedents?.departed !== true
+            )
+                return unlowerable(
+                    '"its counters" names a departed object only behind a leaves-the-battlefield head'
+                );
+            const source =
+                sentence.from === "departed"
+                    ? lowered({ departed: true as const })
+                    : objectSelector(sentence.from, slots, site);
+            if (!source.ok) return source;
+            const onto = objectSelector(sentence.onto, slots, site);
+            if (!onto.ok) return onto;
+            return lowered([
+                { op: "moveCounters", source: source.value, onto: onto.value },
             ]);
         }
         case "graveyard-sweep":

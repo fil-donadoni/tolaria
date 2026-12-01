@@ -2221,7 +2221,7 @@ const SCENARIO_SKIPS = {
     // filler permanents carry no counters and it fires no departure. Covered
     // by the Op's hand-written interpreter test (`moveCounters.test.ts`).
     moveCounters: {
-        code: "unmodelled-object-or-zone",
+        code: "op-own-tests",
         reason: `Op "moveCounters" reads counters on its source / departed object that the canned generator never seeds — covered by the Op's interpreter test`,
     },
     // CR 500.7 (issue #686) — scheduling an extra turn mutates

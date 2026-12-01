@@ -224,7 +224,7 @@
     },
     "monstrosity": "runs",
     "moveCounters": {
-        "code": "unmodelled-object-or-zone",
+        "code": "op-own-tests",
         "reason": "Op \"moveCounters\" reads counters on its source / departed object that the canned generator never seeds — covered by the Op's interpreter test"
     },
     "moveSpellFromStack": {

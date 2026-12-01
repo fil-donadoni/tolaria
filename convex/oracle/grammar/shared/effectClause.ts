@@ -621,6 +621,7 @@ export const EFFECT_SENTENCE_KINDS = [
     "attach",
     "life",
     "counters",
+    "move-counters",
     "graveyard-sweep",
     "return-self-from-graveyard",
     "each-player-puts",
@@ -1625,6 +1626,19 @@ export type EffectSentenceIR =
           readonly subject: SubjectIR;
           readonly counter: string;
           readonly count: AmountIR;
+      }
+    | {
+          /**
+           * CR 122.5 — "Move all counters from <object> onto <object>": every
+           * counter, of every kind, leaves the first and lands on the second.
+           * CR 122.8 — "put its / those counters on <object>": `from` is
+           * `"departed"`, the object whose departure fired the trigger, whose
+           * counters are put on the second as last-known information. The
+           * lowering SITE confirms a departure head names that object.
+           */
+          readonly kind: "move-counters";
+          readonly from: SubjectIR | "departed";
+          readonly onto: SubjectIR;
       }
     | {
           /**
@@ -6913,6 +6927,10 @@ const COUNTERS_FOR_EACH = /^Put (\S+) (\S+) counters? on (.+?) (for each .+)$/;
  *  two-word keyword counter a fixture shows ("a first strike counter",
  *  Sanctuary Smasher); every other kind is one word. */
 const COUNTERS = /^Put (\S+) (first strike|\S+) counters? on (.+)$/;
+/** CR 122.8 — "put its / those counters on <object>". */
+const PUT_DEPARTED_COUNTERS = /^Put (?:its|those) counters on (.+)$/;
+/** CR 122.5 — "move all counters from <object> onto <object>". */
+const MOVE_ALL_COUNTERS = /^Move all counters from (.+?) onto (.+)$/;
 const DISCARD_RANDOM = /^(.+) discards (\S+) cards? at random$/;
 /** CR 603.7a — "You draw a card at the beginning of the next turn's upkeep". */
 const DELAYED_DRAW_NEXT_UPKEEP =
@@ -11348,6 +11366,30 @@ function effectSentence(
             action: life[2]!.startsWith("gain") ? "gain" : "lose",
             player,
             amount,
+        } satisfies EffectSentenceIR);
+    }
+
+    // ── every counter, every kind (CR 122.5 / 122.8) ──────────────────────
+    const putDeparted = span.match(PUT_DEPARTED_COUNTERS);
+    if (putDeparted !== null) {
+        const onto = subjectRule.run(putDeparted[1]!, ctx);
+        if (!onto.ok) return onto;
+        return ok({
+            kind: "move-counters" as const,
+            from: "departed" as const,
+            onto: onto.value,
+        } satisfies EffectSentenceIR);
+    }
+    const moveAll = span.match(MOVE_ALL_COUNTERS);
+    if (moveAll !== null) {
+        const from = subjectRule.run(moveAll[1]!, ctx);
+        if (!from.ok) return from;
+        const onto = subjectRule.run(moveAll[2]!, ctx);
+        if (!onto.ok) return onto;
+        return ok({
+            kind: "move-counters" as const,
+            from: from.value,
+            onto: onto.value,
         } satisfies EffectSentenceIR);
     }
 
