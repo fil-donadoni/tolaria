@@ -9,7 +9,7 @@
 //     alone, the P/T clause with a keyword list (one keyword and several), a
 //     keyword list alone, the enters trigger's "attach it", and an activated
 //     "Attach this Equipment".
-//     A P/T clause with "loses <keyword>" (Colossus Hammer, issue #10592)
+//     A P/T clause with "loses <keyword>" (Colossus Hammer)
 //     has its own golden.
 //  2. REFUSALS — the neighbours the corpus prints that these rules do not
 //     read, so fail-closed is pinned rather than assumed.
