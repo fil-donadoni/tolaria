@@ -28,9 +28,4 @@ import type { RobustnessBaselineRow } from "./robustness";
 // per tree, and a fragile entry flips between ROBUST and NOISE-PINNED as
 // unrelated Bot changes move its root visits. History of each row lives in
 // git and in its owning issue.
-export const ROBUSTNESS_BASELINE: readonly RobustnessBaselineRow[] = [
-    {
-        label: "turn control: takes the opponent's next turn with Mindslaver at its own end step",
-        issue: 11485,
-    },
-];
+export const ROBUSTNESS_BASELINE: readonly RobustnessBaselineRow[] = [];
