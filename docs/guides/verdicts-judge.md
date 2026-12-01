@@ -72,10 +72,11 @@ does not allow, on any [pass](#g-pass). An answer that never came is not a
 disagreement. Open one to see the rebuilt board, the player's answer, the
 model's move and its reasoning, then rule it:
 
-| Ruling                  | What it writes                                                                                                                                                                                           |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **I was right**         | The ruling, with your optional note. The Verdict is unchanged, and the ruling is listed under **Guideline material**.                                                                                    |
-| **The model was right** | In one act: a corrected Verdict (the model's move as the right one), a Verdict Resolution accepting it over the old one with your reason (required), and the ruling. The old Verdict stays in the store. |
+| Ruling                  | What it writes                                                                                                                                                                                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **I was right**         | The ruling, with your optional note. The Verdict is unchanged, and the ruling is listed under **Guideline material**.                                                                                                                                               |
+| **The model was right** | In one act: a corrected Verdict (the model's move as the right one), a Verdict Resolution accepting it over the old one with your reason (required), and the ruling. The old Verdict stays in the store.                                                            |
+| **Both stand**          | In one act: your attestation of the same Verdict again, graded Preferred with the model's move as an accepted alternative, and the ruling, with your optional note. From the next promotion on, every agreement measure and the Judge count that move as agreement. |
 
 The next `bun run verdicts:exam` puts the corrected Verdict on the exam in
 the old one's place ([Verdict Store](verdict-store.md) guide). From then on

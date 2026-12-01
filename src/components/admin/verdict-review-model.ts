@@ -364,9 +364,14 @@ export function standingRulings(
 /** What a standing ruling says, in a few words. */
 export function rulingLabel(ruling: JudgeRuling | undefined): string {
     if (ruling === undefined) return "Not ruled";
-    return ruling.ruling === "owner"
-        ? "I was right — Guideline material"
-        : "The model was right — corrected";
+    switch (ruling.ruling) {
+        case "owner":
+            return "I was right — Guideline material";
+        case "model":
+            return "The model was right — corrected";
+        case "both":
+            return "Both stand — the model's move accepted";
+    }
 }
 
 /** The "I was right" rulings standing now: the Play Guideline material,

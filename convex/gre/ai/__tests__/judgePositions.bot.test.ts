@@ -130,4 +130,18 @@ describe("judgeCandidatesOf — what tells candidates apart", () => {
         ]);
         expect(shown.map((c) => c.agrees)).toEqual([false, true, false]);
     });
+
+    it("grades an alternative a Preferred grade accepts as agreement (PRD issue #11330 story 5)", () => {
+        let n = 0;
+        const shown = judgeCandidatesOf(
+            {
+                ...verdict,
+                reading: { grade: "preferred", acceptedIndexes: [2] },
+            },
+            [pass, pass, pass],
+            () => "attack",
+            () => String(n++)
+        );
+        expect(shown.map((c) => c.agrees)).toEqual([false, true, true]);
+    });
 });
