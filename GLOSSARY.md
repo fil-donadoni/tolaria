@@ -731,7 +731,7 @@ Where every **Verdict** lands and is read back from — one shared place for jud
 _Avoid_: Bucket, upload folder, database, dataset
 
 **Attestation**:
-One person's word for one **Verdict** in the **Verdict Store**: who gave it, when, their note, and where it was given. Kept apart from the **Verdict** itself, so the same judgement given by two people — or by one person on two deployments — is one **Verdict** with two attestations: agreement is counted, never fitted twice. A **Verdict** nobody attests never enters the **Verdict Lock**. The person is named by deployment and account, never by email or nickname.
+One person's word for one **Verdict** in the **Verdict Store**: who gave it, when, their note, and where it was given. Kept apart from the **Verdict** itself, so the same judgement given by two people — or by one person on two deployments — is one **Verdict** with two attestations: agreement is counted, never fitted twice. A **Verdict** nobody attests never enters the **Verdict Lock**. The person is named by deployment and account, never by email or nickname. A person may revise their word (a new grade, other accepted moves): the revision is a new attestation, the newest is the one read, and the earlier ones stay as history.
 _Avoid_: Signature, vote, author record, provenance row
 
 **Verdict Lock**:
