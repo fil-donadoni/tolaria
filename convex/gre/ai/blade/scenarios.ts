@@ -12838,6 +12838,10 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             cards: [
                 { name: "Preordain", owner: "me", zone: "hand" },
                 { name: "Island", owner: "me", zone: "battlefield" },
+                // Six lands: every Craw Wurm drawn is castable (issue #11473 —
+                // on one land and a land-free deck the lone wait reads a
+                // six-drop as the dead card it then is).
+                { name: "Forest", owner: "me", zone: "battlefield", count: 5 },
                 // The rest of the deck: every card a real threat, so a card
                 // drawn blind off the top is worth far more than either of the
                 // two on top. `libraryCount: 0` clears the builder's filler
@@ -12902,6 +12906,10 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             cards: [
                 { name: "Preordain", owner: "me", zone: "hand" },
                 { name: "Island", owner: "me", zone: "battlefield" },
+                // Six lands: every Craw Wurm drawn is castable (issue #11473 —
+                // on one land and a land-free deck the lone wait reads a
+                // six-drop as the dead card it then is).
+                { name: "Forest", owner: "me", zone: "battlefield", count: 5 },
                 // The mirror deck: blanks below, bombs on top.
                 {
                     name: "Ornithopter",
@@ -12969,7 +12977,10 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     zone: "battlefield",
                     summoningSick: false,
                 },
-                { name: "Forest", owner: "me", zone: "battlefield" },
+                // Six Forests: a Craw Wurm drawn is castable (issue #11473 —
+                // on one land and a land-free deck the lone wait reads a
+                // six-drop as the dead card it then is).
+                { name: "Forest", owner: "me", zone: "battlefield", count: 6 },
                 { name: "Craw Wurm", owner: "me", zone: "library", count: 18 },
                 // The revealed card: a nonland, so CR 701.44a's second branch
                 // runs (a +1/+1 counter, then the keep-or-bin), and a blank,
@@ -28551,6 +28562,15 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     zone: "battlefield",
                     count: 1,
                 },
+                // Six mana with the Elves, five once the Clamp kills them: the
+                // Angels drawn are castable (issue #11473 — on one Forest the
+                // lone wait reads a five-drop as a card the base cannot cast).
+                {
+                    name: "Plains",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 4,
+                },
                 {
                     name: "Serra Angel",
                     owner: "me",
@@ -28654,6 +28674,15 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     owner: "me",
                     zone: "battlefield",
                     count: 1,
+                },
+                // Six mana with the Elves, five once the Clamp kills them: the
+                // Angels drawn are castable (issue #11473 — on one Forest the
+                // lone wait reads a five-drop as a card the base cannot cast).
+                {
+                    name: "Plains",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 4,
                 },
                 {
                     name: "Serra Angel",
@@ -30445,6 +30474,15 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     zone: "battlefield",
                 },
                 { name: "Swamp", owner: "me", zone: "battlefield" },
+                // Six lands: the Dragon is castable (issue #11473 — on one
+                // land the lone wait reads a six-drop as a card the base
+                // cannot cast for five turns).
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 5,
+                },
                 { name: "Shivan Dragon", owner: "me", zone: "graveyard" },
                 { name: "Grizzly Bears", owner: "me", zone: "graveyard" },
                 {
