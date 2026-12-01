@@ -16,7 +16,8 @@
  *  - {@link costPose} adds what an additional cost or a colourless mana symbol
  *    needs (CR 601.2h: unpayable costs can't be paid): a real card to discard
  *    (an opaque placeholder has no definition, so it matches no discard
- *    filter) and floating {C} (a basic land type's intrinsic ability adds a coloured mana, CR 305.6).
+ *    filter), graveyard cards to exile, and floating {C} (a basic land type's
+ *    intrinsic ability adds a coloured mana, CR 305.6).
  *
  * Lives beside `botReach.ts` for the same reason as its sibling helpers: it
  * decides what the position CONTAINS, so it is a verdict input and sits inside
@@ -54,6 +55,9 @@ const DISCARD_LAND = "Plains";
 /** Cards in hand to discard for a cost of "discard X cards" (CR 601.2b: the
  *  caster names X; CR 118.3: a cost needs the cards to pay it). */
 const X_DISCARD_FODDER = 3;
+/** A graveyard card an "exile N cards from your graveyard" cost exiles: a
+ *  land the evaluator prices at nothing there, so paying it reads as free. */
+const GRAVEYARD_EXILE_FODDER = "Plains";
 /** The opponent's land a land-targeting spell is posed against. */
 const TARGET_LAND = "Forest";
 const SNOW_TARGET_LAND = "Snow-Covered Forest";
@@ -1395,6 +1399,16 @@ export function costPose(def: CardDefinition): CostPose {
                     : X_DISCARD_FODDER,
         });
     }
+    // CR 601.2h — "exile N cards from your graveyard" is unpayable with fewer
+    // than N other cards there, and the position's graveyard holds one filler.
+    const exiled = def.additionalCosts?.exileFromGraveyard;
+    if (exiled)
+        cards.push({
+            name: GRAVEYARD_EXILE_FODDER,
+            owner: "me",
+            zone: "graveyard",
+            count: exiled.count,
+        });
     const colourless = def.manaCost?.C ?? 0;
     return {
         cards,
