@@ -4,7 +4,7 @@
         "grammarVersion": "v0",
         "compilerHash": "sha256:f0a791d167b58bb786ec3647084826e143f2c37209a54a85987794a2abdeb8a0",
         "registryHash": "sha256:14029a73627751731bfa646d852dac97946ddd4f0f1785ea438084e18288d5c3",
-        "botHash": "sha256:335b0350bdda1de5b87b5c8bb88b8ad43618da772c61045aee281246e26aae56",
+        "botHash": "sha256:5bddc2f4d0f4338964cba0f3d95f8b170d246f6683f09e0a19ce8d8ebe1a577b",
         "poolHash": "sha256:cd63f8b9390d4b83c3327ffd2eb346384024db0fde3380f3ff7489c72acf61cd",
         "corpus": {
             "source": "https://api.scryfall.com/bulk-data/oracle-cards",
@@ -27565,7 +27565,6 @@
         {"key":"never-chosen › Instant target:Creature › grantAbility","outcome":"ignored","cards":7},
         {"key":"never-chosen › Instant target:Creature › dealDamage","outcome":"ignored","cards":6},
         {"key":"position-unmodelled › Instant target:spell","outcome":"ignored","cards":5},
-        {"key":"never-chosen › Creature › addMana","outcome":"ignored","cards":4},
         {"key":"never-chosen › Sorcery › choice+libraryLook+moveZone","outcome":"ignored","cards":4},
         {"key":"never-chosen › Instant › addMana","outcome":"ignored","cards":3},
         {"key":"never-chosen › Instant › forEach+pump","outcome":"ignored","cards":3},
@@ -27594,7 +27593,6 @@
         {"key":"never-chosen › Artifact [trample] › if+mayPay+sacrifice","outcome":"ignored","cards":1},
         {"key":"never-chosen › Artifact › grantAbility","outcome":"ignored","cards":1},
         {"key":"never-chosen › Creature [fear] › choice+libraryLook+moveZone+regenerate+reveal","outcome":"ignored","cards":1},
-        {"key":"never-chosen › Creature [fear] › choice+sacrifice","outcome":"ignored","cards":1},
         {"key":"never-chosen › Creature [flying,haste] › delayedTrigger+exile+exileOnLeave+grantAbility+moveZone+sacrifice","outcome":"ignored","cards":1},
         {"key":"never-chosen › Creature [flying,lifelink] › draw","outcome":"ignored","cards":1},
         {"key":"never-chosen › Creature [flying,trample] › choice+libraryLook+moveZone","outcome":"ignored","cards":1},
@@ -27607,8 +27605,6 @@
         {"key":"never-chosen › Creature [haste,trample] › sacrifice","outcome":"ignored","cards":1},
         {"key":"never-chosen › Creature [menace] › exileTopOfLibrary+grantCastFromExile","outcome":"ignored","cards":1},
         {"key":"never-chosen › Creature [persist] › moveZone","outcome":"ignored","cards":1},
-        {"key":"never-chosen › Creature › addMana+optionChoice","outcome":"ignored","cards":1},
-        {"key":"never-chosen › Creature › choice+forEach+sacrifice","outcome":"ignored","cards":1},
         {"key":"never-chosen › Creature › choice+libraryLook+moveZone+regenerate","outcome":"ignored","cards":1},
         {"key":"never-chosen › Creature › choice+sacrifice","outcome":"ignored","cards":1},
         {"key":"never-chosen › Creature › createToken+gainLife","outcome":"ignored","cards":1},
@@ -27619,7 +27615,6 @@
         {"key":"never-chosen › Creature › gainLife","outcome":"ignored","cards":1},
         {"key":"never-chosen › Creature › if+mayPay+moveZone+reflexiveTrigger","outcome":"ignored","cards":1},
         {"key":"never-chosen › Creature › if+mayPay+pump+sacrifice","outcome":"ignored","cards":1},
-        {"key":"never-chosen › Creature › if+mayPay+sacrifice","outcome":"ignored","cards":1},
         {"key":"never-chosen › Creature › lookDistribute","outcome":"ignored","cards":1},
         {"key":"never-chosen › Creature › pump+skipNextTurn","outcome":"ignored","cards":1},
         {"key":"never-chosen › Creature › regenerate","outcome":"ignored","cards":1},
@@ -27656,7 +27651,6 @@
         {"key":"never-chosen › Sorcery target:Creature › moveZone","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:Creature|Planeswalker › exile","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:Land X › destroy+forEach","outcome":"ignored","cards":1},
-        {"key":"never-chosen › Sorcery target:Land › addMana+destroy","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:Land › destroy+if","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:Planeswalker|player › dealDamage+gainLife","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:card › moveZone","outcome":"ignored","cards":1},
@@ -28227,7 +28221,7 @@
 
         {"oracleId":"01cb56d7-f859-46fd-b6c9-40d2c4965b69","name":"Dictate of Karametra","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["4fc85ddb817f"]},
 
-        {"oracleId":"01cd52f9-7fac-4396-bec7-d06bf683e011","name":"Akki Rockspeaker","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["addMana"],"definition":{"name":"Akki Rockspeaker","types":["Creature"],"subtypes":["Goblin","Shaman"],"manaCost":{"X":1,"R":1},"power":1,"toughness":1,"oracleText":"When this creature enters, add {R}.","compiledTriggeredAbilities":[{"id":"akki-rockspeaker-trigger","oracleText":"When this creature enters, add {R}.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"addMana","mana":{"R":1}}]}]},"botReach":"ignored","botGap":"never-chosen › Creature › addMana"},
+        {"oracleId":"01cd52f9-7fac-4396-bec7-d06bf683e011","name":"Akki Rockspeaker","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["addMana"],"definition":{"name":"Akki Rockspeaker","types":["Creature"],"subtypes":["Goblin","Shaman"],"manaCost":{"X":1,"R":1},"power":1,"toughness":1,"oracleText":"When this creature enters, add {R}.","compiledTriggeredAbilities":[{"id":"akki-rockspeaker-trigger","oracleText":"When this creature enters, add {R}.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"addMana","mana":{"R":1}}]}]},"botReach":"played"},
 
         {"oracleId":"01cdaf69-f53a-4735-92f2-ef149de4d5c9","name":"Snow Villiers","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["77488bf7abb3"]},
 
@@ -30203,7 +30197,7 @@
 
         {"oracleId":"08f361c5-bcb5-4a9b-9610-70609cdc047f","name":"Dwell on the Past","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["forEach","libraryLook","moveZone"],"definition":{"name":"Dwell on the Past","types":["Sorcery"],"manaCost":{"G":1},"oracleText":"Target player shuffles up to four target cards from their graveyard into their library.","effects":[{"op":"forEach","select":{"set":"targets","zone":"graveyard"},"effects":[{"op":"moveZone","target":{"ref":"$each"},"from":"graveyard","to":"library"}]},{"op":"libraryLook","action":"shuffle","player":{"target":0}}],"targetRequirement":{"type":"player","count":1},"additionalTargetRequirements":[{"type":"card","count":{"min":0,"max":4},"zone":"graveyard","controller":"any","zoneOwnerOfPriorPlayerTarget":true}]},"botReach":"played"},
 
-        {"oracleId":"08fa1bee-cedf-4a29-9b02-cbdcc0926f8f","name":"Commander Greven il-Vec","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["choice","sacrifice"],"definition":{"name":"Commander Greven il-Vec","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Phyrexian","Human","Warrior"],"manaCost":{"X":3,"B":3},"power":7,"toughness":5,"oracleText":"Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)\nWhen Commander Greven il-Vec enters, sacrifice a creature.","staticAbilities":["fear"],"compiledTriggeredAbilities":[{"id":"commander-greven-il-vec-trigger","oracleText":"When Commander Greven il-Vec enters, sacrifice a creature.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"choice","kind":"sacrifice-permanents","player":"controller","zone":"battlefield","filter":{"type":"Creature"},"count":1,"prompt":"Sacrifice a creature.","bind":"$sacrifice1"},{"op":"sacrifice","permanents":{"ref":"$sacrifice1"}}]}]},"botReach":"ignored","botGap":"never-chosen › Creature [fear] › choice+sacrifice"},
+        {"oracleId":"08fa1bee-cedf-4a29-9b02-cbdcc0926f8f","name":"Commander Greven il-Vec","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["choice","sacrifice"],"definition":{"name":"Commander Greven il-Vec","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Phyrexian","Human","Warrior"],"manaCost":{"X":3,"B":3},"power":7,"toughness":5,"oracleText":"Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)\nWhen Commander Greven il-Vec enters, sacrifice a creature.","staticAbilities":["fear"],"compiledTriggeredAbilities":[{"id":"commander-greven-il-vec-trigger","oracleText":"When Commander Greven il-Vec enters, sacrifice a creature.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"choice","kind":"sacrifice-permanents","player":"controller","zone":"battlefield","filter":{"type":"Creature"},"count":1,"prompt":"Sacrifice a creature.","bind":"$sacrifice1"},{"op":"sacrifice","permanents":{"ref":"$sacrifice1"}}]}]},"botReach":"played"},
 
         {"oracleId":"08fc069e-7fdd-4726-aa08-a96bbd2bcaa3","name":"Undead Slayer","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["exile"],"definition":{"name":"Undead Slayer","types":["Creature"],"subtypes":["Human","Cleric"],"manaCost":{"X":2,"W":1},"power":2,"toughness":2,"oracleText":"{W}, {T}: Exile target Skeleton, Vampire, or Zombie.","activatedAbilities":[{"id":"undead-slayer-ability","oracleText":"{W}, {T}: Exile target Skeleton, Vampire, or Zombie.","cost":{"mana":{"W":1},"tap":true},"useStack":true,"effects":[{"op":"exile","target":{"target":0}}],"targetRequirement":{"type":"Creature","count":1,"subtypeFilter":["Skeleton","Vampire","Zombie"]}}]},"botReach":"played"},
 
@@ -31273,7 +31267,7 @@
 
         {"oracleId":"0cf18002-1bbe-40b3-ae15-fa51e61e9391","name":"Icefall Regent","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["1bd8a1724f60","59396ec2af42"]},
 
-        {"oracleId":"0cf742c1-feb5-4108-9976-37fa58528212","name":"Slum Reaper","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["choice","forEach","sacrifice"],"definition":{"name":"Slum Reaper","types":["Creature"],"subtypes":["Horror"],"manaCost":{"X":3,"B":1},"power":4,"toughness":2,"oracleText":"When this creature enters, each player sacrifices a creature of their choice.","compiledTriggeredAbilities":[{"id":"slum-reaper-trigger","oracleText":"When this creature enters, each player sacrifices a creature of their choice.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"forEach","select":{"set":"players"},"simultaneous":true,"effects":[{"op":"choice","kind":"sacrifice-permanents","player":{"ref":"$each"},"zone":"battlefield","filter":{"type":"Creature"},"count":1,"prompt":"Sacrifice a creature.","bind":"$sacrifice1"},{"op":"sacrifice","permanents":{"ref":"$sacrifice1"}}]}]}]},"botReach":"ignored","botGap":"never-chosen › Creature › choice+forEach+sacrifice"},
+        {"oracleId":"0cf742c1-feb5-4108-9976-37fa58528212","name":"Slum Reaper","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["choice","forEach","sacrifice"],"definition":{"name":"Slum Reaper","types":["Creature"],"subtypes":["Horror"],"manaCost":{"X":3,"B":1},"power":4,"toughness":2,"oracleText":"When this creature enters, each player sacrifices a creature of their choice.","compiledTriggeredAbilities":[{"id":"slum-reaper-trigger","oracleText":"When this creature enters, each player sacrifices a creature of their choice.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"forEach","select":{"set":"players"},"simultaneous":true,"effects":[{"op":"choice","kind":"sacrifice-permanents","player":{"ref":"$each"},"zone":"battlefield","filter":{"type":"Creature"},"count":1,"prompt":"Sacrifice a creature.","bind":"$sacrifice1"},{"op":"sacrifice","permanents":{"ref":"$sacrifice1"}}]}]}]},"botReach":"played"},
 
         {"oracleId":"0cf78877-bf08-413c-8ecb-8c3265ac1c4a","name":"Aegis of the Meek","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["0226ecdd9c64"]},
 
@@ -38115,7 +38109,7 @@
 
         {"oracleId":"25eaa977-ca85-4f8d-8be5-9297a3edb14f","name":"Gyruda, Doom of Depths","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["05e5587b4d99","3e57b63b4f0e"]},
 
-        {"oracleId":"25ec6309-0ccb-4f27-80f1-ec6dcc6461fa","name":"Seismic Spike","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["addMana","destroy"],"definition":{"name":"Seismic Spike","types":["Sorcery"],"manaCost":{"X":2,"R":2},"oracleText":"Destroy target land. Add {R}{R}.","effects":[{"op":"destroy","target":{"target":0}},{"op":"addMana","mana":{"R":2}}],"targetRequirement":{"type":"Land","count":1}},"botReach":"ignored","botGap":"never-chosen › Sorcery target:Land › addMana+destroy"},
+        {"oracleId":"25ec6309-0ccb-4f27-80f1-ec6dcc6461fa","name":"Seismic Spike","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["addMana","destroy"],"definition":{"name":"Seismic Spike","types":["Sorcery"],"manaCost":{"X":2,"R":2},"oracleText":"Destroy target land. Add {R}{R}.","effects":[{"op":"destroy","target":{"target":0}},{"op":"addMana","mana":{"R":2}}],"targetRequirement":{"type":"Land","count":1}},"botReach":"played"},
 
         {"oracleId":"25ecd09e-d8bf-4929-96e2-e5132ea4f718","name":"Data, Professor of Humanities","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["c03779d059c0"]},
 
@@ -41441,7 +41435,7 @@
 
         {"oracleId":"327c96dc-c7a6-4c32-b9cb-5ed11f5c932f","name":"Hammerfest Boomtacular","state":"unparsed","gaps":["db77a69f335a"]},
 
-        {"oracleId":"327d9679-0049-4401-8dab-e0fb362306bd","name":"Burning-Tree Emissary","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["addMana"],"definition":{"name":"Burning-Tree Emissary","types":["Creature"],"subtypes":["Human","Shaman"],"manaCost":{"hybrid":[["R","G"],["R","G"]]},"power":2,"toughness":2,"oracleText":"When this creature enters, add {R}{G}.","compiledTriggeredAbilities":[{"id":"burning-tree-emissary-trigger","oracleText":"When this creature enters, add {R}{G}.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"addMana","mana":{"R":1,"G":1}}]}]},"botReach":"ignored","botGap":"never-chosen › Creature › addMana"},
+        {"oracleId":"327d9679-0049-4401-8dab-e0fb362306bd","name":"Burning-Tree Emissary","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["addMana"],"definition":{"name":"Burning-Tree Emissary","types":["Creature"],"subtypes":["Human","Shaman"],"manaCost":{"hybrid":[["R","G"],["R","G"]]},"power":2,"toughness":2,"oracleText":"When this creature enters, add {R}{G}.","compiledTriggeredAbilities":[{"id":"burning-tree-emissary-trigger","oracleText":"When this creature enters, add {R}{G}.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"addMana","mana":{"R":1,"G":1}}]}]},"botReach":"played"},
 
         {"oracleId":"3280488d-e94b-4d53-b279-c32ed711d4bc","name":"Council's Deliberation","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["7480bb728801"]},
 
@@ -46953,7 +46947,7 @@
 
         {"oracleId":"46418fe4-065c-4dfa-b796-eee02c14f351","name":"Captain's Call","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["createToken"],"definition":{"name":"Captain's Call","types":["Sorcery"],"manaCost":{"X":3,"W":1},"oracleText":"Create three 1/1 white Soldier creature tokens.","effects":[{"op":"createToken","token":{"name":"Soldier","types":["Creature"],"subtypes":["Soldier"],"power":1,"toughness":1,"colors":["W"]},"controller":"controller","count":3}]},"botReach":"played"},
 
-        {"oracleId":"4641e86f-5370-4b25-bd76-07bea856c032","name":"Vulshok War Boar","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["if","mayPay","sacrifice"],"definition":{"name":"Vulshok War Boar","types":["Creature"],"subtypes":["Boar","Beast"],"manaCost":{"X":2,"R":2},"power":5,"toughness":5,"oracleText":"When this creature enters, sacrifice it unless you sacrifice an artifact.","compiledTriggeredAbilities":[{"id":"vulshok-war-boar-trigger","oracleText":"When this creature enters, sacrifice it unless you sacrifice an artifact.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"mayPay","player":"controller","cost":{"permanent":{"action":"sacrifice","filter":{"types":["Artifact"]},"count":1}},"prompt":"Sacrifice a permanent, or sacrifice Vulshok War Boar?","bind":"$may1"},{"op":"if","predicate":{"not":{"binding":"$may1"}},"then":[{"op":"sacrifice","target":{"ref":"$source"}}]}]}]},"botReach":"ignored","botGap":"never-chosen › Creature › if+mayPay+sacrifice"},
+        {"oracleId":"4641e86f-5370-4b25-bd76-07bea856c032","name":"Vulshok War Boar","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["if","mayPay","sacrifice"],"definition":{"name":"Vulshok War Boar","types":["Creature"],"subtypes":["Boar","Beast"],"manaCost":{"X":2,"R":2},"power":5,"toughness":5,"oracleText":"When this creature enters, sacrifice it unless you sacrifice an artifact.","compiledTriggeredAbilities":[{"id":"vulshok-war-boar-trigger","oracleText":"When this creature enters, sacrifice it unless you sacrifice an artifact.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"mayPay","player":"controller","cost":{"permanent":{"action":"sacrifice","filter":{"types":["Artifact"]},"count":1}},"prompt":"Sacrifice a permanent, or sacrifice Vulshok War Boar?","bind":"$may1"},{"op":"if","predicate":{"not":{"binding":"$may1"}},"then":[{"op":"sacrifice","target":{"ref":"$source"}}]}]}]},"botReach":"played"},
 
         {"oracleId":"464372ef-0b16-4b8d-ba6f-fbf5c905c479","name":"Behold the Unspeakable // Vision of the Unspeakable","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["871cf07a4f63","9a64264f1b48","b14070f2bcbf"]},
 
@@ -58659,7 +58653,7 @@
 
         {"oracleId":"70b9497f-0dd6-4b66-9675-57c7041fe3c0","name":"Dream Harvest","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["a88e979492c4"]},
 
-        {"oracleId":"70bb2690-653b-4787-bdd1-d1739a8ae545","name":"Quirion Sentinel","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["addMana","optionChoice"],"definition":{"name":"Quirion Sentinel","types":["Creature"],"subtypes":["Elf","Druid"],"manaCost":{"X":1,"G":1},"power":2,"toughness":1,"oracleText":"When this creature enters, add one mana of any color.","compiledTriggeredAbilities":[{"id":"quirion-sentinel-trigger","oracleText":"When this creature enters, add one mana of any color.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"optionChoice","prompt":"Quirion Sentinel: add mana of which color?","modes":[{"id":"W","label":"White","color":"W","effects":[{"op":"addMana","mana":{"W":1}}]},{"id":"U","label":"Blue","color":"U","effects":[{"op":"addMana","mana":{"U":1}}]},{"id":"B","label":"Black","color":"B","effects":[{"op":"addMana","mana":{"B":1}}]},{"id":"R","label":"Red","color":"R","effects":[{"op":"addMana","mana":{"R":1}}]},{"id":"G","label":"Green","color":"G","effects":[{"op":"addMana","mana":{"G":1}}]}]}]}]},"botReach":"ignored","botGap":"never-chosen › Creature › addMana+optionChoice"},
+        {"oracleId":"70bb2690-653b-4787-bdd1-d1739a8ae545","name":"Quirion Sentinel","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["addMana","optionChoice"],"definition":{"name":"Quirion Sentinel","types":["Creature"],"subtypes":["Elf","Druid"],"manaCost":{"X":1,"G":1},"power":2,"toughness":1,"oracleText":"When this creature enters, add one mana of any color.","compiledTriggeredAbilities":[{"id":"quirion-sentinel-trigger","oracleText":"When this creature enters, add one mana of any color.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"optionChoice","prompt":"Quirion Sentinel: add mana of which color?","modes":[{"id":"W","label":"White","color":"W","effects":[{"op":"addMana","mana":{"W":1}}]},{"id":"U","label":"Blue","color":"U","effects":[{"op":"addMana","mana":{"U":1}}]},{"id":"B","label":"Black","color":"B","effects":[{"op":"addMana","mana":{"B":1}}]},{"id":"R","label":"Red","color":"R","effects":[{"op":"addMana","mana":{"R":1}}]},{"id":"G","label":"Green","color":"G","effects":[{"op":"addMana","mana":{"G":1}}]}]}]}]},"botReach":"played"},
 
         {"oracleId":"70bb275b-3458-4690-a50f-b231fbf0bccb","name":"Burrenton Forge-Tender","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["19152c2ce2a6"]},
 
@@ -87657,7 +87651,7 @@
 
         {"oracleId":"d93d98ef-a5b6-4d6f-9828-fd5943471d0f","name":"Geyserfield Stalker","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["761a874ffbeb"]},
 
-        {"oracleId":"d93f82ce-0eed-45cc-a7b1-50fd4cbb6152","name":"Priest of Gix","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["addMana"],"definition":{"name":"Priest of Gix","types":["Creature"],"subtypes":["Phyrexian","Human","Cleric","Minion"],"manaCost":{"X":2,"B":1},"power":2,"toughness":1,"oracleText":"When this creature enters, add {B}{B}{B}.","compiledTriggeredAbilities":[{"id":"priest-of-gix-trigger","oracleText":"When this creature enters, add {B}{B}{B}.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"addMana","mana":{"B":3}}]}]},"botReach":"ignored","botGap":"never-chosen › Creature › addMana"},
+        {"oracleId":"d93f82ce-0eed-45cc-a7b1-50fd4cbb6152","name":"Priest of Gix","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["addMana"],"definition":{"name":"Priest of Gix","types":["Creature"],"subtypes":["Phyrexian","Human","Cleric","Minion"],"manaCost":{"X":2,"B":1},"power":2,"toughness":1,"oracleText":"When this creature enters, add {B}{B}{B}.","compiledTriggeredAbilities":[{"id":"priest-of-gix-trigger","oracleText":"When this creature enters, add {B}{B}{B}.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"addMana","mana":{"B":3}}]}]},"botReach":"played"},
 
         {"oracleId":"d93fef14-c821-4a65-9e84-f268f777737f","name":"Bind to Secrecy","state":"unparsed","gaps":["bf23a2576222","ec9d38f6810f"]},
 
@@ -90813,7 +90807,7 @@
 
         {"oracleId":"e4bcd4ea-e7cd-4471-8f3b-18bb51d3d70c","name":"Pyroclasm","state":"ready","poolIn":["premodern","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["dealDamage","forEach"],"definition":{"name":"Pyroclasm","types":["Sorcery"],"manaCost":{"X":1,"R":1},"oracleText":"Pyroclasm deals 2 damage to each creature.","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","filter":{"type":"Creature"}},"effects":[{"op":"dealDamage","amount":2,"to":{"ref":"$each"}}]}]},"botReach":"played"},
 
-        {"oracleId":"e4bd8910-770b-4220-8a26-2673491f4a3e","name":"Priest of Urabrask","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["addMana"],"definition":{"name":"Priest of Urabrask","types":["Creature"],"subtypes":["Phyrexian","Human","Cleric"],"manaCost":{"X":2,"R":1},"power":2,"toughness":1,"oracleText":"When this creature enters, add {R}{R}{R}.","compiledTriggeredAbilities":[{"id":"priest-of-urabrask-trigger","oracleText":"When this creature enters, add {R}{R}{R}.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"addMana","mana":{"R":3}}]}]},"botReach":"ignored","botGap":"never-chosen › Creature › addMana"},
+        {"oracleId":"e4bd8910-770b-4220-8a26-2673491f4a3e","name":"Priest of Urabrask","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["addMana"],"definition":{"name":"Priest of Urabrask","types":["Creature"],"subtypes":["Phyrexian","Human","Cleric"],"manaCost":{"X":2,"R":1},"power":2,"toughness":1,"oracleText":"When this creature enters, add {R}{R}{R}.","compiledTriggeredAbilities":[{"id":"priest-of-urabrask-trigger","oracleText":"When this creature enters, add {R}{R}{R}.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"addMana","mana":{"R":3}}]}]},"botReach":"played"},
 
         {"oracleId":"e4be4071-7910-460f-90f3-6c4d8cc9db65","name":"Alpharael, Dreaming Acolyte","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["7d77347a8fa3"]},
 
