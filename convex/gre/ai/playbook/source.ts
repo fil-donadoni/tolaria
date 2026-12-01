@@ -1,0 +1,28 @@
+// Who stands behind a Playbook entry, and how an entry supports a move (ADR
+// 0187): the leaf types the search, the decision record and the decision box
+// read. A leaf on purpose — it imports nothing — so reading a proposal never
+// pulls the Verdict modules an entry is built from into the Brain's graph.
+
+/** The kinds of source a Playbook entry comes from (ADR 0187): a player the
+ *  owner designated, a language model's Synthetic Verdict, the owner. */
+export const PLAYBOOK_SOURCE_KINDS = [
+    "designated-player",
+    "synthetic",
+    "owner",
+] as const;
+
+export type PlaybookSourceKind = (typeof PLAYBOOK_SOURCE_KINDS)[number];
+
+/** Who an entry's judgement came from: an opaque id (an account handle, a
+ *  model and prompt version, `owner`) and its kind. Never an email. */
+export type PlaybookSource = { id: string; kind: PlaybookSourceKind };
+
+/** One neighbour's support for one candidate. */
+export type PlaybookSupport = {
+    entryId: string;
+    source: PlaybookSource;
+    /** L1 between the request's position and the entry's. */
+    distance: number;
+    /** L1 between the entry's right move's change and this candidate's. */
+    moveDistance: number;
+};
