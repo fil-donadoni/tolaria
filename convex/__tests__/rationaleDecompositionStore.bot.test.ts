@@ -22,7 +22,7 @@ import {
 } from "../rationaleDecompositionsOutbox";
 import {
     VerdictStoreIntegrityError,
-    attestationObjectName,
+    attestationRevisionPrefix,
     decodeDecompositionObject,
     encodeDecompositionObject,
     putAttestation,
@@ -131,16 +131,16 @@ describe("a decided decomposition reaches the Verdict Store", () => {
     it("changes nothing about the verdict or the attestation it decomposes", async () => {
         const store = await attestedStore();
         const before = await readStoredCorpus(store);
-        const attestationBytes = store.objects.get(
-            attestationObjectName(VERDICT, AUTHOR)
+        const [attestationName] = await store.list(
+            attestationRevisionPrefix(VERDICT, AUTHOR)
         );
+        const attestationBytes = store.objects.get(attestationName);
         await putDecomposition(store, CONFIRMED);
         await putDecomposition(store, CORRECTED);
         expect(await readStoredCorpus(store)).toEqual(before);
         expect(before.verdicts.map(verdictIdOf)).toEqual([VERDICT]);
-        expect(
-            store.objects.get(attestationObjectName(VERDICT, AUTHOR))
-        ).toEqual(attestationBytes);
+        expect(attestationBytes).toBeDefined();
+        expect(store.objects.get(attestationName)).toEqual(attestationBytes);
     });
 });
 

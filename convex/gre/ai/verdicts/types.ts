@@ -41,7 +41,8 @@ export type VerdictSource = "registry" | "in-play" | "authored" | "store";
 export type VerdictSourceAxis = "explicit" | "implicit";
 
 /** One author's word for a stored verdict — the shape of the Verdict Store's
- *  `attestations/<verdictId>/<author>` object. It carries what contradiction
+ *  `attestations/<verdictId>/<author>[/<revisionId>]` object (ADR 0128 §4;
+ *  readers keep each author's newest). It carries what contradiction
  *  detection reads today; the provenance the outbox stores beside it (when,
  *  note, originating deployment — issue #3580) is added to THIS type, not to a
  *  second one. */

@@ -40,7 +40,6 @@
 // writes.
 
 import {
-    attestationObjectName,
     decodeAttestationObject,
     decodeResolutionObject,
     decodeVerdictObject,
@@ -65,6 +64,7 @@ import {
     minimalPairTally,
     type MinimalPairFitOutcome,
 } from "./fit";
+import { currentAttestations } from "./currentAttestation";
 import { withoutLaneFixtures } from "./laneFixture";
 import { judgementSplitRefusals } from "./heldOut";
 import { minimalPairStandings } from "./minimalPair";
@@ -275,6 +275,7 @@ export function validateStoreObjects(
     // rebuilt: a fixture is never corpus, and a verdict only fixtures attest
     // is set aside unread rather than judged — or reported invalid.
     const decoded: VerdictAttestation[] = [];
+    const nameOf = new Map<VerdictAttestation, string>();
     const attestationProblems: StoreValidation["attestationProblems"] = [];
     const objectList = attestationObjects
         .slice()
@@ -282,7 +283,12 @@ export function validateStoreObjects(
     for (let i = 0; i < objectList.length; i++) {
         const object = objectList[i];
         try {
-            decoded.push(decodeAttestationObject(object.name, object.bytes));
+            const attestation = decodeAttestationObject(
+                object.name,
+                object.bytes
+            );
+            decoded.push(attestation);
+            nameOf.set(attestation, object.name);
         } catch (error) {
             attestationProblems.push({
                 name: object.name,
@@ -290,8 +296,10 @@ export function validateStoreObjects(
             });
         }
     }
+    // Each author's word as it stands: the newest of their revisions (ADR
+    // 0128 §4) — an earlier grade is history, never a second attestation.
     const { attestations: realAttestations, fixtureOnlyVerdictIds } =
-        withoutLaneFixtures(decoded);
+        withoutLaneFixtures(currentAttestations(decoded));
 
     const rows: VerdictObjectRow[] = [];
     const readable = new Map<string, VerdictJudgement>();
@@ -335,10 +343,7 @@ export function validateStoreObjects(
             attestations.push(attestation);
         } else if (!invalidIds.has(attestation.verdictId)) {
             attestationProblems.push({
-                name: attestationObjectName(
-                    attestation.verdictId,
-                    attestation.author
-                ),
+                name: nameOf.get(attestation) as string,
                 reason: `attests ${attestation.verdictId}, which the store holds no verdict object for`,
             });
         }
