@@ -109,9 +109,9 @@ export const MAX_LATENT_SCRIPT_VALUE = 300;
 
 /** Issue #7744 — an `aiValue` override's worth at `discount`. A scalar is
  *  taken verbatim; a representative body is `discount ×
- *  creatureValueRaw(body) + premium`, so it moves with the valuing weights' latent creature discount
- *  exactly as every vanilla creature's latent worth does, and no source
- *  literal goes stale when a refit moves that discount. */
+ *  creatureValueRaw(body) + premium`, so it moves with the valuing weights'
+ *  latent creature discount exactly as every vanilla creature's latent worth
+ *  does, and no source literal goes stale when a refit moves that discount. */
 export function resolveAiValue(
     override: AiValueOverride,
     discount: number

@@ -224,7 +224,7 @@ describe("creature keyword bonus table (issue #5152)", () => {
         creatureValueRaw(2, 2, kw, counters);
 
     it.each(["deathtouch", "lifelink", "menace"])(
-        "a 2/2 %s values above a vanilla 2/2 of the same MV",
+        "a 2/2 %s values above a vanilla 2/2",
         (kw) => {
             expect(body([kw])).toBeGreaterThan(body([]));
         }
