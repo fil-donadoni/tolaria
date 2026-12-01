@@ -247,19 +247,10 @@ import { rolloutProbeCandidates } from "./rolloutProbeCut";
 // Root-decision telemetry (issue #1893, map #1892) — off by default.
 import {
     getRootDecisionSink,
-    type PlaybookDecisionReading,
     type RootDecisionMechanism,
     type SearchStats,
     type SearchStopReason,
 } from "./ai/decisionTelemetry";
-// The Playbook (ADR 0187 Decision 2) — types only: the search asks the object
-// it is handed, never imports an implementation.
-import type {
-    Playbook,
-    PlaybookKind,
-    PlaybookProposal,
-} from "./ai/playbook/consult";
-import type { PlaybookSupport } from "./ai/playbook/source";
 // Ladder A/B config seam (issue #1924) — null in live play, so every knob
 // below stays at its production default outside a ladder run.
 import {
@@ -4344,9 +4335,7 @@ function puctDescend(
     horizon?: RootHorizonTracker,
     line?: LineTrack,
     /** The tree key of the Line's move here (`LineTrack`), or `null`. */
-    lineKey: string | null = null,
-    /** The Playbook's proposal, handed in at the Bot's root decision only. */
-    preference: PlaybookRootPreference | null = null
+    lineKey: string | null = null
 ): boolean {
     // The perspective this node's edges store and select by (`Edge.interest`),
     // read before the chosen move changes the world.
@@ -4431,7 +4420,6 @@ function puctDescend(
                   weights.ucbC *
                       Math.sqrt(Math.log(Math.max(parentVisits, 2)))) +
             puctBonus(priors.get(k.key) ?? 0, parentVisits, visits, config) +
-            playbookRootBonus(preference, k.key, parentVisits, visits) +
             reactivePrior(world, pid, k.move, visits, weights, held) +
             (edge ? (saturation?.get(edge) ?? 0) : 0);
         if (val > bestVal) {
@@ -4496,46 +4484,6 @@ export function forcedPriors(
         out.set(k.key, k.key === key ? 1 : 0);
     }
     return out;
-}
-
-/** The Playbook's proposal as the search reads it (ADR 0187 Decision 2): the
- *  tree key of the proposed root move and how much it weighs
- *  (`EvalWeights.playbookRootWeight`). Built only for a consulted decision
- *  with a proposal and a weight above zero; `null` everywhere else. */
-export type PlaybookRootPreference = { key: string; weight: number };
-
-/** The Playbook's term in a root candidate's selection score: the PUCT
- *  exploration term (`puctBonus`) of a prior of 1 at the coefficient
- *  `weight`, on the proposed move alone — `weight · √(parentVisits) /
- *  (1 + childVisits)` — and 0 on every other, at every node but the Bot's
- *  root decision (`iterate` hands no preference anywhere else), and with no
- *  preference.
- *
- *  Its own term, beside the policy prior rather than blended into it: the
- *  policy prior's coefficient (`ActionPriorConfig.c`) is small next to UCB1's
- *  exploration, so even the whole prior mass moves a root's visits too
- *  little to change a pick. This one decays with the proposed move's own
- *  visits, so a proposal the rollouts score as worse by `gap` is visited
- *  about `weight · √N / gap` times and then left.
- *
- *  How far that is from a pick depends on the weight AND the budget:
- *  `selectRootMove` reads only the candidates within `visitTol` of the most
- *  visited, so once `weight · √N / gap` approaches the whole budget `N` the
- *  proposal is the only one left and is played whatever its mean. The pull is
- *  strongest on a small budget and a narrow reward band. Measured on a lethal
- *  Bolt at 300 iterations: weight 1 leaves the Bolt to the search, weight 2
- *  plays the proposed `pass`. Exported as a test seam. */
-export function playbookRootBonus(
-    preference: PlaybookRootPreference | null,
-    key: string,
-    parentVisits: number,
-    childVisits: number
-): number {
-    if (!preference || key !== preference.key) return 0;
-    return (
-        (preference.weight * Math.sqrt(Math.max(parentVisits, 1))) /
-        (1 + childVisits)
-    );
 }
 
 /** The child node a newly opened edge of `view` points at (issue #8939).
@@ -4627,8 +4575,7 @@ export function iterate(
     openRootByPolicy = false,
     unlockingRootKeys?: ReadonlySet<string>,
     deadline?: RolloutDeadline,
-    forcedGuide: ResolvedForcedGuide | null = null,
-    playbookPreference: PlaybookRootPreference | null = null
+    forcedGuide: ResolvedForcedGuide | null = null
 ): void {
     const world = determinize(
         rootState,
@@ -4781,12 +4728,6 @@ export function iterate(
         // (issue #8939, `opponentOptionView`); the bot's own node is its view.
         const shared = node;
         const view = pid !== botId ? opponentOptionView(node, keyed) : node;
-        // The Playbook's proposal (ADR 0187 Decision 2): the Bot's ROOT
-        // decision only — inside the tree every prior is today's.
-        const preference =
-            depth === 0 && pid === botId && lineKey === null
-                ? playbookPreference
-                : null;
         if (actionPriors && !atChoiceNode) {
             if (
                 puctDescend(
@@ -4804,8 +4745,7 @@ export function iterate(
                     deadline,
                     horizon,
                     line,
-                    lineKey,
-                    preference
+                    lineKey
                 )
             ) {
                 return; // expanded + rolled out
@@ -4847,22 +4787,15 @@ export function iterate(
             // its prior IS its estimate — a choice node opens its candidates in
             // descending prior order. Priority nodes carry a zero prior and keep
             // the historical uniform-random expansion.
-            // The Playbook's proposal, unopened, holds the largest term
-            // (`playbookRootBonus` at no visits): it is opened first.
-            const proposed = preference
-                ? untried.find((k) => k.key === preference.key)
-                : undefined;
-            const pick =
-                proposed ??
-                selectOpeningCandidate(
-                    openingPriors
-                        ? untried.map((k) => ({
-                              ...k,
-                              prior: openingPriors.get(k.key) ?? 0,
-                          }))
-                        : untried,
-                    rng
-                )!;
+            const pick = selectOpeningCandidate(
+                openingPriors
+                    ? untried.map((k) => ({
+                          ...k,
+                          prior: openingPriors.get(k.key) ?? 0,
+                      }))
+                    : untried,
+                rng
+            )!;
             stepLineTrack(
                 line,
                 pid,
@@ -4911,12 +4844,6 @@ export function iterate(
         }
 
         // All legal moves are in the tree: bump availability, then UCB-select.
-        let parentVisitsOf = 0;
-        if (preference) {
-            view.children.forEach((e) => {
-                parentVisitsOf += e.visits;
-            });
-        }
         let bestEdge: Edge | null = null;
         let bestKeyed: KeyedMove | null = null;
         let bestVal = -Infinity;
@@ -4937,13 +4864,7 @@ export function iterate(
                     weights,
                     held
                 ) +
-                choicePriorBonus(k.prior, edge.visits, weights) +
-                playbookRootBonus(
-                    preference,
-                    k.key,
-                    parentVisitsOf,
-                    edge.visits
-                );
+                choicePriorBonus(k.prior, edge.visits, weights);
             if (val > bestVal) {
                 bestVal = val;
                 bestEdge = edge;
@@ -5177,29 +5098,6 @@ export type DecisionTrace = {
      *  iteration, `elapsedMs / rolloutProbes` what the machine made of it.
      *  Set by every search; absent only on a trace built outside one. */
     rolloutProbes?: number;
-    /** What the Playbook proposed for this decision (ADR 0187 Decision 2).
-     *  Absent when no Playbook was consulted — the absent one, a forced
-     *  move. */
-    playbook?: PlaybookTrace;
-};
-
-/** The DecisionTrace's account of one Playbook consultation: what was
- *  proposed, how near the nearest entry sat, the entries behind the
- *  proposal and whether the Bot played it. */
-export type PlaybookTrace = {
-    kind: PlaybookKind;
-    /** `EvalWeights.playbookRootWeight` the search ran with; 0 is a reading
-     *  with no steering. */
-    weight: number;
-    /** Label of the proposed move (`describeMove`), `null` when the
-     *  Playbook proposed nothing. */
-    proposal: string | null;
-    /** L1 to the nearest entry read; `null` with no proposal. */
-    nearestDistance: number | null;
-    /** The entries supporting the proposal, nearest first. */
-    entries: PlaybookSupport[];
-    /** The proposal was the move made. */
-    followed: boolean;
 };
 
 /** Resolve `state`'s stack to a stable point so a one-shot eval breakdown
@@ -7033,10 +6931,7 @@ export function selectRootMove(
     // default. A disabled rule is a NO-OP, never a different rule: the pick
     // falls through to whatever the stage before it held, which is exactly
     // what "is this rule inert?" has to measure.
-    disabledRules: ReadonlySet<RootDecisionMechanism> = EMPTY_DISABLED_RULES,
-    // ADR 0187 Decision 2 — the Playbook's proposal for this decision, when
-    // one was consulted: the record says whether the pick followed it.
-    playbook?: Omit<PlaybookDecisionReading, "followed">
+    disabledRules: ReadonlySet<RootDecisionMechanism> = EMPTY_DISABLED_RULES
 ): Move {
     const pool = [...root.children.values()].filter((e) => e.visits > 0);
     if (pool.length === 0) return moves[0];
@@ -7168,16 +7063,6 @@ export function selectRootMove(
                           chosenMoveKey: moveKey(edge.move),
                           greedyAgrees: moveKey(edge.move) === greedyMoveKey,
                       }),
-                ...(playbook
-                    ? {
-                          playbook: {
-                              ...playbook,
-                              followed:
-                                  playbook.proposalKey !== null &&
-                                  edge.key === playbook.proposalKey,
-                          },
-                      }
-                    : {}),
             });
         }
         return rootMoveFor(edge, rootState);
@@ -9246,76 +9131,6 @@ export function enumerateRootMoves(
  *  is built only after the move is chosen, so it never perturbs selection. The
  *  trace is null when there was no real decision to explain (no action owed, or
  *  a single forced move). */
-/** One Playbook consultation on the real root: the kind asked, its proposal,
- *  the proposed move and that move's tree key at the root. */
-type PlaybookConsultation = {
-    kind: PlaybookKind;
-    proposal: PlaybookProposal | null;
-    move: Move | null;
-    key: string | null;
-};
-
-/** Ask `playbook` about the root (ADR 0187 Decision 2), or `null` when there
- *  is none to ask — omitted or absent: no vector is computed. A proposal
- *  whose index is no candidate is read as none. */
-function consultPlaybook(
-    playbook: Playbook | undefined,
-    state: GameState,
-    playerId: string,
-    moves: readonly Move[],
-    deckKnowledge?: DeckKnowledgeBySeat
-): PlaybookConsultation | null {
-    if (!playbook || playbook.kind === "absent") return null;
-    const asked = playbook.propose({
-        state,
-        seatId: playerId,
-        moves,
-        deckKnowledge,
-    });
-    const move =
-        asked && asked.index >= 0 && asked.index < moves.length
-            ? moves[asked.index]
-            : null;
-    const key = move ? treeKeyOf(state, playerId, playerId, move) : null;
-    return {
-        kind: playbook.kind,
-        proposal: move ? asked : null,
-        move,
-        key,
-    };
-}
-
-/** What the decision record carries of a consultation (`selectRootMove`
- *  adds whether it was followed). */
-function playbookReadingOf(
-    consulted: PlaybookConsultation
-): Omit<PlaybookDecisionReading, "followed"> {
-    return {
-        proposalKey: consulted.key,
-        nearestDistance: consulted.proposal?.nearestDistance ?? null,
-        support: consulted.proposal?.support.length ?? 0,
-    };
-}
-
-function playbookTraceOf(
-    consulted: PlaybookConsultation,
-    state: GameState,
-    playerId: string,
-    chosen: Move,
-    weight: number
-): PlaybookTrace {
-    return {
-        kind: consulted.kind,
-        weight,
-        proposal: consulted.move ? describeMove(consulted.move, state) : null,
-        nearestDistance: consulted.proposal?.nearestDistance ?? null,
-        entries: consulted.proposal?.support.slice() ?? [],
-        followed:
-            consulted.key !== null &&
-            treeKeyOf(state, playerId, playerId, chosen) === consulted.key,
-    };
-}
-
 export function searchWithTrace(
     state: GameState,
     playerId: string,
@@ -9328,10 +9143,7 @@ export function searchWithTrace(
     repetition?: RepetitionHistory,
     // Issue #10470 — tree reuse. Omitted, the search is byte-identical to
     // before and returns no tree.
-    reuse?: SearchReuse,
-    // ADR 0187 Decision 2 — the Playbook, asked once on the real root.
-    // Omitted or absent, nothing is asked and the search is today's.
-    playbook?: Playbook
+    reuse?: SearchReuse
 ): SearchResult {
     // The DECISION scope for `dominance.ts`' choice-level probe (PR #1914
     // review finding 1). The cast-level probe is already once-per-decision by
@@ -9349,8 +9161,7 @@ export function searchWithTrace(
             seed,
             deckKnowledge,
             repetition,
-            reuse,
-            playbook
+            reuse
         );
     } finally {
         endDominanceDecision();
@@ -9497,8 +9308,7 @@ function runSearchWithTrace(
     seed: number,
     deckKnowledge?: DeckKnowledgeBySeat,
     repetition?: RepetitionHistory,
-    reuse?: SearchReuse,
-    playbook?: Playbook
+    reuse?: SearchReuse
 ): SearchResult {
     const decider = decidingPlayer(rootState);
     if (decider !== playerId) return { move: null, trace: null };
@@ -9602,22 +9412,6 @@ function runSearchWithTrace(
     if (moves.length === 1 || state.phase === "MULLIGAN") {
         return { move: moves[0], trace: null };
     }
-
-    // ADR 0187 Decision 2 — the Playbook, once per real decision, on the real
-    // root and the final candidate set. Its proposal steers the root's
-    // selection only when the weight is above zero; at zero it is read and
-    // recorded.
-    const consulted = consultPlaybook(
-        playbook,
-        state,
-        playerId,
-        moves,
-        deckKnowledge
-    );
-    const playbookPreference: PlaybookRootPreference | null =
-        consulted?.key && weights.playbookRootWeight > 0
-            ? { key: consulted.key, weight: weights.playbookRootWeight }
-            : null;
 
     // Issue #3393 — the greedy-concordance measurement. Only when a
     // telemetry sink is installed (never in production play): the 1-ply
@@ -9728,8 +9522,7 @@ function runSearchWithTrace(
             openRootByPolicy,
             unlockingRootKeys,
             deadline,
-            forcedGuide,
-            playbookPreference
+            forcedGuide
         );
         i++;
         if (timeMs !== undefined && now() - start >= timeMs) {
@@ -9795,8 +9588,7 @@ function runSearchWithTrace(
         ),
         picked,
         greedyMoveKey,
-        disabledRootRules,
-        consulted ? playbookReadingOf(consulted) : undefined
+        disabledRootRules
     );
     return {
         move,
@@ -9819,17 +9611,6 @@ function runSearchWithTrace(
             selectionRule: actionPriors ? "puct" : "ucb1",
             ...(truncations.length > 0 ? { truncations } : {}),
             rolloutProbes,
-            ...(consulted
-                ? {
-                      playbook: playbookTraceOf(
-                          consulted,
-                          state,
-                          playerId,
-                          move,
-                          weights.playbookRootWeight
-                      ),
-                  }
-                : {}),
         },
         ...(reuse ? { root } : {}),
     };
