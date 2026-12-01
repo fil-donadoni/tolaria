@@ -16315,9 +16315,15 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
     },
     {
         // A WINNING BODY WITH A FORCED SACRIFICE (CR 701.21a, CR 701.19a,
-        // issue #6775). The sweep's board, postcombat, for Devouring Strossus:
-        // a 9/9 flier whose upkeep trigger sacrifices a creature and whose
-        // "Sacrifice a creature: Regenerate this creature" is its outlet.
+        // issue #6775). The sweep's board, postcombat, for Devouring Strossus
+        // (a 9/9 flier whose upkeep trigger sacrifices a creature and whose
+        // "Sacrifice a creature: Regenerate this creature" is its outlet), with
+        // three Ornithopters beside the Bears (cheap bodies for the upkeep) and
+        // seven uncastable Counterspells in hand, so holding the creature costs
+        // a cleanup discard (CR 514.1) inside the search horizon, as casting it
+        // costs the upkeep sacrifice. Without the discard the converged search
+        // holds the card: the sacrifice lands before the horizon, the 9/9's
+        // attack after it.
         //
         // Before the fix the cast edge read worse than `pass` on mean reward.
         // With the 9/9 out every leaf sits past the reward clip, so the
@@ -16339,15 +16345,22 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         spec: {
             cards: [
                 { name: "Devouring Strossus", owner: "me", zone: "hand" },
+                ...Array.from({ length: 7 }, () => ({
+                    name: "Counterspell",
+                    owner: "me" as const,
+                    zone: "hand" as const,
+                })),
                 ...Array.from({ length: 9 }, () => ({
                     name: "Swamp",
                     owner: "me" as const,
                     zone: "battlefield" as const,
                 })),
                 { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
-                { name: "Ornithopter", owner: "me", zone: "battlefield" },
-                { name: "Castle", owner: "me", zone: "battlefield" },
-                { name: "Grizzly Bears", owner: "me", zone: "graveyard" },
+                ...Array.from({ length: 3 }, () => ({
+                    name: "Ornithopter",
+                    owner: "me" as const,
+                    zone: "battlefield" as const,
+                })),
                 { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
                 { name: "Ornithopter", owner: "opp", zone: "battlefield" },
                 { name: "Castle", owner: "opp", zone: "battlefield" },
@@ -16358,7 +16371,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             libraryCount: 20,
         },
         bot: "me",
-        budget: { iterations: 200 },
+        budget: { iterations: 400 },
         seeds: [0xb07, 0x5eed, 1, 2, 3],
         tier: "must",
         // A PREDICATE for the reason the Nantuko Husk entry gives: a
