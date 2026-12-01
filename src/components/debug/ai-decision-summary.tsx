@@ -14,7 +14,6 @@ import {
 } from "~/lib/ai/decision-phrases";
 import { requestAnomalyReport } from "~/lib/ai/anomaly-report";
 import AiDecisionAlternative from "./ai-decision-alternative";
-import AiDecisionPlaybook from "./ai-decision-playbook";
 import AiCandidateRow from "./ai-candidate-row";
 import AiDecisionVerdictQuiz from "./ai-decision-verdict-quiz";
 import DebugButton from "./debug-button";
@@ -75,10 +74,6 @@ export default function AiDecisionSummary({
                     {trace.mechanism})
                 </span>
             )}
-
-            {/* ADR 0187 Decision 2 — what the Playbook proposed, when one
-                was consulted. */}
-            {trace.playbook && <AiDecisionPlaybook playbook={trace.playbook} />}
 
             {alternatives.length > 0 && (
                 <div className="flex flex-col">
