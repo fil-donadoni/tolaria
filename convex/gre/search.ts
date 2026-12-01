@@ -227,6 +227,7 @@ import {
     effectiveActivatedAbilityEntryOf,
     isDeferrableStackAbility,
     isPointlessSelfPump,
+    isThisTurnPayoffAbility,
     isTransientOnlyAbility,
     spendsStandingPermanent,
 } from "./ai/abilityTiming";
@@ -3652,8 +3653,8 @@ const TRANSIENT_PAYOFF_PHASES: ReadonlySet<string> = new Set([
 ]);
 
 /** Whether `move` gives up a standing permanent (`spendsStandingPermanent`,
- *  CR 701.21a) for a payoff that expires this turn (`isTransientOnlyAbility`),
- *  in ANY window. The rollout's random draw excludes it: an outlet's variants
+ *  CR 701.21a) for a payoff that expires this turn (`isThisTurnPayoffAbility`:
+ *  a pump, or a regeneration shield, CR 701.19a), in ANY window. The rollout's random draw excludes it: an outlet's variants
  *  (one per sacrificable permanent and target) would otherwise outnumber every
  *  other move at the node, and a payoff that is gone by the next turn never
  *  repays a permanent. A lasting payoff (a shot from a counter, a life gain)
@@ -3663,7 +3664,12 @@ function isTransientSacrificeConversion(
     pid: string,
     move: Move
 ): boolean {
-    return isSacrificeConversionWhere(state, pid, move, isTransientOnlyAbility);
+    return isSacrificeConversionWhere(
+        state,
+        pid,
+        move,
+        isThisTurnPayoffAbility
+    );
 }
 
 /** Whether `move` gives up a standing permanent for a payoff that expires this
@@ -3674,8 +3680,9 @@ function isTransientSacrificeConversion(
  *  activated at instant speed (`isDeferrableStackAbility`), so a later window
  *  — a declared block, the opponent's removal in response — is still
  *  available and reachable in the tree. Its whole effect is transient
- *  (`isTransientOnlyAbility`), so waiting forfeits nothing the payoff would
- *  have bought. And its cost is a permanent (`spendsStandingPermanent`), which
+ *  (`isThisTurnPayoffAbility` — a regeneration shield too, which can only
+ *  matter once a destruction is on the stack or in combat), so waiting
+ *  forfeits nothing the payoff would have bought. And its cost is a permanent (`spendsStandingPermanent`), which
  *  keeps blocking and tapping for mana until the moment it is given up. Opened
  *  anyway, every such edge collects visits from a subtree strictly worse than
  *  passing, and the average over a node's children drags down every line that
@@ -3696,7 +3703,8 @@ function isDeferrableTransientSacrifice(
         pid,
         move,
         (ability) =>
-            isDeferrableStackAbility(ability) && isTransientOnlyAbility(ability)
+            isDeferrableStackAbility(ability) &&
+            isThisTurnPayoffAbility(ability)
     );
 }
 
