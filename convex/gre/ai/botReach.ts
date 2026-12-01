@@ -83,6 +83,7 @@ import {
     sorceryLifeGainRace,
     sorceryPumpRace,
     targetPose,
+    wantsGraveyardThisTurn,
 } from "./botReachTarget";
 import { stackPose, type StackPose } from "./botReachStack";
 import { manaSinkPose } from "./botReachMana";
@@ -1232,6 +1233,15 @@ export function buildBotReachState(
         botReachSpec(def, window),
         holderId
     );
+    // A requirement that keeps only cards put into a graveyard this turn
+    // (CR 115.1) finds them in the position's graveyards, as if they had
+    // died this turn.
+    if (wantsGraveyardThisTurn(def))
+        for (let i = 0; i < state.players.length; i++) {
+            const graveyard = state.players[i]!.graveyard;
+            for (let j = 0; j < graveyard.length; j++)
+                graveyard[j]!.putIntoGraveyardThisTurn = true;
+        }
     const holder = state.players.find((p) => p.id === holderId)!;
     const instanceId = allocInstanceId(state);
     holder.hand.push({
