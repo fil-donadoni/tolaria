@@ -15324,6 +15324,17 @@ export interface TriggeredAbility {
      *  `collectTriggers`; a `zone: "graveyard"` ability, an emblem ability or a
      *  delayed trigger is not capped by this field. */
     maxTriggersPerTurn?: number;
+    /** CR 603.2h — "Do this only once each turn." The choice id of the
+     *  ability's optional instruction (an Effect Script `mayPay` `bind`, or
+     *  the `requestMayPay` choice id of a `resolve()` ability) whose "yes" IS
+     *  the indicated action. Once the source's controller has taken it, the
+     *  ability does not trigger again that turn, and a trigger of it already
+     *  on the stack resolves with the instruction answered "no". A declined
+     *  "may" or a fizzled trigger spends nothing — the gate is the action,
+     *  never a trigger count (contrast `maxTriggersPerTurn`). Recorded per
+     *  source object (`CardInstanceState.actionsTakenThisTurn`,
+     *  `gre/oncePerTurnAction.ts`). */
+    oncePerTurnAction?: string;
     /** Intervening-if condition (CR 603.4). When defined, re-evaluated by
      *  the engine immediately before `resolve` runs. If it returns false the
      *  trigger fizzles: it leaves the stack without invoking `resolve`, and

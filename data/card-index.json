@@ -50862,6 +50862,16 @@
         "source": "compiled"
     },
     {
+        "name": "Irreverent Gremlin",
+        "scryfallId": "8da254f5-53f2-41d2-a4f0-a90b3dd6209c",
+        "oracleId": "44594004-52e7-4ce6-8eb0-61f72fd9c73b",
+        "firstSet": "dsk",
+        "firstPrintId": "8da254f5-53f2-41d2-a4f0-a90b3dd6209c",
+        "firstPrintSet": "dsk",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Irreverent Revelers",
         "scryfallId": "55405dca-3555-45ff-be1c-e276fe1a0c2e",
         "oracleId": "05abc57a-839d-4376-986c-8e3855e34239",

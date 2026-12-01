@@ -518,6 +518,9 @@ function lowerQuotedAbility(
             ...(ir.maxTriggersPerTurn !== undefined
                 ? { maxTriggersPerTurn: ir.maxTriggersPerTurn }
                 : {}),
+            ...(ir.oncePerTurnAction === true
+                ? { oncePerTurnAction: true as const }
+                : {}),
             effects: ir.effects,
         });
         return lowered.ok
@@ -701,6 +704,9 @@ function lowerLine(
                     : {}),
                 ...(ir.maxTriggersPerTurn !== undefined
                     ? { maxTriggersPerTurn: ir.maxTriggersPerTurn }
+                    : {}),
+                ...(ir.oncePerTurnAction === true
+                    ? { oncePerTurnAction: true as const }
                     : {}),
                 effects: ir.effects,
                 ...linkedCostKickers(acc),

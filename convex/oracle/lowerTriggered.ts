@@ -725,6 +725,8 @@ export function lowerTriggeredAbility(input: {
     readonly condition?: TriggerConditionIR;
     /** CR 603.2 — "This ability triggers only twice each turn." */
     readonly maxTriggersPerTurn?: number;
+    /** CR 603.2h — "Do this only once each turn." */
+    readonly oncePerTurnAction?: true;
     readonly effects: readonly EffectSentenceIR[];
     /** CR 702.33e — the card's kicker costs, for a sentence that reads them. */
     readonly kickers?: readonly KickerCost[];
@@ -810,6 +812,20 @@ export function lowerTriggeredAbility(input: {
         return {
             ok: false,
             reason: "a per-turn trigger limit behind this head is not read",
+        };
+    // CR 603.2h — "Do this only once each turn" is gated on the source's
+    // action record, which the graveyard scan never reads, and a second
+    // per-turn limit beside it is a count the action gate does not hold.
+    if (
+        input.oncePerTurnAction === true &&
+        (fromGraveyard ||
+            onceEachTurn ||
+            firstTimeEachTurn ||
+            input.maxTriggersPerTurn !== undefined)
+    )
+        return {
+            ok: false,
+            reason: '"Do this only once each turn" beside a graveyard zone or a second per-turn limit is not read',
         };
     // The graveyard scan does not count triggerings, so the cap would be lost.
     if (onceEachTurn && fromGraveyard)
@@ -939,6 +955,22 @@ export function lowerTriggeredAbility(input: {
     const declared: { targetRequirement?: TargetRequirement } = {};
     const targetError = declareTargets(declared, walk.targets.requirements());
     if (targetError !== null) return { ok: false, reason: targetError };
+    // CR 603.2h — the indicated action is the body's ONE "you may" decision,
+    // a top-level `mayPay`: its bind is what a "yes" records. A body with no
+    // such decision (or several) names no single action to take.
+    let oncePerTurnAction: string | undefined;
+    if (input.oncePerTurnAction === true) {
+        const decisions = ops.filter(
+            (op): op is Extract<EffectOp, { op: "mayPay" }> =>
+                op.op === "mayPay"
+        );
+        if (decisions.length !== 1)
+            return {
+                ok: false,
+                reason: '"Do this only once each turn" needs exactly one "you may" decision in the body',
+            };
+        oncePerTurnAction = decisions[0]!.bind;
+    }
 
     return {
         ok: true,
@@ -953,6 +985,7 @@ export function lowerTriggeredAbility(input: {
             ...(input.maxTriggersPerTurn !== undefined
                 ? { maxTriggersPerTurn: input.maxTriggersPerTurn }
                 : {}),
+            ...(oncePerTurnAction !== undefined ? { oncePerTurnAction } : {}),
             ...(fromGraveyard ? { zone: "graveyard" as const } : {}),
             ...(resolvesIfTargetsIllegal
                 ? { resolvesIfTargetsIllegal: true as const }

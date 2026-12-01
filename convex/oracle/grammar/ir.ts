@@ -284,6 +284,9 @@ export type SlotIR =
           /** CR 603.2 — "This ability triggers only twice each turn.": the
            *  most times the ability triggers in one turn, per source. */
           readonly maxTriggersPerTurn?: number;
+          /** CR 603.2h — "Do this only once each turn.": the body's one
+           *  optional instruction is taken at most once each turn. */
+          readonly oncePerTurnAction?: true;
           readonly effects: readonly EffectSentenceIR[];
       }
     /**
