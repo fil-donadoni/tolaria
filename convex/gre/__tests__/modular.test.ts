@@ -383,10 +383,15 @@ describe("a counter-placement replacement scoped to modular triggers (CR 614.1a)
     /** Zabaz, the Glimmerwasp: "If a modular triggered ability would put one
      *  or more +1/+1 counters on a creature you control, that many plus one
      *  +1/+1 counters are put on it instead." */
-    const zabaz = () => getDefinition(zabazTheGlimmerwasp().id);
+    const zabaz = () => zabazTheGlimmerwasp();
+    // Registered directly: the card's catalogue rows are derived state the
+    // base writes after the merge (ADR 0157), so a registry lookup by id
+    // would not find it on a branch.
+    const withZabaz = <T>(run: () => T): T =>
+        withDefs(() => withTemporaryDefinition(zabaz(), run));
 
     it("a modular trigger's counters on a creature you control get one more", () => {
-        withDefs(() => {
+        withZabaz(() => {
             const state = board([
                 permanent(zabaz().id, "zabaz", "p1", {
                     counters: { "+1/+1": 1 },
@@ -406,7 +411,7 @@ describe("a counter-placement replacement scoped to modular triggers (CR 614.1a)
     });
 
     it("an opponent's creature gets no bonus: the scope is a creature you control", () => {
-        withDefs(() => {
+        withZabaz(() => {
             const state = board(
                 [
                     permanent(zabaz().id, "zabaz", "p1", {
@@ -428,7 +433,7 @@ describe("a counter-placement replacement scoped to modular triggers (CR 614.1a)
     });
 
     it("the entry half of modular is a static ability, not a trigger: no bonus on entering", () => {
-        withDefs(() => {
+        withZabaz(() => {
             const state = board([
                 permanent(zabaz().id, "zabaz", "p1", {
                     counters: { "+1/+1": 1 },
@@ -444,7 +449,7 @@ describe("a counter-placement replacement scoped to modular triggers (CR 614.1a)
     });
 
     it("counters from a non-modular source get no bonus", () => {
-        withDefs(() => {
+        withZabaz(() => {
             const state = board([
                 permanent(zabaz().id, "zabaz", "p1", {
                     counters: { "+1/+1": 1 },
