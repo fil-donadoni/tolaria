@@ -46,6 +46,7 @@ import type { DeckKnowledgeBySeat } from "../../deckKnowledge";
 import type { GameState } from "../../state";
 import type { Move } from "../../moves";
 import type { RootDecisionMechanism } from "../decisionTelemetry";
+import type { Playbook } from "../playbook/consult";
 import {
     describeChosenMove,
     describeMatcher,
@@ -455,7 +456,9 @@ export type BladePick = "search" | "greedy";
 export function runBladeScenario(
     scenario: BladeScenario,
     variant: SearchVariant | null = null,
-    pick: BladePick = "search"
+    pick: BladePick = "search",
+    // ADR 0187 Decision 2 — the Playbook the search consults; omitted, none.
+    playbook?: Playbook
 ): BladeResult {
     if (scenario.budget.iterations <= 0) {
         throw new Error(
@@ -472,11 +475,11 @@ export function runBladeScenario(
     // corpus, `decisionCorpus.ts`) is not silently reset mid-run. `null` — the
     // default, and every existing call site — touches the module state not at
     // all, so the historical behaviour is byte-identical.
-    if (!variant) return runBladeScenarioInner(scenario, pick);
+    if (!variant) return runBladeScenarioInner(scenario, pick, playbook);
     const previous = getSearchVariant();
     setSearchVariant(variant);
     try {
-        return runBladeScenarioInner(scenario, pick);
+        return runBladeScenarioInner(scenario, pick, playbook);
     } finally {
         setSearchVariant(previous);
     }
@@ -529,7 +532,8 @@ export function forcedSeatAnswer(
 
 function runBladeScenarioInner(
     scenario: BladeScenario,
-    pick: BladePick
+    pick: BladePick,
+    playbook?: Playbook
 ): BladeResult {
     const seeds: BladeSeedResult[] = [];
     const seedList = bladeScenarioSeeds(scenario);
@@ -580,7 +584,9 @@ function runBladeScenarioInner(
                       { iterations: scenario.budget.iterations },
                       seed,
                       bladeDeckKnowledge(state, scenario),
-                      repetition
+                      repetition,
+                      undefined,
+                      playbook
                   );
         const move = forced
             ? forced
