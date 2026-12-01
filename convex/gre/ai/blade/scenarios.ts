@@ -21012,6 +21012,119 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #9744, the ordering twin of the entry above: the hand order reversed, so the answer is the valuation's and not the enumeration order's.",
     },
     {
+        // -----------------------------------------------------------------------
+        // Issue #11473 — the LONE wait: mana value enters the hand term as a
+        // cost, a delay, never as worth (`ai/deploymentDelay.ts`). The bot's
+        // Dwarven Armorer can discard a card at the opponent's end step for a
+        // counter. On five Mountains with a land-free library (twenty Goblin
+        // Pikers) and no land in hand, the six-mana Shivan Dragon is never
+        // castable: it is a dead card, and turning it into a counter is free.
+        // Add a sixth Mountain and the same Dragon is cast next turn; it is
+        // the card to keep. The hand order puts the right discard second in
+        // both, so the answer is the valuation's, not the enumeration order's.
+        // -----------------------------------------------------------------------
+        label: "lone wait: discards the Shivan Dragon five Mountains and a land-free library never cast, not the Uthden Troll (issue #11473)",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "A sixth Mountain: the base casts Shivan Dragon next turn.",
+            },
+        },
+        spec: {
+            cards: [
+                {
+                    name: "Dwarven Armorer",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                ...Array.from({ length: 5 }, () => ({
+                    name: "Mountain",
+                    owner: "me" as const,
+                    zone: "battlefield" as const,
+                })),
+                { name: "Uthden Troll", owner: "me", zone: "hand" },
+                { name: "Shivan Dragon", owner: "me", zone: "hand" },
+                {
+                    name: "Goblin Piker",
+                    owner: "me",
+                    zone: "library",
+                    count: 20,
+                },
+                { name: "Mountain", owner: "opp", zone: "library", count: 20 },
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 8,
+            landCount: 0,
+            libraryCount: 0,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move, state) =>
+                activationDiscardsCard(state, "me", move, "Shivan Dragon"),
+            describe:
+                "activates Dwarven Armorer naming Shivan Dragon for its discard cost",
+        },
+        note: "Issue #11473, anchor. Before the lone wait the hand term priced the Dragon at its whole latent worth on any base (half again the Troll's), so the bot kept the card it can never cast. With the lone wait it keeps `deploymentLoneDecay ^ DEPLOYMENT_WAIT_HORIZON` of it, under the Troll.",
+    },
+    {
+        label: "lone wait: keeps the Shivan Dragon a sixth Mountain casts next turn (issue #11473)",
+        pairOf: {
+            anchor: "lone wait: discards the Shivan Dragon five Mountains and a land-free library never cast, not the Uthden Troll (issue #11473)",
+            discriminant: {
+                kind: "card",
+                detail: "A sixth Mountain: the base casts Shivan Dragon next turn.",
+            },
+        },
+        spec: {
+            cards: [
+                {
+                    name: "Dwarven Armorer",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                ...Array.from({ length: 6 }, () => ({
+                    name: "Mountain",
+                    owner: "me" as const,
+                    zone: "battlefield" as const,
+                })),
+                { name: "Shivan Dragon", owner: "me", zone: "hand" },
+                { name: "Uthden Troll", owner: "me", zone: "hand" },
+                {
+                    name: "Goblin Piker",
+                    owner: "me",
+                    zone: "library",
+                    count: 20,
+                },
+                { name: "Mountain", owner: "opp", zone: "library", count: 20 },
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 8,
+            landCount: 0,
+            libraryCount: 0,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move, state) =>
+                !activationDiscardsCard(state, "me", move, "Shivan Dragon"),
+            describe:
+                "never names Shivan Dragon for Dwarven Armorer's discard cost",
+        },
+        note: "Issue #11473, the discriminating twin of the entry above: one Mountain more and the Dragon's lone wait is zero, so it keeps its whole worth and stays in hand. Passing is as right as discarding the Troll: a +1/+0 counter is not obviously worth a three-drop.",
+    },
+    {
         // CR 609.7a (issue #5601) — "a source of your choice" may be a SPELL
         // on the stack. The opponent's Lightning Bolt reaches the stack through
         // the real cast pipeline, aimed at the bot; the bot answers with its
