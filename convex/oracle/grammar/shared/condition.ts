@@ -133,6 +133,14 @@ export type TriggerConditionIR =
      */
     | { readonly kind: "self-on-battlefield" }
     /**
+     * CR 122.1 + CR 603.4 — "if {self} has counters on it" (`self`, the
+     * source's live counters) / "if it had counters on it" (`departed`, the
+     * object whose departure fired the head, read as last-known information,
+     * CR 603.10a): a counter of ANY kind. The lowering confirms a departure
+     * head for `departed`.
+     */
+    | { readonly kind: "has-counters"; readonly object: "self" | "departed" }
+    /**
      * CR 725.1 + CR 603.4 — "if you're the monarch": the ability's controller
      * holds the monarch designation, re-read as the trigger resolves.
      */
@@ -306,6 +314,16 @@ export const conditionRule: Rule<TriggerConditionIR> = subGrammar(
             return ok({ kind: "self-on-battlefield" as const });
         if (YOU_ARE_MONARCH.test(clause))
             return ok({ kind: "you-are-monarch" as const });
+        const selfCounters = clause.match(SELF_HAS_COUNTERS);
+        if (selfCounters !== null)
+            return isSelfPhrase(selfCounters[1]!)
+                ? ok({ kind: "has-counters" as const, object: "self" as const })
+                : fail(`"${selfCounters[1]}" is not the source itself`, span);
+        if (DEPARTED_HAD_COUNTERS.test(clause))
+            return ok({
+                kind: "has-counters" as const,
+                object: "departed" as const,
+            });
         if (NO_MANA_ADDED_BY_THIS_ABILITY.test(clause))
             return ok({
                 kind: "no-mana-added-by-this-ability-this-turn" as const,
@@ -395,6 +413,12 @@ const SELF_HAS_TYPE = /^(.+) is an enchantment$/;
  * a named or typed subject waits for a card that prints it.
  */
 const SELF_ON_BATTLEFIELD = /^it's on the battlefield$/;
+
+/** CR 122.1 — "<this object> has counters on it": any kind. */
+const SELF_HAS_COUNTERS = /^(.+) has counters on it$/;
+
+/** CR 603.10a — "it had counters on it": the departed object, any kind. */
+const DEPARTED_HAD_COUNTERS = /^it had counters on it$/;
 
 /**
  * CR 725.1 — the monarch designation, held by "you" (CR 109.5, the ability's

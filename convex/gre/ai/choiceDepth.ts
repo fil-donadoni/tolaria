@@ -242,6 +242,7 @@ export const RAISES_RESOLUTION_CHOICE: Record<EffectOp["op"], boolean> = {
     unattach: false,
     winGame: false,
     loseGame: false,
+    moveCounters: false,
 };
 
 /** Longest chain of resolution choices one execution path through `effects`

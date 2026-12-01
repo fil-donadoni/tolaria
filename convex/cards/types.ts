@@ -5431,6 +5431,12 @@ export interface SpellContext {
     /** Reads the count of a given counter type on `target` (CR 122.6). Returns
      *  0 if the target has no counters of that type or has left play. */
     getCounterCount: (target: TargetSelection, type: string) => number;
+    /** CR 122.1 / 608.2h (issue #11428) — every counter on `target`, of every
+     *  kind, keyed by kind: what `getCounterCount` reads one kind of, through
+     *  the same last-known-information branches (the resolving ability's
+     *  departed source, the object whose departure fired a leaves-the-
+     *  battlefield trigger). Empty when it has none. */
+    getCounters: (target: TargetSelection) => Readonly<Record<string, number>>;
     /** CR 122.1 — the counter KINDS a battlefield permanent currently carries
      *  (each with a count above zero), in the order they were first put on
      *  it. `[]` when `permanentId` names no permanent on the battlefield. The
@@ -13297,6 +13303,12 @@ export interface CreatureDiedEvent {
      *  (CR 704.5m) may detach it in the same sweep that killed the host
      *  (issue #5784). Omitted when nothing was attached. */
     attachmentsBeforeLeave?: ReadonlyArray<string>;
+    /** The counters the creature had as it died (CR 603.10a last known
+     *  information) — `PermanentLeftEvent.countersBeforeLeave`'s twin, from
+     *  the same departure-funnel snapshot (issue #11428). Read by a death
+     *  trigger on ANOTHER object that puts "its counters" elsewhere (CR
+     *  122.8). Omitted when it had none. */
+    countersBeforeLeave?: Readonly<Record<string, number>>;
 }
 
 /** Enter-the-battlefield event emitted whenever a permanent enters play via
@@ -13441,11 +13453,11 @@ export interface PermanentLeftEvent {
      *  BEFORE the counter strip, from the pre-batch state when the departure
      *  is a state-based action (CR 704.8 — see `checkCounterAnnihilationSBA`'s
      *  placement in `sba.ts`). Omitted when it had no counters; optional so
-     *  older serialized events deserialize as "no counters". Populated only on
-     *  a graveyard or exile departure: the hand/library branch of
-     *  `removePermanentTo` strips counters through the CR 400.7 reset before
-     *  the snapshot, so a bounce or tuck carries none — a reader needing those
-     *  must move the snapshot first. */
+     *  older serialized events deserialize as "no counters". Populated on
+     *  EVERY departure, a bounce or tuck included: the snapshot is read before
+     *  the hand/library branch's CR 400.7 reset strips the live map (issue
+     *  #11428 — "whenever a creature you control leaves the battlefield, …
+     *  put those counters", CR 122.8). */
     countersBeforeLeave?: Readonly<Record<string, number>>;
     /** Host id the leaving Aura was attached to (CR 303.4b). Read by
      *  Animate Dead's LTB-trigger to identify the reanimated creature to
@@ -16483,6 +16495,15 @@ export type EachDamagePlayerScope = "you" | "opponents";
  *  before its iteration the Op is skipped (CR 608.2b — the spell does as much
  *  as it can). */
 export type EffectObjectSelector = EffectTargetRef | EffectRef;
+
+/** CR 603.10a / 122.8 (issue #11428) — the object whose departure from the
+ *  battlefield fired the resolving trigger (a `PERMANENT_LEFT` or
+ *  `CREATURE_DIED`): the trigger's own source ("its counters") or another
+ *  object ("those counters"), read as last-known information. Deliberately
+ *  NOT a member of `EffectObjectSelector`: it never resolves to a live
+ *  object, so widening the shared selector would let every object-acting Op
+ *  validate and then silently no-op. Accepted only by `moveCounters.source`. */
+export type EffectDepartedObjectSelector = { departed: true };
 
 /** How long an attacker-named block requirement lasts: every declare-blockers
  *  step of the turn (CR 509.1c, the default), or the current combat phase only
@@ -20277,6 +20298,37 @@ export type EffectOp =
           target: EffectObjectSelector;
           count: EffectValue;
           bindCount?: string;
+      }
+    /** CR 122.5 / 122.8 (issue #11428) — every counter, of EVERY kind, from
+     *  one object onto another: the kinds are whatever the source carries,
+     *  which no `counters` Op (one named kind) can spell. A thin declarative
+     *  skin over `SpellContext.getCounters` + `removeCounter` / `addCounter`,
+     *  one execution path (ADR 0045). Two shapes, chosen by `source`:
+     *
+     *  - an `EffectObjectSelector` — MOVE (CR 122.5): "move all counters from
+     *    target creature onto another target creature". Each counter is
+     *    removed from `source` and put on `onto`. Not possible — nothing is
+     *    removed or put — when the two are the same object or either is gone
+     *    (CR 608.2b).
+     *  - `{ departed: true }` — PUT (CR 122.8): "when this creature dies, put
+     *    its counters on target creature you control", "whenever a creature
+     *    you control leaves the battlefield, … put those counters on ~". The
+     *    object that LEFT THE BATTLEFIELD — the one whose departure fired this
+     *    trigger, the trigger's own source or another object — has no
+     *    counters left to move (CR 122.2), so the same number of each kind it
+     *    had (its last-known information, CR 603.10a / 608.2h) is put on
+     *    `onto`. Legal only at a trigger site whose every event is a
+     *    departure (`PERMANENT_LEFT` / `CREATURE_DIED`), validator-enforced.
+     *
+     *  `onto` names the receiving permanent (an announced slot, `$source`, a
+     *  `forEach` `$each`); gone → no-op (CR 608.2b). Counter-placement
+     *  replacements apply to the put (CR 614.16 — Hardened Scales).
+     *  Deliberately NOT a "kinds" filter ("put its +1/+1 counters"): no card
+     *  in the pool asks, and a named kind is the `counters` Op's. */
+    | {
+          op: "moveCounters";
+          source: EffectObjectSelector | EffectDepartedObjectSelector;
+          onto: EffectObjectSelector;
       }
     /** CR 716.2a (issue #3234) — set a permanent's LEVEL: "this Class's level
      *  becomes N". A thin declarative skin over the SpellContext primitive

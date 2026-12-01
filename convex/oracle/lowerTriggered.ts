@@ -126,7 +126,11 @@ function lowerHead(head: TriggerHeadIR): CompiledTriggerHead {
             // thing to get wrong.
             return { kind: "died", scope: head.scope };
         case "leaves":
-            return { kind: "left", scope: head.scope };
+            // CR 603.6c — "a creature you control": the creature narrowing
+            // rides the filter, every exit zone.
+            return head.scope === "yours"
+                ? { kind: "left", scope: "yours", filter: CREATURE_FILTER }
+                : { kind: "left", scope: head.scope };
         case "enters-or-leaves":
             return { kind: "enters-or-leaves" };
         case "enters-or-sacrificed":
@@ -489,7 +493,12 @@ function headAntecedents(head: TriggerHeadIR): SiteAntecedents {
         // names what this object's linked exile instruction exiled. Read
         // here so the sentence parses; the card pass (`linkExile.ts`) then
         // refuses the pair, which no Op encodes without a duration.
-        ...(head.kind === "leaves" ? { exiledCard: true as const } : {}),
+        ...(head.kind === "leaves" && head.scope === "self"
+            ? { exiledCard: true as const }
+            : {}),
+        // CR 603.10a + CR 122.8 — a departure head: "its / those counters"
+        // are the ones the object that left had (`{ departed: true }`).
+        ...(isDepartureHead(head) ? { departed: true as const } : {}),
         // CR 608.2h — "it". `headPronounReferent` is the ONE authority on
         // which object the head named (the grammar refuses the pronoun behind
         // a head that named none), and this turns its answer into the
@@ -498,6 +507,20 @@ function headAntecedents(head: TriggerHeadIR): SiteAntecedents {
         // `$event.combatant` row, ADR 0049).
         ...pronounAntecedent(head),
     };
+}
+
+/**
+ * CR 603.6c + CR 603.10a (issue #11428) — the head fires on an object LEAVING
+ * the battlefield, and the engine's event for it is a `PERMANENT_LEFT` or a
+ * `CREATURE_DIED`: "its / those counters" and "if it had counters on it" name
+ * that object's last-known counters (`{ departed: true }`).
+ */
+function isDepartureHead(head: TriggerHeadIR): boolean {
+    return (
+        head.kind === "dies" ||
+        head.kind === "leaves" ||
+        head.kind === "left-to-graveyard"
+    );
 }
 
 /** The `object` antecedent a head supplies, if any (see `headAntecedents`). */
@@ -610,6 +633,12 @@ function lowerCondition(
             return { kind: "self-has-type", type: condition.type };
         case "self-on-battlefield":
             return { kind: "self-on-battlefield" };
+        case "has-counters":
+            // CR 603.10a — "it had counters on it" names the object whose
+            // departure fired the head; only a departure head has one.
+            if (condition.object === "departed" && !isDepartureHead(head))
+                return '"it had counters on it" needs a leaves-the-battlefield head';
+            return { kind: "has-counters", object: condition.object };
         case "you-are-monarch":
             return { kind: "you-are-monarch" };
         case "you-have-max-speed":

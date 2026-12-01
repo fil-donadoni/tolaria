@@ -26056,6 +26056,16 @@
         "source": "compiled"
     },
     {
+        "name": "Dockworker Drone",
+        "scryfallId": "eeff069f-427b-42ad-afb1-36f0e547fb74",
+        "oracleId": "aa704b26-729a-4d0f-b92d-56aadb1e20b9",
+        "firstSet": "eoe",
+        "firstPrintId": "eeff069f-427b-42ad-afb1-36f0e547fb74",
+        "firstPrintSet": "eoe",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Dodecapod",
         "scryfallId": "ded8b992-a1c2-4e43-ad0a-ea3995a3c8b8",
         "oracleId": "2c189e3b-90d3-49b4-bebe-a4f14c8a275b",
@@ -33260,6 +33270,16 @@
         "firstSet": "dtk",
         "firstPrintId": "9b2161d9-ad52-45a6-9be9-e7ff09ec8f5a",
         "firstPrintSet": "dtk",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Fate Transfer",
+        "scryfallId": "3e052cde-985a-401f-828a-2d98511bbcd5",
+        "oracleId": "7a07451f-70b3-4bfd-af54-6b4182369652",
+        "firstSet": "shm",
+        "firstPrintId": "3e052cde-985a-401f-828a-2d98511bbcd5",
+        "firstPrintSet": "shm",
         "rarity": "common",
         "source": "compiled"
     },
@@ -42548,6 +42568,16 @@
         "firstPrintSet": "dka"
     },
     {
+        "name": "Graft Surgeon",
+        "scryfallId": "32a7a905-11bf-4b66-a28e-1066a0e372b8",
+        "oracleId": "fe7938ce-6289-4bf8-a8f5-85ecccbb7f86",
+        "firstSet": "fra",
+        "firstPrintId": "32a7a905-11bf-4b66-a28e-1066a0e372b8",
+        "firstPrintSet": "fra",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Grafted Butcher",
         "scryfallId": "e22f11a1-0cbd-4b36-8dbd-37ba29ad4608",
         "oracleId": "6c4a0e3d-c63c-4acf-8386-b51f1ec37463",
@@ -45891,6 +45921,16 @@
         "firstPrintId": "9f827f92-1df6-4fd0-aa61-ec2e53476f9c",
         "firstPrintSet": "ogw",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Hei Bai, Spirit of Balance",
+        "scryfallId": "060d24e0-1567-41f1-ae8c-2d3b1834df3c",
+        "oracleId": "8f709660-bb26-409f-9650-e5228ac8db7e",
+        "firstSet": "tla",
+        "firstPrintId": "060d24e0-1567-41f1-ae8c-2d3b1834df3c",
+        "firstPrintSet": "tla",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -50629,6 +50669,16 @@
         "firstPrintId": "c0441583-c9d5-47a1-8754-c9162cec64bc",
         "firstPrintSet": "ori",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Iron Apprentice",
+        "scryfallId": "13d6d9fc-509b-42db-8ac1-85066eb6e9c4",
+        "oracleId": "cd0c8db0-67ee-483b-8298-455cce35fef7",
+        "firstSet": "neo",
+        "firstPrintId": "13d6d9fc-509b-42db-8ac1-85066eb6e9c4",
+        "firstPrintSet": "neo",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -70579,6 +70629,16 @@
         "firstSet": "grn",
         "firstPrintId": "eef126f2-7e72-4338-8021-3ad95e4ab982",
         "firstPrintSet": "grn",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Parish-Blade Trainee",
+        "scryfallId": "9845cdf2-e5ba-44a0-8136-72a1eb03a6a1",
+        "oracleId": "e1733392-1402-458b-bbc7-673d733c731c",
+        "firstSet": "vow",
+        "firstPrintId": "9845cdf2-e5ba-44a0-8136-72a1eb03a6a1",
+        "firstPrintSet": "vow",
         "rarity": "common",
         "source": "compiled"
     },
@@ -93813,6 +93873,16 @@
         "source": "compiled"
     },
     {
+        "name": "Spiteful Squad",
+        "scryfallId": "be88355e-c986-4b69-93b4-0abf04916e86",
+        "oracleId": "41ee78ce-a5ef-4f88-b479-2eb6651123f7",
+        "firstSet": "stx",
+        "firstPrintId": "be88355e-c986-4b69-93b4-0abf04916e86",
+        "firstPrintSet": "stx",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Spitemare",
         "scryfallId": "fefeb0e2-ddd4-4881-bca4-6c7699c82d79",
         "oracleId": "cf4d8b19-fd11-4200-9871-896772019f4c",
@@ -94814,6 +94884,16 @@
         "firstPrintId": "021f57dc-80f3-4ede-99d5-4a44aade44e2",
         "firstPrintSet": "xln",
         "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
+        "name": "Star Pupil",
+        "scryfallId": "99e9318f-2e17-4b6e-895f-c17cd5d0d282",
+        "oracleId": "37fd3a9d-74fe-4180-805a-b865e7228a77",
+        "firstSet": "stx",
+        "firstPrintId": "99e9318f-2e17-4b6e-895f-c17cd5d0d282",
+        "firstPrintSet": "stx",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -101441,6 +101521,16 @@
         "firstSet": "ltr",
         "firstPrintId": "d5806e68-1054-458e-866d-1f2470f682b2",
         "firstPrintSet": "ltr"
+    },
+    {
+        "name": "The Ozolith",
+        "scryfallId": "9341ed06-53db-4604-b60a-3ea9129afbc2",
+        "oracleId": "1946ded1-5f53-409f-b0a6-5433bb0357d2",
+        "firstSet": "iko",
+        "firstPrintId": "9341ed06-53db-4604-b60a-3ea9129afbc2",
+        "firstPrintSet": "iko",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "The Rack",

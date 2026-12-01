@@ -298,7 +298,8 @@ describe("which abilities can read their firing event (issue #9868)", () => {
             if (count > 0) reads[relative(root, path)] = count;
         }
         // `resolveEventRef` (the `$event.` ref) + `selectForEachMembers`'
-        // `eventAttackers` and `exiledWithSource`.
-        expect(reads).toEqual({ "effects/interpreter.ts": 3 });
+        // `eventAttackers` and `exiledWithSource` + `moveCounters`'
+        // `{ departed: true }` (issue #11428).
+        expect(reads).toEqual({ "effects/interpreter.ts": 4 });
     });
 });
