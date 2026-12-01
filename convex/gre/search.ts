@@ -57,6 +57,7 @@ import {
     fightsBeforeDeparture,
 } from "./ai/doomedEntry";
 import { isEmptyForCaster } from "./ai/oneSidedPut";
+import { scriptControlsNextTurn } from "./ai/turnControlScript";
 import { isCostUnlockingLandTypeChange } from "./ai/futileShield";
 import type {
     CardInstanceState,
@@ -1998,7 +1999,14 @@ export function rollout(
             (m) =>
                 !isManaBaseSacrificeCast(state, pid, botId, m) &&
                 !isDoomedEntryMove(state, pid, botId, m) &&
-                !isOneSidedPutCast(state, pid, botId, m)
+                !isOneSidedPutCast(state, pid, botId, m) &&
+                !isPastHorizonTurnControl(
+                    state,
+                    pid,
+                    botId,
+                    m,
+                    horizon.rootTurn
+                )
         );
         const moves = kept.length > 0 ? kept : enumerated;
 
@@ -4183,6 +4191,44 @@ export function isOneSidedPutCast(
     );
 }
 
+/** Whether `move` is the bot creating a Turn Control (CR 723.1,
+ *  `ai/turnControlScript.ts`) whose controlled turn begins past the rollout
+ *  horizon (ADR 0015, `pastRootHorizon`): the cost is paid inside the
+ *  horizon, the turn it buys is never played there, so no leaf can credit it.
+ *
+ *  The same trade as {@link isDoomedEntryMove}, on the same terms: every later
+ *  decision of the bot's in the `pass` subtree re-offers the move, so `pass`'s
+ *  mean absorbs the lines that spend the source for nothing, while the move's
+ *  own edge has already spent it. Measured on Mindslaver at the bot's end step
+ *  against an empty opponent turn (issue #11368): kept, the artifact scored 260
+ *  margin over sacrificed at the root, yet `pass`'s mean margin read -24.1
+ *  against the activation's -23.6, because the ε draw activated it at nearly
+ *  every bot window of the opponent's turn, and the material tie-break picked
+ *  between them by rollout order.
+ *
+ *  The window: below the root, a Turn Control realises inside the horizon only
+ *  when it is created during the root's own turn with the bot active — the
+ *  opponent's next turn is the one before the boundary. Anywhere later it
+ *  controls a turn after the bot's next precombat main. Dropped from both
+ *  rollout policies and from the tree below the root, so only the root weighs
+ *  it, wherever the root stands. The bot's own moves only. Not read: an extra
+ *  turn scheduled for the bot before the opponent's next turn (CR 500.7), which
+ *  moves the boundary earlier; such a move stays a scored option.
+ *
+ *  Per-card-agnostic, never a card name (ADR 0102). */
+export function isPastHorizonTurnControl(
+    state: GameState,
+    pid: string,
+    botId: string,
+    move: Move,
+    rootTurn: number
+): boolean {
+    if (pid !== botId) return false;
+    if (state.turn === rootTurn && state.activePlayerId === botId) return false;
+    const effects = effectsOfMove(state, pid, move);
+    return !!effects && scriptControlsNextTurn(effects);
+}
+
 /** The script `move` announces: the activated ability's, or the spell's. */
 function effectsOfMove(
     state: GameState,
@@ -4770,7 +4816,14 @@ export function iterate(
                     !isManaBaseSacrificeCast(world, pid, botId, k.move) &&
                     !isEvokeCast(world, pid, botId, k.move) &&
                     !isDoomedEntryMove(world, pid, botId, k.move) &&
-                    !isOneSidedPutCast(world, pid, botId, k.move)
+                    !isOneSidedPutCast(world, pid, botId, k.move) &&
+                    !isPastHorizonTurnControl(
+                        world,
+                        pid,
+                        botId,
+                        k.move,
+                        horizon.rootTurn
+                    )
             );
             if (kept.length > 0) keyed = kept;
             keyed = unlockingRootKeys?.has(path[0]?.key ?? "")
