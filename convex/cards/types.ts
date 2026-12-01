@@ -15991,6 +15991,11 @@ export interface CounterPlacedReplacementEvent {
      *  `count + 1`, "twice that many" is `count * 2` — an arbitrary transform,
      *  never a multiplier flag. Always `>= 1` when the event fires. */
     count: number;
+    /** The id of the resolving triggered ability putting the counters on,
+     *  absent for any other source (a spell, an activated ability, an
+     *  "enters with" declaration). A replacement scoped to one keyword's
+     *  trigger ("If a modular triggered ability would put…") reads it. */
+    byTriggeredAbilityId?: string;
 }
 
 export type ReplacementEvent =

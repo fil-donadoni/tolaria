@@ -7,6 +7,7 @@ import type { SpellContext } from "../../types";
 import { constructArtifactsYouControlToken } from "../../sharedTokens";
 import { equipAbility, livingWeapon } from "../../abilities/equipment";
 import { damageDealtTrigger } from "../../abilities/triggers/damageDealtTrigger";
+import { MODULAR_TRIGGER_ID } from "../../abilities/modular";
 
 // Yavimaya, Cradle of Growth — "Each land is a Forest in addition to its
 // other land types." (CR 305.7, 611 — layer 4 subtype addition.) Same
@@ -400,4 +401,68 @@ export const scionOfDraco = defineCard(() => ({
             ctx.getColors(target).includes(color),
         keyword,
     })),
+}));
+
+// Zabaz, the Glimmerwasp — Modular 1 (CR 702.43a, the `"modular 1"` keyword
+// string expands into its entry clause and its graveyard trigger) and a
+// counter-placement replacement (CR 614.1a, "instead") scoped to MODULAR
+// TRIGGERS: the `counter-count` descriptor's `byTriggeredAbility` names the
+// injected trigger's id, so the bonus applies to counters a modular trigger
+// puts on a creature its controller controls — Zabaz's own and any other
+// permanent's — and never to the "enters with" half of modular, which is a
+// static ability, not a triggered one.
+// hand-tail: If a modular triggered ability would put one or more +1/+1 counters on a creature you control, that many plus one +1/+1 counters are put on it instead. (#10590)
+export const zabazTheGlimmerwasp = defineCard(() => ({
+    id: "8c1cce91-7c81-45d9-bbec-b085e794791d",
+    name: "Zabaz, the Glimmerwasp",
+    rarity: "rare",
+    oracleText:
+        "Modular 1\nIf a modular triggered ability would put one or more +1/+1 counters on a creature you control, that many plus one +1/+1 counters are put on it instead.\n{R}: Destroy target artifact you control.\n{W}: Zabaz gains flying until end of turn.",
+    manaCost: { X: 1 },
+    types: ["Artifact", "Creature"],
+    supertypes: ["Legendary"],
+    subtypes: ["Insect"],
+    power: 0,
+    toughness: 0,
+    staticAbilities: ["modular 1"],
+    compiledReplacements: [
+        {
+            kind: "counter-count",
+            id: "zabaz-the-glimmerwasp-modular-plus-one",
+            oracleText:
+                "If a modular triggered ability would put one or more +1/+1 counters on a creature you control, that many plus one +1/+1 counters are put on it instead.",
+            counterType: "+1/+1",
+            controller: "you",
+            byTriggeredAbility: MODULAR_TRIGGER_ID,
+            outcome: { kind: "modify-count", delta: 1 },
+        },
+    ],
+    activatedAbilities: [
+        {
+            id: "zabaz-the-glimmerwasp-ability",
+            oracleText: "{R}: Destroy target artifact you control.",
+            cost: { mana: { R: 1 } },
+            useStack: true,
+            effects: [{ op: "destroy", target: { target: 0 } }],
+            targetRequirement: {
+                type: "Artifact",
+                count: 1,
+                controller: "you",
+            },
+        },
+        {
+            id: "zabaz-the-glimmerwasp-ability-2",
+            oracleText: "{W}: Zabaz gains flying until end of turn.",
+            cost: { mana: { W: 1 } },
+            useStack: true,
+            effects: [
+                {
+                    op: "grantAbility",
+                    target: { ref: "$source" },
+                    ability: "flying",
+                    duration: { phase: "end-of-turn" },
+                },
+            ],
+        },
+    ],
 }));

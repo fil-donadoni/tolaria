@@ -10642,6 +10642,7 @@ export function addCounterToCard(
         subtypes: card.subtypes.slice(),
         counterType: type,
         count,
+        ...(byTriggeredAbilityId !== undefined ? { byTriggeredAbilityId } : {}),
     }).count;
     if (placed <= 0) return 0;
     const wasZero = (card.counters?.[type] ?? 0) === 0;
