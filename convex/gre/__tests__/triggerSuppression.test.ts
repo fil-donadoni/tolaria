@@ -12,12 +12,16 @@
 
 import { describe, expect, it } from "vitest";
 import {
+    buildSpellContext,
     getPlayer,
     processPendingActionTriggers,
     putHandCardOntoBattlefield,
     removePermanentTo,
     type GameState,
+    type StackItem,
 } from "../state";
+import { checkStateBasedActions } from "../sba";
+import { INLINE_DELAYED_TRIGGER_ID } from "../effects/interpreter";
 import { findOnBattlefield } from "../lookup";
 import { registerTokenDefinition, tryGetDefinition } from "../../cards";
 import { projectPublicState } from "../../gameProjections";
@@ -178,6 +182,32 @@ registerTokenDefinition({
         {
             kind: "ability-loss",
             applies: (target) => target.types.includes("Artifact"),
+        },
+    ],
+} satisfies CardDefinition);
+
+/** "Whenever this creature is dealt damage, you gain 1 life." — a trigger of
+ *  the dying creature on an event that is NOT its death. */
+const SPONGE = "test-11397-sponge";
+registerTokenDefinition({
+    id: SPONGE,
+    name: "Test Sponge",
+    rarity: "common",
+    manaCost: { G: 2 },
+    types: ["Creature"],
+    power: 2,
+    toughness: 2,
+    triggeredAbilities: [
+        {
+            id: "test-11397-sponge-damaged",
+            oracleText:
+                "Whenever this creature is dealt damage, you gain 1 life.",
+            event: "DAMAGE_DEALT",
+            matches: (event, self) =>
+                event.type === "DAMAGE_DEALT" &&
+                event.target.type === "permanent" &&
+                event.target.id === self.id,
+            effects: [...gain(1)],
         },
     ],
 } satisfies CardDefinition);
@@ -385,6 +415,69 @@ describe("trigger suppression — dying (CR 603.2 / 603.10a)", () => {
         const state = board([HUSH, SELFISH]);
         removePermanentTo(state, bfId(state, SELFISH), "exile");
         expect(stacked(state)).toEqual(["test-11397-selfish-ltb"]);
+    });
+});
+
+describe("trigger suppression — delayed and same-batch triggers", () => {
+    function watchDeath(state: GameState, watched: string): void {
+        state.delayedTriggers = [
+            {
+                id: "delayed-1",
+                sourceCardId: BEAR,
+                triggerId: INLINE_DELAYED_TRIGGER_ID,
+                controller: "p1",
+                timing: "dies",
+                payload: {},
+                effects: [...gain(1)],
+                oracleText:
+                    "When that creature dies this turn, you gain 1 life.",
+                watchInstanceId: watched,
+            },
+        ];
+    }
+
+    it("a delayed 'when that creature dies' trigger does not fire off a suppressed death", () => {
+        const state = board([HUSH, BEAR]);
+        const bear = bfId(state, BEAR);
+        watchDeath(state, bear);
+        removePermanentTo(state, bear, "graveyard");
+        processPendingActionTriggers(state);
+        expect(state.stack).toHaveLength(0);
+    });
+
+    it("without the suppressor the delayed death trigger fires (control)", () => {
+        const state = board([BEAR]);
+        const bear = bfId(state, BEAR);
+        watchDeath(state, bear);
+        removePermanentTo(state, bear, "graveyard");
+        processPendingActionTriggers(state);
+        expect(state.stack).toHaveLength(1);
+    });
+
+    it("the dying creature's damage trigger in the same batch still fires", () => {
+        // CR 603.10 — the creature is found in its graveyard by its (raw)
+        // death; only the death itself is suppressed.
+        const state = board([HUSH, SPONGE]);
+        const sponge = bfId(state, SPONGE);
+        const spell = {
+            ...makeInstance(BEAR, {
+                id: "spell",
+                controllerId: "p1",
+                ownerId: "p1",
+                zone: "stack",
+            }),
+            castById: "p1",
+            targets: [],
+        } as StackItem;
+        buildSpellContext(state, spell).dealDamage(
+            { type: "permanent", id: sponge },
+            2
+        );
+        checkStateBasedActions(state);
+        expect(getPlayer(state, "p1").graveyard.map((c) => c.id)).toContain(
+            sponge
+        );
+        expect(stacked(state)).toEqual(["test-11397-sponge-damaged"]);
     });
 });
 
