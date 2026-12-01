@@ -10524,7 +10524,14 @@ function seedSourceBindings(ctx: SpellContext): void {
     // with no relation to this ability: `sourceLkiMatchesFilter` answers only
     // once the source has departed, so nothing is seeded from the returned one
     // and `$source` reads skip exactly as for a source that stayed gone.
-    if (ctx.sourceLkiMatchesFilter({}) !== undefined) return;
+    if (ctx.sourceLkiMatchesFilter({}) !== undefined) {
+        // CR 608.2h — the departed source's power is read as it last existed:
+        // a numeric `$source.power` binding stands in for the snapshot.
+        const lkiPower = ctx.getSourceLkiPower?.();
+        if (lkiPower !== undefined)
+            ctx.noteChoice("$source.power", writeTaggedNumber(lkiPower));
+        return;
+    }
     if (ctx.getOwnerId(ctx.sourceInstanceId) !== undefined) {
         bindSnapshot(ctx, SOURCE_BINDING, {
             type: "permanent",

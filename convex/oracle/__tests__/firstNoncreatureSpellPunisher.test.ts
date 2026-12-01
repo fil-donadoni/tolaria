@@ -85,6 +85,10 @@ describe("opponent's first noncreature spell + unless-pays draw (CR 118.12)", ()
             `${HEAD}draw X cards, where X is this creature's power.`,
         ],
         [
+            "a power tail on a life gain",
+            `${HEAD}you gain X life, where X is this creature's power.`,
+        ],
+        [
             "a creature-spell head",
             `Whenever an opponent casts their first creature spell each turn, ${BODY}`,
         ],

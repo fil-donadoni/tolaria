@@ -444,6 +444,12 @@ function lowerAmount(
         return site.antecedents?.amount !== undefined
             ? lowered(site.antecedents.amount)
             : unlowerable('"that much" names no amount at this site');
+    // CR 208.1 — only the draw's unless-payment lowers this amount itself;
+    // every other site refuses it rather than reading the cast or paid X.
+    if (amount.kind === "source-power")
+        return unlowerable(
+            '"this creature\'s power" is read only by an unless-payment'
+        );
     if (amount.kind === "sacrificed-source-characteristic")
         return site.sourceSacrificed === true
             ? lowered({ sacrificed: { read: amount.characteristic } })

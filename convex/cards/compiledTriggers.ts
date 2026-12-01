@@ -1465,6 +1465,15 @@ function spellOrdinalGate(
     // CR 205.2b — "their first noncreature spell" counts only spells without
     // that type; an unfiltered head counts every spell the caster cast.
     const excluded = filter?.excludeTypes;
+    // A per-type tally answers one type only; any other ordinal scope has no
+    // counter to read, so it fails loud rather than miscounting.
+    if (
+        filter?.types !== undefined ||
+        (Array.isArray(excluded) && excluded.length > 1)
+    )
+        throw new Error(
+            `compiled trigger: an ordinal over ${JSON.stringify(filter)} has no per-type tally`
+        );
     const excludedType = Array.isArray(excluded) ? excluded[0] : excluded;
     const nth =
         excludedType !== undefined
