@@ -44,6 +44,7 @@ import {
     mayHaveTriggeredAbilityOn,
 } from "./copy";
 import { raiseTriggerTargetSelection } from "./rules";
+import { withoutSuppressedTriggerEvents } from "./triggerSuppression";
 import {
     attackWatchFirings,
     watchedCreatureAttacksMonarch,
@@ -538,9 +539,15 @@ function collectZoneTriggers(
  *  permanent simply no-op. */
 export function collectTriggers(
     state: GameState,
-    events: GameEvent[]
+    rawEvents: GameEvent[]
 ): StackItem[] {
-    if (events.length === 0) return [];
+    if (rawEvents.length === 0) return [];
+    // CR 603.2 — the entering / dying events a `trigger-suppression` static
+    // stops from causing abilities to trigger are gone before any scan, so
+    // every source below — battlefield, zone, emblem, delayed — sees the same
+    // batch. `rawEvents` still LOCATES look-back sources and drives the
+    // CR 400.7 watch drops: a suppressed death is still a departure.
+    const events = withoutSuppressedTriggerEvents(state, rawEvents);
 
     const active = getPlayer(state, state.activePlayerId);
     const opponents = state.players.filter(
@@ -557,13 +564,31 @@ export function collectTriggers(
         string,
         "graveyard" | "exile" | "hand" | "library"
     >();
-    for (let j = 0; j < events.length; j++) {
-        const ev = events[j];
+    for (let j = 0; j < rawEvents.length; j++) {
+        const ev = rawEvents[j];
         if (ev.type === "CREATURE_DIED") {
             recentlyDead.add(ev.creatureInstanceId);
         } else if (ev.type === "PERMANENT_LEFT") {
             recentlyLeft.set(ev.instanceId, ev.toZone);
         }
+    }
+    // The departures that may still FIRE a watch: the raw sets less the
+    // suppressed deaths (the same set when nothing was suppressed).
+    let firingDead: ReadonlySet<string> = recentlyDead;
+    let firingLeft: Pick<ReadonlySet<string>, "has" | "size"> = recentlyLeft;
+    if (events !== rawEvents) {
+        const dead = new Set<string>();
+        const left = new Set<string>();
+        for (let j = 0; j < events.length; j++) {
+            const ev = events[j];
+            if (ev.type === "CREATURE_DIED") {
+                dead.add(ev.creatureInstanceId);
+            } else if (ev.type === "PERMANENT_LEFT") {
+                left.add(ev.instanceId);
+            }
+        }
+        firingDead = dead;
+        firingLeft = left;
     }
 
     // CR 603.10a — the source OBJECTS this scan found in a destination zone,
@@ -782,7 +807,7 @@ export function collectTriggers(
     // onto the stack (as delayed-trigger StackItems, resolved through the
     // inline-body path), and remove the fired instances from the pending list
     // so they can't fire twice. recentlyLeft is the set of ids that just left.
-    if (state.delayedTriggers?.length && recentlyLeft.size > 0) {
+    if (state.delayedTriggers?.length && firingLeft.size > 0) {
         const remaining: DelayedTriggerInstance[] = [];
         const tList = state.delayedTriggers;
         for (let j = 0; j < tList.length; j++) {
@@ -791,7 +816,7 @@ export function collectTriggers(
                 (t.timing === "leaves-battlefield" ||
                     t.timing === "leaves-battlefield-indefinite") &&
                 t.watchInstanceId !== undefined &&
-                recentlyLeft.has(t.watchInstanceId);
+                firingLeft.has(t.watchInstanceId);
             if (fires) {
                 out.push(buildDelayedTriggerStackItem(state, t));
             } else {
@@ -808,7 +833,7 @@ export function collectTriggers(
     // against this batch's CREATURE_DIED ids (`recentlyDead`), never
     // PERMANENT_LEFT, so a bounce or an exile leaves it pending until CLEANUP
     // purges it (the "this turn" bound, CR 514.2). Dequeued by firing.
-    if (state.delayedTriggers?.length && recentlyDead.size > 0) {
+    if (state.delayedTriggers?.length && firingDead.size > 0) {
         const remaining: DelayedTriggerInstance[] = [];
         const tList2 = state.delayedTriggers;
         for (let j = 0; j < tList2.length; j++) {
@@ -816,7 +841,7 @@ export function collectTriggers(
             const fires =
                 t.timing === "dies" &&
                 t.watchInstanceId !== undefined &&
-                recentlyDead.has(t.watchInstanceId);
+                firingDead.has(t.watchInstanceId);
             if (fires) {
                 out.push(buildDelayedTriggerStackItem(state, t));
             } else {

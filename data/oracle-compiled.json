@@ -1291,8 +1291,6 @@
         {"key":"3b2876cdceac","text":"Artifact spells you cast have convoke.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Artifact spells you cast have convoke"}},
         {"key":"adb7dbea021f","text":"Artifact spells you cast have demonstrate.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Artifact spells you cast have demonstrate"}},
         {"key":"25a5e8ccfa18","text":"Artifact spells you cast have replicate {2}{U}.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Artifact spells you cast have replicate {2}{U}"}},
-        {"key":"285ccfa3ac4e","text":"Artifacts and creatures entering don't cause abilities to trigger.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Artifacts and creatures entering don't cause abilities to trigger"}},
-        {"key":"c1987d1a6bed","text":"Artifacts and creatures entering the battlefield don't cause abilities to trigger.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Artifacts and creatures entering the battlefield don't cause abilities to trigger"}},
         {"key":"455d2d512061","text":"Artifacts and creatures your opponents control enter tapped.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause","object descriptor"],"span":"creatures your opponents control"}},
         {"key":"1d0bc490472e","text":"Artifacts and enchantments you control have shroud.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Artifacts and enchantments you control have shroud"}},
         {"key":"5e7a9d954c2a","text":"Artifacts and enchantments you own everywhere become both types.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Artifacts and enchantments you own everywhere become both types"}},
@@ -5440,8 +5438,6 @@
         {"key":"22041baf9315","text":"Creatures enchanted player controls enter tapped.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause","object descriptor"],"span":"Creatures enchanted player controls"}},
         {"key":"69ec1f7a8acb","text":"Creatures enchanted player controls get -1/-1.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Creatures enchanted player controls get -1/-1"}},
         {"key":"ae36f097a498","text":"Creatures enchanted player controls lose all abilities and have base power and toughness 1/1.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause","object descriptor"],"span":"Creatures enchanted player controls"}},
-        {"key":"8f982f45a9dd","text":"Creatures entering don't cause abilities to trigger.","reason":"no slot consumed the line","cards":3,"attribution":{"slot":"static","path":["static clause"],"span":"Creatures entering don't cause abilities to trigger"}},
-        {"key":"308f6d1f89b2","text":"Creatures entering or dying don't cause abilities to trigger.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Creatures entering or dying don't cause abilities to trigger"}},
         {"key":"2676a890ced0","text":"Creatures get -X/-X until end of turn, where X is your highest commander tax among your commanders.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause"],"span":"Creatures get -X/-X until end of turn, where X is your highest commander tax among your commanders"}},
         {"key":"5f58ecd12daf","text":"Creatures lose all abilities.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Creatures lose all abilities"}},
         {"key":"1324cd8be6a1","text":"Creatures named Lightning Rager can't attack you or planeswalkers you control.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Creatures named Lightning Rager can't attack you or planeswalkers you control"}},
@@ -31709,7 +31705,7 @@
 
         {"oracleId":"0eabe5e9-cb03-4481-9360-5e79eccd0631","name":"Prowling Caracal","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Prowling Caracal","types":["Creature"],"subtypes":["Cat"],"manaCost":{"X":1,"W":1},"power":3,"toughness":1},"botReach":"played"},
 
-        {"oracleId":"0eaea4fd-a377-4541-9bdd-14921034a975","name":"Doorkeeper Thrull","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["285ccfa3ac4e"]},
+        {"oracleId":"0eaea4fd-a377-4541-9bdd-14921034a975","name":"Doorkeeper Thrull","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","static"],"opsUsed":[],"definition":{"name":"Doorkeeper Thrull","types":["Creature"],"subtypes":["Thrull"],"manaCost":{"X":1,"W":1},"power":1,"toughness":2,"oracleText":"Flash\nFlying\nArtifacts and creatures entering don't cause abilities to trigger.","staticAbilities":["flash","flying"],"compiledStaticEffects":[{"kind":"trigger-suppression","id":"doorkeeper-thrull-trigger-suppression","events":["PERMANENT_ENTERED"],"filter":{"types":["Artifact","Creature"]},"oracleText":"Artifacts and creatures entering don't cause abilities to trigger."}]}},
 
         {"oracleId":"0eaec4ec-0f50-4470-a7bf-acd8c6c52dc2","name":"Long-Lost Lances","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["7bf1501f37a7"]},
 
@@ -44475,7 +44471,7 @@
 
         {"oracleId":"3d1d30e1-8934-4451-9b32-c6db2167fc2e","name":"Rowdy Crew","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["2f4748cc0923"]},
 
-        {"oracleId":"3d21f710-6bbc-41ae-a8e5-02debe3e02bd","name":"Hushbringer","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["308f6d1f89b2"]},
+        {"oracleId":"3d21f710-6bbc-41ae-a8e5-02debe3e02bd","name":"Hushbringer","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","static"],"opsUsed":[],"definition":{"name":"Hushbringer","types":["Creature"],"subtypes":["Faerie"],"manaCost":{"X":1,"W":1},"power":1,"toughness":2,"oracleText":"Flying, lifelink\nCreatures entering or dying don't cause abilities to trigger.","staticAbilities":["flying","lifelink"],"compiledStaticEffects":[{"kind":"trigger-suppression","id":"hushbringer-trigger-suppression","events":["PERMANENT_ENTERED","CREATURE_DIED"],"filter":{"types":"Creature"},"oracleText":"Creatures entering or dying don't cause abilities to trigger."}]}},
 
         {"oracleId":"3d240726-5214-4493-8537-29bf65db1e4b","name":"Unable to Scream","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["cd42ecd885b4","ea70de7ebde4"]},
 
@@ -69385,7 +69381,7 @@
 
         {"oracleId":"9728dec9-d482-4c7a-8cdc-44d010dc878d","name":"Ancestral Vision","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["draw"],"definition":{"name":"Ancestral Vision","types":["Sorcery"],"colorIndicator":["U"],"oracleText":"Suspend 4—{U} (Rather than cast this card from your hand, pay {U} and exile it with four time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)\nTarget player draws three cards.","staticAbilities":["suspend 4"],"effects":[{"op":"draw","player":{"target":0},"count":3}],"targetRequirement":{"type":"player","count":1},"suspend":{"U":1}},"botReach":"played"},
 
-        {"oracleId":"97326cad-b13c-4e52-82ce-850a39e5ff08","name":"Torpor Orb","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["8f982f45a9dd"]},
+        {"oracleId":"97326cad-b13c-4e52-82ce-850a39e5ff08","name":"Torpor Orb","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["static"],"opsUsed":[],"definition":{"name":"Torpor Orb","types":["Artifact"],"manaCost":{"X":2},"oracleText":"Creatures entering don't cause abilities to trigger.","compiledStaticEffects":[{"kind":"trigger-suppression","id":"torpor-orb-trigger-suppression","events":["PERMANENT_ENTERED"],"filter":{"types":"Creature"},"oracleText":"Creatures entering don't cause abilities to trigger."}]}},
 
         {"oracleId":"97332d4e-a55c-4e4f-9040-bf426a7c8e39","name":"Liliana's Reaver","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["ea6be331ef06"]},
 
@@ -72051,7 +72047,7 @@
 
         {"oracleId":"a0d5fce0-a439-496a-9fcf-9271503f3ce8","name":"Imposing Vantasaur","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":["draw"],"definition":{"name":"Imposing Vantasaur","types":["Creature"],"subtypes":["Dinosaur"],"manaCost":{"X":5,"W":1},"power":3,"toughness":6,"oracleText":"Vigilance\nCycling {1} ({1}, Discard this card: Draw a card.)","staticAbilities":["vigilance"],"activatedAbilities":[{"id":"cycling","oracleText":"Cycling {1} ({1}, Discard this card: Draw a card.)","cost":{"mana":{"generic":1},"discardThis":true,"cyclingCost":true},"activateFromHand":true,"useStack":true,"effects":[{"op":"draw","player":"controller","count":1}]}]},"botReach":"played"},
 
-        {"oracleId":"a0d615b3-7ee3-43d7-ad37-5f7f1544a8db","name":"Hushwing Gryff","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["8f982f45a9dd"]},
+        {"oracleId":"a0d615b3-7ee3-43d7-ad37-5f7f1544a8db","name":"Hushwing Gryff","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","static"],"opsUsed":[],"definition":{"name":"Hushwing Gryff","types":["Creature"],"subtypes":["Hippogriff"],"manaCost":{"X":2,"W":1},"power":2,"toughness":1,"oracleText":"Flash\nFlying\nCreatures entering don't cause abilities to trigger.","staticAbilities":["flash","flying"],"compiledStaticEffects":[{"kind":"trigger-suppression","id":"hushwing-gryff-trigger-suppression","events":["PERMANENT_ENTERED"],"filter":{"types":"Creature"},"oracleText":"Creatures entering don't cause abilities to trigger."}]}},
 
         {"oracleId":"a0d90dcb-5e10-48bf-b147-bab06223c491","name":"Soul Drainer","state":"unparsed","gaps":["cbc8866967bb"]},
 
@@ -75167,7 +75163,7 @@
 
         {"oracleId":"ac935fad-2fa7-4afc-9db4-3cd30ec4aabd","name":"Protocol Knight","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["b52f0e223217"]},
 
-        {"oracleId":"ac946047-4933-4b55-a4eb-85abde1839bb","name":"Tocatli Honor Guard","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["8f982f45a9dd"]},
+        {"oracleId":"ac946047-4933-4b55-a4eb-85abde1839bb","name":"Tocatli Honor Guard","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["static"],"opsUsed":[],"definition":{"name":"Tocatli Honor Guard","types":["Creature"],"subtypes":["Human","Soldier"],"manaCost":{"X":1,"W":1},"power":1,"toughness":3,"oracleText":"Creatures entering don't cause abilities to trigger.","compiledStaticEffects":[{"kind":"trigger-suppression","id":"tocatli-honor-guard-trigger-suppression","events":["PERMANENT_ENTERED"],"filter":{"types":"Creature"},"oracleText":"Creatures entering don't cause abilities to trigger."}]}},
 
         {"oracleId":"ac94860b-70b8-4624-9758-4bb024a56f60","name":"Path to Redemption","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["6bf150fbed12"]},
 
@@ -75805,7 +75801,7 @@
 
         {"oracleId":"aecb67cf-59e9-4afc-b2ad-5827ae31c5cc","name":"Theopholos, Order Acolyte","state":"unparsed","gaps":["165550ebb816","f8e53dda8384"]},
 
-        {"oracleId":"aecc621f-67da-41a7-9d47-05ded302ae35","name":"Karn, Argent Defender","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["c1987d1a6bed"]},
+        {"oracleId":"aecc621f-67da-41a7-9d47-05ded302ae35","name":"Karn, Argent Defender","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["static"],"opsUsed":[],"definition":{"name":"Karn, Argent Defender","types":["Artifact","Creature"],"supertypes":["Legendary"],"subtypes":["Golem"],"manaCost":{"X":2},"power":1,"toughness":3,"oracleText":"Artifacts and creatures entering the battlefield don't cause abilities to trigger.","compiledStaticEffects":[{"kind":"trigger-suppression","id":"karn-argent-defender-trigger-suppression","events":["PERMANENT_ENTERED"],"filter":{"types":["Artifact","Creature"]},"oracleText":"Artifacts and creatures entering the battlefield don't cause abilities to trigger."}]}},
 
         {"oracleId":"aece819e-3678-48bc-9677-d06ebfa58b4e","name":"Verge Rangers","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["e95fac8654ac"]},
 
