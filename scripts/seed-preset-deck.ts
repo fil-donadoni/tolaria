@@ -358,7 +358,7 @@ export interface SweepRow {
 }
 
 /** What the deployment's legality refusal says (`decks.seedPresetDirect`). */
-const DEPLOYMENT_ILLEGAL = /deck is not legal in [a-z]+: ([^\n]*)/;
+const DEPLOYMENT_ILLEGAL = /deck is not legal in [a-z-]+: ([^\n]*)/;
 
 /**
  * The row for a write the deployment refused. A refusal because the list is
