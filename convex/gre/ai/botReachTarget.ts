@@ -65,10 +65,8 @@ const SNOW_TARGET_LAND = "Snow-Covered Forest";
  *  more than the recursion spell it costs the holder (a card in hand) and than
  *  the position's own artifact filler (Ornithopter), which a recursion that
  *  sacrifices an artifact gives up — a smaller one is a swap the Bot rightly
- *  declines. Castable off the pose's few lands: a ten-drop there is a card the
- *  base never casts, which the hand term's lone wait reads as dead (issue
- *  #11473). */
-const GRAVEYARD_ARTIFACT = "Myr Battlesphere";
+ *  declines. */
+const GRAVEYARD_ARTIFACT = "Stratadon";
 /** The spell card a spell-recursion ("return target instant or sorcery card
  *  from your graveyard") returns: a one-mana draw-three, worth more than the
  *  recursion spell it costs the holder, so casting it is an outcome the caster

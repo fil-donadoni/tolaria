@@ -91,13 +91,7 @@ describe("the creature discounts follow the vector (issue #5012)", () => {
         );
         expect(halved).toBeCloseTo(base / 2, 5);
         const state = heldBears(false);
-        // p1 holds the Bears on no land: the lone wait (issue #11473) would
-        // take the whole horizon out of the hand face, which the graveyard
-        // face never reads. Pinned off, the two faces read one discount.
-        const hand = evaluateBreakdown(state, "p1", {
-            ...HALVED,
-            deploymentLoneDecay: 1,
-        }).self.hand;
+        const hand = evaluateBreakdown(state, "p1", HALVED).self.hand;
         expect(halved).toBeCloseTo(hand, 5);
     });
 
