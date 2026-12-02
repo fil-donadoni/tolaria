@@ -32,14 +32,10 @@ export default function GroundPlaymat({ art, intensity }: Props) {
                 className="absolute inset-0"
                 style={{
                     background:
-                        "radial-gradient(ellipse 62% 58% at 50% 50%, color-mix(in oklab, var(--color-surface-base) 97%, transparent) 0%, color-mix(in oklab, var(--color-surface-base) 95%, transparent) 62%, color-mix(in oklab, var(--color-surface-base) 55%, transparent) 84%, transparent 100%)",
-                }}
-            />
-            {/* the mat's edge: one hairline ellipse where the centre ends */}
-            <div
-                className="absolute left-1/2 top-1/2 h-[112%] w-[122%] -translate-x-1/2 -translate-y-1/2 rounded-[50%]"
-                style={{
-                    border: "1px solid color-mix(in oklab, var(--color-text-primary) 9%, transparent)",
+                        // v2 (owner, 2026-12-02): a softer falloff — the centre
+                        // fades into the art over ~70% of the radius, no mat
+                        // edge line.
+                        "radial-gradient(ellipse 78% 74% at 50% 50%, color-mix(in oklab, var(--color-surface-base) 96%, transparent) 0%, color-mix(in oklab, var(--color-surface-base) 93%, transparent) 30%, color-mix(in oklab, var(--color-surface-base) 84%, transparent) 48%, color-mix(in oklab, var(--color-surface-base) 68%, transparent) 64%, color-mix(in oklab, var(--color-surface-base) 46%, transparent) 78%, color-mix(in oklab, var(--color-surface-base) 22%, transparent) 90%, transparent 100%)",
                 }}
             />
             <div
