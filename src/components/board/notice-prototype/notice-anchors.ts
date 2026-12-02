@@ -6,6 +6,8 @@ export interface Anchors {
     top: number;
     /** the controller pod (variant B hangs the status on its top edge) */
     pod: DOMRect | null;
+    /** the Pass button: variant A puts Done / Cancel exactly there */
+    pass: DOMRect | null;
 }
 
 function fixedAncestor(el: HTMLElement | null): HTMLElement | null {
@@ -28,5 +30,10 @@ export function measureAnchors(): Anchors {
     ].map((p) => p.getBoundingClientRect());
     const opp = plates.sort((a, b) => a.top - b.top)[0];
     const centred = opp && Math.abs(opp.left + opp.width / 2 - cx) < 160;
-    return { cx, top: centred ? opp.bottom + 8 : 12, pod };
+    return {
+        cx,
+        top: centred ? opp.bottom + 8 : 12,
+        pod,
+        pass: pass?.getBoundingClientRect() ?? null,
+    };
 }

@@ -8,23 +8,25 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-    NOTICE_VARIANTS,
-    PLATE_VARIANTS,
+    GUIDE_VARIANTS,
     setGroundParams,
     useGroundProtoParams,
 } from "../board-ground-prototype/ground-proto-params";
 import {
     fire,
+    GUIDES,
+    type GuideSample,
     reveal,
     SAMPLES,
     type SampleKey,
+    startGuide,
     toggle,
     useNoticeState,
 } from "../notice-prototype/notice-store";
 import { fxSettings } from "./fx-settings";
 
 export default function FxProtoToolbar() {
-    const { plate, notices } = useGroundProtoParams();
+    const { guide } = useGroundProtoParams();
     const st = useNoticeState();
     const [open, setOpen] = useState(true);
     const [live, setLive] = useState(fxSettings.live);
@@ -48,32 +50,32 @@ export default function FxProtoToolbar() {
         >
             {open && (
                 <div className={row}>
-                    <span className={tag}>seat plate</span>
-                    {PLATE_VARIANTS.map((v) => (
+                    <span className={tag}>board guide</span>
+                    {GUIDE_VARIANTS.map((v) => (
                         <button
                             key={v.key}
                             type="button"
-                            className={`${btn} ${v.key === plate ? on : ""}`}
-                            onClick={() => setGroundParams({ plate: v.key })}
+                            className={`${btn} ${v.key === guide ? on : ""}`}
+                            onClick={() => setGroundParams({ guide: v.key })}
                         >
                             {v.key} · {v.name}
+                        </button>
+                    ))}
+                    <span className={tag}>start</span>
+                    {(Object.keys(GUIDES) as GuideSample[]).map((k) => (
+                        <button
+                            key={k}
+                            type="button"
+                            className={`${btn} ${st.guide === k ? on : ""}`}
+                            onClick={() => startGuide(k)}
+                        >
+                            {k}
                         </button>
                     ))}
                 </div>
             )}
             {open && (
                 <div className={row}>
-                    <span className={tag}>notices</span>
-                    {NOTICE_VARIANTS.map((v) => (
-                        <button
-                            key={v.key}
-                            type="button"
-                            className={`${btn} ${v.key === notices ? on : ""}`}
-                            onClick={() => setGroundParams({ notices: v.key })}
-                        >
-                            {v.key} · {v.name}
-                        </button>
-                    ))}
                     <span className={tag}>fire</span>
                     {(Object.keys(SAMPLES) as SampleKey[]).map((k) => (
                         <button

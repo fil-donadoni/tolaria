@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Banner } from "@/components/ui/banner";
+import { Button } from "@/components/ui/button";
 import { useGameContext } from "~/hooks/useGameContext";
 import CardImage from "../../cards/card-image";
 import { useGroundProtoParams } from "../board-ground-prototype/ground-proto-params";
@@ -15,6 +16,9 @@ import { type Anchors, measureAnchors } from "./notice-anchors";
 import {
     closeReveal,
     dismiss,
+    GUIDES,
+    pick,
+    startGuide,
     REVEAL_MS,
     toggle,
     useNoticeState,
@@ -23,7 +27,7 @@ import {
 const ROW = "pointer-events-auto w-full shadow-[0_6px_24px_rgba(0,0,0,0.55)]";
 
 export default function NoticeProto() {
-    const { notices, plate } = useGroundProtoParams();
+    const { notices, plate, guide } = useGroundProtoParams();
     const { allPlayers } = useGameContext();
     const st = useNoticeState();
     const [a, setA] = useState<Anchors | null>(null);
@@ -45,7 +49,48 @@ export default function NoticeProto() {
         return () => window.removeEventListener("keydown", onKey);
     }, [st.pending]);
 
+    // a click on a permanent counts as a pick while a guidance sample runs
+    useEffect(() => {
+        if (!st.guide || guide === "0") return;
+        const onClick = (e: MouseEvent) => {
+            const hit = (e.target as HTMLElement | null)?.closest(
+                "[data-arrow-anchor-permanent]"
+            );
+            if (!hit) return;
+            e.preventDefault();
+            e.stopPropagation();
+            pick();
+        };
+        document.addEventListener("click", onClick, true);
+        return () => document.removeEventListener("click", onClick, true);
+    }, [st.guide, guide]);
+
     if (!import.meta.env.DEV || notices === "0" || !a) return null;
+
+    const g = st.guide && guide !== "0" ? GUIDES[st.guide] : null;
+    const gText = g && (
+        <>
+            {g.text}
+            {g.need > 1 && ` · ${st.picked} of ${g.need}`}
+        </>
+    );
+    const gButtons = g && (
+        <>
+            <Button
+                variant="primary"
+                className="flex-1"
+                disabled={st.picked < g.need}
+                onClick={() => startGuide(null)}
+            >
+                Done
+            </Button>
+            {g.cancel && (
+                <Button variant="secondary" onClick={() => startGuide(null)}>
+                    Cancel
+                </Button>
+            )}
+        </>
+    );
 
     const status = st.thinking && (
         <Banner tone="neutral" className={ROW} role="status">
@@ -78,6 +123,14 @@ export default function NoticeProto() {
                         </kbd>
                     </button>
                 )}
+                {g && guide === "B" && (
+                    <div className="pointer-events-auto flex items-center gap-2 rounded-sm border border-[var(--color-accent-strong)] bg-surface px-3 py-2 shadow-[0_6px_24px_rgba(0,0,0,0.55)]">
+                        <span className="flex-1 text-sm font-semibold text-text-primary">
+                            {gText}
+                        </span>
+                        {gButtons}
+                    </div>
+                )}
                 {notices === "A" && status}
                 {[...alarms, ...news].map((n) => (
                     <Banner
@@ -104,6 +157,32 @@ export default function NoticeProto() {
                     }}
                 >
                     {status}
+                </div>
+            )}
+            {g && (
+                <style>{`[data-arrow-anchor-permanent]{outline:2px solid var(--color-accent-strong);outline-offset:2px;cursor:pointer}`}</style>
+            )}
+            {g && guide === "A" && a.pod && a.pass && (
+                <div
+                    data-guide-proto
+                    className="fixed z-[1900] flex flex-col justify-end gap-2 bg-surface"
+                    style={{
+                        left: a.pod.left + 8,
+                        width: a.pod.width - 16,
+                        top: a.pass.top - 52,
+                        height: a.pass.height + 52,
+                    }}
+                >
+                    <div className="flex items-center gap-2 text-sm font-semibold text-text-primary">
+                        <span className="size-2 rounded-full bg-[var(--color-accent-strong)]" />
+                        {gText}
+                    </div>
+                    <div
+                        className="flex gap-2"
+                        style={{ height: a.pass.height }}
+                    >
+                        {gButtons}
+                    </div>
                 </div>
             )}
             {st.reveal > 0 && sample.length > 0 && (

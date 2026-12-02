@@ -19,7 +19,22 @@ export interface NoticeState {
     pending: boolean;
     /** id of the running reveal, 0 = none */
     reveal: number;
+    /** the running board guidance sample, null = none */
+    guide: GuideSample | null;
+    /** how many board picks the player made for it */
+    picked: number;
 }
+
+export const GUIDES = {
+    target: { text: "Choose a target for Unsummon", need: 1, cancel: true },
+    convoke: {
+        text: "Tap creatures to pay for the spell",
+        need: 3,
+        cancel: true,
+    },
+    sacrifice: { text: "Sacrifice a creature", need: 1, cancel: false },
+} as const;
+export type GuideSample = keyof typeof GUIDES;
 
 export const SAMPLES = {
     scry: {
@@ -57,6 +72,8 @@ let state: NoticeState = {
     thinking: false,
     pending: false,
     reveal: 0,
+    guide: null,
+    picked: 0,
 };
 let seq = 1;
 const subs = new Set<() => void>();
@@ -75,6 +92,13 @@ export function fire(key: SampleKey) {
 }
 export function toggle(key: "thinking" | "pending") {
     set({ [key]: !state[key] });
+}
+export function startGuide(key: GuideSample | null) {
+    set({ guide: state.guide === key ? null : key, picked: 0 });
+}
+export function pick() {
+    if (!state.guide) return;
+    set({ picked: Math.min(GUIDES[state.guide].need, state.picked + 1) });
 }
 export function reveal() {
     const id = seq++;
