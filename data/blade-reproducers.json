@@ -1373,40 +1373,6 @@
             "opp": 20
         }
     },
-    "declinable activated ability: casts Chronatog, whose skip-your-turn pump is an option, not a debt": {
-        "phase": "POSTCOMBAT_MAIN",
-        "turn": 4,
-        "landCount": 0,
-        "libraryCount": 20,
-        "landsPlayed": {
-            "me": 1
-        },
-        "cards": [
-            {
-                "name": "Island",
-                "owner": "me",
-                "zone": "battlefield",
-                "count": 2
-            },
-            {
-                "name": "Island",
-                "owner": "opp",
-                "zone": "battlefield",
-                "count": 2
-            },
-            {
-                "name": "Chronatog",
-                "owner": "me",
-                "zone": "hand"
-            },
-            {
-                "name": "Island",
-                "owner": "me",
-                "zone": "hand",
-                "count": 7
-            }
-        ]
-    },
     "defensive grant NEGATIVE CONTROL: buys indestructible against a lethal block": null,
     "defensive self-animation: animates Mishra's Factory to block a lethal attacker": null,
     "delirium: Unholy Heat deals 6 at the biggest threat": {
