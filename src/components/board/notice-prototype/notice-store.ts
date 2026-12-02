@@ -24,12 +24,12 @@ export interface NoticeState {
 export const SAMPLES = {
     scry: {
         tone: "success",
-        text: "You scried 2 with Preordain: 1 on top, 1 on the bottom",
+        text: "You scried 2 with Preordain: Lightning Bolt on top, Swamp on the bottom",
         ttl: 5000,
     },
     "opp scry": {
         tone: "info",
-        text: "Opponent surveilled 2: 1 into the graveyard, 1 on top",
+        text: "Opponent surveilled 2: Hill Giant into the graveyard, 1 on top",
         ttl: 5000,
     },
     pile: {

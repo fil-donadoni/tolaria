@@ -69,11 +69,11 @@ export function parseGroundParams(search: string): GroundProtoParams {
     const pl = p.get("plate");
     const plate = PLATE_VARIANTS.some((v) => v.key === pl)
         ? (pl as PlateKey)
-        : "0";
+        : "A"; // verdict 2026-12-02: left corner (redesign owed)
     const no = p.get("notices");
     const notices = NOTICE_VARIANTS.some((v) => v.key === no)
         ? (no as NoticeKey)
-        : "A";
+        : "B"; // verdict 2026-12-02: news top-centre, status on the pod
     return { ground, art, intensity, plate, notices };
 }
 
