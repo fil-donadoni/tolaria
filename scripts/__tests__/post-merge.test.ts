@@ -160,9 +160,12 @@ describe("presetGateMoved (issue #8453)", () => {
     it("fires on the compiled lockfile — a Grammar Rule or a lifted quarantine moves a card's state there alone", () => {
         expect(presetGateMoved(["data/oracle-compiled.json"])).toBe(true);
     });
-    it("fires on the card index and on either metagame list", () => {
+    it("fires on the card index and on every metagame list", () => {
         expect(presetGateMoved(["data/card-index.json"])).toBe(true);
         expect(presetGateMoved(["data/modern-metagame-decks.json"])).toBe(true);
+        expect(presetGateMoved(["data/pioneer-metagame-decks.json"])).toBe(
+            true
+        );
         expect(presetGateMoved(["data/premodern-metagame-decks.json"])).toBe(
             true
         );

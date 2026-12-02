@@ -49,6 +49,7 @@ import { dirname, join } from "node:path";
 import {
     MODERN_METAGAME_DECKS_PATH,
     MODERN_PRESET_DECKS_PATH,
+    PIONEER_METAGAME_DECKS_PATH,
     totalCopies,
     validateDecks,
     TIER1_MAIN_SIZE,
@@ -206,6 +207,13 @@ export function readModernMetagameDecks(root: string): MetagameDeckFile {
  *  and validation. */
 export function readModernPresetDecks(root: string): MetagameDeckFile {
     const path = join(root, MODERN_PRESET_DECKS_PATH);
+    return parseMetagameDecks(readFileSync(path, "utf8"), path);
+}
+
+/** The owner's Pioneer metagame lists (issue #11545): same shape and
+ *  validation. */
+export function readPioneerMetagameDecks(root: string): MetagameDeckFile {
+    const path = join(root, PIONEER_METAGAME_DECKS_PATH);
     return parseMetagameDecks(readFileSync(path, "utf8"), path);
 }
 
