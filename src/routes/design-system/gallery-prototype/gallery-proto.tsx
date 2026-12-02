@@ -32,11 +32,19 @@ import {
     TEXT_STEPS,
     TONE,
 } from "./gallery-recipes";
+import ManaSymbol from "~/components/cards/mana-symbol";
 import GalleryRow from "./gallery-row";
 
 const TONES = ["primary", "secondary", "ghost", "destructive"] as const;
 const SIZES = ["small", "regular", "large"] as const;
 const FORMATS = ["Freeform", "Old School (93/94)", "Premodern", "Modern"];
+const DECK_ROWS = [
+    ["Mono-Green Stompy", 60, ["G"], 3, false],
+    ["Reanimator", 58, ["U", "B"], 6, true],
+    ["Five-Colour Control", 60, ["W", "U", "B", "R", "G"], 1, false],
+    ["Burn", 60, ["R"], 5, false],
+    ["Esper Stoneblade", 61, ["W", "U", "B"], 2, false],
+] as const;
 const WRAP = "flex flex-wrap items-center gap-2";
 const CAP = "w-20 text-xs text-text-muted";
 const BANNERS = {
@@ -54,6 +62,13 @@ export default function GalleryProto() {
     const [val, setVal] = useState(60);
     const [open, setOpen] = useState(true);
     const [fmt, setFmt] = useState("Premodern");
+    const pips = (cols: readonly string[], cls: string) => (
+        <span className={`flex shrink-0 gap-0.5 ${cls}`}>
+            {cols.map((c) => (
+                <ManaSymbol key={c} symbol={c} className="size-4" />
+            ))}
+        </span>
+    );
     const dialog = (w: string, label: string) => (
         <div className={`${SURFACE} flex flex-col`} style={{ width: w }}>
             <div className="flex items-center justify-between px-4 pt-3">
@@ -817,52 +832,83 @@ export default function GalleryProto() {
                         </p>
                     }
                     proposed={
-                        <div className="flex items-start gap-4">
-                            <div className={`${SURFACE} w-56 overflow-hidden`}>
-                                <img
-                                    src="/img/lobby-bg/03.webp"
-                                    alt=""
-                                    className="aspect-[16/9] w-full object-cover"
-                                />
-                                <div className="px-3 pb-2.5 pt-2">
-                                    <div className="truncate text-base font-semibold text-parchment">
-                                        Mono-Green Stompy
-                                    </div>
-                                    <div className="text-xs text-text-muted">
-                                        60 cards
+                        <div className="flex flex-col gap-5">
+                            <div className="flex items-start gap-4">
+                                <div
+                                    className={`${SURFACE} relative w-56 overflow-hidden`}
+                                >
+                                    <img
+                                        src="/img/lobby-bg/03.webp"
+                                        alt=""
+                                        className="aspect-[16/9] w-full object-cover"
+                                    />
+                                    {pips(
+                                        ["G"],
+                                        "absolute right-2 top-2 rounded-full bg-black/70 px-1.5 py-1"
+                                    )}
+                                    <div className="px-3 pb-2.5 pt-2">
+                                        <div className="truncate text-base font-semibold text-parchment">
+                                            Mono-Green Stompy
+                                        </div>
+                                        <div className="text-xs text-text-muted">
+                                            60 cards
+                                        </div>
                                     </div>
                                 </div>
+                                <p className="max-w-xs text-xs text-text-muted">
+                                    Shelf shape: colours sit over the art, top
+                                    right — the same in both alternatives. The
+                                    choice below is only about the ROW shape.
+                                </p>
                             </div>
-                            <div className="flex flex-1 flex-col gap-2">
-                                {(
-                                    [
-                                        ["Mono-Green Stompy", "60 cards", ""],
-                                        ["Reanimator", "58 cards", "Not legal"],
-                                    ] as const
-                                ).map(([n, c, bad]) => (
+                            <div className="grid grid-cols-2 gap-4">
+                                {(["A", "B"] as const).map((alt) => (
                                     <div
-                                        key={n}
-                                        className={`${SURFACE} flex items-center gap-3 overflow-hidden pr-3`}
+                                        key={alt}
+                                        className="flex flex-col gap-2"
                                     >
-                                        <img
-                                            src="/img/lobby-bg/06.webp"
-                                            alt=""
-                                            className="h-14 w-24 object-cover"
-                                        />
-                                        <div className="min-w-0 flex-1">
-                                            <div className="truncate text-sm font-semibold text-parchment">
-                                                {n}
-                                            </div>
-                                            <div className="text-xs text-text-muted">
-                                                {c}
-                                                {bad && (
-                                                    <span className="text-[#fda4af]">
-                                                        {" "}
-                                                        · {bad}
-                                                    </span>
-                                                )}
-                                            </div>
+                                        <div className="text-xs font-semibold text-[#ffe45c]">
+                                            {alt === "A"
+                                                ? "A — colours over the art"
+                                                : "B — colours beside the name, in a column"}
                                         </div>
+                                        {DECK_ROWS.map(
+                                            ([n, c, cols, art, bad]) => (
+                                                <div
+                                                    key={n}
+                                                    className={`${SURFACE} flex items-center gap-3 overflow-hidden pr-3`}
+                                                >
+                                                    <div className="relative shrink-0">
+                                                        <img
+                                                            src={`/img/lobby-bg/0${art}.webp`}
+                                                            alt=""
+                                                            className="h-14 w-24 object-cover"
+                                                        />
+                                                        {alt === "A" &&
+                                                            pips(
+                                                                cols,
+                                                                "absolute right-1 top-1 rounded-full bg-black/70 px-1 py-0.5"
+                                                            )}
+                                                    </div>
+                                                    <div className="min-w-0 flex-1">
+                                                        <div className="truncate text-sm font-semibold text-parchment">
+                                                            {n}
+                                                        </div>
+                                                        <div className="text-xs text-text-muted">
+                                                            {c} cards
+                                                            {bad && (
+                                                                <span className="text-[#fda4af]">
+                                                                    {" "}
+                                                                    · Not legal
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                    {alt === "B" &&
+                                                        pips(cols, "")}
+                                                </div>
+                                            )
+                                        )}
                                     </div>
                                 ))}
                             </div>
