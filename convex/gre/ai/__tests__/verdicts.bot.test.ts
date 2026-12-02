@@ -22,6 +22,7 @@ import {
     FITTABLE_WEIGHT_KEYS,
     basisDirectionKey,
     collectVerdictReport,
+    createEvalPairsMemo,
     evalPairsOf,
     formatScoreComparison,
     formatVerdictReport,
@@ -40,6 +41,14 @@ import {
 } from "../verdicts";
 
 const PASS_KEY = JSON.stringify({ kind: "pass" });
+
+/** One memo for the file's whole-corpus walks (issue #11466): the registry
+ *  read as committed is walked twice at `DEFAULT_EVAL_WEIGHTS` and again
+ *  inside the committed corpus, which is walked at two vectors — each verdict
+ *  is probed once per vector and rebuilt once in all. The unclassified
+ *  re-reading is a different verdict to the memo, so it pays its own walk.
+ *  Nothing here swaps a card definition, which the memo could not see. */
+const CORPUS_MEMO = createEvalPairsMemo();
 
 const STONE_RAIN_LABEL =
     "board-aware removal: casts Stone Rain on a land when there is nothing better to do";
@@ -280,6 +289,7 @@ describe("the violation / contradiction report", () => {
         const report = collectVerdictReport(verdicts, {
             testPositions: new Set(),
             gaps,
+            memo: CORPUS_MEMO,
         });
         expect(report.errors).toEqual([]);
         expect(report.satisfied.length + report.violated.length).toBe(
@@ -322,6 +332,7 @@ describe("the violation / contradiction report", () => {
         const classified = collectVerdictReport(verdicts, {
             testPositions: testPositionKeysOf(BLADE_SCENARIOS),
             gaps,
+            memo: CORPUS_MEMO,
         });
         const classifiedTiming = new Set(classified.timing);
         expect(classified.pairs.filter((p) => classifiedTiming.has(p))).toEqual(
@@ -330,6 +341,7 @@ describe("the violation / contradiction report", () => {
         const report = collectVerdictReport(verdicts.map(unclassified), {
             testPositions: new Set(),
             gaps,
+            memo: CORPUS_MEMO,
         });
         // The registry holds BOTH directions (issue #4757's discriminating
         // pairs): pass over a deferrable action in an earlier window, and the
@@ -486,6 +498,7 @@ describeLockedCorpus(
                         testPositions: new Set(),
                         gaps,
                         weights,
+                        memo: CORPUS_MEMO,
                     })
                 );
             committed = at(DEFAULT_EVAL_WEIGHTS);
