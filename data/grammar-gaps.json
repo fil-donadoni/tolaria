@@ -741,6 +741,11 @@
         },
         {
             "kind": "bot",
+            "key": "never-chosen › Sorcery › lookDistribute",
+            "issue": 11663
+        },
+        {
+            "kind": "bot",
             "key": "no-legal-move › Instant target:Artifact|Battle|Creature|Enchantment|Land|Planeswalker",
             "issue": 4268
         },
