@@ -64,6 +64,7 @@ import {
     parseReferenceJudgeConfig,
     personsOf,
     referenceJudgeOf,
+    type EvalPairsMemo,
     type PromotionStreaks,
 } from "../verdicts";
 import {
@@ -83,8 +84,10 @@ const decodeObjects = (
 
 /** A verdict's position rebuilds and still offers its judged candidates —
  *  asked of the Eval Pair bridge itself, so "rebuilds" means "yields pairs". */
-const rebuildCheck = (verdict: Verdict): string | null =>
-    evalPairsOf(verdict, FIT_BASE_EVAL_WEIGHTS).error ?? null;
+const rebuildCheckWith =
+    (memo: EvalPairsMemo | undefined) =>
+    (verdict: Verdict): string | null =>
+        evalPairsOf(verdict, FIT_BASE_EVAL_WEIGHTS, memo).error ?? null;
 
 /**
  * Classify a store snapshot; for a promotion, also plan the lock, fit the
@@ -95,12 +98,15 @@ const rebuildCheck = (verdict: Verdict): string | null =>
  */
 export function runVerdictPromotionStep(
     input: VerdictPromotionInput,
-    scenarios: readonly BladeScenario[] = BLADE_SCENARIOS
+    scenarios: readonly BladeScenario[] = BLADE_SCENARIOS,
+    /** A caller walking the same corpus beside the step (a test) shares its
+     *  memo, so the step's walks at the prior read the caller's probes. */
+    memo?: EvalPairsMemo
 ): VerdictPromotionOutput {
     const validation = validateStoreObjects(
         decodeObjects(input.verdictObjects),
         decodeObjects(input.attestationObjects),
-        rebuildCheck,
+        rebuildCheckWith(memo),
         verdictsFromRegistry(scenarios).verdicts,
         // An admin's resolutions (issue #3582): a resolved position enters the
         // lock through its accepted verdict and no other.
@@ -159,6 +165,7 @@ export function runVerdictPromotionStep(
         gaps: corpus.gaps,
         weights: FIT_BASE_EVAL_WEIGHTS,
         testPositions,
+        memo,
     });
     if (before.errors.length > 0) {
         throw new Error(
@@ -180,6 +187,7 @@ export function runVerdictPromotionStep(
         gaps: corpus.gaps,
         weights: result.weights,
         testPositions,
+        memo,
     });
     const added = new Set(plan.added);
     // A Promotion advances the streak ledger over the RE-DERIVED pairs: a
