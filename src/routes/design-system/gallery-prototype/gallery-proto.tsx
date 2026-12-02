@@ -38,7 +38,7 @@ const WRAP = "flex flex-wrap items-center gap-2";
 const CAP = "w-20 text-xs text-text-muted";
 const BANNERS = {
     danger: ["#fb7185", "Could not save the deck. Try again."],
-    info: ["#93c5fd", "Sideboarding opens after this game."],
+    info: ["#efe9da88", "Sideboarding opens after this game."],
     prominent: ["#efe9da", "You have a game in progress."],
     success: ["#34d399", "Deck saved."],
 } as const;
@@ -479,7 +479,7 @@ export default function GalleryProto() {
                             <span className="rounded border border-[#fb7185]/50 bg-[#fb7185]/10 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#fda4af]">
                                 Not legal
                             </span>
-                            <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#efe9da] px-1.5 text-xs font-bold tabular-nums text-[#14161a]">
+                            <span className="flex h-6 min-w-6 items-center justify-center rounded-full border border-[var(--hairline-strong)] bg-black/80 px-1.5 text-xs font-bold tabular-nums text-[#efe9da]">
                                 20
                             </span>
                             <span className="flex size-6 items-center justify-center rounded-full border border-[var(--hairline-strong)] bg-black/80 text-parchment">
