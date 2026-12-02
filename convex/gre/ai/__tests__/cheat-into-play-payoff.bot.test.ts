@@ -635,9 +635,26 @@ describe("cheat-into-play is worth what survives (issue #3293)", () => {
             // one rule read in both directions: same gate, same measurement,
             // opposite sign. A `resolved-payoff` here would mean the credit had
             // stopped reading the resolution.
-            const { move, trace } = decide(VANILLA);
-            expect(move?.kind).toBe("pass");
-            expect(trace?.mechanism).toBe("self-harm-removal");
+            //
+            // OVER THE SEED SET, and on the credit's side only, for the reason
+            // the positive half above already gives: the refusing rule fires
+            // only when the search's own argmax is the cast, so whether it names
+            // the pick depends on where the visit counts fall. Weight refits
+            // moved that here too: on the current vector the argmax is `pass` on
+            // every seed and the material tie-break names it — the evaluation
+            // refusing the cast itself. A test pinning `self-harm-removal` on one
+            // seed went red on a refit that changed no decision. What stays
+            // load-bearing is the pick and the credit staying silent; the
+            // refusal's own measurement is pinned deterministically above
+            // (`leaves the payoff branch AHEAD …`, the policy probe's sign), and
+            // the blade NEGATIVE CONTROL pins the pass.
+            for (const seed of SEEDS) {
+                const { move, trace } = decide(VANILLA, seed);
+                expect(move?.kind, `seed ${seed}`).toBe("pass");
+                expect(trace?.mechanism, `seed ${seed}`).not.toBe(
+                    "resolved-payoff"
+                );
+            }
         });
     });
 
