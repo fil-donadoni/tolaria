@@ -8,7 +8,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-    GUIDE_VARIANTS,
+    POD_VARIANTS,
     setGroundParams,
     useGroundProtoParams,
 } from "../board-ground-prototype/ground-proto-params";
@@ -26,7 +26,7 @@ import {
 import { fxSettings } from "./fx-settings";
 
 export default function FxProtoToolbar() {
-    const { guide } = useGroundProtoParams();
+    const { pod } = useGroundProtoParams();
     const st = useNoticeState();
     const [open, setOpen] = useState(true);
     const [live, setLive] = useState(fxSettings.live);
@@ -46,22 +46,22 @@ export default function FxProtoToolbar() {
     return createPortal(
         <div
             data-fx-proto-toolbar
-            className="fixed bottom-2 left-12 z-[2000] flex flex-col items-start gap-1"
+            className="fixed bottom-32 left-3 z-[2000] flex flex-col items-start gap-1"
         >
             {open && (
                 <div className={row}>
-                    <span className={tag}>board guide</span>
-                    {GUIDE_VARIANTS.map((v) => (
+                    <span className={tag}>pod</span>
+                    {POD_VARIANTS.map((v) => (
                         <button
                             key={v.key}
                             type="button"
-                            className={`${btn} ${v.key === guide ? on : ""}`}
-                            onClick={() => setGroundParams({ guide: v.key })}
+                            className={`${btn} ${v.key === pod ? on : ""}`}
+                            onClick={() => setGroundParams({ pod: v.key })}
                         >
                             {v.key} · {v.name}
                         </button>
                     ))}
-                    <span className={tag}>start</span>
+                    <span className={tag}>request</span>
                     {(Object.keys(GUIDES) as GuideSample[]).map((k) => (
                         <button
                             key={k}

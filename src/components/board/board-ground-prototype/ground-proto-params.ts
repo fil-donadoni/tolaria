@@ -26,17 +26,18 @@ export interface GroundProtoParams {
     /** Transient surfaces: 0 today, A news under the opponent plate + status
      *  chip there too, B news there + status inside the controller pod. */
     notices: NoticeKey;
-    /** Board guidance (form 2): 0 today, A inside the controller pod, B first
-     *  row of the top-centre column. */
-    guide: GuideKey;
+    /** Controller pod redesign: 0 today, A three bands, B the button is the
+     *  box, C status band. */
+    pod: PodKey;
 }
 
-export const GUIDE_VARIANTS = [
+export const POD_VARIANTS = [
     { key: "0", name: "today" },
-    { key: "A", name: "in the pod" },
-    { key: "B", name: "top centre" },
+    { key: "A", name: "three bands" },
+    { key: "B", name: "button is the box" },
+    { key: "C", name: "status band" },
 ] as const;
-export type GuideKey = (typeof GUIDE_VARIANTS)[number]["key"];
+export type PodKey = (typeof POD_VARIANTS)[number]["key"];
 
 export const NOTICE_VARIANTS = [
     { key: "0", name: "today" },
@@ -84,11 +85,9 @@ export function parseGroundParams(search: string): GroundProtoParams {
     const notices = NOTICE_VARIANTS.some((v) => v.key === no)
         ? (no as NoticeKey)
         : "B"; // verdict 2026-12-02: news top-centre, status on the pod
-    const gu = p.get("guide");
-    const guide = GUIDE_VARIANTS.some((v) => v.key === gu)
-        ? (gu as GuideKey)
-        : "A";
-    return { ground, art, intensity, plate, notices, guide };
+    const po = p.get("pod");
+    const pod = POD_VARIANTS.some((v) => v.key === po) ? (po as PodKey) : "A";
+    return { ground, art, intensity, plate, notices, pod };
 }
 
 export function setGroundParams(next: Partial<GroundProtoParams>) {
@@ -102,7 +101,8 @@ export function setGroundParams(next: Partial<GroundProtoParams>) {
     p.delete("gallery");
     p.delete("gcase");
     p.set("notices", merged.notices);
-    p.set("guide", merged.guide);
+    p.delete("guide");
+    p.set("pod", merged.pod);
     window.history.replaceState(
         window.history.state,
         "",
