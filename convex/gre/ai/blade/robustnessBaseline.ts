@@ -28,4 +28,9 @@ import type { RobustnessBaselineRow } from "./robustness";
 // per tree, and a fragile entry flips between ROBUST and NOISE-PINNED as
 // unrelated Bot changes move its root visits. History of each row lives in
 // git and in its owning issue.
-export const ROBUSTNESS_BASELINE: readonly RobustnessBaselineRow[] = [];
+export const ROBUSTNESS_BASELINE: readonly RobustnessBaselineRow[] = [
+    {
+        label: "each-step dig: Disenchant takes the Oath of Druids that digs only the opponent's Craw Wurms, not the 2-MV artifact (issue #5627)",
+        issue: 11304,
+    },
+];
