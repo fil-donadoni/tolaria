@@ -196,8 +196,10 @@ export function candidateFeatures(
  * said.
  *
  * `memo` (`evalPairsMemo.ts`) makes a whole-corpus caller pay for each
- * verdict once per weight vector and rebuild its position once in all; the
- * result is the cold build's, object for object.
+ * verdict once per weight vector and rebuild its position once in all. The
+ * result equals the cold build's, with pair objects of its own; the numeric
+ * records it shares with later calls (features, each pair's terms and basis)
+ * come back frozen.
  */
 export function evalPairsOf(
     verdict: Verdict,

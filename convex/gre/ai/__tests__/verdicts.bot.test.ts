@@ -41,11 +41,12 @@ import {
 
 const PASS_KEY = JSON.stringify({ kind: "pass" });
 
-/** One memo for the file's whole-corpus walks: the registry is walked by
- *  three tests at `DEFAULT_EVAL_WEIGHTS` and the committed corpus at two
- *  vectors, and each verdict's position need only be rebuilt once and probed
- *  once per vector (issue #11466). Nothing here swaps a card definition,
- *  which the memo could not see. */
+/** One memo for the file's whole-corpus walks (issue #11466): the registry
+ *  read as committed is walked twice at `DEFAULT_EVAL_WEIGHTS` and again
+ *  inside the committed corpus, which is walked at two vectors — each verdict
+ *  is probed once per vector and rebuilt once in all. The unclassified
+ *  re-reading is a different verdict to the memo, so it pays its own walk.
+ *  Nothing here swaps a card definition, which the memo could not see. */
 const CORPUS_MEMO = createEvalPairsMemo();
 
 const STONE_RAIN_LABEL =
