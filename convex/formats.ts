@@ -277,12 +277,11 @@ export interface BanlistOverride {
     restricted: ReadonlySet<string>;
 }
 
-/** The formats a DB-backed banlist exists for (PRD #1138; Modern, issue
- *  #8453). Narrower than `FormatId`: Alpha 40 keeps its bespoke Eternal
+/** The formats a DB-backed banlist exists for (PRD #1138; Modern, Pioneer). Narrower than `FormatId`: Alpha 40 keeps its bespoke Eternal
  *  Central lists fully code-managed and Freeform has no banlist, so neither is
  *  DB-backed. Kept in sync with the `formatBanlists.format` union in
  *  `convex/schema.ts`. */
-export type BanlistFormatId = "premodern" | "old-school" | "modern";
+export type BanlistFormatId = "premodern" | "old-school" | "modern" | "pioneer";
 
 /** Every `BanlistFormatId`, in display order — the one list the guard below,
  *  the server preload (`loadBanlistOverridesByFormat`) and the client hooks
@@ -292,6 +291,7 @@ export const BANLIST_FORMAT_IDS: readonly BanlistFormatId[] = [
     "premodern",
     "old-school",
     "modern",
+    "pioneer",
 ] as const;
 
 /** Type guard: is an arbitrary `FormatId` (or raw string) one of the
@@ -483,6 +483,54 @@ export const MODERN_BANLIST_SEED: readonly BanlistEntry[] = [
     { cardName: "Yorion, Sky Nomad", status: "banned" },
 ];
 
+/**
+ * Pioneer BANLIST SEED — the DB fallback used while `formatBanlists` has no
+ * Pioneer rows yet (pre-first-sync). Like Modern's, the COMPLETE official
+ * list: Scryfall `banned:pioneer` as of 2026-12-02. That is NEWER than the
+ * corpus pin (2026-11-29), whose `legalities.pioneer` predates the ban of
+ * Academic Dispute, Badgermole Cub, Monstrous Rage and Wildgrowth Walker and
+ * the unban of Amalia Benavides Aguirre — harmless, since the pool map only
+ * answers membership (banned and legal are both in the pool) and this list is
+ * the ban authority. Pioneer has no Restricted list. The admin Scryfall sync
+ * (`banned:pioneer`) supersedes it the moment it runs.
+ */
+export const PIONEER_BANLIST_SEED: readonly BanlistEntry[] = [
+    { cardName: "Academic Dispute", status: "banned" },
+    { cardName: "Badgermole Cub", status: "banned" },
+    { cardName: "Balustrade Spy", status: "banned" },
+    { cardName: "Bloodstained Mire", status: "banned" },
+    { cardName: "Cori-Steel Cutter", status: "banned" },
+    { cardName: "Expressive Iteration", status: "banned" },
+    { cardName: "Felidar Guardian", status: "banned" },
+    { cardName: "Field of the Dead", status: "banned" },
+    { cardName: "Flooded Strand", status: "banned" },
+    { cardName: "Geological Appraiser", status: "banned" },
+    { cardName: "Heartfire Hero", status: "banned" },
+    { cardName: "Inverter of Truth", status: "banned" },
+    { cardName: "Jegantha, the Wellspring", status: "banned" },
+    { cardName: "Karn, the Great Creator", status: "banned" },
+    { cardName: "Kethis, the Hidden Hand", status: "banned" },
+    { cardName: "Leyline of Abundance", status: "banned" },
+    { cardName: "Lurrus of the Dream-Den", status: "banned" },
+    { cardName: "Monstrous Rage", status: "banned" },
+    { cardName: "Nexus of Fate", status: "banned" },
+    { cardName: "Oko, Thief of Crowns", status: "banned" },
+    { cardName: "Once Upon a Time", status: "banned" },
+    { cardName: "Polluted Delta", status: "banned" },
+    { cardName: "Sorin, Imperious Bloodlord", status: "banned" },
+    { cardName: "Teferi, Time Raveler", status: "banned" },
+    { cardName: "Undercity Informer", status: "banned" },
+    { cardName: "Underworld Breach", status: "banned" },
+    { cardName: "Uro, Titan of Nature's Wrath", status: "banned" },
+    { cardName: "Veil of Summer", status: "banned" },
+    { cardName: "Walking Ballista", status: "banned" },
+    { cardName: "Wilderness Reclamation", status: "banned" },
+    { cardName: "Wildgrowth Walker", status: "banned" },
+    { cardName: "Windswept Heath", status: "banned" },
+    { cardName: "Winota, Joiner of Forces", status: "banned" },
+    { cardName: "Wooded Foothills", status: "banned" },
+];
+
 /** `BanlistFormatId → BanlistEntry[]` seed registry, keyed the same way as
  *  `formatBanlists.format`. The single lookup `convex/banlists.ts` uses when
  *  a format's DB rows are empty. */
@@ -490,6 +538,7 @@ export const BANLIST_SEEDS: Record<BanlistFormatId, readonly BanlistEntry[]> = {
     premodern: PREMODERN_BANLIST_SEED,
     "old-school": OLD_SCHOOL_BANLIST_SEED,
     modern: MODERN_BANLIST_SEED,
+    pioneer: PIONEER_BANLIST_SEED,
 };
 
 /**
@@ -617,6 +666,7 @@ interface OracleLegalityFile {
     readonly corpus: { readonly sha256: string };
     readonly premodern: readonly string[];
     readonly modern: readonly string[];
+    readonly pioneer: readonly string[];
 }
 
 /**
@@ -628,7 +678,7 @@ interface OracleLegalityFile {
  * as not-in-pool through its combined name alone). Only the front: a back
  * face is never a definition's name, so keying it could only ever legalise an
  * unrelated card printed under that name. `frontFaces` is on for Modern
- * only: Premodern's pool holds split cards and no double-faced ones, so its
+ * and Pioneer: Premodern's pool holds split cards and no double-faced ones, so its
  * map keeps exactly the keys it had (a split card's front may name another
  * card, and keying it there would buy nothing).
  */
@@ -676,9 +726,17 @@ export const MODERN_LEGAL_NAMES: ReadonlySet<string> = poolNameSet(
     true
 );
 
+/** Pioneer POOL-MEMBER names — `legalities.pioneer` of `legal` or `banned`,
+ *  with `MODERN_LEGAL_NAMES`' semantics (front faces keyed too: Pioneer holds
+ *  double-faced cards). */
+export const PIONEER_LEGAL_NAMES: ReadonlySet<string> = poolNameSet(
+    (oracleLegalityData as OracleLegalityFile).pioneer,
+    true
+);
+
 /** The Formats whose pool is a Scryfall `legalities.<format>` name map —
  *  the `format` argument of `checkOracleLegality`. */
-export type OracleLegalityFormatId = "premodern" | "modern";
+export type OracleLegalityFormatId = "premodern" | "modern" | "pioneer";
 
 /** Each name-map Format's generated pool. The deck builder's discovery gate
  *  (`useCardSearch.ts`) and the validators read the SAME set, so search can
@@ -689,7 +747,17 @@ export const ORACLE_LEGAL_NAMES: Record<
 > = {
     premodern: PREMODERN_LEGAL_NAMES,
     modern: MODERN_LEGAL_NAMES,
+    pioneer: PIONEER_LEGAL_NAMES,
 };
+
+/** Type guard: does this Format's pool come from a Scryfall name map? The
+ *  deck builder's search gate keys off it, so a new name-map Format is one
+ *  `ORACLE_LEGAL_NAMES` row, never another `format === …` arm. */
+export function isOracleLegalityFormatId(
+    format: string
+): format is OracleLegalityFormatId {
+    return Object.prototype.hasOwnProperty.call(ORACLE_LEGAL_NAMES, format);
+}
 
 /**
  * Premodern POOL MEMBERSHIP by Scryfall `legalities.premodern`, per oracle id
@@ -1355,14 +1423,16 @@ function premodernValidate(
     ];
 }
 
-// --- Modern legality (issue #8453) -----------------------------------------
+// --- Modern & Pioneer legality ----------------------------------------------
 //
-// Modern: 60-card constructed, 15-card sideboard, 4-copy limit, a Banned list
-// and no Restricted list. Pool membership is Scryfall `legalities.modern` by
-// name (the Premodern pattern of issue #2695 — a set list would re-open the
-// printing gap), the banlist is DB-backed and Scryfall-synced (ADR 0057/0170).
+// Modern and Pioneer: 60-card constructed, 15-card sideboard, 4-copy limit, a
+// Banned list and no Restricted list. Pool membership is Scryfall
+// `legalities.<format>` by name (the Premodern pattern of issue #2695 — a set
+// list would re-open the printing gap), the banlist is DB-backed and
+// Scryfall-synced (ADR 0057/0170).
 
-/** Standard constructed copy ceiling for non-basic cards in Modern. */
+/** Standard constructed copy ceiling for non-basic cards in Modern (and
+ *  Pioneer, which shares Modern's validator). */
 const MODERN_COPY_LIMIT = 4;
 
 /**
@@ -1392,26 +1462,38 @@ export function bannedIdsBySeedName(
     return ids;
 }
 
+/** The name-map constructed Formats whose banlist is a Scryfall-synced
+ *  seed with no hand-kept id constant: Modern and Pioneer. */
+type SeededConstructedFormatId = Extract<
+    OracleLegalityFormatId & BanlistFormatId,
+    "modern" | "pioneer"
+>;
+
 /**
- * The full Modern validator (issue #8453): size (≥60 main, ≤15 side) +
- * Scryfall pool membership (`MODERN_LEGAL_NAMES`) + the 4-copy limit + the
- * Banned list. When `banlist` is injected (the DB list, live-resolved), its
- * `banned` set is the authority; absent, `MODERN_BANLIST_SEED` by name.
+ * The validator shared by the seeded name-map constructed Formats (Modern,
+ * Pioneer): size (≥60 main, ≤15 side) + Scryfall pool membership
+ * (`ORACLE_LEGAL_NAMES[format]`) + the 4-copy limit + the Banned list. When
+ * `banlist` is injected (the DB list, live-resolved), its `banned` set is the
+ * authority; absent, the Format's `BANLIST_SEEDS` row by name.
  */
-function modernValidate(
-    deck: ValidatableDeck,
-    resolve: ResolveCard,
-    banlist?: BanlistOverride
-): Reason[] {
-    const meta = FORMAT_RULES.modern;
-    return [
-        ...checkSize(deck, meta),
-        ...checkOracleLegality(deck, MODERN_LEGAL_NAMES, resolve, "modern"),
+function seededConstructedValidate(format: SeededConstructedFormatId) {
+    return (
+        deck: ValidatableDeck,
+        resolve: ResolveCard,
+        banlist?: BanlistOverride
+    ): Reason[] => [
+        ...checkSize(deck, FORMAT_RULES[format]),
+        ...checkOracleLegality(
+            deck,
+            ORACLE_LEGAL_NAMES[format],
+            resolve,
+            format
+        ),
         ...checkCopyLimit(deck, MODERN_COPY_LIMIT, resolve),
         ...checkBanned(
             deck,
             banlist?.banned ??
-                bannedIdsBySeedName(deck, MODERN_BANLIST_SEED, resolve),
+                bannedIdsBySeedName(deck, BANLIST_SEEDS[format], resolve),
             resolve
         ),
     ];
@@ -1513,7 +1595,16 @@ export const FORMAT_RULES: Record<FormatId, FormatMeta> = {
         allowedSets: null,
         minMain: 60,
         maxSide: 15,
-        validate: modernValidate,
+        validate: seededConstructedValidate("modern"),
+    },
+    pioneer: {
+        label: FORMAT_LABELS.pioneer,
+        // Pool membership is the Scryfall name map (see
+        // seededConstructedValidate), exactly as Modern.
+        allowedSets: null,
+        minMain: 60,
+        maxSide: 15,
+        validate: seededConstructedValidate("pioneer"),
     },
     limited: {
         label: FORMAT_LABELS.limited,

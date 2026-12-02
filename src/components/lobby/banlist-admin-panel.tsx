@@ -12,6 +12,7 @@ const BANLIST_FORMATS: readonly { id: BanlistFormatId; label: string }[] = [
     { id: "premodern", label: "Premodern" },
     { id: "old-school", label: "Old School" },
     { id: "modern", label: "Modern" },
+    { id: "pioneer", label: "Pioneer" },
 ];
 
 /**

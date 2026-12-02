@@ -100,7 +100,9 @@ export const LEGALITY_PATH = join(ROOT, "data", "oracle-legality.json");
 // @3: the file carries `modern[]` beside `premodern[]` (issue #8453, the
 // Modern Format) and `contentHash` covers BOTH arrays — a schema change over
 // @2, hence the bump.
-export const LEGALITY_GENERATOR = "oracle-legality@3";
+// @4: `pioneer[]` joins them (the Pioneer Format) and `contentHash` covers all
+// three arrays.
+export const LEGALITY_GENERATOR = "oracle-legality@4";
 
 /** The one format this ticket (#2695) consumes. Extending to the rest of
  *  `REPORTED_FORMATS` is straightforward (the corpus already carries every
@@ -136,6 +138,9 @@ export interface OracleLegalityFile {
      *  dedup (issue #8453). Consumed by `checkOracleLegality` for the Modern
      *  Format. */
     readonly modern: readonly string[];
+    /** Card names that are Pioneer POOL MEMBERS (`legalities.pioneer` is
+     *  `legal` or `banned`), with `modern`'s semantics, sort and dedup. */
+    readonly pioneer: readonly string[];
 }
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -156,7 +161,7 @@ export function buildPremodernLegalNames(
  *  union-by-name and pool-not-legal, for any reported format (issue #8453). */
 export function buildPoolNames(
     corpus: readonly CorpusCard[],
-    format: "premodern" | "modern"
+    format: "premodern" | "modern" | "pioneer"
 ): string[] {
     const byKey = new Map<string, string>(); // lower(name) -> original-cased name
     for (const card of corpus) {
@@ -169,17 +174,18 @@ export function buildPoolNames(
     return [...byKey.values()].sort(cmp);
 }
 
-/** sha256 hex digest of the exact JSON the two name arrays serialize to,
- *  as `{ premodern, modern }`. Pure and order-sensitive by design — both are
- *  fixed, sorted arrays, so two builds from the same logical sets hash
- *  identically, and a hand-edit (add/remove/reorder a name in EITHER array)
+/** sha256 hex digest of the exact JSON the three name arrays serialize to,
+ *  as `{ premodern, modern, pioneer }`. Pure and order-sensitive by design —
+ *  all are fixed, sorted arrays, so two builds from the same logical sets
+ *  hash identically, and a hand-edit (add/remove/reorder a name in ANY array)
  *  changes the digest. */
 export function legalityContentHash(
     premodern: readonly string[],
-    modern: readonly string[]
+    modern: readonly string[],
+    pioneer: readonly string[]
 ): string {
     return createHash("sha256")
-        .update(JSON.stringify({ premodern, modern }))
+        .update(JSON.stringify({ premodern, modern, pioneer }))
         .digest("hex");
 }
 
@@ -189,12 +195,14 @@ export function buildLegalityFile(
 ): OracleLegalityFile {
     const premodern = buildPremodernLegalNames(corpus);
     const modern = buildPoolNames(corpus, "modern");
+    const pioneer = buildPoolNames(corpus, "pioneer");
     return {
         generator: LEGALITY_GENERATOR,
         corpus: pin,
-        contentHash: legalityContentHash(premodern, modern),
+        contentHash: legalityContentHash(premodern, modern, pioneer),
         premodern,
         modern,
+        pioneer,
     };
 }
 
@@ -208,6 +216,7 @@ export function serializeLegalityFile(file: OracleLegalityFile): string {
         contentHash: file.contentHash,
         premodern: file.premodern,
         modern: file.modern,
+        pioneer: file.pioneer,
     };
     return JSON.stringify(ordered, null, 4) + "\n";
 }
@@ -237,7 +246,7 @@ async function main(): Promise<void> {
     writeFileSync(LEGALITY_PATH, text);
     const parsed = JSON.parse(text) as OracleLegalityFile;
     process.stderr.write(
-        `oracle:legality — ${parsed.premodern.length} Premodern, ${parsed.modern.length} Modern pool names -> data/oracle-legality.json\n`
+        `oracle:legality — ${parsed.premodern.length} Premodern, ${parsed.modern.length} Modern, ${parsed.pioneer.length} Pioneer pool names -> data/oracle-legality.json\n`
     );
 }
 

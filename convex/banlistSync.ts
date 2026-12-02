@@ -187,6 +187,8 @@ const SCRYFALL_QUERIES: Record<
     // Modern has a Banned list and no Restricted list (Wizards publishes no
     // Modern restrictions).
     modern: [{ status: "banned", query: "banned:modern" }],
+    // Pioneer, like Modern, has a Banned list only.
+    pioneer: [{ status: "banned", query: "banned:pioneer" }],
 };
 
 /** Injected dependencies for `runBanlistSync`, mirroring the existing

@@ -21,6 +21,8 @@ import {
     BANLIST_SEEDS,
     MODERN_BANLIST_SEED,
     MODERN_LEGAL_NAMES,
+    PIONEER_BANLIST_SEED,
+    PIONEER_LEGAL_NAMES,
     OLD_SCHOOL_BANLIST_SEED,
     OLD_SCHOOL_RESTRICTED,
     PREMODERN_BANLIST_SEED,
@@ -2144,5 +2146,121 @@ describe("Modern Format — pool by Scryfall name, 4-copy, Banned list (issue #8
         const deck = base();
         deck.cards = [...deck.cards.slice(0, 59), card("Witch Enchanter")];
         expect(validateDeck(deck, "modern").isLegal).toBe(true);
+    });
+});
+
+// --- Pioneer -----------------------------------------------------------------
+//
+// Real registry, real generated map, the same validator as Modern: the pool
+// is `legalities.pioneer` by name, so a Modern-only card is refused.
+describe("Pioneer Format — pool by Scryfall name, 4-copy, Banned list", () => {
+    const card = (name: string): DeckCard => {
+        const def = tryGetCardByName(name);
+        if (!def) throw new Error(`${name} is not built`);
+        return { cardId: def.id, cardName: def.name };
+    };
+    const copies = (name: string, n: number): DeckCard[] =>
+        Array.from({ length: n }, () => card(name));
+    /** 4 Fatal Push + 4 Thoughtseize + 52 Swamps; 4 Duress + 11 Swamps side. */
+    const base = (): ValidatableDeck => ({
+        cards: [
+            ...copies("Fatal Push", 4),
+            ...copies("Thoughtseize", 4),
+            ...copies("Swamp", 52),
+        ],
+        sideboard: [...copies("Duress", 4), ...copies("Swamp", 11)],
+    });
+
+    it("is a registered Format with a DB-backed banlist", () => {
+        expect(isFormatId("pioneer")).toBe(true);
+        expect(FORMAT_IDS).toContain("pioneer");
+        expect(isBanlistFormatId("pioneer")).toBe(true);
+        expect(BANLIST_SEEDS.pioneer).toBe(PIONEER_BANLIST_SEED);
+        expect(FORMAT_RULES.pioneer.minMain).toBe(60);
+        expect(FORMAT_RULES.pioneer.maxSide).toBe(15);
+    });
+
+    it("accepts a legal 60 + 15", () => {
+        expect(validateDeck(base(), "pioneer")).toEqual({
+            isLegal: true,
+            reasons: [],
+        });
+    });
+
+    it("refuses a Modern-legal card outside the Pioneer pool, naming the Format", () => {
+        const deck = base();
+        deck.cards = [...deck.cards.slice(0, 59), card("Lightning Bolt")];
+        const { reasons } = validateDeck(deck, "pioneer");
+        expect(reasons).toContainEqual({
+            code: "pioneer-illegal",
+            message: "Lightning Bolt: not Pioneer-legal per Scryfall.",
+        });
+        // The same card is Modern-legal: the pools are distinct maps.
+        expect(MODERN_LEGAL_NAMES.has("lightning bolt")).toBe(true);
+    });
+
+    // The fallback with no DB rows injected: the seed, by NAME.
+    it("bans a seed-listed card with no banlist injected", () => {
+        expect(PIONEER_BANLIST_SEED.map((e) => e.cardName)).toContain(
+            "Teferi, Time Raveler"
+        );
+        const deck = base();
+        deck.cards = [...deck.cards.slice(0, 59), card("Teferi, Time Raveler")];
+        const { reasons } = validateDeck(deck, "pioneer");
+        expect(reasons.map((r) => r.code)).toEqual(["banned"]);
+    });
+
+    // The seed is Pioneer's, not Modern's: The One Ring is banned in Modern
+    // and is not a Pioneer card at all; Thoughtseize is legal in both.
+    it("reads Pioneer's seed, never Modern's", () => {
+        expect(validateDeck(base(), "pioneer").isLegal).toBe(true);
+        expect(PIONEER_BANLIST_SEED.map((e) => e.cardName)).not.toContain(
+            "The One Ring"
+        );
+        expect(MODERN_BANLIST_SEED.map((e) => e.cardName)).not.toContain(
+            "Teferi, Time Raveler"
+        );
+    });
+
+    it("the injected DB banlist is the authority over the seed", () => {
+        const deck = base();
+        deck.cards = [...deck.cards.slice(0, 59), card("Teferi, Time Raveler")];
+        const unbanned: BanlistOverride = {
+            banned: new Set(),
+            restricted: new Set(),
+        };
+        expect(validateDeck(deck, "pioneer", undefined, unbanned).isLegal).toBe(
+            true
+        );
+        const pushBanned: BanlistOverride = {
+            banned: new Set([card("Fatal Push").cardId]),
+            restricted: new Set(),
+        };
+        expect(
+            validateDeck(base(), "pioneer", undefined, pushBanned).reasons.map(
+                (r) => r.code
+            )
+        ).toEqual(["banned"]);
+    });
+
+    it("enforces the 4-copy limit", () => {
+        const deck = base();
+        deck.cards = [
+            ...copies("Fatal Push", 5),
+            ...copies("Thoughtseize", 4),
+            ...copies("Swamp", 51),
+        ];
+        expect(
+            validateDeck(deck, "pioneer").reasons.map((r) => r.code)
+        ).toContain("copy-limit");
+    });
+
+    // A modal double-faced card's definition carries its FRONT name; the
+    // generated map, Scryfall's combined one. The pool keys both.
+    it("keys a double-faced card's front-face name in the pool", () => {
+        expect(PIONEER_LEGAL_NAMES.has("hengegate pathway")).toBe(true);
+        expect(
+            PIONEER_LEGAL_NAMES.has("hengegate pathway // mistgate pathway")
+        ).toBe(true);
     });
 });
