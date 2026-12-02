@@ -31,11 +31,6 @@ const LIONS = getCardByName("Savannah Lions").id; // {W}
 const THALIA = getCardByName("Thalia, Guardian of Thraben").id; // noncreature {1} more
 const W = DEFAULT_EVAL_WEIGHTS;
 
-/** The committed vector with the hand's lone wait off (issue #11473): the
- *  hand-face parity block holds its card on no land, so the lone wait would
- *  take the whole horizon out of the hand face the board face never reads. */
-const NO_LONE_WAIT = { ...W, deploymentLoneDecay: 1 };
-
 function inst(
     cardId: string,
     controllerId: string,
@@ -185,8 +180,8 @@ describe("cost-modifier pricing — mana economy (issue #5363)", () => {
         const inPlay = board([{ ...handCard, zone: "battlefield" }], [], opp);
         const empty = board([], [], opp);
         const handTerm =
-            evaluateBreakdown(inHand, "p1", NO_LONE_WAIT).self.hand -
-            evaluateBreakdown(empty, "p1", NO_LONE_WAIT).self.hand;
+            evaluateBreakdown(inHand, "p1").self.hand -
+            evaluateBreakdown(empty, "p1").self.hand;
         const boardTerm =
             evaluateBreakdown(inPlay, "p1").self.permanents -
             evaluateBreakdown(empty, "p1").self.permanents;

@@ -247,7 +247,7 @@ describe("Bot-play sweep (ADR 0105 § 7.2) — core verdict classes and determin
             const holder = state.players.find((p) => p.id === holderId)!;
             return holder.library[0]!.card.id;
         };
-        const spell = getCardByName("Hypnotic Specter").id;
+        const spell = getCardByName("Serra Angel").id;
         const land = getCardByName("Plains").id;
         for (const seat of [0, 1] as const) {
             withTemporaryDefinition(DRAW_SORCERY, () => {
@@ -269,7 +269,7 @@ describe("Bot-play sweep (ADR 0105 § 7.2) — core verdict classes and determin
     // re-shuffles the holder's own at every iteration and a draw is priced on
     // what the pile HOLDS. Spells on top of twenty basics are 8 cards in 28.
     it("a draw paid for with a creature finds a spell in every library slot", () => {
-        const spell = getCardByName("Hypnotic Specter").id;
+        const spell = getCardByName("Serra Angel").id;
         const libraries = (def: CardDefinition, seat: 0 | 1) => {
             const { state, holderId } = buildBotReachState(def, seat);
             const spellsOf = (mine: boolean) => {
