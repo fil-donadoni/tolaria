@@ -1249,6 +1249,59 @@ describe("chosen-cost X counter counts (CR 107.3a, issue #5267)", () => {
     });
 });
 
+describe("chosen-cost X token counts (CR 107.3a, CR 111.1)", () => {
+    // Secure the Wastes' shape: "Create X 1/1 white Warrior creature tokens."
+    const xTokens: EffectOp[] = [
+        {
+            op: "createToken",
+            token: {
+                name: "Warrior",
+                types: ["Creature"],
+                subtypes: ["Warrior"],
+                power: 1,
+                toughness: 1,
+                colors: ["W"],
+            },
+            count: { X: true },
+            controller: "controller",
+        } as EffectOp,
+    ];
+
+    it("a spell's X token count is predicted from the announced X", () => {
+        const plan = planSmokeTest(xTokens);
+        expect(plan.kind).toBe("run");
+        if (plan.kind !== "run") return;
+        expect(plan.scenario.chosenX).toBe(4);
+        expect(plan.assertions.map((a) => a.label)).toEqual([
+            expect.stringContaining("createToken 4×"),
+        ]);
+    });
+
+    it("the announced X resolves to the predicted token tally", () => {
+        const plan = planSmokeTest(xTokens);
+        if (plan.kind !== "run") throw new Error("expected a run plan");
+        resolveAsSpell(plan, xTokens, "smoke-x-tokens", true);
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
+    it("a stack item without the announcement fails the assertion", () => {
+        const plan = planSmokeTest(xTokens);
+        if (plan.kind !== "run") throw new Error("expected a run plan");
+        resolveAsSpell(plan, xTokens, "smoke-x-tokens-no-x", false);
+        expect(failedAssertions(plan)).toHaveLength(1);
+    });
+
+    it("a token count the amount analysis does not model skips under its own reason", () => {
+        const plan = planSmokeTest([
+            { ...xTokens[0], count: { ref: "$paid" } } as EffectOp,
+        ]);
+        expect(plan.kind).toBe("skip");
+        if (plan.kind !== "skip") return;
+        expect(plan.skips.map((s) => s.code)).toEqual(["runtime-amount"]);
+        expect(plan.skips[0]!.reason).toContain('numeric ref "$paid"');
+    });
+});
+
 describe("random discard (CR 701.9b, issue #5943)", () => {
     // Mind Twist's shape: "Target player discards X cards at random."
     const twist: EffectOp[] = [
