@@ -8001,8 +8001,13 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // budget/branching gap orthogonal to issue #2248), and IS the top
         // candidate, by a margin of 0.067 mean reward (above `OUTCOME_EPS`),
         // on all 5 at 2000. This is a budget floor for THIS entry's shape,
-        // not evidence that #2248's fix needs more search generally.
-        budget: { iterations: 2000 },
+        // not evidence that #2248's fix needs more search generally. By
+        // issue #10331 the 2000-iteration gap had shrunk to 0.008 (inside
+        // `outcomeEps`) and every seed was the material tie-break's: once the
+        // rollout reads the `pass` line's attack against the open board, that
+        // line's margin rises and the tie-break holds the Kavu. At 3000 the
+        // cast wins on mean reward on all 5 seeds.
+        budget: { iterations: 3000 },
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: {
