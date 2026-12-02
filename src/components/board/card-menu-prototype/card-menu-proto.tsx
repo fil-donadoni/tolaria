@@ -1,5 +1,5 @@
-// PROTOTYPE (throwaway) — card menu, `?menu=0|A|B`. Right-click a permanent
-// that has activated abilities.
+// PROTOTYPE (throwaway) — card menu, `?menu=0|A|B`. LEFT-click a permanent
+// that has a choice to make (the right click stays the card preview).
 //   0  today (nothing intercepted)
 //   A  Arena-like: a card whose only ability is a mana choice shows a row of
 //      big pips floating over the card, no frame; otherwise abilities are bars
@@ -40,6 +40,8 @@ export default function CardMenuProto() {
     useEffect(() => {
         if (menu === "0") return;
         const onMenu = (e: MouseEvent) => {
+            if ((e.target as HTMLElement | null)?.closest("[data-card-menu]"))
+                return;
             const hit = (e.target as HTMLElement | null)?.closest<HTMLElement>(
                 "[data-arrow-anchor-permanent]"
             );
@@ -70,11 +72,11 @@ export default function CardMenuProto() {
                 return;
             setOpen(null);
         };
-        document.addEventListener("contextmenu", onMenu, true);
+        document.addEventListener("click", onMenu, true);
         document.addEventListener("pointerdown", close, true);
         window.addEventListener("keydown", close);
         return () => {
-            document.removeEventListener("contextmenu", onMenu, true);
+            document.removeEventListener("click", onMenu, true);
             document.removeEventListener("pointerdown", close, true);
             window.removeEventListener("keydown", close);
         };

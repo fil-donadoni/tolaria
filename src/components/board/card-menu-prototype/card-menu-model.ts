@@ -4,6 +4,7 @@
 // pod. Content = the REAL activated abilities of the right-clicked permanent
 // (read from its definition); picking one only reports it, nothing is sent.
 import { getDefinition } from "@convex/cards";
+import { LAND_SUBTYPE_MANA } from "@convex/gre/constants";
 import type { ManaCost } from "~/types/cards";
 import type { CardInstance } from "~/types/game";
 
@@ -40,11 +41,35 @@ function shortLabel(text: string): string {
     return first.length > 44 ? `${first.slice(0, 42)}…` : first;
 }
 
-/** The menu a permanent would open, or null when it has no activated ability
- *  in its definition (a basic land taps on a plain click). */
+/** The menu a left click on a permanent opens, or null when the click needs
+ *  no choice (basic land, a single ability) and stays today's behaviour. */
 export function menuFor(card: CardInstance): MenuAbility[] | null {
-    const list = getDefinition(card.card.id).activatedAbilities ?? [];
+    const def = getDefinition(card.card.id);
+    const list = def.activatedAbilities ?? [];
+    // a land with two or more basic types (Underground Sea): its mana comes
+    // from its subtypes (CR 305.6), not from a declared ability
+    const land = (def.subtypes ?? [])
+        .map((t) => (LAND_SUBTYPE_MANA as Record<string, string>)[t])
+        .filter(Boolean);
+    if (list.length === 0 && land.length > 1)
+        return [
+            {
+                id: "land-mana",
+                cost: ["T"],
+                label: "Add mana",
+                full: "Tap for one of this land's colours",
+                mana: land.map((c) => [c]),
+            },
+        ];
     if (list.length === 0) return null;
+    // a lone mana ability with nothing to choose taps on the click (Llanowar
+    // Elves); a lone non-mana ability still shows its one bar
+    if (
+        list.length === 1 &&
+        list[0].useStack === false &&
+        !((list[0].manaChoices?.length ?? 0) > 1)
+    )
+        return null;
     return list.map((a) => ({
         id: a.id,
         cost: [...symbols(a.cost.mana), ...(a.cost.tap ? ["T"] : [])],
