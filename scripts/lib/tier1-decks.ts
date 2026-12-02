@@ -360,6 +360,9 @@ export const MODERN_METAGAME_DECKS_PATH = "data/modern-metagame-decks.json";
  *  deck an UNRANKED Target of its own, banded by its PRD, never by a rank. */
 export const MODERN_PRESET_DECKS_PATH = "data/modern-preset-decks.json";
 
+/** Path of the owner's Pioneer metagame lists (issue #11545). */
+export const PIONEER_METAGAME_DECKS_PATH = "data/pioneer-metagame-decks.json";
+
 /** The ONE playability predicate (issue #8453): a card state counts as
  *  playable exactly when it is in `PLAYABLE_STATES`. The report rows and the
  *  Preset Deck seed's gate both call this — never a second count. */

@@ -78,6 +78,31 @@
             "source": "data/modern-preset-decks.json#titan-shift"
         },
         {
+            "id": "pioneer-temur-lessons",
+            "kind": "deck-list",
+            "source": "data/pioneer-metagame-decks.json#temur-lessons"
+        },
+        {
+            "id": "pioneer-bant-scapeshift",
+            "kind": "deck-list",
+            "source": "data/pioneer-metagame-decks.json#bant-scapeshift"
+        },
+        {
+            "id": "pioneer-azorius-control",
+            "kind": "deck-list",
+            "source": "data/pioneer-metagame-decks.json#azorius-control"
+        },
+        {
+            "id": "pioneer-abzan-greasefang",
+            "kind": "deck-list",
+            "source": "data/pioneer-metagame-decks.json#abzan-greasefang"
+        },
+        {
+            "id": "pioneer-izzet-phoenix",
+            "kind": "deck-list",
+            "source": "data/pioneer-metagame-decks.json#izzet-phoenix"
+        },
+        {
             "id": "tier1-goblin",
             "kind": "deck-list",
             "source": "data/premodern-tier1-decks.json#goblin"

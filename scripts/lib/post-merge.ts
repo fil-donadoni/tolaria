@@ -63,6 +63,7 @@ const PRESET_GATE_PATHS: readonly string[] = [
     "data/premodern-metagame-decks.json",
     "data/modern-metagame-decks.json",
     "data/modern-preset-decks.json",
+    "data/pioneer-metagame-decks.json",
     // The legality the payload is checked against: the generated pool maps
     // and the Formats' rules and banlist seeds.
     "data/oracle-legality.json",
