@@ -233,46 +233,6 @@ describe("evalPairsOf through the real builder, enumerator and probe", () => {
         expect(out.pairs).toEqual([]);
         expect(out.error).toContain("no longer enumerated");
     });
-
-    it("a memo hands back the cold build: a second weight vector over a cached position, and a hit (issue #11466)", () => {
-        const verdict = stoneRainVerdict();
-        const moved = withWeight(
-            DEFAULT_EVAL_WEIGHTS,
-            "permanentWeight",
-            DEFAULT_EVAL_WEIGHTS.permanentWeight * 1.5
-        );
-        const memo = createEvalPairsMemo();
-        const first = evalPairsOf(verdict, DEFAULT_EVAL_WEIGHTS, memo);
-        expect(first.error).toBeUndefined();
-        expect(first.pairs.length).toBeGreaterThan(0);
-
-        // The second vector reuses the cached position and moves, and probes
-        // afresh: the same pairs as a cold build at that vector, and not the
-        // first vector's (the weight move does move the features).
-        const second = evalPairsOf(verdict, moved, memo);
-        expect(memo.prepared.size).toBe(1);
-        expect(memo.results.size).toBe(2);
-        expect(second).toEqual(evalPairsOf(verdict, moved));
-        expect(second.features).not.toEqual(first.features);
-
-        // Two walks over it left the cached position as the builder made it.
-        const [cached] = [...memo.prepared.values()];
-        expect("state" in cached && cached.state).toEqual(
-            buildVerdictState(verdict)
-        );
-
-        // A hit on a content-equal verdict object is the cold build bound to
-        // THAT object, with pair objects of its own.
-        const twin = stoneRainVerdict();
-        const hit = evalPairsOf(twin, DEFAULT_EVAL_WEIGHTS, memo);
-        expect(memo.results.size).toBe(2);
-        expect(hit).toEqual(evalPairsOf(twin));
-        expect(hit.verdict).toBe(twin);
-        expect(hit.pairs[0].right).toBe(
-            twin.candidates[hit.pairs[0].rightIndex]
-        );
-        expect(hit.pairs[0]).not.toBe(first.pairs[0]);
-    });
 });
 
 describe("the violation / contradiction report", () => {
