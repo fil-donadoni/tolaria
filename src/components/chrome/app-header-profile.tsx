@@ -81,7 +81,10 @@ export default function AppHeaderProfile() {
                 (40px) — with the two-line nickname+email block below also
                 shrunk, this becomes the row's height driver, so it's the one
                 that has to shrink for the row to hit the ~40px band budget. */}
-            <div className="flex h-10 w-10 short-viewport:h-6 short-viewport:w-6 items-center justify-center rounded-full bg-accent text-base short-viewport:text-xs font-bold text-surface-base">
+            <div
+                data-profile-avatar
+                className="flex h-10 w-10 short-viewport:h-6 short-viewport:w-6 items-center justify-center rounded-full bg-accent text-base short-viewport:text-xs font-bold text-surface-base"
+            >
                 {initial}
             </div>
             {editing ? (

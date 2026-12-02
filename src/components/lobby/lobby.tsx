@@ -2,6 +2,9 @@
 // Play (Constructed · Limited), Your Tables and Decks, in that order. Every
 // choice of a match lives in the setup flow (`/play/constructed`); the home
 // only replays the remembered setup, opens the flow, and browses.
+import DecksProto from "./lobby-prototype/decks-proto";
+import LobbyProtoBar from "./lobby-prototype/lobby-proto-bar";
+import { useLobbyProto } from "./lobby-prototype/lobby-proto-params";
 import { useMemo } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
@@ -58,6 +61,7 @@ function Lobby() {
         [userDecks, presetDecks]
     );
 
+    const proto = useLobbyProto();
     if (
         presetDecks === undefined ||
         userDecks === undefined ||
@@ -166,16 +170,31 @@ function Lobby() {
 
                 <YourTablesSection rows={tables} onOpen={openTable} />
 
-                <HomeDecksSection
-                    decks={decks}
-                    onOpen={(presetId) =>
-                        void navigate({
-                            to: "/decks/$slug",
-                            params: { slug: presetId },
-                        })
-                    }
-                    onNew={newDeck}
-                />
+                {proto.decks === "0" ? (
+                    <HomeDecksSection
+                        decks={decks}
+                        onOpen={(presetId) =>
+                            void navigate({
+                                to: "/decks/$slug",
+                                params: { slug: presetId },
+                            })
+                        }
+                        onNew={newDeck}
+                    />
+                ) : (
+                    <DecksProto
+                        variant={proto.decks}
+                        decks={decks}
+                        onOpen={(presetId) =>
+                            void navigate({
+                                to: "/decks/$slug",
+                                params: { slug: presetId },
+                            })
+                        }
+                        onNew={newDeck}
+                    />
+                )}
+                <LobbyProtoBar />
 
                 <LobbyFooter />
             </div>
