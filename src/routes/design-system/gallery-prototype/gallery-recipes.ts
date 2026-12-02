@@ -27,6 +27,11 @@ export const KBD =
 export const SURFACE =
     "rounded-lg border border-[var(--hairline-strong)] bg-surface bg-[linear-gradient(180deg,rgba(255,255,255,0.05),transparent_40%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_14px_30px_-12px_rgba(0,0,0,0.85)]";
 export const TEXT_STEPS = [
+    [
+        "Display 20",
+        "text-5xl font-semibold tabular-nums leading-none",
+        "48 px — life, result, die",
+    ],
     ["Page title", "text-3xl font-semibold", "30 px"],
     ["Section title", "text-xl font-semibold", "20 px"],
     ["Panel title", "text-base font-semibold", "16 px"],

@@ -20,7 +20,9 @@ import { Badge } from "@/components/ui/badge";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import EmptyState from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
+import { Panel } from "@/components/ui/panel";
 import {
     BTN,
     KBD,
@@ -299,41 +301,98 @@ export default function GalleryProto() {
                 <GalleryRow
                     id="D"
                     title="Panel and sheet"
-                    rule="One panel: two tones (neutral, accent), three densities. One sheet, opening from the side or from the bottom, replaces three implementations and one bespoke."
-                    todayNote="Not rendered here: eight bespoke frames stand beside the shared panel (see section 07)."
+                    rule="One panel: two tones, three densities (they change the inner margin only). One sheet, from the side on a desktop and from the bottom on a phone, replaces three implementations and one bespoke."
+                    todayNote="The shared panel in its two tones and three densities, rendered live. Eight bespoke frames elsewhere in the app do not use it (not shown)."
                     today={
-                        <p className="text-sm text-text-muted">
-                            See section 07 of the design-system page.
-                        </p>
+                        <div className="grid grid-cols-3 gap-3">
+                            {(["compact", "comfortable", "roomy"] as const).map(
+                                (d, i) => (
+                                    <Panel
+                                        key={d}
+                                        density={d}
+                                        tone={i === 2 ? "accent" : "neutral"}
+                                    >
+                                        <div className="text-sm text-parchment">
+                                            {d}
+                                        </div>
+                                        <div className="text-xs text-text-muted">
+                                            {i === 2 ? "accent" : "neutral"}
+                                        </div>
+                                    </Panel>
+                                )
+                            )}
+                        </div>
                     }
                     proposed={
-                        <div className="grid grid-cols-3 gap-3">
-                            {(
-                                [
-                                    ["Compact", "p-2"],
-                                    ["Regular", "p-3"],
-                                    ["Roomy", "p-5"],
-                                ] as const
-                            ).map(([n, pad], i) => (
-                                <div
-                                    key={n}
-                                    className={`${SURFACE} ${pad}`}
-                                    style={
-                                        i === 2
-                                            ? { borderColor: "#efe9da88" }
-                                            : undefined
-                                    }
-                                >
-                                    <div className="text-base font-semibold text-parchment">
-                                        {n}
+                        <div className="flex flex-col gap-4">
+                            <div className="grid grid-cols-3 gap-3">
+                                {(
+                                    [
+                                        ["Compact", "p-2"],
+                                        ["Regular", "p-3"],
+                                        ["Roomy", "p-5"],
+                                    ] as const
+                                ).map(([n, pad], i) => (
+                                    <div
+                                        key={n}
+                                        className={`${SURFACE} ${pad}`}
+                                        style={
+                                            i === 2
+                                                ? {
+                                                      borderColor: "#efe9da",
+                                                      boxShadow:
+                                                          "inset 0 2px 0 #efe9da, 0 14px 30px -12px rgba(0,0,0,.85), 0 0 22px -8px rgba(239,233,218,.35)",
+                                                  }
+                                                : undefined
+                                        }
+                                    >
+                                        <div className="text-base font-semibold text-parchment">
+                                            {n}
+                                        </div>
+                                        <div className="mt-1 text-xs text-text-muted">
+                                            {i === 2
+                                                ? "accent tone"
+                                                : "neutral tone"}
+                                        </div>
                                     </div>
-                                    <div className="mt-1 text-xs text-text-muted">
-                                        {i === 2
-                                            ? "accent tone"
-                                            : "neutral tone"}
+                                ))}
+                            </div>
+                            <div className="grid grid-cols-2 gap-3">
+                                {(["side", "bottom"] as const).map((k) => (
+                                    <div
+                                        key={k}
+                                        className="relative h-56 overflow-hidden rounded-lg border border-[var(--hairline)] bg-black/40"
+                                    >
+                                        <span className="absolute left-3 top-2 text-xs text-text-muted">
+                                            {k === "side"
+                                                ? "desktop — from the side"
+                                                : "phone — from the bottom"}
+                                        </span>
+                                        <div
+                                            className={`${SURFACE} absolute flex flex-col ${k === "side" ? "bottom-0 right-0 top-0 w-3/5 rounded-r-none" : "bottom-0 left-0 right-0 h-3/5 rounded-b-none"}`}
+                                        >
+                                            {k === "bottom" && (
+                                                <span className="mx-auto mt-2 h-1 w-10 rounded-full bg-white/30" />
+                                            )}
+                                            <div className="flex items-center justify-between px-3 pt-2">
+                                                <span className="text-base font-semibold text-parchment">
+                                                    Graveyard
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    aria-label="Close"
+                                                    className={`${BTN} ${TONE.ghost} ${SQUARE.small}`}
+                                                >
+                                                    <X className="size-4" />
+                                                </button>
+                                            </div>
+                                            <div className="flex-1 px-3 py-2 text-xs text-text-muted">
+                                                Content scrolls here.
+                                            </div>
+                                        </div>
                                     </div>
-                                </div>
-                            ))}
+                                ))}
+                            </div>
                         </div>
                     }
                 />
@@ -700,6 +759,173 @@ export default function GalleryProto() {
                                         {n}
                                     </div>
                                 ))}
+                            </div>
+                        </div>
+                    }
+                />
+
+                <GalleryRow
+                    id="J"
+                    title="Menu"
+                    rule="One menu row for the dropdown, the context menu and the select list: optional icon, label, optional shortcut, a separator, a destructive item. On a phone a menu opens as the bottom sheet."
+                    todayNote="Not rendered here: dropdown, context menu and popover lists each draw their own row today."
+                    today={
+                        <p className="text-sm text-text-muted">
+                            Right-click a deck tile in the lobby, or a permanent
+                            on the board, for today's menus.
+                        </p>
+                    }
+                    proposed={
+                        <div className={`${SURFACE} w-64 p-1`}>
+                            {(
+                                [
+                                    [Settings, "Edit deck", "E"],
+                                    [Check, "Set as featured", ""],
+                                    [FastForward, "Play with this deck", "P"],
+                                ] as const
+                            ).map(([Icon, label, key]) => (
+                                <button
+                                    key={label}
+                                    type="button"
+                                    className="flex h-8 w-full items-center gap-2 rounded px-2 text-left text-sm text-[#efe9da] hover:bg-white/10"
+                                >
+                                    <Icon className="size-4 opacity-70" />
+                                    <span className="flex-1">{label}</span>
+                                    {key && <kbd className={KBD}>{key}</kbd>}
+                                </button>
+                            ))}
+                            <div className="my-1 h-px bg-[var(--hairline)]" />
+                            <button
+                                type="button"
+                                className="flex h-8 w-full items-center gap-2 rounded px-2 text-left text-sm text-[#fda4af] hover:bg-[#fb7185]/15"
+                            >
+                                <Trash2 className="size-4" />
+                                <span className="flex-1">Delete deck</span>
+                            </button>
+                        </div>
+                    }
+                />
+
+                <GalleryRow
+                    id="K"
+                    title="Deck tile"
+                    rule="One deck tile in two shapes: shelf (art on top) and row (art on the left). Same content in both: art, colours, name, card count, legality."
+                    todayNote="Not rendered here: four deck tiles exist (home shelf, deck list, setup picker, limited archive). The lobby prototype shows the shelf shape live."
+                    today={
+                        <p className="text-sm text-text-muted">
+                            See the Decks section of the lobby for today's tile.
+                        </p>
+                    }
+                    proposed={
+                        <div className="flex items-start gap-4">
+                            <div className={`${SURFACE} w-56 overflow-hidden`}>
+                                <img
+                                    src="/img/lobby-bg/03.webp"
+                                    alt=""
+                                    className="aspect-[16/9] w-full object-cover"
+                                />
+                                <div className="px-3 pb-2.5 pt-2">
+                                    <div className="truncate text-base font-semibold text-parchment">
+                                        Mono-Green Stompy
+                                    </div>
+                                    <div className="text-xs text-text-muted">
+                                        60 cards
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="flex flex-1 flex-col gap-2">
+                                {(
+                                    [
+                                        ["Mono-Green Stompy", "60 cards", ""],
+                                        ["Reanimator", "58 cards", "Not legal"],
+                                    ] as const
+                                ).map(([n, c, bad]) => (
+                                    <div
+                                        key={n}
+                                        className={`${SURFACE} flex items-center gap-3 overflow-hidden pr-3`}
+                                    >
+                                        <img
+                                            src="/img/lobby-bg/06.webp"
+                                            alt=""
+                                            className="h-14 w-24 object-cover"
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                            <div className="truncate text-sm font-semibold text-parchment">
+                                                {n}
+                                            </div>
+                                            <div className="text-xs text-text-muted">
+                                                {c}
+                                                {bad && (
+                                                    <span className="text-[#fda4af]">
+                                                        {" "}
+                                                        · {bad}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    }
+                />
+
+                <GalleryRow
+                    id="L"
+                    title="Empty, loading, error"
+                    rule="Three states, one look each. Empty: centred title, one line of hint, at most one action. Loading: grey placeholders in the shape of what will arrive, one spinner. Error: what failed and a retry."
+                    todayNote="The shared empty state, rendered live. Loading and error are hand-written per page today."
+                    today={
+                        <EmptyState
+                            message="No decks yet"
+                            description="Create one to start playing."
+                        />
+                    }
+                    proposed={
+                        <div className="grid grid-cols-3 gap-3">
+                            <div
+                                className={`${SURFACE} flex h-44 flex-col items-center justify-center gap-2 p-3 text-center`}
+                            >
+                                <div className="text-base font-semibold text-parchment">
+                                    No Modern decks yet
+                                </div>
+                                <div className="text-xs text-text-muted">
+                                    Build one, or start from a preset.
+                                </div>
+                                <button
+                                    type="button"
+                                    className={`${BTN} ${TONE.primary} ${SIZE.small} mt-1`}
+                                >
+                                    + New deck
+                                </button>
+                            </div>
+                            <div
+                                className={`${SURFACE} flex h-44 flex-col gap-2 p-3`}
+                            >
+                                <div className="h-20 animate-pulse rounded bg-white/10" />
+                                <div className="h-3 w-2/3 animate-pulse rounded bg-white/10" />
+                                <div className="h-3 w-1/3 animate-pulse rounded bg-white/10" />
+                                <div className="mt-auto flex items-center gap-2 text-xs text-text-muted">
+                                    <Loader2 className="size-4 animate-spin" />
+                                    Loading decks
+                                </div>
+                            </div>
+                            <div
+                                className={`${SURFACE} flex h-44 flex-col items-center justify-center gap-2 p-3 text-center`}
+                                style={{ borderColor: "#fb718580" }}
+                            >
+                                <div className="text-base font-semibold text-parchment">
+                                    Could not load your decks
+                                </div>
+                                <div className="text-xs text-text-muted">
+                                    The connection dropped.
+                                </div>
+                                <button
+                                    type="button"
+                                    className={`${BTN} ${TONE.secondary} ${SIZE.small} mt-1`}
+                                >
+                                    Try again
+                                </button>
                             </div>
                         </div>
                     }
