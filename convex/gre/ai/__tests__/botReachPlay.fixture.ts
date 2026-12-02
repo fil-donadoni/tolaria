@@ -262,6 +262,26 @@ export const OPPONENT_DRAW_SORCERY: CardDefinition = {
     effects: [{ op: "draw", player: "opponent", count: 3 }],
 };
 
+/** CR 115.1 / 121.1 — "Target player draws seven cards." (Overflowing
+ *  Insight's compiled shape): the holder may name itself, and its seven draws
+ *  off a pile of basics are worth less than the card held. */
+export const TARGET_PLAYER_DRAW_SORCERY: CardDefinition = {
+    ...DRAW_SORCERY,
+    id: "bot-reach-test:target-player-draw",
+    name: "Bot Reach Target Player Draw",
+    manaCost: { generic: 4, U: 3 },
+    targetRequirement: { type: "player", count: 1 },
+    effects: [{ op: "draw", player: { target: 0 }, count: 7 }],
+};
+
+/** CR 115.1 — "Target opponent draws …": the holder may not name itself. */
+export const TARGET_OPPONENT_DRAW_SORCERY: CardDefinition = {
+    ...TARGET_PLAYER_DRAW_SORCERY,
+    id: "bot-reach-test:target-opponent-draw",
+    name: "Bot Reach Target Opponent Draw",
+    targetRequirement: { type: "player", count: 1, controller: "opponent" },
+};
+
 /** CR 702.33a (Kicker) / 603.6a — a mono-red creature whose enters trigger
  *  destroys the holder's OWN other creatures, and the OPPONENT's creatures
  *  instead when kicked with WHITE mana its printed cost never names. Unkicked
