@@ -423,6 +423,15 @@ export type EvalWeights = {
      *  turn later this share, two turns later its square. Strictly inside
      *  (0, 1]: at 1 the hand term is blind to how long a hand takes to deploy. */
     deploymentDelayDecay: number;
+    /** Issue #11473 — the share of its hand worth a card keeps per turn its
+     *  owner's mana base needs before it covers the card's effective cost ON
+     *  ITS OWN (its LONE wait, `ai/deploymentDelay.ts`): mana value read as a
+     *  cost, a delay, never as worth. `deploymentDelayDecay` prices the turns
+     *  it queues behind the rest of the hand; the two are fitted apart, since
+     *  one shared decay refits to about 0.93 and erases the queue reading.
+     *  Strictly inside (0, 1]: at 1 a seven-drop on three lands reads as
+     *  close to the board as a two-drop castable now. */
+    deploymentLoneDecay: number;
     /** Issue #5154 — the fraction of a creature's ATTACK share
      *  (`creatureAttackShareRaw`: its power term plus the attack-side keyword
      *  bonuses) it loses while a static restriction forbids its attack
@@ -603,6 +612,10 @@ export const FIT_BASE_EVAL_WEIGHTS: Readonly<EvalWeights> = Object.freeze({
     // needs a second turn for is one more turn from attacking, blocking or
     // answering. The refit moves it from there.
     deploymentDelayDecay: 0.7,
+    // Issue #11473 — the fitted `deploymentDelayDecay` when the lone wait was
+    // split from it: a turn a card waits for its own mana costs what a turn
+    // it queues for the hand's did. The refit moves it from there.
+    deploymentLoneDecay: 0.738706,
     // Issue #5154 — three quarters of the share: a creature that cannot
     // attack still trades with what it blocks, one that cannot block still
     // carries its toughness into combat as an attacker. On a vanilla 2/2

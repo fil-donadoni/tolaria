@@ -71,11 +71,19 @@ function boardWith(handCardId: string, oppBoard: readonly string[]) {
     return { state, handCard };
 }
 
+/** The committed vector with the hand's lone wait off (issue #11473): p1
+ *  holds its card on no land, so the lone wait would take the whole horizon
+ *  out of the latent worth these blocks pin. */
+const NO_LONE_WAIT: EvalWeights = {
+    ...DEFAULT_EVAL_WEIGHTS,
+    deploymentLoneDecay: 1,
+};
+
 /** The latent worth of the ONE card in p1's hand, against `oppBoard` — read
  *  off `evaluate`'s own `hand` term, the production path. */
 function latentInHand(handCardId: string, oppBoard: readonly string[]): number {
     const { state } = boardWith(handCardId, oppBoard);
-    return evaluateBreakdown(state, "p1").self.hand;
+    return evaluateBreakdown(state, "p1", NO_LONE_WAIT).self.hand;
 }
 
 /** What ONE untapped basic land is worth on the board: the flat board-presence
@@ -257,7 +265,7 @@ describe("latent removal value follows the board (issue #3398)", () => {
  *  issue #4781 price, which the blocks below pin; each added axis has its own
  *  block further down. */
 const MEMBERS_ONLY: EvalWeights = {
-    ...DEFAULT_EVAL_WEIGHTS,
+    ...NO_LONE_WAIT,
     manaDevWeight: 0,
     colorCoverageWeight: 0,
     recoverableSweepFraction: 1,
@@ -838,7 +846,7 @@ describe("a recoverable sweep's swing is credited in part (issue #4880)", () => 
             ],
         };
         const withAggregates = (fraction: number) => ({
-            ...DEFAULT_EVAL_WEIGHTS,
+            ...NO_LONE_WAIT,
             recoverableSweepFraction: fraction,
         });
         const oppAggregate = (oppBoard: readonly string[]) =>

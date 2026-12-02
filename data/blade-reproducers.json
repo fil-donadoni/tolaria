@@ -2468,52 +2468,20 @@
             {
                 "name": "Serra Angel",
                 "owner": "me",
-                "zone": "library"
+                "zone": "library",
+                "count": 10
             },
             {
-                "name": "Serra Angel",
+                "name": "Plains",
                 "owner": "me",
-                "zone": "library"
+                "zone": "battlefield",
+                "count": 4
             },
             {
-                "name": "Serra Angel",
-                "owner": "me",
-                "zone": "library"
-            },
-            {
-                "name": "Serra Angel",
-                "owner": "me",
-                "zone": "library"
-            },
-            {
-                "name": "Serra Angel",
-                "owner": "me",
-                "zone": "library"
-            },
-            {
-                "name": "Serra Angel",
-                "owner": "me",
-                "zone": "library"
-            },
-            {
-                "name": "Serra Angel",
-                "owner": "me",
-                "zone": "library"
-            },
-            {
-                "name": "Serra Angel",
-                "owner": "me",
-                "zone": "library"
-            },
-            {
-                "name": "Serra Angel",
-                "owner": "me",
-                "zone": "library"
-            },
-            {
-                "name": "Serra Angel",
-                "owner": "me",
-                "zone": "library"
+                "name": "Plains",
+                "owner": "opp",
+                "zone": "battlefield",
+                "count": 5
             }
         ]
     },
@@ -5627,7 +5595,7 @@
                 "zone": "graveyard"
             },
             {
-                "name": "Serra Angel",
+                "name": "Lightning Bolt",
                 "owner": "me",
                 "zone": "library",
                 "count": 30

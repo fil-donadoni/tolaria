@@ -854,9 +854,27 @@ function kickerLands(def: CardDefinition): string[] {
  *  creatures alive through a -4/-4 sweep and read as a bad cast). */
 const SWEEP_SURPLUS = 3;
 
-/** What a card that draws finds: a 4/4 flier, a card worth more than the card
- *  it costs and than the creature a "sacrifice a creature" cost gives up. */
-const DRAWN_SPELL = "Serra Angel";
+/** The opponent's lands for a discard pose: the colours and the mana value of
+ *  `held`, the spell its hand is dealt from, so that hand is castable now. */
+function opponentCastingLands(held: string): ScenarioCard[] {
+    const cost = tryGetCardByName(held)?.manaCost ?? {};
+    const cycle = basicLandsForColors(getColorsFromCost(cost));
+    const lands: ScenarioCard[] = [];
+    for (let i = 0; i < manaValue(cost); i++)
+        lands.push({
+            name: cycle[i % cycle.length]!,
+            owner: "opp",
+            zone: "battlefield",
+        });
+    return lands;
+}
+
+/** What a card that draws finds: a 2/2 flier that strips a card on each hit,
+ *  a card worth more than the card it costs and than the creature a
+ *  "sacrifice a creature" cost gives up — and castable off the pose's base
+ *  (mana value + {@link EXTRA_LANDS}, never under three): a draw of cards the
+ *  base cannot cast reads as dead cards (issue #11473, the lone wait). */
+const DRAWN_SPELL = "Hypnotic Specter";
 /** How many of them sit on top of the holder's library — more than the biggest
  *  shipped draw takes. The search does not see that order (CR 401.2: it
  *  re-shuffles the holder's own library at every iteration), so what it
@@ -1130,14 +1148,20 @@ export function botReachSpec(
             zone: "library",
             count: LIBRARY_FILLER,
         });
-    if (opponentDiscards(def))
+    if (opponentDiscards(def)) {
+        const held = targetDiscardSpell(def, DRAWN_SPELL);
         cards.push({
-            name: targetDiscardSpell(def, DRAWN_SPELL),
+            name: held,
             owner: "opp",
             zone: "library",
             position: 1,
             count: TARGET_LIBRARY,
         });
+        // Issue #11473 — the opponent's base casts what it holds: a hand its
+        // base never casts reads as dead cards (the hand term's lone wait),
+        // and stripping them buys nothing.
+        cards.push(...opponentCastingLands(held));
+    }
     if (sacrificesCreature(def))
         cards.push({
             name: FILLER_SMALL_CREATURE,
