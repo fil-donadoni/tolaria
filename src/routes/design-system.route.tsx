@@ -5,6 +5,7 @@
 import AmbientPageGround from "@/components/ui/ambient-page-ground";
 import SurfaceReadyMarker from "@/components/ui/surface-ready-marker";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import GalleryProto from "./design-system/gallery-prototype/gallery-proto";
 import { FoundationsSections } from "./design-system/sections-foundations";
 import { ButtonsSection } from "./design-system/sections-buttons";
 import { BannersSection } from "./design-system/sections-banners";
@@ -40,6 +41,10 @@ const TOC: Array<[string, string]> = [
 
 export default function DesignSystemRoute() {
     useDocumentTitle("Design System");
+    // PROTOTYPE (throwaway, issue #11664): `?gallery=1` shows the component
+    // gallery instead of the census.
+    if (new URLSearchParams(window.location.search).has("gallery"))
+        return <GalleryProto />;
     return (
         <div className="relative flex-1 bg-surface-base text-text">
             <SurfaceReadyMarker />

@@ -1,0 +1,675 @@
+// PROTOTYPE (throwaway) — the component gallery, `/design-system?gallery=1`,
+// branch prototype/board-ground (issue #11664). Question: is the unified form
+// of each shared component, decided in words in the structure PRD, right once
+// SEEN — and wearing the style PRD's relief and press response?
+// Left: what the shared component offers today (rendered live) plus samples of
+// hand-made look-alikes found in the app. Right: the proposed single form with
+// its allowed variants. Rows carry a letter so the owner can rule on each.
+import { useState } from "react";
+import {
+    Bug,
+    Check,
+    ChevronDown,
+    FastForward,
+    Loader2,
+    Settings,
+    Trash2,
+    X,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Banner } from "@/components/ui/banner";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import {
+    BTN,
+    KBD,
+    SIZE,
+    SQUARE,
+    SURFACE,
+    TEXT_STEPS,
+    TONE,
+} from "./gallery-recipes";
+import GalleryRow from "./gallery-row";
+
+const TONES = ["primary", "secondary", "ghost", "destructive"] as const;
+const SIZES = ["small", "regular", "large"] as const;
+const WRAP = "flex flex-wrap items-center gap-2";
+const CAP = "w-20 text-xs text-text-muted";
+const BANNERS = {
+    danger: ["#fb7185", "Could not save the deck. Try again."],
+    info: ["#93c5fd", "Sideboarding opens after this game."],
+    prominent: ["#efe9da", "You have a game in progress."],
+    success: ["#34d399", "Deck saved."],
+} as const;
+
+export default function GalleryProto() {
+    const [tab, setTab] = useState("Decks");
+    const [seg, setSeg] = useState("Grid");
+    const [sw, setSw] = useState(true);
+    const [radio, setRadio] = useState("Bo1");
+    const [val, setVal] = useState(60);
+    const dialog = (w: string, label: string) => (
+        <div className={`${SURFACE} flex flex-col`} style={{ width: w }}>
+            <div className="flex items-center justify-between border-b border-[var(--hairline)] px-4 py-3">
+                <span className="text-base font-semibold text-parchment">
+                    {label}
+                </span>
+                <button
+                    type="button"
+                    aria-label="Close"
+                    className={`${BTN} ${TONE.ghost} ${SQUARE.small}`}
+                >
+                    <X className="size-4" />
+                </button>
+            </div>
+            <div className="px-4 py-5 text-sm text-text-muted">
+                Body scrolls here; the footer below never moves.
+            </div>
+            <div className="flex items-center justify-end gap-2 border-t border-[var(--hairline)] px-4 py-3">
+                <button
+                    type="button"
+                    className={`${BTN} ${TONE.secondary} ${SIZE.regular}`}
+                >
+                    Cancel
+                </button>
+                <button
+                    type="button"
+                    className={`${BTN} ${TONE.primary} ${SIZE.regular}`}
+                >
+                    Confirm
+                </button>
+            </div>
+        </div>
+    );
+
+    return (
+        <div className="relative flex-1 bg-surface-base text-text">
+            <div className="mx-auto max-w-7xl px-6 py-10">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#ffe45c]">
+                    prototype — component gallery (issue #11664)
+                </p>
+                <h1 className="mt-1 text-3xl font-semibold text-parchment">
+                    One form per component
+                </h1>
+                <p className="mt-2 max-w-3xl text-sm text-text-muted">
+                    Left: today. Right: the proposed single form, with the
+                    relief and press response chosen for the board. Rule on each
+                    lettered row: keep, or say what changes.
+                </p>
+
+                <GalleryRow
+                    id="A"
+                    title="Button"
+                    rule="Four tones, three sizes, one radius. No pill shape. The link tone becomes a real link. Regular is today's small, the size most of the app already uses."
+                    todayNote="The shared button: 5 tones × 4 text sizes (20 combinations) plus 3 icon sizes. Around it, about 90 hand-made buttons — the last three samples are from the lobby and the deck pages."
+                    today={
+                        <>
+                            {(
+                                [
+                                    "primary",
+                                    "secondary",
+                                    "destructive",
+                                    "ghost",
+                                    "link",
+                                ] as const
+                            ).map((v) => (
+                                <div key={v} className={WRAP}>
+                                    <span className={CAP}>{v}</span>
+                                    {(
+                                        ["xs", "sm", "default", "lg"] as const
+                                    ).map((s) => (
+                                        <Button key={s} variant={v} size={s}>
+                                            {s}
+                                        </Button>
+                                    ))}
+                                </div>
+                            ))}
+                            <div className={WRAP}>
+                                <span className={CAP}>hand-made</span>
+                                <button
+                                    type="button"
+                                    className="rounded-sm bg-parchment px-3 py-1.5 text-sm font-semibold text-surface-base"
+                                >
+                                    Play again →
+                                </button>
+                                <button
+                                    type="button"
+                                    className="rounded-full border border-border-strong px-3 py-1 text-xs text-parchment"
+                                >
+                                    Pill filter
+                                </button>
+                                <button
+                                    type="button"
+                                    className="text-sm text-text-muted underline"
+                                >
+                                    change setup
+                                </button>
+                            </div>
+                        </>
+                    }
+                    proposed={
+                        <>
+                            {TONES.map((t) => (
+                                <div key={t} className={WRAP}>
+                                    <span className={CAP}>{t}</span>
+                                    {SIZES.map((s) => (
+                                        <button
+                                            key={s}
+                                            type="button"
+                                            className={`${BTN} ${TONE[t]} ${SIZE[s]}`}
+                                        >
+                                            {t === "destructive"
+                                                ? "Concede"
+                                                : "Save deck"}
+                                        </button>
+                                    ))}
+                                    <button
+                                        type="button"
+                                        disabled
+                                        className={`${BTN} ${TONE[t]} ${SIZE.regular}`}
+                                    >
+                                        Disabled
+                                    </button>
+                                </div>
+                            ))}
+                            <div className={WRAP}>
+                                <span className={CAP}>with key</span>
+                                <button
+                                    type="button"
+                                    className={`${BTN} ${TONE.primary} ${SIZE.large}`}
+                                >
+                                    Pass <kbd className={KBD}>Space</kbd>
+                                </button>
+                                <button
+                                    type="button"
+                                    className={`${BTN} ${TONE.secondary} ${SIZE.regular}`}
+                                >
+                                    Look at the board{" "}
+                                    <kbd className={KBD}>C</kbd>
+                                </button>
+                                <span className={CAP}>busy</span>
+                                <button
+                                    type="button"
+                                    className={`${BTN} ${TONE.primary} ${SIZE.regular}`}
+                                >
+                                    <Loader2 className="size-4 animate-spin" />
+                                    Saving
+                                </button>
+                                <a
+                                    href="#g-A"
+                                    className="text-sm text-[#efe9da] underline underline-offset-4"
+                                >
+                                    a real link
+                                </a>
+                            </div>
+                        </>
+                    }
+                />
+
+                <GalleryRow
+                    id="B"
+                    title="Icon-only button and the close button"
+                    rule="A square in the same three sizes, always with an instant tooltip. One close button everywhere: the X icon, ghost tone."
+                    todayNote="Three icon sizes on the shared button; close is drawn as ✕, ×, an X icon or a 'Close' label depending on the surface."
+                    today={
+                        <div className={WRAP}>
+                            {(["icon-xs", "icon-sm", "icon"] as const).map(
+                                (s) => (
+                                    <Button
+                                        key={s}
+                                        variant="secondary"
+                                        size={s}
+                                        aria-label="Settings"
+                                    >
+                                        <Settings />
+                                    </Button>
+                                )
+                            )}
+                            <span className="px-2 text-parchment">✕</span>
+                            <span className="px-2 text-parchment">×</span>
+                            <Button variant="ghost" size="sm">
+                                Close
+                            </Button>
+                        </div>
+                    }
+                    proposed={
+                        <div className={WRAP}>
+                            {SIZES.map((s) => (
+                                <button
+                                    key={s}
+                                    type="button"
+                                    aria-label="Pass turn"
+                                    className={`${BTN} ${TONE.secondary} ${SQUARE[s]}`}
+                                >
+                                    <FastForward className="size-4" />
+                                </button>
+                            ))}
+                            <button
+                                type="button"
+                                aria-label="Report a bug"
+                                className={`${BTN} ${TONE.ghost} ${SQUARE.regular}`}
+                            >
+                                <Bug className="size-5" />
+                            </button>
+                            <button
+                                type="button"
+                                aria-label="Delete"
+                                className={`${BTN} ${TONE.destructive} ${SQUARE.regular}`}
+                            >
+                                <Trash2 className="size-4" />
+                            </button>
+                            <span className={CAP}>close →</span>
+                            <button
+                                type="button"
+                                aria-label="Close"
+                                className={`${BTN} ${TONE.ghost} ${SQUARE.small}`}
+                            >
+                                <X className="size-4" />
+                            </button>
+                        </div>
+                    }
+                />
+
+                <GalleryRow
+                    id="C"
+                    title="Dialog"
+                    rule="Two widths. Title and one close button on top; actions in a fixed footer, primary on the right. A forced choice has no close button."
+                    todayNote="Not rendered here: the app has the shared modal, the game dialog and several bespoke frames, with actions left, centred or right depending on the surface."
+                    today={
+                        <p className="text-sm text-text-muted">
+                            See sections 08 and 16 of the design-system page for
+                            today's modals.
+                        </p>
+                    }
+                    proposed={
+                        <div className="flex flex-col gap-4">
+                            {dialog("26rem", "Normal — 26rem")}
+                            {dialog(
+                                "100%",
+                                "Wide — 44rem (shown at column width)"
+                            )}
+                        </div>
+                    }
+                />
+
+                <GalleryRow
+                    id="D"
+                    title="Panel and sheet"
+                    rule="One panel: two tones (neutral, accent), three densities. One sheet, opening from the side or from the bottom, replaces three implementations and one bespoke."
+                    todayNote="Not rendered here: eight bespoke frames stand beside the shared panel (see section 07)."
+                    today={
+                        <p className="text-sm text-text-muted">
+                            See section 07 of the design-system page.
+                        </p>
+                    }
+                    proposed={
+                        <div className="grid grid-cols-3 gap-3">
+                            {(
+                                [
+                                    ["Compact", "p-2"],
+                                    ["Regular", "p-3"],
+                                    ["Roomy", "p-5"],
+                                ] as const
+                            ).map(([n, pad], i) => (
+                                <div
+                                    key={n}
+                                    className={`${SURFACE} ${pad}`}
+                                    style={
+                                        i === 2
+                                            ? { borderColor: "#efe9da88" }
+                                            : undefined
+                                    }
+                                >
+                                    <div className="text-base font-semibold text-parchment">
+                                        {n}
+                                    </div>
+                                    <div className="mt-1 text-xs text-text-muted">
+                                        {i === 2
+                                            ? "accent tone"
+                                            : "neutral tone"}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    }
+                />
+
+                <GalleryRow
+                    id="E"
+                    title="Banner"
+                    rule="Four tones: danger, info, prominent, success. The unused neutral tone goes."
+                    todayNote="The shared banner, five tones, rendered live."
+                    today={
+                        <div className="flex flex-col gap-2">
+                            {(
+                                [
+                                    "danger",
+                                    "info",
+                                    "prominent",
+                                    "success",
+                                    "neutral",
+                                ] as const
+                            ).map((t) => (
+                                <Banner key={t} tone={t}>
+                                    {t} — a line of message text
+                                </Banner>
+                            ))}
+                        </div>
+                    }
+                    proposed={
+                        <div className="flex flex-col gap-2">
+                            {(
+                                Object.keys(BANNERS) as (keyof typeof BANNERS)[]
+                            ).map((t) => (
+                                <div
+                                    key={t}
+                                    className={`${SURFACE} flex items-center gap-3 px-3 py-2.5 text-sm text-parchment`}
+                                    style={{
+                                        borderLeft: `3px solid ${BANNERS[t][0]}`,
+                                    }}
+                                >
+                                    <span
+                                        className="size-2 rounded-full"
+                                        style={{ background: BANNERS[t][0] }}
+                                    />
+                                    <span className="flex-1">
+                                        {BANNERS[t][1]}
+                                    </span>
+                                    {t === "prominent" && (
+                                        <button
+                                            type="button"
+                                            className={`${BTN} ${TONE.primary} ${SIZE.small}`}
+                                        >
+                                            Resume
+                                        </button>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    }
+                />
+
+                <GalleryRow
+                    id="F"
+                    title="Tooltip"
+                    rule="One tooltip. Instant on icon-only controls, 300 ms elsewhere. Every browser-native tooltip (about 181) migrates to it."
+                    todayNote="Hover the sample: the browser's own tooltip, about a second late, unstyled, absent on touch."
+                    today={
+                        <div className={WRAP}>
+                            <Button
+                                variant="secondary"
+                                size="icon"
+                                title="Pass Turn"
+                                aria-label="Pass Turn"
+                            >
+                                <FastForward />
+                            </Button>
+                            <span className="text-xs text-text-muted">
+                                ← native tooltip
+                            </span>
+                        </div>
+                    }
+                    proposed={
+                        <div className={`${WRAP} pt-8`}>
+                            {(
+                                [
+                                    ["0ms", "Pass Turn", "instant"],
+                                    ["300ms", "Sorts by mana value", "300 ms"],
+                                ] as const
+                            ).map(([delay, tip, cap]) => (
+                                <span
+                                    key={delay}
+                                    className="group/t relative flex items-center gap-2"
+                                >
+                                    <button
+                                        type="button"
+                                        className={`${BTN} ${TONE.secondary} ${delay === "0ms" ? SQUARE.regular : SIZE.regular}`}
+                                    >
+                                        {delay === "0ms" ? (
+                                            <FastForward className="size-4" />
+                                        ) : (
+                                            "Sort"
+                                        )}
+                                    </button>
+                                    <span
+                                        role="tooltip"
+                                        className="pointer-events-none absolute bottom-full left-0 mb-2 whitespace-nowrap rounded-md border border-[var(--hairline-strong)] bg-black px-2 py-1 text-xs font-medium text-parchment opacity-0 shadow-[0_8px_20px_rgba(0,0,0,0.7)] transition-opacity group-hover/t:opacity-100"
+                                        style={{ transitionDelay: delay }}
+                                    >
+                                        {tip}
+                                    </span>
+                                    <span className="mr-4 text-xs text-text-muted">
+                                        {cap}
+                                    </span>
+                                </span>
+                            ))}
+                        </div>
+                    }
+                />
+
+                <GalleryRow
+                    id="G"
+                    title="Badge"
+                    rule="One badge on project tokens, three variants: status, count, on-card icon."
+                    todayNote="The shared badge, six stock variants, rendered live; few of them use the project's colours."
+                    today={
+                        <div className={WRAP}>
+                            {(
+                                [
+                                    "default",
+                                    "secondary",
+                                    "destructive",
+                                    "outline",
+                                    "ghost",
+                                    "link",
+                                ] as const
+                            ).map((v) => (
+                                <Badge key={v} variant={v}>
+                                    {v}
+                                </Badge>
+                            ))}
+                        </div>
+                    }
+                    proposed={
+                        <div className={WRAP}>
+                            <span className="rounded border border-[var(--hairline-strong)] bg-surface px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-parchment">
+                                In progress
+                            </span>
+                            <span className="rounded border border-[#fb7185]/50 bg-[#fb7185]/10 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#fda4af]">
+                                Not legal
+                            </span>
+                            <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#efe9da] px-1.5 text-xs font-bold tabular-nums text-[#14161a]">
+                                20
+                            </span>
+                            <span className="flex size-6 items-center justify-center rounded-full border border-[var(--hairline-strong)] bg-black/80 text-parchment">
+                                <Check className="size-3.5" />
+                            </span>
+                        </div>
+                    }
+                />
+
+                <GalleryRow
+                    id="H"
+                    title="Form controls, tabs and segmented choice"
+                    rule="The shared accessible components for select, switch, slider, radio, checkbox; tabs for real tabs, the segmented control for a pill choice. No browser-native select."
+                    todayNote="Input and checkbox are shared; the select is the browser's own; switch, slider, radio and tabs are hand-made four different ways."
+                    today={
+                        <div className="flex flex-col gap-3">
+                            <Input placeholder="Search deck or card name…" />
+                            <select className="input-field w-40 px-2 py-1 text-xs">
+                                <option>All</option>
+                                <option>Premodern</option>
+                            </select>
+                            <label className="flex items-center gap-2 text-sm">
+                                <Checkbox defaultChecked /> Show presets
+                            </label>
+                        </div>
+                    }
+                    proposed={
+                        <div className="flex flex-col gap-4">
+                            <div className="flex gap-5 border-b border-[var(--hairline)]">
+                                {["Decks", "Events", "History"].map((t) => (
+                                    <button
+                                        key={t}
+                                        type="button"
+                                        onClick={() => setTab(t)}
+                                        className={`-mb-px border-b-2 pb-2 text-sm font-semibold ${t === tab ? "border-[#efe9da] text-parchment" : "border-transparent text-text-muted hover:text-parchment"}`}
+                                    >
+                                        {t}
+                                    </button>
+                                ))}
+                            </div>
+                            <div className={WRAP}>
+                                <div className="flex rounded-md border border-[var(--hairline-strong)] p-0.5">
+                                    {["Grid", "List", "Stacks"].map((s) => (
+                                        <button
+                                            key={s}
+                                            type="button"
+                                            onClick={() => setSeg(s)}
+                                            className={`rounded px-3 py-1 text-xs font-semibold ${s === seg ? "bg-[#efe9da] text-[#14161a]" : "text-text-muted hover:text-parchment"}`}
+                                        >
+                                            {s}
+                                        </button>
+                                    ))}
+                                </div>
+                                <button
+                                    type="button"
+                                    className={`${BTN} ${TONE.secondary} ${SIZE.regular} w-44 justify-between font-medium`}
+                                >
+                                    Premodern
+                                    <ChevronDown className="size-4 opacity-70" />
+                                </button>
+                            </div>
+                            <div className={WRAP}>
+                                <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked={sw}
+                                    onClick={() => setSw(!sw)}
+                                    className={`relative h-6 w-11 rounded-full transition-colors ${sw ? "bg-[#efe9da]" : "bg-white/15"}`}
+                                >
+                                    <span
+                                        className={`absolute top-0.5 size-5 rounded-full shadow transition-all ${sw ? "left-[22px] bg-[#14161a]" : "left-0.5 bg-[#efe9da]"}`}
+                                    />
+                                </button>
+                                <span className="text-sm">Auto-pass</span>
+                                {["Bo1", "Bo3"].map((r) => (
+                                    <button
+                                        key={r}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={r === radio}
+                                        onClick={() => setRadio(r)}
+                                        className="flex items-center gap-1.5 text-sm"
+                                    >
+                                        <span className="flex size-4 items-center justify-center rounded-full border border-[#efe9da]/70">
+                                            {r === radio && (
+                                                <span className="size-2 rounded-full bg-[#efe9da]" />
+                                            )}
+                                        </span>
+                                        {r}
+                                    </button>
+                                ))}
+                                <span className="flex size-4 items-center justify-center rounded border border-[#efe9da]/70 bg-[#efe9da] text-[#14161a]">
+                                    <Check className="size-3" />
+                                </span>
+                                <span className="text-sm">Show presets</span>
+                            </div>
+                            <label className="flex items-center gap-3 text-sm">
+                                Card size
+                                <input
+                                    type="range"
+                                    value={val}
+                                    onChange={(e) =>
+                                        setVal(Number(e.target.value))
+                                    }
+                                    className="h-1 w-48 accent-[#efe9da]"
+                                />
+                                <span className="tabular-nums text-text-muted">
+                                    {val}
+                                </span>
+                            </label>
+                        </div>
+                    }
+                />
+
+                <GalleryRow
+                    id="I"
+                    title="Text, radius, shadow"
+                    rule="Six named text steps, nothing under 12 px except the 11 px uppercase label. Three radii. Three shadows."
+                    todayNote="Not rendered here: sizes from 9 px up are in use, with several letter-spacings (see section 03)."
+                    today={
+                        <div className="flex flex-col gap-1">
+                            <span className="text-[9px]">
+                                9 px in use today
+                            </span>
+                            <span className="text-[10px] uppercase tracking-[0.16em]">
+                                10 px label in use today
+                            </span>
+                        </div>
+                    }
+                    proposed={
+                        <div className="flex flex-col gap-5">
+                            <div className="flex flex-col gap-1.5">
+                                {TEXT_STEPS.map(([n, cls, px]) => (
+                                    <div
+                                        key={n}
+                                        className="flex items-baseline justify-between gap-4"
+                                    >
+                                        <span className={cls}>{n}</span>
+                                        <span className="text-xs text-text-muted">
+                                            {px}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className={WRAP}>
+                                {(
+                                    [
+                                        ["control", "rounded-md"],
+                                        ["panel", "rounded-lg"],
+                                        ["round", "rounded-full"],
+                                    ] as const
+                                ).map(([n, r]) => (
+                                    <div
+                                        key={n}
+                                        className={`flex size-16 items-center justify-center border border-[var(--hairline-strong)] bg-surface text-xs ${r}`}
+                                    >
+                                        {n}
+                                    </div>
+                                ))}
+                                {(
+                                    [
+                                        [
+                                            "resting",
+                                            "0 3px 8px rgba(0,0,0,.45)",
+                                        ],
+                                        [
+                                            "raised",
+                                            "0 14px 30px -12px rgba(0,0,0,.85)",
+                                        ],
+                                        [
+                                            "floating",
+                                            "0 26px 60px -12px rgba(0,0,0,.95)",
+                                        ],
+                                    ] as const
+                                ).map(([n, sh]) => (
+                                    <div
+                                        key={n}
+                                        className="ml-3 flex h-16 w-20 items-center justify-center rounded-lg border border-[var(--hairline)] bg-surface text-xs"
+                                        style={{
+                                            boxShadow: `inset 0 1px 0 rgba(255,255,255,.12), ${sh}`,
+                                        }}
+                                    >
+                                        {n}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    }
+                />
+            </div>
+        </div>
+    );
+}
