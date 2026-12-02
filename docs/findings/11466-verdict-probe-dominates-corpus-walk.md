@@ -26,8 +26,10 @@ the `right` candidate that `candidateFeatures` has just probed, with the same
 state, move and weights but without `passResolvedItemId`, so it cannot simply
 reuse the settled state — one extra probe per verdict with a non-pass pair.
 
-**Why it may not deserve its own issue.** The memo already takes the gating
-tests well under their ceiling at the current corpus size, and the probe is
-the production rollout policy's own: speeding it up is a search-performance
-question, not a verdict one. It deserves a ticket only if a later promotion
-puts a single cold walk near the bot project's 60 s ceiling again.
+**Why it may not deserve its own issue.** The memo removes the repeated
+walks, PR #11550 (issue #11546) sizes the remaining cold walks' timeouts from
+the corpus, and the probe is the production rollout policy's own: speeding it
+up is a search-performance question, not a verdict one. It deserves a ticket
+only if the corpus-sized budgets start growing faster than the corpus does,
+or the lane's `eval-weights-fit` guard (one cold walk, ~30 s idle) outgrows
+the ≤ 10 s cheap-guard tier it was admitted at.

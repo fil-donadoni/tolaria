@@ -19,9 +19,9 @@
 //
 // It lives in the BOT suite rather than the blade suite because it is a gate:
 // the blade suite's must tier is the search's metric, this is the weights'.
-// The whole pipeline rebuilds the positions and probes every candidate — one
-// cold corpus walk, measured and budgeted at `COLD_CORPUS_WALK_TIMEOUT_MS` —
-// and `check:lane` runs it alone as the `eval-weights-fit` guard. The locked
+// The whole pipeline rebuilds the positions and evaluates them — ~4 s on the
+// MacBook (2026-10-24) — and `check:lane` runs it alone as the
+// `eval-weights-fit` cheap guard. The locked
 // verdicts come from the machine pack cache, fetched once per lock on a miss
 // (ADR 0128 §10, `scripts/lib/verdict-pack-cache.ts`).
 import {
@@ -46,7 +46,6 @@ import { packVerdicts } from "../../../../scripts/lib/verdict-pack-cache";
 import { REFIT_ARTIFACT_PATHS } from "../../../../scripts/lib/bot-refit";
 import { runVerdictPromotionStep } from "../blade/verdictPromotion";
 import {
-    COLD_CORPUS_WALK_TIMEOUT_MS,
     committedVerdictCorpus,
     CORPUS_EXCLUDED,
 } from "./committedVerdictCorpus.fixture";
@@ -74,9 +73,9 @@ const REPO = resolve(__dirname, "../../../..");
 
 /** One memo for every walk below: all of them read the registry's verdicts
  *  at `FIT_BASE_EVAL_WEIGHTS` (the committed corpus, the registry alone, the
- *  registry plus one promoted verdict), so a verdict is probed once for the
- *  whole file. Nothing here swaps a card definition, which the memo could not
- *  see. */
+ *  registry plus one promoted verdict, the promotion step's own walk), so a
+ *  verdict is probed once at that vector for the whole file (issue #11466).
+ *  Nothing here swaps a card definition, which the memo could not see. */
 const CORPUS_MEMO = createEvalPairsMemo();
 
 /** The guard's pipeline over a corpus: pairs at the prior, the fit side of
@@ -108,40 +107,29 @@ const describeLockedCorpus = describe.skipIf(CORPUS_EXCLUDED);
 describeLockedCorpus(
     "the committed weights ARE the fit of the committed verdicts (issue #3401)",
     () => {
-        it(
-            "re-running the fit over the registry and the lock reproduces DEFAULT_EVAL_WEIGHTS",
-            async () => {
-                const { errors, result } = guardFit(
-                    await committedVerdictCorpus()
-                );
-                // A verdict the engine can no longer rebuild yields no pairs and would
-                // shrink the corpus SILENTLY — the fit would still reproduce whatever
-                // the smaller corpus says. The lockfile has to pin the input too.
-                expect(
-                    errors,
-                    "a committed verdict no longer rebuilds — the corpus shrank"
-                ).toEqual([]);
-                expect(
-                    result.weights,
-                    "DEFAULT_EVAL_WEIGHTS is not the fit of the committed verdicts — " +
-                        "run `bun run bot:refit` (it writes the weights and re-records every " +
-                        "pin that derives from them; `fit:weights` only prints the block). " +
-                        "A new blade `moves` entry is a new verdict and obliges a refit; " +
-                        "a widened Verdict Lock moves the weights in the same change " +
-                        "(`bun run verdicts:promote` writes both)."
-                ).toEqual(DEFAULT_EVAL_WEIGHTS);
-                // What a promotion writes for this fit IS the committed file, byte for
-                // byte — so the literal it rewrites is the literal this guard reads.
-                const source = readFileSync(
-                    join(REPO, EVAL_WEIGHTS_PATH),
-                    "utf8"
-                );
-                expect(rewriteDefaultEvalWeights(source, result)).toBe(source);
-                // The locked verdicts are a cold walk here (the registry's are
-                // memoised at collection): one walk's budget.
-            },
-            COLD_CORPUS_WALK_TIMEOUT_MS
-        );
+        it("re-running the fit over the registry and the lock reproduces DEFAULT_EVAL_WEIGHTS", async () => {
+            const { errors, result } = guardFit(await committedVerdictCorpus());
+            // A verdict the engine can no longer rebuild yields no pairs and would
+            // shrink the corpus SILENTLY — the fit would still reproduce whatever
+            // the smaller corpus says. The lockfile has to pin the input too.
+            expect(
+                errors,
+                "a committed verdict no longer rebuilds — the corpus shrank"
+            ).toEqual([]);
+            expect(
+                result.weights,
+                "DEFAULT_EVAL_WEIGHTS is not the fit of the committed verdicts — " +
+                    "run `bun run bot:refit` (it writes the weights and re-records every " +
+                    "pin that derives from them; `fit:weights` only prints the block). " +
+                    "A new blade `moves` entry is a new verdict and obliges a refit; " +
+                    "a widened Verdict Lock moves the weights in the same change " +
+                    "(`bun run verdicts:promote` writes both)."
+            ).toEqual(DEFAULT_EVAL_WEIGHTS);
+            // What a promotion writes for this fit IS the committed file, byte for
+            // byte — so the literal it rewrites is the literal this guard reads.
+            const source = readFileSync(join(REPO, EVAL_WEIGHTS_PATH), "utf8");
+            expect(rewriteDefaultEvalWeights(source, result)).toBe(source);
+        });
     }
 );
 
@@ -257,77 +245,69 @@ describe("widening the lock and moving the weights are ONE change (issue #3583, 
         committed.violated.some((o) => o.pair.verdictId === v.id)
     );
 
-    it(
-        "a promoted lock without its weights reds the guard; the weights it writes are the refit",
-        async () => {
-            expect(
-                original,
-                "the committed fit satisfies every registry pair — this demonstration needs another position"
-            ).toBeDefined();
-            const { promoted, source, locked } = await promoteOne(
-                leverOn(original!, "fit")
-            );
+    it("a promoted lock without its weights reds the guard; the weights it writes are the refit", async () => {
+        expect(
+            original,
+            "the committed fit satisfies every registry pair — this demonstration needs another position"
+        ).toBeDefined();
+        const { promoted, source, locked } = await promoteOne(
+            leverOn(original!, "fit")
+        );
 
-            // The checkout holding the promotion's lock but NOT its weights: the
-            // guard's own corpus shape, pipeline and comparison — red.
-            const widened: RegistryVerdicts = {
-                verdicts: [...registry.verdicts, ...locked],
-                gaps: registry.gaps,
-            };
-            const { errors, result } = guardFit(widened);
-            expect(errors).toEqual([]);
-            expect(result.weights).not.toEqual(DEFAULT_EVAL_WEIGHTS);
-            expect(result.weights).not.toEqual(committed.weights);
+        // The checkout holding the promotion's lock but NOT its weights: the
+        // guard's own corpus shape, pipeline and comparison — red.
+        const widened: RegistryVerdicts = {
+            verdicts: [...registry.verdicts, ...locked],
+            gaps: registry.gaps,
+        };
+        const { errors, result } = guardFit(widened);
+        expect(errors).toEqual([]);
+        expect(result.weights).not.toEqual(DEFAULT_EVAL_WEIGHTS);
+        expect(result.weights).not.toEqual(committed.weights);
 
-            // The weights the promotion wrote are exactly that refit, so the same
-            // checkout WITH them holds the literal the guard then demands.
-            expect(promoted.evalWeightsSource).not.toBe(source);
-            expect(promoted.evalWeightsSource).toBe(
-                rewriteDefaultEvalWeights(source, result)
-            );
-        },
-        COLD_CORPUS_WALK_TIMEOUT_MS
-    );
+        // The weights the promotion wrote are exactly that refit, so the same
+        // checkout WITH them holds the literal the guard then demands.
+        expect(promoted.evalWeightsSource).not.toBe(source);
+        expect(promoted.evalWeightsSource).toBe(
+            rewriteDefaultEvalWeights(source, result)
+        );
+    });
 
-    it(
-        "a promoted HELD-OUT verdict never reaches the fit: the weights are the registry's alone (issue #3981)",
-        async () => {
-            const { promoted, source, locked } = await promoteOne(
-                leverOn(original!, "held-out")
-            );
-            // It is in the lock and in the corpus — it rebuilds, and it yields
-            // pairs the fit would have to answer…
-            const corpus = [...registry.verdicts, ...locked];
-            const widened = collectVerdictReport(corpus, {
-                testPositions: testPositionKeysOf(BLADE_SCENARIOS),
-                gaps: registry.gaps,
-                weights: FIT_BASE_EVAL_WEIGHTS,
-                memo: CORPUS_MEMO,
-            });
-            expect(widened.errors).toEqual([]);
-            expect(
-                widened.pairs.some((p) => p.verdictId === locked[0].id)
-            ).toBe(true);
-            // …which WOULD move the weights if they reached the fit — so the
-            // equality below is the narrowing's doing, not this lever's silence.
-            expect(
-                fitWeights(widened.pairs, FIT_BASE_EVAL_WEIGHTS).weights
-            ).not.toEqual(committed.weights);
-            // …and the fit's input carries none of them, so the promotion writes
-            // the registry-only fit, to the byte.
-            expect(
-                fitInputPairs(
-                    widened.pairs,
-                    corpus,
-                    testPositionKeysOf(BLADE_SCENARIOS)
-                ).some((p) => p.verdictId === locked[0].id)
-            ).toBe(false);
-            expect(promoted.evalWeightsSource).toBe(
-                rewriteDefaultEvalWeights(source, committed)
-            );
-        },
-        COLD_CORPUS_WALK_TIMEOUT_MS
-    );
+    it("a promoted HELD-OUT verdict never reaches the fit: the weights are the registry's alone (issue #3981)", async () => {
+        const { promoted, source, locked } = await promoteOne(
+            leverOn(original!, "held-out")
+        );
+        // It is in the lock and in the corpus — it rebuilds, and it yields
+        // pairs the fit would have to answer…
+        const corpus = [...registry.verdicts, ...locked];
+        const widened = collectVerdictReport(corpus, {
+            testPositions: testPositionKeysOf(BLADE_SCENARIOS),
+            gaps: registry.gaps,
+            weights: FIT_BASE_EVAL_WEIGHTS,
+            memo: CORPUS_MEMO,
+        });
+        expect(widened.errors).toEqual([]);
+        expect(widened.pairs.some((p) => p.verdictId === locked[0].id)).toBe(
+            true
+        );
+        // …which WOULD move the weights if they reached the fit — so the
+        // equality below is the narrowing's doing, not this lever's silence.
+        expect(
+            fitWeights(widened.pairs, FIT_BASE_EVAL_WEIGHTS).weights
+        ).not.toEqual(committed.weights);
+        // …and the fit's input carries none of them, so the promotion writes
+        // the registry-only fit, to the byte.
+        expect(
+            fitInputPairs(
+                widened.pairs,
+                corpus,
+                testPositionKeysOf(BLADE_SCENARIOS)
+            ).some((p) => p.verdictId === locked[0].id)
+        ).toBe(false);
+        expect(promoted.evalWeightsSource).toBe(
+            rewriteDefaultEvalWeights(source, committed)
+        );
+    });
 });
 
 // Issue #7653 — the fitted weights are derived state the base writes: the

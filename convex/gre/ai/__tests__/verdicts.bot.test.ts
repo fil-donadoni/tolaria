@@ -9,7 +9,6 @@ import { BLADE_SCENARIOS } from "../blade/registry";
 import { seatPlayerId } from "../blade/matcher";
 import { moveKey } from "../../search";
 import {
-    COLD_CORPUS_WALK_TIMEOUT_MS,
     committedVerdictCorpus,
     CORPUS_EXCLUDED,
 } from "./committedVerdictCorpus.fixture";
@@ -35,7 +34,6 @@ import {
     verdictFromScenario,
     verdictsFromRegistry,
     withWeight,
-    type RegistryVerdicts,
     type ReportScore,
     type Verdict,
     testPositionKeysOf,
@@ -46,8 +44,8 @@ const PASS_KEY = JSON.stringify({ kind: "pass" });
 /** One memo for the file's whole-corpus walks: the registry is walked by
  *  three tests at `DEFAULT_EVAL_WEIGHTS` and the committed corpus at two
  *  vectors, and each verdict's position need only be rebuilt once and probed
- *  once per vector. Nothing here swaps a card definition, which the memo
- *  could not see. */
+ *  once per vector (issue #11466). Nothing here swaps a card definition,
+ *  which the memo could not see. */
 const CORPUS_MEMO = createEvalPairsMemo();
 
 const STONE_RAIN_LABEL =
@@ -324,106 +322,96 @@ describe("the violation / contradiction report", () => {
         expect(report.violated).toHaveLength(1);
     });
 
-    it(
-        "separates BLINDNESS from contradiction over the whole registry corpus",
-        () => {
-            const { verdicts, gaps } = verdictsFromRegistry();
-            const report = collectVerdictReport(verdicts, {
-                testPositions: new Set(),
-                gaps,
-                memo: CORPUS_MEMO,
-            });
-            expect(report.errors).toEqual([]);
-            expect(report.satisfied.length + report.violated.length).toBe(
-                report.pairs.length
-            );
-            // The registry does hold positions the evaluation cannot separate at
-            // all — every one a missing term (ADR 0124 §3) and the
-            // identical-feature-vector proof §5 asks for.
-            expect(report.blind.length).toBeGreaterThan(0);
-            // Blind means the evaluation exposes NO difference: not a fittable
-            // weight, not an `EvalTerms` contribution, not the decider's own
-            // number. A basis-only test would call a pair blind that the
-            // `creatures` term separates by hundreds of points, and a root rule
-            // admitted on that "proof" would be admitted over an existing term.
-            const violated = new Set(report.violated);
-            for (const pair of report.blind) {
-                expect(violated.has(pair)).toBe(true);
-                expect(
-                    Object.entries(pair.terms).filter(
-                        ([, v]) => Math.abs(v) > 1e-6
-                    )
-                ).toEqual([]);
-                expect(Math.abs(pair.delta)).toBeLessThan(1e-6);
-            }
-            // And none of them is reported as a disagreement between judges: the
-            // zero vector is its own negation, so folding them in would turn N
-            // blind pairs into N² false contradictions.
-            const blind = new Set(report.blind);
+    it("separates BLINDNESS from contradiction over the whole registry corpus", () => {
+        const { verdicts, gaps } = verdictsFromRegistry();
+        const report = collectVerdictReport(verdicts, {
+            testPositions: new Set(),
+            gaps,
+            memo: CORPUS_MEMO,
+        });
+        expect(report.errors).toEqual([]);
+        expect(report.satisfied.length + report.violated.length).toBe(
+            report.pairs.length
+        );
+        // The registry does hold positions the evaluation cannot separate at
+        // all — every one a missing term (ADR 0124 §3) and the
+        // identical-feature-vector proof §5 asks for.
+        expect(report.blind.length).toBeGreaterThan(0);
+        // Blind means the evaluation exposes NO difference: not a fittable
+        // weight, not an `EvalTerms` contribution, not the decider's own
+        // number. A basis-only test would call a pair blind that the
+        // `creatures` term separates by hundreds of points, and a root rule
+        // admitted on that "proof" would be admitted over an existing term.
+        const violated = new Set(report.violated);
+        for (const pair of report.blind) {
+            expect(violated.has(pair)).toBe(true);
             expect(
-                report.contradictions.filter(
-                    (c) => blind.has(c.a) || blind.has(c.b)
-                )
+                Object.entries(pair.terms).filter(([, v]) => Math.abs(v) > 1e-6)
             ).toEqual([]);
-        },
-        COLD_CORPUS_WALK_TIMEOUT_MS
-    );
+            expect(Math.abs(pair.delta)).toBeLessThan(1e-6);
+        }
+        // And none of them is reported as a disagreement between judges: the
+        // zero vector is its own negation, so folding them in would turn N
+        // blind pairs into N² false contradictions.
+        const blind = new Set(report.blind);
+        expect(
+            report.contradictions.filter(
+                (c) => blind.has(c.a) || blind.has(c.b)
+            )
+        ).toEqual([]);
+    });
 
-    it(
-        "routes TIMING pairs out of the fit over the whole registry corpus (issue #4764)",
-        () => {
-            // Read unclassified: every timing entry but a paired anchor is an
-            // unpaired Conditional Verdict (issue #4797), out of the fit before
-            // timing routing sees it — so both directions are exercised on the
-            // pre-ADR 0148 reading, and the classified corpus is checked below.
-            const { verdicts, gaps } = verdictsFromRegistry();
-            const classified = collectVerdictReport(verdicts, {
-                testPositions: testPositionKeysOf(BLADE_SCENARIOS),
-                gaps,
-                memo: CORPUS_MEMO,
-            });
-            const classifiedTiming = new Set(classified.timing);
-            expect(
-                classified.pairs.filter((p) => classifiedTiming.has(p))
-            ).toEqual([]);
-            const report = collectVerdictReport(verdicts.map(unclassified), {
-                testPositions: new Set(),
-                gaps,
-                memo: CORPUS_MEMO,
-            });
-            // The registry holds BOTH directions (issue #4757's discriminating
-            // pairs): pass over a deferrable action in an earlier window, and the
-            // deferrable action over pass at the opponent's end step.
-            expect(report.timing.length).toBeGreaterThan(0);
-            // The bucket also carries SEQUENCING pairs (issue #7819) — two
-            // actions, neither a pass — so each direction is read pass-shaped.
-            const holds = report.timing.filter((p) => p.right.key === PASS_KEY);
-            const fires = report.timing.filter(
-                (p) => p.right.key !== PASS_KEY && p.other.key === PASS_KEY
-            );
-            expect(holds.length).toBeGreaterThan(0);
-            expect(fires.length).toBeGreaterThan(0);
-            // Never fitted: not one of them is among the pairs the fit is handed.
-            const timing = new Set(report.timing);
-            expect(report.pairs.filter((p) => timing.has(p))).toEqual([]);
-            expect(report.rows.reduce((n, r) => n + r.timing, 0)).toBe(
-                report.timing.length
-            );
-            // Never dropped silently: the report names every one of them, under
-            // the before/after contradiction count.
-            const text = formatVerdictReport(report, 0);
-            expect(text).toContain(
-                `TIMING pairs (${report.timing.length}) — checked by the search`
-            );
-            for (const pair of report.timing) {
-                expect(text).toContain(pair.verdictId);
-            }
-            expect(report.contradictionsWithTiming).toBeGreaterThanOrEqual(
-                report.contradictions.length
-            );
-        },
-        COLD_CORPUS_WALK_TIMEOUT_MS
-    );
+    it("routes TIMING pairs out of the fit over the whole registry corpus (issue #4764)", () => {
+        // Read unclassified: every timing entry but a paired anchor is an
+        // unpaired Conditional Verdict (issue #4797), out of the fit before
+        // timing routing sees it — so both directions are exercised on the
+        // pre-ADR 0148 reading, and the classified corpus is checked below.
+        const { verdicts, gaps } = verdictsFromRegistry();
+        const classified = collectVerdictReport(verdicts, {
+            testPositions: testPositionKeysOf(BLADE_SCENARIOS),
+            gaps,
+            memo: CORPUS_MEMO,
+        });
+        const classifiedTiming = new Set(classified.timing);
+        expect(classified.pairs.filter((p) => classifiedTiming.has(p))).toEqual(
+            []
+        );
+        const report = collectVerdictReport(verdicts.map(unclassified), {
+            testPositions: new Set(),
+            gaps,
+            memo: CORPUS_MEMO,
+        });
+        // The registry holds BOTH directions (issue #4757's discriminating
+        // pairs): pass over a deferrable action in an earlier window, and the
+        // deferrable action over pass at the opponent's end step.
+        expect(report.timing.length).toBeGreaterThan(0);
+        // The bucket also carries SEQUENCING pairs (issue #7819) — two
+        // actions, neither a pass — so each direction is read pass-shaped.
+        const holds = report.timing.filter((p) => p.right.key === PASS_KEY);
+        const fires = report.timing.filter(
+            (p) => p.right.key !== PASS_KEY && p.other.key === PASS_KEY
+        );
+        expect(holds.length).toBeGreaterThan(0);
+        expect(fires.length).toBeGreaterThan(0);
+        // Never fitted: not one of them is among the pairs the fit is handed.
+        const timing = new Set(report.timing);
+        expect(report.pairs.filter((p) => timing.has(p))).toEqual([]);
+        expect(report.rows.reduce((n, r) => n + r.timing, 0)).toBe(
+            report.timing.length
+        );
+        // Never dropped silently: the report names every one of them, under
+        // the before/after contradiction count.
+        const text = formatVerdictReport(report, 0);
+        expect(text).toContain(
+            `TIMING pairs (${report.timing.length}) — checked by the search`
+        );
+        for (const pair of report.timing) {
+            expect(text).toContain(pair.verdictId);
+        }
+        expect(report.contradictionsWithTiming).toBeGreaterThanOrEqual(
+            report.contradictions.length
+        );
+    });
 
     it("routes the OTHER direction out too: acting over pass at the opponent's end step (issue #4764)", () => {
         // The registry's Mother of Runes hold, moved to the last window. The
@@ -534,32 +522,30 @@ describeLockedCorpus(
          *  lockfile guard in `weightFit.bot.test.ts`), so it has to beat the prior
          *  it was fitted from — on the ordering a human reads, which is the point:
          *  the fit's own loss carries a margin and will trade an ordered pair for
-         *  separation elsewhere. Derived ONCE: probing every verdict is the
+         *  separation elsewhere. Derived ONCE: rebuilding every position is the
          *  expensive part and only the first case reads the corpus rather than a
          *  tuple off it. */
         let committed: ReportScore;
         let prior: ReportScore;
-        const at = (corpus: RegistryVerdicts, weights: EvalWeights) =>
-            scoreVerdictReport(
-                collectVerdictReport(corpus.verdicts, {
-                    testPositions: new Set(),
-                    gaps: corpus.gaps,
-                    weights,
-                    memo: CORPUS_MEMO,
-                })
-            );
-        let corpus: RegistryVerdicts;
 
-        // One cold corpus walk per hook, each under the measured budget
-        // (`COLD_CORPUS_WALK_TIMEOUT_MS`): the two vectors share the memo's
-        // rebuilt positions but each pays its own probes.
         beforeAll(async () => {
-            corpus = await committedVerdictCorpus();
-            committed = at(corpus, DEFAULT_EVAL_WEIGHTS);
-        }, COLD_CORPUS_WALK_TIMEOUT_MS);
-        beforeAll(() => {
-            prior = at(corpus, FIT_BASE_EVAL_WEIGHTS);
-        }, COLD_CORPUS_WALK_TIMEOUT_MS);
+            const { verdicts, gaps } = await committedVerdictCorpus();
+            const at = (weights: EvalWeights) =>
+                scoreVerdictReport(
+                    collectVerdictReport(verdicts, {
+                        testPositions: new Set(),
+                        gaps,
+                        weights,
+                        memo: CORPUS_MEMO,
+                    })
+                );
+            committed = at(DEFAULT_EVAL_WEIGHTS);
+            prior = at(FIT_BASE_EVAL_WEIGHTS);
+            // The bot project's 60 s testTimeout, not vitest's 10 s hookTimeout
+            // default: this hook rebuilds every verdict position twice — a test's
+            // worth of work — and at 104 locked verdicts (issue #4761) it timed
+            // out inside the parallel bot lane under load (issue #4810's `land`).
+        }, 60_000);
 
         it("prefers the vector that orders more verdicts of the same corpus", () => {
             // Same corpus on both sides — otherwise the comparison is meaningless.

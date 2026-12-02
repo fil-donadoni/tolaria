@@ -72,24 +72,6 @@ export async function committedVerdictCorpus(
     };
 }
 
-/** The budget of ONE test or hook that walks a verdict corpus cold at one
- *  weight vector — the registry's or the committed one, every verdict probed
- *  through `evalPairsOf` with nothing yet in the file's `EvalPairsMemo`
- *  (issue #11466). A unit costing more than one cold walk of the committed
- *  corpus is split, never given a multiple.
- *
- *  Measured 2026-12-02 at `dd4b818bb`, 681 committed verdicts (493 registry +
- *  188 locked), 2,606 matched candidates: a cold walk of the committed corpus
- *  is 23.5 s of CPU, of the registry 5–9 s; the reproducibility test (a walk
- *  plus the fit) 29.2 s of idle wall clock. The MacBook runs other runners'
- *  suites beside the health lane: with both corpus files in parallel at a
- *  load average of 35–45 on 8 cores, a cold walk ran past 180 s, a load
- *  factor of 8× or more. 300 s allows 10× over the idle 30 s. The probe is
- *  ~92% of a walk and a locked verdict costs ~0.1 s of it, so a hundred
- *  promotions add ~10 s idle; re-measure before raising this, never instead.
- *  The bot project's 60 s `testTimeout` stays the ceiling everywhere else. */
-export const COLD_CORPUS_WALK_TIMEOUT_MS = 300_000;
-
 /** The hosted advisory lane runs without the reader key (issue #5675): a
  *  test that reads the LOCKED corpus through the machine store skips there,
  *  by `describe.skipIf(CORPUS_EXCLUDED)`. Never set on a gating lane. */
