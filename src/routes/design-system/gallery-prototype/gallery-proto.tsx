@@ -51,7 +51,7 @@ export default function GalleryProto() {
     const [val, setVal] = useState(60);
     const dialog = (w: string, label: string) => (
         <div className={`${SURFACE} flex flex-col`} style={{ width: w }}>
-            <div className="flex items-center justify-between border-b border-[var(--hairline)] px-4 py-3">
+            <div className="flex items-center justify-between px-4 pt-3">
                 <span className="text-base font-semibold text-parchment">
                     {label}
                 </span>
@@ -63,7 +63,7 @@ export default function GalleryProto() {
                     <X className="size-4" />
                 </button>
             </div>
-            <div className="px-4 py-5 text-sm text-text-muted">
+            <div className="px-4 pb-5 pt-2 text-sm text-text-muted">
                 Body scrolls here; the footer below never moves.
             </div>
             <div className="flex items-center justify-end gap-2 border-t border-[var(--hairline)] px-4 py-3">
