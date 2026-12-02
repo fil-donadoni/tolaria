@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
+    MENU_VARIANTS,
     POD_VARIANTS,
     setGroundParams,
     useGroundProtoParams,
@@ -26,7 +27,7 @@ import {
 import { fxSettings } from "./fx-settings";
 
 export default function FxProtoToolbar() {
-    const { pod } = useGroundProtoParams();
+    const { pod, menu } = useGroundProtoParams();
     const st = useNoticeState();
     const [open, setOpen] = useState(true);
     const [live, setLive] = useState(fxSettings.live);
@@ -48,6 +49,24 @@ export default function FxProtoToolbar() {
             data-fx-proto-toolbar
             className="fixed bottom-32 left-3 z-[2000] flex flex-col items-start gap-1"
         >
+            {open && (
+                <div className={row}>
+                    <span className={tag}>card menu</span>
+                    {MENU_VARIANTS.map((v) => (
+                        <button
+                            key={v.key}
+                            type="button"
+                            className={`${btn} ${v.key === menu ? on : ""}`}
+                            onClick={() => setGroundParams({ menu: v.key })}
+                        >
+                            {v.key} · {v.name}
+                        </button>
+                    ))}
+                    <span className="px-1 text-[10px] opacity-70">
+                        right-click a permanent with abilities
+                    </span>
+                </div>
+            )}
             {open && (
                 <div className={row}>
                     <span className={tag}>pod</span>

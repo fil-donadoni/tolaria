@@ -2,6 +2,7 @@
 // Four grounds, switchable via `?ground=0|A|B|C` (+ `art=1..8`, `gi=0.5|1|1.5|2`).
 import AmbientPageGround from "~/components/ui/ambient-page-ground";
 import FxLiveDriver from "../fx-prototype/fx-live-driver";
+import CardMenuProto from "../card-menu-prototype/card-menu-proto";
 import PodProto from "../pod-prototype/pod-proto";
 import NoticeProto from "../notice-prototype/notice-proto";
 import FxProtoToolbar from "../fx-prototype/fx-proto-toolbar";
@@ -26,6 +27,7 @@ export default function BoardGroundPrototype() {
             <FxLiveDriver />
             <NoticeProto />
             <PodProto />
+            <CardMenuProto />
             <FxProtoToolbar />
         </>
     );

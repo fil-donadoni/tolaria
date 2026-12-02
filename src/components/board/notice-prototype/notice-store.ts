@@ -90,6 +90,12 @@ export function fire(key: SampleKey) {
     set({ news: [...state.news, n] });
     if (n.ttl) window.setTimeout(() => dismiss(n.id), n.ttl);
 }
+/** a free-text news line (the card-menu prototype reports the pick here) */
+export function say(text: string) {
+    const n: News = { id: seq++, tone: "info", text, ttl: 2500 };
+    set({ news: [...state.news, n] });
+    window.setTimeout(() => dismiss(n.id), n.ttl);
+}
 export function toggle(key: "thinking" | "pending") {
     set({ [key]: !state[key] });
 }

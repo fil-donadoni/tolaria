@@ -18,7 +18,9 @@ function fixedAncestor(el: HTMLElement | null): HTMLElement | null {
 
 export function measureAnchors(): Anchors {
     const pass = [...document.querySelectorAll<HTMLElement>("button")].find(
-        (b) => /^Pass\b/.test(b.textContent?.trim() ?? "")
+        (b) =>
+            /^Pass\b/.test(b.textContent?.trim() ?? "") &&
+            !b.closest("[data-pod-proto]")
     );
     const pod = fixedAncestor(pass ?? null)?.getBoundingClientRect() ?? null;
     const right = pod ? pod.left : window.innerWidth;
@@ -36,4 +38,19 @@ export function measureAnchors(): Anchors {
         pod,
         pass: pass?.getBoundingClientRect() ?? null,
     };
+}
+
+/** The real pod's phase button (opens the stop menu) — the pod prototype
+ *  forwards its phase click there. */
+export function realPhaseButton(): HTMLButtonElement | null {
+    const pass = [...document.querySelectorAll<HTMLElement>("button")].find(
+        (b) =>
+            /^Pass\b/.test(b.textContent?.trim() ?? "") &&
+            !b.closest("[data-pod-proto]")
+    );
+    return (
+        fixedAncestor(pass ?? null)?.querySelector<HTMLButtonElement>(
+            "button[aria-expanded]"
+        ) ?? null
+    );
 }

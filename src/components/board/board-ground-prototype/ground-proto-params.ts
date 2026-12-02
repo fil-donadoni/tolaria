@@ -29,7 +29,25 @@ export interface GroundProtoParams {
     /** Controller pod redesign: 0 today, A three bands, B the button is the
      *  box, C status band. */
     pod: PodKey;
+    /** Card menu (form 1): 0 today, A Arena-like (pips over the card, mana
+     *  inline in the ability row), B framed menu + second level for mana. */
+    menu: MenuKey;
+    mcase: MenuCase;
 }
+
+export const MENU_VARIANTS = [
+    { key: "0", name: "today" },
+    { key: "A", name: "Arena-like, mana inline" },
+    { key: "B", name: "framed, mana second level" },
+] as const;
+export type MenuKey = (typeof MENU_VARIANTS)[number]["key"];
+export const MENU_CASES = [
+    "dual land",
+    "any colour",
+    "equip",
+    "abilities",
+] as const;
+export type MenuCase = (typeof MENU_CASES)[number];
 
 export const POD_VARIANTS = [
     { key: "0", name: "today" },
@@ -85,7 +103,15 @@ export function parseGroundParams(search: string): GroundProtoParams {
         : "B"; // verdict 2026-12-02: news top-centre, status on the pod
     const po = p.get("pod");
     const pod = POD_VARIANTS.some((v) => v.key === po) ? (po as PodKey) : "C";
-    return { ground, art, intensity, plate, notices, pod };
+    const me = p.get("menu");
+    const menu = MENU_VARIANTS.some((v) => v.key === me)
+        ? (me as MenuKey)
+        : "A";
+    const mc = p.get("mcase");
+    const mcase = (MENU_CASES as readonly string[]).includes(mc ?? "")
+        ? (mc as MenuCase)
+        : "any colour";
+    return { ground, art, intensity, plate, notices, pod, menu, mcase };
 }
 
 export function setGroundParams(next: Partial<GroundProtoParams>) {
@@ -101,6 +127,8 @@ export function setGroundParams(next: Partial<GroundProtoParams>) {
     p.set("notices", merged.notices);
     p.delete("guide");
     p.set("pod", merged.pod);
+    p.set("menu", merged.menu);
+    p.set("mcase", merged.mcase);
     window.history.replaceState(
         window.history.state,
         "",

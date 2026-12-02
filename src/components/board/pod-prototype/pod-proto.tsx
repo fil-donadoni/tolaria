@@ -1,6 +1,8 @@
 // PROTOTYPE (throwaway) — controller pod redesign, `?pod=0|C`.
 // Verdict 2026-12-02: layout C (status band on top). This is its second pass:
 // tighter band, real icons, labelled service buttons.
+// z 45: over the real pod (z-hud 40), under the real phase/stop panel
+// (z-sheet 50) that the phase line opens.
 // Drawn OVER the real pod at its exact rect: every band has a fixed height, so
 // the box never changes size between states (no layout shift).
 import { useEffect, useState } from "react";
@@ -15,7 +17,10 @@ import {
 } from "lucide-react";
 import { useGameContext } from "~/hooks/useGameContext";
 import { useGroundProtoParams } from "../board-ground-prototype/ground-proto-params";
-import { measureAnchors } from "../notice-prototype/notice-anchors";
+import {
+    measureAnchors,
+    realPhaseButton,
+} from "../notice-prototype/notice-anchors";
 import {
     startGuide,
     toggle,
@@ -88,7 +93,7 @@ export default function PodProto() {
         <div
             key={v.mode}
             data-pod-proto
-            className="fixed z-[1900] flex flex-col overflow-hidden rounded-lg bg-surface shadow-[0_14px_40px_rgba(0,0,0,0.6)]"
+            className="fixed z-[45] flex flex-col overflow-hidden rounded-lg bg-surface shadow-[0_14px_40px_rgba(0,0,0,0.6)]"
             style={{
                 left: rect.left,
                 top: rect.top,
@@ -128,6 +133,7 @@ export default function PodProto() {
             <div className="flex h-11 shrink-0 items-center gap-1 border-b border-[var(--hairline)] pl-3.5 pr-1.5">
                 <button
                     type="button"
+                    onClick={() => realPhaseButton()?.click()}
                     className="flex min-w-0 flex-1 items-center gap-1 text-left text-sm font-semibold text-text-primary"
                 >
                     <span className="text-[11px] font-bold uppercase tracking-widest text-text-secondary">
