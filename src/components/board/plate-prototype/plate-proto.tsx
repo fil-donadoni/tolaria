@@ -12,17 +12,22 @@ import { createPortal } from "react-dom";
 import { Ban, Clock, Gauge, Skull, Star, Zap } from "lucide-react";
 import { useGameContext } from "~/hooks/useGameContext";
 import { artSrc } from "../board-ground-prototype/ground-proto-params";
+import PodTip from "../pod-prototype/pod-tip";
 import { useMyTurn, usePlateProto } from "./plate-variant";
 
 const SELF = "#34d399";
 const OPP = "#fb7185";
 const PILLS = [
-    { icon: Skull, n: "3", tip: "Poison" },
-    { icon: Zap, n: "2", tip: "Energy" },
-    { icon: Star, n: "1", tip: "Experience" },
-    { icon: Gauge, n: "4", tip: "Speed" },
-    { icon: Ban, n: "", tip: "Can't cast" },
-    { icon: Clock, n: "12:40", tip: "Clock" },
+    { icon: Skull, n: "3", tip: "3 poison counters — a player with 10 loses" },
+    { icon: Zap, n: "2", tip: "2 energy counters — spent on energy costs" },
+    { icon: Star, n: "1", tip: "1 experience counter" },
+    {
+        icon: Gauge,
+        n: "4",
+        tip: "Speed 4 — rises once on each of your turns when an opponent loses life",
+    },
+    { icon: Ban, n: "", tip: "Can't cast spells for the rest of the game" },
+    { icon: Clock, n: "12:40", tip: "Match clock — time left for this player" },
 ];
 const HIDE = `[data-arrow-anchor-player]{background:none!important;box-shadow:none!important;border-color:transparent!important}[data-arrow-anchor-player]>*{visibility:hidden}`;
 
@@ -78,14 +83,20 @@ export default function PlateProto() {
                 const chips = (
                     <div className="flex max-w-[190px] flex-wrap gap-1">
                         {pills.map((c) => (
-                            <span
+                            <PodTip
                                 key={c.tip}
-                                title={c.tip}
-                                className="flex h-6 items-center gap-1 rounded-full border border-[var(--hairline-strong)] bg-surface px-2 text-xs font-semibold text-text-primary shadow-[0_3px_8px_rgba(0,0,0,0.6)]"
+                                tip={c.tip}
+                                place={
+                                    s.self
+                                        ? "bottom-full left-0 mb-2"
+                                        : "top-full left-0 mt-2"
+                                }
                             >
-                                <c.icon className="size-3.5" />
-                                {c.n}
-                            </span>
+                                <span className="flex h-6 items-center gap-1 rounded-full border border-[var(--hairline-strong)] bg-surface px-2 text-xs font-semibold text-text-primary shadow-[0_3px_8px_rgba(0,0,0,0.6)]">
+                                    <c.icon className="size-3.5" />
+                                    {c.n}
+                                </span>
+                            </PodTip>
                         ))}
                     </div>
                 );
@@ -94,7 +105,7 @@ export default function PlateProto() {
                         <div
                             key={s.id}
                             data-plate-proto
-                            className="fixed z-[44] flex flex-col gap-1.5"
+                            className="fixed z-[46] flex flex-col gap-1.5"
                             style={
                                 s.self
                                     ? {
@@ -138,7 +149,7 @@ export default function PlateProto() {
                     <div
                         key={s.id}
                         data-plate-proto
-                        className="fixed z-[44] flex items-center gap-3"
+                        className="fixed z-[46] flex items-center gap-3"
                         style={
                             s.self
                                 ? {
