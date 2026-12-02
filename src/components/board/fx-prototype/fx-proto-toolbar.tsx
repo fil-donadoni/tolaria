@@ -7,6 +7,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
+    GALLERY_CASES,
+    GALLERY_VARIANTS,
     PLATE_VARIANTS,
     setGroundParams,
     useGroundProtoParams,
@@ -22,7 +24,7 @@ function next<T>(list: readonly T[], cur: T): T {
 }
 
 export default function FxProtoToolbar() {
-    const { plate } = useGroundProtoParams();
+    const { plate, gallery, gcase } = useGroundProtoParams();
     const [open, setOpen] = useState(true);
     const [live, setLive] = useState(fxSettings.live);
     const [armed, setArmed] = useState<ArmedKind | null>(null);
@@ -149,6 +151,33 @@ export default function FxProtoToolbar() {
                             onClick={() => setGroundParams({ plate: v.key })}
                         >
                             {v.key} · {v.name}
+                        </button>
+                    ))}
+                </div>
+            )}
+            {open && (
+                <div className={row}>
+                    <span className={tag}>card gallery</span>
+                    {GALLERY_VARIANTS.map((v) => (
+                        <button
+                            key={v.key}
+                            type="button"
+                            title={v.name}
+                            className={`${btn} ${v.key === gallery ? on : ""}`}
+                            onClick={() => setGroundParams({ gallery: v.key })}
+                        >
+                            {v.key === "off" ? "off" : `${v.key} · ${v.name}`}
+                        </button>
+                    ))}
+                    <span className={tag}>case</span>
+                    {GALLERY_CASES.map((c) => (
+                        <button
+                            key={c}
+                            type="button"
+                            className={`${btn} ${c === gcase ? on : ""}`}
+                            onClick={() => setGroundParams({ gcase: c })}
+                        >
+                            {c}
                         </button>
                     ))}
                 </div>

@@ -2,6 +2,7 @@
 // Four grounds, switchable via `?ground=0|A|B|C` (+ `art=1..8`, `gi=0.5|1|1.5|2`).
 import AmbientPageGround from "~/components/ui/ambient-page-ground";
 import FxLiveDriver from "../fx-prototype/fx-live-driver";
+import GalleryProto from "../gallery-prototype/gallery-proto";
 import FxProtoToolbar from "../fx-prototype/fx-proto-toolbar";
 import GroundFullArt from "./ground-full-art";
 import GroundLitTable from "./ground-lit-table";
@@ -22,6 +23,7 @@ export default function BoardGroundPrototype() {
             )}
             {/* ground verdict 2026-12-02: Playmat x1.5 — switcher retired */}
             <FxLiveDriver />
+            <GalleryProto />
             <FxProtoToolbar />
         </>
     );
