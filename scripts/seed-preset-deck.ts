@@ -1,10 +1,9 @@
 #!/usr/bin/env bun
 /**
  * `bun run seed:preset <slug|--all> [--dry-run]` — register the 25 Premodern
- * metagame lists from `data/premodern-metagame-decks.json`, the 10 Modern
- * ones from `data/modern-metagame-decks.json` AND the owner's further Modern
- * lists from `data/modern-preset-decks.json` (issue #10515), and the Pioneer
- * ones from `data/pioneer-metagame-decks.json` (issue #11545), as Preset Decks
+ * metagame lists from `data/premodern-metagame-decks.json` and every
+ * owner-supplied list file in `PRESET_SOURCES` (the Modern metagame and
+ * further Modern lists, the Pioneer metagame lists) as Preset Decks
  * of their own Format (the source is the metagame file — ONE
  * source for Preset Decks — where an archetype also had a hand-curated Tier 1
  * list the mtgtop8 list replaces it on the same slug). A slug both files name

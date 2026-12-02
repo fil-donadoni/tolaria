@@ -22,7 +22,6 @@ import {
     MODERN_BANLIST_SEED,
     MODERN_LEGAL_NAMES,
     PIONEER_BANLIST_SEED,
-    PIONEER_LEGAL_NAMES,
     OLD_SCHOOL_BANLIST_SEED,
     OLD_SCHOOL_RESTRICTED,
     PREMODERN_BANLIST_SEED,
@@ -2258,11 +2257,28 @@ describe("Pioneer Format — pool by Scryfall name, 4-copy, Banned list", () => 
     });
 
     // A modal double-faced card's definition carries its FRONT name; the
-    // generated map, Scryfall's combined one. The pool keys both.
-    it("keys a double-faced card's front-face name in the pool", () => {
-        expect(PIONEER_LEGAL_NAMES.has("hengegate pathway")).toBe(true);
-        expect(
-            PIONEER_LEGAL_NAMES.has("hengegate pathway // mistgate pathway")
-        ).toBe(true);
+    // generated map, Scryfall's combined one. No Pioneer DFC is built yet, so
+    // the resolver stands one in under its front-face name.
+    it("accepts a double-faced card through its front-face name", () => {
+        const pathway: DeckCard = {
+            cardId: "test-hengegate-pathway",
+            cardName: "Hengegate Pathway",
+        };
+        const resolve: ResolveCard = (id) =>
+            id === pathway.cardId
+                ? {
+                      cardId: pathway.cardId,
+                      setCode: "znr",
+                      rarity: "rare",
+                      isBasic: false,
+                      name: "Hengegate Pathway",
+                  }
+                : resolveDeckCardMeta(id);
+        const deck = base();
+        deck.cards = [...deck.cards.slice(0, 59), pathway];
+        expect(validateDeck(deck, "pioneer", resolve)).toEqual({
+            isLegal: true,
+            reasons: [],
+        });
     });
 });
