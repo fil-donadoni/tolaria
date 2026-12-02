@@ -367,9 +367,28 @@ describe('"both stand" against the Verdict on record (PRD issue #11330 story 5)'
         expect(verdictIdOf(stand.judgement)).toBe(verdictIdOf(PASS));
         expect(stand.positionKey).toBe(KEY);
         expect(stand.acceptedIndexes).toEqual([1, 2]);
+        expect(stand.reading).toEqual({
+            grade: "preferred",
+            acceptedIndexes: [1, 2],
+        });
     });
 
-    it("refuses the move on record, a move off the list, a forbidding answer and an unknown Verdict", () => {
+    it("reads Indifferent when the answer forbids exactly the model's move: every move stands", () => {
+        const forbidding: VerdictJudgement = {
+            ...POSITION,
+            answer: { kind: "forbidden", forbiddenIndexes: [0] },
+        };
+        const sources = sourcesOf(row("v2", forbidding, "alice"));
+        const stand = bothStandAgainst(sources, {
+            verdictId: verdictIdOf(forbidding),
+            acceptedIndexes: [0],
+        });
+        if (typeof stand === "string") throw new Error(stand);
+        expect(verdictIdOf(stand.judgement)).toBe(verdictIdOf(forbidding));
+        expect(stand.reading).toEqual({ grade: "indifferent" });
+    });
+
+    it("refuses the move on record, a move off the list, a forbidden move other than the model's and an unknown Verdict", () => {
         const forbidding: VerdictJudgement = {
             ...POSITION,
             answer: { kind: "forbidden", forbiddenIndexes: [0] },
@@ -393,7 +412,19 @@ describe('"both stand" against the Verdict on record (PRD issue #11330 story 5)'
                 ...draft,
                 verdictId: verdictIdOf(forbidding),
             })
-        ).toMatch(/need an answer that names the right move/);
+        ).toMatch(/every move it names wrong/);
+        // Two moves forbidden, one accepted: no grade says "this wrong move is
+        // fine, that one is not".
+        const forbiddingTwo: VerdictJudgement = {
+            ...POSITION,
+            answer: { kind: "forbidden", forbiddenIndexes: [0, 1] },
+        };
+        expect(
+            bothStandAgainst(sourcesOf(row("v3", forbiddingTwo, "alice")), {
+                verdictId: verdictIdOf(forbiddingTwo),
+                acceptedIndexes: [0],
+            })
+        ).toMatch(/every move it names wrong/);
         expect(
             bothStandAgainst(sources, { ...draft, verdictId: "v1-x" })
         ).toMatch(/no explicit Verdict/);

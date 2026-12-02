@@ -10,7 +10,7 @@ type Ruling = JudgeRuling["ruling"];
 const RECORDED_TEXT: Record<Ruling, string> = {
     owner: "Recorded: your answer stands, kept as Guideline material.",
     model: "Recorded: the corrected Verdict and its resolution. The next verdicts:exam puts it on the exam in the old one's place.",
-    both: "Recorded: your answer stands, graded Preferred with the model's move accepted. The next promotion counts that move as agreement.",
+    both: "Recorded: both moves stand — graded Preferred with the model's move accepted, or Indifferent when your answer only ruled the model's move out. The next verdicts:exam reads the grade.",
 };
 
 /**

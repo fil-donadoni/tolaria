@@ -275,7 +275,7 @@ describe("the disagreement review", () => {
         expect(recordOwnerRuling).not.toHaveBeenCalled();
         expect(
             await screen.findByText(
-                /graded Preferred with the model's move accepted/
+                /graded Preferred with the model's move accepted, or Indifferent/
             )
         ).toBeTruthy();
     });

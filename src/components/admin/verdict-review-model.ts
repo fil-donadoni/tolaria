@@ -370,7 +370,7 @@ export function rulingLabel(ruling: JudgeRuling | undefined): string {
         case "model":
             return "The model was right — corrected";
         case "both":
-            return "Both stand — the model's move accepted";
+            return "Both stand — the model's move accepted too";
     }
 }
 

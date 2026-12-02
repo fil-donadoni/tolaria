@@ -97,7 +97,8 @@ async function listing(
 
 /** The reading a promotion records for the Verdict, `undefined` = Clear. */
 async function readingInStore(
-    store: MemoryVerdictStore
+    store: MemoryVerdictStore,
+    verdictId: string = VERDICT_ID
 ): Promise<VerdictReading | undefined> {
     const validation = validateStoreObjects(
         await listing(store, VERDICT_OBJECT_PREFIX),
@@ -107,9 +108,9 @@ async function readingInStore(
     expect(validation.attestationProblems).toEqual([]);
     return promotionReadings(
         validation,
-        [VERDICT_ID],
+        [verdictId],
         (author) => author === OWNER
-    )[VERDICT_ID];
+    )[verdictId];
 }
 
 /** The Verdict as the lock carries it, on the held-out side. */
@@ -190,5 +191,42 @@ describe('"both stand" reaches every agreement measure (PRD issue #11330 story 5
         expect(agreesWithVerdict(after, 0)).toBe(true);
         expect(agreesWithVerdict(after, 2)).toBe(false);
         expect(evalAgreed(after)).toBe(1);
+    });
+
+    it("on an answer that forbids exactly the model's move, writes Indifferent: every move stands", async () => {
+        // The owner said "casting Lightning Bolt is wrong"; the model cast it.
+        const forbidding: VerdictJudgement = {
+            ...JUDGEMENT,
+            answer: { kind: "forbidden", forbiddenIndexes: [MODEL_MOVE] },
+        };
+        const id = verdictIdOf(forbidding);
+        const store = createMemoryVerdictStore();
+        await storeOutboxRow(
+            store,
+            {
+                ...clearRow,
+                ...forbidding,
+                verdictHash: id,
+                positionKey: positionKeyOf(forbidding),
+            },
+            HERE
+        );
+        const stub = makeMutationCtx("u-owner", [ADMIN]);
+        await runMutation(recordBothStand, stub.ctx, {
+            verdictId: id,
+            positionKey: positionKeyOf(forbidding),
+            judgement: forbidding,
+            acceptedIndexes: [MODEL_MOVE],
+            modelMove: "cast Lightning Bolt",
+            modelReasoning: "Bolt removes the only blocker.",
+            model: "claude-opus-5-5",
+            promptVersion: "judge-2",
+        });
+        const attestation = stub.writes.find((w) => w.table === "verdicts");
+        const written = stub.doc(attestation!.id) as unknown as OutboxRow;
+        await storeOutboxRow(store, written, HERE);
+        expect(await readingInStore(store, id)).toEqual({
+            grade: "indifferent",
+        });
     });
 });
