@@ -500,10 +500,10 @@ describe("seed:preset over the Modern lists (issue #8453)", () => {
         const modern = all.filter((d) => d.source.format === "modern");
         expect(modern).toHaveLength(21);
         expect(modern.filter((d) => d.refusal !== undefined)).toEqual([]);
-        // The owner's nine Pioneer archetypes (issue #11545), every name
+        // The owner's five Pioneer archetypes (issue #11545), every name
         // resolving and no slug shared with a Premodern or Modern list.
         const pioneer = all.filter((d) => d.source.format === "pioneer");
-        expect(pioneer).toHaveLength(9);
+        expect(pioneer).toHaveLength(5);
         expect(pioneer.filter((d) => d.refusal !== undefined)).toEqual([]);
     });
 });
