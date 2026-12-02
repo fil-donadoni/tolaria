@@ -26,6 +26,7 @@ import {
     resolveListName,
     seedOne,
     sourcedDecks,
+    writeRefusalRow,
     type SourcedDeck,
 } from "../seed-preset-deck";
 import {
@@ -576,5 +577,26 @@ describe("Featured Card of a canonical list (issue #10234)", () => {
             withCarriedFeaturedCard(deck, "Not In This List").featuredCard
         ).toBeUndefined();
         expect(withCarriedFeaturedCard(deck, undefined)).toBe(deck);
+    });
+});
+
+describe("a write the deployment refuses (issue #11618)", () => {
+    const deck = { slug: "hardened-scales", name: "Hardened Scales" };
+
+    it("is blocked, not failed, when the live banlist refuses the list — the format moved, not the repo", () => {
+        const row = writeRefusalRow(
+            deck,
+            "Uncaught Error: deck is not legal in modern: Basking Broodscale: banned in this format.; Malevolent Rumble: banned in this format.\n    at handler (../convex/decks.ts:664:23)"
+        );
+        expect(row.state).toBe("blocked");
+        expect(row.problems).toEqual([
+            "the deployment's live banlist refuses it: Basking Broodscale: banned in this format.; Malevolent Rumble: banned in this format.",
+        ]);
+    });
+
+    it("is failed for any other refusal: a seedable list that could not be written still reds", () => {
+        const row = writeRefusalRow(deck, "Server Error: function timed out");
+        expect(row.state).toBe("failed");
+        expect(row.problems).toEqual(["Server Error: function timed out"]);
     });
 });
