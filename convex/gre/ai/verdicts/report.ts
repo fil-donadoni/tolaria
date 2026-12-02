@@ -63,6 +63,7 @@ import {
     type FittableWeightKey,
 } from "./features";
 import { evalPairsOf, type EvalPair } from "./evalPairs";
+import type { EvalPairsMemo } from "./evalPairsMemo";
 import { verdictIdOf } from "./identity";
 import { pairSplitRefusals } from "./heldOut";
 import { minimalPairStandings } from "./minimalPair";
@@ -229,6 +230,9 @@ export function collectVerdictReport(
         /** `testPositionKeysOf(<the registry>)`: the held-out split's
          *  refusal of a pair needs the sides (ADR 0148 § Split). */
         testPositions: ReadonlySet<string>;
+        /** Shared across the calls of one corpus consumer, so a verdict is
+         *  rebuilt once and probed once per weight vector. */
+        memo?: EvalPairsMemo;
     }
 ): VerdictReport {
     const weights = options.weights ?? DEFAULT_EVAL_WEIGHTS;
@@ -259,7 +263,7 @@ export function collectVerdictReport(
             incomplete.push({ verdictId: verdict.id, why: standing.why });
             continue;
         }
-        const out = evalPairsOf(verdict, weights);
+        const out = evalPairsOf(verdict, weights, options.memo);
         const violated = out.pairs.filter((p) => p.delta <= SATISFIED_EPS);
         const row: VerdictRow = {
             verdictId: verdict.id,

@@ -82,6 +82,15 @@ import {
     unprunedCandidateMoves,
 } from "./position";
 import type { Verdict, VerdictCandidate } from "./types";
+import {
+    preparedVerdict,
+    redressResult,
+    rememberResult,
+    resultMemoKey,
+    verdictMemoKey,
+    type EvalPairsMemo,
+    type PreparedVerdict,
+} from "./evalPairsMemo";
 import { CLASS_OF_MOVE_KIND } from "./coverage";
 
 /** One constraint the evaluation must satisfy: `right` must outrank `other`. */
@@ -185,10 +194,57 @@ export function candidateFeatures(
  * verdict rather than a dropped candidate: a pair set missing the very move
  * the judge ruled out would silently assert something weaker than what was
  * said.
+ *
+ * `memo` (`evalPairsMemo.ts`) makes a whole-corpus caller pay for each
+ * verdict once per weight vector and rebuild its position once in all; the
+ * result is the cold build's, object for object.
  */
 export function evalPairsOf(
     verdict: Verdict,
-    weights: EvalWeights = DEFAULT_EVAL_WEIGHTS
+    weights: EvalWeights = DEFAULT_EVAL_WEIGHTS,
+    memo?: EvalPairsMemo
+): VerdictPairs {
+    if (!memo) return builtEvalPairs(verdict, weights, undefined, undefined);
+    const verdictKey = verdictMemoKey(verdict);
+    const key = resultMemoKey(verdictKey, weights);
+    const cached = memo.results.get(key);
+    if (cached) return redressResult(cached, verdict);
+    const out = builtEvalPairs(verdict, weights, memo, verdictKey);
+    rememberResult(memo, key, out);
+    return redressResult(out, verdict);
+}
+
+/** The weight-independent prefix: the rebuilt position, the seat that owes
+ *  the decision on it, and the verdict's candidates as enumerated moves. */
+function prepareVerdict(verdict: Verdict): PreparedVerdict {
+    let state: GameState;
+    try {
+        state = buildVerdictState(verdict);
+    } catch (error) {
+        return {
+            error: `position could not be rebuilt: ${
+                error instanceof Error ? error.message : `${error}`
+            }`,
+        };
+    }
+
+    const botId = seatPlayerId(state, verdict.seat);
+    if (decidingPlayer(state) !== botId) {
+        return {
+            error: `seat "${verdict.seat}" owes no decision on the rebuilt position`,
+        };
+    }
+
+    const resolved = resolveVerdictMoves(verdict, state, botId);
+    if ("error" in resolved) return resolved;
+    return { state, botId, moves: resolved.moves };
+}
+
+function builtEvalPairs(
+    verdict: Verdict,
+    weights: EvalWeights,
+    memo: EvalPairsMemo | undefined,
+    verdictKey: string | undefined
 ): VerdictPairs {
     const fail = (error: string): VerdictPairs => ({
         verdict,
@@ -198,27 +254,11 @@ export function evalPairsOf(
         error,
     });
 
-    let state: GameState;
-    try {
-        state = buildVerdictState(verdict);
-    } catch (error) {
-        return fail(
-            `position could not be rebuilt: ${
-                error instanceof Error ? error.message : `${error}`
-            }`
-        );
-    }
-
-    const botId = seatPlayerId(state, verdict.seat);
-    if (decidingPlayer(state) !== botId) {
-        return fail(
-            `seat "${verdict.seat}" owes no decision on the rebuilt position`
-        );
-    }
-
-    const resolved = resolveVerdictMoves(verdict, state, botId);
-    if ("error" in resolved) return fail(resolved.error);
-    const moves = resolved.moves;
+    const prepared = preparedVerdict(memo, verdict, verdictKey, () =>
+        prepareVerdict(verdict)
+    );
+    if ("error" in prepared) return fail(prepared.error);
+    const { state, botId, moves } = prepared;
 
     const features = moves.map((move) =>
         candidateFeatures(state, botId, move, weights)

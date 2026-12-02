@@ -21,6 +21,7 @@ import {
     FITTABLE_WEIGHT_KEYS,
     basisDirectionKey,
     collectVerdictReport,
+    createEvalPairsMemo,
     evalPairsOf,
     formatScoreComparison,
     formatVerdictReport,
@@ -39,6 +40,13 @@ import {
 } from "../verdicts";
 
 const PASS_KEY = JSON.stringify({ kind: "pass" });
+
+/** One memo for the file's whole-corpus walks: the registry is walked by
+ *  three tests at `DEFAULT_EVAL_WEIGHTS` and the committed corpus at two
+ *  vectors, and each verdict's position need only be rebuilt once and probed
+ *  once per vector. Nothing here swaps a card definition, which the memo
+ *  could not see. */
+const CORPUS_MEMO = createEvalPairsMemo();
 
 const STONE_RAIN_LABEL =
     "board-aware removal: casts Stone Rain on a land when there is nothing better to do";
@@ -225,6 +233,46 @@ describe("evalPairsOf through the real builder, enumerator and probe", () => {
         expect(out.pairs).toEqual([]);
         expect(out.error).toContain("no longer enumerated");
     });
+
+    it("a memo hands back the cold build: a second weight vector over a cached position, and a hit (issue #11466)", () => {
+        const verdict = stoneRainVerdict();
+        const moved = withWeight(
+            DEFAULT_EVAL_WEIGHTS,
+            "permanentWeight",
+            DEFAULT_EVAL_WEIGHTS.permanentWeight * 1.5
+        );
+        const memo = createEvalPairsMemo();
+        const first = evalPairsOf(verdict, DEFAULT_EVAL_WEIGHTS, memo);
+        expect(first.error).toBeUndefined();
+        expect(first.pairs.length).toBeGreaterThan(0);
+
+        // The second vector reuses the cached position and moves, and probes
+        // afresh: the same pairs as a cold build at that vector, and not the
+        // first vector's (the weight move does move the features).
+        const second = evalPairsOf(verdict, moved, memo);
+        expect(memo.prepared.size).toBe(1);
+        expect(memo.results.size).toBe(2);
+        expect(second).toEqual(evalPairsOf(verdict, moved));
+        expect(second.features).not.toEqual(first.features);
+
+        // Two walks over it left the cached position as the builder made it.
+        const [cached] = [...memo.prepared.values()];
+        expect("state" in cached && cached.state).toEqual(
+            buildVerdictState(verdict)
+        );
+
+        // A hit on a content-equal verdict object is the cold build bound to
+        // THAT object, with pair objects of its own.
+        const twin = stoneRainVerdict();
+        const hit = evalPairsOf(twin, DEFAULT_EVAL_WEIGHTS, memo);
+        expect(memo.results.size).toBe(2);
+        expect(hit).toEqual(evalPairsOf(twin));
+        expect(hit.verdict).toBe(twin);
+        expect(hit.pairs[0].right).toBe(
+            twin.candidates[hit.pairs[0].rightIndex]
+        );
+        expect(hit.pairs[0]).not.toBe(first.pairs[0]);
+    });
 });
 
 describe("the violation / contradiction report", () => {
@@ -279,6 +327,7 @@ describe("the violation / contradiction report", () => {
         const report = collectVerdictReport(verdicts, {
             testPositions: new Set(),
             gaps,
+            memo: CORPUS_MEMO,
         });
         expect(report.errors).toEqual([]);
         expect(report.satisfied.length + report.violated.length).toBe(
@@ -321,6 +370,7 @@ describe("the violation / contradiction report", () => {
         const classified = collectVerdictReport(verdicts, {
             testPositions: testPositionKeysOf(BLADE_SCENARIOS),
             gaps,
+            memo: CORPUS_MEMO,
         });
         const classifiedTiming = new Set(classified.timing);
         expect(classified.pairs.filter((p) => classifiedTiming.has(p))).toEqual(
@@ -329,6 +379,7 @@ describe("the violation / contradiction report", () => {
         const report = collectVerdictReport(verdicts.map(unclassified), {
             testPositions: new Set(),
             gaps,
+            memo: CORPUS_MEMO,
         });
         // The registry holds BOTH directions (issue #4757's discriminating
         // pairs): pass over a deferrable action in an earlier window, and the
@@ -485,6 +536,7 @@ describeLockedCorpus(
                         testPositions: new Set(),
                         gaps,
                         weights,
+                        memo: CORPUS_MEMO,
                     })
                 );
             committed = at(DEFAULT_EVAL_WEIGHTS);
