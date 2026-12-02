@@ -62,6 +62,7 @@ function bear(controllerId: string, id: string) {
 const NO_DELAY: EvalWeights = {
     ...DEFAULT_EVAL_WEIGHTS,
     deploymentDelayDecay: 1,
+    deploymentLoneDecay: 1,
 };
 
 describe("evaluate (issue #111)", () => {

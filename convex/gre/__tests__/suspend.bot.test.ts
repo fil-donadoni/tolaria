@@ -150,7 +150,10 @@ describe("Suspend — wanted: a suspended card is banked material (CR 702.62a/b)
                 "p1"
             ).self.hand;
             expect(before).toBeGreaterThan(0);
-            expect(after).toBe(before);
+            // Issue #11473 — in hand the {2}{R} sorcery on one Mountain waits
+            // for its base (the lone wait); suspended, it is cast next upkeep
+            // and keeps its whole worth, so the banking can only raise it.
+            expect(after).toBeGreaterThanOrEqual(before);
         });
     });
 
