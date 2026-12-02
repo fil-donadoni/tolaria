@@ -84,7 +84,8 @@
  * blocked is the normal state of a list nobody has finished, and the rejects
  * are the interesting half of the output, the same posture `seed:backlog`
  * takes. It exits non-zero only when a deck that IS seedable could not be
- * written.
+ * written — a list the deployment's newer live banlist refuses is blocked,
+ * not a failed write (`writeRefusalRow`).
  *
  * Two other non-zero paths, both deliberate configuration faults. An empty
  * card-index pool (`data/card-index.json` missing): every hand-written card
@@ -356,6 +357,39 @@ export interface SweepRow {
     problems?: string[];
 }
 
+/** What the deployment's legality refusal says (`decks.seedPresetDirect`). */
+const DEPLOYMENT_ILLEGAL = /deck is not legal in [a-z-]+: ([^\n]*)/;
+
+/**
+ * The row for a write the deployment refused. A refusal because the list is
+ * not legal in its format is `blocked`, like any list that cannot be
+ * published yet: the deployment checks against its LIVE banlist, synced from
+ * Scryfall, which can be newer than the repo's pinned data the offline check
+ * reads (the 2026-12 Modern bans) — the format moved, not the repo, and a
+ * production deploy must not red on it. Any other refusal is `failed`.
+ */
+export function writeRefusalRow(
+    deck: { slug: string; name: string },
+    error: string
+): SweepRow {
+    const illegal = DEPLOYMENT_ILLEGAL.exec(error);
+    return illegal === null
+        ? {
+              slug: deck.slug,
+              name: deck.name,
+              state: "failed",
+              problems: [error],
+          }
+        : {
+              slug: deck.slug,
+              name: deck.name,
+              state: "blocked",
+              problems: [
+                  `the deployment's live banlist refuses it: ${illegal[1].trim()}`,
+              ],
+          };
+}
+
 /** Builds the payload for one deck and, unless `dryRun`, writes it. Shared by
  *  both entry points so "what counts as seedable" has ONE definition: all 75
  *  copies playable (`isFullyPlayable`), the card registry resolving every
@@ -401,14 +435,7 @@ export function seedOne(
         return { slug: deck.slug, name: deck.name, state: "seedable" };
     }
     const res = seedPreset(deck.slug, payload, target);
-    if (res.error) {
-        return {
-            slug: deck.slug,
-            name: deck.name,
-            state: "failed",
-            problems: [res.error],
-        };
-    }
+    if (res.error) return writeRefusalRow(deck, res.error);
     return {
         slug: deck.slug,
         name: deck.name,
