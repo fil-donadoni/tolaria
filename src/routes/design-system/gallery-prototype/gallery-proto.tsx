@@ -34,6 +34,7 @@ import GalleryRow from "./gallery-row";
 
 const TONES = ["primary", "secondary", "ghost", "destructive"] as const;
 const SIZES = ["small", "regular", "large"] as const;
+const FORMATS = ["Freeform", "Old School (93/94)", "Premodern", "Modern"];
 const WRAP = "flex flex-wrap items-center gap-2";
 const CAP = "w-20 text-xs text-text-muted";
 const BANNERS = {
@@ -49,6 +50,8 @@ export default function GalleryProto() {
     const [sw, setSw] = useState(true);
     const [radio, setRadio] = useState("Bo1");
     const [val, setVal] = useState(60);
+    const [open, setOpen] = useState(true);
+    const [fmt, setFmt] = useState("Premodern");
     const dialog = (w: string, label: string) => (
         <div className={`${SURFACE} flex flex-col`} style={{ width: w }}>
             <div className="flex items-center justify-between px-4 pt-3">
@@ -527,21 +530,53 @@ export default function GalleryProto() {
                                             key={s}
                                             type="button"
                                             onClick={() => setSeg(s)}
-                                            className={`rounded px-3 py-1 text-xs font-semibold ${s === seg ? "bg-[#efe9da] text-[#14161a]" : "text-text-muted hover:text-parchment"}`}
+                                            className={`rounded px-3 py-1 text-xs font-semibold ${s === seg ? "bg-white/[0.16] text-[#efe9da] shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]" : "text-text-muted hover:text-parchment"}`}
                                         >
                                             {s}
                                         </button>
                                     ))}
                                 </div>
-                                <button
-                                    type="button"
-                                    className={`${BTN} ${TONE.secondary} ${SIZE.regular} w-44 justify-between font-medium`}
-                                >
-                                    Premodern
-                                    <ChevronDown className="size-4 opacity-70" />
-                                </button>
+                                <div className="relative">
+                                    <button
+                                        type="button"
+                                        aria-haspopup="listbox"
+                                        aria-expanded={open}
+                                        onClick={() => setOpen(!open)}
+                                        className="flex h-9 w-52 items-center justify-between rounded-md border border-[var(--hairline-strong)] bg-black/30 px-3 text-left text-sm text-[#efe9da] hover:border-[#efe9da]/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                                    >
+                                        {fmt}
+                                        <ChevronDown
+                                            className={`size-4 opacity-70 transition-transform ${open ? "rotate-180" : ""}`}
+                                        />
+                                    </button>
+                                    {open && (
+                                        <div
+                                            role="listbox"
+                                            className={`${SURFACE} absolute left-0 top-full z-10 mt-1 w-52 p-1`}
+                                        >
+                                            {FORMATS.map((f) => (
+                                                <button
+                                                    key={f}
+                                                    type="button"
+                                                    role="option"
+                                                    aria-selected={f === fmt}
+                                                    onClick={() => {
+                                                        setFmt(f);
+                                                        setOpen(false);
+                                                    }}
+                                                    className={`flex h-8 w-full items-center justify-between rounded px-2 text-left text-sm hover:bg-white/10 ${f === fmt ? "text-[#efe9da]" : "text-text-muted hover:text-[#efe9da]"}`}
+                                                >
+                                                    {f}
+                                                    {f === fmt && (
+                                                        <Check className="size-4" />
+                                                    )}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
                             </div>
-                            <div className={WRAP}>
+                            <div className={`${WRAP} mt-36`}>
                                 <button
                                     type="button"
                                     role="switch"
