@@ -301,8 +301,9 @@ export const concedeToModel = action({
 
 /**
  * "Both stand" (PRD issue #11330 story 5): the owner's attestation of the
- * Verdict on record with the Verdict Grade _Preferred_ and the model's move
- * as an accepted alternative, and the ruling, in one act. Refused when the
+ * Verdict on record, read as `bothStandReading` derives (_Preferred_ with the
+ * model's move accepted, or _Indifferent_ when the answer forbids exactly that
+ * move), and the ruling, in one act. Refused when the
  * reading cannot be attested (`bothStandAgainst`). Returns the ruling's id.
  */
 export const bothStand = action({

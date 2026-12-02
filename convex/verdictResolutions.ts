@@ -29,7 +29,7 @@ import {
     type VerdictJudgement,
 } from "./gre/ai/verdicts/identity";
 import { LANE_FIXTURE_NOTE } from "./gre/ai/verdicts/laneFixture";
-import { readingOf, readingProblem } from "./gre/ai/verdicts/reading";
+import { bothStandReading, readingOf } from "./gre/ai/verdicts/reading";
 import {
     resolutionIdOf,
     resolutionProblems,
@@ -276,12 +276,12 @@ export const recordConcession = internalMutation({
 
 /**
  * "Both stand" (PRD issue #11330 story 5), in ONE transaction: the owner's
- * attestation of the SAME Verdict enters the outbox with the Verdict Grade
- * _Preferred_ and the model's move as an accepted alternative
- * (`gre/ai/verdicts/reading.ts`), and the ruling is kept. No new Verdict:
- * the judgement is the one on record, so the row hashes to its id, and the
- * next promotion reads the grade into the lock (`grade.ts`), where every
- * agreement measure counts the model's move as agreement. Reached only
+ * attestation of the SAME Verdict enters the outbox with the reading
+ * `bothStandReading` derives (`gre/ai/verdicts/reading.ts`): _Preferred_ with
+ * the model's move accepted, or _Indifferent_ when the answer forbids exactly
+ * that move — and the ruling is kept. No new Verdict: the judgement is the
+ * one on record, so the row hashes to its id, and the next `verdicts:exam`
+ * reads the grade into the lock (`grade.ts`). Reached only
  * through `verdictReviewActions.bothStand`, which built the attestation
  * against the Verdict Store (`bothStandAgainst`); this re-derives the name
  * and re-checks the reading, refusing a mismatch.
@@ -310,16 +310,12 @@ export const recordBothStand = internalMutation({
                 "the attested Verdict does not hash to the name it was sent under"
             );
         }
-        const reading = {
-            grade: "preferred" as const,
-            acceptedIndexes: args.acceptedIndexes,
-        };
-        const problem = readingProblem(
-            reading,
+        const reading = bothStandReading(
             judgement.answer,
+            args.acceptedIndexes,
             judgement.candidates.length
         );
-        if (problem !== null) throw new Error(problem);
+        if (typeof reading === "string") throw new Error(reading);
         const here = verdictDeploymentOf(process.env.CONVEX_CLOUD_URL);
         const note = args.note?.trim();
         await ctx.db.insert("verdicts", {
@@ -342,7 +338,7 @@ export const recordBothStand = internalMutation({
             authorId: user._id,
             author: user.nickname ?? "admin",
             createdAt: Date.now(),
-            note: `Both stand beside the model's move (${args.model}, ${args.promptVersion})${note ? `: ${note}` : "."}`,
+            note: `Both stand beside the model's move (${args.model}, ${args.promptVersion}), read ${reading.grade}${note ? `: ${note}` : "."}`,
             ...readingOf(reading),
             ...stamp,
             attestationAuthor: verdictAuthorOf(here.name, user._id),
