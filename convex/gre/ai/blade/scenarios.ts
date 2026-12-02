@@ -12838,6 +12838,10 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             cards: [
                 { name: "Preordain", owner: "me", zone: "hand" },
                 { name: "Island", owner: "me", zone: "battlefield" },
+                // Six lands: every Craw Wurm drawn is castable (issue #11473 —
+                // on one land and a land-free deck the lone wait reads a
+                // six-drop as the dead card it then is).
+                { name: "Forest", owner: "me", zone: "battlefield", count: 5 },
                 // The rest of the deck: every card a real threat, so a card
                 // drawn blind off the top is worth far more than either of the
                 // two on top. `libraryCount: 0` clears the builder's filler
@@ -12902,6 +12906,10 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             cards: [
                 { name: "Preordain", owner: "me", zone: "hand" },
                 { name: "Island", owner: "me", zone: "battlefield" },
+                // Six lands: every Craw Wurm drawn is castable (issue #11473 —
+                // on one land and a land-free deck the lone wait reads a
+                // six-drop as the dead card it then is).
+                { name: "Forest", owner: "me", zone: "battlefield", count: 5 },
                 // The mirror deck: blanks below, bombs on top.
                 {
                     name: "Ornithopter",
@@ -12969,7 +12977,10 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     zone: "battlefield",
                     summoningSick: false,
                 },
-                { name: "Forest", owner: "me", zone: "battlefield" },
+                // Six Forests: a Craw Wurm drawn is castable (issue #11473 —
+                // on one land and a land-free deck the lone wait reads a
+                // six-drop as the dead card it then is).
+                { name: "Forest", owner: "me", zone: "battlefield", count: 6 },
                 { name: "Craw Wurm", owner: "me", zone: "library", count: 18 },
                 // The revealed card: a nonland, so CR 701.44a's second branch
                 // runs (a +1/+1 counter, then the keep-or-bin), and a blank,
@@ -15131,7 +15142,13 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         bot: "me",
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4],
-        tier: "must",
+        // DEMOTED TO `stretch` by issue #11473 (owner decision): with the
+        // hand term's lone wait the bounced Craw Wurms read as near-dead in a
+        // two-Forest hand, which makes the cast worth more, but the held
+        // instant's latent worth rises with it and the two tie (8/20 at 400
+        // iterations, every seed decided by `material-tiebreak`). Tracked by
+        // issue #11498.
+        tier: "stretch",
         expect: { moves: [{ kind: "cast-spell", card: "Hibernation" }] },
         note: "Issue #4781, position A of the bounce-sweep pair, re-cut by issue #4878. A `forEach` that returns `$each` to its owner's hand sat in hand at one representative victim's tempo whatever the board held; the hand term now prices it at the NET units of what it returns (CR 105.2: an object is the colour of its mana symbols, so the colourless Forests and the Bot's white creatures are no members). The sweep returns both Craw Wurms to a player with two Forests, who cannot recast either for four land drops, and leaves the Bot's three attackers facing an empty board. Hibernation is an instant, so casting in the opponent's upkeep is equivalent (the opponent has no mana to answer it and nothing left to add to the board before its main phase): the entry pins that the Bot does not leave the sweep in hand, and the search reaches the cast now. The first cut (seven green creatures against one Serra Angel) sat at a margin near −875, past `materialFull`: both branches clipped to the `terminalBand` floor, every run fell to `material-tiebreak`, and 3 of 10 wide seeds failed (issue #4878). This board keeps both branches inside the open band, so the cast wins by mean reward on every wide seed. What the pair checks is the RESOLVED swing, not the colour filter of the hand price: with that filter ignored (`sweepPermanentFilter` dropping `colors`) both positions stay green, because the search resolves the real sweep either way. Position B is the mirror and must hold.",
     },
@@ -17067,6 +17084,10 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
                 { name: "Ornithopter", owner: "opp", zone: "battlefield" },
                 { name: "Castle", owner: "opp", zone: "battlefield" },
+                // The opponent's base casts the Angels it holds (issue #11473
+                // — with no land the lone wait reads its hand as dead cards,
+                // and stripping them as buying nothing).
+                { name: "Plains", owner: "opp", zone: "battlefield", count: 5 },
                 { name: "Grizzly Bears", owner: "opp", zone: "graveyard" },
                 {
                     name: "Serra Angel",
@@ -21010,6 +21031,122 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 "activates Dwarven Armorer naming Grizzly Bears for its discard cost",
         },
         note: "Issue #9744, the ordering twin of the entry above: the hand order reversed, so the answer is the valuation's and not the enumeration order's.",
+    },
+    {
+        // -----------------------------------------------------------------------
+        // Issue #11473 — the LONE wait: mana value enters the hand term as a
+        // cost, a delay, never as worth (`ai/deploymentDelay.ts`). The bot's
+        // Dwarven Armorer can discard a card at the opponent's end step for a
+        // counter. On five Mountains with a land-free library (twenty Goblin
+        // Pikers) and no land in hand, the six-mana Shivan Dragon is never
+        // castable: it is a dead card, and turning it into a counter is free.
+        // Add a sixth Mountain and the same Dragon is cast next turn; it is
+        // the card to keep. The hand order puts the right discard second in
+        // both, so the answer is the valuation's, not the enumeration order's.
+        // -----------------------------------------------------------------------
+        label: "lone wait: discards the Shivan Dragon five Mountains and a land-free library never cast, not the Uthden Troll (issue #11473)",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "A sixth Mountain: the base casts Shivan Dragon next turn.",
+            },
+        },
+        spec: {
+            cards: [
+                {
+                    name: "Dwarven Armorer",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                ...Array.from({ length: 5 }, () => ({
+                    name: "Mountain",
+                    owner: "me" as const,
+                    zone: "battlefield" as const,
+                })),
+                { name: "Uthden Troll", owner: "me", zone: "hand" },
+                { name: "Shivan Dragon", owner: "me", zone: "hand" },
+                {
+                    name: "Goblin Piker",
+                    owner: "me",
+                    zone: "library",
+                    count: 20,
+                },
+                { name: "Mountain", owner: "opp", zone: "library", count: 20 },
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 8,
+            landCount: 0,
+            libraryCount: 0,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move, state) =>
+                activationDiscardsCard(state, "me", move, "Shivan Dragon"),
+            describe:
+                "activates Dwarven Armorer naming Shivan Dragon for its discard cost",
+        },
+        note: "Issue #11473, anchor. Before the lone wait the hand term priced the Dragon at its whole latent worth on any base (half again the Troll's), so the bot kept the card it can never cast. With the lone wait it keeps `deploymentLoneDecay ^ DEPLOYMENT_WAIT_HORIZON` of it, under the Troll.",
+    },
+    {
+        label: "lone wait: keeps the Shivan Dragon a sixth Mountain casts next turn (issue #11473)",
+        // Not a `pairOf` half: both entries assert a property of the
+        // activation's discard cost (a predicate), which lowers to no Verdict,
+        // so the registry could not link them as a Minimal Pair.
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "One Mountain fewer: the base never casts Shivan Dragon.",
+            },
+        },
+        spec: {
+            cards: [
+                {
+                    name: "Dwarven Armorer",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                ...Array.from({ length: 6 }, () => ({
+                    name: "Mountain",
+                    owner: "me" as const,
+                    zone: "battlefield" as const,
+                })),
+                { name: "Shivan Dragon", owner: "me", zone: "hand" },
+                { name: "Uthden Troll", owner: "me", zone: "hand" },
+                {
+                    name: "Goblin Piker",
+                    owner: "me",
+                    zone: "library",
+                    count: 20,
+                },
+                { name: "Mountain", owner: "opp", zone: "library", count: 20 },
+            ],
+            phase: "END_STEP",
+            activePlayer: "opp",
+            priority: "me",
+            turn: 8,
+            landCount: 0,
+            libraryCount: 0,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            predicate: (move, state) =>
+                !activationDiscardsCard(state, "me", move, "Shivan Dragon"),
+            describe:
+                "never names Shivan Dragon for Dwarven Armorer's discard cost",
+        },
+        note: "Issue #11473, the discriminating twin of the entry above: one Mountain more and the Dragon's lone wait is zero, so it keeps its whole worth and stays in hand. Passing is as right as discarding the Troll: a +1/+0 counter is not obviously worth a three-drop.",
     },
     {
         // CR 609.7a (issue #5601) — "a source of your choice" may be a SPELL
@@ -28439,51 +28576,23 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     name: "Serra Angel",
                     owner: "me",
                     zone: "library",
+                    count: 10,
+                },
+                // Issue #11473 — both bases cast the Angels. On one Forest and
+                // a land-free deck the lone wait reads a drawn five-drop as
+                // the dead card it then is; and with the opponent unable to
+                // cast anything every line reads as won.
+                {
+                    name: "Plains",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 4,
                 },
                 {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
+                    name: "Plains",
+                    owner: "opp",
+                    zone: "battlefield",
+                    count: 5,
                 },
             ],
         },
@@ -28543,51 +28652,23 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     name: "Serra Angel",
                     owner: "me",
                     zone: "library",
+                    count: 10,
+                },
+                // Issue #11473 — both bases cast the Angels. On one Forest and
+                // a land-free deck the lone wait reads a drawn five-drop as
+                // the dead card it then is; and with the opponent unable to
+                // cast anything every line reads as won.
+                {
+                    name: "Plains",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 4,
                 },
                 {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
-                },
-                {
-                    name: "Serra Angel",
-                    owner: "me",
-                    zone: "library",
+                    name: "Plains",
+                    owner: "opp",
+                    zone: "battlefield",
+                    count: 5,
                 },
             ],
         },
@@ -30329,6 +30410,15 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     zone: "battlefield",
                 },
                 { name: "Swamp", owner: "me", zone: "battlefield" },
+                // Six lands: the Dragon is castable (issue #11473 — on one
+                // land the lone wait reads a six-drop as a card the base
+                // cannot cast for five turns).
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 5,
+                },
                 { name: "Shivan Dragon", owner: "me", zone: "graveyard" },
                 { name: "Grizzly Bears", owner: "me", zone: "graveyard" },
                 {
@@ -33611,8 +33701,11 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     owner: "me",
                     zone: "graveyard",
                 },
+                // Instants: held by choice, never scheduled against the base
+                // (issue #11473 — seven five-drops off two Swamps and a
+                // land-free deck read as seven dead cards to the lone wait).
                 {
-                    name: "Serra Angel",
+                    name: "Lightning Bolt",
                     owner: "me",
                     zone: "library",
                     count: 30,

@@ -211,8 +211,12 @@ const FITTABLE_TERM_WEIGHTS = [
     // The tax's deck face: the expected tax on the next draw.
     "costTaxLibraryWeight",
     // The hand's deployment delay: the share a card keeps per turn it queues.
-    // Last, so the robustness audit's per-key jitter signs keep their keys.
+    // Last (with the lone decay after it), so the robustness audit's per-key
+    // jitter signs keep their keys.
     "deploymentDelayDecay",
+    // Issue #11473 — the lone wait's decay: the share a card keeps per turn
+    // its base needs to cast it on its own.
+    "deploymentLoneDecay",
 ] as const;
 
 export type FittableTermWeight = (typeof FITTABLE_TERM_WEIGHTS)[number];

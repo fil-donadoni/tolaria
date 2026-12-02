@@ -107,6 +107,10 @@ describe("DEFAULT_EVAL_WEIGHTS (issue #2683)", () => {
         // hand term stops reading how long a hand takes to deploy.
         expect(DEFAULT_EVAL_WEIGHTS.deploymentDelayDecay).toBeGreaterThan(0);
         expect(DEFAULT_EVAL_WEIGHTS.deploymentDelayDecay).toBeLessThan(1);
+        // Issue #11473 — the lone wait's share per turn: at 1 or above a card
+        // its base cannot cast for turns reads as close as one castable now.
+        expect(DEFAULT_EVAL_WEIGHTS.deploymentLoneDecay).toBeGreaterThan(0);
+        expect(DEFAULT_EVAL_WEIGHTS.deploymentLoneDecay).toBeLessThan(1);
         expect(
             DEFAULT_EVAL_WEIGHTS.latentFlashCreatureDiscount
         ).toBeGreaterThan(0);
