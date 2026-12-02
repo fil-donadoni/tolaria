@@ -13,6 +13,7 @@ import { getDefinition } from "@convex/cards";
 import { useGameContext } from "~/hooks/useGameContext";
 import ManaSymbol from "../../cards/mana-symbol";
 import { useGroundProtoParams } from "../board-ground-prototype/ground-proto-params";
+import { fxSettings } from "../fx-prototype/fx-settings";
 import { say } from "../notice-prototype/notice-store";
 import { formatOracleText } from "~/lib/oracle-text";
 import { type MenuAbility, planFor } from "./card-menu-model";
@@ -59,7 +60,7 @@ export default function CardMenuProto() {
             setSub(null);
             setPos(null);
             const name = getDefinition(card.card.id).name;
-            if (plan.kind === "direct") {
+            if (plan.kind === "direct" && fxSettings.oneClick) {
                 setOpen(null);
                 say(`${name} activated — ${plan.ability.full}`);
                 return;
@@ -67,7 +68,7 @@ export default function CardMenuProto() {
             setOpen({
                 rect: hit.getBoundingClientRect(),
                 name,
-                items: plan.items,
+                items: plan.kind === "direct" ? [plan.ability] : plan.items,
             });
         };
         const close = (e: Event) => {

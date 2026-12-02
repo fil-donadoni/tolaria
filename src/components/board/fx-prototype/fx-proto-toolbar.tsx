@@ -15,8 +15,10 @@ export default function FxProtoToolbar() {
     const { menu } = useGroundProtoParams();
     const [open, setOpen] = useState(true);
     const [live, setLive] = useState(fxSettings.live);
+    const [oneClick, setOneClick] = useState(fxSettings.oneClick);
     useEffect(() => {
         fxSettings.live = live;
+        fxSettings.oneClick = oneClick;
     });
 
     if (!import.meta.env.DEV) return null;
@@ -46,9 +48,15 @@ export default function FxProtoToolbar() {
                             {v.key} · {v.name}
                         </button>
                     ))}
-                    <span className="px-1 text-[10px] opacity-70">
-                        left-click a card with a choice
-                    </span>
+                    <span className={tag}>preference</span>
+                    <button
+                        type="button"
+                        className={`${btn} ${oneClick ? on : ""}`}
+                        onClick={() => setOneClick(!oneClick)}
+                    >
+                        lone ability:{" "}
+                        {oneClick ? "fires on click" : "shows its bar"}
+                    </button>
                 </div>
             )}
             <div className={row}>
