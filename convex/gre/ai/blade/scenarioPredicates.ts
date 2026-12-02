@@ -178,7 +178,6 @@ export const FREE_ATTACK_OPP_DECK = [
 const NO_DEPLOYMENT_DELAY: EvalWeights = {
     ...DEFAULT_EVAL_WEIGHTS,
     deploymentDelayDecay: 1,
-    deploymentLoneDecay: 1,
 };
 
 /** Issue #2927 — the `manaDevelopment` term's FLOODED branch, asserted on a
