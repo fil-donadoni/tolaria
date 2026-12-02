@@ -1,0 +1,207 @@
+// PROTOTYPE (throwaway) — action feedback, branch prototype/board-ground.
+// Question: what is the ONE visual grammar for damage / destroy / exile /
+// bounce? Register decided by the owner: informative (cause -> effect), about
+// 400 ms, never blocks input, no per-card animation. Nothing here touches the
+// engine: an effect plays on a CLONE of the real card and the card comes back.
+
+export type FxKind = "damage" | "destroy" | "exile" | "bounce";
+
+export interface FxCtx {
+    card: HTMLElement;
+    rect: DOMRect;
+    /** Where the cause sits (a source card, or the opposing seat). */
+    source: DOMRect;
+    /** true = the card belongs to the bottom seat. */
+    mine: boolean;
+    /** Duration scale: ms(400) is 400 ms at x1, 800 ms in slow motion. */
+    ms: (n: number) => number;
+}
+
+export const COLOR = {
+    damage: "var(--color-danger-strong)",
+    destroy: "var(--color-danger)",
+    exile: "var(--color-text-primary)",
+    bounce: "var(--color-mana-u)",
+} as const;
+
+export function layer(): HTMLElement {
+    let el = document.getElementById("fx-proto-layer");
+    if (!el) {
+        el = document.createElement("div");
+        el.id = "fx-proto-layer";
+        el.style.cssText =
+            "position:fixed;inset:0;pointer-events:none;z-index:1900;overflow:hidden";
+        document.body.appendChild(el);
+    }
+    return el;
+}
+
+export function box(rect: DOMRect, css = ""): HTMLDivElement {
+    const el = document.createElement("div");
+    el.style.cssText = `position:absolute;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;${css}`;
+    layer().appendChild(el);
+    return el;
+}
+
+/** A visual copy of the card, fixed over the real one. */
+export function cloneCard(ctx: FxCtx): HTMLDivElement {
+    const wrap = box(ctx.rect);
+    const copy = ctx.card.cloneNode(true) as HTMLElement;
+    for (const n of [copy, ...copy.querySelectorAll<HTMLElement>("*")]) {
+        n.removeAttribute("data-arrow-anchor-permanent");
+        n.removeAttribute("data-flight-id");
+    }
+    copy.style.cssText +=
+        ";position:absolute;inset:0;width:100%;height:100%;transform:none;translate:none;margin:0";
+    wrap.appendChild(copy);
+    return wrap;
+}
+
+/** The card "leaves": hide the real one, bring it back after the effect
+ *  (the engine state never changed — this is a prototype). */
+export function leave(ctx: FxCtx, total: number) {
+    ctx.card.style.visibility = "hidden";
+    window.setTimeout(() => {
+        ctx.card.style.visibility = "";
+        ctx.card.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 });
+    }, total + 700);
+}
+
+export function centre(r: DOMRect) {
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+export function zoneRect(kind: "graveyard" | "exile" | "hand", mine: boolean) {
+    const sel =
+        kind === "hand"
+            ? '[data-zone-drop="hand"]'
+            : `[data-arrow-anchor-${kind}]`;
+    const els = [...document.querySelectorAll<HTMLElement>(sel)]
+        .map((e) => e.getBoundingClientRect())
+        .filter((r) => r.width > 0)
+        .sort((a, b) => a.top - b.top);
+    const r = mine ? els[els.length - 1] : els[0];
+    return r ?? new DOMRect(window.innerWidth - 80, mine ? 700 : 40, 60, 84);
+}
+
+export async function done(a: Animation, el?: HTMLElement) {
+    try {
+        await a.finished;
+    } catch {
+        /* cancelled */
+    }
+    el?.remove();
+}
+
+export function pulse(r: DOMRect, color: string, dur: number) {
+    const el = box(
+        r,
+        `border-radius:8px;box-shadow:0 0 0 2px ${color}, 0 0 18px 2px ${color};opacity:0`
+    );
+    void done(
+        el.animate(
+            [
+                { opacity: 0, transform: "scale(0.92)" },
+                { opacity: 1, transform: "scale(1)", offset: 0.3 },
+                { opacity: 0, transform: "scale(1.12)" },
+            ],
+            { duration: dur, easing: "ease-out" }
+        ),
+        el
+    );
+}
+
+export function flash(r: DOMRect, color: string, dur: number) {
+    const el = box(
+        r,
+        `border-radius:6px;background:color-mix(in oklab, ${color} 30%, transparent);box-shadow:inset 0 0 0 2px ${color}, 0 0 16px ${color};opacity:0`
+    );
+    void done(
+        el.animate(
+            [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 0 }],
+            {
+                duration: dur,
+                easing: "ease-out",
+            }
+        ),
+        el
+    );
+}
+
+export function numberAt(r: DOMRect, text: string, color: string) {
+    const c = centre(r);
+    const el = document.createElement("div");
+    el.textContent = text;
+    el.style.cssText = `position:absolute;left:${c.x}px;top:${c.y}px;translate:-50% -50%;font:700 34px/1 var(--font-sans);font-variant-numeric:tabular-nums;color:${color};text-shadow:0 0 2px #000,0 2px 6px #000,0 0 14px #000;white-space:nowrap`;
+    layer().appendChild(el);
+    return el;
+}
+
+/** A straight tracer from the cause to the card. Resolves when it lands. */
+export function tracer(from: DOMRect, to: DOMRect, color: string, dur: number) {
+    const a = centre(from);
+    const b = centre(to);
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute(
+        "style",
+        "position:absolute;inset:0;width:100%;height:100%"
+    );
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    line.setAttribute("x1", String(a.x));
+    line.setAttribute("y1", String(a.y));
+    line.setAttribute("x2", String(b.x));
+    line.setAttribute("y2", String(b.y));
+    line.setAttribute("stroke", color);
+    line.setAttribute("stroke-width", "3");
+    line.setAttribute("stroke-linecap", "round");
+    line.style.filter = `drop-shadow(0 0 6px ${color})`;
+    line.style.strokeDasharray = String(len);
+    svg.appendChild(line);
+    layer().appendChild(svg);
+    const draw = line.animate(
+        [{ strokeDashoffset: len }, { strokeDashoffset: 0 }],
+        { duration: dur, easing: "ease-in", fill: "forwards" }
+    );
+    void draw.finished.then(() =>
+        done(
+            svg.animate([{ opacity: 1 }, { opacity: 0 }], {
+                duration: dur * 1.6,
+                fill: "forwards",
+            }),
+            svg as unknown as HTMLElement
+        )
+    );
+    return draw.finished;
+}
+
+export function reducedMotion() {
+    return (
+        document.documentElement.dataset.motion === "reduced" ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+}
+
+/** Reduced motion: the same information, no travel — a plain fade + a still
+ *  number. */
+export function playReduced(kind: FxKind, ctx: FxCtx) {
+    if (kind === "damage") {
+        const n = numberAt(ctx.rect, "−3", COLOR.damage);
+        void done(
+            n.animate(
+                [{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }],
+                {
+                    duration: 700,
+                }
+            ),
+            n
+        );
+        return;
+    }
+    const c = cloneCard(ctx);
+    leave(ctx, 200);
+    void done(
+        c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200 }),
+        c
+    );
+}
