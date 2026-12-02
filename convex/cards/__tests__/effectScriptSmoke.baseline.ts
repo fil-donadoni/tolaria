@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 622;
+export const UNGUARDED_SMOKE_SITES_CEILING = 619;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -135,7 +135,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Death or Glory (81f967c9-b38d-489d-96cc-44a6b1804e10)",
     'Death-Greeter\'s Champion (7cb2b582-1c45-4bb2-8aef-59a71a5a9e94) ability "dash-haste-and-return"',
     'Deceit (bd82c9e4-9871-4e6d-b691-ee00b4b9a3c6) ability "deceit-etb-discard"',
-    "Decree of Justice (5e8a7e5c-f252-4de8-94d7-e7327210bf26)",
     'Decree of Justice (5e8a7e5c-f252-4de8-94d7-e7327210bf26) ability "decree-of-justice-cycled"',
     'Deep Space 9 (76b039c5-e0a1-410a-954b-52f304e31f7f) ability "deep-space-9-exile-four"',
     'Deep Space 9 (76b039c5-e0a1-410a-954b-52f304e31f7f) ability "station"',
@@ -229,7 +228,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Floodpits Drowner (a6a62aa3-8edb-4000-8ebd-15ec4b00eed7) ability "floodpits-drowner-shuffle"',
     'Forethought Amulet (700f53d3-0a84-4c55-8495-786f0f0783db) ability "forethought-amulet-upkeep"',
     'Formidable Speaker (265522eb-4f6a-40e7-b374-3833fa63c80b) ability "formidable-speaker-etb"',
-    "Forth Eorlingas! (06c053d3-028e-4961-93a5-5b7bb5a8601c)",
     'Foul Familiar (8bad3541-8e40-4a2f-ac9d-f7b61f3d75a1) ability "foul-familiar-bounce"',
     "Frantic Search (1904db14-6df7-424f-afa5-e3dfab31300a)",
     "Frenzied Tilling (15875876-3341-40fb-866f-5587c3638538)",
@@ -464,7 +462,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Sandals of Abdallah (8f99a520-b8a9-40b0-9854-48aac297c5ee) ability "sandals-of-abdallah-islandwalk"',
     'Sandstorm Salvager (13b0f27c-a359-4702-833a-82fec161eeec) ability "sandstorm-salvager-token-buff"',
     'Sanguine Evangelist (269ddd84-fdc4-4c94-b183-32ecec56967c) ability "battle-cry"',
-    "Saproling Symbiosis (2bb63748-5c84-43a0-8f17-a2a17f658337)",
     'Satya, Aetherflux Genius (3b964bbe-54cc-425c-9cc6-c877f82af7ba) ability "satya-aetherflux-genius-attack"',
     'Scalding Tarn (327cf118-cc92-4073-85d0-94d2a0a6989a) ability "scalding-tarn-fetch"',
     "Scapeshift (84829605-50eb-455d-a236-ebfa11e883c5)",
