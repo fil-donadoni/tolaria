@@ -276,12 +276,12 @@ export const recordConcession = internalMutation({
 
 /**
  * "Both stand" (PRD issue #11330 story 5), in ONE transaction: the owner's
- * attestation of the SAME Verdict enters the outbox with the Verdict Grade
- * _Preferred_ and the model's move as an accepted alternative
- * (`gre/ai/verdicts/reading.ts`), and the ruling is kept. No new Verdict:
- * the judgement is the one on record, so the row hashes to its id, and the
- * next promotion reads the grade into the lock (`grade.ts`), where every
- * agreement measure counts the model's move as agreement. Reached only
+ * attestation of the SAME Verdict enters the outbox with the reading
+ * `bothStandReading` derives (`gre/ai/verdicts/reading.ts`): _Preferred_ with
+ * the model's move accepted, or _Indifferent_ when the answer forbids exactly
+ * that move — and the ruling is kept. No new Verdict: the judgement is the
+ * one on record, so the row hashes to its id, and the next `verdicts:exam`
+ * reads the grade into the lock (`grade.ts`). Reached only
  * through `verdictReviewActions.bothStand`, which built the attestation
  * against the Verdict Store (`bothStandAgainst`); this re-derives the name
  * and re-checks the reading, refusing a mismatch.
