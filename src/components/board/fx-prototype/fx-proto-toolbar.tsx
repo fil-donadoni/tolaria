@@ -5,20 +5,18 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-    MENU_VARIANTS,
-    setGroundParams,
-    useGroundProtoParams,
-} from "../board-ground-prototype/ground-proto-params";
+    JUICE_VARIANTS,
+    setJuiceVariant,
+    useJuiceVariant,
+} from "../juice-prototype/juice-variant";
 import { fxSettings } from "./fx-settings";
 
 export default function FxProtoToolbar() {
-    const { menu } = useGroundProtoParams();
+    const juice = useJuiceVariant();
     const [open, setOpen] = useState(true);
     const [live, setLive] = useState(fxSettings.live);
-    const [oneClick, setOneClick] = useState(fxSettings.oneClick);
     useEffect(() => {
         fxSettings.live = live;
-        fxSettings.oneClick = oneClick;
     });
 
     if (!import.meta.env.DEV) return null;
@@ -37,26 +35,17 @@ export default function FxProtoToolbar() {
         >
             {open && (
                 <div className={row}>
-                    <span className={tag}>card menu</span>
-                    {MENU_VARIANTS.map((v) => (
+                    <span className={tag}>light &amp; motion</span>
+                    {JUICE_VARIANTS.map((o) => (
                         <button
-                            key={v.key}
+                            key={o.key}
                             type="button"
-                            className={`${btn} ${v.key === menu ? on : ""}`}
-                            onClick={() => setGroundParams({ menu: v.key })}
+                            className={`${btn} ${o.key === juice ? on : ""}`}
+                            onClick={() => setJuiceVariant(o.key)}
                         >
-                            {v.key} · {v.name}
+                            {o.label}
                         </button>
                     ))}
-                    <span className={tag}>preference</span>
-                    <button
-                        type="button"
-                        className={`${btn} ${oneClick ? on : ""}`}
-                        onClick={() => setOneClick(!oneClick)}
-                    >
-                        lone ability:{" "}
-                        {oneClick ? "fires on click" : "shows its bar"}
-                    </button>
                 </div>
             )}
             <div className={row}>

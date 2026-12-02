@@ -91,6 +91,7 @@ export default function PodProto() {
         <div
             key={v.mode}
             data-pod-proto
+            data-mode={v.mode}
             className="absolute inset-0 z-[45] flex flex-col overflow-hidden rounded-lg bg-surface shadow-[0_14px_40px_rgba(0,0,0,0.6)]"
             style={{
                 border: `1px solid ${blocking ? ACCENT : "var(--hairline-strong)"}`,
@@ -167,6 +168,7 @@ export default function PodProto() {
                         <button
                             type="button"
                             disabled={v.primary.disabled}
+                            data-pod-primary
                             onClick={act}
                             className="flex h-12 w-full items-center justify-center gap-2 rounded-md text-base font-bold shadow-[inset_0_-2px_0_rgba(0,0,0,0.18)] disabled:opacity-40"
                             style={{
