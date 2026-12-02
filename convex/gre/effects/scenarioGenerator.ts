@@ -1190,19 +1190,6 @@ function analyseOpFully(op: EffectOp, req: Requirements): void {
     req.currentOp = undefined;
 }
 
-/** A `createToken` count reading counters of one type on `$source` — the one
- *  runtime token count the generator models (issue #10584). */
-function isSourceCounterCount(
-    count: EffectValue | undefined
-): count is Extract<EffectValue, { counters: unknown }> {
-    return (
-        count !== undefined &&
-        typeof count !== "number" &&
-        "counters" in count &&
-        isSourceRef(count.counters.of)
-    );
-}
-
 function analyseValue(value: EffectValue, req: Requirements): void {
     if (typeof value === "number") return;
     if ("ref" in value) {
@@ -4865,23 +4852,16 @@ function analyseOp(op: EffectOp, req: Requirements): void {
             // createToken (issue #847) creates token permanents on the
             // controller's battlefield — a deterministic same-resolution
             // outcome the generator asserts directly (it seeds no tokens, so
-            // the post-run token count IS the created count). A ref/count
-            // `count` (runtime value) or a targeted / ref controller is not
-            // modelled — skip and let the card's own per-card test cover it.
-            // One runtime count IS modelled: counters of a type on `$source`
-            // ("for each +1/+1 counter on this creature", issue #10584) — the
-            // shared amount analysis seeds them on the source and
-            // `predictAmount` reads the seeded count back.
-            if (isSourceCounterCount(op.count)) {
+            // the post-run token count IS the created count). A runtime
+            // `count` goes through the shared amount analysis, exactly like
+            // any other Op's amount: what it models (an announced X, CR
+            // 107.3a; counters on `$source`, CR 608.2h; a count set; the
+            // firing event's magnitude) it seeds and `predictAmount` reads
+            // back, and what it does not model it skips under its own
+            // reason. A targeted / ref controller is not modelled — skip and
+            // let the card's own per-card test cover it.
+            if (op.count !== undefined && typeof op.count !== "number")
                 analyseValue(op.count, req);
-            } else if (op.count !== undefined && typeof op.count !== "number") {
-                skipBecause(
-                    req,
-                    "runtime-amount",
-                    `Op "createToken" uses a ref/count token count the canned generator does not model — covered by the card's own per-card test`
-                );
-                return;
-            }
             if (
                 op.controller !== "controller" &&
                 op.controller !== "opponent"
@@ -8833,20 +8813,13 @@ const OP_ASSERTORS: AssertorTable = {
     // seeds no tokens). Asserted directly rather than skipped.
     createToken(rawOp, scenario, pre) {
         const op = rawOp as Extract<EffectOp, { op: "createToken" }>;
-        const sourceCounterCount = isSourceCounterCount(op.count)
-            ? predictAmount(op.count, scenario)
-            : undefined;
-        if (sourceCounterCount === null) return null;
-        if (
-            sourceCounterCount === undefined &&
-            op.count !== undefined &&
-            typeof op.count !== "number"
-        )
-            return null;
+        const count =
+            op.count === undefined ? 1 : predictAmount(op.count, scenario);
+        if (count === null) return null;
         // CR 208.2 (issue #2384) — `power`/`toughness` may be a full
         // `EffectValue` (an X/X token sized off a ref at resolution). The
         // canned scenario can only assert a FIXED size, so a dynamic one is
-        // declined here exactly like a dynamic `count` above; the Op's own
+        // declined here, unlike `count` above, which the predictor sizes; the Op's own
         // interpreter test covers the resolved-size path.
         const tokenPower = op.token.power;
         const tokenToughness = op.token.toughness;
@@ -8859,8 +8832,6 @@ const OP_ASSERTORS: AssertorTable = {
         ) {
             return null;
         }
-        const count =
-            sourceCounterCount ?? (typeof op.count === "number" ? op.count : 1);
         const pid = assertionPlayerId(op.controller);
         const matches = tokenMatcher(op.token);
         const before = findPlayer(pre, pid).battlefield.filter(matches).length;
