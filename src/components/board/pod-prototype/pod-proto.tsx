@@ -196,12 +196,12 @@ export default function PodProto() {
                 )}
                 {v.mode === "go" && (
                     <>
-                        <PodTip tip="Pass until something happens · Shift+Space">
+                        <PodTip tip="Pass Turn">
                             <button type="button" className={SQUARE}>
                                 <FastForward className="size-5" />
                             </button>
                         </PodTip>
-                        <PodTip tip="Hold priority: stop at every step · S">
+                        <PodTip tip="Pass Until Action">
                             <button type="button" className={SQUARE}>
                                 <Hand className="size-5" />
                             </button>
