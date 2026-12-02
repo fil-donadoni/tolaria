@@ -635,7 +635,7 @@ describe("the generated position poses an artifact or enchantment card in the ho
                 (c) =>
                     c.owner === "me" &&
                     c.zone === "graveyard" &&
-                    c.name === "Stratadon"
+                    c.name === "Myr Battlesphere"
             )
         ).toBe(true);
     });
@@ -679,7 +679,7 @@ describe("the generated position poses an artifact card in the holder's graveyar
                 (c) =>
                     c.owner === "me" &&
                     c.zone === "graveyard" &&
-                    c.name === "Stratadon"
+                    c.name === "Myr Battlesphere"
             )
         ).toBe(true);
     });
@@ -687,7 +687,7 @@ describe("the generated position poses an artifact card in the holder's graveyar
     it("leaves a creature spell's graveyard without one", () => {
         expect(
             botReachSpec(instant("creature", {})).cards.some(
-                (c) => c.zone === "graveyard" && c.name === "Stratadon"
+                (c) => c.zone === "graveyard" && c.name === "Myr Battlesphere"
             )
         ).toBe(false);
     });

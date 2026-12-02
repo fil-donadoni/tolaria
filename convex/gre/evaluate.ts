@@ -2618,9 +2618,10 @@ function deploymentBaseFor(
 }
 
 /** The hand term: the latent worth of every card `player` holds, each
- *  sorcery-speed one discounted by the turns it queues behind the rest of the
- *  hand for their mana base (`ai/deploymentDelay.ts`; a card with instant
- *  speed is held by choice and stays out of the schedule).
+ *  sorcery-speed one discounted by the turns its owner's mana base needs to
+ *  cast it alone and the turns it queues behind the rest of the hand for that
+ *  base (`ai/deploymentDelay.ts`; a card with instant speed is held by choice
+ *  and stays out of the schedule).
  *
  *  Latent worth (ADR 0018): each card's `cardValue`, valued against THIS
  *  board — a targeted, board-affecting Op in its script prices at the
@@ -2675,7 +2676,8 @@ function heldCardsWorth(
         worths.push(worth);
         total += worth;
         if (
-            weights.deploymentDelayDecay < 1 &&
+            (weights.deploymentDelayDecay < 1 ||
+                weights.deploymentLoneDecay < 1) &&
             castable.has(c) &&
             !isLand(c) &&
             !hasInstantSpeed(c)
@@ -2703,10 +2705,14 @@ function heldCardsWorth(
         )
     );
     for (let k = 0; k < cast.length; k++) {
-        if (waits[k] === 0) continue;
-        total -=
-            worths[cast[k]] *
-            (1 - deploymentShare(waits[k], weights.deploymentDelayDecay));
+        // Issue #11473 — the turns the card needs on its own (its cost read
+        // as a delay) and the turns it queues behind the hand, each with its
+        // own decay.
+        const share =
+            deploymentShare(waits.lone[k], weights.deploymentLoneDecay) *
+            deploymentShare(waits.queue[k], weights.deploymentDelayDecay);
+        if (share === 1) continue;
+        total -= worths[cast[k]] * (1 - share);
     }
     return total;
 }
