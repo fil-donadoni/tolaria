@@ -7336,6 +7336,11 @@
         },
         {
             "kind": "scenario",
+            "key": "smoke-scenario › numeric ref \"$paid1\" — amount depends on a runtime snapshot",
+            "issue": 11617
+        },
+        {
+            "kind": "scenario",
             "key": "smoke-scenario › numeric ref \"$that1.toughness\" — amount depends on a runtime snapshot",
             "issue": 5716
         },
