@@ -138,7 +138,7 @@ function needsStackTarget(def: CardDefinition): boolean {
               // The compiler's descriptors: the caller hands this module the
               // definition BEFORE `expandDefinition` rebuilds them into
               // `triggeredAbilities`.
-              ...(def.compiledTriggeredAbilities ?? []),
+              ...(def.triggerDescriptors ?? []),
           ].flatMap((a) => (a.targetRequirement ? [a.targetRequirement] : []))
         : [];
     return cardReqs
@@ -245,7 +245,7 @@ function filteredSweepSurplus(def: CardDefinition): string[] {
  * detectors read these as extra roots.
  */
 function selfEnterEffects(def: CardDefinition): unknown[] {
-    return (def.compiledTriggeredAbilities ?? [])
+    return (def.triggerDescriptors ?? [])
         .filter((t) => t.head.kind === "entered" && t.head.scope === "self")
         .map((t) => t.effects);
 }

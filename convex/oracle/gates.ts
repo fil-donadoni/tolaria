@@ -61,7 +61,7 @@ import { buildLevelBarAbility } from "../cards/abilities/classLevels";
 import { buildStationAbility } from "../cards/abilities/station";
 import { registerTokenDefinition } from "../cards/registry";
 import { resolveCompiledTrigger } from "../cards/compiledTriggers";
-import type { CompiledTriggerHead } from "../cards/compiledTriggers";
+import type { TriggerHead } from "../cards/compiledTriggers";
 import {
     abilityHost,
     activatedAbilitySourceOnBattlefield,
@@ -152,7 +152,7 @@ interface ScriptSite {
  *  that question. */
 export interface RebuiltTrigger {
     readonly ability: TriggeredAbility;
-    readonly head: CompiledTriggerHead;
+    readonly head: TriggerHead;
 }
 
 function collectScripts(
@@ -384,9 +384,8 @@ export function fixtureForms(
             // CR 712.8e — a transform back face's triggers are gated when that
             // face compiles, so its fixture clears the forms they exhibit too.
             rebuilt = [
-                ...(fixture.expected.compiledTriggeredAbilities ?? []),
-                ...(fixture.expected.backFace?.compiledTriggeredAbilities ??
-                    []),
+                ...(fixture.expected.triggerDescriptors ?? []),
+                ...(fixture.expected.backFace?.triggerDescriptors ?? []),
             ].map((descriptor) => ({
                 ability: resolveCompiledTrigger(descriptor),
                 head: descriptor.head,
@@ -482,7 +481,7 @@ export function runGates(input: GateInput): GateResult {
     // triggered abilities REBUILT.
     //
     // A compiled triggered ability is emitted as a JSON DESCRIPTOR
-    // (`compiledTriggeredAbilities`, `cards/compiledTriggers.ts`) that the
+    // (`triggerDescriptors`, `cards/compiledTriggers.ts`) that the
     // registry seam turns into a real `TriggeredAbility`. Reading the raw
     // definition alone would therefore never see a trigger's Effect Script at
     // all — `validateEffectScript` looks at `triggeredAbilities[].effects`,
@@ -501,7 +500,7 @@ export function runGates(input: GateInput): GateResult {
     // `opsUsed: []` row contradicting its own quarantine reason. A gate may
     // only judge what the compiler emitted.
     const rebuiltTriggers: RebuiltTrigger[] = [];
-    for (const descriptor of definition.compiledTriggeredAbilities ?? []) {
+    for (const descriptor of definition.triggerDescriptors ?? []) {
         try {
             rebuiltTriggers.push({
                 ability: resolveCompiledTrigger(descriptor),

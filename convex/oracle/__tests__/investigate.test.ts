@@ -75,7 +75,7 @@ describe("investigate — golden fixtures (CR 701.16a)", () => {
             power: 1,
             toughness: 2,
             oracleText: THRABEN_INSPECTOR.oracleText,
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "thraben-inspector-trigger",
                     oracleText: "When this creature enters, investigate.",
@@ -109,7 +109,7 @@ describe("investigate — golden fixtures (CR 701.16a)", () => {
             types: ["Enchantment"],
             manaCost: { X: 2, W: 1 },
             oracleText,
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "armed-with-proof-trigger",
                     oracleText:
@@ -176,7 +176,7 @@ describe("investigate — gold: the lowering is investigateOp", () => {
         );
         expect(handWritten.name).toBe("Thraben Inspector");
         expect(
-            compiled(THRABEN_INSPECTOR).compiledTriggeredAbilities?.[0]?.effects
+            compiled(THRABEN_INSPECTOR).triggerDescriptors?.[0]?.effects
         ).toEqual(handWritten.triggeredAbilities?.[0]?.effects);
     });
 });

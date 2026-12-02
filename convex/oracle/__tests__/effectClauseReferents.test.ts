@@ -63,7 +63,7 @@ const ANOTHER_OWN_EXPECTED = {
     toughness: 4,
     oracleText:
         "When this creature enters, return another creature you control to its owner's hand.",
-    compiledTriggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "yarok-s-wavecrasher-trigger",
             oracleText:
@@ -116,7 +116,7 @@ const GROUP_COUNTERS_EXPECTED = {
     toughness: 3,
     oracleText:
         "When this creature enters, put a +1/+1 counter on each of up to two target creatures.",
-    compiledTriggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "gavony-silversmith-trigger",
             oracleText:
@@ -188,7 +188,7 @@ const UNTAP_THEM_EXPECTED = {
     oracleText:
         "Flash\nYou may cast noncreature spells as though they had flash.\nWhenever you cast a noncreature spell, Birds, Frogs, Otters, and Rats you control get +1/+1 until end of turn. Untap them.",
     staticAbilities: ["flash"],
-    compiledTriggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "valley-floodcaller-trigger",
             oracleText:
@@ -285,7 +285,7 @@ const TAPPED_SWEEP_EXPECTED = {
     toughness: 3,
     oracleText:
         "Whenever this creature attacks, you may mill three cards.\nWhen this creature dies, return all land cards from your graveyard to the battlefield tapped.",
-    compiledTriggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "world-shaper-trigger",
             oracleText:
@@ -369,7 +369,7 @@ const FIRST_STRIKE_COUNTER_EXPECTED = {
             effects: [{ op: "draw", player: "controller", count: 1 }],
         },
     ],
-    compiledTriggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "sanctuary-smasher-trigger",
             oracleText:

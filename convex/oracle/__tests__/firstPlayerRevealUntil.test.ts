@@ -42,7 +42,7 @@ describe("First player's optional reveal-until — golden (CR 603.3d, CR 701.20a
                 types: ["Enchantment"],
                 manaCost: { X: 1, G: 1 },
                 oracleText: text,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "oath-of-druids-trigger",
                         oracleText: text,

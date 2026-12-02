@@ -50,7 +50,7 @@ describe("spell-cast type heads — goldens (issue #4543)", () => {
         );
         if (outcome.state === "unparsed")
             throw new Error(JSON.stringify(outcome.gaps));
-        expect(sortKeys(outcome.definition.compiledTriggeredAbilities)).toEqual(
+        expect(sortKeys(outcome.definition.triggerDescriptors)).toEqual(
             sortKeys([
                 {
                     id: "argothian-enchantress-trigger",
@@ -82,7 +82,7 @@ describe("spell-cast type heads — goldens (issue #4543)", () => {
         );
         if (outcome.state === "unparsed")
             throw new Error(JSON.stringify(outcome.gaps));
-        expect(sortKeys(outcome.definition.compiledTriggeredAbilities)).toEqual(
+        expect(sortKeys(outcome.definition.triggerDescriptors)).toEqual(
             sortKeys([
                 {
                     id: "quirion-dryad-trigger",
@@ -150,9 +150,9 @@ describe("spell-cast type heads — goldens (issue #4543)", () => {
             );
             if (outcome.state === "unparsed")
                 throw new Error(JSON.stringify(outcome.gaps));
-            expect(
-                outcome.definition.compiledTriggeredAbilities?.[0]?.head
-            ).toEqual(head);
+            expect(outcome.definition.triggerDescriptors?.[0]?.head).toEqual(
+                head
+            );
         });
 
     it("end to end: the 'when' + type head compiles behind a body that compiles", () => {
@@ -169,9 +169,7 @@ describe("spell-cast type heads — goldens (issue #4543)", () => {
         );
         if (outcome.state === "unparsed")
             throw new Error(JSON.stringify(outcome.gaps));
-        expect(
-            outcome.definition.compiledTriggeredAbilities?.[0]?.head
-        ).toEqual({
+        expect(outcome.definition.triggerDescriptors?.[0]?.head).toEqual({
             kind: "spell-cast",
             scope: "you",
             filter: { types: ["Creature"] },

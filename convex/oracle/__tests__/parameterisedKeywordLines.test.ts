@@ -273,7 +273,7 @@ describe("Saddle N (CR 702.171a)", () => {
             })
         );
         expect(definition.staticAbilities).toEqual(["vigilance", "saddle 1"]);
-        expect(definition.compiledTriggeredAbilities).toEqual([
+        expect(definition.triggerDescriptors).toEqual([
             {
                 id: "alacrian-jaguar-trigger",
                 oracleText:
@@ -363,7 +363,7 @@ describe("Ninjutsu [cost] (CR 702.49a)", () => {
                     ],
                 },
             ],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "ninja-of-the-deep-hours-trigger",
                     oracleText:
@@ -436,7 +436,7 @@ describe("Offspring [cost] (CR 702.175a)", () => {
                     mana: { X: 4 },
                 },
             ],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "offspring-token-copy-offspring",
                     oracleText:
@@ -500,9 +500,7 @@ describe("Offspring [cost] (CR 702.175a)", () => {
                 oracleText: THUNDERTRAP_TEXT,
             })
         );
-        const ability = resolveCompiledTrigger(
-            def.compiledTriggeredAbilities![0]!
-        );
+        const ability = resolveCompiledTrigger(def.triggerDescriptors![0]!);
         expect(ability.additionalCostTwin).toEqual({
             keyword: "offspring",
             costId: "offspring",

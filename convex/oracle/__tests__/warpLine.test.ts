@@ -77,7 +77,7 @@ describe("Warp [cost] — goldens (CR 702.185a)", () => {
             toughness: 3,
             oracleText,
             staticAbilities: ["warp"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "sinister-cryologist-trigger",
                     oracleText:

@@ -28,7 +28,7 @@ import {
 } from "../grammar/shared/triggerHead";
 import { triggeredSlot } from "../grammar/slots/triggered";
 import { oracleCard, parseContext } from "./oracle.fixture";
-import type { CompiledTriggeredAbility } from "../../cards/compiledTriggers";
+import type { TriggerDescriptor } from "../../cards/compiledTriggers";
 
 const ctx = parseContext();
 
@@ -36,13 +36,13 @@ const ctx = parseContext();
 function triggersOf(
     oracleText: string,
     overrides: Parameters<typeof oracleCard>[0] = {}
-): readonly CompiledTriggeredAbility[] {
+): readonly TriggerDescriptor[] {
     const outcome = compileCard(oracleCard({ oracleText, ...overrides }));
     if (outcome.state === "unparsed")
         throw new Error(
             `expected a compile, got unparsed: ${outcome.gaps.map((g) => g.reason).join("; ")}`
         );
-    return outcome.definition.compiledTriggeredAbilities ?? [];
+    return outcome.definition.triggerDescriptors ?? [];
 }
 
 function refusalReason(oracleText: string): string {
@@ -402,7 +402,7 @@ describe("the ready gates read the REBUILT ability, not the descriptor", () => {
                 types: ["Creature"],
                 power: 1,
                 toughness: 1,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "test-2698-dangling-trigger",
                         oracleText:
@@ -435,7 +435,7 @@ describe("the ready gates read the REBUILT ability, not the descriptor", () => {
             definition: {
                 name: "Test Json",
                 types: ["Enchantment"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "test-2698-json-trigger",
                         oracleText:

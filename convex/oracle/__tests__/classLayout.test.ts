@@ -6,7 +6,7 @@
 //     never `incomparable`, which would pass a mismatch).
 //  3. REFUSALS — a card is refused whole, never truncated.
 //  4. THE ENGINE — a compiled Class driven through the real stack and the real
-//     layer system: what `compiledTriggeredAbilities` on a bar becomes, and each
+//     layer system: what `triggerDescriptors` on a bar becomes, and each
 //     section static that is not an `applies` predicate, below and at its level.
 
 import { describe, expect, it } from "vitest";
@@ -87,7 +87,7 @@ describe("Class layout — golden (CR 716.2a / 716.3)", () => {
                 subtypes: ["Class"],
                 manaCost: { U: 1 },
                 oracleText: STORMCHASER_LINES.join("\n"),
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "stormchaser-s-talent-trigger",
                         oracleText: ETB_LINE,
@@ -106,7 +106,7 @@ describe("Class layout — golden (CR 716.2a / 716.3)", () => {
                         level: 2,
                         cost: { X: 3, U: 1 },
                         costLabel: "{3}{U}",
-                        compiledTriggeredAbilities: [
+                        triggerDescriptors: [
                             {
                                 id: "stormchaser-s-talent-trigger-level-2",
                                 oracleText: LEVEL_2_LINE,
@@ -131,7 +131,7 @@ describe("Class layout — golden (CR 716.2a / 716.3)", () => {
                         level: 3,
                         cost: { X: 5, U: 1 },
                         costLabel: "{5}{U}",
-                        compiledTriggeredAbilities: [
+                        triggerDescriptors: [
                             {
                                 id: "stormchaser-s-talent-trigger-level-3",
                                 oracleText: LEVEL_3_LINE,
@@ -277,9 +277,7 @@ describe("Whenever you cast an instant or sorcery spell (CR 205.2a)", () => {
             "Whenever you cast an instant or sorcery spell, draw a card."
         );
         if (outcome.state === "unparsed") throw new Error("unparsed");
-        expect(
-            outcome.definition.compiledTriggeredAbilities?.[0]?.head
-        ).toEqual({
+        expect(outcome.definition.triggerDescriptors?.[0]?.head).toEqual({
             kind: "spell-cast",
             scope: "you",
             filter: { types: ["Instant", "Sorcery"] },

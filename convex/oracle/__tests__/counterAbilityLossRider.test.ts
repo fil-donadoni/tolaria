@@ -33,7 +33,7 @@ describe("ability-loss counter rider — golden (CR 613.1f, CR 611.2b)", () => {
         );
         expect(outcome.state).toBe("ready");
         if (outcome.state === "unparsed") return;
-        const trigger = outcome.definition.compiledTriggeredAbilities![0]!;
+        const trigger = outcome.definition.triggerDescriptors![0]!;
         expect(sortKeys(trigger.targetRequirement)).toEqual(
             sortKeys({
                 type: "spell",

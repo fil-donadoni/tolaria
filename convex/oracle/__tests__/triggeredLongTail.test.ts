@@ -43,7 +43,7 @@ const GOLDENS: readonly {
             toughness: 2,
             oracleText:
                 "Kicker {R} and/or {W} (You may pay an additional {R} and/or {W} as you cast this spell.)\nWhen this creature enters, if it was kicked with its {R} kicker, it deals 2 damage to any target.\nWhen this creature enters, if it was kicked with its {W} kicker, destroy target artifact.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "thornscape-battlemage-trigger",
                     oracleText:
@@ -163,7 +163,7 @@ const GOLDENS: readonly {
             toughness: 2,
             oracleText:
                 "Kicker {1}{G} and/or {2}{U} (You may pay an additional {1}{G} and/or {2}{U} as you cast this spell.)\nWhen this creature enters, if it was kicked with its {1}{G} kicker, destroy target creature with flying.\nWhen this creature enters, if it was kicked with its {2}{U} kicker, draw two cards.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "sunscape-battlemage-trigger",
                     oracleText:
@@ -304,7 +304,7 @@ const GOLDENS: readonly {
                     ],
                 },
             ],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "palinchron-trigger",
                     oracleText:
@@ -370,7 +370,7 @@ const GOLDENS: readonly {
             },
             oracleText:
                 "At the beginning of your upkeep, you gain X life, where X is the number of cards in your hand minus 4.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "ivory-tower-trigger",
                     oracleText:
@@ -421,7 +421,7 @@ const GOLDENS: readonly {
             },
             oracleText:
                 "At the beginning of each player's upkeep, this enchantment deals X damage to that player, where X is 4 minus the number of cards in their hand.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "storm-world-trigger",
                     oracleText:
@@ -483,7 +483,7 @@ const GOLDENS: readonly {
             toughness: 3,
             oracleText:
                 "At the beginning of your upkeep, you draw X cards and you lose X life, where X is the number of Zombies you control.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "graveborn-muse-trigger",
                     oracleText:
@@ -551,7 +551,7 @@ const GOLDENS: readonly {
             oracleText:
                 "Protection from blue (This creature can't be blocked, targeted, dealt damage, or enchanted by anything blue.)\nWhenever this creature attacks, it gets +2/+0 until end of turn for each other attacking Goblin.",
             staticAbilities: ["protection from blue"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "goblin-piledriver-trigger",
                     oracleText:
@@ -711,7 +711,7 @@ describe("the compiled kicker gate decides at the engine, per kicker (CR 603.4)"
     )!;
     const abilities = (
         thornscape.expected as unknown as CardDefinition
-    ).compiledTriggeredAbilities!.map(resolveCompiledTrigger);
+    ).triggerDescriptors!.map(resolveCompiledTrigger);
 
     const paid = (kickerId: string) =>
         ({ kickerPayments: { [kickerId]: 1 } }) as unknown as PermanentView;

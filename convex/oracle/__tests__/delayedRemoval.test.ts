@@ -282,7 +282,7 @@ describe("delayed removal — golden fixtures (CR 603.7a)", () => {
             oracleText: SPIDER_CLIMB.oracleText,
             castAsThoughFlash: true,
             targetRequirement: { type: "Creature", count: 1 },
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 CLEANUP_SACRIFICE("spider-climb-cleanup-sacrifice"),
             ],
             compiledStaticEffects: [

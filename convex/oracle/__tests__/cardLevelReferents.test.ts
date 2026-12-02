@@ -97,7 +97,7 @@ describe("card-level referents — golden fixtures (issue #10351)", () => {
                 toughness: 1,
                 oracleText:
                     "Offspring {2} (You may pay an additional {2} as you cast this spell. If you do, when this creature enters, create a 1/1 token copy of it.)\nWhen this creature dies, it deals 1 damage to target player.",
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "offspring-token-copy-offspring",
                         oracleText:
@@ -205,7 +205,7 @@ describe("card-level referents — golden fixtures (issue #10351)", () => {
                         },
                     },
                 ],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "brash-taunter-trigger",
                         oracleText:
@@ -252,7 +252,7 @@ describe("card-level referents — golden fixtures (issue #10351)", () => {
                 toughness: 4,
                 oracleText:
                     "When this creature enters, it fights up to one target creature you don't control. (Each deals damage equal to its power to the other.)",
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "pheres-band-brawler-trigger",
                         oracleText:
@@ -350,7 +350,7 @@ describe("card-level referents — golden fixtures (issue #10351)", () => {
                 oracleText:
                     "Flying\nWhen this creature enters, exile up to one other target creature you control. Return it to the battlefield under its owner's control at the beginning of the next end step.",
                 staticAbilities: ["flying"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "skyskipper-duo-trigger",
                         oracleText:

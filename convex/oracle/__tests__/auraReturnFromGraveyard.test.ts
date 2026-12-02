@@ -43,7 +43,7 @@ describe("Aura return from the graveyard, attached to the entering creature", ()
             "When a creature with mana value 6 or greater enters, you may return this card from your graveyard to the battlefield attached to that creature."
         );
         if (outcome.state === "unparsed") throw new Error(outcome.state);
-        const trigger = outcome.definition.compiledTriggeredAbilities?.[0];
+        const trigger = outcome.definition.triggerDescriptors?.[0];
         expect(trigger?.zone).toBe("graveyard");
         expect(JSON.stringify(trigger?.effects)).toContain(
             '{"op":"moveZone","target":{"ref":"$source"},"from":"graveyard","to":"battlefield","attachTo":{"ref":"$event.instanceId"}}'

@@ -66,7 +66,7 @@ describe("this Spacecraft names the source (CR 205.3g)", () => {
         const outcome = compileCard(SUUROK);
         expect(outcome.state).toBe("ready");
         if (outcome.state !== "ready") return;
-        expect(outcome.definition.compiledTriggeredAbilities).toEqual([
+        expect(outcome.definition.triggerDescriptors).toEqual([
             {
                 id: "suurok-class-science-vessel-trigger",
                 oracleText: "When this Spacecraft enters, draw a card.",
@@ -89,7 +89,7 @@ describe('a sentence-initial "Then" (CR 608.2c)', () => {
                 types: ["Artifact"],
                 subtypes: ["Spacecraft"],
                 oracleText: EXTINGUISHER_BATTLESHIP.oracleText,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "extinguisher-battleship-trigger",
                         oracleText: BATTLESHIP_TRIGGER,

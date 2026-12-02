@@ -354,7 +354,7 @@ const POWDER_KEG_DEFINITION: CompiledDefinition = {
             ],
         },
     ],
-    compiledTriggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "powder-keg-trigger",
             oracleText:
@@ -433,7 +433,7 @@ const GOBLIN_PYROMANCER_DEFINITION: CompiledDefinition = {
     toughness: 2,
     oracleText:
         "When this creature enters, Goblin creatures get +3/+0 until end of turn.\nAt the beginning of the end step, destroy all Goblins.",
-    compiledTriggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "goblin-pyromancer-trigger",
             oracleText:
@@ -495,7 +495,7 @@ const DYSTOPIA_UPKEEP_DEFINITION: CompiledDefinition = {
     manaCost: { X: 1, B: 2 },
     oracleText:
         "At the beginning of each player's upkeep, that player sacrifices a green or white permanent of their choice.",
-    compiledTriggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "dystopia-trigger",
             oracleText:

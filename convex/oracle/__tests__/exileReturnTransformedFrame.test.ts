@@ -34,7 +34,7 @@ function activatedEffects(outcome: CompileOutcome) {
 
 function triggeredEffects(outcome: CompileOutcome) {
     if (outcome.state === "unparsed") throw new Error("does not parse");
-    return outcome.definition.compiledTriggeredAbilities?.[0]?.effects;
+    return outcome.definition.triggerDescriptors?.[0]?.effects;
 }
 
 /** CR 201.5c — only a legendary card's short name reads as itself. */
@@ -120,8 +120,8 @@ describe("exile-return-transformed frame — forms (CR 712.14a)", () => {
         );
         if (when.state === "unparsed" || whenever.state === "unparsed")
             throw new Error("does not parse");
-        expect(when.definition.compiledTriggeredAbilities?.[0]?.head).toEqual(
-            whenever.definition.compiledTriggeredAbilities?.[0]?.head
+        expect(when.definition.triggerDescriptors?.[0]?.head).toEqual(
+            whenever.definition.triggerDescriptors?.[0]?.head
         );
     });
 });

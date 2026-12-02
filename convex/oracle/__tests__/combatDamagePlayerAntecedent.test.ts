@@ -37,7 +37,7 @@ describe("combat-damage head names the damaged player — golden (CR 510.1)", ()
                 oracleText:
                     "Flying, haste\nWhenever this creature deals combat damage to a player, that player discards a card.",
                 staticAbilities: ["flying", "haste"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "blazing-specter-trigger",
                         oracleText:

@@ -24,7 +24,7 @@ const gibbons = (tail: string) =>
 const effectsOf = (tail: string) => {
     const outcome = gibbons(tail);
     if (outcome.state === "unparsed") throw new Error(`unparsed: ${tail}`);
-    return outcome.definition.compiledTriggeredAbilities![0]!.effects;
+    return outcome.definition.triggerDescriptors![0]!.effects;
 };
 
 describe("become-creature (CR 205.1a, CR 613.1d)", () => {

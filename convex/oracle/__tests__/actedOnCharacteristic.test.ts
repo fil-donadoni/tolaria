@@ -177,9 +177,7 @@ describe("acted-on characteristic — goldens (CR 208.1 / 202.3, issue #4248)", 
 
     it("Razor Hippogriff: a graveyard card's mana value survives the zone change", () => {
         const definition = compiled(RAZOR_HIPPOGRIFF);
-        expect(
-            sortKeys(definition.compiledTriggeredAbilities?.[0]?.effects)
-        ).toEqual(
+        expect(sortKeys(definition.triggerDescriptors?.[0]?.effects)).toEqual(
             sortKeys([
                 {
                     op: "moveZone",

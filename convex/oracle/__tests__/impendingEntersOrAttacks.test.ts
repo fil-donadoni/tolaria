@@ -112,8 +112,8 @@ describe('"Whenever this permanent enters or attacks" (CR 603.2)', () => {
                     "Deathtouch\nWhenever this creature enters or attacks, create two 2/2 black Zombie creature tokens.",
             })
         );
-        expect(def.compiledTriggeredAbilities).toHaveLength(1);
-        expect(def.compiledTriggeredAbilities?.[0]?.head).toEqual({
+        expect(def.triggerDescriptors).toHaveLength(1);
+        expect(def.triggerDescriptors?.[0]?.head).toEqual({
             kind: "enters-or-attacks",
         });
     });
@@ -122,7 +122,7 @@ describe('"Whenever this permanent enters or attacks" (CR 603.2)', () => {
         const def = compiled(
             headProbe("Whenever this permanent enters or attacks")
         );
-        expect(def.compiledTriggeredAbilities?.[0]?.head).toEqual({
+        expect(def.triggerDescriptors?.[0]?.head).toEqual({
             kind: "enters-or-attacks",
         });
     });

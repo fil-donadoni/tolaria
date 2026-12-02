@@ -81,10 +81,10 @@ describe("compiled transform back face (CR 712.8e)", () => {
 
     it("keeps the descriptor on the face, and the expansion rebuilds it there", () => {
         const raw = definition(LINE);
-        expect(raw.backFace?.compiledTriggeredAbilities).toHaveLength(1);
+        expect(raw.backFace?.triggerDescriptors).toHaveLength(1);
         expect(raw.backFace?.triggeredAbilities).toBeUndefined();
         const face = expandCompiledTriggers(raw).backFace!;
-        expect(face.compiledTriggeredAbilities).toBeUndefined();
+        expect(face.triggerDescriptors).toBeUndefined();
         expect(face.triggeredAbilities?.[0].event).toBe(
             "PERMANENT_TRANSFORMED"
         );

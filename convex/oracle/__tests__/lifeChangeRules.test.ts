@@ -16,7 +16,7 @@ import { resolveCompiledTrigger } from "../../cards/compiledTriggers";
 import { resolveEntersWithCounters } from "../../cards/entersWith";
 import { getEventFieldRow } from "../../cards/eventFields";
 import type {
-    CompiledTriggeredAbility,
+    TriggerDescriptor,
     GameEvent,
     PermanentView,
     TriggerStateView,
@@ -129,7 +129,7 @@ describe("life-change trigger heads — goldens (CR 119.9, CR 119.3, CR 603.2)",
                 power: 2,
                 toughness: 2,
                 oracleText: AJANIS_PRIDEMATE.oracleText,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "ajani-s-pridemate-trigger",
                         oracleText: AJANIS_PRIDEMATE.oracleText,
@@ -161,7 +161,7 @@ describe("life-change trigger heads — goldens (CR 119.9, CR 119.3, CR 603.2)",
                 types: ["Enchantment"],
                 manaCost: { X: 3, B: 2 },
                 oracleText: SANGUINE_BOND.oracleText,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "sanguine-bond-trigger",
                         oracleText: SANGUINE_BOND.oracleText,
@@ -197,7 +197,7 @@ describe("life-change trigger heads — goldens (CR 119.9, CR 119.3, CR 603.2)",
                 toughness: 4,
                 oracleText: WAX_WANE_WITNESS.oracleText,
                 staticAbilities: ["flying", "vigilance"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "wax-wane-witness-trigger",
                         oracleText: text,
@@ -284,7 +284,7 @@ describe("life-changed-this-turn condition (CR 119.3, CR 603.4)", () => {
                         ],
                     },
                 ],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "flamecache-gecko-trigger",
                         oracleText:
@@ -397,16 +397,14 @@ const gained = (playerId: string, amount = 2): GameEvent => ({
 const lost = (playerId: string, amount = 2): GameEvent =>
     ({ type: "LIFE_LOST", playerId, amount, fromDamage: false }) as GameEvent;
 
-function descriptor(
-    over: Partial<CompiledTriggeredAbility>
-): CompiledTriggeredAbility {
+function descriptor(over: Partial<TriggerDescriptor>): TriggerDescriptor {
     return {
         id: "probe",
         oracleText: "probe",
         head: { kind: "life-gained", scope: "you" },
         effects: [],
         ...over,
-    } as CompiledTriggeredAbility;
+    } as TriggerDescriptor;
 }
 
 describe("the rebuilt life-change triggers (CR 119.9, CR 603.2)", () => {
@@ -451,7 +449,7 @@ describe("the rebuilt life-change triggers (CR 119.9, CR 603.2)", () => {
 
 describe("the compiled life-tally gate (CR 119.3, CR 603.4)", () => {
     function gate(
-        condition: CompiledTriggeredAbility["condition"],
+        condition: TriggerDescriptor["condition"],
         tallies: Pick<GameState, "lifeGainedThisTurn" | "lifeLostThisTurn">
     ): boolean {
         const ability = resolveCompiledTrigger(

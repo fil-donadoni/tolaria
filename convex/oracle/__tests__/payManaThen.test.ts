@@ -20,7 +20,7 @@ function effectsOf(oracleText: string) {
     const outcome = compileCard(creature(oracleText));
     if (outcome.state === "unparsed")
         throw new Error(JSON.stringify(outcome.gaps));
-    return outcome.definition.compiledTriggeredAbilities![0]!;
+    return outcome.definition.triggerDescriptors![0]!;
 }
 
 describe("fixed mana payment gates its payoff (CR 118.12)", () => {

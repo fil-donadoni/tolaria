@@ -36,7 +36,7 @@ function triggers(card: ReturnType<typeof oracleCard>) {
         throw new Error(
             `${card.name} unparsed: ${JSON.stringify(outcome.gaps)}`
         );
-    return outcome.definition.compiledTriggeredAbilities;
+    return outcome.definition.triggerDescriptors;
 }
 
 /** WHERE the compiler gave up on a card it refuses. */

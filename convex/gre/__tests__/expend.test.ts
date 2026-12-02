@@ -37,7 +37,7 @@ registerTokenDefinition({
     subtypes: ["Raccoon"],
     power: 1,
     toughness: 1,
-    compiledTriggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "test-10354-expend-watcher-trigger",
             oracleText: "Whenever you expend 4, you gain 3 life.",

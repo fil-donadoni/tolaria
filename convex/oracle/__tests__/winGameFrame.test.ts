@@ -34,7 +34,7 @@ describe("winGame frame — golden", () => {
                 types: ["Enchantment"],
                 manaCost: { X: 2, G: 2 },
                 oracleText: EPIC_STRUGGLE,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "epic-struggle-trigger",
                         oracleText: EPIC_STRUGGLE,

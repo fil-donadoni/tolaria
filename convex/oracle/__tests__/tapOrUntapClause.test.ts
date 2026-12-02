@@ -80,7 +80,7 @@ describe("tap or untap clause — goldens (CR 701.26a, CR 608.2d)", () => {
                         ],
                     },
                 ],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "sewer-veillance-cam-trigger",
                         oracleText:
@@ -119,7 +119,7 @@ describe("tap or untap clause — goldens (CR 701.26a, CR 608.2d)", () => {
                 toughness: 1,
                 oracleText,
                 staticAbilities: ["flash", "flying"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "pestermite-trigger",
                         oracleText:
@@ -303,7 +303,7 @@ describe("tap or untap clause — goldens (CR 701.26a, CR 608.2d)", () => {
                         abilityId: "ghostly-touch-granted",
                     },
                 ],
-                compiledTriggeredGrantTemplates: [
+                triggerGrantDescriptors: [
                     {
                         id: "ghostly-touch-granted",
                         oracleText:

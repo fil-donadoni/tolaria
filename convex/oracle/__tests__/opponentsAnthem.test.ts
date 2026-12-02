@@ -139,7 +139,7 @@ describe("goldens", () => {
             toughness: 1,
             oracleText,
             staticAbilities: ["warp"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "codecracker-hound-trigger",
                     oracleText: enters,

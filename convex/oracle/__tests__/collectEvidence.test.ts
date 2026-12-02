@@ -87,7 +87,7 @@ describe("Optional collect evidence (CR 701.59c)", () => {
                 collectEvidence: 6,
             },
         ]);
-        const trigger = def.compiledTriggeredAbilities?.[0];
+        const trigger = def.triggerDescriptors?.[0];
         expect(trigger?.effects?.[1]).toEqual({
             op: "if",
             predicate: {
@@ -111,12 +111,10 @@ describe("Optional collect evidence (CR 701.59c)", () => {
         const def = definition(
             `${LINE}\nWhen this creature enters, if evidence was collected, draw a card.`
         );
-        expect(def.compiledTriggeredAbilities?.[0]?.effects?.[0]).toMatchObject(
-            {
-                op: "if",
-                predicate: { left: { additionalCostPaid: "collect-evidence" } },
-            }
-        );
+        expect(def.triggerDescriptors?.[0]?.effects?.[0]).toMatchObject({
+            op: "if",
+            predicate: { left: { additionalCostPaid: "collect-evidence" } },
+        });
     });
 
     it("refuses a gate on a card that prints no such cost: it could never open", () => {

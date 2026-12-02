@@ -72,7 +72,7 @@ describe("linked exile pile returned to the battlefield (CR 607.2a)", () => {
                         targetRequirement: { type: "Creature", count: 1 },
                     },
                 ],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "parallax-wave-trigger",
                         oracleText: RETURN,

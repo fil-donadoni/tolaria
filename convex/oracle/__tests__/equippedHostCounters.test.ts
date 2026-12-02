@@ -115,9 +115,7 @@ describe("equipped creature — golden (CR 301.5a, CR 115.10)", () => {
         expect(sortKeys(outcome.definition)).toEqual(
             sortKeys(fixture.expected)
         );
-        expect(
-            outcome.definition.compiledTriggeredAbilities?.[0]?.effects
-        ).toEqual([
+        expect(outcome.definition.triggerDescriptors?.[0]?.effects).toEqual([
             {
                 op: "counters",
                 action: "add",
@@ -228,7 +226,7 @@ function resolveTrigger(state: GameState, definition: CardDefinition): void {
         id: "blade-trigger",
         zone: "stack",
         castById: "p1",
-        triggeredAbilityId: definition.compiledTriggeredAbilities?.[0]?.id,
+        triggeredAbilityId: definition.triggerDescriptors?.[0]?.id,
         triggerSourceId: source.id,
         triggerEvent: {
             type: "CREATURE_DIED",

@@ -196,7 +196,7 @@ describe("Reveal a hand, pick a card — golden fixtures (CR 701.20a, CR 701.9b)
                 power: 3,
                 toughness: 2,
                 oracleText: text,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "grief-trigger",
                         oracleText: text,
@@ -236,7 +236,7 @@ describe("Reveal a hand, pick a card — golden fixtures (CR 701.20a, CR 701.9b)
                 power: 1,
                 toughness: 1,
                 oracleText: text,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "mesmeric-fiend-trigger",
                         oracleText: text,
@@ -288,7 +288,7 @@ describe("Optional hand exile gating an effect — golden fixture (CR 608.2c)", 
                         ],
                     },
                 ],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "forsaken-city-trigger",
                         oracleText: trigger,

@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../cards/catalogue";
 import { resolveCompiledTrigger } from "../../cards/compiledTriggers";
 import type {
-    CompiledTriggeredAbility,
+    TriggerDescriptor,
     PermanentView,
     TriggerStateView,
 } from "../../cards/types";
@@ -64,7 +64,7 @@ describe("self-has-type condition (CR 603.4)", () => {
 });
 
 describe("the compiled gate reads the live card types (CR 603.4)", () => {
-    const descriptor: CompiledTriggeredAbility = {
+    const descriptor: TriggerDescriptor = {
         id: "probe-self-has-type",
         oracleText: "probe",
         head: { kind: "spell-cast", scope: "opponent" },

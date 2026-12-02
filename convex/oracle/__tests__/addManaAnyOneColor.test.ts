@@ -47,7 +47,7 @@ describe("add X mana of any one color (CR 106.1a, CR 107.3)", () => {
                 types: ["Enchantment"],
                 manaCost: { G: 1 },
                 oracleText: CARPET_TEXT,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "carpet-of-flowers-trigger",
                         oracleText: CARPET_TEXT,
@@ -190,7 +190,7 @@ describe("add one mana of any color (CR 106.1a)", () => {
                 power: 2,
                 toughness: 1,
                 oracleText: SENTINEL_TEXT,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "quirion-sentinel-trigger",
                         oracleText: SENTINEL_TEXT,

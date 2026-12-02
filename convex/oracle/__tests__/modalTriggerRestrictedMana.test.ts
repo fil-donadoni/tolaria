@@ -62,7 +62,7 @@ describe("modal triggered ability (CR 700.2b / 603.3c) — goldens", () => {
         );
         expect(outcome.state).toBe("ready");
         if (outcome.state !== "ready") return;
-        const trigger = outcome.definition.compiledTriggeredAbilities![0]!;
+        const trigger = outcome.definition.triggerDescriptors![0]!;
         expect(trigger.effects).toEqual([]);
         expect(trigger.modes).toHaveLength(2);
         expect(trigger.modes![1]!.targetRequirement).toEqual({
@@ -81,7 +81,7 @@ describe("modal triggered ability — the compile gate reads the modes", () => {
         );
         if (outcome.state !== "ready") throw new Error("not ready");
         const definition = structuredClone(outcome.definition);
-        const modes = definition.compiledTriggeredAbilities![0]!.modes!;
+        const modes = definition.triggerDescriptors![0]!.modes!;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (modes[0] as any).effects = [
             { op: "draw", player: { ref: "$nonexistent" }, count: 1 },

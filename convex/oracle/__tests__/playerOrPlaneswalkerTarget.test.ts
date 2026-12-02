@@ -48,7 +48,7 @@ describe("target player or planeswalker — golden fixtures (CR 115.1, CR 120.3)
                 toughness: 2,
                 oracleText: text,
                 staticAbilities: ["haste"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "keldon-champion-trigger",
                         oracleText:

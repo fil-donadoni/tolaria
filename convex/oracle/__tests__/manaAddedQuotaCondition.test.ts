@@ -8,7 +8,7 @@
 //     different quantifier, and a head that has no per-turn cap factory.
 
 import { describe, expect, it } from "vitest";
-import type { CompiledTriggeredAbility } from "../../cards/compiledTriggers";
+import type { TriggerDescriptor } from "../../cards/compiledTriggers";
 import { resolveCompiledTrigger } from "../../cards/compiledTriggers";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
@@ -30,11 +30,11 @@ function enchantment(oracleText: string) {
     });
 }
 
-function abilitiesOf(oracleText: string): readonly CompiledTriggeredAbility[] {
+function abilitiesOf(oracleText: string): readonly TriggerDescriptor[] {
     const outcome = compileCard(enchantment(oracleText));
     if (outcome.state === "unparsed")
         throw new Error(`unparsed: ${JSON.stringify(outcome.gaps)}`);
-    return outcome.definition.compiledTriggeredAbilities ?? [];
+    return outcome.definition.triggerDescriptors ?? [];
 }
 
 const refused = (oracleText: string) =>

@@ -8,7 +8,7 @@
 //     that is not the Aura's host.
 
 import { describe, expect, it } from "vitest";
-import type { CompiledTriggeredAbility } from "../../cards/compiledTriggers";
+import type { TriggerDescriptor } from "../../cards/compiledTriggers";
 import { resolveCompiledTrigger } from "../../cards/compiledTriggers";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
@@ -26,13 +26,13 @@ const aura = (name: string, manaCost: string, body: string) =>
 
 function abilitiesOf(
     card: ReturnType<typeof oracleCard>
-): readonly CompiledTriggeredAbility[] {
+): readonly TriggerDescriptor[] {
     const outcome = compileCard(card);
     if (outcome.state === "unparsed")
         throw new Error(
             `${card.name} unparsed: ${JSON.stringify(outcome.gaps)}`
         );
-    return outcome.definition.compiledTriggeredAbilities ?? [];
+    return outcome.definition.triggerDescriptors ?? [];
 }
 
 const refused = (card: ReturnType<typeof oracleCard>) =>

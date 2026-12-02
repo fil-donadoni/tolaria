@@ -58,7 +58,7 @@ describe("free graveyard cast during resolution (CR 608.2g, CR 118.9)", () => {
                 power: 4,
                 toughness: 4,
                 oracleText,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "daring-waverider-trigger",
                         oracleText,
@@ -112,7 +112,7 @@ describe("free graveyard cast during resolution (CR 608.2g, CR 118.9)", () => {
                 toughness: 6,
                 oracleText,
                 staticAbilities: ["flash"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "torrential-gearhulk-trigger",
                         oracleText: ability,

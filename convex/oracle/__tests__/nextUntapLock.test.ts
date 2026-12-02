@@ -63,7 +63,7 @@ function expected(
         power: pt,
         toughness: pt,
         oracleText: text,
-        compiledTriggeredAbilities: [
+        triggerDescriptors: [
             {
                 id: `${name.toLowerCase().replace(" ", "-")}-trigger`,
                 oracleText: text,
@@ -189,7 +189,7 @@ describe("one announced permanent, its controller's next untap step (CR 502.3)",
                 toughness: 3,
                 oracleText: FOGWALKER.oracleText,
                 staticAbilities: ["skulk"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "fogwalker-trigger",
                         oracleText: LOCK_TEXT,
@@ -227,7 +227,7 @@ describe("one announced permanent, its controller's next untap step (CR 502.3)",
                         useStack: false,
                     },
                 ],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "skyline-cascade-trigger",
                         oracleText: LAND_LOCK_TEXT,

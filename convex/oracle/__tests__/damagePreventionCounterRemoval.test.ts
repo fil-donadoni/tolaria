@@ -120,7 +120,7 @@ describe("damage prevention counter removal — golden fixtures (CR 615)", () =>
                 toughness: 0,
                 oracleText: PHANTOM_NISHOBA.oracleText,
                 staticAbilities: ["trample"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "phantom-nishoba-trigger",
                         oracleText:

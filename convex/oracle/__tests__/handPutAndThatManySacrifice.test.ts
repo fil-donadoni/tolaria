@@ -32,7 +32,7 @@ function effectsOf(oracleText: string, typeLine = "Creature — Goblin") {
     );
     if (outcome.state === "unparsed")
         throw new Error(`unparsed: ${JSON.stringify(outcome.gaps)}`);
-    return outcome.definition.compiledTriggeredAbilities?.[0]?.effects;
+    return outcome.definition.triggerDescriptors?.[0]?.effects;
 }
 
 const refused = (oracleText: string) =>

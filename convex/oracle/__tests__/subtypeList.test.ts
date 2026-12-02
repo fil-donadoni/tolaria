@@ -56,7 +56,7 @@ const GOLDENS: readonly [form: string, card: OracleCard, expected: object][] = [
             toughness: 4,
             oracleText:
                 "When this creature enters, look at the top four cards of your library. You may reveal an Elemental, Island, or Mountain card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "eclipsed-flamekin-trigger",
                     oracleText:
@@ -166,7 +166,7 @@ const GOLDENS: readonly [form: string, card: OracleCard, expected: object][] = [
             oracleText:
                 "Menace\nWhenever this creature attacks, each opponent loses X life and you gain X life, where X is the number of other Squirrels, Bats, Lizards, and Rats you control.",
             staticAbilities: ["menace"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "valley-rotcaller-trigger",
                     oracleText:
@@ -239,7 +239,7 @@ const GOLDENS: readonly [form: string, card: OracleCard, expected: object][] = [
             oracleText:
                 "Flying\nWhen this creature enters, you gain 2 life for each other creature you control.",
             staticAbilities: ["flying"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "goldnight-redeemer-trigger",
                     oracleText:
@@ -337,7 +337,7 @@ const GOLDENS: readonly [form: string, card: OracleCard, expected: object][] = [
             toughness: 2,
             oracleText:
                 "When this creature enters, mill three cards, then put a +1/+1 counter on this creature for each creature card in your graveyard. (To mill three cards, put the top three cards of your library into your graveyard.)",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "moldgraf-millipede-trigger",
                     oracleText:
@@ -444,7 +444,7 @@ const GOLDENS: readonly [form: string, card: OracleCard, expected: object][] = [
             toughness: 2,
             oracleText:
                 "Offspring {2} (You may pay an additional {2} as you cast this spell. If you do, when this creature enters, create a 1/1 token copy of it.)\nAt the beginning of combat on your turn, target Mouse you control gains your choice of double strike or trample until end of turn.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "offspring-token-copy-offspring",
                     oracleText:
@@ -801,9 +801,7 @@ describe("subtype lists — lines whose printer has another gap", () => {
         );
         expect(outcome.state).not.toBe("unparsed");
         if (outcome.state === "unparsed") return;
-        expect(
-            outcome.definition.compiledTriggeredAbilities![0]!.effects
-        ).toEqual([
+        expect(outcome.definition.triggerDescriptors![0]!.effects).toEqual([
             {
                 op: "counters",
                 action: "add",

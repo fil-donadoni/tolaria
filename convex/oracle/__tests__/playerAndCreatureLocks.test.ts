@@ -199,7 +199,7 @@ describe("golden: locks", () => {
                 oracleText:
                     "Flying\nWhenever this creature attacks, defending player can't cast spells this turn.",
                 staticAbilities: ["flying"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "xantid-swarm-trigger",
                         oracleText:
@@ -235,7 +235,7 @@ describe("golden: locks", () => {
                 toughness: 3,
                 oracleText:
                     "Whenever this creature attacks, defending player loses 1 life and you gain 1 life.",
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "agate-blade-assassin-trigger",
                         oracleText:

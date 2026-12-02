@@ -20,20 +20,20 @@
 // the right number?) is `gre/__tests__/compiledDamageTriggers.test.ts`.
 
 import { describe, expect, it } from "vitest";
-import type { CompiledTriggeredAbility } from "../../cards/compiledTriggers";
+import type { TriggerDescriptor } from "../../cards/compiledTriggers";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
 import { oracleCard } from "./oracle.fixture";
 
 function abilitiesOf(
     card: ReturnType<typeof oracleCard>
-): readonly CompiledTriggeredAbility[] {
+): readonly TriggerDescriptor[] {
     const outcome = compileCard(card);
     if (outcome.state === "unparsed")
         throw new Error(
             `${card.name} unparsed: ${JSON.stringify(outcome.gaps)}`
         );
-    return outcome.definition.compiledTriggeredAbilities ?? [];
+    return outcome.definition.triggerDescriptors ?? [];
 }
 
 function creature(name: string, oracleText: string) {
@@ -435,7 +435,7 @@ describe("damage trigger heads — goldens behind the damaged player (CR 120.3)"
                 oracleText:
                     "Flying\nWhenever this creature deals damage to an opponent, that player discards a card at random.",
                 staticAbilities: ["flying"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "hypnotic-specter-trigger",
                         oracleText:
@@ -488,7 +488,7 @@ describe("damage trigger heads — goldens behind the damaged player (CR 120.3)"
                 oracleText:
                     "Trample\nWhenever this creature deals damage to an opponent, you draw a card and that opponent discards a card.",
                 staticAbilities: ["trample"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "fungal-shambler-trigger",
                         oracleText:

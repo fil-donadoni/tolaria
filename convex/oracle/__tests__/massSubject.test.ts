@@ -178,7 +178,7 @@ describe("Mass subject — golden fixtures (CR 110.1, CR 701.8a)", () => {
                 toughness: 3,
                 oracleText:
                     "When this creature enters, tap all lands you control.",
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "silt-crawler-trigger",
                         oracleText:
@@ -220,7 +220,7 @@ describe("Mass subject — golden fixtures (CR 110.1, CR 701.8a)", () => {
                 toughness: undefined,
             })
         );
-        expect(definition.compiledTriggeredAbilities?.[0]?.effects).toEqual([
+        expect(definition.triggerDescriptors?.[0]?.effects).toEqual([
             {
                 op: "forEach",
                 select: {
@@ -281,7 +281,7 @@ describe("Mass subject — golden fixtures (CR 110.1, CR 701.8a)", () => {
 
     it("kicked replaces the base sweep, `all <type> you control`: Desolation Angel", () => {
         const definition = compiled(desolationAngel());
-        expect(definition.compiledTriggeredAbilities?.[0]).toEqual({
+        expect(definition.triggerDescriptors?.[0]).toEqual({
             id: "desolation-angel-trigger",
             oracleText:
                 "When this creature enters, destroy all lands you control. If it was kicked, destroy all lands instead.",
@@ -308,7 +308,7 @@ describe("Mass subject — golden fixtures (CR 110.1, CR 701.8a)", () => {
 
     it("kicked replaces the base sweep, `all other <type> you control`: Desolation Giant", () => {
         const definition = compiled(desolationGiant());
-        expect(definition.compiledTriggeredAbilities?.[0]?.effects).toEqual([
+        expect(definition.triggerDescriptors?.[0]?.effects).toEqual([
             {
                 op: "if",
                 predicate: { left: { kickerCount: true }, op: "ge", right: 1 },
@@ -598,8 +598,7 @@ describe("Mass subject — lowering invariants", () => {
     it("the replacement rides `then` and the base rides `else`", () => {
         // Kicked = the WIDER sweep. Swapping the branches would make the
         // unkicked Desolation Angel destroy the opponent's lands.
-        const trigger =
-            compiled(desolationAngel()).compiledTriggeredAbilities![0]!;
+        const trigger = compiled(desolationAngel()).triggerDescriptors![0]!;
         const gate = trigger.effects[0] as {
             then: { select: Record<string, unknown> }[];
             else: { select: Record<string, unknown> }[];

@@ -18,20 +18,20 @@
 // `gre/__tests__/compiledCombatDamageTriggers.test.ts`.
 
 import { describe, expect, it } from "vitest";
-import type { CompiledTriggeredAbility } from "../../cards/compiledTriggers";
+import type { TriggerDescriptor } from "../../cards/compiledTriggers";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
 import { oracleCard } from "./oracle.fixture";
 
 function abilitiesOf(
     card: ReturnType<typeof oracleCard>
-): readonly CompiledTriggeredAbility[] {
+): readonly TriggerDescriptor[] {
     const outcome = compileCard(card);
     if (outcome.state === "unparsed")
         throw new Error(
             `${card.name} unparsed: ${JSON.stringify(outcome.gaps)}`
         );
-    return outcome.definition.compiledTriggeredAbilities ?? [];
+    return outcome.definition.triggerDescriptors ?? [];
 }
 
 function creature(name: string, oracleText: string) {

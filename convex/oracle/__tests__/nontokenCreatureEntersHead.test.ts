@@ -42,7 +42,7 @@ describe("another nontoken creature you control enters — golden (CR 603.6a, 11
                 oracleText:
                     "Trample\nWhenever another nontoken creature you control enters, you may draw a card.",
                 staticAbilities: ["trample"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "soul-of-the-harvest-trigger",
                         oracleText:

@@ -37,7 +37,7 @@ describe("land-subtype enters head — golden (issue #8587)", () => {
                 subtypes: ["Treefolk"],
                 manaCost: { X: 4, G: 1 },
                 oracleText: REACH_TEXT,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "reach-of-branches-trigger",
                         oracleText:

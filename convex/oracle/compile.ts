@@ -91,7 +91,7 @@ const CLASS_SECTION_FIELDS = new Set<string>([
     "subtypes",
     "supertypes",
     "oracleText",
-    "compiledTriggeredAbilities",
+    "triggerDescriptors",
     "compiledStaticEffects",
     "extraLandDrops",
     "looksAtLibraryTop",
@@ -199,7 +199,7 @@ const TRANSFORM_BACK_FACE_FIELDS = new Set<string>([
     "loyalty",
     "staticAbilities",
     "activatedAbilities",
-    "compiledTriggeredAbilities",
+    "triggerDescriptors",
     "chapterAbilities",
     "oracleText",
 ]);
@@ -752,7 +752,7 @@ function classSectionRefusal(
     );
     if (carried.length > 0)
         return `class level ${level} section carries ${carried.join(", ")}, which has no level gate`;
-    const triggers = section.compiledTriggeredAbilities ?? [];
+    const triggers = section.triggerDescriptors ?? [];
     const statics = section.compiledStaticEffects ?? [];
     // CR 716.2 — the corpus prints no bar over an empty section.
     if (
@@ -788,7 +788,7 @@ const STATION_SECTION_FIELDS = new Set<string>([
     "oracleText",
     "staticAbilities",
     "activatedAbilities",
-    "compiledTriggeredAbilities",
+    "triggerDescriptors",
     "compiledStaticEffects",
 ]);
 
@@ -880,7 +880,7 @@ function compileStationCard(card: OracleCard): CompileOutcome {
         const {
             staticAbilities,
             activatedAbilities,
-            compiledTriggeredAbilities,
+            triggerDescriptors,
             compiledStaticEffects,
         } = outcome.definition;
         ungrantable.push(
@@ -908,13 +908,12 @@ function compileStationCard(card: OracleCard): CompileOutcome {
                       })),
                   }
                 : {}),
-            ...(compiledTriggeredAbilities
+            ...(triggerDescriptors
                 ? {
-                      compiledTriggeredAbilities:
-                          compiledTriggeredAbilities.map((t) => ({
-                              ...t,
-                              id: `${t.id}${suffix}`,
-                          })),
+                      triggerDescriptors: triggerDescriptors.map((t) => ({
+                          ...t,
+                          id: `${t.id}${suffix}`,
+                      })),
                   }
                 : {}),
             ...(compiledStaticEffects ? { compiledStaticEffects } : {}),
@@ -1005,7 +1004,7 @@ function compileClassLayout(card: OracleCard): CompileOutcome {
     if (top.state === "unparsed" || gaps.length > 0) return unparsed(gaps);
     // CR 716.3 — the top section functions at level 1, where no level is gained.
     if (
-        top.definition.compiledTriggeredAbilities?.some(
+        top.definition.triggerDescriptors?.some(
             (t) => t.head.kind === "class-level-gained"
         )
     ) {
@@ -1028,7 +1027,7 @@ function compileClassLayout(card: OracleCard): CompileOutcome {
                 { line: barLine, fragment: barLine, reason: refusal },
             ]);
         const {
-            compiledTriggeredAbilities,
+            triggerDescriptors,
             compiledStaticEffects,
             extraLandDrops,
             looksAtLibraryTop,
@@ -1037,13 +1036,12 @@ function compileClassLayout(card: OracleCard): CompileOutcome {
             ...bar,
             // Each section lowered alone, so each numbered its ids from one;
             // the card's abilities are told apart by id.
-            ...(compiledTriggeredAbilities
+            ...(triggerDescriptors
                 ? {
-                      compiledTriggeredAbilities:
-                          compiledTriggeredAbilities.map((t) => ({
-                              ...t,
-                              id: `${t.id}-level-${bar.level}`,
-                          })),
+                      triggerDescriptors: triggerDescriptors.map((t) => ({
+                          ...t,
+                          id: `${t.id}-level-${bar.level}`,
+                      })),
                   }
                 : {}),
             ...(compiledStaticEffects ? { compiledStaticEffects } : {}),
@@ -1163,10 +1161,9 @@ function compileTransformLayout(card: OracleCard): CompileOutcome {
             ...(backDef.activatedAbilities
                 ? { activatedAbilities: backDef.activatedAbilities }
                 : {}),
-            ...(backDef.compiledTriggeredAbilities
+            ...(backDef.triggerDescriptors
                 ? {
-                      compiledTriggeredAbilities:
-                          backDef.compiledTriggeredAbilities,
+                      triggerDescriptors: backDef.triggerDescriptors,
                   }
                 : {}),
             ...(backDef.chapterAbilities

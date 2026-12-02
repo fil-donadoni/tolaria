@@ -163,7 +163,7 @@ const SQUEE_EXPECTED = {
     toughness: 1,
     oracleText:
         "At the beginning of your upkeep, you may return this card from your graveyard to your hand.",
-    compiledTriggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "squee-goblin-nabob-trigger",
             oracleText:
@@ -420,7 +420,7 @@ describe("graveyard retrieval — the source returning itself (CR 113.6b)", () =
         );
         expect(outcome.state).not.toBe("unparsed");
         if (outcome.state === "unparsed") return;
-        const trigger = outcome.definition.compiledTriggeredAbilities?.[0];
+        const trigger = outcome.definition.triggerDescriptors?.[0];
         expect(trigger?.condition).toBeDefined();
     });
 });

@@ -44,7 +44,7 @@ describe("linked exile token (CR 607.2a, CR 608.2h)", () => {
                 power: 2,
                 toughness: 2,
                 oracleText: SKYCLAVE_TEXT,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "skyclave-apparition-trigger",
                         oracleText: ENTERS,

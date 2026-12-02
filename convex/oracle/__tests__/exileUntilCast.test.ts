@@ -44,7 +44,7 @@ describe("exile until + free offer (CR 406.3, CR 608.2g, CR 118.9)", () => {
                 types: ["Enchantment"],
                 manaCost: { X: 3, R: 2 },
                 oracleText: WANDA,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "wanda-s-vision-trigger",
                         oracleText: WANDA,
@@ -112,7 +112,7 @@ describe("your second spell each turn head (CR 601.2i)", () => {
     function fires(casterSpellCountThisTurn: number, casterId = "p1"): boolean {
         const out = compiled(WANDA);
         if (out.state === "unparsed") throw new Error(JSON.stringify(out.gaps));
-        const [descriptor] = out.definition.compiledTriggeredAbilities!;
+        const [descriptor] = out.definition.triggerDescriptors!;
         const trigger = resolveCompiledTrigger(descriptor!);
         return trigger.matches(
             {
