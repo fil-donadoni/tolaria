@@ -32,6 +32,8 @@ export default function DecksProto({
 }: DecksProtoProps) {
     const mineIn = (f: FormatId) =>
         decks.filter((d) => d.format === f && d.kind === "user").length;
+    const presetsIn = (f: FormatId) =>
+        decks.filter((d) => d.format === f && d.kind !== "user").length;
     const [format, setFormat] = useState<FormatId>(
         () => [...FORMATS].sort((a, b) => mineIn(b) - mineIn(a))[0]
     );
@@ -66,8 +68,11 @@ export default function DecksProto({
                         }`}
                     >
                         {FORMAT_RULES[f].label}
-                        <span className="text-xs font-medium tabular-nums opacity-70">
-                            {mineIn(f)}
+                        <span
+                            className="text-xs font-medium tabular-nums opacity-70"
+                            title={`${mineIn(f)} of yours + ${presetsIn(f)} presets`}
+                        >
+                            {mineIn(f)} + {presetsIn(f)}
                         </span>
                     </button>
                 );

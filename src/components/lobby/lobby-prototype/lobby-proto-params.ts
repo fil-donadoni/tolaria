@@ -10,7 +10,7 @@ export const DECKS_VARIANTS: { key: DecksVariant; label: string }[] = [
 const snap = () => {
     const p = new URLSearchParams(window.location.search);
     const d = p.get("decks");
-    return `${p.get("lj") === "0" ? 0 : 1}|${d === "0" || d === "B" ? d : "A"}`;
+    return `${p.get("lj") === "0" ? 0 : 1}|${d === "0" || d === "A" ? d : "B"}`;
 };
 const subscribe = (cb: () => void) => {
     window.addEventListener("lobby-proto", cb);
