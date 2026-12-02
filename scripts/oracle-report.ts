@@ -87,6 +87,7 @@ import {
 import {
     modernDeckLine,
     MODERN_METAGAME_DECKS_PATH,
+    PIONEER_METAGAME_DECKS_PATH,
     readTier1Decks,
     summaryLine,
     tier1Reports,
@@ -98,6 +99,8 @@ import {
 import {
     readMetagameDecks,
     readModernMetagameDecks,
+    readPioneerMetagameDecks,
+    type MetagameDeckFile,
 } from "./premodern-metagame-import";
 import {
     COVERAGE_STATES,
@@ -244,16 +247,21 @@ function reportMetagame(lock: ReturnType<typeof parseLockfile>): void {
 }
 
 /**
- * The modern metagame section (issue #8454, PRD #8445): one row per archetype
- * over the owner's ten 60 + 15 lists, beside the premodern tables.
+ * An owner-supplied metagame section (Modern: issue #8454, PRD #8445;
+ * Pioneer): one row per archetype over its 60 + 15 lists, beside the
+ * premodern tables.
  */
-function reportModernMetagame(lock: ReturnType<typeof parseLockfile>): void {
-    const file = readModernMetagameDecks(ROOT);
+function reportOwnerMetagame(
+    lock: ReturnType<typeof parseLockfile>,
+    label: string,
+    file: MetagameDeckFile,
+    path: string
+): void {
     const reports = tier1Reports(file, lock, poolOracleIds());
 
     process.stdout.write(
-        `\nModern metagame — per-archetype playable copies (main of 60, side of 15, of 75 — the Preset Deck gate)\n` +
-            `${file.decks.length} archetypes from ${file.source.supplier}, stored in ${MODERN_METAGAME_DECKS_PATH}\n\n`
+        `\n${label} metagame — per-archetype playable copies (main of 60, side of 15, of 75 — the Preset Deck gate)\n` +
+            `${file.decks.length} archetypes from ${file.source.supplier}, stored in ${path}\n\n`
     );
     file.decks.forEach((deck, i) => {
         process.stdout.write(`${modernDeckLine(deck, reports[i])}\n`);
@@ -791,7 +799,18 @@ async function main(): Promise<void> {
     if (process.argv.includes("--decks")) {
         reportDecks(lock);
         reportMetagame(lock);
-        reportModernMetagame(lock);
+        reportOwnerMetagame(
+            lock,
+            "Modern",
+            readModernMetagameDecks(ROOT),
+            MODERN_METAGAME_DECKS_PATH
+        );
+        reportOwnerMetagame(
+            lock,
+            "Pioneer",
+            readPioneerMetagameDecks(ROOT),
+            PIONEER_METAGAME_DECKS_PATH
+        );
         return;
     }
     const targetsAt = process.argv.indexOf("--targets");

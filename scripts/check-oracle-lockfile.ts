@@ -413,12 +413,13 @@ function checkLegality(): void {
     // header for why pin agreement alone cannot catch this.
     const expectedContentHash = legalityContentHash(
         legality.premodern,
-        legality.modern
+        legality.modern,
+        legality.pioneer
     );
     if (legality.contentHash !== expectedContentHash) {
         fail(
             "oracle legality",
-            `content-hash mismatch — data/oracle-legality.json's premodern[]/modern[] arrays ` +
+            `content-hash mismatch — data/oracle-legality.json's premodern[]/modern[]/pioneer[] arrays ` +
                 `does not match its own committed contentHash (hand-edited or corrupted)\n` +
                 `    committed: ${legality.contentHash}\n` +
                 `    computed:  ${expectedContentHash}`,
@@ -452,7 +453,7 @@ function checkLegality(): void {
         }
         process.stdout.write(
             `${GREEN}✓ oracle legality${RESET} ${DIM}(content-hash + pin + full regenerate-and-diff, ` +
-                `${legality.premodern.length} Premodern, ${legality.modern.length} Modern names)${RESET}\n`
+                `${legality.premodern.length} Premodern, ${legality.modern.length} Modern, ${legality.pioneer.length} Pioneer names)${RESET}\n`
         );
         return;
     }

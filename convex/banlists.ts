@@ -36,7 +36,8 @@ type ReadCtx = QueryCtx | MutationCtx;
 export const banlistFormatValidator = v.union(
     v.literal("premodern"),
     v.literal("old-school"),
-    v.literal("modern")
+    v.literal("modern"),
+    v.literal("pioneer")
 );
 
 export const banlistEntryValidator = v.object({

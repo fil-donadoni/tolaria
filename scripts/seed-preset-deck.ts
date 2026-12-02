@@ -1,9 +1,9 @@
 #!/usr/bin/env bun
 /**
  * `bun run seed:preset <slug|--all> [--dry-run]` — register the 25 Premodern
- * metagame lists from `data/premodern-metagame-decks.json`, the 10 Modern
- * ones from `data/modern-metagame-decks.json` AND the owner's further Modern
- * lists from `data/modern-preset-decks.json` (issue #10515) as Preset Decks
+ * metagame lists from `data/premodern-metagame-decks.json` and every
+ * owner-supplied list file in `PRESET_SOURCES` (the Modern metagame and
+ * further Modern lists, the Pioneer metagame lists) as Preset Decks
  * of their own Format (the source is the metagame file — ONE
  * source for Preset Decks — where an archetype also had a hand-curated Tier 1
  * list the mtgtop8 list replaces it on the same slug). A slug both files name
@@ -120,6 +120,7 @@ import {
     readMetagameDecks,
     readModernMetagameDecks,
     readModernPresetDecks,
+    readPioneerMetagameDecks,
     type MetagameDeckFile,
 } from "./premodern-metagame-import";
 import {
@@ -156,6 +157,8 @@ export const PRESET_SOURCES: readonly PresetSource[] = [
     { format: "modern", origin: "2026-11-06", read: readModernMetagameDecks },
     // The owner's further modern lists of 2026-11-22 (issue #10515).
     { format: "modern", origin: "2026-11-22", read: readModernPresetDecks },
+    // The owner's Pioneer metagame lists of 2026-12-02 (issue #11545).
+    { format: "pioneer", origin: "2026-12-02", read: readPioneerMetagameDecks },
 ];
 
 /** One list, the file it came from, and how much of its 75 is playable. */

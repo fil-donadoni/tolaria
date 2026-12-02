@@ -527,6 +527,11 @@ export const UNREGENERATED_DATA: readonly UnregeneratedData[] = [
         why: "the owner's further Modern Preset Deck lists (issue #10515)",
     },
     {
+        pattern: "data/pioneer-metagame-decks.json",
+        kind: "human-input",
+        why: "the owner's Pioneer archetype lists (issue #11545)",
+    },
+    {
         pattern: "data/worklists/*",
         kind: "human-input",
         why: "card lists a person wrote for an import or a rollout",

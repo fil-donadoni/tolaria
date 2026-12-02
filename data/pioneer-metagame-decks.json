@@ -1,0 +1,738 @@
+{
+    "source": {
+        "supplier": "owner",
+        "format": "PI",
+        "note": "The Pioneer metagame (5 archetypes, owner's list, 2026-12-02): one list per archetype, supplied by the owner (issue #11545). Card names normalised to Scryfall oracle names (the combined `Front // Back` for a split/DFC card). As supplied, Nykthos Ramp appeared twice, identically: kept once. A card listed on two lines of one section is one entry (Selesnya Company's Abandoned Air Temple, Izzet Phoenix's Island, Steam Vents and sideboard Spell Pierce). `Ademi of the Silkchutes` (Abzan Greasefang sideboard) is `Spectacular Spider-Man`, the card's oracle name. Azorius Control's companion Yorion, Sky Nomad is its sideboard's Yorion (main 80; a companion is a card from outside the game, which tournament play means the sideboard). Golgari Midrange, Nykthos Ramp, Selesnya Company and Izzet Aggro, also supplied, are held back (owner decision 2026-12-02): they predate the 2026-12 Pioneer bans (Badgermole Cub, Academic Dispute, Monstrous Rage)."
+    },
+    "decks": [
+        {
+            "slug": "temur-lessons",
+            "name": "Temur Lessons",
+            "main": [
+                {
+                    "count": 4,
+                    "name": "Island"
+                },
+                {
+                    "count": 1,
+                    "name": "Spell Pierce"
+                },
+                {
+                    "count": 1,
+                    "name": "Burst Lightning"
+                },
+                {
+                    "count": 4,
+                    "name": "Steam Vents"
+                },
+                {
+                    "count": 3,
+                    "name": "Spirebluff Canal"
+                },
+                {
+                    "count": 4,
+                    "name": "Riverglide Pathway // Lavaglide Pathway"
+                },
+                {
+                    "count": 4,
+                    "name": "Divide by Zero"
+                },
+                {
+                    "count": 3,
+                    "name": "Igneous Inspiration"
+                },
+                {
+                    "count": 1,
+                    "name": "Riverpyre Verge"
+                },
+                {
+                    "count": 2,
+                    "name": "Willowrush Verge"
+                },
+                {
+                    "count": 2,
+                    "name": "Starting Town"
+                },
+                {
+                    "count": 3,
+                    "name": "Accumulate Wisdom"
+                },
+                {
+                    "count": 4,
+                    "name": "Gran-Gran"
+                },
+                {
+                    "count": 2,
+                    "name": "It'll Quench Ya!"
+                },
+                {
+                    "count": 4,
+                    "name": "Combustion Technique"
+                },
+                {
+                    "count": 4,
+                    "name": "Firebending Lesson"
+                },
+                {
+                    "count": 1,
+                    "name": "Iroh's Demonstration"
+                },
+                {
+                    "count": 4,
+                    "name": "Abandon Attachments"
+                },
+                {
+                    "count": 4,
+                    "name": "Tablet of Discovery"
+                },
+                {
+                    "count": 2,
+                    "name": "Great Hall of the Biblioplex"
+                },
+                {
+                    "count": 3,
+                    "name": "Thor, God of Thunder"
+                }
+            ],
+            "sideboard": [
+                {
+                    "count": 2,
+                    "name": "Flashfreeze"
+                },
+                {
+                    "count": 3,
+                    "name": "Abrade"
+                },
+                {
+                    "count": 2,
+                    "name": "Soul-Guide Lantern"
+                },
+                {
+                    "count": 2,
+                    "name": "Ral, Crackling Wit"
+                },
+                {
+                    "count": 1,
+                    "name": "Accumulate Wisdom"
+                },
+                {
+                    "count": 1,
+                    "name": "It'll Quench Ya!"
+                },
+                {
+                    "count": 1,
+                    "name": "Iroh's Demonstration"
+                },
+                {
+                    "count": 1,
+                    "name": "Origin of Metalbending"
+                },
+                {
+                    "count": 1,
+                    "name": "True Ancestry"
+                },
+                {
+                    "count": 1,
+                    "name": "Improvisation Capstone"
+                }
+            ],
+            "featuredCard": "Gran-Gran"
+        },
+        {
+            "slug": "bant-scapeshift",
+            "name": "Bant Scapeshift",
+            "main": [
+                {
+                    "count": 2,
+                    "name": "Aftermath Analyst"
+                },
+                {
+                    "count": 1,
+                    "name": "Otawara, Soaring City"
+                },
+                {
+                    "count": 1,
+                    "name": "Arid Archway"
+                },
+                {
+                    "count": 1,
+                    "name": "Boseiju, Who Endures"
+                },
+                {
+                    "count": 4,
+                    "name": "Lumra, Bellow of the Woods"
+                },
+                {
+                    "count": 2,
+                    "name": "Echoing Deeps"
+                },
+                {
+                    "count": 3,
+                    "name": "Forest"
+                },
+                {
+                    "count": 3,
+                    "name": "Hedge Maze"
+                },
+                {
+                    "count": 4,
+                    "name": "Lotus Field"
+                },
+                {
+                    "count": 3,
+                    "name": "Lush Portico"
+                },
+                {
+                    "count": 1,
+                    "name": "Memorial to Folly"
+                },
+                {
+                    "count": 4,
+                    "name": "Crumbling Vestige"
+                },
+                {
+                    "count": 3,
+                    "name": "Port of Karfell"
+                },
+                {
+                    "count": 1,
+                    "name": "Q Continuum"
+                },
+                {
+                    "count": 1,
+                    "name": "Quark's Bar"
+                },
+                {
+                    "count": 4,
+                    "name": "Scapeshift"
+                },
+                {
+                    "count": 1,
+                    "name": "Snow-Covered Forest"
+                },
+                {
+                    "count": 4,
+                    "name": "Something Worth Saving"
+                },
+                {
+                    "count": 4,
+                    "name": "Spelunking"
+                },
+                {
+                    "count": 1,
+                    "name": "Temporal Anomaly"
+                },
+                {
+                    "count": 1,
+                    "name": "Thassa's Oracle"
+                },
+                {
+                    "count": 1,
+                    "name": "Urban Retreat"
+                },
+                {
+                    "count": 4,
+                    "name": "Arboreal Grazer"
+                },
+                {
+                    "count": 4,
+                    "name": "Warp Speed"
+                },
+                {
+                    "count": 2,
+                    "name": "Genesis Device"
+                }
+            ],
+            "sideboard": [
+                {
+                    "count": 1,
+                    "name": "Boseiju, Who Endures"
+                },
+                {
+                    "count": 3,
+                    "name": "Clarion Conqueror"
+                },
+                {
+                    "count": 3,
+                    "name": "Mystical Dispute"
+                },
+                {
+                    "count": 2,
+                    "name": "Stock Up"
+                },
+                {
+                    "count": 4,
+                    "name": "Engineered Explosives"
+                },
+                {
+                    "count": 2,
+                    "name": "Day of Judgment"
+                }
+            ],
+            "featuredCard": "Scapeshift"
+        },
+        {
+            "slug": "azorius-control",
+            "name": "Azorius Control",
+            "main": [
+                {
+                    "count": 2,
+                    "name": "Plains"
+                },
+                {
+                    "count": 3,
+                    "name": "Island"
+                },
+                {
+                    "count": 4,
+                    "name": "Hallowed Fountain"
+                },
+                {
+                    "count": 4,
+                    "name": "Supreme Verdict"
+                },
+                {
+                    "count": 3,
+                    "name": "Restless Anchorage"
+                },
+                {
+                    "count": 3,
+                    "name": "Change the Equation"
+                },
+                {
+                    "count": 4,
+                    "name": "Consult the Star Charts"
+                },
+                {
+                    "count": 3,
+                    "name": "Dovin's Veto"
+                },
+                {
+                    "count": 4,
+                    "name": "Get Lost"
+                },
+                {
+                    "count": 4,
+                    "name": "No More Lies"
+                },
+                {
+                    "count": 2,
+                    "name": "Teferi, Hero of Dominaria"
+                },
+                {
+                    "count": 2,
+                    "name": "Irrigated Farmland"
+                },
+                {
+                    "count": 1,
+                    "name": "Eiganjo, Seat of the Empire"
+                },
+                {
+                    "count": 1,
+                    "name": "Fountainport"
+                },
+                {
+                    "count": 2,
+                    "name": "Hall of Storm Giants"
+                },
+                {
+                    "count": 3,
+                    "name": "Deserted Beach"
+                },
+                {
+                    "count": 4,
+                    "name": "Hengegate Pathway // Mistgate Pathway"
+                },
+                {
+                    "count": 3,
+                    "name": "Petrified Hamlet"
+                },
+                {
+                    "count": 3,
+                    "name": "The Wandering Emperor"
+                },
+                {
+                    "count": 1,
+                    "name": "Otawara, Soaring City"
+                },
+                {
+                    "count": 1,
+                    "name": "Castle Ardenvale"
+                },
+                {
+                    "count": 4,
+                    "name": "March of Otherworldly Light"
+                },
+                {
+                    "count": 3,
+                    "name": "Meticulous Archive"
+                },
+                {
+                    "count": 1,
+                    "name": "Field of Ruin"
+                },
+                {
+                    "count": 2,
+                    "name": "Glacial Fortress"
+                },
+                {
+                    "count": 2,
+                    "name": "Beza, the Bounding Spring"
+                },
+                {
+                    "count": 4,
+                    "name": "Temporary Lockdown"
+                },
+                {
+                    "count": 3,
+                    "name": "Omen of the Sea"
+                },
+                {
+                    "count": 2,
+                    "name": "Spell Snare"
+                },
+                {
+                    "count": 2,
+                    "name": "The Theorist, Jace Beleren"
+                }
+            ],
+            "sideboard": [
+                {
+                    "count": 2,
+                    "name": "Precise Redaction"
+                },
+                {
+                    "count": 2,
+                    "name": "Minor Misstep"
+                },
+                {
+                    "count": 2,
+                    "name": "Rest in Peace"
+                },
+                {
+                    "count": 1,
+                    "name": "Yorion, Sky Nomad"
+                },
+                {
+                    "count": 2,
+                    "name": "High Noon"
+                },
+                {
+                    "count": 3,
+                    "name": "Mystical Dispute"
+                },
+                {
+                    "count": 3,
+                    "name": "Ashiok, Dream Render"
+                }
+            ],
+            "featuredCard": "The Wandering Emperor"
+        },
+        {
+            "slug": "abzan-greasefang",
+            "name": "Abzan Greasefang",
+            "main": [
+                {
+                    "count": 3,
+                    "name": "Bitter Triumph"
+                },
+                {
+                    "count": 4,
+                    "name": "Concealed Courtyard"
+                },
+                {
+                    "count": 4,
+                    "name": "Thoughtseize"
+                },
+                {
+                    "count": 1,
+                    "name": "Emptiness"
+                },
+                {
+                    "count": 4,
+                    "name": "Esika's Chariot"
+                },
+                {
+                    "count": 4,
+                    "name": "Temple Garden"
+                },
+                {
+                    "count": 4,
+                    "name": "Greasefang, Okiba Boss"
+                },
+                {
+                    "count": 1,
+                    "name": "Plains"
+                },
+                {
+                    "count": 1,
+                    "name": "Swamp"
+                },
+                {
+                    "count": 4,
+                    "name": "Parhelion II"
+                },
+                {
+                    "count": 4,
+                    "name": "Multiversal Passage"
+                },
+                {
+                    "count": 4,
+                    "name": "Professor of Symbology"
+                },
+                {
+                    "count": 4,
+                    "name": "Blooming Marsh"
+                },
+                {
+                    "count": 1,
+                    "name": "Collective Brutality"
+                },
+                {
+                    "count": 1,
+                    "name": "Boseiju, Who Endures"
+                },
+                {
+                    "count": 2,
+                    "name": "Thundering Broodwagon"
+                },
+                {
+                    "count": 2,
+                    "name": "Yathan Roadwatcher"
+                },
+                {
+                    "count": 1,
+                    "name": "Caves of Koilos"
+                },
+                {
+                    "count": 4,
+                    "name": "Formidable Speaker"
+                },
+                {
+                    "count": 1,
+                    "name": "Forest"
+                },
+                {
+                    "count": 1,
+                    "name": "Overlord of the Balemurk"
+                },
+                {
+                    "count": 1,
+                    "name": "Brightclimb Pathway // Grimclimb Pathway"
+                },
+                {
+                    "count": 2,
+                    "name": "Something Worth Saving"
+                },
+                {
+                    "count": 1,
+                    "name": "Jennifer Walters // The Sensational She-Hulk"
+                },
+                {
+                    "count": 1,
+                    "name": "The Unicomplex"
+                }
+            ],
+            "sideboard": [
+                {
+                    "count": 1,
+                    "name": "Enter the Avatar State"
+                },
+                {
+                    "count": 1,
+                    "name": "Origin of Metalbending"
+                },
+                {
+                    "count": 2,
+                    "name": "Abrupt Decay"
+                },
+                {
+                    "count": 1,
+                    "name": "Pest Control"
+                },
+                {
+                    "count": 1,
+                    "name": "Vanishing Verse"
+                },
+                {
+                    "count": 1,
+                    "name": "True Ancestry"
+                },
+                {
+                    "count": 1,
+                    "name": "Culling Ritual"
+                },
+                {
+                    "count": 1,
+                    "name": "Beza, the Bounding Spring"
+                },
+                {
+                    "count": 1,
+                    "name": "Duress"
+                },
+                {
+                    "count": 1,
+                    "name": "Skyclave Apparition"
+                },
+                {
+                    "count": 1,
+                    "name": "Seismic Sense"
+                },
+                {
+                    "count": 1,
+                    "name": "Spectacular Spider-Man"
+                },
+                {
+                    "count": 2,
+                    "name": "Unlicensed Hearse"
+                }
+            ],
+            "featuredCard": "Greasefang, Okiba Boss"
+        },
+        {
+            "slug": "izzet-phoenix",
+            "name": "Izzet Phoenix",
+            "main": [
+                {
+                    "count": 4,
+                    "name": "Arclight Phoenix"
+                },
+                {
+                    "count": 3,
+                    "name": "Lightning Axe"
+                },
+                {
+                    "count": 4,
+                    "name": "Picklock Prankster // Free the Fae"
+                },
+                {
+                    "count": 4,
+                    "name": "Treasure Cruise"
+                },
+                {
+                    "count": 4,
+                    "name": "Consider"
+                },
+                {
+                    "count": 4,
+                    "name": "Spirebluff Canal"
+                },
+                {
+                    "count": 1,
+                    "name": "Proft's Eidetic Memory"
+                },
+                {
+                    "count": 3,
+                    "name": "Fiery Impulse"
+                },
+                {
+                    "count": 1,
+                    "name": "Multiversal Passage"
+                },
+                {
+                    "count": 2,
+                    "name": "Island"
+                },
+                {
+                    "count": 4,
+                    "name": "Riverglide Pathway // Lavaglide Pathway"
+                },
+                {
+                    "count": 4,
+                    "name": "Opt"
+                },
+                {
+                    "count": 1,
+                    "name": "Stormcarved Coast"
+                },
+                {
+                    "count": 1,
+                    "name": "Otawara, Soaring City"
+                },
+                {
+                    "count": 4,
+                    "name": "Sleight of Hand"
+                },
+                {
+                    "count": 4,
+                    "name": "Artist's Talent"
+                },
+                {
+                    "count": 1,
+                    "name": "Spell Pierce"
+                },
+                {
+                    "count": 1,
+                    "name": "Into the Flood Maw"
+                },
+                {
+                    "count": 1,
+                    "name": "Galvanic Iteration"
+                },
+                {
+                    "count": 1,
+                    "name": "Hall of Storm Giants"
+                },
+                {
+                    "count": 1,
+                    "name": "Temporal Trespass"
+                },
+                {
+                    "count": 1,
+                    "name": "Prismari Charm"
+                },
+                {
+                    "count": 1,
+                    "name": "Shivan Reef"
+                },
+                {
+                    "count": 1,
+                    "name": "Brazen Borrower // Petty Theft"
+                },
+                {
+                    "count": 4,
+                    "name": "Steam Vents"
+                }
+            ],
+            "sideboard": [
+                {
+                    "count": 2,
+                    "name": "Pyroclasm"
+                },
+                {
+                    "count": 2,
+                    "name": "Brazen Borrower // Petty Theft"
+                },
+                {
+                    "count": 1,
+                    "name": "Soul-Guide Lantern"
+                },
+                {
+                    "count": 1,
+                    "name": "Mystical Dispute"
+                },
+                {
+                    "count": 2,
+                    "name": "Third Path Iconoclast"
+                },
+                {
+                    "count": 2,
+                    "name": "Spell Pierce"
+                },
+                {
+                    "count": 2,
+                    "name": "Abrade"
+                },
+                {
+                    "count": 2,
+                    "name": "Thing in the Ice // Awoken Horror"
+                },
+                {
+                    "count": 1,
+                    "name": "Chandra's Defeat"
+                }
+            ],
+            "featuredCard": "Arclight Phoenix"
+        }
+    ]
+}
