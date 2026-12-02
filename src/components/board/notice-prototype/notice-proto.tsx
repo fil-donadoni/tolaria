@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Banner } from "@/components/ui/banner";
+import { withSymbols } from "~/lib/oracle-text";
 import { useGameContext } from "~/hooks/useGameContext";
 import CardImage from "../../cards/card-image";
 import { useGroundProtoParams } from "../board-ground-prototype/ground-proto-params";
@@ -74,7 +75,7 @@ export default function NoticeProto() {
                         onClick={() => dismiss(n.id)}
                     >
                         <span className="flex items-start justify-between gap-3">
-                            <span>{n.text}</span>
+                            <span>{withSymbols(n.text)}</span>
                             {n.ttl === 0 && <span aria-hidden>×</span>}
                         </span>
                     </Banner>

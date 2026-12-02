@@ -14,11 +14,12 @@ import { useGameContext } from "~/hooks/useGameContext";
 import ManaSymbol from "../../cards/mana-symbol";
 import { useGroundProtoParams } from "../board-ground-prototype/ground-proto-params";
 import { say } from "../notice-prototype/notice-store";
-import { type MenuAbility, menuFor } from "./card-menu-model";
+import { formatOracleText } from "~/lib/oracle-text";
+import { type MenuAbility, planFor } from "./card-menu-model";
 
 const Z = "z-[1950]"; // above every board chrome, the controller pod included
 const BAR =
-    "flex h-10 items-center gap-2 rounded-md border border-[var(--hairline-strong)] bg-surface px-2.5 text-sm font-semibold text-text-primary shadow-[0_6px_20px_rgba(0,0,0,0.6)]";
+    "flex min-h-10 max-w-[24rem] items-center gap-2 rounded-md border border-[var(--hairline-strong)] bg-surface px-3 py-2 text-left text-sm font-medium leading-snug text-text-primary shadow-[0_6px_20px_rgba(0,0,0,0.6)]";
 
 type Open = { rect: DOMRect; name: string; items: MenuAbility[] };
 
@@ -51,16 +52,22 @@ export default function CardMenuProto() {
             const card = players.current
                 .flatMap((p) => p.battlefield)
                 .find((c) => c?.id === id);
-            const items = card ? menuFor(card) : null;
-            if (!hit || !card || !items) return; // today's behaviour
+            const plan = card ? planFor(card) : null;
+            if (!hit || !card || !plan || plan.kind === "today") return;
             e.preventDefault();
             e.stopPropagation();
             setSub(null);
             setPos(null);
+            const name = getDefinition(card.card.id).name;
+            if (plan.kind === "direct") {
+                setOpen(null);
+                say(`${name} activated — ${plan.ability.full}`);
+                return;
+            }
             setOpen({
                 rect: hit.getBoundingClientRect(),
-                name: getDefinition(card.card.id).name,
-                items,
+                name,
+                items: plan.items,
             });
         };
         const close = (e: Event) => {
@@ -127,14 +134,6 @@ export default function CardMenuProto() {
             ))}
         </span>
     );
-    const cost = (a: MenuAbility) => (
-        <span className="flex shrink-0 items-center gap-0.5">
-            {a.cost.map((c, i) => (
-                <ManaSymbol key={i} symbol={c} className="size-5" />
-            ))}
-        </span>
-    );
-
     const body =
         over && only?.mana ? (
             pips(only.mana, "size-12")
@@ -142,8 +141,10 @@ export default function CardMenuProto() {
             <div className="flex flex-col items-start gap-1">
                 {open.items.map((a) =>
                     a.mana && menu === "A" ? (
-                        <div key={a.id} className={BAR} title={a.full}>
-                            {cost(a)}
+                        <div key={a.id} className={BAR}>
+                            <span className="shrink-0">
+                                {formatOracleText(a.costText)}
+                            </span>
                             <span className="text-text-secondary">Add</span>
                             {pips(a.mana, "size-7")}
                         </div>
@@ -151,16 +152,14 @@ export default function CardMenuProto() {
                         <div key={a.id} className="flex items-center gap-1.5">
                             <button
                                 type="button"
-                                title={a.full}
-                                className={`${BAR} hover:bg-white/10`}
+                                className={`${BAR} hover:border-white/70 hover:bg-[#262d3a]`}
                                 onClick={() =>
                                     a.mana
                                         ? setSub(sub === a.id ? null : a.id)
-                                        : choose(a.label)
+                                        : choose(a.full)
                                 }
                             >
-                                {cost(a)}
-                                {a.mana ? "Add mana" : a.label}
+                                <span>{formatOracleText(a.full)}</span>
                                 {a.mana && (
                                     <span className="text-text-secondary">
                                         ›
