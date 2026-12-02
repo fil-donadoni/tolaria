@@ -10,9 +10,8 @@
 //     form: each name the table defines (Treasure, Food, Gold, Clue, Blood,
 //     Map, Junk, Lander, Mutagen; Powerstone through the tapped form; Shard
 //     on its sentence, no corpus card printing it compiling whole yet), a printed count, a tapped
-//     token, a tapped count. The announced-X form (Treasure Vault) is a
-//     `GOLDEN_FIXTURES` row, checked by `goldenFixtures.test.ts`: its count is
-//     a form the canned smoke scenario cannot size.
+//     token, a tapped count, and a count of the X an activated ability
+//     announces (Treasure Vault).
 //  2. GOLD — the lowered token IS the engine's shared spec, for every name in
 //     the table, and equals what a hand-written producer writes (Magda's
 //     Treasure).
@@ -412,6 +411,53 @@ describe("predefined tokens — golden fixtures (CR 111.10)", () => {
                             token: JUNK_TOKEN,
                             controller: "controller",
                             count: 3,
+                        },
+                    ],
+                },
+            ],
+        });
+    });
+
+    it("an announced-X count (CR 107.3) — Treasure Vault's X Treasures", () => {
+        const oracleText =
+            "{T}: Add {C}.\n{X}{X}, {T}, Sacrifice this land: Create X Treasure tokens.";
+        expect(
+            compiled({
+                oracleId: "3c43efd6-b1a8-452c-ae20-9a936c3340ab",
+                name: "Treasure Vault",
+                manaCost: "",
+                typeLine: "Artifact Land",
+                oracleText,
+                layout: "normal",
+            })
+        ).toEqual({
+            name: "Treasure Vault",
+            types: ["Artifact", "Land"],
+            oracleText,
+            activatedAbilities: [
+                {
+                    id: "treasure-vault-mana",
+                    oracleText: "{T}: Add {C}.",
+                    cost: { tap: true },
+                    useStack: false,
+                    manaProduced: { C: 1 },
+                },
+                {
+                    id: "treasure-vault-ability-2",
+                    oracleText:
+                        "{X}{X}, {T}, Sacrifice this land: Create X Treasure tokens.",
+                    cost: {
+                        mana: { X: "X", xFactor: 2 },
+                        tap: true,
+                        sacrifice: true,
+                    },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "createToken",
+                            token: EFFECT_TREASURE_TOKEN,
+                            controller: "controller",
+                            count: { X: true },
                         },
                     ],
                 },

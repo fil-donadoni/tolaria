@@ -2702,6 +2702,16 @@
         "firstPrintSet": "wwk"
     },
     {
+        "name": "An Unexpected Party // At the Door",
+        "scryfallId": "3aa29fe8-1687-486f-b4df-c04977869ab1",
+        "oracleId": "38503d34-f4f9-4eeb-9b1e-4fec1df921b3",
+        "firstSet": "hob",
+        "firstPrintId": "3aa29fe8-1687-486f-b4df-c04977869ab1",
+        "firstPrintSet": "hob",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "An-Havva Township",
         "scryfallId": "9afac347-4316-43e2-848b-e474ed563af6",
         "oracleId": "40ae17be-9998-4ee4-9d95-82a08895405f",
@@ -41508,6 +41518,16 @@
         "firstPrintSet": "ice"
     },
     {
+        "name": "Goblin Offensive",
+        "scryfallId": "e9813857-5527-4499-af86-758a5971e21a",
+        "oracleId": "25cb5c86-83cd-4a06-b0d1-a0f6fc9158a6",
+        "firstSet": "usg",
+        "firstPrintId": "e9813857-5527-4499-af86-758a5971e21a",
+        "firstPrintSet": "usg",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Goblin Oriflamme",
         "scryfallId": "33ec7cbe-16a0-4dbb-91fe-7e445a5268c8",
         "oracleId": "836bd011-2da5-443a-a814-19a664b98a1a",
@@ -42624,6 +42644,16 @@
         "firstSet": "ons",
         "firstPrintId": "c2dc8061-a855-4a81-9eb7-350b355a9b3f",
         "firstPrintSet": "ons",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Grand Crescendo",
+        "scryfallId": "e09ff04d-cdcc-4798-b89a-9ad08ef52ad9",
+        "oracleId": "dc600c06-8239-409e-b53d-20f813a3f5e7",
+        "firstSet": "ncc",
+        "firstPrintId": "e09ff04d-cdcc-4798-b89a-9ad08ef52ad9",
+        "firstPrintSet": "ncc",
         "rarity": "rare",
         "source": "compiled"
     },
@@ -60093,6 +60123,16 @@
         "firstSet": "pls",
         "firstPrintId": "f07dd0f1-b80b-4af0-ae76-907ec55ec7d5",
         "firstPrintSet": "pls"
+    },
+    {
+        "name": "March of the Multitudes",
+        "scryfallId": "2cc2b646-0181-4f0a-a141-00ca56069a06",
+        "oracleId": "0c26ab0d-80f6-4e5b-9d0e-af17c1519583",
+        "firstSet": "grn",
+        "firstPrintId": "2cc2b646-0181-4f0a-a141-00ca56069a06",
+        "firstPrintSet": "grn",
+        "rarity": "mythic",
+        "source": "compiled"
     },
     {
         "name": "March of the Returned",
@@ -78459,6 +78499,16 @@
         "source": "compiled"
     },
     {
+        "name": "Release the Gremlins",
+        "scryfallId": "d4ba75be-2428-45aa-bf02-75c379a5dfa2",
+        "oracleId": "3b583358-d0d5-4f53-b06c-c6439156e684",
+        "firstSet": "aer",
+        "firstPrintId": "d4ba75be-2428-45aa-bf02-75c379a5dfa2",
+        "firstPrintSet": "aer",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Relentless Drednok",
         "scryfallId": "ce538db8-373d-4554-821e-cd96e795e37a",
         "oracleId": "98cbac1d-7896-4c63-a265-03bc5d670fa6",
@@ -85329,6 +85379,16 @@
         "source": "compiled"
     },
     {
+        "name": "Secure the Wastes",
+        "scryfallId": "915d2f5f-b228-4190-ade9-52e2a8056847",
+        "oracleId": "b2347910-d6c6-4681-8316-7ef27056485c",
+        "firstSet": "dtk",
+        "firstPrintId": "915d2f5f-b228-4190-ade9-52e2a8056847",
+        "firstPrintSet": "dtk",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Securitron Squadron",
         "scryfallId": "b689a206-aec3-4a31-95cf-3d4b840db04c",
         "oracleId": "96312b75-3110-4506-9f95-0c6c17d9da11",
@@ -91241,6 +91301,16 @@
         "firstSet": "kld",
         "firstPrintId": "7832abb5-5107-4603-904e-491b221bd3e3",
         "firstPrintSet": "kld"
+    },
+    {
+        "name": "Snake Basket",
+        "scryfallId": "bfda9a16-9cdb-494a-b662-ac24e3b89d0c",
+        "oracleId": "12236231-7c6e-4edc-87dc-737115843185",
+        "firstSet": "vis",
+        "firstPrintId": "bfda9a16-9cdb-494a-b662-ac24e3b89d0c",
+        "firstPrintSet": "vis",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Snake Umbra",
@@ -113920,6 +113990,16 @@
         "firstPrintId": "368322d7-d399-45e1-8d7f-8001d048071e",
         "firstPrintSet": "csp",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "White Sun's Zenith",
+        "scryfallId": "a879940e-6632-47c5-a30e-d29a82d16e9d",
+        "oracleId": "ea4a9299-c2b3-4092-89dd-28142b203d60",
+        "firstSet": "mbs",
+        "firstPrintId": "a879940e-6632-47c5-a30e-d29a82d16e9d",
+        "firstPrintSet": "mbs",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
