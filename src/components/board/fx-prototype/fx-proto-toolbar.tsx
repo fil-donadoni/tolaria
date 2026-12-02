@@ -18,7 +18,7 @@ const SPEEDS = [1, 0.5, 0.25] as const;
 
 function readGrammar(): FxGrammar {
     const g = new URLSearchParams(window.location.search).get("fx");
-    return FX_KEYS.includes(g as FxGrammar) ? (g as FxGrammar) : "A";
+    return FX_KEYS.includes(g as FxGrammar) ? (g as FxGrammar) : "D";
 }
 
 function writeGrammar(g: FxGrammar) {

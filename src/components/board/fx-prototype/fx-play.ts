@@ -3,8 +3,9 @@ import { type FxCtx, type FxKind, playReduced, reducedMotion } from "./fx-dom";
 import * as A from "./fx-variant-a";
 import * as B from "./fx-variant-b";
 import * as C from "./fx-variant-c";
+import * as D from "./fx-variant-d";
 
-export const FX_GRAMMARS = { A, B, C } as const;
+export const FX_GRAMMARS = { D, A, B, C } as const;
 export type FxGrammar = keyof typeof FX_GRAMMARS;
 export const FX_KEYS = Object.keys(FX_GRAMMARS) as FxGrammar[];
 export const FX_KINDS: FxKind[] = ["damage", "destroy", "exile", "bounce"];
