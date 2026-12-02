@@ -8,7 +8,8 @@
 // the turn; cards lifted off the table by a shadow; top-lit bevel on the pod
 // and seat plates; the pod breathes on your priority; the primary button
 // answers hover/press and gets one light sweep when it becomes yours.
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useMyTurn } from "../plate-prototype/plate-variant";
 import { useJuiceVariant } from "./juice-variant";
 
 const CSS = `
@@ -46,23 +47,6 @@ html[data-juice] [data-pod-primary]::after{
   html[data-juice] [data-pod-proto],html[data-juice] [data-pod-primary]::after,.juice-glow{animation:none!important}
 }
 `;
-
-/** Whose turn it is, read off the real pod's strip (prototype shortcut). */
-function useMyTurn(): boolean {
-    const [mine, setMine] = useState(true);
-    useEffect(() => {
-        const read = () => {
-            const t = document.querySelector(
-                "[data-controller-turn-strip]"
-            )?.textContent;
-            if (t) setMine(/your turn/i.test(t));
-        };
-        read();
-        const id = window.setInterval(read, 400);
-        return () => window.clearInterval(id);
-    }, []);
-    return mine;
-}
 
 export default function JuiceProto() {
     const v = useJuiceVariant();

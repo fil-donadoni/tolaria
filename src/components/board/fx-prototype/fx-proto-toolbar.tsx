@@ -9,10 +9,16 @@ import {
     setJuiceVariant,
     useJuiceVariant,
 } from "../juice-prototype/juice-variant";
+import {
+    PLATE_PROTO_VARIANTS,
+    setPlateProto,
+    usePlateProto,
+} from "../plate-prototype/plate-variant";
 import { fxSettings } from "./fx-settings";
 
 export default function FxProtoToolbar() {
     const juice = useJuiceVariant();
+    const plate = usePlateProto();
     const [open, setOpen] = useState(true);
     const [live, setLive] = useState(fxSettings.live);
     useEffect(() => {
@@ -46,6 +52,30 @@ export default function FxProtoToolbar() {
                             {o.label}
                         </button>
                     ))}
+                </div>
+            )}
+            {open && (
+                <div className={row}>
+                    <span className={tag}>seat plate</span>
+                    {PLATE_PROTO_VARIANTS.map((o) => (
+                        <button
+                            key={o.key}
+                            type="button"
+                            className={`${btn} ${o.key === plate.variant ? on : ""}`}
+                            onClick={() => setPlateProto({ variant: o.key })}
+                        >
+                            {o.label}
+                        </button>
+                    ))}
+                    <button
+                        type="button"
+                        className={`${btn} ${plate.crowded ? on : ""}`}
+                        onClick={() =>
+                            setPlateProto({ crowded: !plate.crowded })
+                        }
+                    >
+                        six counters
+                    </button>
                 </div>
             )}
             <div className={row}>
