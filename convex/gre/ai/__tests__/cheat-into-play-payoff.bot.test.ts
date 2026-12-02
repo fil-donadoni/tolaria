@@ -631,30 +631,25 @@ describe("cheat-into-play is worth what survives (issue #3293)", () => {
         });
 
         it("still refuses the same cast when the resolution does not pay", () => {
-            // The negative control's mechanism, and the proof the two halves are
-            // one rule read in both directions: same gate, same measurement,
-            // opposite sign. A `resolved-payoff` here would mean the credit had
-            // stopped reading the resolution.
-            //
-            // OVER THE SEED SET, and on the credit's side only, for the reason
-            // the positive half above already gives: the refusing rule fires
-            // only when the search's own argmax is the cast, so whether it names
-            // the pick depends on where the visit counts fall. Weight refits
-            // moved that here too: on the current vector the argmax is `pass` on
-            // every seed and the material tie-break names it — the evaluation
-            // refusing the cast itself. A test pinning `self-harm-removal` on one
-            // seed went red twice on changes that moved no decision: PR #11501's
-            // declinable-ability reading and PR #11524's cost-wait refit. What stays
-            // load-bearing is the pick and the credit staying silent; the
-            // refusal's own measurement is pinned deterministically above
-            // (`leaves the payoff branch AHEAD …`, the policy probe's sign), and
-            // the blade NEGATIVE CONTROL pins the pass.
+            // The negative control: the same cast for a body whose death pays
+            // nothing is refused, OVER THE SEED SET. Only the PICK is pinned,
+            // never the mechanism naming it: the refusing rule
+            // (`self-harm-removal`) fires only when the search's own argmax is
+            // the cast, so whether it names the pick depends on where the visit
+            // counts fall. On the current vector the argmax is `pass` on every
+            // seed and the material tie-break names it — the evaluation
+            // refusing the cast itself. Pinning the mechanism on one seed went
+            // red twice on changes that moved no decision (PR #11501's
+            // declinable-ability reading, PR #11524's cost-wait refit). The
+            // refusal's measurement is pinned deterministically above (`leaves
+            // the payoff branch AHEAD …`, the policy probe's sign), the rule's
+            // own mechanism in `selfHarmRewardBlind.bot.test.ts`, and the blade
+            // NEGATIVE CONTROL pins the pass. A pass is never `resolved-payoff`
+            // (that rule only ever returns the cast), so the pick is the whole
+            // claim.
             for (const seed of SEEDS) {
-                const { move, trace } = decide(VANILLA, seed);
+                const { move } = decide(VANILLA, seed);
                 expect(move?.kind, `seed ${seed}`).toBe("pass");
-                expect(trace?.mechanism, `seed ${seed}`).not.toBe(
-                    "resolved-payoff"
-                );
             }
         });
     });
