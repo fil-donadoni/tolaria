@@ -1,3 +1,4 @@
+import EmptyProtoBar from "./empty-zone-prototype/empty-proto";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DragDropProvider, DragOverlay } from "@dnd-kit/react";
 import type { DragEndEvent } from "@dnd-kit/react";
@@ -237,6 +238,7 @@ export default function DeckBuilderShell({
 
     return (
         <div className="flex flex-1 min-h-0 flex-col bg-surface-base text-text">
+            <EmptyProtoBar />
             <div
                 className={cn(
                     "flex min-h-0 flex-1 flex-col",

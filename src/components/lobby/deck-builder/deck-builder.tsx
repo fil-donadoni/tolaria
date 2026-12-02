@@ -1193,7 +1193,7 @@ export default function DeckBuilder({
                 label: "Search",
                 count: entries?.length ?? 0,
                 content: (
-                    <div style={zoomVars(resultsZoom.value)}>
+                    <div className="h-full" style={zoomVars(resultsZoom.value)}>
                         <ResultsGrid
                             entries={entries}
                             idle={idle}

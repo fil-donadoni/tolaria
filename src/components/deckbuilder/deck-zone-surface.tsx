@@ -1,3 +1,4 @@
+import { useEmptyVariant } from "./empty-zone-prototype/empty-variant";
 import { useMemo, useState } from "react";
 import { useDroppable } from "@dnd-kit/react";
 import type { Color } from "@convex/cards/types";
@@ -596,6 +597,7 @@ export default function DeckZoneSurface({
     // at a time, so `index.css`'s "keep the two in step" warning does not
     // apply here the way it does to `narrowWidth`.
     const viewportMode = useViewportMode();
+    const emptyV = useEmptyVariant(); // PROTOTYPE
     // The phone piles layout replaces the rows (issue #5400).
     const asRows = viewportMode === "portrait" && !phonePiles;
 
@@ -782,7 +784,12 @@ export default function DeckZoneSurface({
                     at every width — measured back to 0/0 stranded/occluded at
                     all five viewports, and it also clears the pre-existing
                     820x1180 debt (9 stranded/2 occ -> 0/0). */}
-                <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2 self-center">
+                <div
+                    className={cn(
+                        "ml-auto flex min-w-0 flex-wrap items-center gap-2 self-center",
+                        cards.length === 0 && emptyV === "C" && "hidden"
+                    )}
+                >
                     {/* Issue #2511: two zones x ~98px of control rows is a
                         fifth of a phone's viewport spent on affordances that
                         refine a view the player cannot see yet. Folded behind
@@ -864,9 +871,14 @@ export default function DeckZoneSurface({
                     </CompactChromeDisclosure>
                 </div>
             </div>
-            {cards.length === 0 && (
+            {cards.length === 0 && emptyV === "0" && (
                 <div className="px-3 pt-2 md:px-4">
                     <EmptyState message={emptyMessage} />
+                </div>
+            )}
+            {cards.length === 0 && (emptyV === "A" || emptyV === "C") && (
+                <div className="flex min-h-0 flex-1 items-center justify-center p-6 text-center">
+                    <EmptyState message={emptyMessage} className="text-base" />
                 </div>
             )}
             {bandColumns && cards.length > 0 && bandColumns.count === 0 && (
@@ -930,7 +942,10 @@ export default function DeckZoneSurface({
                       }
                     : {})}
                 className={cn(
-                    "flex overflow-auto md:snap-none",
+                    "relative flex overflow-auto md:snap-none",
+                    cards.length === 0 &&
+                        (emptyV === "A" || emptyV === "C") &&
+                        "hidden",
                     // Issue #2665 — the DENSITY rung. `p-3 md:p-4` / `gap-3
                     // md:gap-6` is a WIDTH ladder and had no rung for a
                     // viewport that is wide AND short, so the landscape phone
@@ -974,6 +989,14 @@ export default function DeckZoneSurface({
                         : undefined
                 }
             >
+                {cards.length === 0 && emptyV === "B" && (
+                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6 text-center">
+                        <EmptyState
+                            message={emptyMessage}
+                            className="text-base"
+                        />
+                    </div>
+                )}
                 {asRows ? (
                     rendered.map((column) => (
                         <DeckMvRow
