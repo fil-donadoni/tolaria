@@ -1848,3 +1848,12 @@
         animation: turn-sweep-label 1000ms ease-out both;
     }
 }
+
+/* PROTOTYPE (throwaway, branch prototype/board-ground): seat plate anchored
+   just left of the hand fan — its RIGHT edge sits a fixed distance left of the
+   play-area centre. */
+.proto-plate-beside-hand {
+    right: calc(
+        50% + var(--right-piles-w, 0px) / 2 + var(--proto-plate-gap, 24rem)
+    );
+}

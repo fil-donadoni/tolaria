@@ -41,7 +41,7 @@ export function markThenTravel(ctx: FxCtx, zone: ZoneKind, o: MarkOpts) {
     const b = centre(to);
     const dur = ctx.ms(520);
     leave(ctx, dur);
-    if (o.hostile) flash(ctx.rect, o.color, ctx.ms(220));
+    if (o.hostile) flash(ctx.rect, o.color, ctx.ms(220), ctx.rot);
     const endScale =
         zone === "hand" ? 0.9 : Math.min(1, to.width / ctx.rect.width);
     const end = `translate(${b.x - a.x}px, ${b.y - a.y}px) scale(${endScale})`;
@@ -79,15 +79,47 @@ export function markThenTravel(ctx: FxCtx, zone: ZoneKind, o: MarkOpts) {
     }, dur * 0.92);
 }
 
-const LIFT = "translate(0,0) scale(1.06)";
+const LIFT = "scale(1.06)";
 
-export function destroy(ctx: FxCtx) {
-    markThenTravel(ctx, "graveyard", {
+/** The mark of each way of leaving the battlefield — shared with the live
+ *  driver (fx-live.ts), which plays it on the REAL zone change. */
+export const MARKS = {
+    destroy: {
+        zone: "graveyard",
         mark: "grayscale(1) brightness(0.55)",
         pose: LIFT,
         color: COLOR.destroy,
         hostile: true,
-    });
+    },
+    sacrifice: {
+        zone: "graveyard",
+        mark: "saturate(0.35) brightness(0.7)",
+        pose: "scale(0.9)",
+        color: "var(--color-text-secondary, #9aa0a8)",
+    },
+    exile: {
+        zone: "exile",
+        mark: "brightness(2.2) saturate(0)",
+        pose: LIFT,
+        color: COLOR.exile,
+    },
+    bounce: {
+        zone: "hand",
+        mark: `drop-shadow(0 0 10px ${COLOR.bounce})`,
+        pose: LIFT,
+        color: COLOR.bounce,
+    },
+    library: {
+        zone: "library",
+        mark: "brightness(1.5)",
+        pose: LIFT,
+        color: COLOR.exile,
+    },
+} as const satisfies Record<string, MarkOpts & { zone: ZoneKind }>;
+export type LeaveKind = keyof typeof MARKS;
+
+export function destroy(ctx: FxCtx) {
+    markThenTravel(ctx, "graveyard", MARKS.destroy);
 }
 
 /** Sacrifice: same journey as destroy, a different mark — nobody hit the

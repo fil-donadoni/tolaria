@@ -15,8 +15,8 @@ import {
 export const NAME = "Mark (in place, zone answers)";
 
 export function damage(ctx: FxCtx) {
-    flash(ctx.rect, COLOR.damage, ctx.ms(380));
-    const n = numberAt(ctx.rect, "−3", COLOR.damage);
+    flash(ctx.rect, COLOR.damage, ctx.ms(380), ctx.rot);
+    const n = numberAt(ctx.rect, ctx.amount ?? "−3", COLOR.damage);
     void done(
         n.animate(
             [

@@ -20,7 +20,17 @@ export interface GroundProtoParams {
     /** 1-based index into `public/img/lobby-bg/`. */
     art: number;
     intensity: number;
+    /** Desktop seat plate (name + life): 0 centre (today), A left corner,
+     *  B beside the hand. */
+    plate: PlateKey;
 }
+
+export const PLATE_VARIANTS = [
+    { key: "0", name: "centre (today)" },
+    { key: "A", name: "left corner" },
+    { key: "B", name: "beside the hand" },
+] as const;
+export type PlateKey = (typeof PLATE_VARIANTS)[number]["key"];
 
 const EVENT = "ground-proto-change";
 
@@ -42,11 +52,15 @@ export function parseGroundParams(search: string): GroundProtoParams {
     const g = p.get("ground");
     const ground = GROUND_VARIANTS.some((v) => v.key === g)
         ? (g as GroundKey)
-        : "0";
+        : "A"; // verdict 2026-12-02: Playmat, intensity x1.5
     const art = Math.min(ART_COUNT, Math.max(1, Number(p.get("art")) || 1));
     const i = Number(p.get("gi"));
-    const intensity = (INTENSITIES as readonly number[]).includes(i) ? i : 1;
-    return { ground, art, intensity };
+    const intensity = (INTENSITIES as readonly number[]).includes(i) ? i : 1.5;
+    const pl = p.get("plate");
+    const plate = PLATE_VARIANTS.some((v) => v.key === pl)
+        ? (pl as PlateKey)
+        : "0";
+    return { ground, art, intensity, plate };
 }
 
 export function setGroundParams(next: Partial<GroundProtoParams>) {
@@ -56,6 +70,7 @@ export function setGroundParams(next: Partial<GroundProtoParams>) {
     p.set("ground", merged.ground);
     p.set("art", String(merged.art));
     p.set("gi", String(merged.intensity));
+    p.set("plate", merged.plate);
     window.history.replaceState(
         window.history.state,
         "",

@@ -1,3 +1,7 @@
+import {
+    type PlateKey,
+    useGroundProtoParams,
+} from "./board-ground-prototype/ground-proto-params";
 import type { Player } from "~/types/game";
 import { usePlayerInteractionHook } from "~/hooks/usePlayerInteractionContext";
 import { useGameContext } from "~/hooks/useGameContext";
@@ -70,12 +74,20 @@ type BoardPlayerProps = {
 function seatAnchorClass(
     side: "top" | "bottom",
     isPortrait: boolean,
-    landscapeCompact: boolean
+    landscapeCompact: boolean,
+    plate: PlateKey = "0"
 ): string {
     if (landscapeCompact)
         return side === "top"
             ? LANDSCAPE_OPPONENT_SEAT_ANCHOR
             : LANDSCAPE_VIEWER_SEAT_ANCHOR;
+    // PROTOTYPE (throwaway): desktop seat plate on the left (`?plate=A|B`).
+    if (!isPortrait && plate === "A")
+        return side === "top" ? "left-8 top-1" : "left-8 bottom-1";
+    if (!isPortrait && plate === "B")
+        return side === "top"
+            ? "proto-plate-beside-hand top-1"
+            : "proto-plate-beside-hand bottom-1";
     if (side === "top") return "play-area-center-x -translate-x-1/2 top-1";
     if (isPortrait)
         return `play-area-center-x -translate-x-1/2 ${PORTRAIT_VIEWER_NAMEPLATE_BOTTOM}`;
@@ -111,6 +123,7 @@ export default function BoardPlayer({ player, side }: BoardPlayerProps) {
     const { combat, activePlayerId, playerId } = useGameContext();
     const underAttack = isUnderAttack(combat, player.id, activePlayerId);
     const isViewer = player.id === playerId;
+    const { plate } = useGroundProtoParams();
     // Relative wrapper so the floating mana-pool indicator anchors to the
     // nameplate (its absolute `bottom-full` / `top-full` need a positioned
     // ancestor), mirroring how the classic `player-side-row` pairs the pool with
@@ -121,7 +134,8 @@ export default function BoardPlayer({ player, side }: BoardPlayerProps) {
             className={`absolute z-10 ${seatAnchorClass(
                 side,
                 isPortrait,
-                landscapeCompact
+                landscapeCompact,
+                plate
             )}`}
         >
             {isViewer ? (

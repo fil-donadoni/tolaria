@@ -15,6 +15,21 @@ export interface FxCtx {
     mine: boolean;
     /** Duration scale: ms(400) is 400 ms at x1, 800 ms in slow motion. */
     ms: (n: number) => number;
+    /** Current rotation of the card on the table (tapped = 90). Every ring,
+     *  flash and number box follows it. */
+    rot?: number;
+    /** Text of the damage number ("−3"). */
+    amount?: string;
+}
+
+/** The card's CURRENT visual rotation, read from the tap layer. */
+export function rotationOf(card: HTMLElement): number {
+    const v = card.querySelector<HTMLElement>("[data-tap-visual]");
+    if (!v) return 0;
+    const t = getComputedStyle(v).transform;
+    if (!t || t === "none") return 0;
+    const m = new DOMMatrixReadOnly(t);
+    return Math.round((Math.atan2(m.b, m.a) * 180) / Math.PI);
 }
 
 export const COLOR = {
@@ -36,9 +51,9 @@ export function layer(): HTMLElement {
     return el;
 }
 
-export function box(rect: DOMRect, css = ""): HTMLDivElement {
+export function box(rect: DOMRect, css = "", rot = 0): HTMLDivElement {
     const el = document.createElement("div");
-    el.style.cssText = `position:absolute;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;${css}`;
+    el.style.cssText = `position:absolute;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;rotate:${rot}deg;${css}`;
     layer().appendChild(el);
     return el;
 }
@@ -122,10 +137,11 @@ export async function done(a: Animation, el?: HTMLElement) {
     el?.remove();
 }
 
-export function pulse(r: DOMRect, color: string, dur: number) {
+export function pulse(r: DOMRect, color: string, dur: number, rot = 0) {
     const el = box(
         r,
-        `border-radius:8px;box-shadow:0 0 0 2px ${color}, 0 0 18px 2px ${color};opacity:0`
+        `border-radius:8px;box-shadow:0 0 0 2px ${color}, 0 0 18px 2px ${color};opacity:0`,
+        rot
     );
     void done(
         el.animate(
@@ -140,10 +156,11 @@ export function pulse(r: DOMRect, color: string, dur: number) {
     );
 }
 
-export function flash(r: DOMRect, color: string, dur: number) {
+export function flash(r: DOMRect, color: string, dur: number, rot = 0) {
     const el = box(
         r,
-        `border-radius:6px;background:color-mix(in oklab, ${color} 30%, transparent);box-shadow:inset 0 0 0 2px ${color}, 0 0 16px ${color};opacity:0`
+        `border-radius:6px;background:color-mix(in oklab, ${color} 30%, transparent);box-shadow:inset 0 0 0 2px ${color}, 0 0 16px ${color};opacity:0`,
+        rot
     );
     void done(
         el.animate(
