@@ -1,0 +1,77 @@
+// PROTOTYPE (throwaway) — board ground variants, branch prototype/board-ground.
+// Question: can a board ground give a "sense of place" at zero cost to reading
+// the board? Four grounds on the real /game route, switchable via `?ground=`.
+import { useSyncExternalStore } from "react";
+
+export const GROUND_VARIANTS = [
+    { key: "0", name: "Baseline (current graphite)" },
+    { key: "A", name: "Playmat (art at the edges, calm centre)" },
+    { key: "B", name: "Lit table (no art, light + seats)" },
+    { key: "C", name: "Full art, dimmed" },
+] as const;
+
+export type GroundKey = (typeof GROUND_VARIANTS)[number]["key"];
+
+export const ART_COUNT = 8;
+export const INTENSITIES = [0.5, 1, 1.5, 2] as const;
+
+export interface GroundProtoParams {
+    ground: GroundKey;
+    /** 1-based index into `public/img/lobby-bg/`. */
+    art: number;
+    intensity: number;
+}
+
+const EVENT = "ground-proto-change";
+
+function read(): string {
+    return window.location.search;
+}
+
+function subscribe(onChange: () => void) {
+    window.addEventListener(EVENT, onChange);
+    window.addEventListener("popstate", onChange);
+    return () => {
+        window.removeEventListener(EVENT, onChange);
+        window.removeEventListener("popstate", onChange);
+    };
+}
+
+export function parseGroundParams(search: string): GroundProtoParams {
+    const p = new URLSearchParams(search);
+    const g = p.get("ground");
+    const ground = GROUND_VARIANTS.some((v) => v.key === g)
+        ? (g as GroundKey)
+        : "0";
+    const art = Math.min(ART_COUNT, Math.max(1, Number(p.get("art")) || 1));
+    const i = Number(p.get("gi"));
+    const intensity = (INTENSITIES as readonly number[]).includes(i) ? i : 1;
+    return { ground, art, intensity };
+}
+
+export function setGroundParams(next: Partial<GroundProtoParams>) {
+    const cur = parseGroundParams(read());
+    const merged = { ...cur, ...next };
+    const p = new URLSearchParams(read());
+    p.set("ground", merged.ground);
+    p.set("art", String(merged.art));
+    p.set("gi", String(merged.intensity));
+    window.history.replaceState(
+        window.history.state,
+        "",
+        `${window.location.pathname}?${p.toString()}`
+    );
+    window.dispatchEvent(new Event(EVENT));
+}
+
+export function useGroundProtoParams(): GroundProtoParams {
+    const search = useSyncExternalStore(subscribe, read);
+    return parseGroundParams(search);
+}
+
+export function artSrc(art: number): string {
+    return `/img/lobby-bg/${String(art).padStart(2, "0")}.webp`;
+}
+
+export const GRAIN =
+    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";

@@ -1,4 +1,4 @@
-import AmbientPageGround from "~/components/ui/ambient-page-ground";
+import BoardGroundPrototype from "./board-ground-prototype/board-ground-prototype";
 
 /** Ambient board background — purely presentational, no canvas (#249 board).
  *
@@ -9,5 +9,6 @@ import AmbientPageGround from "~/components/ui/ambient-page-ground";
  *  one ambient-vs-signal split. The full arcane ring is kept here for the
  *  Battlefield's signature look. Inert to pointer events. */
 export default function BoardBackground() {
-    return <AmbientPageGround ring />;
+    // PROTOTYPE (prototype/board-ground): the ground is swappable via ?ground=.
+    return <BoardGroundPrototype />;
 }
