@@ -643,7 +643,8 @@ describe("cheat-into-play is worth what survives (issue #3293)", () => {
             // moved that here too: on the current vector the argmax is `pass` on
             // every seed and the material tie-break names it — the evaluation
             // refusing the cast itself. A test pinning `self-harm-removal` on one
-            // seed went red on a refit that changed no decision. What stays
+            // seed went red twice on changes that moved no decision: PR #11501's
+            // declinable-ability reading and PR #11524's cost-wait refit. What stays
             // load-bearing is the pick and the credit staying silent; the
             // refusal's own measurement is pinned deterministically above
             // (`leaves the payoff branch AHEAD …`, the policy probe's sign), and
