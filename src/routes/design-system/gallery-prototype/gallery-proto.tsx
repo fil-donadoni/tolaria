@@ -861,16 +861,15 @@ export default function GalleryProto() {
                                     choice below is only about the ROW shape.
                                 </p>
                             </div>
-                            <div className="grid grid-cols-2 gap-4">
-                                {(["A", "B"] as const).map((alt) => (
+                            <div className="grid grid-cols-1 gap-4">
+                                {(["A"] as const).map((alt) => (
                                     <div
                                         key={alt}
                                         className="flex flex-col gap-2"
                                     >
                                         <div className="text-xs font-semibold text-[#ffe45c]">
-                                            {alt === "A"
-                                                ? "A — colours over the art"
-                                                : "B — colours beside the name, in a column"}
+                                            Row shape — colours over the art
+                                            (owner)
                                         </div>
                                         {DECK_ROWS.map(
                                             ([n, c, cols, art, bad]) => (
@@ -884,11 +883,10 @@ export default function GalleryProto() {
                                                             alt=""
                                                             className="h-14 w-24 object-cover"
                                                         />
-                                                        {alt === "A" &&
-                                                            pips(
-                                                                cols,
-                                                                "absolute right-1 top-1 rounded-full bg-black/70 px-1 py-0.5"
-                                                            )}
+                                                        {pips(
+                                                            cols,
+                                                            "absolute right-1 top-1 rounded-full bg-black/70 px-1 py-0.5"
+                                                        )}
                                                     </div>
                                                     <div className="min-w-0 flex-1">
                                                         <div className="truncate text-sm font-semibold text-parchment">
@@ -904,8 +902,6 @@ export default function GalleryProto() {
                                                             )}
                                                         </div>
                                                     </div>
-                                                    {alt === "B" &&
-                                                        pips(cols, "")}
                                                 </div>
                                             )
                                         )}
@@ -919,7 +915,7 @@ export default function GalleryProto() {
                 <GalleryRow
                     id="L"
                     title="Empty, loading, error"
-                    rule="Three states, one look each. Empty: centred title, one line of hint, at most one action. Loading: grey placeholders in the shape of what will arrive, one spinner. Error: what failed and a retry."
+                    rule="Three states, one look each. Empty: centred title, one line of hint, at most one action. Loading: grey placeholders in the shape of what will arrive and nothing else — the spinner is kept for waits with no shape (a busy button, entering a game). Error: what failed and a retry."
                     todayNote="The shared empty state, rendered live. Loading and error are hand-written per page today."
                     today={
                         <EmptyState
@@ -951,10 +947,6 @@ export default function GalleryProto() {
                                 <div className="h-20 animate-pulse rounded bg-white/10" />
                                 <div className="h-3 w-2/3 animate-pulse rounded bg-white/10" />
                                 <div className="h-3 w-1/3 animate-pulse rounded bg-white/10" />
-                                <div className="mt-auto flex items-center gap-2 text-xs text-text-muted">
-                                    <Loader2 className="size-4 animate-spin" />
-                                    Loading decks
-                                </div>
                             </div>
                             <div
                                 className={`${SURFACE} flex h-44 flex-col items-center justify-center gap-2 p-3 text-center`}
