@@ -29,7 +29,7 @@ import {
     type VerdictJudgement,
 } from "./gre/ai/verdicts/identity";
 import { LANE_FIXTURE_NOTE } from "./gre/ai/verdicts/laneFixture";
-import { readingOf, readingProblem } from "./gre/ai/verdicts/reading";
+import { bothStandReading, readingOf } from "./gre/ai/verdicts/reading";
 import {
     resolutionIdOf,
     resolutionProblems,
@@ -310,16 +310,12 @@ export const recordBothStand = internalMutation({
                 "the attested Verdict does not hash to the name it was sent under"
             );
         }
-        const reading = {
-            grade: "preferred" as const,
-            acceptedIndexes: args.acceptedIndexes,
-        };
-        const problem = readingProblem(
-            reading,
+        const reading = bothStandReading(
             judgement.answer,
+            args.acceptedIndexes,
             judgement.candidates.length
         );
-        if (problem !== null) throw new Error(problem);
+        if (typeof reading === "string") throw new Error(reading);
         const here = verdictDeploymentOf(process.env.CONVEX_CLOUD_URL);
         const note = args.note?.trim();
         await ctx.db.insert("verdicts", {
@@ -342,7 +338,7 @@ export const recordBothStand = internalMutation({
             authorId: user._id,
             author: user.nickname ?? "admin",
             createdAt: Date.now(),
-            note: `Both stand beside the model's move (${args.model}, ${args.promptVersion})${note ? `: ${note}` : "."}`,
+            note: `Both stand beside the model's move (${args.model}, ${args.promptVersion}), read ${reading.grade}${note ? `: ${note}` : "."}`,
             ...readingOf(reading),
             ...stamp,
             attestationAuthor: verdictAuthorOf(here.name, user._id),

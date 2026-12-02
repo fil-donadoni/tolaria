@@ -127,3 +127,33 @@ export function readingProblem(
     }
     return null;
 }
+
+/**
+ * The reading a "both stand" attests beside `answer`, or why there is none.
+ * A `right` answer is read _Preferred_ with the model's move accepted. A
+ * `forbidden` answer ("move X is wrong") already allows every other move: when
+ * X is exactly the model's move, both standing means every candidate stands,
+ * so the Verdict carries no information — _Indifferent_ (`grade.ts`). With
+ * other forbidden moves left, accepting one of them is no grade the reading
+ * can express, and it is refused. Shared by the action and the mutation that
+ * re-checks it, so the two cannot read one ruling two ways.
+ */
+export function bothStandReading(
+    answer: VerdictAnswer,
+    acceptedIndexes: readonly number[],
+    candidateCount: number
+): AttestedReading | string {
+    if (answer.kind === "forbidden") {
+        const forbidden = [...answer.forbiddenIndexes].sort((a, b) => a - b);
+        const accepted = [...acceptedIndexes].sort((a, b) => a - b);
+        if (forbidden.join() !== accepted.join()) {
+            return 'both stand on a "move is wrong" answer needs the model\'s move to be every move it names wrong: accepting one of several wrong moves is no grade a reading can express';
+        }
+        return { grade: "indifferent" };
+    }
+    const reading: AttestedReading = {
+        grade: "preferred",
+        acceptedIndexes: [...acceptedIndexes],
+    };
+    return readingProblem(reading, answer, candidateCount) ?? reading;
+}
