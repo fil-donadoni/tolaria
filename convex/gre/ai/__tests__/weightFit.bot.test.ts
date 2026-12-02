@@ -56,6 +56,7 @@ import {
     EVAL_WEIGHTS_PATH,
     VERDICT_LOCK_PATH,
     collectVerdictReport,
+    createEvalPairsMemo,
     fitInputPairs,
     fitWeights,
     rewriteDefaultEvalWeights,
@@ -71,6 +72,13 @@ import {
 
 const REPO = resolve(__dirname, "../../../..");
 
+/** One memo for every walk below: all of them read the registry's verdicts
+ *  at `FIT_BASE_EVAL_WEIGHTS` (the committed corpus, the registry alone, the
+ *  registry plus one promoted verdict, the promotion step's own walk), so a
+ *  verdict is probed once at that vector for the whole file (issue #11466).
+ *  Nothing here swaps a card definition, which the memo could not see. */
+const CORPUS_MEMO = createEvalPairsMemo();
+
 /** The guard's pipeline over a corpus: pairs at the prior, the fit side of
  *  the held-out split (issue #3981), fit from it. */
 function guardFit(corpus: RegistryVerdicts) {
@@ -78,6 +86,7 @@ function guardFit(corpus: RegistryVerdicts) {
         testPositions: testPositionKeysOf(BLADE_SCENARIOS),
         gaps: corpus.gaps,
         weights: FIT_BASE_EVAL_WEIGHTS,
+        memo: CORPUS_MEMO,
     });
     return {
         errors: report.errors,
@@ -210,21 +219,25 @@ async function promoteOne(lever: Verdict) {
             }))
         );
     const source = readFileSync(join(REPO, EVAL_WEIGHTS_PATH), "utf8");
-    const promoted = runVerdictPromotionStep({
-        mode: "promote",
-        lock: null,
-        evalWeightsSource: source,
-        verdictObjects: await snapshot(VERDICT_OBJECT_PREFIX),
-        attestationObjects: await snapshot(ATTESTATION_OBJECT_PREFIX),
-        // A bar no single promotion clears: the proposer searches nothing.
-        admission: {
-            minPersons: 1,
-            ownerPersons: [],
-            minConsecutivePromotions: 1000,
-            seeds: [1],
-            iterations: 1,
+    const promoted = runVerdictPromotionStep(
+        {
+            mode: "promote",
+            lock: null,
+            evalWeightsSource: source,
+            verdictObjects: await snapshot(VERDICT_OBJECT_PREFIX),
+            attestationObjects: await snapshot(ATTESTATION_OBJECT_PREFIX),
+            // A bar no single promotion clears: the proposer searches nothing.
+            admission: {
+                minPersons: 1,
+                ownerPersons: [],
+                minConsecutivePromotions: 1000,
+                seeds: [1],
+                iterations: 1,
+            },
         },
-    });
+        BLADE_SCENARIOS,
+        CORPUS_MEMO
+    );
     if (promoted.mode !== "promote" || promoted.noop) {
         throw new Error("expected a promotion that writes");
     }
@@ -281,6 +294,7 @@ describe("widening the lock and moving the weights are ONE change (issue #3583, 
             testPositions: testPositionKeysOf(BLADE_SCENARIOS),
             gaps: registry.gaps,
             weights: FIT_BASE_EVAL_WEIGHTS,
+            memo: CORPUS_MEMO,
         });
         expect(widened.errors).toEqual([]);
         expect(widened.pairs.some((p) => p.verdictId === locked[0].id)).toBe(
