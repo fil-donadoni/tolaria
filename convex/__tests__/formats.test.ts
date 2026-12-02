@@ -2210,16 +2210,18 @@ describe("Pioneer Format — pool by Scryfall name, 4-copy, Banned list", () => 
         expect(reasons.map((r) => r.code)).toEqual(["banned"]);
     });
 
-    // The seed is Pioneer's, not Modern's: The One Ring is banned in Modern
-    // and is not a Pioneer card at all; Thoughtseize is legal in both.
+    // The seed is Pioneer's, not Modern's: Treasure Cruise is banned in
+    // Modern and legal in Pioneer, so the same deck splits on the Format.
     it("reads Pioneer's seed, never Modern's", () => {
-        expect(validateDeck(base(), "pioneer").isLegal).toBe(true);
-        expect(PIONEER_BANLIST_SEED.map((e) => e.cardName)).not.toContain(
-            "The One Ring"
-        );
-        expect(MODERN_BANLIST_SEED.map((e) => e.cardName)).not.toContain(
-            "Teferi, Time Raveler"
-        );
+        const deck = base();
+        deck.cards = [...deck.cards.slice(0, 59), card("Treasure Cruise")];
+        expect(validateDeck(deck, "pioneer")).toEqual({
+            isLegal: true,
+            reasons: [],
+        });
+        expect(
+            validateDeck(deck, "modern").reasons.map((r) => r.code)
+        ).toContain("banned");
     });
 
     it("the injected DB banlist is the authority over the seed", () => {

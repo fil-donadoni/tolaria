@@ -1431,9 +1431,9 @@ function premodernValidate(
 // list would re-open the printing gap), the banlist is DB-backed and
 // Scryfall-synced (ADR 0057/0170).
 
-/** Standard constructed copy ceiling for non-basic cards in Modern (and
- *  Pioneer, which shares Modern's validator). */
-const MODERN_COPY_LIMIT = 4;
+/** Standard constructed copy ceiling for non-basic cards in the seeded
+ *  name-map Formats (Modern, Pioneer). */
+const CONSTRUCTED_COPY_LIMIT = 4;
 
 /**
  * The banned card ids of `deck` by NAME against a seed list — the fallback
@@ -1489,7 +1489,7 @@ function seededConstructedValidate(format: SeededConstructedFormatId) {
             resolve,
             format
         ),
-        ...checkCopyLimit(deck, MODERN_COPY_LIMIT, resolve),
+        ...checkCopyLimit(deck, CONSTRUCTED_COPY_LIMIT, resolve),
         ...checkBanned(
             deck,
             banlist?.banned ??
