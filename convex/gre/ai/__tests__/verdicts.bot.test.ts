@@ -9,6 +9,7 @@ import { BLADE_SCENARIOS } from "../blade/registry";
 import { seatPlayerId } from "../blade/matcher";
 import { moveKey } from "../../search";
 import {
+    committedCorpusBudgetMs,
     committedVerdictCorpus,
     CORPUS_EXCLUDED,
 } from "./committedVerdictCorpus.fixture";
@@ -489,11 +490,9 @@ describeLockedCorpus(
                 );
             committed = at(DEFAULT_EVAL_WEIGHTS);
             prior = at(FIT_BASE_EVAL_WEIGHTS);
-            // The bot project's 60 s testTimeout, not vitest's 10 s hookTimeout
-            // default: this hook rebuilds every verdict position twice — a test's
-            // worth of work — and at 104 locked verdicts (issue #4761) it timed
-            // out inside the parallel bot lane under load (issue #4810's `land`).
-        }, 60_000);
+            // Two full rebuilds: the budget grows with the corpus (a fixed
+            // 60 s timed out at 188 locked verdicts under load, issue #11546).
+        }, committedCorpusBudgetMs(2));
 
         it("prefers the vector that orders more verdicts of the same corpus", () => {
             // Same corpus on both sides — otherwise the comparison is meaningless.
