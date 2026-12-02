@@ -71,17 +71,46 @@ export function centre(r: DOMRect) {
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 }
 
-export function zoneRect(kind: "graveyard" | "exile" | "hand", mine: boolean) {
-    const sel =
-        kind === "hand"
-            ? '[data-zone-drop="hand"]'
-            : `[data-arrow-anchor-${kind}]`;
-    const els = [...document.querySelectorAll<HTMLElement>(sel)]
+export type ZoneKind =
+    | "graveyard"
+    | "exile"
+    | "hand"
+    | "library"
+    | "battlefield";
+
+export function zoneRect(kind: ZoneKind, mine: boolean) {
+    const els = [
+        ...document.querySelectorAll<HTMLElement>(`[data-zone-drop="${kind}"]`),
+    ]
         .map((e) => e.getBoundingClientRect())
         .filter((r) => r.width > 0)
         .sort((a, b) => a.top - b.top);
     const r = mine ? els[els.length - 1] : els[0];
     return r ?? new DOMRect(window.innerWidth - 80, mine ? 700 : 40, 60, 84);
+}
+
+export function zoneEl(kind: ZoneKind, mine: boolean) {
+    const els = [
+        ...document.querySelectorAll<HTMLElement>(`[data-zone-drop="${kind}"]`),
+    ].sort(
+        (a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top
+    );
+    return mine ? els[els.length - 1] : els[0];
+}
+
+/** A visual copy of ANY element, fixed over the real one. */
+export function cloneEl(el: HTMLElement, rect: DOMRect): HTMLDivElement {
+    const wrap = box(rect);
+    const copy = el.cloneNode(true) as HTMLElement;
+    for (const n of [copy, ...copy.querySelectorAll<HTMLElement>("*")]) {
+        for (const a of [...n.attributes])
+            if (a.name.startsWith("data-") && a.name !== "data-card-face")
+                n.removeAttribute(a.name);
+    }
+    copy.style.cssText +=
+        ";position:absolute;inset:0;width:100%;height:100%;transform:none;translate:none;rotate:none;margin:0";
+    wrap.appendChild(copy);
+    return wrap;
 }
 
 export async function done(a: Animation, el?: HTMLElement) {

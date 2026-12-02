@@ -1,11 +1,14 @@
 // PROTOTYPE (throwaway) — action-feedback toolbar, dev builds only.
-// Arm an effect, then click any permanent on the real board: the effect plays
-// on that card in the current grammar (`?fx=A|B|C`). Alt+click a permanent to
-// make it the SOURCE of the next damage. Nothing reaches the engine.
+// Row 1: grammar (`?fx=D|A|B|C`), speed, sequence gap.
+// Row 2: arm an effect, then click any permanent on the real board.
+//        Alt+click a permanent = SOURCE of the next damage (grammar B only).
+// Row 3: events that need no card — they play at once.
+// Nothing reaches the engine.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { FxKind } from "./fx-dom";
+import { cast, combat, draw, life, wrath } from "./fx-events";
 import {
+    type ArmedKind,
     FX_GRAMMARS,
     FX_KEYS,
     FX_KINDS,
@@ -15,6 +18,16 @@ import {
 } from "./fx-play";
 
 const SPEEDS = [1, 0.5, 0.25] as const;
+const GAPS = [60, 110, 180, 0] as const;
+const ARMABLE: ArmedKind[] = [
+    "damage",
+    "counter",
+    "destroy",
+    "sacrifice",
+    "exile",
+    "bounce",
+    "token",
+];
 
 function readGrammar(): FxGrammar {
     const g = new URLSearchParams(window.location.search).get("fx");
@@ -31,10 +44,15 @@ function writeGrammar(g: FxGrammar) {
     );
 }
 
+function next<T>(list: readonly T[], cur: T): T {
+    return list[(list.indexOf(cur) + 1) % list.length];
+}
+
 export default function FxProtoToolbar() {
     const [grammar, setGrammar] = useState<FxGrammar>(readGrammar);
-    const [armed, setArmed] = useState<FxKind | null>(null);
+    const [armed, setArmed] = useState<ArmedKind | null>(null);
     const [speed, setSpeed] = useState<number>(1);
+    const [gap, setGap] = useState<number>(110);
     const [last, setLast] = useState("—");
     const source = useRef<HTMLElement | null>(null);
     const live = useRef({ grammar, armed, speed });
@@ -66,7 +84,7 @@ export default function FxProtoToolbar() {
                 return;
             }
             playFx(grammar, armed, card, speed, source.current);
-            setLast(`${armed} · grammar ${grammar} · ×${speed}`);
+            setLast(`${armed} · ×${speed}`);
         };
         const types = [
             "pointerdown",
@@ -88,6 +106,7 @@ export default function FxProtoToolbar() {
         };
     }, []);
 
+    const ms = (n: number) => n / speed;
     const demo = () => {
         const cards = [...document.querySelectorAll<HTMLElement>(PERMANENT)]
             .filter((c) => c.getBoundingClientRect().width > 0)
@@ -99,69 +118,104 @@ export default function FxProtoToolbar() {
                 (i * 800) / speed
             )
         );
-        setLast(`demo ×4 · grammar ${grammar} · ×${speed}`);
+        setLast(`demo ×4 · grammar ${grammar}`);
     };
 
     if (!import.meta.env.DEV) return null;
 
+    const row =
+        "flex items-center gap-1 rounded-full bg-[#ffe45c] px-2 py-1 text-black shadow-[0_4px_18px_rgba(0,0,0,0.6)]";
     const btn =
         "rounded-full px-2.5 py-1 text-xs font-semibold hover:bg-black/10";
     const on = "bg-black text-[#ffe45c] hover:bg-black";
+    const tag = "px-1 text-[10px] font-bold uppercase tracking-widest";
+    const instants: [string, () => unknown][] = [
+        ["life −3", () => life(true, -3, ms)],
+        ["life +3", () => life(true, 3, ms)],
+        ["opp −3", () => life(false, -3, ms)],
+        ["draw", () => draw(true, ms)],
+        ["opp draw", () => draw(false, ms)],
+        ["cast → permanent", () => cast("battlefield", ms)],
+        ["cast → spell", () => cast("graveyard", ms)],
+        ["combat", () => combat(gap, ms)],
+        ["wrath", () => wrath(gap, ms)],
+    ];
+
     return createPortal(
         <div
             data-fx-proto-toolbar
-            className="fixed left-3 top-[96px] z-[2000] flex items-center gap-1 rounded-full bg-[#ffe45c] px-2 py-1 text-black shadow-[0_4px_18px_rgba(0,0,0,0.6)]"
+            className="fixed left-3 top-[52px] z-[2000] flex flex-col items-start gap-1"
         >
-            <span className="px-1 text-[10px] font-bold uppercase tracking-widest">
-                proto · fx
-            </span>
-            {FX_KEYS.map((g) => (
+            <div className={row}>
+                <span className={tag}>proto · fx</span>
+                {FX_KEYS.map((g) => (
+                    <button
+                        key={g}
+                        type="button"
+                        title={FX_GRAMMARS[g].NAME}
+                        className={`${btn} ${g === grammar ? on : ""}`}
+                        onClick={() => pick(g)}
+                    >
+                        {g}
+                    </button>
+                ))}
+                <span className="w-[12.5rem] truncate text-xs font-semibold">
+                    {FX_GRAMMARS[grammar].NAME}
+                </span>
                 <button
-                    key={g}
                     type="button"
-                    title={FX_GRAMMARS[g].NAME}
-                    className={`${btn} ${g === grammar ? on : ""}`}
-                    onClick={() => pick(g)}
+                    className={btn}
+                    onClick={() => setSpeed(next(SPEEDS, speed))}
                 >
-                    {g}
+                    speed ×{speed}
                 </button>
-            ))}
-            <span className="w-[13.5rem] truncate text-xs font-semibold">
-                {FX_GRAMMARS[grammar].NAME}
-            </span>
-            <span className="opacity-40">|</span>
-            {FX_KINDS.map((k) => (
                 <button
-                    key={k}
                     type="button"
-                    className={`${btn} ${k === armed ? on : ""}`}
-                    onClick={() => setArmed(k === armed ? null : k)}
+                    className={btn}
+                    onClick={() => setGap(next(GAPS, gap))}
                 >
-                    {k}
+                    gap {gap === 0 ? "0 (all at once)" : `${gap} ms`}
                 </button>
-            ))}
-            <span className="opacity-40">|</span>
-            <button type="button" className={btn} onClick={demo}>
-                demo ×4
-            </button>
-            <button
-                type="button"
-                className={btn}
-                onClick={() =>
-                    setSpeed(
-                        SPEEDS[
-                            (SPEEDS.indexOf(speed as (typeof SPEEDS)[number]) +
-                                1) %
-                                SPEEDS.length
-                        ]
-                    )
-                }
-            >
-                speed ×{speed}
-            </button>
-            <span className="max-w-[14rem] truncate px-1 text-[10px] opacity-70">
-                {armed ? "click a card · Alt+click = source · Esc" : last}
-            </span>
+                <span className="max-w-[16rem] truncate px-1 text-[10px] opacity-70">
+                    {armed ? "click a card · Esc" : last}
+                </span>
+            </div>
+            <div className={row}>
+                <span className={tag}>on a card</span>
+                {ARMABLE.map((k) => (
+                    <button
+                        key={k}
+                        type="button"
+                        className={`${btn} ${k === armed ? on : ""}`}
+                        onClick={() => setArmed(k === armed ? null : k)}
+                    >
+                        {k}
+                    </button>
+                ))}
+                <button type="button" className={btn} onClick={demo}>
+                    demo ×4
+                </button>
+            </div>
+            <div className={row}>
+                <span className={tag}>play</span>
+                {instants.map(([label, run]) => (
+                    <button
+                        key={label}
+                        type="button"
+                        className={btn}
+                        onClick={() => {
+                            const out = run();
+                            setLast(
+                                out
+                                    ? `${label} ${JSON.stringify(out)}`
+                                    : `${label} · ×${speed}`
+                            );
+                        }}
+                    >
+                        {label}
+                    </button>
+                ))}
+            </div>
         </div>,
         document.body
     );

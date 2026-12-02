@@ -1,16 +1,21 @@
 // PROTOTYPE (throwaway) — dispatch one effect, in one grammar, on one card.
 import { type FxCtx, type FxKind, playReduced, reducedMotion } from "./fx-dom";
+import { counter, token } from "./fx-events";
 import * as A from "./fx-variant-a";
 import * as B from "./fx-variant-b";
 import * as C from "./fx-variant-c";
 import * as D from "./fx-variant-d";
+
+export { PERMANENT } from "./fx-selectors";
 
 export const FX_GRAMMARS = { D, A, B, C } as const;
 export type FxGrammar = keyof typeof FX_GRAMMARS;
 export const FX_KEYS = Object.keys(FX_GRAMMARS) as FxGrammar[];
 export const FX_KINDS: FxKind[] = ["damage", "destroy", "exile", "bounce"];
 
-export const PERMANENT = "[data-arrow-anchor-permanent]";
+/** Events that exist only in the chosen grammar (D). */
+export const FX_EXTRA = ["sacrifice", "counter", "token"] as const;
+export type ArmedKind = FxKind | (typeof FX_EXTRA)[number];
 
 function midY() {
     const mid = document.querySelector("[data-board-mid-line]");
@@ -19,7 +24,7 @@ function midY() {
 
 export function playFx(
     grammar: FxGrammar,
-    kind: FxKind,
+    kind: ArmedKind,
     card: HTMLElement,
     speed: number,
     sourceEl: HTMLElement | null
@@ -44,6 +49,9 @@ export function playFx(
             : fallback,
         ms: (n) => n / speed,
     };
+    if (kind === "sacrifice") return D.sacrifice(ctx);
+    if (kind === "counter") return counter(ctx);
+    if (kind === "token") return token(ctx);
     if (reducedMotion()) playReduced(kind, ctx);
     else FX_GRAMMARS[grammar][kind](ctx);
 }
