@@ -33,9 +33,7 @@ export interface GroundProtoParams {
 
 export const POD_VARIANTS = [
     { key: "0", name: "today" },
-    { key: "A", name: "three bands" },
-    { key: "B", name: "button is the box" },
-    { key: "C", name: "status band" },
+    { key: "C", name: "status band (verdict)" },
 ] as const;
 export type PodKey = (typeof POD_VARIANTS)[number]["key"];
 
@@ -86,7 +84,7 @@ export function parseGroundParams(search: string): GroundProtoParams {
         ? (no as NoticeKey)
         : "B"; // verdict 2026-12-02: news top-centre, status on the pod
     const po = p.get("pod");
-    const pod = POD_VARIANTS.some((v) => v.key === po) ? (po as PodKey) : "A";
+    const pod = POD_VARIANTS.some((v) => v.key === po) ? (po as PodKey) : "C";
     return { ground, art, intensity, plate, notices, pod };
 }
 
