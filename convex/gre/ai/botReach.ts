@@ -498,8 +498,9 @@ function pumpsOwnCreatures(def: CardDefinition): boolean {
  * generated library is basic lands the evaluator prices at nothing once the
  * lands are down — a draw finds nothing, so the Bot rightly passes over it.
  * The pose puts spells on top of the library. Only the holder's own draw makes
- * the claim: "target player draws" may be aimed at the opponent, and a draw
- * the holder does not get is not one the pose should sweeten.
+ * the claim: a draw the holder does not get is not one the pose should
+ * sweeten. A "target player draws" the holder may aim at itself is the same
+ * draw — {@link drawsForHolder} adds it.
  */
 function drawsForController(def: CardDefinition): boolean {
     const visit = (node: unknown): boolean => {
