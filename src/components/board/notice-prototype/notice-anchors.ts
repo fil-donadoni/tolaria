@@ -54,3 +54,14 @@ export function realPhaseButton(): HTMLButtonElement | null {
         ) ?? null
     );
 }
+
+/** The real pod element: the pod prototype mounts INSIDE it, so the real
+ *  phase/stop panel (a child of the pod) keeps stacking above the redesign. */
+export function realPod(): HTMLElement | null {
+    const pass = [...document.querySelectorAll<HTMLElement>("button")].find(
+        (b) =>
+            /^Pass\b/.test(b.textContent?.trim() ?? "") &&
+            !b.closest("[data-pod-proto]")
+    );
+    return fixedAncestor(pass ?? null);
+}

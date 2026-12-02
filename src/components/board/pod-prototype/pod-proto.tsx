@@ -1,8 +1,9 @@
 // PROTOTYPE (throwaway) — controller pod redesign, `?pod=0|C`.
 // Verdict 2026-12-02: layout C (status band on top). This is its second pass:
 // tighter band, real icons, labelled service buttons.
-// z 45: over the real pod (z-hud 40), under the real phase/stop panel
-// (z-sheet 50) that the phase line opens.
+// Mounted INSIDE the real pod (absolute, z 45): it covers the pod's own
+// content while the real phase/stop panel — a child of the pod at z-sheet 50
+// — keeps opening above it.
 // Drawn OVER the real pod at its exact rect: every band has a fixed height, so
 // the box never changes size between states (no layout shift).
 import { useEffect, useState } from "react";
@@ -17,10 +18,7 @@ import {
 } from "lucide-react";
 import { useGameContext } from "~/hooks/useGameContext";
 import { useGroundProtoParams } from "../board-ground-prototype/ground-proto-params";
-import {
-    measureAnchors,
-    realPhaseButton,
-} from "../notice-prototype/notice-anchors";
+import { realPod, realPhaseButton } from "../notice-prototype/notice-anchors";
 import {
     startGuide,
     toggle,
@@ -60,9 +58,9 @@ export default function PodProto() {
     const { pod, plate } = useGroundProtoParams();
     const { allPlayers } = useGameContext();
     const st = useNoticeState();
-    const [rect, setRect] = useState<DOMRect | null>(null);
+    const [host, setHost] = useState<HTMLElement | null>(null);
     useEffect(() => {
-        const m = () => setRect(measureAnchors().pod);
+        const m = () => setHost(realPod());
         const t = window.setTimeout(m, 60);
         window.addEventListener("resize", m);
         return () => {
@@ -79,7 +77,7 @@ export default function PodProto() {
         return () => window.removeEventListener("keydown", onKey);
     }, [st.pending]);
 
-    if (!import.meta.env.DEV || pod === "0" || !rect) return null;
+    if (!import.meta.env.DEV || pod === "0" || !host) return null;
 
     const v = podView(st);
     const blocking = BLOCKING(v.mode);
@@ -93,12 +91,8 @@ export default function PodProto() {
         <div
             key={v.mode}
             data-pod-proto
-            className="fixed z-[45] flex flex-col overflow-hidden rounded-lg bg-surface shadow-[0_14px_40px_rgba(0,0,0,0.6)]"
+            className="absolute inset-0 z-[45] flex flex-col overflow-hidden rounded-lg bg-surface shadow-[0_14px_40px_rgba(0,0,0,0.6)]"
             style={{
-                left: rect.left,
-                top: rect.top,
-                width: rect.width,
-                height: rect.height,
                 border: `1px solid ${blocking ? ACCENT : "var(--hairline-strong)"}`,
                 animation: blocking
                     ? "pod-proto-pulse 700ms ease-out 1"
@@ -216,6 +210,6 @@ export default function PodProto() {
                 )}
             </div>
         </div>,
-        document.body
+        host
     );
 }
