@@ -63,7 +63,6 @@ export function resultMemoKey(
  *  returned success is a private clone the caller may do anything to. */
 export function preparedVerdict(
     memo: EvalPairsMemo | undefined,
-    verdict: Verdict,
     verdictKey: string | undefined,
     prepare: () => PreparedVerdict
 ): PreparedVerdict {

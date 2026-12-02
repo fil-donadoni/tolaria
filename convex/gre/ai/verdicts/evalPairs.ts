@@ -254,7 +254,7 @@ function builtEvalPairs(
         error,
     });
 
-    const prepared = preparedVerdict(memo, verdict, verdictKey, () =>
+    const prepared = preparedVerdict(memo, verdictKey, () =>
         prepareVerdict(verdict)
     );
     if ("error" in prepared) return fail(prepared.error);
