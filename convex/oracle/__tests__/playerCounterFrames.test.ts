@@ -33,7 +33,7 @@ const GOLDENS = [
             oracleText:
                 "Deathtouch\nWhen this creature enters, you become the monarch.",
             staticAbilities: ["deathtouch"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "thorn-of-the-black-rose-trigger",
                     oracleText:
@@ -135,7 +135,7 @@ const GOLDENS = [
             oracleText:
                 "Flying\nWhenever this creature attacks and isn't blocked, defending player gets a poison counter. (A player with ten or more poison counters loses the game.)",
             staticAbilities: ["flying"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "swamp-mosquito-trigger",
                     oracleText:
@@ -174,7 +174,7 @@ const GOLDENS = [
             oracleText:
                 "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nAt the beginning of your upkeep, you get a poison counter.",
             staticAbilities: ["infect"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "phyrexian-vatmother-trigger",
                     oracleText:
@@ -212,7 +212,7 @@ const GOLDENS = [
             toughness: 1,
             oracleText:
                 "When this creature enters, you get {E}{E}{E} (three energy counters).",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "sage-of-shaila-s-claim-trigger",
                     oracleText:

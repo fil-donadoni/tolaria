@@ -129,7 +129,7 @@ describe("flash surcharge — goldens (CR 601.3c)", () => {
             toughness: 2,
             oracleText: HARBINGER_OF_THE_TIDES.oracleText,
             flashSurcharge: { X: 2 },
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "harbinger-of-the-tides-trigger",
                     oracleText:

@@ -446,9 +446,9 @@ describe("kicked entry riders that also grant an ability (CR 614.1c / 702.33e–
     // CR 614.1c / 113.1a — the TRIGGERED twin of the activated-grant case
     // above (issue #4139): the "and with …" tail's quoted ability is read by
     // the SAME `readQuotedAbilityIn` dispatch, now including the triggered
-    // slot, and lowers to a `compiledTriggeredGrantTemplates[]` descriptor
+    // slot, and lowers to a `triggerGrantDescriptors[]` descriptor
     // rather than `grantTemplates[]` — `matches` is a required closure and the
-    // compiler emits JSON only (see `CardDefinition.compiledTriggeredGrantTemplates`).
+    // compiler emits JSON only (see `CardDefinition.triggerGrantDescriptors`).
     const GAIN_THAT_MUCH = [
         {
             op: "gainLife",
@@ -505,7 +505,7 @@ describe("kicked entry riders that also grant an ability (CR 614.1c / 702.33e–
                     kickerId: "kicker-w",
                 },
             ],
-            compiledTriggeredGrantTemplates: [
+            triggerGrantDescriptors: [
                 {
                     id: "necravolver-kicked",
                     oracleText:
@@ -569,7 +569,7 @@ describe("kicked entry riders that also grant an ability (CR 614.1c / 702.33e–
                     kickerId: "kicker-u",
                 },
             ],
-            compiledTriggeredGrantTemplates: [
+            triggerGrantDescriptors: [
                 {
                     id: "rakavolver-kicked",
                     oracleText:

@@ -40,7 +40,7 @@ describe("power-reached trigger head — golden (issue #5206)", () => {
         const outcome = compileCard(devourer(text));
         if (outcome.state === "unparsed")
             throw new Error(JSON.stringify(outcome.gaps));
-        expect(sortKeys(outcome.definition.compiledTriggeredAbilities)).toEqual(
+        expect(sortKeys(outcome.definition.triggerDescriptors)).toEqual(
             sortKeys([
                 {
                     id: "phyrexian-devourer-trigger",

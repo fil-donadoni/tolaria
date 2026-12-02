@@ -96,7 +96,7 @@ describe("predefined tokens — golden fixtures (CR 111.10)", () => {
             toughness: 4,
             oracleText,
             staticAbilities: ["defender"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "gleaming-barrier-trigger",
                     oracleText:
@@ -136,7 +136,7 @@ describe("predefined tokens — golden fixtures (CR 111.10)", () => {
             power: 1,
             toughness: 1,
             oracleText,
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "brandywine-farmer-trigger",
                     oracleText:
@@ -177,7 +177,7 @@ describe("predefined tokens — golden fixtures (CR 111.10)", () => {
             toughness: 1,
             oracleText,
             staticAbilities: ["menace"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "callous-inspector-trigger",
                     oracleText:
@@ -222,7 +222,7 @@ describe("predefined tokens — golden fixtures (CR 111.10)", () => {
             power: 1,
             toughness: 1,
             oracleText,
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "voldaren-epicure-trigger",
                     oracleText:
@@ -268,7 +268,7 @@ describe("predefined tokens — golden fixtures (CR 111.10)", () => {
             toughness: 4,
             oracleText,
             staticAbilities: ["vigilance"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "sentinel-of-the-nameless-city-trigger",
                     oracleText:
@@ -441,7 +441,7 @@ describe("predefined tokens — golden fixtures (CR 111.10)", () => {
             power: 3,
             toughness: 3,
             oracleText,
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "galactic-wayfarer-trigger",
                     oracleText:
@@ -496,7 +496,7 @@ describe("predefined tokens — golden fixtures (CR 111.10)", () => {
             toughness: 3,
             oracleText,
             staticAbilities: ["flash", "flying"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "koilos-roc-trigger",
                     oracleText:
@@ -537,7 +537,7 @@ describe("predefined tokens — golden fixtures (CR 111.10)", () => {
             toughness: 3,
             oracleText,
             staticAbilities: ["flying"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "rapacious-dragon-trigger",
                     oracleText:

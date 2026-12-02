@@ -33,9 +33,7 @@ describe("printed self name in display strings (CR 201.5, issue #10429)", () => 
     });
 
     it("a triggered ability's head names the card as printed", () => {
-        expect(
-            compiled(FULCRUM).compiledTriggeredAbilities?.[0]?.oracleText
-        ).toBe(
+        expect(compiled(FULCRUM).triggerDescriptors?.[0]?.oracleText).toBe(
             "When The Echoverse Fulcrum enters, draw a card, then discard a card."
         );
     });

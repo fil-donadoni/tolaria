@@ -80,8 +80,8 @@ describe("'Manifest dread' effect clause — goldens (issue #2072)", () => {
 
     it("Innocuous Rat: the action as a dies trigger's body", () => {
         const def = compiled(INNOCUOUS_RAT);
-        expect(def.compiledTriggeredAbilities).toHaveLength(1);
-        expect(def.compiledTriggeredAbilities?.[0]?.effects).toEqual([
+        expect(def.triggerDescriptors).toHaveLength(1);
+        expect(def.triggerDescriptors?.[0]?.effects).toEqual([
             { op: "manifestDread", player: "controller" },
         ]);
     });

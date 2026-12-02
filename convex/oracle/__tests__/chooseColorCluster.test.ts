@@ -540,7 +540,7 @@ describe("protection from the color of your choice (CR 702.16a, CR 105.1)", () =
                 toughness: "3",
             })
         );
-        expect(definition.compiledTriggeredAbilities?.[0]).toMatchObject({
+        expect(definition.triggerDescriptors?.[0]).toMatchObject({
             targetRequirement: {
                 type: "Creature",
                 count: 1,

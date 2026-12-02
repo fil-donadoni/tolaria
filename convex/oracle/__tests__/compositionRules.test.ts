@@ -141,7 +141,7 @@ describe("`If you do,` — the optional action is a cost, paid or not (CR 118.12
                 "Flying\nWhenever this creature deals combat damage to a player, you may sacrifice it. If you do, draw three cards."
             )
         );
-        expect(def.compiledTriggeredAbilities?.[0]?.effects).toEqual([
+        expect(def.triggerDescriptors?.[0]?.effects).toEqual([
             {
                 op: "mayPay",
                 player: "controller",
@@ -273,7 +273,7 @@ describe("`If you do,` — the optional action is a cost, paid or not (CR 118.12
                     "At the beginning of your upkeep, sacrifice this enchantment. If you do, draw a card.",
             })
         );
-        expect(def.compiledTriggeredAbilities?.[0]?.effects).toEqual([
+        expect(def.triggerDescriptors?.[0]?.effects).toEqual([
             {
                 op: "sacrifice",
                 target: { ref: "$source" },
@@ -312,7 +312,7 @@ describe("`If you do,` — the optional action is a cost, paid or not (CR 118.12
                 "When this creature enters, you may sacrifice it. If you do, you gain 1 life."
             )
         );
-        const effects = def.compiledTriggeredAbilities?.[0]?.effects ?? [];
+        const effects = def.triggerDescriptors?.[0]?.effects ?? [];
         expect(effects.map((e) => e.op)).toEqual(["mayPay", "if"]);
         const may = effects[1] as { then: { op: string; bind?: string }[] };
         expect(may.then.map((e) => e.op)).toEqual(["sacrifice", "if"]);
@@ -364,9 +364,10 @@ describe("`If you do,` — the optional action is a cost, paid or not (CR 118.12
                 "When this creature enters, you may pay {1}. If you do, you gain 1 life."
             )
         );
-        expect(
-            def.compiledTriggeredAbilities?.[0]?.effects?.map((e) => e.op)
-        ).toEqual(["mayPay", "if"]);
+        expect(def.triggerDescriptors?.[0]?.effects?.map((e) => e.op)).toEqual([
+            "mayPay",
+            "if",
+        ]);
     });
 });
 

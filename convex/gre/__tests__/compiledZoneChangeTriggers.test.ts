@@ -110,7 +110,7 @@ const on = (cardId: string, id: string, owner: string, zone = "battlefield") =>
 const triggersOf = (state: GameState, definition: CardDefinition) => {
     processPendingActionTriggers(state);
     return state.stack.filter((i) =>
-        definition.compiledTriggeredAbilities?.some(
+        definition.triggerDescriptors?.some(
             (t) => t.id === i.triggeredAbilityId
         )
     );
@@ -362,7 +362,7 @@ describe("'When this card is put into your graveyard from your library' (CR 603.
         types: ["Creature"],
         power: 1,
         toughness: 1,
-        compiledTriggeredAbilities: [
+        triggerDescriptors: [
             {
                 id: "miller-trigger",
                 oracleText:

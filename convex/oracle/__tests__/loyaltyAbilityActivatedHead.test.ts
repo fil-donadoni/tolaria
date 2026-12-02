@@ -44,7 +44,7 @@ describe("Loyalty-ability-activated head — golden fixture (CR 606.2)", () => {
                 supertypes: ["Legendary"],
                 manaCost: { X: 2, G: 1 },
                 oracleText: PARADOX_TEXT,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "way-of-the-paradox-trigger",
                         oracleText:

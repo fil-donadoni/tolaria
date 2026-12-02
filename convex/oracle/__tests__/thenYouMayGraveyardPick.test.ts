@@ -68,7 +68,7 @@ describe("then you may — golden (CR 603.5, CR 608.2c)", () => {
                 subtypes: ["Mole"],
                 power: 2,
                 toughness: 3,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "pothole-mole-trigger",
                         oracleText:
@@ -116,7 +116,7 @@ describe("then you may — golden (CR 603.5, CR 608.2c)", () => {
                     description: "Impending 5—{1}{B}",
                     mana: { B: 1, X: 1 },
                 },
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "overlord-of-the-balemurk-trigger",
                         oracleText:
@@ -167,7 +167,7 @@ describe("then you may — equal to the full-stop form (CR 608.2c)", () => {
                     name: "Then Probe",
                     oracleText: `When this creature enters, ${tail}`,
                 })
-            ).compiledTriggeredAbilities![0]!.effects
+            ).triggerDescriptors![0]!.effects
         );
 
     it('"mill three cards, then you may return …" = "Mill three cards. You may return …"', () => {

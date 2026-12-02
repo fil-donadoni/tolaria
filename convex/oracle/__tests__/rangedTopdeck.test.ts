@@ -42,7 +42,7 @@ describe("ranged topdeck grammar (CR 121.1, CR 119.4, CR 401.4)", () => {
                 types: ["Enchantment"],
                 manaCost: { X: 1, G: 1 },
                 oracleText: text,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "sylvan-library-trigger",
                         oracleText: text,

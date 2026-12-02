@@ -55,7 +55,7 @@ describe("golden — the mana lifetime rides on the addMana it follows", () => {
                 toughness: 1,
                 oracleText,
                 staticAbilities: ["first strike"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "brazen-collector-trigger",
                         oracleText: `Whenever this creature attacks, add {R}. ${LIFETIME}`,
@@ -108,7 +108,7 @@ describe("golden — the mana lifetime rides on the addMana it follows", () => {
                 toughness: 2,
                 oracleText,
                 staticAbilities: ["menace"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "qo-nos-quartermaster-trigger",
                         oracleText: `Whenever this creature attacks, add one mana of any color. ${LIFETIME}`,

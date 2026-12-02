@@ -66,7 +66,7 @@ describe("graveyard creature-above condition — golden fixtures (CR 113.6b, CR 
                         targetRequirement: { type: "any", count: 1 },
                     },
                 ],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "krovikan-horror-trigger",
                         oracleText: KROVIKAN_TEXT.split("\n")[0],
@@ -111,7 +111,7 @@ describe("graveyard creature-above condition — golden fixtures (CR 113.6b, CR 
                 oracleText: DEATH_SPARK_TEXT,
                 effects: [{ op: "dealDamage", amount: 1, to: { target: 0 } }],
                 targetRequirement: { type: "any", count: 1 },
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "death-spark-trigger",
                         oracleText: DEATH_SPARK_TEXT.split("\n")[1],
@@ -202,7 +202,7 @@ describe("graveyard creature-above condition — grammar and refusals", () => {
 
 describe("graveyard creature-above condition — engine predicate (CR 404.2, CR 603.4)", () => {
     const ability = resolveCompiledTrigger(
-        compiled(KROVIKAN_HORROR).compiledTriggeredAbilities![0]!
+        compiled(KROVIKAN_HORROR).triggerDescriptors![0]!
     );
     const horror = { id: "horror", ownerId: "p1", controllerId: "p1" };
     const event = {

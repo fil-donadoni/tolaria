@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../cards/catalogue";
 import { resolveCompiledTrigger } from "../../cards/compiledTriggers";
 import type {
-    CompiledTriggeredAbility,
+    TriggerDescriptor,
     PermanentView,
     TriggerStateView,
 } from "../../cards/types";
@@ -44,7 +44,7 @@ describe("self-on-battlefield condition (CR 603.4)", () => {
 });
 
 describe("the compiled gate reads the source's zone (CR 603.4)", () => {
-    const descriptor: CompiledTriggeredAbility = {
+    const descriptor: TriggerDescriptor = {
         id: "probe-self-on-battlefield",
         oracleText: "probe",
         head: { kind: "entered", scope: "self" },

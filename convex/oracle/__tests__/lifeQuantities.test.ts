@@ -20,7 +20,7 @@
 
 import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../cards/catalogue";
-import type { CompiledTriggeredAbility } from "../../cards/compiledTriggers";
+import type { TriggerDescriptor } from "../../cards/compiledTriggers";
 import { withTemporaryDefinition } from "../../cards/registry";
 import type { CardDefinition } from "../../cards/types";
 import {
@@ -61,8 +61,8 @@ function effectsOf(card: ReturnType<typeof oracleCard>) {
 
 function triggersOf(
     card: ReturnType<typeof oracleCard>
-): readonly CompiledTriggeredAbility[] {
-    return compiled(card).compiledTriggeredAbilities ?? [];
+): readonly TriggerDescriptor[] {
+    return compiled(card).triggerDescriptors ?? [];
 }
 
 const refused = (card: ReturnType<typeof oracleCard>) =>

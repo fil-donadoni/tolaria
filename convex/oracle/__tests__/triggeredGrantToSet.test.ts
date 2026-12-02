@@ -65,7 +65,7 @@ describe("Triggered grant to a set — golden fixtures", () => {
                         abilityId: "nadu-winged-wisdom-granted",
                     },
                 ],
-                compiledTriggeredGrantTemplates: [
+                triggerGrantDescriptors: [
                     {
                         id: "nadu-winged-wisdom-granted",
                         oracleText:
@@ -116,7 +116,7 @@ describe("Triggered grant to a set — golden fixtures", () => {
                         abilityId: "energy-flux-granted",
                     },
                 ],
-                compiledTriggeredGrantTemplates: [
+                triggerGrantDescriptors: [
                     {
                         id: "energy-flux-granted",
                         oracleText:

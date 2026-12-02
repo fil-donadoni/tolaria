@@ -61,7 +61,7 @@ describe("Forage — golden fixtures (CR 701.61a)", () => {
                 toughness: 4,
                 oracleText: SENTRIES_TEXT,
                 staticAbilities: ["reach"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "treetop-sentries-trigger",
                         oracleText:
@@ -109,7 +109,7 @@ describe("Forage — golden fixtures (CR 701.61a)", () => {
                 power: 3,
                 toughness: 2,
                 oracleText: FORAGER_TEXT,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "curious-forager-trigger",
                         oracleText:
@@ -183,7 +183,7 @@ describe("Forage — golden fixtures (CR 701.61a)", () => {
                 power: 2,
                 toughness: 3,
                 oracleText: CULTIVATOR_TEXT,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "corpseberry-cultivator-trigger",
                         oracleText:

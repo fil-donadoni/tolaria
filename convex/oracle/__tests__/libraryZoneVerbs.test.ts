@@ -113,7 +113,7 @@ describe("library-zone verbs — golden fixtures", () => {
                 toughness: 7,
                 oracleText:
                     "At the beginning of your upkeep, mill seven cards.",
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "tolarian-serpent-trigger",
                         oracleText:
@@ -231,7 +231,7 @@ describe("library-zone verbs — golden fixtures", () => {
                 oracleText:
                     "Flying\nWhen this creature dies, target opponent puts a card from their hand on top of their library.",
                 staticAbilities: ["flying"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "chimney-imp-trigger",
                         oracleText:
@@ -326,7 +326,7 @@ describe("library-zone verbs — golden fixtures", () => {
                 oracleText:
                     "Flying, vigilance\nWhen this creature dies, target creature you control explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on that creature, then put the card back or put it into your graveyard.)",
                 staticAbilities: ["flying", "vigilance"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "miner-s-guidewing-trigger",
                         oracleText:

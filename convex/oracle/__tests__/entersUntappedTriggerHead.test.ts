@@ -43,7 +43,7 @@ describe("enters-untapped self head (CR 603.6a + CR 110.5b)", () => {
                     filter: { subtypes: ["Mountain"], excludeSource: true },
                     atLeast: 3,
                 },
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "dwarven-mine-trigger",
                         oracleText:

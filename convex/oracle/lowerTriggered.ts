@@ -1,5 +1,5 @@
 /**
- * Lowering: triggered-ability IR → `CompiledTriggeredAbility` (CR 113.3c,
+ * Lowering: triggered-ability IR → `TriggerDescriptor` (CR 113.3c,
  * ADR 0045 / ADR 0105).
  *
  * The output is a JSON-pure DESCRIPTOR, not a `TriggeredAbility`: that
@@ -18,10 +18,10 @@
 import type { PermanentFilter } from "../cards/filters";
 import { namesHost } from "./grammar/shared/effectClause";
 import type {
-    CompiledTriggerCondition,
-    CompiledTriggerHead,
+    TriggerCondition,
+    TriggerHead,
     ControlsSubject,
-    CompiledTriggeredAbility,
+    TriggerDescriptor,
 } from "../cards/compiledTriggers";
 import type {
     EffectObjectSelector,
@@ -48,14 +48,14 @@ import {
 } from "./lowerEffects";
 
 export type LowerTriggerResult =
-    | { readonly ok: true; readonly ability: CompiledTriggeredAbility }
+    | { readonly ok: true; readonly ability: TriggerDescriptor }
     | { readonly ok: false; readonly reason: string };
 
 /** CR 603.6a — the entering permanent's type narrowing, when the head has one. */
 const CREATURE_FILTER: PermanentFilter = { types: ["Creature"] };
 
 /** Head IR → the engine-side head descriptor. */
-function lowerHead(head: TriggerHeadIR): CompiledTriggerHead {
+function lowerHead(head: TriggerHeadIR): TriggerHead {
     switch (head.kind) {
         case "enters":
             return head.creaturesOnly
@@ -558,7 +558,7 @@ function lowerCondition(
     condition: TriggerConditionIR,
     head: TriggerHeadIR,
     kickers: readonly KickerCost[]
-): CompiledTriggerCondition | string {
+): TriggerCondition | string {
     switch (condition.kind) {
         case "kicked-permanent": {
             // CR 702.33e/f — a NAMED kicker's payment record, read off the

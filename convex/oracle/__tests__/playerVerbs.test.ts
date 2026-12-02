@@ -68,7 +68,7 @@ describe("Player verbs — golden fixtures (CR 121.1, CR 119.3, CR 608.2c)", () 
                 power: 2,
                 toughness: 2,
                 oracleText: text,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "phyrexian-rager-trigger",
                         oracleText: text,
@@ -103,7 +103,7 @@ describe("Player verbs — golden fixtures (CR 121.1, CR 119.3, CR 608.2c)", () 
                 power: 4,
                 toughness: 4,
                 oracleText: text,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "phyrexian-gargantua-trigger",
                         oracleText: text,
@@ -135,7 +135,7 @@ describe("Player verbs — golden fixtures (CR 121.1, CR 119.3, CR 608.2c)", () 
                 types: ["Enchantment"],
                 manaCost: { X: 1, B: 2 },
                 oracleText: text,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "phyrexian-arena-trigger",
                         oracleText: text,
@@ -167,7 +167,7 @@ describe("Player verbs — golden fixtures (CR 121.1, CR 119.3, CR 608.2c)", () 
                 types: ["Enchantment"],
                 manaCost: { X: 1, B: 2 },
                 oracleText: text,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "phyrexian-arena-trigger",
                         oracleText: text,
@@ -327,9 +327,7 @@ describe("Player verbs — lowering invariants", () => {
                 toughness: "2",
             })
         );
-        const ops = def.compiledTriggeredAbilities![0]!.effects.map(
-            (e) => e.op
-        );
+        const ops = def.triggerDescriptors![0]!.effects.map((e) => e.op);
         expect(ops).toEqual(["draw", "loseLife"]);
     });
 

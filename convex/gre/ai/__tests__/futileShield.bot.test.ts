@@ -1111,9 +1111,9 @@ describe("isFutileThisTurnMove — self-sacrifice regeneration (issue #10220)", 
         const payoff = getCardByName("Implement of Examination");
         const variant = {
             ...jar,
-            compiledTriggeredAbilities: payoff.compiledTriggeredAbilities,
+            triggerDescriptors: payoff.triggerDescriptors,
         } as CardDefinition;
-        expect(variant.compiledTriggeredAbilities?.length).toBe(1);
+        expect(variant.triggerDescriptors?.length).toBe(1);
         withTemporaryDefinition(variant, () => {
             const state = position(JAR_BOARD);
             const move = jarAt(state, "Ornithopter");

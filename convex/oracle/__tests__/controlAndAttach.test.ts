@@ -169,7 +169,7 @@ describe("Gain control — golden fixtures (CR 613.1b, CR 611.2b)", () => {
                 power: 2,
                 toughness: 2,
                 oracleText: text,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "master-thief-trigger",
                         oracleText: text,

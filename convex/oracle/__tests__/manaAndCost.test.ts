@@ -116,7 +116,7 @@ describe("Add {mana} — golden fixtures (CR 106.1)", () => {
                 power: 3,
                 toughness: 3,
                 oracleText: "When this creature dies, add {C}{C}{C}.",
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "cathodion-trigger",
                         oracleText: "When this creature dies, add {C}{C}{C}.",
@@ -305,7 +305,7 @@ describe("variable payment — golden (CR 107.3f)", () => {
                 manaCost: { X: 3, W: 1 },
                 oracleText:
                     "Whenever a creature you control dies, you may pay {X}. If you do, you gain X life.",
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "vigil-for-the-lost-trigger",
                         oracleText:

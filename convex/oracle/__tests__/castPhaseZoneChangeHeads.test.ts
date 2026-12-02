@@ -61,7 +61,7 @@ function probeTrigger(oracleText: string) {
     const outcome = probe(oracleText);
     if (outcome.state === "unparsed")
         throw new Error(JSON.stringify(outcome.gaps));
-    const [ability] = outcome.definition.compiledTriggeredAbilities ?? [];
+    const [ability] = outcome.definition.triggerDescriptors ?? [];
     return ability!;
 }
 
@@ -114,7 +114,7 @@ describe("cast / phase / zone-change trigger heads — goldens", () => {
                 power: 2,
                 toughness: 2,
                 oracleText: BOAR_Q_PINE.oracleText,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "boar-q-pine-trigger",
                         oracleText: BOAR_Q_PINE.oracleText,
@@ -170,7 +170,7 @@ describe("cast / phase / zone-change trigger heads — goldens", () => {
                         },
                     },
                 ],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "cryogen-relic-trigger",
                         oracleText: trigger,
@@ -198,7 +198,7 @@ describe("cast / phase / zone-change trigger heads — goldens", () => {
                 toughness: 3,
                 oracleText: GERT_AND_OLD_LACE.oracleText,
                 staticAbilities: ["trample"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "gert-and-old-lace-runaways-trigger",
                         oracleText: trigger,
@@ -268,7 +268,7 @@ describe("cast / phase / zone-change trigger heads — goldens", () => {
                 types: ["Enchantment"],
                 manaCost: { X: 2, G: 1 },
                 oracleText: ELEMENTAL_BOND.oracleText,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "elemental-bond-trigger",
                         oracleText: ELEMENTAL_BOND.oracleText,

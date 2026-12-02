@@ -106,10 +106,8 @@ describe("'Proliferate' effect clause — goldens (issue #10532)", () => {
 
     it("Kiora's Dambreaker: the action as an enters trigger's body", () => {
         const def = compiled(KIORAS_DAMBREAKER);
-        expect(def.compiledTriggeredAbilities).toHaveLength(1);
-        expect(def.compiledTriggeredAbilities?.[0]?.effects).toEqual([
-            PROLIFERATE,
-        ]);
+        expect(def.triggerDescriptors).toHaveLength(1);
+        expect(def.triggerDescriptors?.[0]?.effects).toEqual([PROLIFERATE]);
     });
 
     it("Throne of Geth: the action as an activated ability's effect", () => {

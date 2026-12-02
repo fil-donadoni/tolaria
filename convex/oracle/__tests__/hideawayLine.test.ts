@@ -47,7 +47,7 @@ describe("hideaway keyword line (CR 702.75a)", () => {
                 oracleText: WATCHER_TEXT,
                 staticAbilities: ["hideaway 4"],
                 entersTapped: true,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "watcher-for-tomorrow-trigger",
                         oracleText: PUT_INTO_HAND,

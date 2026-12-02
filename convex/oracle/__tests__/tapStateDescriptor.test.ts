@@ -90,7 +90,7 @@ describe("goldens — one corpus card per accepted form (CR 110.5, CR 603.4)", (
                 power: 2,
                 toughness: 3,
                 oracleText: KELDON_BERSERKER.oracleText,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "keldon-berserker-trigger",
                         oracleText: KELDON_BERSERKER.oracleText,
@@ -129,7 +129,7 @@ describe("goldens — one corpus card per accepted form (CR 110.5, CR 603.4)", (
                 toughness: 2,
                 oracleText: MARTYRS_SOUL.oracleText,
                 staticAbilities: ["convoke"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "martyr-s-soul-trigger",
                         oracleText: trigger,
@@ -165,7 +165,7 @@ describe("goldens — one corpus card per accepted form (CR 110.5, CR 603.4)", (
                 power: 2,
                 toughness: 3,
                 oracleText: FRONTLINE_WAR_RAGER.oracleText,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "frontline-war-rager-trigger",
                         oracleText: FRONTLINE_WAR_RAGER.oracleText,
@@ -258,10 +258,10 @@ function gateOn(
             ],
         });
         const ability = resolveCompiledTrigger(
-            definition.compiledTriggeredAbilities![0]!
+            definition.triggerDescriptors![0]!
         );
         const event =
-            definition.compiledTriggeredAbilities![0]!.head.kind === "attacks"
+            definition.triggerDescriptors![0]!.head.kind === "attacks"
                 ? {
                       type: "ATTACKERS_DECLARED",
                       attackerIds: [self.id],

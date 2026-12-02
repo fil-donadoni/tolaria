@@ -53,7 +53,7 @@ function compiled(card: OracleCard) {
 
 function effectsOf(oracleText: string, index = 0) {
     return compiled(oracleCard({ name: "Counter Probe", oracleText }))
-        .compiledTriggeredAbilities?.[index];
+        .triggerDescriptors?.[index];
 }
 
 function refusalReasons(oracleText: string): string {

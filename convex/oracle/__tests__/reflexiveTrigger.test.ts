@@ -39,7 +39,7 @@ const GOLDENS: ReadonlyArray<readonly [string, object, object]> = [
             toughness: 2,
             oracleText:
                 "When this creature enters, you may sacrifice another creature. When you do, destroy target nonland permanent.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "ruthless-lawbringer-trigger",
                     oracleText:
@@ -136,7 +136,7 @@ const GOLDENS: ReadonlyArray<readonly [string, object, object]> = [
             toughness: 4,
             oracleText:
                 "When this creature enters, you may sacrifice an artifact. When you do, this creature deals 3 damage to any target.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "cornered-crook-trigger",
                     oracleText:
@@ -223,7 +223,7 @@ const GOLDENS: ReadonlyArray<readonly [string, object, object]> = [
             toughness: 2,
             oracleText:
                 "When this creature enters, mill three cards. (Put the top three cards of your library into your graveyard.)\nWhen this creature dies, you may exile it. When you do, return target creature card from your graveyard to your hand.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "undead-butler-trigger",
                     oracleText: "When this creature enters, mill three cards.",
@@ -305,7 +305,7 @@ const GOLDENS: ReadonlyArray<readonly [string, object, object]> = [
             oracleText:
                 "Flash\nAll creatures have shroud. (They can't be the targets of spells or abilities.)\nAt the beginning of your upkeep, sacrifice this artifact. When you do, target creature you control can't be blocked this turn.",
             staticAbilities: ["flash"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "smoke-bomb-trigger",
                     oracleText:

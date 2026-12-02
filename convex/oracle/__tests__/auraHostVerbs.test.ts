@@ -98,8 +98,7 @@ describe("enchanted creature — golden fixtures (CR 303.4b)", () => {
 
     it("each form lowers onto `$host`, never an announced target", () => {
         const scripts = [
-            fixture("Waterknot").expected.compiledTriggeredAbilities?.[0]
-                ?.effects,
+            fixture("Waterknot").expected.triggerDescriptors?.[0]?.effects,
             fixture("Freed from the Real").expected.activatedAbilities?.[1]
                 ?.effects,
             fixture("Keldon Mantle").expected.activatedAbilities?.[0]?.effects,
@@ -357,7 +356,7 @@ function resolveTrigger(
         id: "aura-trigger",
         zone: "stack",
         castById: "p1",
-        triggeredAbilityId: definition.compiledTriggeredAbilities?.[0]?.id,
+        triggeredAbilityId: definition.triggerDescriptors?.[0]?.id,
         triggerSourceId: "aura1",
         triggerEvent: event,
         targets: undefined,
@@ -390,9 +389,7 @@ function fires(
     event: GameEvent,
     self: CardInstanceState
 ): boolean {
-    const ability = resolveCompiledTrigger(
-        definition.compiledTriggeredAbilities![0]!
-    );
+    const ability = resolveCompiledTrigger(definition.triggerDescriptors![0]!);
     return ability.matches!(event, self as never, undefined);
 }
 

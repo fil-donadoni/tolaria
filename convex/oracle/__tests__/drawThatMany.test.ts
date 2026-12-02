@@ -83,7 +83,7 @@ describe("draw that many cards — goldens (issue #11412)", () => {
                 power: 2,
                 toughness: 7,
                 oracleText,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "fear-of-failed-tests-trigger",
                         oracleText,
@@ -122,7 +122,7 @@ describe("draw that many cards — goldens (issue #11412)", () => {
                 toughness: 1,
                 oracleText,
                 staticAbilities: ["flash"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "illusory-ambusher-trigger",
                         oracleText: trigger,
@@ -166,7 +166,7 @@ describe("draw that many cards — goldens (issue #11412)", () => {
                     description: "Warp {2}{U}{U}",
                     mana: { X: 2, U: 2 },
                 },
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "starwinder-trigger",
                         oracleText: trigger,
@@ -222,7 +222,7 @@ describe("draw that many cards — goldens (issue #11412)", () => {
                 power: 2,
                 toughness: 2,
                 oracleText,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "april-reporter-of-the-weird-trigger",
                         oracleText,
@@ -279,9 +279,9 @@ describe("draw that many cards — the counters-put head (CR 122.6, CR 603.2h)",
         rarity: "common",
         manaCost: { X: 2, G: 1 },
         types: ["Enchantment"],
-        triggeredAbilities: (
-            compiled.definition.compiledTriggeredAbilities ?? []
-        ).map(resolveCompiledTrigger),
+        triggeredAbilities: (compiled.definition.triggerDescriptors ?? []).map(
+            resolveCompiledTrigger
+        ),
     });
     const CREATURE_ID = "test-counters-put-vanilla-creature";
     registerTokenDefinition({

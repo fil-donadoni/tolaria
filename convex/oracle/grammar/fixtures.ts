@@ -93,7 +93,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     effects: [{ op: "attach", target: { target: 0 } }],
                 },
             ],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "mirran-banesplitter-trigger",
                     oracleText:
@@ -287,7 +287,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     ],
                 },
             ],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "cauldron-familiar-trigger",
                     oracleText:
@@ -393,7 +393,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     ],
                 },
             ],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "ninja-of-the-deep-hours-trigger",
                     oracleText:
@@ -511,7 +511,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 2,
             oracleText:
                 "Offspring {4} (You may pay an additional {4} as you cast this spell. If you do, when this creature enters, create a 1/1 token copy of it.)\nWhen this creature enters, look at the top four cards of your library. You may reveal a noncreature, nonland card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "offspring-token-copy-offspring",
                     oracleText:
@@ -598,7 +598,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Gift a card (You may promise an opponent a gift as you cast this spell. If you do, when it enters, they draw a card.)\nReach\nWhen this creature enters, if the gift was promised, destroy target artifact or enchantment an opponent controls.",
             staticAbilities: ["reach"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "gift-delivery-gift",
                     oracleText:
@@ -1331,7 +1331,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 2,
             oracleText:
                 'When this creature enters, empower Jace 2. (Put two loyalty counters on a Jace token you control. If you don\'t control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")',
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "keeper-of-the-quiet-hour-trigger",
                     oracleText: "When this creature enters, empower Jace 2.",
@@ -1504,7 +1504,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 3,
             oracleText:
                 'Whenever this creature attacks, empower Jace X, where X is the number of creatures you control. (Put X loyalty counters on a Jace token you control. If you don\'t control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")',
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "repurposed-enforcer-trigger",
                     oracleText:
@@ -1690,7 +1690,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 1 },
             oracleText:
                 "As this artifact enters, choose an opponent.\nAt the beginning of the chosen player's upkeep, this artifact deals X damage to that player, where X is the number of cards in their hand minus 4.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "black-vise-trigger",
                     oracleText:
@@ -1746,7 +1746,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 1 },
             oracleText:
                 "As this artifact enters, choose an opponent.\nAt the beginning of the chosen player's upkeep, this artifact deals X damage to that player, where X is 3 minus the number of cards in their hand.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "the-rack-trigger",
                     oracleText:
@@ -1801,7 +1801,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 3, W: 1 },
             oracleText:
                 "Whenever a player casts an enchantment spell, counter it.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "presence-of-the-master-trigger",
                     oracleText:
@@ -1846,7 +1846,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Flying\nWhenever another creature you control with power 2 or less enters, put two +1/+1 counters on that creature.",
             staticAbilities: ["flying"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "serra-redeemer-trigger",
                     oracleText:
@@ -1933,7 +1933,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Flying, haste\nAt the beginning of the end step, return this creature to its owner's hand.",
             staticAbilities: ["flying", "haste"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "archwing-dragon-trigger",
                     oracleText:
@@ -1972,7 +1972,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { G: 1 },
             oracleText:
                 "Enchant land\nWhenever enchanted land is tapped for mana, its controller adds an additional {G}.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "wild-growth-trigger",
                     oracleText:
@@ -2010,7 +2010,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { U: 1 },
             oracleText:
                 "Enchant creature\nEnchanted creature gets +3/+3.\nAt the beginning of the upkeep of enchanted creature's controller, put a -1/-1 counter on that creature.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "unstable-mutation-trigger",
                     oracleText:
@@ -2060,7 +2060,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { U: 1 },
             oracleText:
                 "Enchant creature\nEnchanted creature gets +2/+0.\nAt the beginning of the upkeep of enchanted creature's controller, put a -0/-1 counter on that creature.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "essence-flare-trigger",
                     oracleText:
@@ -2157,7 +2157,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "As an additional cost to cast this spell, you may collect evidence 6. (Exile cards with total mana value 6 or greater from your graveyard.)\nFlying\nWhen this creature enters, tap target creature. If evidence was collected, put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)",
             staticAbilities: ["flying"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "crimestopper-sprite-trigger",
                     oracleText:
@@ -2685,7 +2685,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 1,
             oracleText:
                 "When this creature enters, each player sacrifices a creature or planeswalker of their choice.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "demon-s-disciple-trigger",
                     oracleText:
@@ -2804,7 +2804,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Flash\nWhen this creature enters, create a 2/2 green Bear creature token for each nontoken creature put into your graveyard from the battlefield this turn.",
             staticAbilities: ["flash"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "caller-of-the-claw-trigger",
                     oracleText:
@@ -2901,7 +2901,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 2, U: 1 },
             oracleText:
                 "At the beginning of your upkeep, if you control a red or green permanent, draw a card, then discard a card. If you control a red permanent and a green permanent, instead draw two cards, then discard a card.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "ceta-sanctuary-trigger",
                     oracleText:
@@ -3055,7 +3055,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 2, B: 1 },
             oracleText:
                 "At the beginning of your upkeep, if you control a green or white permanent, target player loses 1 life. If you control a green permanent and a white permanent, that player loses 3 life instead.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "necra-sanctuary-trigger",
                     oracleText:
@@ -3172,7 +3172,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 2, G: 1 },
             oracleText:
                 "At the beginning of your upkeep, if you control a blue or black permanent, target creature gets +1/+1 until end of turn. If you control a blue permanent and a black permanent, that creature gets +5/+5 until end of turn instead.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "ana-sanctuary-trigger",
                     oracleText:
@@ -3295,7 +3295,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 2, W: 1 },
             oracleText:
                 "At the beginning of your upkeep, if you control a black or red permanent, you gain 2 life. If you control a black permanent and a red permanent, you gain 4 life instead.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "dega-sanctuary-trigger",
                     oracleText:
@@ -3419,7 +3419,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             },
             oracleText:
                 "Enchant creature\nEnchanted creature gets +2/+2.\nWhen enchanted creature dies, return that card to its owner's hand.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "squee-s-embrace-trigger",
                     oracleText:
@@ -3481,7 +3481,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Kicker {W}{W} (You may pay an additional {W}{W} as you cast this spell.)\nFlying\nWhen this creature enters, destroy all lands you control. If it was kicked, destroy all lands instead.",
             staticAbilities: ["flying"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "desolation-angel-trigger",
                     oracleText:
@@ -3563,7 +3563,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 3,
             oracleText:
                 "Kicker {W}{W} (You may pay an additional {W}{W} as you cast this spell.)\nWhen this creature enters, destroy all other creatures you control. If it was kicked, destroy all other creatures instead.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "desolation-giant-trigger",
                     oracleText:
@@ -4750,7 +4750,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 2, W: 1, R: 1 },
             oracleText:
                 "Whenever a creature attacks or blocks, this enchantment deals 2 damage to it.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "powerstone-minefield-trigger",
                     oracleText:
@@ -5115,7 +5115,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 3,
             oracleText:
                 "When this creature dies, distribute three -1/-1 counters among one, two, or three target creatures. For each -1/-1 counter you put on a creature this way, remove a -1/-1 counter from that creature at the beginning of the next end step.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "shambling-swarm-trigger",
                     oracleText:
@@ -5278,7 +5278,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     effects: [{ op: "attach", target: { target: 0 } }],
                 },
             ],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "ghost-lantern-trigger",
                     oracleText:
@@ -5455,7 +5455,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 1,
             oracleText:
                 "When this creature enters, shuffle the cards from your hand into your library, then draw that many cards.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "whirlpool-rider-trigger",
                     oracleText:
@@ -5508,7 +5508,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 1, G: 1 },
             oracleText:
                 "Target player shuffles up to three target cards from their graveyard into their library.\nDraw a card.\nWhen this card is put into your graveyard from your library, shuffle your graveyard into your library.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "gaea-s-blessing-trigger",
                     oracleText:
@@ -6251,7 +6251,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Defender, trample\nWhen this creature blocks, it loses defender.",
             staticAbilities: ["defender", "trample"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "elder-land-wurm-trigger",
                     oracleText: "When this creature blocks, it loses defender.",
@@ -6447,7 +6447,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 4,
             oracleText:
                 "When this creature enters, flip a coin until you lose a flip. Put a +1/+1 counter on this creature for each flip you won.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "crazed-firecat-trigger",
                     oracleText:
@@ -6665,7 +6665,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     ],
                 },
             ],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "phyrexian-devourer-trigger",
                     oracleText:
@@ -6708,7 +6708,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Flash\nWhen this creature enters, target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost. (You may cast that card from your graveyard for its flashback cost. Then exile it.)",
             staticAbilities: ["flash"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "snapcaster-mage-trigger",
                     oracleText:
@@ -6820,7 +6820,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 1,
             oracleText:
                 "At the beginning of your upkeep, reveal the top card of your library and put that card into your hand. You lose life equal to its mana value.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "dark-confidant-trigger",
                     oracleText:
@@ -6949,7 +6949,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 2,
             oracleText:
                 "Whenever this creature deals damage to an opponent, that player mills a card.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "reef-pirates-trigger",
                     oracleText:
@@ -6994,7 +6994,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             },
             oracleText:
                 "At the beginning of each player's upkeep, that player mills a card.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "worry-beads-trigger",
                     oracleText:
@@ -7045,7 +7045,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 3,
             oracleText:
                 "Whenever this creature deals combat damage to a player, it explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "emperor-s-vanguard-trigger",
                     oracleText:
@@ -7167,7 +7167,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 3, W: 1 },
             oracleText:
                 "Whenever a creature you control dies, you may pay {X}. If you do, you gain X life.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "vigil-for-the-lost-trigger",
                     oracleText:
@@ -7213,7 +7213,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 1,
             oracleText:
                 "Whenever this creature attacks and isn't blocked, you may pay {R}. If you do, destroy target artifact defending player controls and this creature assigns no combat damage this turn.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "goblin-vandal-trigger",
                     oracleText:
@@ -7311,7 +7311,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 2, W: 1 },
             oracleText:
                 "When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "banishing-light-trigger",
                     oracleText:
@@ -7373,7 +7373,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 1,
             oracleText:
                 "When this creature enters, target opponent reveals their hand and you choose a nonland card from it. Exile that card.\nWhen this creature leaves the battlefield, return the exiled card to its owner's hand.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "mesmeric-fiend-trigger",
                     oracleText:
@@ -7454,7 +7454,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 2,
             oracleText:
                 "When this creature enters, exile up to one target nonland, nontoken permanent you don't control with mana value 4 or less.\nWhen this creature leaves the battlefield, the exiled card's owner creates an X/X blue Illusion creature token, where X is the mana value of the exiled card.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "skyclave-apparition-trigger",
                     oracleText:
@@ -7550,7 +7550,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     targetRequirement: { type: "Creature", count: 1 },
                 },
             ],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "parallax-wave-trigger",
                     oracleText:
@@ -7598,7 +7598,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { G: 1 },
             oracleText:
                 "Enchant creature\nEnchanted creature gets +2/+0 and has trample.\nWhen this Aura is put into a graveyard from the battlefield, return it to its owner's hand.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "rancor-trigger",
                     oracleText:
@@ -7647,7 +7647,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 1, W: 1 },
             oracleText:
                 "Whenever a spell or ability an opponent controls causes a land to be put into your graveyard from the battlefield, return that card to the battlefield.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "sacred-ground-trigger",
                     oracleText:
@@ -7692,7 +7692,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { B: 1 },
             oracleText:
                 "Whenever another card is put into a graveyard from anywhere, exile that card.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "planar-void-trigger",
                     oracleText:
@@ -7923,7 +7923,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 1,
             oracleText:
                 "When this creature enters, you may search your library for a Goblin card, reveal that card, put it into your hand, then shuffle.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "goblin-matron-trigger",
                     oracleText:
@@ -8192,7 +8192,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     ],
                 },
             ],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "cavern-harpy-trigger",
                     oracleText:
@@ -8285,7 +8285,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     ],
                 },
             ],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "powder-keg-trigger",
                     oracleText:
@@ -8448,7 +8448,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     ],
                 },
             ],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "forsaken-city-trigger",
                     oracleText:
@@ -8512,7 +8512,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 3,
             oracleText:
                 "When this creature enters, sacrifice it unless you sacrifice a Forest.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "rogue-elephant-trigger",
                     oracleText:
@@ -8570,7 +8570,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 2,
             oracleText:
                 "When this creature enters, sacrifice it unless you return a basic land card from your graveyard to your hand.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "harvest-wurm-trigger",
                     oracleText:
@@ -8628,7 +8628,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Trample\nWhen this creature enters, sacrifice it unless you sacrifice any number of creatures with total power 12 or greater.",
             staticAbilities: ["trample"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "phyrexian-dreadnought-trigger",
                     oracleText:
@@ -8758,7 +8758,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 1, G: 2 },
             oracleText:
                 "When an opponent casts an instant spell, if this permanent is an enchantment, it becomes a 4/4 Ape creature.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "hidden-gibbons-trigger",
                     oracleText:
@@ -9217,7 +9217,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 1,
             oracleText:
                 "Whenever this creature deals damage to a player, you may put a Goblin permanent card from your hand onto the battlefield.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "goblin-lackey-trigger",
                     oracleText:
@@ -9276,7 +9276,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 5,
             oracleText:
                 "Whenever this creature is dealt damage, sacrifice that many permanents.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "phyrexian-negator-trigger",
                     oracleText:
@@ -9332,7 +9332,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 3, B: 2 },
             oracleText:
                 "Whenever you gain life, target opponent loses that much life.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "sanguine-bond-trigger",
                     oracleText:
@@ -9377,7 +9377,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 3,
             oracleText:
                 "Kicker {4}{G} (You may pay an additional {4}{G} as you cast this spell.)\nWhen this creature enters, if it was kicked, you gain 10 life.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "krosan-druid-trigger",
                     oracleText:
@@ -9435,7 +9435,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 5,
             oracleText:
                 "Kicker {1}{W} (You may pay an additional {1}{W} as you cast this spell.)\nWhen this creature enters, if it was kicked, return target artifact card from your graveyard to your hand.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "excavation-elephant-trigger",
                     oracleText:
@@ -9499,7 +9499,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 3,
             oracleText:
                 "Kicker {1}{R} (You may pay an additional {1}{R} as you cast this spell.)\nWhen this creature enters, if it was kicked, it gains haste until end of turn.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "scorch-rider-trigger",
                     oracleText:
@@ -9558,7 +9558,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 3,
             oracleText:
                 "Kicker {B} (You may pay an additional {B} as you cast this spell.)\nWhen this creature enters, if it was kicked, creatures you control gain menace until end of turn. (A creature with menace can't be blocked except by two or more creatures.)",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "bog-badger-trigger",
                     oracleText:
@@ -9625,7 +9625,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Kicker {2} (You may pay an additional {2} as you cast this spell.)\nDeathtouch\nWhen this creature enters, if it was kicked, other creatures you control gain deathtouch until end of turn.",
             staticAbilities: ["deathtouch"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "blood-sport-champion-trigger",
                     oracleText:
@@ -9692,7 +9692,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 2,
             oracleText:
                 "Kicker {R} and/or {W} (You may pay an additional {R} and/or {W} as you cast this spell.)\nWhen this creature enters, if it was kicked with its {R} kicker, it deals 2 damage to any target.\nWhen this creature enters, if it was kicked with its {W} kicker, destroy target artifact.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "thornscape-battlemage-trigger",
                     oracleText:
@@ -9784,7 +9784,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     ],
                 },
             ],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "palinchron-trigger",
                     oracleText:
@@ -9836,7 +9836,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 1 },
             oracleText:
                 "At the beginning of your upkeep, you gain X life, where X is the number of cards in your hand minus 4.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "ivory-tower-trigger",
                     oracleText:
@@ -9887,7 +9887,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Protection from blue (This creature can't be blocked, targeted, dealt damage, or enchanted by anything blue.)\nWhenever this creature attacks, it gets +2/+0 until end of turn for each other attacking Goblin.",
             staticAbilities: ["protection from blue"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "goblin-piledriver-trigger",
                     oracleText:
@@ -9941,7 +9941,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 2,
             oracleText:
                 "Kicker {1}{G} and/or {2}{U} (You may pay an additional {1}{G} and/or {2}{U} as you cast this spell.)\nWhen this creature enters, if it was kicked with its {1}{G} kicker, destroy target creature with flying.\nWhen this creature enters, if it was kicked with its {2}{U} kicker, draw two cards.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "sunscape-battlemage-trigger",
                     oracleText:
@@ -10023,7 +10023,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 2,
             oracleText:
                 "Kicker {1}{B} and/or {G} (You may pay an additional {1}{B} and/or {G} as you cast this spell.)\nWhen this creature enters, if it was kicked with its {1}{B} kicker, target player discards two cards.\nWhen this creature enters, if it was kicked with its {G} kicker, destroy target enchantment.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "thunderscape-battlemage-trigger",
                     oracleText:
@@ -10112,7 +10112,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Trample\nWhenever this creature attacks, it gets +1/+1 until end of turn for each other attacking Kavu.",
             staticAbilities: ["trample"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "kavu-mauler-trigger",
                     oracleText:
@@ -10284,7 +10284,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 3,
             oracleText:
                 "When this creature enters, each player discards a card.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "sibsig-icebreakers-trigger",
                     oracleText:
@@ -10341,7 +10341,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 6,
             oracleText:
                 "When this creature enters, each player mills three cards.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "sibsig-host-trigger",
                     oracleText:
@@ -10392,7 +10392,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Flying, trample\nWhenever this creature deals combat damage to a player, that player sacrifices a creature of their choice.",
             staticAbilities: ["flying", "trample"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "demon-of-loathing-trigger",
                     oracleText:
@@ -10795,7 +10795,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { G: 1 },
             oracleText:
                 "You may cast this spell as though it had flash. If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step.\nEnchant creature\nEnchanted creature gets +0/+3 and has reach. (It can block creatures with flying.)",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "spider-climb-cleanup-sacrifice",
                     oracleText:
@@ -11154,7 +11154,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     ],
                 },
             ],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "dragon-breath-trigger",
                     oracleText:
@@ -11245,7 +11245,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     ],
                 },
             ],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "decree-of-silence-trigger",
                     oracleText:
@@ -11494,7 +11494,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 1, G: 1 },
             oracleText:
                 "At the beginning of each player's upkeep, that player chooses target player who controls more creatures than they do and is their opponent. The first player may reveal cards from the top of their library until they reveal a creature card. If the first player does, that player puts that card onto the battlefield and all other cards revealed this way into their graveyard.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "oath-of-druids-trigger",
                     oracleText:
@@ -11565,7 +11565,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Flying\nWhen this creature enters, exchange control of this creature and up to one target creature an opponent controls. If you don't or can't make an exchange, sacrifice this creature. This ability still resolves if its target becomes illegal.",
             staticAbilities: ["flying"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "gilded-drake-trigger",
                     oracleText:
@@ -11692,7 +11692,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     ],
                 },
             ],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "gempalm-incinerator-trigger",
                     oracleText:
@@ -12083,7 +12083,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Fading 4 (This artifact enters with four fade counters on it. At the beginning of your upkeep, remove a fade counter from it. If you can't, sacrifice it.)\nAt the beginning of each player's upkeep, that player taps an untapped artifact, creature, or land they control for each fade counter on this artifact.",
             staticAbilities: ["fading 4"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "tangle-wire-trigger",
                     oracleText:
@@ -12662,7 +12662,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 1,
             oracleText:
                 "When this creature enters, you may search your library for an instant or sorcery card with mana value 2 or less, reveal it, put it into your hand, then shuffle.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "spellseeker-trigger",
                     oracleText:
@@ -12753,7 +12753,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 1,
             oracleText:
                 "When this creature enters, you may put target card from a graveyard on the bottom of its owner's library.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "nantuko-tracer-trigger",
                     oracleText:
@@ -12894,7 +12894,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 1, G: 2 },
             oracleText:
                 "At the beginning of your upkeep, return target land card from your graveyard to the battlefield tapped.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "undergrowth-recon-trigger",
                     oracleText:
@@ -12941,7 +12941,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             power: 2,
             toughness: 1,
             oracleText: "When this creature dies, exile it.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "cyclopean-mummy-trigger",
                     oracleText: "When this creature dies, exile it.",
@@ -13042,7 +13042,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Flying\nWhen this creature enters, return a white or blue creature you control to its owner's hand.\nWhen this creature enters, draw two cards, then put two cards from your hand on the bottom of your library.",
             staticAbilities: ["flying"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "sawtooth-loon-trigger",
                     oracleText:
@@ -13139,7 +13139,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 1,
             oracleText:
                 "When this creature enters, you may put a basic land card from your hand onto the battlefield tapped.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "elvish-pioneer-trigger",
                     oracleText:
@@ -13195,7 +13195,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Flying\nWhen this creature dies, exile it, then return the top creature card of your graveyard to the battlefield.",
             staticAbilities: ["flying"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "mistmoon-griffin-trigger",
                     oracleText:
@@ -13289,7 +13289,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 2,
             oracleText:
                 "When this creature dies, you may exile it. If you do, search your library for an enchantment card, put that card onto the battlefield, then shuffle.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "academy-rector-trigger",
                     oracleText:
@@ -13376,7 +13376,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Flying\nWhen this creature dies, you may put it on top of its owner's library.",
             staticAbilities: ["flying"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "avenging-angel-trigger",
                     oracleText:
@@ -13432,7 +13432,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Trample\nWhen this creature dies, exile it, then return two creature cards at random from your graveyard to the battlefield.",
             staticAbilities: ["trample"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "moldgraf-monstrosity-trigger",
                     oracleText:
@@ -13488,7 +13488,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             power: 2,
             toughness: 2,
             oracleText: "When this creature enters, sacrifice a creature.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "accursed-centaur-trigger",
                     oracleText:
@@ -13541,7 +13541,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 6,
             oracleText:
                 "At the beginning of each player's upkeep, that player sacrifices an artifact of their choice.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "molder-slug-trigger",
                     oracleText:
@@ -13592,7 +13592,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 2,
             oracleText:
                 "At the beginning of each player's upkeep, that player sacrifices an artifact, creature, or land of their choice.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "braids-cabal-minion-trigger",
                     oracleText:
@@ -13638,7 +13638,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 1, B: 2 },
             oracleText:
                 "Cumulative upkeep—Pay 1 life. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)\nAt the beginning of each player's upkeep, that player sacrifices a green or white permanent of their choice.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "dystopia-trigger",
                     oracleText:
@@ -13764,7 +13764,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Flying, ward {2}\nThis creature enters prepared.\nWhenever this creature attacks, you may exile eight cards from your graveyard. If you do, this creature becomes prepared.",
             staticAbilities: ["flying", "ward {2}"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "emeritus-of-ideation-trigger",
                     oracleText:
@@ -13832,7 +13832,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Flying\nWard {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)\nAt the beginning of your upkeep, you may exile two cards from your graveyard. If you do, put a +1/+1 counter on this creature.",
             staticAbilities: ["flying", "ward {2}"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "aegis-sculptor-trigger",
                     oracleText:
@@ -13892,7 +13892,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 3,
             oracleText:
                 "When this creature enters, you may exile two cards from your graveyard. When you do, return target creature card from your graveyard to the battlefield.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "young-necromancer-trigger",
                     oracleText:
@@ -13970,7 +13970,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Menace (This creature can't be blocked except by two or more creatures.)\nWhenever this creature attacks, you may sacrifice another creature. If you do, this creature gets +2/+2 until end of turn.",
             staticAbilities: ["menace"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "brawl-bash-ogre-trigger",
                     oracleText:
@@ -14402,7 +14402,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 1,
             oracleText:
                 "When this creature dies, you may search your library for an Elf card, reveal that card, put it into your hand, then shuffle.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "wirewood-herald-trigger",
                     oracleText:
@@ -14572,7 +14572,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 2,
             oracleText:
                 "Whenever this creature attacks and isn't blocked, you may sacrifice it. If you do, defending player discards three cards.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "mindstab-thrull-trigger",
                     oracleText:
@@ -14652,7 +14652,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 1,
             oracleText:
                 "Whenever this creature deals combat damage to a player, you may sacrifice it. If you do, this creature deals 3 damage to that player.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "furnace-scamp-trigger",
                     oracleText:
@@ -14721,7 +14721,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 2,
             oracleText:
                 "Whenever this creature deals combat damage to a player, you may sacrifice it. If you do, that player discards three cards.\nMorph {1}{B} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "haunted-cadaver-trigger",
                     oracleText:
@@ -14802,7 +14802,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Shadow (This creature can block or be blocked by only creatures with shadow.)\nWhenever this creature attacks and isn't blocked, you may sacrifice it. If you do, gain control of target creature. (This effect lasts indefinitely.)",
             staticAbilities: ["shadow"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "thalakos-deceiver-trigger",
                     oracleText:
@@ -14978,7 +14978,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     useStack: true,
                 },
             ],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     effects: [
                         {
@@ -15094,7 +15094,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             layout: "normal",
         },
         expected: {
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     effects: [
                         {
@@ -15268,7 +15268,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     ],
                 },
             ],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "eerie-gravestone-trigger",
                     oracleText: "When this artifact enters, draw a card.",
@@ -15499,7 +15499,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)\nWhen this creature enters, exile the top card of your library. Until end of turn, you may play that card.",
             staticAbilities: ["prowess"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "abbot-of-keral-keep-trigger",
                     oracleText:
@@ -15842,7 +15842,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Deathtouch\nWhenever Silas Renn deals combat damage to a player, choose target artifact card in your graveyard. You may cast that card this turn.\nPartner (You can have two commanders if both have partner.)",
             staticAbilities: ["deathtouch", "partner"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "silas-renn-seeker-adept-trigger",
                     oracleText:
@@ -15943,7 +15943,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                 description: "Impending 5—{1}{B}",
                 mana: { B: 1, X: 1 },
             },
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "overlord-of-the-balemurk-trigger",
                     oracleText:
@@ -16226,7 +16226,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                 toughness: 4,
                 colors: ["B"],
                 staticAbilities: ["menace"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "revealing-eye-trigger",
                         oracleText:
@@ -16349,7 +16349,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     ],
                 },
             ],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "conqueror-s-galleon-trigger",
                     oracleText:
@@ -16467,7 +16467,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 3, R: 2 },
             oracleText:
                 "Whenever you cast your second spell each turn, exile cards from the top of your library until you exile a nonland card. You may cast that card without paying its mana cost.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "wanda-s-vision-trigger",
                     oracleText:
@@ -16518,7 +16518,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 9 },
             oracleText:
                 "When this artifact enters, each opponent sacrifices three creatures of their choice.\nAt the beginning of your upkeep, put target creature card from a graveyard onto the battlefield under your control. It's a Phyrexian in addition to its other types.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "portal-to-phyrexia-trigger",
                     oracleText:
@@ -16590,7 +16590,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 2,
             oracleText:
                 "Kicker {G} and/or {1}{U}\nWhen you cast this spell, if it was kicked with its {G} kicker, exile target artifact or enchantment an opponent controls.\nWhen you cast this spell, if it was kicked with its {1}{U} kicker, return target creature an opponent controls to its owner's hand.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "wastescape-battlemage-trigger",
                     oracleText:
@@ -17384,7 +17384,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     ],
                 },
             ],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "ezrim-agency-chief-trigger",
                     oracleText: "When Ezrim enters, investigate twice.",
@@ -17564,7 +17564,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "First strike\nWhenever this creature deals combat damage to a creature, destroy that creature.",
             staticAbilities: ["first strike"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "voracious-cobra-trigger",
                     oracleText:
@@ -17608,7 +17608,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 1,
             oracleText:
                 "This creature can't block.\nWhenever this creature deals combat damage to a creature, destroy that creature. It can't be regenerated.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "dripping-dead-trigger",
                     oracleText:
@@ -17665,7 +17665,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Trample\nWhen this creature enters, put a +1/+1 counter on it for each other Squirrel and/or Food you control.\nWhenever another Squirrel or Food you control enters, put a +1/+1 counter on this creature.",
             staticAbilities: ["trample"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "honored-dreyleader-trigger",
                     oracleText:
@@ -18066,7 +18066,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 2 },
             oracleText:
                 "Whenever a land enters, this artifact deals 2 damage to that land's controller.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "ankh-of-mishra-trigger",
                     oracleText:
@@ -18108,7 +18108,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 2, R: 1 },
             oracleText:
                 "Whenever a land enters, tap all lands its controller controls.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "tectonic-instability-trigger",
                     oracleText:
@@ -18168,7 +18168,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)\nAt the beginning of your upkeep, return target creature card from your graveyard to the battlefield.\nAt the beginning of each opponent's upkeep, that player sacrifices a creature of their choice.",
             staticAbilities: ["swampwalk"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "sheoldred-whispering-one-trigger",
                     oracleText:
@@ -18236,7 +18236,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 1, U: 2 },
             oracleText:
                 "Enchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "waterknot-trigger",
                     oracleText:
@@ -18476,7 +18476,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 2, R: 1 },
             oracleText:
                 "Enchant creature\nWhen this Aura enters, it deals 2 damage to enchanted creature.\nAt the beginning of your upkeep, this Aura deals 4 damage to enchanted creature.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "fatal-attraction-trigger",
                     oracleText:
@@ -18518,7 +18518,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 2, R: 1 },
             oracleText:
                 "Enchant creature\nWhenever enchanted creature becomes tapped, this Aura deals 2 damage to that creature's controller.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "insolence-trigger",
                     oracleText:
@@ -18555,7 +18555,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { B: 2 },
             oracleText:
                 "Enchant creature\nWhenever enchanted creature becomes tapped, put a -0/-2 counter on it.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "spirit-shackle-trigger",
                     oracleText:
@@ -18594,7 +18594,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 1, B: 1 },
             oracleText:
                 "Enchant creature\nEnchanted creature gets +3/+3.\nWhen enchanted creature becomes the target of a spell or ability, destroy that creature. It can't be regenerated.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "spinal-graft-trigger",
                     oracleText:
@@ -18668,7 +18668,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 3,
             oracleText:
                 "When Gadwick enters, draw X cards.\nWhenever you cast a blue spell, tap target nonland permanent an opponent controls.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "gadwick-the-wizened-trigger",
                     oracleText: "When Gadwick enters, draw X cards.",
@@ -18732,7 +18732,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: "X", R: 1 },
             oracleText:
                 "When this enchantment enters, it deals X damage to any target.\nCreatures you control have trample.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "ajani-s-anguish-trigger",
                     oracleText:
@@ -18782,7 +18782,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Trample\nWhen Hugs enters, exile the top X cards of your library. Until the end of your next turn, you may play those cards.\nYou may play an additional land on each of your turns.",
             staticAbilities: ["trample"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "hugs-grisly-guardian-trigger",
                     oracleText:
@@ -18833,7 +18833,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Lifelink\nMorlun enters with X +1/+1 counters on him.\nWhen Morlun enters, he deals X damage to target opponent.",
             staticAbilities: ["lifelink"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "morlun-devourer-of-spiders-trigger",
                     oracleText:
@@ -19529,7 +19529,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Islandwalk (This creature can't be blocked as long as defending player controls an Island.)\nWhenever this creature deals combat damage to a player, that player reveals a card at random from their hand.",
             staticAbilities: ["islandwalk"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "merfolk-spy-trigger",
                     oracleText:
@@ -19671,7 +19671,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 4,
             oracleText:
                 "When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield. If that creature had power 2 or less, put a +1/+1 counter on this creature.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "driftgloom-coyote-trigger",
                     oracleText:
@@ -20114,7 +20114,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             oracleText:
                 "Islandwalk (This creature can't be blocked as long as defending player controls an Island.)\nWhenever this creature deals combat damage to a player, you may draw that many cards.",
             staticAbilities: ["islandwalk"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "cold-eyed-selkie-trigger",
                     oracleText:
@@ -20165,7 +20165,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             manaCost: { X: 2, G: 1 },
             oracleText:
                 "Whenever you put one or more +1/+1 counters on a creature you control, you may draw that many cards. Do this only once each turn.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "terrasymbiosis-trigger",
                     oracleText:
@@ -20224,7 +20224,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             },
             oracleText:
                 "Whenever a creature you control leaves the battlefield, if it had counters on it, put those counters on The Ozolith.\nAt the beginning of combat on your turn, if The Ozolith has counters on it, you may move all counters from The Ozolith onto target creature.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "the-ozolith-trigger",
                     oracleText:
@@ -20327,7 +20327,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             toughness: 1,
             oracleText:
                 "Whenever an opponent casts their first noncreature spell each turn, draw a card unless that player pays {X}, where X is this creature's power.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "esper-sentinel-trigger",
                     oracleText:

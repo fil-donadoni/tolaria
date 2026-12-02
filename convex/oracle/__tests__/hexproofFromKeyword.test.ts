@@ -48,7 +48,7 @@ describe("hexproof from [quality] + multicolored cast head — goldens", () => {
                 toughness: 1,
                 oracleText: ROKIRIC_TEXT,
                 staticAbilities: ["hexproof from monocolored"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "general-ferrous-rokiric-trigger",
                         oracleText:
@@ -98,7 +98,7 @@ describe("hexproof from [quality] + multicolored cast head — goldens", () => {
                 types: ["Enchantment"],
                 manaCost: { X: 3, W: 1 },
                 oracleText: text,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "rewards-of-diversity-trigger",
                         oracleText: text,

@@ -9,10 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import { resolveCompiledTrigger } from "../../cards/compiledTriggers";
-import type {
-    CompiledTriggeredAbility,
-    PermanentView,
-} from "../../cards/types";
+import type { TriggerDescriptor, PermanentView } from "../../cards/types";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
 import type { CompiledDefinition, OracleCard } from "../types";
@@ -45,7 +42,7 @@ const GOLDENS: readonly {
             oracleText:
                 "Devoid (This card has no color.)\nKicker {1}{C} (You may pay an additional {1}{C} as you cast this spell.)\nWhen you cast this spell, search your library for a land card, put it onto the battlefield, then shuffle.\nWhen you cast this spell, if it was kicked, exile target land.",
             staticAbilities: ["devoid"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "sowing-mycospawn-trigger",
                     oracleText:
@@ -127,7 +124,7 @@ const GOLDENS: readonly {
             toughness: 2,
             oracleText:
                 "Kicker {G} and/or {1}{U}\nWhen you cast this spell, if it was kicked with its {G} kicker, exile target artifact or enchantment an opponent controls.\nWhen you cast this spell, if it was kicked with its {1}{U} kicker, return target creature an opponent controls to its owner's hand.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "wastescape-battlemage-trigger",
                     oracleText:
@@ -279,8 +276,8 @@ describe("cast-self kicked gate — refusals (fail-closed)", () => {
 
 describe("the kicked gates fit only a head with a source to read (CR 702.33d)", () => {
     const probe = (
-        head: CompiledTriggeredAbility["head"],
-        condition: CompiledTriggeredAbility["condition"]
+        head: TriggerDescriptor["head"],
+        condition: TriggerDescriptor["condition"]
     ) =>
         resolveCompiledTrigger({
             id: "probe",

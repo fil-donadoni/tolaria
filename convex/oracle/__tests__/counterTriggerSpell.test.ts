@@ -35,7 +35,7 @@ describe("counter it — the spell a cast head fired on", () => {
                 manaCost: { X: 3, W: 1 },
                 oracleText:
                     "Whenever a player casts an enchantment spell, counter it.",
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "presence-of-the-master-trigger",
                         oracleText:

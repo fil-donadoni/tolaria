@@ -56,7 +56,7 @@ function graveyardLegs(
  *  may-pay graveyard leg, or none. */
 export function mayPayGraveyardPose(def: CardDefinition): ScenarioCard[] {
     // The whole definition is walked: a compiled card carries its triggers
-    // as `compiledTriggeredAbilities`, a hand-written one as
+    // as `triggerDescriptors`, a hand-written one as
     // `triggeredAbilities`, and the leg is the same either way.
     const legs = graveyardLegs(def);
     return legs.flatMap((leg) => {

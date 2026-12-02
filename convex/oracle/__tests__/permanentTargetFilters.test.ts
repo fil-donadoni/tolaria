@@ -233,7 +233,7 @@ const GOLDEN: readonly [string, OracleCard, unknown][] = [
             toughness: 1,
             oracleText:
                 "When this creature enters, destroy target nonartifact, nonblack creature.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "bone-shredder-trigger",
                     oracleText:
@@ -290,7 +290,7 @@ const GOLDEN: readonly [string, OracleCard, unknown][] = [
                     ],
                 },
             ],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "cavern-harpy-trigger",
                     oracleText:

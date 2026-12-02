@@ -188,7 +188,7 @@ const EMPTY_BOARD_WATCHER = oracleCard({
 
 describe("compiled whole, one card per subject (CR 603.4)", () => {
     it("Ophiomancer — you control no Snakes", () => {
-        const trigger = compiled(OPHIOMANCER).compiledTriggeredAbilities![0]!;
+        const trigger = compiled(OPHIOMANCER).triggerDescriptors![0]!;
         expect(trigger.head).toEqual({
             kind: "phase",
             phase: "UPKEEP",
@@ -203,8 +203,7 @@ describe("compiled whole, one card per subject (CR 603.4)", () => {
     });
 
     it("defending player lowers to the attacking controller's opponent (CR 506.2)", () => {
-        const trigger =
-            compiled(NONTOKEN_ATTACKER).compiledTriggeredAbilities![0]!;
+        const trigger = compiled(NONTOKEN_ATTACKER).triggerDescriptors![0]!;
         expect(trigger.head).toEqual({ kind: "attacks" });
         expect(trigger.condition).toEqual({
             kind: "controls",
@@ -215,8 +214,7 @@ describe("compiled whole, one card per subject (CR 603.4)", () => {
     });
 
     it("a player lowers to any player", () => {
-        const trigger =
-            compiled(EMPTY_BOARD_WATCHER).compiledTriggeredAbilities![0]!;
+        const trigger = compiled(EMPTY_BOARD_WATCHER).triggerDescriptors![0]!;
         expect(trigger.condition).toEqual({
             kind: "controls",
             player: "any-player",
@@ -261,12 +259,12 @@ function gateOn(
             ],
         });
         const ability = resolveCompiledTrigger(
-            definition.compiledTriggeredAbilities![0]!
+            definition.triggerDescriptors![0]!
         );
         // CR 508.1 — an attack head's gate reads the declaration that fired
         // it; every other head here is a phase head.
         const event =
-            definition.compiledTriggeredAbilities![0]!.head.kind === "attacks"
+            definition.triggerDescriptors![0]!.head.kind === "attacks"
                 ? {
                       type: "ATTACKERS_DECLARED",
                       attackerIds: [self.id],

@@ -56,7 +56,7 @@ describe("becomes-prepared frame — golden (CR 722.3a)", () => {
                 toughness: 4,
                 oracleText: ABUNDANCE_TEXT,
                 staticAbilities: ["vigilance"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "emeritus-of-abundance-trigger",
                         oracleText:

@@ -52,7 +52,7 @@ import type {
     TriggeredAbility,
 } from "../../cards/types";
 import { isChoiceCountRange, PERMANENT_TYPES } from "../../cards/types";
-import type { CompiledTriggerHead } from "../../cards/compiledTriggers";
+import type { TriggerHead } from "../../cards/compiledTriggers";
 import type {
     CardInstanceState,
     GameState,
@@ -234,7 +234,7 @@ export function triggeredAbilitySourceOnBattlefield(
  * battlefield when that ability resolves — the mechanism that replaces the
  * prose note the Oracle gate used to carry (issue #3879).
  *
- * Exhaustive over `CompiledTriggerHead["kind"]` as a `Record`, so a head the
+ * Exhaustive over `TriggerHead["kind"]` as a `Record`, so a head the
  * grammar learns tomorrow is a TYPE ERROR here rather than a silent
  * "battlefield". Only a head keyed on the source's OWN departure answers
  * `false`: CR 603.10 makes it a leaves-the-battlefield trigger that looks back
@@ -247,8 +247,8 @@ export function triggeredAbilitySourceOnBattlefield(
  * the canned scenario seeds.
  */
 const COMPILED_TRIGGER_SOURCE_SURVIVES: Record<
-    CompiledTriggerHead["kind"],
-    (head: CompiledTriggerHead) => boolean
+    TriggerHead["kind"],
+    (head: TriggerHead) => boolean
 > = {
     entered: () => true,
     // `self` is the source itself dying. `host` is an Aura's "whenever
@@ -415,9 +415,7 @@ export function triggeredAbilitySourceDeparture(
     return found;
 }
 
-export function compiledTriggerSourceOnBattlefield(
-    head: CompiledTriggerHead
-): boolean {
+export function compiledTriggerSourceOnBattlefield(head: TriggerHead): boolean {
     return COMPILED_TRIGGER_SOURCE_SURVIVES[head.kind](head);
 }
 

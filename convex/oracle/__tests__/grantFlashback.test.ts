@@ -120,7 +120,7 @@ describe("granted flashback — goldens (CR 702.34a, CR 514.2)", () => {
                 toughness: 1,
                 oracleText: SNAPCASTER_MAGE.oracleText,
                 staticAbilities: ["flash"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "snapcaster-mage-trigger",
                         oracleText:
@@ -147,7 +147,7 @@ describe("granted flashback — goldens (CR 702.34a, CR 514.2)", () => {
                 toughness: 3,
                 oracleText: SPHINX_OF_FORGOTTEN_LORE.oracleText,
                 staticAbilities: ["flash", "flying"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "sphinx-of-forgotten-lore-trigger",
                         oracleText:

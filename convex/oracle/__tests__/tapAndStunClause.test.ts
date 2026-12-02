@@ -85,7 +85,7 @@ describe("tap and stun clause (CR 701.26a, CR 122.1d, CR 608.2c)", () => {
                 power: 4,
                 toughness: 4,
                 staticAbilities: ["ward {2}"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "frostfist-strider-trigger",
                         oracleText:
@@ -105,7 +105,7 @@ describe("tap and stun clause (CR 701.26a, CR 122.1d, CR 608.2c)", () => {
 
     it('golden — Utrom Scientists: "up to one target", the pronoun names the chosen object or nothing', () => {
         const definition = definitionOf(UTROM_SCIENTISTS);
-        expect(sortKeys(definition.compiledTriggeredAbilities)).toEqual(
+        expect(sortKeys(definition.triggerDescriptors)).toEqual(
             sortKeys([
                 {
                     id: "utrom-scientists-trigger",

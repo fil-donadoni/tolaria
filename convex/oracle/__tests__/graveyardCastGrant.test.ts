@@ -48,7 +48,7 @@ describe("graveyard cast grant — two sentences (CR 601.2, CR 400.7)", () => {
             })
         );
         if (outcome.state === "unparsed") throw new Error("unparsed");
-        expect(outcome.definition.compiledTriggeredAbilities).toEqual([
+        expect(outcome.definition.triggerDescriptors).toEqual([
             {
                 id: "silas-renn-seeker-adept-trigger",
                 oracleText:

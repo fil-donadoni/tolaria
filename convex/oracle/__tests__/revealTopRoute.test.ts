@@ -53,7 +53,7 @@ describe("Reveal top route — golden fixtures", () => {
                 toughness: 1,
                 oracleText: NEUROK,
                 staticAbilities: ["flying"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "neurok-familiar-trigger",
                         oracleText:

@@ -168,7 +168,7 @@ describe("search frame — descriptor classes (CR 701.23a)", () => {
                 toughness: "1",
             })
         );
-        expect(sortKeys(def.compiledTriggeredAbilities?.[0]?.effects)).toEqual(
+        expect(sortKeys(def.triggerDescriptors?.[0]?.effects)).toEqual(
             sortKeys([
                 {
                     op: "mayPay",
@@ -444,7 +444,7 @@ describe("search frame — the argument classes of issue #6622 (CR 701.23a)", ()
                 "Haste\nWhen this creature enters, you may search your library for a card named Avarax, reveal it, put it into your hand, then shuffle.\n{1}{R}: This creature gets +1/+0 until end of turn."
             )
         );
-        expect(sortKeys(def.compiledTriggeredAbilities?.[0]?.effects)).toEqual(
+        expect(sortKeys(def.triggerDescriptors?.[0]?.effects)).toEqual(
             sortKeys(
                 mayGate(
                     "Search your library for a card named Avarax, reveal it, put it into your hand, then shuffle",
@@ -472,7 +472,7 @@ describe("search frame — the argument classes of issue #6622 (CR 701.23a)", ()
                 "When this creature enters, you may search your library for up to three cards named Howling Wolf, reveal them, put them into your hand, then shuffle."
             )
         );
-        expect(sortKeys(def.compiledTriggeredAbilities?.[0]?.effects)).toEqual(
+        expect(sortKeys(def.triggerDescriptors?.[0]?.effects)).toEqual(
             sortKeys(
                 mayGate(
                     "Search your library for up to three cards named Howling Wolf, reveal them, put them into your hand, then shuffle",
@@ -500,7 +500,7 @@ describe("search frame — the argument classes of issue #6622 (CR 701.23a)", ()
                 "When this creature enters, you may search your library for any number of cards named Battalion Foot Soldier, reveal them, put them into your hand, then shuffle."
             )
         );
-        expect(sortKeys(def.compiledTriggeredAbilities?.[0]?.effects)).toEqual(
+        expect(sortKeys(def.triggerDescriptors?.[0]?.effects)).toEqual(
             sortKeys(
                 mayGate(
                     "Search your library for any number of cards named Battalion Foot Soldier, reveal them, put them into your hand, then shuffle",
@@ -531,7 +531,7 @@ describe("search frame — the argument classes of issue #6622 (CR 701.23a)", ()
                 toughness: "4",
             })
         );
-        expect(sortKeys(def.compiledTriggeredAbilities?.[0]?.effects)).toEqual(
+        expect(sortKeys(def.triggerDescriptors?.[0]?.effects)).toEqual(
             sortKeys(
                 mayGate(
                     "Search your library for any number of Spirit cards, put them into your graveyard, then shuffle",
@@ -1098,7 +1098,7 @@ const creature = (
 function firstEffects(card: ReturnType<typeof oracleCard>) {
     const def = compiledDefinition(card);
     return (
-        def.compiledTriggeredAbilities?.[0]?.effects ??
+        def.triggerDescriptors?.[0]?.effects ??
         def.activatedAbilities?.[0]?.effects ??
         def.effects
     );
@@ -1311,7 +1311,7 @@ describe("moveZone frame — object classes beyond the found card (issue #6631)"
                 "2"
             )
         );
-        expect(def.compiledTriggeredAbilities?.[0]?.effects).toEqual([
+        expect(def.triggerDescriptors?.[0]?.effects).toEqual([
             {
                 op: "choice",
                 kind: "choose-permanents",
@@ -1330,7 +1330,7 @@ describe("moveZone frame — object classes beyond the found card (issue #6631)"
                 ],
             },
         ]);
-        expect(def.compiledTriggeredAbilities?.[1]?.effects).toEqual([
+        expect(def.triggerDescriptors?.[1]?.effects).toEqual([
             { op: "draw", player: "controller", count: 2 },
             {
                 op: "choice",
@@ -1698,7 +1698,7 @@ describe("sacrifice frame — the object argument (CR 701.21a)", () => {
                 "At the beginning of your upkeep, sacrifice a creature other than this creature."
             )
         );
-        expect(def.compiledTriggeredAbilities?.[0]?.effects).toEqual(
+        expect(def.triggerDescriptors?.[0]?.effects).toEqual(
             edict(
                 { type: "Creature", excludeSource: true },
                 "a creature other than this creature"
@@ -1851,9 +1851,7 @@ describe("sacrifice frame — the rider and the chain (CR 118.12a, CR 608.2c)", 
         );
         expect(outcome.state).not.toBe("unparsed");
         if (outcome.state !== "unparsed")
-            expect(
-                outcome.definition.compiledTriggeredAbilities?.[0]?.effects
-            ).toEqual(
+            expect(outcome.definition.triggerDescriptors?.[0]?.effects).toEqual(
                 edict(
                     { type: ["Artifact", "Creature", "Land"] },
                     "an artifact, creature, or land",

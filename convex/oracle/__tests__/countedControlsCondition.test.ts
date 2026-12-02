@@ -116,7 +116,7 @@ describe("compiled whole", () => {
             types: ["Enchantment"],
             manaCost: { X: 3, G: 1 },
             oracleText: DEFENSE_OF_THE_HEART_TEXT,
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "defense-of-the-heart-trigger",
                     oracleText: DEFENSE_OF_THE_HEART_TEXT,
@@ -166,7 +166,7 @@ describe("compiled whole", () => {
             power: 2,
             toughness: 2,
             oracleText: EGG_WATCHER_TEXT,
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "egg-watcher-trigger",
                     oracleText: EGG_WATCHER_TEXT,
@@ -223,7 +223,7 @@ function gateOn(mine: number, theirs: number): boolean {
             ],
         });
         const ability = resolveCompiledTrigger(
-            definition.compiledTriggeredAbilities![0]!
+            definition.triggerDescriptors![0]!
         );
         return ability.interveningIf!(
             { type: "PHASE_BEGIN", phase: "UPKEEP", playerId: "p1" } as never,

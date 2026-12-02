@@ -71,7 +71,7 @@ function probeTrigger(oracleText: string) {
     const outcome = probe(oracleText);
     if (outcome.state === "unparsed")
         throw new Error(JSON.stringify(outcome.gaps));
-    const [ability] = outcome.definition.compiledTriggeredAbilities ?? [];
+    const [ability] = outcome.definition.triggerDescriptors ?? [];
     return ability!;
 }
 
@@ -169,7 +169,7 @@ describe("combat / token / sacrifice trigger heads — goldens", () => {
                 power: 2,
                 toughness: 3,
                 oracleText: VICIOUS_CLOWN.oracleText,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "vicious-clown-trigger",
                         oracleText: VICIOUS_CLOWN.oracleText,
@@ -195,9 +195,7 @@ describe("combat / token / sacrifice trigger heads — goldens", () => {
         expect(
             sortKeys((outcome as { definition: unknown }).definition)
         ).toEqual(sortKeys(fixture!.expected));
-        expect(
-            fixture!.expected.compiledTriggeredAbilities?.[0]?.effects
-        ).toEqual([
+        expect(fixture!.expected.triggerDescriptors?.[0]?.effects).toEqual([
             {
                 op: "counters",
                 action: "add",
@@ -218,7 +216,7 @@ describe("combat / token / sacrifice trigger heads — goldens", () => {
                 power: 1,
                 toughness: 2,
                 oracleText: SEASONED_WARRENGUARD.oracleText,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "seasoned-warrenguard-trigger",
                         oracleText: SEASONED_WARRENGUARD.oracleText,
@@ -240,7 +238,7 @@ describe("combat / token / sacrifice trigger heads — goldens", () => {
                 types: ["Enchantment"],
                 manaCost: { X: 3, B: 2 },
                 oracleText: LARCENY.oracleText,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "larceny-trigger",
                         oracleText: LARCENY.oracleText,
@@ -280,7 +278,7 @@ describe("combat / token / sacrifice trigger heads — goldens", () => {
                 types: ["Enchantment"],
                 manaCost: { X: 2, G: 1 },
                 oracleText: COLOSSAL_MAJESTY.oracleText,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "colossal-majesty-trigger",
                         oracleText: COLOSSAL_MAJESTY.oracleText,
@@ -309,7 +307,7 @@ describe("combat / token / sacrifice trigger heads — goldens", () => {
                 power: 1,
                 toughness: 1,
                 oracleText: CLOAKWOOD_SWARMKEEPER.oracleText,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "cloakwood-swarmkeeper-trigger",
                         oracleText: CLOAKWOOD_SWARMKEEPER.oracleText,
@@ -344,7 +342,7 @@ describe("combat / token / sacrifice trigger heads — goldens", () => {
                 power: 5,
                 toughness: 5,
                 oracleText: HAVOC_JESTER.oracleText,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "havoc-jester-trigger",
                         oracleText: HAVOC_JESTER.oracleText,
@@ -373,7 +371,7 @@ describe("combat / token / sacrifice trigger heads — goldens", () => {
                 power: 3,
                 toughness: 3,
                 oracleText: KURGADON.oracleText,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "kurgadon-trigger",
                         oracleText: KURGADON.oracleText,
@@ -576,7 +574,7 @@ describe("combat / token / sacrifice trigger heads — the rebuilt ability fires
 
     it("power ceiling: another creature of yours entering with power 2 or less, never 3, the source, or an opponent's (CR 603.6a, 208.1)", () => {
         const built = resolveCompiledTrigger(
-            compiled(VICIOUS_CLOWN).compiledTriggeredAbilities![0]!
+            compiled(VICIOUS_CLOWN).triggerDescriptors![0]!
         );
         expect(built.matches(entered({ power: 2 }), self)).toBe(true);
         expect(built.matches(entered({ power: 3 }), self)).toBe(false);
@@ -605,7 +603,7 @@ describe("combat / token / sacrifice trigger heads — the rebuilt ability fires
 
     it("attacks while you control a token: fires with a token on your side, not with only nontokens or an opponent's token (CR 508.3a, 111.1)", () => {
         const built = resolveCompiledTrigger(
-            compiled(SEASONED_WARRENGUARD).compiledTriggeredAbilities![0]!
+            compiled(SEASONED_WARRENGUARD).triggerDescriptors![0]!
         );
         const attack: GameEvent = {
             type: "ATTACKERS_DECLARED",
@@ -631,7 +629,7 @@ describe("combat / token / sacrifice trigger heads — the rebuilt ability fires
 
     it("combat damage: a creature of yours, in combat, to a player — never noncombat, an opponent's, a noncreature source or a creature recipient (CR 510.2, 120.3)", () => {
         const built = resolveCompiledTrigger(
-            compiled(LARCENY).compiledTriggeredAbilities![0]!
+            compiled(LARCENY).triggerDescriptors![0]!
         );
         expect(built.matches(damage({}), self)).toBe(true);
         expect(built.matches(damage({ isCombat: false }), self)).toBe(false);
@@ -668,7 +666,7 @@ describe("combat / token / sacrifice trigger heads — the rebuilt ability fires
 
     it("power condition reads EFFECTIVE power: a 2/2 with two +1/+1 counters is a creature with power 4 (CR 603.4, 613.4)", () => {
         const built = resolveCompiledTrigger(
-            compiled(COLOSSAL_MAJESTY).compiledTriggeredAbilities![0]!
+            compiled(COLOSSAL_MAJESTY).triggerDescriptors![0]!
         );
         const upkeep: GameEvent = {
             type: "PHASE_BEGIN",
@@ -711,7 +709,7 @@ describe("combat / token / sacrifice trigger heads — the rebuilt ability fires
 
     it("sacrifice a permanent: any of yours sacrificed — never destroyed, never an opponent's (CR 701.21a)", () => {
         const built = resolveCompiledTrigger(
-            compiled(HAVOC_JESTER).compiledTriggeredAbilities![0]!
+            compiled(HAVOC_JESTER).triggerDescriptors![0]!
         );
         const left = (
             overrides: Partial<Extract<GameEvent, { type: "PERMANENT_LEFT" }>>
@@ -736,7 +734,7 @@ describe("combat / token / sacrifice trigger heads — the rebuilt ability fires
 
     it("creature spell with mana value 6 or greater: 6 fires, 5 does not, an unknown value fails closed (CR 202.3, 603.2)", () => {
         const built = resolveCompiledTrigger(
-            compiled(KURGADON).compiledTriggeredAbilities![0]!
+            compiled(KURGADON).triggerDescriptors![0]!
         );
         expect(built.matches(cast({}), self)).toBe(true);
         expect(built.matches(cast({ spellManaValue: 9 }), self)).toBe(true);

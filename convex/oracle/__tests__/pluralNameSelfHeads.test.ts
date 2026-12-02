@@ -82,7 +82,7 @@ describe("self trigger heads behind a plural name (CR 201.5, 603.2)", () => {
                     power: 2,
                     toughness: 2,
                     oracleText: row.line,
-                    compiledTriggeredAbilities: [
+                    triggerDescriptors: [
                         {
                             id: row.id,
                             oracleText: row.line,
@@ -100,8 +100,7 @@ describe("self trigger heads behind a plural name (CR 201.5, 603.2)", () => {
             const outcome = compileCard(card("Probe", row.singular));
             if (outcome.state === "unparsed")
                 throw new Error(JSON.stringify(outcome.gaps));
-            const [ability] =
-                outcome.definition.compiledTriggeredAbilities ?? [];
+            const [ability] = outcome.definition.triggerDescriptors ?? [];
             expect(sortKeys(ability!.head)).toEqual(sortKeys(row.head));
         });
     }

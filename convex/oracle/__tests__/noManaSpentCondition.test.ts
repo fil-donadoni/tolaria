@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { getCardByName, getDefinition } from "../../cards";
 import { resolveCompiledTrigger } from "../../cards/compiledTriggers";
 import type {
-    CompiledTriggeredAbility,
+    TriggerDescriptor,
     PermanentView,
     SpellCastEvent,
     TriggerStateView,
@@ -84,7 +84,7 @@ describe("golden fixture (CR 601.2h, CR 603.4)", () => {
                     effects: [{ op: "draw", player: "controller", count: 1 }],
                 },
             ],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "vexing-bauble-trigger",
                     oracleText: TRIGGER_LINE,
@@ -114,7 +114,7 @@ describe("refusals — 'it' needs a head that introduced the spell", () => {
 });
 
 describe("the compiled gate reads the cast's mana count (CR 601.2h)", () => {
-    const descriptor: CompiledTriggeredAbility = {
+    const descriptor: TriggerDescriptor = {
         id: "probe-no-mana-spent",
         oracleText: "probe",
         head: { kind: "spell-cast", scope: "any" },

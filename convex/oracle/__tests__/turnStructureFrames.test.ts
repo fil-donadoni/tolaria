@@ -93,7 +93,7 @@ describe("turn-structure frames — golden fixtures (CR 500.7, CR 500.8, CR 614.
                 oracleText:
                     "Flying\nWhen this creature enters, you skip your next turn.\nWhen this creature leaves the battlefield, you take an extra turn after this one.",
                 staticAbilities: ["flying"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "wormfang-manta-trigger",
                         oracleText:
@@ -208,7 +208,7 @@ describe("turn-structure frames — golden fixtures (CR 500.7, CR 500.8, CR 614.
                 manaCost: { X: 1, G: 1 },
                 oracleText:
                     "At the beginning of your upkeep, you may search your library for a basic land card, reveal that card, put it into your hand, then shuffle. If you do, you skip your draw step this turn.",
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "elfhame-sanctuary-trigger",
                         oracleText:
@@ -293,7 +293,7 @@ describe("turn-structure frames — golden fixtures (CR 500.7, CR 500.8, CR 614.
                 toughness: 6,
                 oracleText:
                     "Whenever this creature deals combat damage to a player, untap it. After this phase, there is an additional combat phase.",
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "bloodthirster-trigger",
                         oracleText:

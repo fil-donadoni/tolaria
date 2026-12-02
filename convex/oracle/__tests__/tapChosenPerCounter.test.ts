@@ -23,7 +23,7 @@ describe("tap an untapped permanent per counter (CR 701.26a)", () => {
             throw new Error(JSON.stringify(outcome.gaps));
         expect(sortKeys(outcome.definition)).toEqual(
             sortKeys({
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         effects: [
                             {

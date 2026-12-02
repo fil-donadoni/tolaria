@@ -65,7 +65,7 @@ describe('"where X is your speed" (CR 107.3, CR 702.179f)', () => {
                 toughness: 5,
                 oracleText: SPEED_DEMON_TEXT,
                 staticAbilities: ["flying", "trample", "start your engines!"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "the-speed-demon-trigger",
                         oracleText:

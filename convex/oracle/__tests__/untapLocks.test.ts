@@ -149,7 +149,7 @@ describe("untap locks — golden fixtures (CR 502.3)", () => {
                 manaCost: { X: 2 },
                 oracleText:
                     "When this artifact enters, draw a card.\nEach land with an activated ability that isn't a mana ability doesn't untap during its controller's untap step.",
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "tsabo-s-web-trigger",
                         oracleText: "When this artifact enters, draw a card.",

@@ -12,7 +12,7 @@
 import { describe, expect, it } from "vitest";
 import { resolveCompiledTrigger } from "../../cards/compiledTriggers";
 import type {
-    CompiledTriggeredAbility,
+    TriggerDescriptor,
     PermanentView,
     TriggerStateView,
 } from "../../cards/types";
@@ -40,7 +40,7 @@ const REMINDER =
 function compiledTrigger(text: string) {
     const outcome = compileCard(creature(`${REMINDER}\n${text}`));
     return outcome.state === "ready"
-        ? outcome.definition.compiledTriggeredAbilities?.[0]
+        ? outcome.definition.triggerDescriptors?.[0]
         : undefined;
 }
 
@@ -78,7 +78,7 @@ describe("the compiled gate reads the controller's speed (CR 702.179e)", () => {
         head: { kind: "phase", phase: "END_STEP", scope: "your" },
         condition: { kind: "you-have-max-speed" },
         effects: [],
-    } as unknown as CompiledTriggeredAbility;
+    } as unknown as TriggerDescriptor;
     const source = {
         id: "src",
         controllerId: "p1",

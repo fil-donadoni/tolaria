@@ -48,7 +48,7 @@ describe("exchange control of this creature and an optional target (CR 701.12a)"
         const outcome = compileCard(drake(`${EXCHANGE}${FALLBACK}${RESOLVES}`));
         expect(outcome.state).toBe("ready");
         if (outcome.state === "unparsed") return;
-        const [ability] = outcome.definition.compiledTriggeredAbilities!;
+        const [ability] = outcome.definition.triggerDescriptors!;
         expect(ability).toMatchObject({
             head: { kind: "entered", scope: "self" },
             resolvesIfTargetsIllegal: true,

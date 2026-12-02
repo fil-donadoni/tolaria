@@ -37,7 +37,7 @@ describe("opponent's first noncreature spell + unless-pays draw (CR 118.12)", ()
     it("GOLDEN: the trigger lowers to mayPay + if-not-draw reading the event caster and source power", () => {
         const out = compiled(SENTINEL);
         if (out.state === "unparsed") throw new Error(JSON.stringify(out.gaps));
-        const [ability] = out.definition.compiledTriggeredAbilities!;
+        const [ability] = out.definition.triggerDescriptors!;
         expect(sortKeys(ability)).toEqual(
             sortKeys({
                 id: "esper-sentinel-trigger",
@@ -107,7 +107,7 @@ describe("their first noncreature spell each turn head (CR 601.2i, CR 205.2b)", 
         const out = compiled(SENTINEL);
         if (out.state === "unparsed") throw new Error(JSON.stringify(out.gaps));
         const trigger = resolveCompiledTrigger(
-            out.definition.compiledTriggeredAbilities![0]!
+            out.definition.triggerDescriptors![0]!
         );
         return trigger.matches(
             {

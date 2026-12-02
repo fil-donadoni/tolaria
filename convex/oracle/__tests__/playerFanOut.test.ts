@@ -39,7 +39,7 @@ describe("player fan-out — goldens (CR 101.4, CR 102.2)", () => {
                 toughness: 1,
                 oracleText:
                     "When this creature dies, each opponent loses 2 life and you gain 2 life.",
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "brotherhood-patriarch-trigger",
                         oracleText:
@@ -78,7 +78,7 @@ describe("player fan-out — goldens (CR 101.4, CR 102.2)", () => {
                 toughness: 1,
                 oracleText:
                     "When this creature enters, each opponent discards a card.",
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "burglar-rat-trigger",
                         oracleText:
@@ -183,7 +183,7 @@ describe("player fan-out — each player's own life and draw (CR 101.4)", () => 
                 toughness: 1,
                 oracleText:
                     "When this creature enters, each player loses 1 life.",
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "maggot-carrier-trigger",
                         oracleText:

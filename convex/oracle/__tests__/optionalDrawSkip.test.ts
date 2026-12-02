@@ -88,7 +88,7 @@ describe("Optional draw skip — golden fixture (CR 614.1a)", () => {
                 types: ["Enchantment"],
                 manaCost: { X: 1, W: 2 },
                 oracleText: ISLAND_SANCTUARY_TEXT,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "island-sanctuary-draw-choice",
                         oracleText: ISLAND_SANCTUARY_TEXT,
@@ -136,7 +136,7 @@ describe("Optional draw skip — golden fixture (CR 614.1a)", () => {
                 types: ["Enchantment"],
                 manaCost: { W: 1 },
                 oracleText: FASTING_STEP_TEXT,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "fasting-draw-choice",
                         oracleText: FASTING_STEP_TEXT,
@@ -245,7 +245,7 @@ describe("Optional draw skip — lowering invariants", () => {
     it("is JSON-pure: a flag and one trigger descriptor, no static effect", () => {
         const definition = compiled(ISLAND_SANCTUARY);
         expect(definition.drawStepReplacement).toBe(true);
-        expect(definition.compiledTriggeredAbilities).toHaveLength(1);
+        expect(definition.triggerDescriptors).toHaveLength(1);
         expect(definition.compiledStaticEffects).toBeUndefined();
         expect(JSON.parse(JSON.stringify(definition))).toEqual(definition);
     });
@@ -258,7 +258,7 @@ describe("Optional draw skip — lowering invariants", () => {
             })
         );
         expect(definition.drawStepReplacement).toBeUndefined();
-        expect(definition.compiledTriggeredAbilities).toBeUndefined();
+        expect(definition.triggerDescriptors).toBeUndefined();
     });
 });
 

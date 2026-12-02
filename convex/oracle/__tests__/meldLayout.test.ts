@@ -289,9 +289,7 @@ describe("CR 712.4 — refused meld rows, each under its own key", () => {
             },
         ]);
         const [reason] = reasonsOf(byName(triggered, "Quiet Warden"));
-        expect(reason).toMatch(
-            /^meld back face carries .*compiledTriggeredAbilities/
-        );
+        expect(reason).toMatch(/^meld back face carries .*triggerDescriptors/);
     });
 
     it("reports the back face's own gaps on its front card", () => {

@@ -3087,12 +3087,12 @@ export type { PermanentFilter, SpellFilter } from "./filters";
 
 import type {
     CompiledControlsCondition,
-    CompiledTriggeredAbility,
+    TriggerDescriptor,
 } from "./compiledTriggers";
 export type {
-    CompiledTriggerCondition,
-    CompiledTriggeredAbility,
-    CompiledTriggerHead,
+    TriggerCondition,
+    TriggerDescriptor,
+    TriggerHead,
 } from "./compiledTriggers";
 
 // --- Compiled continuous-static descriptors (issue #2700) ---
@@ -3741,11 +3741,11 @@ export interface CardBackFace {
      *  never-firing stub. */
     triggeredAbilities?: TriggeredAbility[];
     /** The compiler's JSON form of `triggeredAbilities` above, for the reason
-     *  {@link CardDefinition.compiledTriggeredAbilities} exists: a compiled
+     *  {@link CardDefinition.triggerDescriptors} exists: a compiled
      *  card is JSON and `matches` is a closure. `expandCompiledTriggers` rebuilds
      *  it into `triggeredAbilities` at the registry seam, on the card that
      *  declares the face, so everything downstream reads one field. */
-    compiledTriggeredAbilities?: CompiledTriggeredAbility[];
+    triggerDescriptors?: TriggerDescriptor[];
     /** CR 714.2 / 712.8e (issue #8338) — the chapter abilities of a Saga back
      *  face, declared as data exactly as on a front face
      *  ({@link CardDefinition.chapterAbilities}). NONMODAL faces only. They ride
@@ -15000,7 +15000,7 @@ export interface ClassLevelBarDefinition {
     compiledStaticEffects?: CompiledStaticEffect[];
     /** The compiler's JSON form of `triggeredAbilities` above, rebuilt by
      *  `expandCompiledTriggers` at the same seam. */
-    compiledTriggeredAbilities?: CompiledTriggeredAbility[];
+    triggerDescriptors?: TriggerDescriptor[];
 }
 
 /** One station symbol of a station card (CR 721.2) with the abilities printed
@@ -15029,7 +15029,7 @@ export interface StationThresholdDefinition {
     compiledStaticEffects?: CompiledStaticEffect[];
     /** The compiler's JSON form of `triggeredAbilities`, rebuilt by
      *  `expandCompiledTriggers` at the same seam. */
-    compiledTriggeredAbilities?: CompiledTriggeredAbility[];
+    triggerDescriptors?: TriggerDescriptor[];
 }
 
 /** A triggered ability's CR 603.4 check-time gate, RESTATED in a form a reader
@@ -25199,12 +25199,12 @@ export interface CardDefinition {
      *  factory directly and has no reason to go through a descriptor. The
      *  expander CONSUMES the field: it is absent from the expanded definition
      *  every engine read sees. */
-    compiledTriggeredAbilities?: CompiledTriggeredAbility[];
+    triggerDescriptors?: TriggerDescriptor[];
     /** JSON-pure continuous-static DESCRIPTORS, rebuilt into real
      *  `staticEffects` at the `expandDefinition` seam (ADR 0054) by
      *  `expandCompiledStatics` (`cards/compiledStatics.ts`, issue #2700).
      *
-     *  The `staticEffects` twin of `compiledTriggeredAbilities` above and it
+     *  The `staticEffects` twin of `triggerDescriptors` above and it
      *  exists for the identical reason: every `StaticEffect` kind a static line
      *  lowers to carries a required predicate (`applies` / `appliesToSpell`,
      *  CR 611.2), and the Oracle compiler emits JSON only. Written ONLY by the
@@ -25229,7 +25229,7 @@ export interface CardDefinition {
      *  quoted static needs today; widen the union with the second card. */
     staticGrantTemplates?: StaticGrantTemplate[];
     /** JSON-pure twin of `triggeredGrantTemplates` above, for the SAME reason
-     *  `compiledTriggeredAbilities` exists beside `triggeredAbilities`: a
+     *  `triggerDescriptors` exists beside `triggeredAbilities`: a
      *  granted trigger's `matches` is a required closure, and the Oracle
      *  compiler emits JSON only. Rebuilt into `triggeredGrantTemplates` at the
      *  `expandDefinition` seam by `expandCompiledTriggers`, through the SAME
@@ -25237,7 +25237,7 @@ export interface CardDefinition {
      *  614.1c kicked entry rider — "… and with '<triggered ability>'",
      *  Necravolver). Written ONLY by the Oracle compiler; consumed and removed
      *  by the expander, so it never reaches an engine read. */
-    compiledTriggeredGrantTemplates?: CompiledTriggeredAbility[];
+    triggerGrantDescriptors?: TriggerDescriptor[];
     /** Continuous replacement effects (CR 614). Each effect declares the kind
      *  of game event it can intercept ("damage", "lifegain", "lifeloss",
      *  "discard", "lose-game"), an `appliesTo` predicate that filters by event

@@ -9,10 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import { resolveCompiledTrigger } from "../../cards/compiledTriggers";
-import type {
-    CompiledTriggeredAbility,
-    PermanentView,
-} from "../../cards/types";
+import type { TriggerDescriptor, PermanentView } from "../../cards/types";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
 import { GOLDEN_FIXTURES } from "../grammar/fixtures";
@@ -39,7 +36,7 @@ const VERDURAN_EXPECTED: CompiledDefinition = {
     power: 2,
     toughness: 3,
     oracleText: VERDURAN_EMISSARY.oracleText,
-    compiledTriggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "verduran-emissary-trigger",
             oracleText:
@@ -146,10 +143,8 @@ describe('"enters, if it was kicked" — refusals (fail-closed)', () => {
 });
 
 describe('"enters, if it was kicked" — the rebuilt gate (CR 603.4)', () => {
-    const [descriptor] = VERDURAN_EXPECTED.compiledTriggeredAbilities!;
-    const { gate } = resolveCompiledTrigger(
-        descriptor as CompiledTriggeredAbility
-    );
+    const [descriptor] = VERDURAN_EXPECTED.triggerDescriptors!;
+    const { gate } = resolveCompiledTrigger(descriptor as TriggerDescriptor);
 
     it("is decided from the permanent's own payment record", () => {
         expect(gate && "onSelf" in gate).toBe(true);

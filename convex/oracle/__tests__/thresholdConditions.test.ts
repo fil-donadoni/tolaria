@@ -217,16 +217,14 @@ describe("Graveyard-zone phase trigger (CR 113.6b)", () => {
                 "At the beginning of your upkeep, if this card is in your graveyard, you gain 1 life."
             )
         );
-        expect(def.compiledTriggeredAbilities).toEqual([
+        expect(def.triggerDescriptors).toEqual([
             expect.objectContaining({
                 head: { kind: "phase", phase: "UPKEEP", scope: "your" },
                 zone: "graveyard",
                 effects: [{ op: "gainLife", player: "controller", amount: 1 }],
             }),
         ]);
-        expect(def.compiledTriggeredAbilities?.[0]).not.toHaveProperty(
-            "condition"
-        );
+        expect(def.triggerDescriptors?.[0]).not.toHaveProperty("condition");
     });
 
     it.each([

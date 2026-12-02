@@ -47,7 +47,7 @@ describe("Expend — golden fixtures (CR 700.14)", () => {
                 power: 3,
                 toughness: 2,
                 oracleText: BOXER_TEXT,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "bark-knuckle-boxer-trigger",
                         oracleText:
@@ -104,7 +104,7 @@ describe("Expend — golden fixtures (CR 700.14)", () => {
                         ],
                     },
                 ],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "trailtracker-scout-trigger",
                         oracleText:

@@ -138,7 +138,7 @@ const GOLDENS: readonly [string, OracleCard, unknown][] = [
             oracleText:
                 "Flying\nWhen this creature enters, exile another target permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step.",
             staticAbilities: ["flying"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "flickerwisp-trigger",
                     oracleText:
@@ -191,7 +191,7 @@ const GOLDENS: readonly [string, OracleCard, unknown][] = [
             oracleText:
                 "Flying\nWhen this creature dies, return another target artifact card from your graveyard to your hand.",
             staticAbilities: ["flying"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "junk-diver-trigger",
                     oracleText:
@@ -224,7 +224,7 @@ const GOLDENS: readonly [string, OracleCard, unknown][] = [
             oracleText:
                 "Flying\nWhenever this creature attacks, another target attacking creature gains flying until end of turn.",
             staticAbilities: ["flying"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "pegasus-courser-trigger",
                     oracleText:
@@ -261,7 +261,7 @@ const GOLDENS: readonly [string, OracleCard, unknown][] = [
             oracleText:
                 "Flying\nWhenever this creature becomes tapped, another target Merfolk you control gets +2/+0 until end of turn.",
             staticAbilities: ["flying"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "tributary-vaulter-trigger",
                     oracleText:
@@ -300,7 +300,7 @@ const GOLDENS: readonly [string, OracleCard, unknown][] = [
             oracleText:
                 "Flying\nMorph {1}{G}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)\nWhen this creature is turned face up, you may return another target creature to its owner's hand.",
             staticAbilities: ["flying"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "icefeather-aven-trigger",
                     oracleText:
@@ -348,7 +348,7 @@ const GOLDENS: readonly [string, OracleCard, unknown][] = [
             oracleText:
                 "Double strike\nWhenever this creature enters or attacks, another target Warrior creature you control gains double strike until end of turn.",
             staticAbilities: ["double strike"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "arashin-foremost-trigger",
                     oracleText:
@@ -386,7 +386,7 @@ const GOLDENS: readonly [string, OracleCard, unknown][] = [
             oracleText:
                 "Melee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)\nAt the beginning of combat on your turn, another target creature you control gains melee until end of turn. (If a creature has multiple instances of melee, each triggers separately.)",
             staticAbilities: ["melee"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "fang-of-the-pack-trigger",
                     oracleText:
@@ -428,7 +428,7 @@ const GOLDENS: readonly [string, OracleCard, unknown][] = [
             oracleText:
                 "Flying\nWhenever you cast a noncreature spell, exile another target nonland, nontoken permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step.",
             staticAbilities: ["flying"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "wiccan-rising-magician-trigger",
                     oracleText:
@@ -486,7 +486,7 @@ const GOLDENS: readonly [string, OracleCard, unknown][] = [
             toughness: 1,
             oracleText:
                 "When this creature enters, choose one —\n• Create a 1/1 white Bird creature token with flying.\n• Return another target nonland permanent to its owner's hand.\n• Draw a card.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "aether-channeler-trigger",
                     oracleText:
@@ -612,7 +612,7 @@ describe('"another target" on a trigger — refusals (CR 603.3d)', () => {
                 oracleText:
                     "When this creature enters, exile another target permanent. Return it to the battlefield under its owner's control at the beginning of the next end step.",
             })
-        ).compiledTriggeredAbilities?.[0]?.effects;
+        ).triggerDescriptors?.[0]?.effects;
         expect(effects?.[0]).toMatchObject({ op: "exile", bind: "$that1" });
         expect(effects?.[1]).toMatchObject({
             op: "delayedTrigger",

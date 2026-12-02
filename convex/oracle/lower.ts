@@ -39,7 +39,7 @@ import type { CompiledStaticEffect } from "../cards/compiledStatics";
 import type { CompiledReplacementEffect } from "../cards/compiledReplacements";
 import type {
     CompiledControlsCondition,
-    CompiledTriggeredAbility,
+    TriggerDescriptor,
 } from "../cards/compiledTriggers";
 import { affinity } from "../cards/abilities/affinity";
 import { asEntersColorModes } from "../cards/abilities/chooseColor";
@@ -128,7 +128,7 @@ export function slugify(name: string): string {
 interface Accumulator {
     staticAbilities: string[];
     activatedAbilities: ActivatedAbility[];
-    compiledTriggeredAbilities: CompiledTriggeredAbility[];
+    triggerDescriptors: TriggerDescriptor[];
     /** CR 714.2 — a Saga's chapter lines, in printed order. */
     chapterAbilities: ChapterAbilityDefinition[];
     compiledStaticEffects: CompiledStaticEffect[];
@@ -233,8 +233,8 @@ interface Accumulator {
     /** CR 113.1a — abilities granted in quotation marks, by template id. */
     grantTemplates: ActivatedAbility[];
     /** CR 113.1a / 614.1c — the TRIGGERED twin of `grantTemplates` above, as
-     *  compiled descriptors (see `CardDefinition.compiledTriggeredGrantTemplates`). */
-    triggeredGrantTemplates: CompiledTriggeredAbility[];
+     *  compiled descriptors (see `CardDefinition.triggerGrantDescriptors`). */
+    triggeredGrantTemplates: TriggerDescriptor[];
     /** CR 702.16n — "This effect doesn't remove this Aura." */
     exemptFromProtectionDetach?: true;
     /** CR 113.6g — "This spell can't be countered." */
@@ -472,9 +472,9 @@ function mintId(acc: Accumulator, base: string): string {
  *
  * A TRIGGERED grant (CR 614.1c — Necravolver's "… and with 'Whenever this
  * creature deals damage, you gain that much life.'") lowers to a
- * `CompiledTriggeredAbility` DESCRIPTOR, not a real `TriggeredAbility`:
+ * `TriggerDescriptor` DESCRIPTOR, not a real `TriggeredAbility`:
  * `matches` is a required closure and the compiler emits JSON only (see
- * `compiledTriggeredAbilities`'s own doc comment) — the descriptor is
+ * `triggerDescriptors`'s own doc comment) — the descriptor is
  * rebuilt at the `expandDefinition` seam by `expandCompiledTriggers`, through
  * the SAME `resolveCompiledTrigger` a printed trigger uses.
  */
@@ -484,7 +484,7 @@ function lowerQuotedAbility(
     acc: Accumulator
 ):
     | { ok: true; kind: "activated"; ability: ActivatedAbility }
-    | { ok: true; kind: "triggered"; ability: CompiledTriggeredAbility }
+    | { ok: true; kind: "triggered"; ability: TriggerDescriptor }
     | { ok: false; reason: string } {
     const ir = quoted.ability;
     if (ir.kind === "mana-ability") {
@@ -687,7 +687,7 @@ function lowerLine(
             return null;
         }
         case "triggered": {
-            const index = acc.compiledTriggeredAbilities.length;
+            const index = acc.triggerDescriptors.length;
             const id =
                 index === 0
                     ? `${slugify(card.name)}-trigger`
@@ -712,7 +712,7 @@ function lowerLine(
                 ...linkedCostKickers(acc),
             });
             if (!lowered.ok) return lowered.reason;
-            acc.compiledTriggeredAbilities.push(lowered.ability);
+            acc.triggerDescriptors.push(lowered.ability);
             return null;
         }
         case "triggered-modal": {
@@ -721,7 +721,7 @@ function lowerLine(
             // as `modes` and no ability-level `effects`.
             if (ir.head.kind !== "enters" || ir.head.scope !== "self")
                 return "a modal trigger is read behind an enters-this-permanent head only";
-            const index = acc.compiledTriggeredAbilities.length;
+            const index = acc.triggerDescriptors.length;
             const slug = slugify(card.name);
             const id =
                 index === 0
@@ -762,7 +762,7 @@ function lowerLine(
                     effects: [...body.ability.effects],
                 });
             }
-            acc.compiledTriggeredAbilities.push({ ...lowered.ability, modes });
+            acc.triggerDescriptors.push({ ...lowered.ability, modes });
             return null;
         }
         case "chapter": {
@@ -798,7 +798,7 @@ function lowerLine(
             // BEFORE anything is committed to `acc`, so a refusal here leaves
             // the card with no half-applied line.
             const templates: ActivatedAbility[] = [];
-            const triggeredTemplates: CompiledTriggeredAbility[] = [];
+            const triggeredTemplates: TriggerDescriptor[] = [];
             for (const quoted of out.quotedAbilities ?? []) {
                 const template = lowerQuotedAbility(quoted, card, acc);
                 if (!template.ok) return template.reason;
@@ -870,7 +870,7 @@ function lowerLine(
                 // would be announced even when the skip is declined.
                 if (body.ability.targetRequirement !== undefined)
                     return "a targeting body cannot sit behind the draw-skip choice";
-                acc.compiledTriggeredAbilities.push({
+                acc.triggerDescriptors.push({
                     ...body.ability,
                     effects: [
                         {
@@ -910,9 +910,7 @@ function lowerLine(
             }
             if (out.playsFromLibraryTop === true)
                 acc.playsFromLibraryTop = true;
-            acc.compiledTriggeredAbilities.push(
-                ...(out.triggeredAbilities ?? [])
-            );
+            acc.triggerDescriptors.push(...(out.triggeredAbilities ?? []));
             if (out.damagePreventionCounterRemoval === true)
                 acc.damagePreventionCounterRemoval = true;
             if (out.preventsDamageToController === true)
@@ -1380,7 +1378,7 @@ function lowerLine(
                 description: ir.description,
                 mana: ir.cost,
             };
-            acc.compiledTriggeredAbilities.push({
+            acc.triggerDescriptors.push({
                 id: trigger.id,
                 oracleText: trigger.oracleText,
                 head: { kind: "entered", scope: "self" },
@@ -1413,7 +1411,7 @@ function lowerLine(
                 cardName: card.name,
                 kind: ir.gift,
             });
-            acc.compiledTriggeredAbilities.push({
+            acc.triggerDescriptors.push({
                 id: trigger.id,
                 oracleText: trigger.oracleText,
                 head: { kind: "entered", scope: "self" },
@@ -1544,7 +1542,7 @@ export function lowerCard(
     const acc: Accumulator = {
         staticAbilities: [],
         activatedAbilities: [],
-        compiledTriggeredAbilities: [],
+        triggerDescriptors: [],
         chapterAbilities: [],
         compiledStaticEffects: [],
         entersTapped: false,
@@ -1632,7 +1630,7 @@ export function lowerCard(
     // printed on a line; a printed CR 607.2a return is refused (`linkExile.ts`).
     const link = linkExileAndReturn(
         [
-            ...acc.compiledTriggeredAbilities.map((a) => a.effects),
+            ...acc.triggerDescriptors.map((a) => a.effects),
             ...acc.chapterAbilities.map((a) => a.effects),
             ...acc.activatedAbilities.map((a) => a.effects ?? []),
         ],
@@ -1648,7 +1646,7 @@ export function lowerCard(
     // card's owner creates …") takes the exile's snapshot across abilities.
     const capture = captureLinkedExile(
         [
-            ...acc.compiledTriggeredAbilities,
+            ...acc.triggerDescriptors,
             ...acc.chapterAbilities,
             ...acc.activatedAbilities.map((a) => ({
                 effects: a.effects ?? [],
@@ -1667,8 +1665,8 @@ export function lowerCard(
     // leaves, what it exiled returns under its owner's control. Gated on a
     // bundle being held, because the effect exists only if the exile did.
     if (link.untilLeaves) {
-        const index = acc.compiledTriggeredAbilities.length;
-        acc.compiledTriggeredAbilities.push({
+        const index = acc.triggerDescriptors.length;
+        acc.triggerDescriptors.push({
             id:
                 index === 0
                     ? `${slugify(card.name)}-trigger`
@@ -1734,8 +1732,8 @@ export function lowerCard(
     // CR 113.3c — descriptors, not abilities: the seam rebuilds them
     // (`cards/compiledTriggers.ts`). Nothing downstream of the compiler ever
     // sees this field — `expandDefinition` consumes it.
-    if (acc.compiledTriggeredAbilities.length > 0)
-        definition.compiledTriggeredAbilities = acc.compiledTriggeredAbilities;
+    if (acc.triggerDescriptors.length > 0)
+        definition.triggerDescriptors = acc.triggerDescriptors;
     // CR 714.2 — plain data: `expandChapterAbilities` derives the triggers.
     if (acc.chapterAbilities.length > 0)
         definition.chapterAbilities = acc.chapterAbilities;
@@ -2106,8 +2104,7 @@ export function lowerCard(
     if (acc.grantTemplates.length > 0)
         definition.grantTemplates = acc.grantTemplates;
     if (acc.triggeredGrantTemplates.length > 0)
-        definition.compiledTriggeredGrantTemplates =
-            acc.triggeredGrantTemplates;
+        definition.triggerGrantDescriptors = acc.triggeredGrantTemplates;
     if (acc.exemptFromProtectionDetach === true)
         definition.exemptFromProtectionDetach = true;
     if (acc.cantBeCountered === true) definition.cantBeCountered = true;

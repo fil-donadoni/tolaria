@@ -47,7 +47,7 @@ const GOLDENS: readonly (readonly [string, OracleCard, object])[] = [
             oracleText:
                 "Trample\nWhenever another Frog, Rabbit, Raccoon, or Squirrel you control enters, put a +1/+1 counter on this creature.",
             staticAbilities: ["trample"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "valley-mightcaller-trigger",
                     oracleText:
@@ -95,7 +95,7 @@ const GOLDENS: readonly (readonly [string, OracleCard, object])[] = [
             oracleText:
                 "Trample\nWhen this creature enters, put a +1/+1 counter on it for each other Squirrel and/or Food you control.\nWhenever another Squirrel or Food you control enters, put a +1/+1 counter on this creature.",
             staticAbilities: ["trample"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "honored-dreyleader-trigger",
                     oracleText:
@@ -165,7 +165,7 @@ const GOLDENS: readonly (readonly [string, OracleCard, object])[] = [
             oracleText:
                 "Flying\nWhenever another nontoken Bird you control enters, create a 1/1 blue Fish creature token.",
             staticAbilities: ["flying"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "knightfisher-trigger",
                     oracleText:
@@ -215,7 +215,7 @@ const GOLDENS: readonly (readonly [string, OracleCard, object])[] = [
             toughness: 3,
             oracleText:
                 "Whenever you cast an Elf spell, you may create a 1/1 green Elf Warrior creature token.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "lys-alana-huntmaster-trigger",
                     oracleText:
