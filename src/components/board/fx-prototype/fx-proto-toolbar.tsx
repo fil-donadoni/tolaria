@@ -14,6 +14,7 @@ import {
     setPlateProto,
     usePlateProto,
 } from "../plate-prototype/plate-variant";
+import { startRoll } from "../roll-prototype/roll-state";
 import { fxSettings } from "./fx-settings";
 
 export default function FxProtoToolbar() {
@@ -85,6 +86,9 @@ export default function FxProtoToolbar() {
                     onClick={() => setOpen(!open)}
                 >
                     proto {open ? "▾" : "▸"}
+                </button>
+                <button type="button" className={btn} onClick={startRoll}>
+                    replay opening roll
                 </button>
                 <button
                     type="button"

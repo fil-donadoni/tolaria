@@ -1,6 +1,7 @@
 // PROTOTYPE (throwaway) — board ground variants on the real /game route.
 // Four grounds, switchable via `?ground=0|A|B|C` (+ `art=1..8`, `gi=0.5|1|1.5|2`).
 import AmbientPageGround from "~/components/ui/ambient-page-ground";
+import RollProto from "../roll-prototype/roll-proto";
 import PlateProto from "../plate-prototype/plate-proto";
 import JuiceProto from "../juice-prototype/juice-proto";
 import FxLiveDriver from "../fx-prototype/fx-live-driver";
@@ -32,6 +33,7 @@ export default function BoardGroundPrototype() {
             <NoticeProto />
             <PodProto />
             <CardMenuProto />
+            <RollProto />
             <FxProtoToolbar />
         </>
     );
