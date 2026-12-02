@@ -15,9 +15,9 @@
  * rebuilds the real effect at the registry seam.
  *
  * This is the same shape {@link TriggerDescriptor} uses for a compiled
- * trigger (`cards/compiledTriggers.ts`, issue #2698) and {@link
+ * trigger (`cards/compiledTriggers.ts`) and {@link
  * TokenStaticEffectKey} uses for a token's own continuous ability
- * (`cards/tokenStaticEffects.ts`, issue #2364): a small, censused, JSON-pure
+ * (`cards/tokenStaticEffects.ts`): a small, censused, JSON-pure
  * shape resolved into the SAME structures a hand-written card declares.
  * Reusing `matchesPermanentFilter` for the predicate rather than re-deriving a
  * matcher here is what makes a compiled card and a hand-written one the same
