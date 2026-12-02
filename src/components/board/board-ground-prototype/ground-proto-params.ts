@@ -23,21 +23,17 @@ export interface GroundProtoParams {
     /** Desktop seat plate (name + life): 0 centre (today), A left corner
      *  (equal margins), B the same with no panel box. */
     plate: PlateKey;
-    /** Card gallery prototype: off, or one of the shells. */
-    gallery: GalleryKey;
-    gcase: GalleryCase;
+    /** Transient surfaces: 0 today, A news under the opponent plate + status
+     *  chip there too, B news there + status inside the controller pod. */
+    notices: NoticeKey;
 }
 
-export const GALLERY_VARIANTS = [
-    { key: "off", name: "off" },
-    { key: "0", name: "today: modal + blur" },
-    { key: "A", name: "tray (bottom)" },
-    { key: "B", name: "drawer (right)" },
-    { key: "C", name: "out of the zone" },
+export const NOTICE_VARIANTS = [
+    { key: "0", name: "today" },
+    { key: "A", name: "top centre, status too" },
+    { key: "B", name: "top centre, status in pod" },
 ] as const;
-export type GalleryKey = (typeof GALLERY_VARIANTS)[number]["key"];
-export const GALLERY_CASES = ["pick", "order", "search"] as const;
-export type GalleryCase = (typeof GALLERY_CASES)[number];
+export type NoticeKey = (typeof NOTICE_VARIANTS)[number]["key"];
 
 export const PLATE_VARIANTS = [
     { key: "0", name: "centre (today)" },
@@ -74,15 +70,11 @@ export function parseGroundParams(search: string): GroundProtoParams {
     const plate = PLATE_VARIANTS.some((v) => v.key === pl)
         ? (pl as PlateKey)
         : "0";
-    const ga = p.get("gallery");
-    const gallery = GALLERY_VARIANTS.some((v) => v.key === ga)
-        ? (ga as GalleryKey)
-        : "off";
-    const gc = p.get("gcase");
-    const gcase = (GALLERY_CASES as readonly string[]).includes(gc ?? "")
-        ? (gc as GalleryCase)
-        : "pick";
-    return { ground, art, intensity, plate, gallery, gcase };
+    const no = p.get("notices");
+    const notices = NOTICE_VARIANTS.some((v) => v.key === no)
+        ? (no as NoticeKey)
+        : "A";
+    return { ground, art, intensity, plate, notices };
 }
 
 export function setGroundParams(next: Partial<GroundProtoParams>) {
@@ -93,8 +85,9 @@ export function setGroundParams(next: Partial<GroundProtoParams>) {
     p.set("art", String(merged.art));
     p.set("gi", String(merged.intensity));
     p.set("plate", merged.plate);
-    p.set("gallery", merged.gallery);
-    p.set("gcase", merged.gcase);
+    p.delete("gallery");
+    p.delete("gcase");
+    p.set("notices", merged.notices);
     window.history.replaceState(
         window.history.state,
         "",
