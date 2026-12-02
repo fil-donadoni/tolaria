@@ -11,10 +11,10 @@ import {
     cloneCard,
     COLOR,
     done,
-    flash,
     type FxCtx,
     leave,
     pulse,
+    veil,
     type ZoneKind,
     zoneRect,
 } from "./fx-dom";
@@ -41,7 +41,7 @@ export function markThenTravel(ctx: FxCtx, zone: ZoneKind, o: MarkOpts) {
     const b = centre(to);
     const dur = ctx.ms(520);
     leave(ctx, dur);
-    if (o.hostile) flash(ctx.rect, o.color, ctx.ms(220), ctx.rot);
+    if (o.hostile) veil(ctx.rect, ctx.ms(300), ctx.rot);
     const endScale =
         zone === "hand" ? 0.9 : Math.min(1, to.width / ctx.rect.width);
     const end = `translate(${b.x - a.x}px, ${b.y - a.y}px) scale(${endScale})`;
@@ -86,7 +86,7 @@ const LIFT = "scale(1.06)";
 export const MARKS = {
     destroy: {
         zone: "graveyard",
-        mark: "grayscale(1) brightness(0.55)",
+        mark: "grayscale(1) brightness(0.35)",
         pose: LIFT,
         color: COLOR.destroy,
         hostile: true,

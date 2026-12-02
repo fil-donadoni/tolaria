@@ -83,11 +83,11 @@ function seatAnchorClass(
             : LANDSCAPE_VIEWER_SEAT_ANCHOR;
     // PROTOTYPE (throwaway): desktop seat plate on the left (`?plate=A|B`).
     if (!isPortrait && plate === "A")
-        return side === "top" ? "left-8 top-1" : "left-8 bottom-1";
+        return side === "top" ? "left-3 top-3" : "left-3 bottom-3";
     if (!isPortrait && plate === "B")
         return side === "top"
-            ? "proto-plate-beside-hand top-1"
-            : "proto-plate-beside-hand bottom-1";
+            ? "proto-plate-bare left-3 top-3"
+            : "proto-plate-bare left-3 bottom-3";
     if (side === "top") return "play-area-center-x -translate-x-1/2 top-1";
     if (isPortrait)
         return `play-area-center-x -translate-x-1/2 ${PORTRAIT_VIEWER_NAMEPLATE_BOTTOM}`;

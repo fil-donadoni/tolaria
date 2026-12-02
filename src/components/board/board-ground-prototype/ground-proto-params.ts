@@ -20,15 +20,15 @@ export interface GroundProtoParams {
     /** 1-based index into `public/img/lobby-bg/`. */
     art: number;
     intensity: number;
-    /** Desktop seat plate (name + life): 0 centre (today), A left corner,
-     *  B beside the hand. */
+    /** Desktop seat plate (name + life): 0 centre (today), A left corner
+     *  (equal margins), B the same with no panel box. */
     plate: PlateKey;
 }
 
 export const PLATE_VARIANTS = [
     { key: "0", name: "centre (today)" },
-    { key: "A", name: "left corner" },
-    { key: "B", name: "beside the hand" },
+    { key: "A", name: "left corner, panel" },
+    { key: "B", name: "left corner, bare" },
 ] as const;
 export type PlateKey = (typeof PLATE_VARIANTS)[number]["key"];
 

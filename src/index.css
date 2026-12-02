@@ -1849,11 +1849,18 @@
     }
 }
 
-/* PROTOTYPE (throwaway, branch prototype/board-ground): seat plate anchored
-   just left of the hand fan — its RIGHT edge sits a fixed distance left of the
-   play-area centre. */
-.proto-plate-beside-hand {
-    right: calc(
-        50% + var(--right-piles-w, 0px) / 2 + var(--proto-plate-gap, 24rem)
-    );
+/* PROTOTYPE (throwaway, branch prototype/board-ground). */
+[data-fx-proto-hidden] {
+    visibility: hidden !important;
+}
+/* seat plate, left corner, no panel box: the avatar and the life total sit
+   straight on the playmat. */
+.proto-plate-bare [data-arrow-anchor-player] {
+    background: transparent;
+    border-color: transparent;
+    backdrop-filter: none;
+    padding: 0;
+}
+.proto-plate-bare [data-plaque-name] {
+    text-shadow: 0 1px 4px #000;
 }

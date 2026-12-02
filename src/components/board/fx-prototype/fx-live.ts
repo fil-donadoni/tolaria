@@ -17,16 +17,19 @@
 //
 // What a snapshot cannot say (and so this file GUESSES): WHY a card left —
 // destroyed, sacrificed or dead from damage all look the same.
+import { getDefinition } from "@convex/cards";
 import type { CardInstance, Combat, Player, StackItem } from "~/types/game";
 import {
     box,
     centre,
     cloneEl,
-    flash,
     type FxCtx,
+    hideUntilLanding,
     pulse,
     reducedMotion,
+    reveal,
     rotationOf,
+    veil,
     zoneEl,
     zoneRect,
 } from "./fx-dom";
@@ -299,6 +302,19 @@ function play(prev: Snap, cur: Snap) {
         combatEnd = order.length * step + ms(200);
     }
 
+    // Lethal damage from a spell (Lightning Bolt): the snapshot only shows
+    // the death. GUESS the number from the resolved spell's text, show the
+    // hit first, then the death (the engine will declare it — owner: yes).
+    const spellHit = new Map<string, number>();
+    for (const [sid, was] of prev.where) {
+        if (was.zone !== "stack" || cur.where.get(sid)?.zone === "stack")
+            continue;
+        const n = damageInText(was.card);
+        if (!n) continue;
+        for (const t of (was.card as StackItem).targets ?? [])
+            if (leaves.some((l) => l.id === t.id)) spellHit.set(t.id, n);
+    }
+
     const fromCombat = prepared.filter((p) => isCombat && fighters.has(p.l.id));
     const others = prepared.filter((p) => !fromCombat.includes(p));
     let end = combatEnd;
@@ -308,7 +324,11 @@ function play(prev: Snap, cur: Snap) {
     ] as const) {
         const g = seqGap(group.length);
         group.forEach((p, i) => {
-            if (p.t) end = Math.max(end, runLeave(p.l, p.t, start + g * i, ms));
+            if (!p.t) return;
+            const n = spellHit.get(p.l.id);
+            if (n) hit(p.l.id, n, ms);
+            const at = start + g * i + (n ? ms(320) : 0);
+            end = Math.max(end, runLeave(p.l, p.t, at, ms));
         });
     }
 
@@ -331,6 +351,15 @@ function play(prev: Snap, cur: Snap) {
 }
 
 // ---- pieces -----------------------------------------------------------------
+
+function damageInText(card: CardInstance): number {
+    try {
+        const text = getDefinition(card.card.id).oracleText ?? "";
+        return Number(/deals (\d+) damage/.exec(text)?.[1] ?? 0);
+    } catch {
+        return 0;
+    }
+}
 
 function liveCtx(id: string, ms: (n: number) => number): FxCtx | null {
     const card = document.querySelector<HTMLElement>(
@@ -433,7 +462,7 @@ function prepareLeave(l: Leave): Prepared | null {
             `[data-flight-id="${q(l.id)}"]`
         );
     to ??= zoneRect(zone, l.mine);
-    if (dest) dest.style.visibility = "hidden";
+    hideUntilLanding(dest);
 
     // The REAL node the app just unmounted, put back exactly where it was.
     const wrap = box(from.rect);
@@ -461,10 +490,7 @@ function runLeave(
     const scale = p.to.width / p.from.rect.width;
     const end = `translate(${b.x - a.x}px, ${b.y - a.y}px) rotate(${p.endRot}deg) scale(${scale})`;
     if ("hostile" in m && m.hostile)
-        window.setTimeout(
-            () => flash(p.from.rect, m.color, ms(220), p.from.rot),
-            delay
-        );
+        window.setTimeout(() => veil(p.from.rect, ms(300), p.from.rot), delay);
     // a tapped card straightens up on the way
     const tap = p.wrap.querySelector<HTMLElement>("[data-tap-visual]");
     if (tap && p.from.rot !== 0)
@@ -481,7 +507,7 @@ function runLeave(
             }
         );
     const land = () => {
-        if (p.dest) p.dest.style.visibility = "";
+        reveal(p.dest);
         p.wrap.remove();
     };
     void p.wrap
@@ -551,14 +577,14 @@ function drawn(prev: Snap, cur: Snap, ms: (n: number) => number) {
                     slot.offsetWidth,
                     slot.offsetHeight
                 );
-                slot.style.visibility = "hidden";
+                hideUntilLanding(slot);
             } else {
                 const c = centre(to);
                 to = new DOMRect(c.x - 30, c.y - 42, 60, 84);
             }
             const back = cloneEl(lib, from);
             const show = () => {
-                if (slot) slot.style.visibility = "";
+                reveal(slot);
             };
             void journey(back, from, to, {
                 dur: ms(420),

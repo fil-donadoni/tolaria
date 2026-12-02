@@ -34,7 +34,8 @@ export function rotationOf(card: HTMLElement): number {
 
 export const COLOR = {
     damage: "var(--color-danger-strong)",
-    destroy: "var(--color-danger)",
+    // owner 2026-12-02: red is reserved for DAMAGE; destruction is black
+    destroy: "var(--color-text-secondary, #9aa0a8)",
     exile: "var(--color-text-primary)",
     bounce: "var(--color-mana-u)",
 } as const;
@@ -172,6 +173,31 @@ export function flash(r: DOMRect, color: string, dur: number, rot = 0) {
         ),
         el
     );
+}
+
+/** Destruction: a black veil closes over the card (never red). */
+export function veil(r: DOMRect, dur: number, rot = 0) {
+    const el = box(
+        r,
+        "border-radius:6px;background:rgba(0,0,0,0.78);box-shadow:0 0 22px 8px #000;opacity:0",
+        rot
+    );
+    void done(
+        el.animate(
+            [{ opacity: 0 }, { opacity: 1, offset: 0.35 }, { opacity: 0 }],
+            { duration: dur, easing: "ease-out" }
+        ),
+        el
+    );
+}
+
+/** Hide an element the app mounted, until our journey lands on it. An
+ *  attribute + an !important rule: `motion` rewrites inline visibility. */
+export function hideUntilLanding(el: HTMLElement | null) {
+    el?.setAttribute("data-fx-proto-hidden", "");
+}
+export function reveal(el: HTMLElement | null) {
+    el?.removeAttribute("data-fx-proto-hidden");
 }
 
 export function numberAt(r: DOMRect, text: string, color: string) {

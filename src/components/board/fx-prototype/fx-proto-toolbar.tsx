@@ -14,8 +14,8 @@ import {
 import { ARMABLE, type ArmedKind, PERMANENT, playFx } from "./fx-play";
 import { fxSettings } from "./fx-settings";
 
-const SPEEDS = [1, 0.5, 0.25] as const;
-const GAPS = [60, 110, 180] as const;
+const SPEEDS = [0.75, 0.5, 0.25, 1] as const;
+const GAPS = [250, 400, 110, 60] as const;
 
 function next<T>(list: readonly T[], cur: T): T {
     return list[(list.indexOf(cur) + 1) % list.length];
