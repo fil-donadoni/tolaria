@@ -22,7 +22,7 @@
  *
  * ── The head vocabulary is censused, not free-form ─────────────────────────
  *
- * `CompiledTriggerHead` is a closed union and {@link resolveCompiledTrigger}
+ * `TriggerHead` is a closed union and {@link resolveCompiledTrigger}
  * switches on it exhaustively, so a head with no factory dispatch is a type
  * error rather than a card that compiles to an ability that never fires. It
  * grows one member per grammar rule that earns it, mirroring how an Effect Op
@@ -157,7 +157,7 @@ export type ControlsSubject = "you" | "opponent" | "any-player";
  * intervening-if reads — they name the FIRING EVENT's player, and a static
  * ability has no firing event.
  */
-export type CompiledTriggerCondition =
+export type TriggerCondition =
     | CompiledControlsCondition
     /**
      * CR 603.4 — "if <player> control(s) no <descriptor>": the `controls`
@@ -334,7 +334,7 @@ export type CompiledTriggerCondition =
  * `undefined` for a condition that reads the board or the firing event.
  */
 function selfDecidedGate(
-    condition: CompiledTriggerCondition
+    condition: TriggerCondition
 ): ((self: PermanentView) => boolean) | undefined {
     if (condition.kind === "kicker-paid")
         return additionalCostPaidCondition(condition.kickerId);
@@ -349,8 +349,8 @@ function selfDecidedGate(
  * permanent entering, or (for a kicked gate, CR 702.33d) the spell being cast.
  */
 function selfGateFitsHead(
-    condition: CompiledTriggerCondition,
-    head: CompiledTriggerHead
+    condition: TriggerCondition,
+    head: TriggerHead
 ): boolean {
     const entering = head.kind === "entered" && head.scope === "self";
     const casting = head.kind === "spell-cast" && head.scope === "self";
@@ -363,7 +363,7 @@ function selfGateFitsHead(
 const CREATURE_FILTER: PermanentFilter = { types: ["Creature"] };
 
 /** The trigger heads the compiler can emit (CR 603.2 / 603.6a). Closed. */
-export type CompiledTriggerHead =
+export type TriggerHead =
     /** CR 603.6a — "when [this / another creature] enters". */
     | {
           readonly kind: "entered";
@@ -623,12 +623,12 @@ export type CompiledTriggerHead =
  * One compiled triggered ability. Every field is JSON — this interface has no
  * `matches` / `resolve` to lose, which is the whole point (see the header).
  */
-export interface CompiledTriggeredAbility {
+export interface TriggerDescriptor {
     readonly id: string;
     readonly oracleText: string;
-    readonly head: CompiledTriggerHead;
+    readonly head: TriggerHead;
     /** CR 603.4 — re-checked at resolution; the trigger fizzles when false. */
-    readonly condition?: CompiledTriggerCondition;
+    readonly condition?: TriggerCondition;
     /**
      * CR 603.2h — the ability triggers at most this many times each turn per
      * source ("if you haven't added mana with this ability this turn"). Phase
@@ -682,10 +682,7 @@ export interface CompiledTriggeredAbility {
  * "An opponent" holds when ANY opponent of the controller meets it.
  */
 function lifeChangedThisTurn(
-    condition: Extract<
-        CompiledTriggerCondition,
-        { kind: "life-changed-this-turn" }
-    >,
+    condition: Extract<TriggerCondition, { kind: "life-changed-this-turn" }>,
     self: PermanentView,
     state: TriggerStateView
 ): boolean {
@@ -720,7 +717,7 @@ function lifeChangedThisTurn(
  * to avoid, arriving one layer lower.
  */
 function conditionHolds(
-    condition: CompiledTriggerCondition,
+    condition: TriggerCondition,
     event: GameEvent,
     self: PermanentView,
     state: TriggerStateView | undefined
@@ -840,7 +837,7 @@ function subjectPlayers(
  * the controller, or the player a `$event` field should name, cannot be found.
  */
 function controlsMore(
-    condition: Extract<CompiledTriggerCondition, { kind: "controls-more" }>,
+    condition: Extract<TriggerCondition, { kind: "controls-more" }>,
     event: GameEvent,
     self: PermanentView,
     state: TriggerStateView
@@ -882,9 +879,9 @@ function controlsMore(
 
 /** One descriptor → the real ability, through the hand-written factories. */
 export function resolveCompiledTrigger(
-    descriptor: CompiledTriggeredAbility
+    descriptor: TriggerDescriptor
 ): TriggeredAbility {
-    const headAbility = resolveCompiledTriggerHead(descriptor);
+    const headAbility = resolveTriggerHead(descriptor);
     if (
         descriptor.oncePerTurnAction !== undefined &&
         descriptor.zone !== undefined
@@ -910,9 +907,7 @@ export function resolveCompiledTrigger(
     return withAdditionalCostTwin(ability, twin);
 }
 
-function resolveCompiledTriggerHead(
-    descriptor: CompiledTriggeredAbility
-): TriggeredAbility {
+function resolveTriggerHead(descriptor: TriggerDescriptor): TriggeredAbility {
     const head = descriptor.head;
     const effects = descriptor.effects as EffectOp[];
     const targeting =
@@ -1384,7 +1379,7 @@ type AttackCondition = (
  *  on top of any printed condition: it decides whether the ability triggers
  *  and is never re-checked. */
 function attackHeadGate(
-    head: Extract<CompiledTriggerHead, { kind: "attacks" }>,
+    head: Extract<TriggerHead, { kind: "attacks" }>,
     printed: AttackCondition | undefined
 ): { condition?: AttackCondition } {
     if (
@@ -1500,11 +1495,11 @@ function readEffectivePower(
  *  gates a hand-written section. */
 function expandBarTriggers(base: CardDefinition): CardDefinition {
     const bars = base.classLevelBars;
-    if (bars?.some((b) => b.compiledTriggeredAbilities) !== true) return base;
+    if (bars?.some((b) => b.triggerDescriptors) !== true) return base;
     return {
         ...base,
         classLevelBars: bars.map((bar) => {
-            const { compiledTriggeredAbilities: descriptors, ...rest } = bar;
+            const { triggerDescriptors: descriptors, ...rest } = bar;
             if (descriptors === undefined) return bar;
             return {
                 ...rest,
@@ -1521,13 +1516,11 @@ function expandBarTriggers(base: CardDefinition): CardDefinition {
  *  seam, charge-gates them. */
 function expandStationTriggers(base: CardDefinition): CardDefinition {
     const thresholds = base.stationThresholds;
-    if (thresholds?.some((t) => t.compiledTriggeredAbilities) !== true)
-        return base;
+    if (thresholds?.some((t) => t.triggerDescriptors) !== true) return base;
     return {
         ...base,
         stationThresholds: thresholds.map((threshold) => {
-            const { compiledTriggeredAbilities: descriptors, ...rest } =
-                threshold;
+            const { triggerDescriptors: descriptors, ...rest } = threshold;
             if (descriptors === undefined) return threshold;
             return {
                 ...rest,
@@ -1544,8 +1537,8 @@ function expandStationTriggers(base: CardDefinition): CardDefinition {
  *  face's id (`printedBackFaceTriggers`) both read `backFace.triggeredAbilities`
  *  off the expanded card. */
 export function expandBackFaceTriggers(base: CardDefinition): CardDefinition {
-    if (base.backFace?.compiledTriggeredAbilities === undefined) return base;
-    const { compiledTriggeredAbilities: descriptors, ...face } = base.backFace;
+    if (base.backFace?.triggerDescriptors === undefined) return base;
+    const { triggerDescriptors: descriptors, ...face } = base.backFace;
     return {
         ...base,
         backFace: {
@@ -1571,8 +1564,8 @@ export function expandCompiledTriggers(raw: CardDefinition): CardDefinition {
     const base = expandBackFaceTriggers(
         expandStationTriggers(expandBarTriggers(raw))
     );
-    const descriptors = base.compiledTriggeredAbilities;
-    const grantDescriptors = base.compiledTriggeredGrantTemplates;
+    const descriptors = base.triggerDescriptors;
+    const grantDescriptors = base.triggerGrantDescriptors;
     if (
         (descriptors === undefined || descriptors.length === 0) &&
         (grantDescriptors === undefined || grantDescriptors.length === 0)
@@ -1583,17 +1576,17 @@ export function expandCompiledTriggers(raw: CardDefinition): CardDefinition {
         expanded.triggeredAbilities = (base.triggeredAbilities ?? []).concat(
             descriptors.map(resolveCompiledTrigger)
         );
-        delete expanded.compiledTriggeredAbilities;
+        delete expanded.triggerDescriptors;
     }
     // CR 614.1c — a kicked entry rider's granted trigger (Necravolver): the
     // SAME factory dispatch a printed trigger uses, kept off the source's own
     // `triggeredGrantTemplates[]` twin like every other compiled field (see
-    // {@link CardDefinition.compiledTriggeredGrantTemplates}).
+    // {@link CardDefinition.triggerGrantDescriptors}).
     if (grantDescriptors !== undefined && grantDescriptors.length > 0) {
         expanded.triggeredGrantTemplates = (
             base.triggeredGrantTemplates ?? []
         ).concat(grantDescriptors.map(resolveCompiledTrigger));
-        delete expanded.compiledTriggeredGrantTemplates;
+        delete expanded.triggerGrantDescriptors;
     }
     return expanded;
 }

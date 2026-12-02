@@ -76,7 +76,7 @@ describe("'turned face up' trigger head — goldens (issue #5227)", () => {
                 toughness: 2,
                 oracleText: NANTUKO_VIGILANTE.oracleText,
                 morph: { X: 1, G: 1 },
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "nantuko-vigilante-trigger",
                         oracleText:
@@ -104,7 +104,7 @@ describe("'turned face up' trigger head — goldens (issue #5227)", () => {
                 toughness: 1,
                 oracleText: SKIRK_MARAUDER.oracleText,
                 morph: { X: 2, R: 1 },
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "skirk-marauder-trigger",
                         oracleText:

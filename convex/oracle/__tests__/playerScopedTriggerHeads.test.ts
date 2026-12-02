@@ -49,7 +49,7 @@ const GOLDENS: readonly (readonly [string, OracleCard, object])[] = [
             toughness: 2,
             oracleText:
                 "At the beginning of each opponent's upkeep, this creature deals X damage to that player, where X is the number of cards in their hand minus 4.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "viseling-trigger",
                     oracleText:
@@ -106,7 +106,7 @@ const GOLDENS: readonly (readonly [string, OracleCard, object])[] = [
             },
             oracleText:
                 "Whenever a player taps a land for mana, this enchantment deals 1 damage to that player.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "manabarbs-trigger",
                     oracleText:
@@ -157,7 +157,7 @@ const GOLDENS: readonly (readonly [string, OracleCard, object])[] = [
             oracleText:
                 "Trample\nWhenever a land enters, create a tapped Powerstone token. (It's an artifact with \"{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.\")",
             staticAbilities: ["trample"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "sarinth-greatwurm-trigger",
                     oracleText:
@@ -261,7 +261,7 @@ describe("player-scoped trigger heads — each player's end step names the playe
         );
         expect(outcome.state).toBe("ready");
         if (outcome.state === "unparsed") return;
-        expect(outcome.definition.compiledTriggeredAbilities).toEqual([
+        expect(outcome.definition.triggerDescriptors).toEqual([
             expect.objectContaining({
                 head: { kind: "phase", phase: "END_STEP", scope: "each" },
                 effects: [

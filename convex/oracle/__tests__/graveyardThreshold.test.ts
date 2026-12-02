@@ -18,7 +18,7 @@ import { getCardByName } from "../../cards/catalogue";
 import { resolveCompiledTrigger } from "../../cards/compiledTriggers";
 import { withTemporaryDefinition } from "../../cards/registry";
 import type {
-    CompiledTriggeredAbility,
+    TriggerDescriptor,
     PermanentView,
     TriggerStateView,
 } from "../../cards/types";
@@ -144,7 +144,7 @@ describe("graveyard count intervening-if — golden fixture", () => {
                 toughness: 3,
                 oracleText: TIDECALLER_MENTOR.oracleText,
                 staticAbilities: ["menace"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "tidecaller-mentor-trigger",
                         oracleText:
@@ -184,7 +184,7 @@ describe("the compiled graveyard-count gate (CR 603.4)", () => {
         head: { kind: "entered", scope: "self" },
         condition: THRESHOLD,
         effects: [],
-    } as unknown as CompiledTriggeredAbility;
+    } as unknown as TriggerDescriptor;
 
     function gateWith(own: number, theirs = 0) {
         const bears = getCardByName("Grizzly Bears")!.id;

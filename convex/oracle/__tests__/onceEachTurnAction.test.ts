@@ -55,7 +55,7 @@ describe("Do this only once each turn (CR 603.2h) — golden fixture", () => {
                 toughness: 2,
                 oracleText: GREMLIN,
                 staticAbilities: ["menace"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "irreverent-gremlin-trigger",
                         oracleText: GREMLIN_TRIGGER,
@@ -103,7 +103,7 @@ describe("Do this only once each turn (CR 603.2h) — the engine ability", () =>
     it("the compiled descriptor resolves to a TriggeredAbility carrying the instruction", () => {
         const outcome = probe(GREMLIN_TRIGGER);
         if (outcome.state === "unparsed") throw new Error("unparsed");
-        const descriptor = outcome.definition.compiledTriggeredAbilities?.[0];
+        const descriptor = outcome.definition.triggerDescriptors?.[0];
         if (descriptor === undefined) throw new Error("no trigger");
         expect(resolveCompiledTrigger(descriptor).oncePerTurnAction).toBe(
             "$paid1"

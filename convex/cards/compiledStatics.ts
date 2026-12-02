@@ -14,7 +14,7 @@
  * a static effect directly — it holds a DESCRIPTOR of one, and this module
  * rebuilds the real effect at the registry seam.
  *
- * This is the same shape {@link CompiledTriggeredAbility} uses for a compiled
+ * This is the same shape {@link TriggerDescriptor} uses for a compiled
  * trigger (`cards/compiledTriggers.ts`, issue #2698) and {@link
  * TokenStaticEffectKey} uses for a token's own continuous ability
  * (`cards/tokenStaticEffects.ts`, issue #2364): a small, censused, JSON-pure
@@ -436,7 +436,7 @@ export type CompiledStaticEffect =
      * `activated-grant` above: 'Enchanted creature has "<triggered
      * ability>"' or the kicked entry rider's '… and with "<triggered
      * ability>"' (CR 614.1c, Necravolver). `abilityId` names an entry on the
-     * granting card's `compiledTriggeredGrantTemplates[]`, rebuilt into
+     * granting card's `triggerGrantDescriptors[]`, rebuilt into
      * `triggeredGrantTemplates[]` at the same expander seam.
      */
     | ({

@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../cards/catalogue";
 import { resolveCompiledTrigger } from "../../cards/compiledTriggers";
 import type {
-    CompiledTriggeredAbility,
+    TriggerDescriptor,
     PermanentView,
     TriggerStateView,
 } from "../../cards/types";
@@ -70,7 +70,7 @@ describe("golden fixture (CR 725.1, CR 603.4)", () => {
             power: 2,
             toughness: 2,
             oracleText: THRONE_WARDEN.oracleText,
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "throne-warden-trigger",
                     oracleText: THRONE_WARDEN.oracleText,
@@ -92,7 +92,7 @@ describe("golden fixture (CR 725.1, CR 603.4)", () => {
 });
 
 describe("the compiled gate reads the monarch designation (CR 725.1)", () => {
-    const descriptor: CompiledTriggeredAbility = {
+    const descriptor: TriggerDescriptor = {
         id: "probe-you-are-monarch",
         oracleText: "probe",
         head: { kind: "phase", phase: "END_STEP", scope: "your" },

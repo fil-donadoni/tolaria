@@ -72,7 +72,7 @@ describe("Gift — golden fixtures (CR 702.174a/b/c/k)", () => {
                 power: 2,
                 toughness: 3,
                 oracleText: "Whenever you give a gift, draw a card.",
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "jolly-gerbils-trigger",
                         oracleText: "Whenever you give a gift, draw a card.",
@@ -157,7 +157,7 @@ describe("Gift — lowering places the second ability (CR 702.174b/j)", () => {
         expect(def.kickers).toEqual([
             { id: "gift", keyword: "gift", description: "Gift a Treasure" },
         ]);
-        expect(def.compiledTriggeredAbilities).toBeUndefined();
+        expect(def.triggerDescriptors).toBeUndefined();
         expect(def.effects?.[0]).toMatchObject({
             op: "if",
             predicate: { left: { additionalCostPaid: "gift" } },
@@ -182,7 +182,7 @@ describe("Gift — lowering places the second ability (CR 702.174b/j)", () => {
             })
         );
         expect(def.effects).toBeUndefined();
-        const [twin] = def.compiledTriggeredAbilities ?? [];
+        const [twin] = def.triggerDescriptors ?? [];
         expect(twin?.additionalCostTwin).toEqual({
             keyword: "gift",
             costId: "gift",

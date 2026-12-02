@@ -143,7 +143,7 @@ describe("From among them — golden fixtures (CR 608.2c, CR 701.20a)", () => {
                 toughness: 1,
                 oracleText: `Flying\n${trigger}`,
                 staticAbilities: ["flying"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "wandering-mind-trigger",
                         oracleText: trigger,
@@ -188,7 +188,7 @@ describe("From among them — golden fixtures (CR 608.2c, CR 701.20a)", () => {
                 toughness: 2,
                 oracleText: `Haste\n${trigger}`,
                 staticAbilities: ["haste"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "kolaghan-warmonger-trigger",
                         oracleText: trigger,
@@ -357,7 +357,7 @@ describe("From among them — golden fixtures (CR 608.2c, CR 701.20a)", () => {
                         ],
                     },
                 ],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "eerie-gravestone-trigger",
                         oracleText: "When this artifact enters, draw a card.",

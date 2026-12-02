@@ -523,9 +523,7 @@ describe("player edict — trigger heads name the sacrificer", () => {
                 toughness: undefined,
             })
         );
-        expect(
-            sortKeys(definition.compiledTriggeredAbilities?.[0]?.effects)
-        ).toEqual(
+        expect(sortKeys(definition.triggerDescriptors?.[0]?.effects)).toEqual(
             sortKeys(
                 edict(
                     { ref: "$event.activePlayerId" },
@@ -547,9 +545,7 @@ describe("player edict — trigger heads name the sacrificer", () => {
                     "When this creature enters, each opponent sacrifices a creature of their choice.",
             })
         );
-        expect(
-            sortKeys(definition.compiledTriggeredAbilities?.[0]?.effects)
-        ).toEqual(
+        expect(sortKeys(definition.triggerDescriptors?.[0]?.effects)).toEqual(
             sortKeys(
                 edict(
                     "opponent",

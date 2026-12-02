@@ -145,7 +145,7 @@ describe("token copy frame — golden (CR 707.2, CR 111.1)", () => {
                 toughness: "7",
             })
         );
-        expect(sortKeys(definition.compiledTriggeredAbilities)).toEqual(
+        expect(sortKeys(definition.triggerDescriptors)).toEqual(
             sortKeys([
                 {
                     id: "giant-adephage-trigger",

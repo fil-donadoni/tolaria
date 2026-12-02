@@ -42,7 +42,7 @@ const GOLDENS: readonly (readonly [string, OracleCard, object])[] = [
             toughness: 1,
             oracleText:
                 "Whenever this creature becomes blocked, it gets +2/+0 until end of turn.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "deepwood-wolverine-trigger",
                     oracleText:
@@ -83,7 +83,7 @@ const GOLDENS: readonly (readonly [string, OracleCard, object])[] = [
             toughness: 1,
             oracleText:
                 "Whenever this creature becomes blocked, defending player loses 4 life.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "vedalken-ghoul-trigger",
                     oracleText:
@@ -118,7 +118,7 @@ const GOLDENS: readonly (readonly [string, OracleCard, object])[] = [
             toughness: 5,
             oracleText:
                 "Whenever this creature becomes blocked, you may destroy target artifact or enchantment defending player controls.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "rust-scarab-trigger",
                     oracleText:
@@ -168,7 +168,7 @@ const GOLDENS: readonly (readonly [string, OracleCard, object])[] = [
             toughness: 2,
             oracleText:
                 "Whenever this creature attacks or blocks, other Humans you control get +1/+1 until end of turn.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "hamlet-captain-trigger",
                     oracleText:
@@ -221,7 +221,7 @@ const GOLDENS: readonly (readonly [string, OracleCard, object])[] = [
             toughness: 1,
             oracleText:
                 "Whenever this creature attacks alone, it gets +2/+0 until end of turn.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "rogue-kavu-trigger",
                     oracleText:
@@ -263,7 +263,7 @@ const GOLDENS: readonly (readonly [string, OracleCard, object])[] = [
             oracleText:
                 "First strike\nWhenever this creature deals combat damage to a creature, destroy that creature.",
             staticAbilities: ["first strike"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "voracious-cobra-trigger",
                     oracleText:
@@ -306,7 +306,7 @@ const GOLDENS: readonly (readonly [string, OracleCard, object])[] = [
             toughness: 1,
             oracleText:
                 "This creature can't block.\nWhenever this creature deals combat damage to a creature, destroy that creature. It can't be regenerated.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "dripping-dead-trigger",
                     oracleText:
@@ -358,7 +358,7 @@ const GOLDENS: readonly (readonly [string, OracleCard, object])[] = [
             oracleText:
                 "Vigilance (Attacking doesn't cause this creature to tap.)\nAt the beginning of combat on each opponent's turn, tap target creature that player controls.",
             staticAbilities: ["vigilance"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "sentinel-of-the-eternal-watch-trigger",
                     oracleText:

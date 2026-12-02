@@ -126,7 +126,7 @@ describe("colour OR target filter — golden fixtures (CR 105.1, CR 105.2)", () 
                 toughness: 3,
                 oracleText: text,
                 staticAbilities: ["flying", "protection from white"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "crypt-angel-trigger",
                         oracleText:

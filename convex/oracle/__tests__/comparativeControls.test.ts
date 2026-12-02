@@ -106,9 +106,7 @@ describe("the trigger gate (CR 603.4, CR 109.5)", () => {
             id: "compared-source-5257",
             rarity: "common" as const,
         };
-        const ability = resolveCompiledTrigger(
-            def.compiledTriggeredAbilities![0]!
-        );
+        const ability = resolveCompiledTrigger(def.triggerDescriptors![0]!);
         return (lands: Record<string, number>) =>
             withTemporaryDefinition(def, () => {
                 const source = makeInstance(def.id, { id: "src" });

@@ -28,7 +28,7 @@ function triggers(card: ReturnType<typeof oracleCard>) {
         throw new Error(
             `${card.name} unparsed: ${JSON.stringify(outcome.gaps)}`
         );
-    return outcome.definition.compiledTriggeredAbilities;
+    return outcome.definition.triggerDescriptors;
 }
 
 describe("sacrifice the source (CR 701.21a)", () => {

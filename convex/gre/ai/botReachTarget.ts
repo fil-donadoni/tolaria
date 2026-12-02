@@ -811,7 +811,7 @@ export function etbAbilityScripts(def: CardDefinition): CardDefinition[] {
             modes: t.modes,
         });
     }
-    const tList2 = def.compiledTriggeredAbilities ?? [];
+    const tList2 = def.triggerDescriptors ?? [];
     for (let i = 0; i < tList2.length; i++) {
         const t = tList2[i];
         if (t.head.kind !== "entered" || t.head.scope !== "self") continue;
@@ -872,7 +872,7 @@ function etbLookedForSubtypes(def: CardDefinition): string[] {
         const t = tList[i];
         if (t.etbAbility === true) visit(t.effects);
     }
-    const tList2 = def.compiledTriggeredAbilities ?? [];
+    const tList2 = def.triggerDescriptors ?? [];
     for (let i = 0; i < tList2.length; i++) {
         const t = tList2[i];
         if (t.head.kind === "entered" && t.head.scope === "self")

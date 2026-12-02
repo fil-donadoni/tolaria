@@ -86,7 +86,7 @@ describe("golden — enters with X counters (CR 614.1c / 107.3m)", () => {
                 toughness: 1,
                 oracleText,
                 staticAbilities: ["trample", "haste"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "lightning-serpent-trigger",
                         oracleText:

@@ -94,7 +94,7 @@ describe("per-turn spell cap — controller-only golden fixture (CR 601.3, 109.5
                 types: ["Enchantment"],
                 manaCost: { X: 1, W: 1, U: 1 },
                 oracleText: MODERATION_TEXT,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "moderation-trigger",
                         oracleText: "Whenever you cast a spell, draw a card.",

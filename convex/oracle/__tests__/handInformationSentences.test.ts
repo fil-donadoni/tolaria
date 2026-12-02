@@ -94,7 +94,7 @@ describe("random discard by the controller (CR 701.9a)", () => {
                 toughness: 1,
                 oracleText:
                     "When this creature enters, discard a card at random.\nWhen this creature leaves the battlefield, draw a card.",
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "spellgorger-barbarian-trigger",
                         oracleText:

@@ -37,7 +37,7 @@ describe("draw additional cards grammar (CR 504.1, CR 121.1)", () => {
                 types: ["Enchantment"],
                 manaCost: { X: 5, U: 1 },
                 oracleText: LINE,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "well-of-ideas-trigger",
                         oracleText: LINE,

@@ -291,7 +291,7 @@ describe("pawprint mode bodies (issue #11074) — goldens", () => {
                 power: 11,
                 toughness: 11,
                 oracleText: text,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "denizen-of-the-deep-trigger",
                         oracleText: text,

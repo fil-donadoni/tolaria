@@ -36,7 +36,7 @@ const CRYPT_TEXT =
 describe("coin flip — golden fixtures (CR 705.1)", () => {
     it("loss-only outcome: the win branch is a no-op (Mana Crypt)", () => {
         const def = compiled(artifact("Mana Crypt", CRYPT_TEXT));
-        expect(def.compiledTriggeredAbilities?.[0]?.effects).toEqual([
+        expect(def.triggerDescriptors?.[0]?.effects).toEqual([
             {
                 op: "coinFlip",
                 win: { consequence: "Nothing happens.", effects: [] },
@@ -116,7 +116,7 @@ describe("coin flip — golden fixtures (CR 705.1)", () => {
                 toughness: "4",
             })
         );
-        expect(def.compiledTriggeredAbilities?.[0]?.effects).toEqual([
+        expect(def.triggerDescriptors?.[0]?.effects).toEqual([
             { op: "coinFlipSeries", untilLoss: true, bindWins: "$wins" },
             {
                 op: "counters",

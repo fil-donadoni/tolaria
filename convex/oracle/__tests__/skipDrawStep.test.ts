@@ -171,7 +171,7 @@ describe("Skip your draw step — lowering invariants", () => {
         const definition = compiled(YAWGMOTHS_BARGAIN);
         expect(definition.drawStepReplacement).toBe(true);
         expect(definition.compiledStaticEffects).toBeUndefined();
-        expect(definition.compiledTriggeredAbilities).toBeUndefined();
+        expect(definition.triggerDescriptors).toBeUndefined();
         expect(definition.staticAbilities).toBeUndefined();
         expect(JSON.parse(JSON.stringify(definition))).toEqual(definition);
     });

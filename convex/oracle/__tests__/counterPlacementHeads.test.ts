@@ -104,7 +104,7 @@ describe("counter-narrowed attack head — golden (CR 122.1, CR 508.3a)", () => 
                 power: 2,
                 toughness: 2,
                 oracleText: TENURED_INKCASTER.oracleText,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "tenured-inkcaster-trigger",
                         oracleText:
@@ -172,7 +172,7 @@ describe("'you put counters' head — golden (CR 122.6, CR 603.2)", () => {
                         ],
                     },
                 ],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "stocking-the-pantry-trigger",
                         oracleText:
@@ -211,7 +211,7 @@ describe("'If you control that creature' gate — golden (CR 608.2c, CR 110.2)",
                 toughness: 4,
                 oracleText: DREAMDEW_ENTRANCER.oracleText,
                 staticAbilities: ["reach"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "dreamdew-entrancer-trigger",
                         oracleText:

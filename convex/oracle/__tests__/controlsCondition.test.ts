@@ -140,7 +140,7 @@ describe("golden fixtures (CR 603.4, CR 608.2c, CR 611.3a)", () => {
             types: ["Enchantment"],
             manaCost: { X: 2, R: 1 },
             oracleText: RAKA.oracleText,
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "raka-sanctuary-trigger",
                     oracleText: RAKA.oracleText,
@@ -301,7 +301,7 @@ describe("the trigger gate reads live colours (CR 603.4, CR 105.2)", () => {
                 ],
             });
             const ability = resolveCompiledTrigger(
-                dega.compiledTriggeredAbilities![0]!
+                dega.triggerDescriptors![0]!
             );
             // The raw game state, as `state.ts` hands it to the gate: its
             // instances carry no `colors` field.

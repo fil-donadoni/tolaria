@@ -140,7 +140,7 @@ describe("pronoun subject — golden fixtures (CR 608.2h)", () => {
                 power: 2,
                 toughness: 5,
                 oracleText: text,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "flowstone-charger-trigger",
                         oracleText: text,
@@ -180,7 +180,7 @@ describe("pronoun subject — golden fixtures (CR 608.2h)", () => {
                 power: 3,
                 toughness: 3,
                 oracleText: text,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "pitchburn-devils-trigger",
                         oracleText: text,

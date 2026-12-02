@@ -11,7 +11,7 @@
 // stack, the real resolution.
 //
 // The tests deliberately register their fixtures with a
-// `compiledTriggeredAbilities` field and NOTHING else, so a seam that stopped
+// `triggerDescriptors` field and NOTHING else, so a seam that stopped
 // running (or an expander order that lost the field) fails here rather than
 // showing up as a card that quietly does nothing in a game.
 
@@ -71,7 +71,7 @@ registerTokenDefinition({
     subtypes: ["Cleric"],
     power: 1,
     toughness: 1,
-    compiledTriggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "test-2698-warden-trigger",
             oracleText: "Whenever another creature enters, you gain 1 life.",
@@ -98,7 +98,7 @@ registerTokenDefinition({
     subtypes: ["Cleric"],
     power: 1,
     toughness: 1,
-    compiledTriggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "test-2698-conditional-trigger",
             oracleText:
@@ -128,7 +128,7 @@ registerTokenDefinition({
     rarity: "common",
     manaCost: { W: 1 },
     types: ["Enchantment"],
-    compiledTriggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "test-6317-graveyard-floor-trigger",
             oracleText:
@@ -179,9 +179,7 @@ describe("the expansion seam (ADR 0054, issue #2698)", () => {
         // Not tidiness: the gold harness compares an expanded compiled card to
         // a hand-written one, and a leftover descriptor would read as a
         // compiler defect on every trigger card.
-        expect(
-            getDefinition(WARDEN_ID).compiledTriggeredAbilities
-        ).toBeUndefined();
+        expect(getDefinition(WARDEN_ID).triggerDescriptors).toBeUndefined();
     });
 });
 

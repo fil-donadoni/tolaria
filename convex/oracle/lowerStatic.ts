@@ -64,7 +64,7 @@ import {
 import type { CompiledReplacementEffect } from "../cards/compiledReplacements";
 import type {
     CompiledControlsCondition,
-    CompiledTriggeredAbility,
+    TriggerDescriptor,
 } from "../cards/compiledTriggers";
 import {
     BASIC_LAND_SUBTYPES,
@@ -180,7 +180,7 @@ export interface LoweredStatic {
     /** CR 601.2f — the spell's own reduction, read as it is cast. */
     readonly selfCostReduction?: SelfCostReduction;
     /** CR 603.7a — triggered abilities the clause arms, as descriptors. */
-    readonly triggeredAbilities?: readonly CompiledTriggeredAbility[];
+    readonly triggeredAbilities?: readonly TriggerDescriptor[];
     /** CR 615 — "prevent that damage. Remove a +1/+1 counter". */
     readonly damagePreventionCounterRemoval?: true;
     /** CR 615 — "Prevent all damage that would be dealt to you". */
@@ -1498,7 +1498,7 @@ export function lowerStaticClause(
  */
 function flashCastCleanupSacrifice(
     nextId: (suffix: string) => string
-): CompiledTriggeredAbility {
+): TriggerDescriptor {
     return {
         id: nextId("cleanup-sacrifice"),
         oracleText:

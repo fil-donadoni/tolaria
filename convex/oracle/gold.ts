@@ -41,7 +41,7 @@ import type {
     InsetSpell,
     SplitHalf,
 } from "../cards/types";
-import type { CompiledTriggerHead } from "../cards/compiledTriggers";
+import type { TriggerHead } from "../cards/compiledTriggers";
 import {
     compileCard,
     compileCardLines,
@@ -857,14 +857,14 @@ export function compiledTwin(definition: CardDefinition): TwinResult {
  * The `GameEventType` a compiled trigger HEAD fires on — the same event each
  * factory in `cards/abilities/triggers/*Trigger.ts` bakes into the
  * `TriggeredAbility` it returns (`enteredTrigger` → `PERMANENT_ENTERED`,
- * `diedTrigger` → `CREATURE_DIED`, and so on). `Record<CompiledTriggerHead
+ * `diedTrigger` → `CREATURE_DIED`, and so on). `Record<TriggerHead
  * ["kind"], …>` makes the table exhaustive by construction: a new head added
  * to that closed union without a row here is a compile error, not a silent
  * pairing gap. Used to pair a compiled descriptor against the hand-written
  * ability that shares its trigger head (issue #3060 gap 3), rather than by
  * array position.
  */
-const TRIGGER_HEAD_EVENT: Record<CompiledTriggerHead["kind"], GameEventType> = {
+const TRIGGER_HEAD_EVENT: Record<TriggerHead["kind"], GameEventType> = {
     entered: "PERMANENT_ENTERED",
     died: "CREATURE_DIED",
     left: "PERMANENT_LEFT",
@@ -1032,7 +1032,7 @@ function graftIds(
  *
  * `TriggeredAbility.matches` is a required closure and the compiler emits only
  * JSON, so a compiled trigger travels as a DESCRIPTOR in
- * `compiledTriggeredAbilities` and `expandCompiledTriggers` rebuilds the real
+ * `triggerDescriptors` and `expandCompiledTriggers` rebuilds the real
  * ability from it at the registry seam (issue #2698). The rebuilt ability takes
  * its `id` straight from the descriptor, so the graft has to happen on the
  * descriptor, BEFORE expansion — grafting `triggeredAbilities` on the raw
@@ -1058,7 +1058,7 @@ function graftTriggerIds(
     const gold = handWritten.triggeredAbilities;
     if (gold === undefined) return {};
     const direct = compiled.triggeredAbilities ?? [];
-    const descriptors = compiled.compiledTriggeredAbilities ?? [];
+    const descriptors = compiled.triggerDescriptors ?? [];
     if (gold.length !== direct.length + descriptors.length) return {};
 
     if (gold.length === 1) {
@@ -1070,7 +1070,7 @@ function graftTriggerIds(
                 ? { triggeredAbilities: [withId(direct[0])] }
                 : {}),
             ...(descriptors.length === 1
-                ? { compiledTriggeredAbilities: [withId(descriptors[0])] }
+                ? { triggerDescriptors: [withId(descriptors[0])] }
                 : {}),
         };
     }
@@ -1109,17 +1109,15 @@ function graftTriggerIds(
                       return id === undefined ? ability : { ...ability, id };
                   }),
               }),
-        ...(compiled.compiledTriggeredAbilities === undefined
+        ...(compiled.triggerDescriptors === undefined
             ? {}
             : {
-                  compiledTriggeredAbilities: descriptors.map(
-                      (descriptor, i) => {
-                          const id = idAt(direct.length + i);
-                          return id === undefined
-                              ? descriptor
-                              : { ...descriptor, id };
-                      }
-                  ),
+                  triggerDescriptors: descriptors.map((descriptor, i) => {
+                      const id = idAt(direct.length + i);
+                      return id === undefined
+                          ? descriptor
+                          : { ...descriptor, id };
+                  }),
               }),
     };
 }

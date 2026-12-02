@@ -36,7 +36,7 @@ describe("optional hand discard then (issue #5295)", () => {
                 toughness: 1,
                 oracleText: `Shroud\n${TRIGGER}`,
                 staticAbilities: ["shroud"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "gigapede-trigger",
                         oracleText: TRIGGER,
@@ -95,7 +95,7 @@ describe("optional hand discard then (issue #5295)", () => {
         expect(out.state).toBe("ready");
         if (out.state !== "ready") return;
         const effects = JSON.stringify(
-            out.definition.compiledTriggeredAbilities?.[0]?.effects
+            out.definition.triggerDescriptors?.[0]?.effects
         );
         expect(effects).toContain('"action":"discard"');
         expect(effects).toContain('"op":"draw"');

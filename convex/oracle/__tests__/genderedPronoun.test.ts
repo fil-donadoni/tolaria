@@ -133,7 +133,7 @@ describe("gendered pronoun — goldens (CR 608.2h)", () => {
                 toughness: 1,
                 oracleText: MOMO.oracleText,
                 staticAbilities: ["flying"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "momo-rambunctious-rascal-trigger",
                         oracleText:
@@ -163,7 +163,7 @@ describe("gendered pronoun — goldens (CR 608.2h)", () => {
                 toughness: 1,
                 oracleText: THE_WASP.oracleText,
                 staticAbilities: ["flying"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "the-wasp-janet-van-dyne-trigger",
                         oracleText:
@@ -228,7 +228,7 @@ describe("gendered pronoun — goldens (CR 608.2h)", () => {
                 power: 3,
                 toughness: 3,
                 oracleText: MOCKINGBIRD.oracleText,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "mockingbird-bobbi-morse-trigger",
                         oracleText:
@@ -262,7 +262,7 @@ describe("gendered pronoun — goldens (CR 608.2h)", () => {
                 power: 2,
                 toughness: 2,
                 oracleText: ZUKO_LINE.oracleText,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "zuko-seeking-honor-trigger",
                         oracleText:

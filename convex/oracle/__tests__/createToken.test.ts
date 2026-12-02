@@ -68,7 +68,7 @@ describe("create token — golden fixtures (CR 111.1, CR 111.3)", () => {
             toughness: 1,
             oracleText:
                 "When this creature dies, create a 2/1 black Cat creature token.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "penumbra-bobcat-trigger",
                     oracleText:
@@ -116,7 +116,7 @@ describe("create token — golden fixtures (CR 111.1, CR 111.3)", () => {
             oracleText:
                 "Trample\nWhen this creature dies, create a 6/6 black Wurm creature token with trample.",
             staticAbilities: ["trample"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "penumbra-wurm-trigger",
                     oracleText:
@@ -252,7 +252,7 @@ describe("create token — colorless artifact creature tokens (CR 105.2c, CR 205
             toughness: "1",
             layout: "normal",
         });
-        expect(definition.compiledTriggeredAbilities).toEqual([
+        expect(definition.triggerDescriptors).toEqual([
             {
                 id: "blade-splicer-trigger",
                 oracleText:
@@ -299,7 +299,7 @@ describe("create token — colorless artifact creature tokens (CR 105.2c, CR 205
             oracleText:
                 "Flying\nWhen this creature enters, create two 1/1 colorless Thopter artifact creature tokens with flying.",
             staticAbilities: ["flying"],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "experimental-aviator-trigger",
                     oracleText:
@@ -561,7 +561,7 @@ describe("create token — per-death count (CR 700.4, CR 111.7)", () => {
 
     it("golden: Caller of the Claw counts the controller's nontoken deaths", () => {
         const definition = compiled(caller(CALLER_TEXT));
-        expect(definition.compiledTriggeredAbilities?.[0]?.effects).toEqual([
+        expect(definition.triggerDescriptors?.[0]?.effects).toEqual([
             {
                 op: "createToken",
                 token: {

@@ -31,9 +31,7 @@ describe("linked exile returned to hand (CR 607.2a)", () => {
         const outcome = mesmeric(`${ENTERS}\n${RETURN}`);
         if (outcome.state === "unparsed")
             throw new Error(JSON.stringify(outcome.gaps));
-        const triggers = sortKeys(
-            outcome.definition.compiledTriggeredAbilities
-        );
+        const triggers = sortKeys(outcome.definition.triggerDescriptors);
         expect(triggers).toEqual(
             sortKeys([
                 {

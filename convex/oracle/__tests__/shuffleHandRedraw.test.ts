@@ -83,7 +83,7 @@ describe("Shuffle hand into library, draw that many — golden fixtures (CR 701.
                 power: 1,
                 toughness: 1,
                 oracleText: `When this creature enters, ${CLAUSE}`,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "whirlpool-rider-trigger",
                         oracleText: `When this creature enters, ${CLAUSE}`,
@@ -106,7 +106,7 @@ describe("Shuffle hand into library, draw that many — golden fixtures (CR 701.
                 toughness: 2,
                 oracleText: `Flying\nWhen this creature enters, ${CLAUSE}\nWhen this creature dies, ${CLAUSE}`,
                 staticAbilities: ["flying"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "whirlpool-drake-trigger",
                         oracleText: `When this creature enters, ${CLAUSE}`,
@@ -169,7 +169,7 @@ describe("Shuffle hand into library, draw that many — refusals (fail-closed)",
 describe("Shuffle hand into library, draw that many — lowering invariants (CR 121.1)", () => {
     it("the move binds the count the draw reads, in printed order", () => {
         const definition = compiledDefinition(RIDER);
-        const effects = definition.compiledTriggeredAbilities?.[0]?.effects;
+        const effects = definition.triggerDescriptors?.[0]?.effects;
         expect(effects?.map((effect) => effect.op)).toEqual([
             "moveZone",
             "libraryLook",

@@ -174,7 +174,7 @@ describe("restrictLifeGain frame — the damaged player behind a trigger head (C
                 oracleText:
                     "Wither (This deals damage to creatures in the form of -1/-1 counters.)\nWhenever this creature deals damage to a player, that player can't gain life for the rest of the game.",
                 staticAbilities: ["wither"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "stigma-lasher-trigger",
                         oracleText:

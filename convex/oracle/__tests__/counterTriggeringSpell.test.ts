@@ -31,7 +31,7 @@ describe("counter that spell — golden (CR 603.2, CR 701.6a, CR 122.1)", () => 
         expect(sortKeys(outcome.definition)).toEqual(
             sortKeys(fixture.expected)
         );
-        const trigger = outcome.definition.compiledTriggeredAbilities![0]!;
+        const trigger = outcome.definition.triggerDescriptors![0]!;
         expect(trigger.head).toEqual({ kind: "spell-cast", scope: "opponent" });
         expect(trigger.effects![0]).toEqual({
             op: "counter",

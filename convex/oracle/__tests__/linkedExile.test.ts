@@ -153,7 +153,7 @@ describe("linked exile and return — golden fixtures", () => {
                 toughness: 3,
                 oracleText:
                     "When this creature enters, you gain 5 life.\nWhen this creature leaves the battlefield, create a 3/3 green Beast creature token.",
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "thragtusk-trigger",
                         oracleText:
@@ -210,7 +210,7 @@ describe("linked exile and return — golden fixtures", () => {
                 toughness: 3,
                 oracleText:
                     "When this creature leaves the battlefield, destroy target white creature. It can't be regenerated.",
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "phyrexian-bloodstock-trigger",
                         oracleText:
@@ -251,7 +251,7 @@ describe("linked exile and return — golden fixtures", () => {
                 manaCost: { X: 2, W: 1 },
                 oracleText:
                     "When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.",
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "banishing-light-trigger",
                         oracleText:

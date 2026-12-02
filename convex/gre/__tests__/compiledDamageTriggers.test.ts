@@ -285,7 +285,7 @@ describe("'that player' / 'that opponent' after a head that names the damaged pl
 
 describe("the rebuilt ability's gate — which damage fires which head", () => {
     function abilityOf(def: CardDefinition, index = 0) {
-        return resolveCompiledTrigger(def.compiledTriggeredAbilities![index]!);
+        return resolveCompiledTrigger(def.triggerDescriptors![index]!);
     }
 
     const view = {

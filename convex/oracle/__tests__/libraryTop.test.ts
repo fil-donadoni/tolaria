@@ -83,7 +83,7 @@ describe("Library top — golden fixtures (CR 401.4, CR 701.20a)", () => {
                 toughness: 2,
                 oracleText: `Haste (This creature can attack and {T} as soon as it comes under your control.)\n${trigger}`,
                 staticAbilities: ["haste"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "goblin-ringleader-trigger",
                         oracleText: trigger,

@@ -180,7 +180,7 @@ describe("distributed counters — golden fixtures (CR 601.2d)", () => {
                 text,
                 "2"
             )
-        ).compiledTriggeredAbilities?.[0];
+        ).triggerDescriptors?.[0];
         expect(trigger?.targetRequirement).toEqual({
             type: "Creature",
             count: { min: 1 },
@@ -220,7 +220,7 @@ describe("distributed counters — golden fixtures (CR 601.2d)", () => {
                 SWARM,
                 "3"
             )
-        ).compiledTriggeredAbilities?.[0];
+        ).triggerDescriptors?.[0];
         expect(trigger?.effects).toEqual([
             {
                 op: "distributeCountersAsChosen",
@@ -362,8 +362,7 @@ describe("distributed counters — a compiled TRIGGER announces a counters budge
                 ...source,
                 zone: "stack",
                 castById: "p1",
-                triggeredAbilityId:
-                    definition.compiledTriggeredAbilities?.[0]?.id,
+                triggeredAbilityId: definition.triggerDescriptors?.[0]?.id,
                 triggerSourceId: source.id,
                 targets: undefined,
             } as never);

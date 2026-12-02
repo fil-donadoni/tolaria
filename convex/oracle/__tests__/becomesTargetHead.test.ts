@@ -93,7 +93,7 @@ describe("becomes-target heads — goldens (CR 603.2, CR 109.4)", () => {
                         },
                     },
                 ],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "nettle-guard-trigger",
                         oracleText: NETTLE_GUARD_TRIGGER,
@@ -121,7 +121,7 @@ describe("becomes-target heads — goldens (CR 603.2, CR 109.4)", () => {
                 types: ["Enchantment"],
                 manaCost: { G: 1 },
                 oracleText: SHAPERS_SANCTUARY_TEXT,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "shapers-sanctuary-trigger",
                         oracleText: SHAPERS_SANCTUARY_TEXT,

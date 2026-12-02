@@ -93,7 +93,7 @@ registerTokenDefinition({
     subtypes: ["Squirrel"],
     power: 1,
     toughness: 1,
-    compiledTriggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "test-forage-watcher-trigger",
             oracleText: "Whenever you forage, you gain 2 life.",

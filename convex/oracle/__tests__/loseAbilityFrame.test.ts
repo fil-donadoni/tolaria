@@ -305,7 +305,7 @@ describe("loseAbility frame — the opponents' group (CR 109.5 + CR 102.2)", () 
                         ],
                     },
                 ],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "bonds-of-mortality-trigger",
                         oracleText:

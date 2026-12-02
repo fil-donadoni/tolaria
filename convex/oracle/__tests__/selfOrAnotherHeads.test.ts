@@ -88,7 +88,7 @@ describe("self-or-another trigger heads — golden fixtures (CR 201.5, CR 109.2)
                 power: 2,
                 toughness: 2,
                 oracleText: text,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "bogwater-lumaret-trigger",
                         oracleText: text,
@@ -119,7 +119,7 @@ describe("self-or-another trigger heads — golden fixtures (CR 201.5, CR 109.2)
                 toughness: 1,
                 oracleText: KAZANDU_BLADEMASTER.oracleText,
                 staticAbilities: ["first strike", "vigilance"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "kazandu-blademaster-trigger",
                         oracleText: text,
@@ -165,7 +165,7 @@ describe("self-or-another trigger heads — golden fixtures (CR 201.5, CR 109.2)
                 power: 2,
                 toughness: 3,
                 oracleText: THREE_TREE_SCRIBE.oracleText,
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "three-tree-scribe-trigger",
                         oracleText: THREE_TREE_SCRIBE.oracleText,
@@ -217,7 +217,7 @@ describe("self-or-another trigger heads — golden fixtures (CR 201.5, CR 109.2)
                         ],
                     },
                 ],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "heaped-harvest-trigger",
                         oracleText: text,

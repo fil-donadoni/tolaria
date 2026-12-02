@@ -109,7 +109,7 @@ describe("counter target spell (CR 701.6a)", () => {
                 "Flash\nWhen this creature enters, counter target spell."
             )
         );
-        expect(definition.compiledTriggeredAbilities).toEqual([
+        expect(definition.triggerDescriptors).toEqual([
             {
                 id: "mystic-snake-trigger",
                 oracleText: "When this creature enters, counter target spell.",
@@ -130,7 +130,7 @@ describe("counter target spell (CR 701.6a)", () => {
                 "Flash\nWhen this creature enters, you may counter target spell."
             )
         );
-        expect(definition.compiledTriggeredAbilities?.[0]?.effects).toEqual([
+        expect(definition.triggerDescriptors?.[0]?.effects).toEqual([
             {
                 op: "mayPay",
                 player: "controller",

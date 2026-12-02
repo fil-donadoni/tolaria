@@ -105,7 +105,7 @@ describe("Ward keyword lines — goldens (CR 702.21a)", () => {
                 toughness: 6,
                 oracleText: LORD_OF_CHANGE_TEXT,
                 staticAbilities: ["flying", "ward {3}"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "lord-of-change-trigger",
                         oracleText:
@@ -182,7 +182,7 @@ describe("Ward dashed action costs — goldens (CR 702.21a)", () => {
                 toughness: 1,
                 oracleText: SUNSET_SABOTEUR_TEXT,
                 staticAbilities: ["menace", "ward—discard a card"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "sunset-saboteur-trigger",
                         oracleText:

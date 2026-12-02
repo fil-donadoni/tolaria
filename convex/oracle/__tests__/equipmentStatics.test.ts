@@ -255,7 +255,7 @@ describe("Attach this Equipment — golden fixtures (CR 701.3a, CR 301.5)", () =
             manaCost: { X: 1 },
             oracleText: text,
             activatedAbilities: [equip("utility-knife", 3, "Equip {3}")],
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "utility-knife-trigger",
                     oracleText:

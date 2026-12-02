@@ -389,7 +389,7 @@ describe("the smoke source's KIND and ZONE are read, not assumed (issue #3879)",
             types,
             manaCost: { B: 1 },
             ...(types.includes("Creature") ? { power: 1, toughness: 1 } : {}),
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "smoke-head",
                     oracleText: "smoke",

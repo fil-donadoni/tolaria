@@ -18,7 +18,7 @@
 import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../cards/catalogue";
 import { getDefinition, preloadDefinitions } from "../../cards/registry";
-import type { CompiledTriggeredAbility } from "../../cards/compiledTriggers";
+import type { TriggerDescriptor } from "../../cards/compiledTriggers";
 import type { CardDefinition } from "../../cards/types";
 import {
     assertSwapped,
@@ -118,7 +118,7 @@ describe("compiled twin — ability ids are grafted, not invented (issue #2703)"
 
     it("keeps the hand-written TRIGGERED ability id, through the descriptor", () => {
         // The trigger case is not the activated case: the compiler emits a
-        // JSON descriptor (`compiledTriggeredAbilities`, issue #2698) that
+        // JSON descriptor (`triggerDescriptors`, issue #2698) that
         // `expandCompiledTriggers` rebuilds at the registry seam, so a graft
         // applied to `triggeredAbilities` on the compiler's raw output finds
         // nothing and silently does nothing. That defect reported four cards as
@@ -243,7 +243,7 @@ describe("ability id graft — paired by structural key, not position (issue #30
                 },
             ],
         };
-        const descriptors: CompiledTriggeredAbility[] = [
+        const descriptors: TriggerDescriptor[] = [
             {
                 id: "compiled-damage",
                 oracleText: "",
@@ -260,10 +260,10 @@ describe("ability id graft — paired by structural key, not position (issue #30
         const compiled: CardDefinition = {
             ...djinn,
             triggeredAbilities: undefined,
-            compiledTriggeredAbilities: descriptors,
+            triggerDescriptors: descriptors,
         };
         const grafted = graftAbilityIds(handWritten, compiled);
-        expect(grafted.compiledTriggeredAbilities?.map((d) => d.id)).toEqual([
+        expect(grafted.triggerDescriptors?.map((d) => d.id)).toEqual([
             "gold-damage",
             "gold-attacks",
         ]);
@@ -285,7 +285,7 @@ describe("ability id graft — paired by structural key, not position (issue #30
                 },
             ],
         };
-        const descriptors: CompiledTriggeredAbility[] = [
+        const descriptors: TriggerDescriptor[] = [
             {
                 id: "compiled-1",
                 oracleText: "",
@@ -302,10 +302,10 @@ describe("ability id graft — paired by structural key, not position (issue #30
         const compiled: CardDefinition = {
             ...djinn,
             triggeredAbilities: undefined,
-            compiledTriggeredAbilities: descriptors,
+            triggerDescriptors: descriptors,
         };
         const grafted = graftAbilityIds(handWritten, compiled);
-        expect(grafted.compiledTriggeredAbilities?.map((d) => d.id)).toEqual([
+        expect(grafted.triggerDescriptors?.map((d) => d.id)).toEqual([
             "compiled-1",
             "compiled-2",
         ]);

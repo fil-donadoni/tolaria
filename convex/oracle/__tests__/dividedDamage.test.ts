@@ -376,7 +376,7 @@ describe("divided damage — golden fixtures (CR 601.2d)", () => {
                 "3"
             )
         );
-        expect(sortKeys(definition.compiledTriggeredAbilities)).toEqual(
+        expect(sortKeys(definition.triggerDescriptors)).toEqual(
             sortKeys([
                 {
                     id: "gang-of-devils-trigger",
@@ -405,7 +405,7 @@ describe("divided damage — golden fixtures (CR 601.2d)", () => {
                 "5"
             )
         );
-        expect(sortKeys(definition.compiledTriggeredAbilities)).toEqual(
+        expect(sortKeys(definition.triggerDescriptors)).toEqual(
             sortKeys([
                 {
                     id: "bogardan-hellkite-trigger",
@@ -814,8 +814,7 @@ describe("divided damage — a compiled TRIGGER announces a capped count (CR 601
                 ...source,
                 zone: "stack",
                 castById: "p1",
-                triggeredAbilityId:
-                    definition.compiledTriggeredAbilities?.[0]?.id,
+                triggeredAbilityId: definition.triggerDescriptors?.[0]?.id,
                 triggerSourceId: source.id,
                 targets: undefined,
             } as never);

@@ -251,7 +251,7 @@ const GOLDEN: readonly (readonly [OracleCard, CompiledDefinition])[] = [
     ],
     // CR 113.1a — the TRIGGERED twin of the `activated-grant` case above
     // (issue #4139): a quoted ability the triggered slot reads lowers to a
-    // `compiledTriggeredGrantTemplates[]` descriptor, never `grantTemplates[]`
+    // `triggerGrantDescriptors[]` descriptor, never `grantTemplates[]`
     // (`TriggeredAbility.matches` is a required closure). Also exercises a
     // restriction pair ALONGSIDE a grant on the same host.
     [
@@ -284,7 +284,7 @@ const GOLDEN: readonly (readonly [OracleCard, CompiledDefinition])[] = [
                     abilityId: "pillory-of-the-sleepless-granted",
                 },
             ],
-            compiledTriggeredGrantTemplates: [
+            triggerGrantDescriptors: [
                 {
                     id: "pillory-of-the-sleepless-granted",
                     oracleText:
@@ -394,7 +394,7 @@ const GOLDEN: readonly (readonly [OracleCard, CompiledDefinition])[] = [
             manaCost: { X: 1, U: 1 },
             oracleText:
                 "Enchant land\nWhen this Aura enters, draw a card.\nEnchanted land is an Island.",
-            compiledTriggeredAbilities: [
+            triggerDescriptors: [
                 {
                     id: "spreading-seas-trigger",
                     oracleText: "When this Aura enters, draw a card.",

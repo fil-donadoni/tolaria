@@ -94,7 +94,7 @@ function compiled(): CardDefinition {
 
 describe("compiled whole", () => {
     it('"you control seven or more Plains" (Emeria, the Sky Ruin)', () => {
-        expect(compiled().compiledTriggeredAbilities).toEqual([
+        expect(compiled().triggerDescriptors).toEqual([
             {
                 id: "emeria-the-sky-ruin-trigger",
                 oracleText: EMERIA_TRIGGER,
@@ -156,7 +156,7 @@ function gateOn(plains: number, opponents = 0): boolean {
             ],
         });
         const ability = resolveCompiledTrigger(
-            definition.compiledTriggeredAbilities![0]!
+            definition.triggerDescriptors![0]!
         );
         return ability.interveningIf!(
             { type: "PHASE_BEGIN", phase: "UPKEEP", playerId: "p1" } as never,

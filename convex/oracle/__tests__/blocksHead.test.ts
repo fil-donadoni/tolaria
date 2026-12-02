@@ -72,7 +72,7 @@ describe("'when this creature blocks' head — goldens (CR 509.3a)", () => {
                 oracleText:
                     "Defender, trample\nWhen this creature blocks, it loses defender.",
                 staticAbilities: ["defender", "trample"],
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "elder-land-wurm-trigger",
                         oracleText:
@@ -105,7 +105,7 @@ describe("'when this creature blocks' head — goldens (CR 509.3a)", () => {
                 toughness: 6,
                 oracleText:
                     "When this creature blocks, return it to its owner's hand.",
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "zephyr-spirit-trigger",
                         oracleText:

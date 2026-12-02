@@ -61,7 +61,7 @@ describe("trigger-head anaphora — goldens (issue #4127)", () => {
                 },
                 oracleText:
                     "Enchant creature\nEnchanted creature gets +3/+3.\nWhen enchanted creature dies, create a 3/3 green Elephant creature token.",
-                compiledTriggeredAbilities: [
+                triggerDescriptors: [
                     {
                         id: "elephant-guide-trigger",
                         oracleText:

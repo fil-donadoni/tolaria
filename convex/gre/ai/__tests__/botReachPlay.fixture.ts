@@ -69,7 +69,7 @@ export const FLASH_ETB_COUNTER: CardDefinition = {
     power: 2,
     toughness: 2,
     staticAbilities: ["flash"],
-    compiledTriggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "bot-reach-test:flash-etb-counter:trigger",
             oracleText: "When this creature enters, counter target spell.",
@@ -183,7 +183,7 @@ export const RAISE_DEAD_CREATURE: CardDefinition = {
     subtypes: ["Zombie"],
     power: 2,
     toughness: 2,
-    compiledTriggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "bot-reach-raise-dead-trigger",
             oracleText:
@@ -284,7 +284,7 @@ export const KICKED_SWEEP_CREATURE: CardDefinition = {
     power: 3,
     toughness: 3,
     kickers: [{ id: "kicker", description: "Kicker {W}{W}", mana: { W: 2 } }],
-    compiledTriggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "bot-reach-test:kicked-sweep:trigger",
             oracleText:
@@ -346,7 +346,7 @@ export const ETB_WALL_REMOVER: CardDefinition = {
     subtypes: ["Human", "Monk"],
     power: 1,
     toughness: 1,
-    compiledTriggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "bot-reach-test:etb-wall-remover:trigger",
             oracleText: "When this creature enters, destroy target Wall.",
@@ -369,7 +369,7 @@ export const ETB_UNPOSABLE_REMOVER: CardDefinition = {
     ...ETB_WALL_REMOVER,
     id: "bot-reach-test:etb-unposable-remover",
     name: "Bot Reach ETB Unposable Remover",
-    compiledTriggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "bot-reach-test:etb-unposable-remover:trigger",
             oracleText:
@@ -395,7 +395,7 @@ export const ETB_GOBLIN_LOOKER: CardDefinition = {
     id: "bot-reach-test:etb-goblin-looker",
     name: "Bot Reach ETB Goblin Looker",
     subtypes: ["Goblin"],
-    compiledTriggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "bot-reach-test:etb-goblin-looker:trigger",
             oracleText:
@@ -429,7 +429,7 @@ export const ETB_DISCARDER: CardDefinition = {
     subtypes: ["Rat"],
     power: 1,
     toughness: 1,
-    compiledTriggeredAbilities: [
+    triggerDescriptors: [
         {
             id: "bot-reach-test:etb-discarder:trigger",
             oracleText:
