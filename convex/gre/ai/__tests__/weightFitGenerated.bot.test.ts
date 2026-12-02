@@ -162,6 +162,11 @@ describeLockedCorpus(
     "the generated arm over the committed corpus (issue #10863)",
     () => {
         const testPositions = testPositionKeysOf(BLADE_SCENARIOS);
+        // One `runGeneratedWeightFit` rebuilds the fit side twice (the
+        // report, then `pairGeneratedBases`). Computed once: each call lowers
+        // the whole registry.
+        const ONE_RUN_BUDGET_MS = committedCorpusBudgetMs(2);
+        const TWO_RUNS_BUDGET_MS = committedCorpusBudgetMs(4);
         const runOnce = async () => {
             const { verdicts, gaps } = await committedVerdictCorpus();
             return {
@@ -193,7 +198,7 @@ describeLockedCorpus(
                 );
                 expect(a.joint.generated!.columns.length).toBeGreaterThan(0);
             },
-            committedCorpusBudgetMs(2)
+            TWO_RUNS_BUDGET_MS
         );
 
         // The plain fit IS the committed weights' fit: `weightFit.bot.test.ts`
@@ -218,7 +223,7 @@ describeLockedCorpus(
                     fittableWeightsEqual(silenced.weights, run.plain.weights)
                 ).toBe(true);
             },
-            committedCorpusBudgetMs(2)
+            ONE_RUN_BUDGET_MS
         );
 
         it(
@@ -255,7 +260,7 @@ describeLockedCorpus(
                 expect(predicted).not.toBe(0);
                 expect(repriced.delta - pair.delta).toBeCloseTo(predicted, 6);
             },
-            committedCorpusBudgetMs(2)
+            ONE_RUN_BUDGET_MS
         );
 
         it(
@@ -278,7 +283,7 @@ describeLockedCorpus(
                 ];
                 expect(read.filter((id) => exam.has(id))).toEqual([]);
             },
-            committedCorpusBudgetMs(2)
+            ONE_RUN_BUDGET_MS
         );
 
         it(
@@ -291,7 +296,7 @@ describeLockedCorpus(
                 expect(text).toContain("NEWLY SATISFY");
                 expect(text).toContain("Minimal Pairs as units");
             },
-            committedCorpusBudgetMs(2)
+            ONE_RUN_BUDGET_MS
         );
     }
 );

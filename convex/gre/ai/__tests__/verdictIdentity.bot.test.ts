@@ -347,7 +347,7 @@ describe.skipIf(CORPUS_EXCLUDED)(
                     ).toEqual(ids(verdict));
                 }
             },
-            committedCorpusBudgetMs(0)
+            committedCorpusBudgetMs(1)
         );
     }
 );

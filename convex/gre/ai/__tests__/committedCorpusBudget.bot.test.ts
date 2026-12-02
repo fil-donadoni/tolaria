@@ -47,7 +47,9 @@ function literalCorpusBudgets(
         .filter(
             (f) =>
                 /\bcommittedVerdictCorpus\(/.test(f.text) &&
-                LITERAL_TIMEOUT.test(f.text)
+                // A literal, or no budget at all (the project's 60 s default).
+                (LITERAL_TIMEOUT.test(f.text) ||
+                    !/\bcommittedCorpusBudgetMs\(/.test(f.text))
         )
         .map((f) => f.path);
 }
@@ -72,7 +74,7 @@ describe("the committed-corpus budget (issue #11546)", () => {
         ).toEqual([]);
     });
 
-    it("refuses a reader with a literal timeout, and passes one with the budget", () => {
+    it("refuses a reader with a literal timeout or none, and passes one with the budget", () => {
         const reader = "const c = await committedVerdictCorpus();";
         expect(
             literalCorpusBudgets([
@@ -85,8 +87,9 @@ describe("the committed-corpus budget (issue #11546)", () => {
                     text: `it("x", async () => { ${reader} }, committedCorpusBudgetMs(1));`,
                 },
                 { path: "c", text: `it("x", () => {}, 60_000);` },
+                { path: "d", text: `it("x", async () => { ${reader} });` },
             ])
-        ).toEqual(["a"]);
+        ).toEqual(["a", "d"]);
     });
 
     it("grows with the lock and with the rebuilds", () => {
