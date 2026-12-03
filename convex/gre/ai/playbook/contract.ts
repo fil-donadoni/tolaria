@@ -6,32 +6,51 @@
 // the position after each candidate, sparse and named by column
 // (`types.ts`), and how many neighbours to read. The service knows no Magic.
 //
-// THE REFERENCE ANSWER is the unweighted definition of "alike", one of the
-// three ADR 0187 compares — the one an engine that replaces the exact index
-// must reproduce, and the one the contract fixture pins on both sides:
+// THE REFERENCE ANSWER is the definition of "alike" the owner chose on
+// 2026-12-03 (ADR 0187 Amendment I, measured in
+// `docs/research/playbook-engine-and-likeness.md`) — the one an engine that
+// replaces the exact index must reproduce, and the one the contract fixture
+// pins on both sides:
 //
 //   1. distance of an entry = L1 between the request's position vector and
-//      the entry's, column by name, a missing column counting zero;
+//      the entry's, column by name, a missing column counting zero,
+//      unweighted;
 //   2. the `k` nearest entries, ties by entry id ascending;
 //   3. a neighbour's right move is mapped onto today's candidates by
-//      AFTER-STATES, never by move names: the change its right move made
-//      (after − position) against the change each request candidate makes,
-//      L1 again; the nearest candidate is supported, ties to the lower index.
-//      A neighbour with several right moves supports each one's candidate,
-//      once.
+//      AFTER-STATES, never by move names, and by DIRECTION: the change its
+//      right move made (after − position) against the change each request
+//      candidate makes, by cosine distance (`changeCosineDistance`: two empty
+//      changes are 0 apart, an empty and a non-empty one 2). The nearest
+//      candidate is supported, ties to the lower index. A neighbour with
+//      several right moves supports each one's candidate, once. (L1 here sent
+//      every move that did not nearly coincide to the empty change — pass —
+//      v1's flaw.)
+//   4. each supporter VOTES 1 / (1 + distance), summed nearest first: a near
+//      entry outweighs several far ones (v1 counted heads, and an entry asked
+//      its own position lost to farther neighbours).
 //
-// The proposal is the candidate with the most support, then the lowest summed
+// The proposal is the candidate with the highest vote, then the lowest summed
 // distance, then the lowest index; `null` when no entry is near.
+//
+// EXACT ON BOTH SIDES. Counts are whole numbers, so every L1, dot product and
+// squared norm is an exact `f64` whatever the summation order while it stays
+// below 2^53 (counts below about 2^26 — every count a board holds); the cosine
+// is then one square root, one division and one subtraction, each correctly
+// rounded in IEEE 754 — the same value in TypeScript and in Rust (the JSON
+// spelling of a very small one may differ; both sides compare parsed
+// values). The vote is a float sum and is summed in one order, nearest first.
 
 import { canonicalJson } from "../verdicts/identity";
 import type { PlaybookProposal } from "./consult";
 import type { PlaybookSupport } from "./source";
 import type { NamedVector, PlaybookEntry } from "./types";
 
-/** The layout of a request and an answer. Bumped on any change of either. */
-export const PLAYBOOK_CONTRACT_VERSION = 1;
+/** The layout of a request and an answer, and the answer's definition.
+ *  Bumped on any change of either: 2 = the direction mapping and the
+ *  inverse-distance vote (ADR 0187 Amendment I). */
+export const PLAYBOOK_CONTRACT_VERSION = 2;
 
-/** The one definition of "alike" the reference implements. */
+/** The distance the reference reads positions by (unweighted L1). */
 export const PLAYBOOK_REFERENCE_METRIC = "l1-unweighted";
 
 /** One question to the Playbook. */
@@ -96,6 +115,43 @@ export function namedL1(a: NamedVector, b: NamedVector): number {
     return sum;
 }
 
+/** The cosine distance between two changes, `1 − a·b / (|a| |b|)` by column
+ *  name: 0 for the same direction, 2 for the opposite. Two empty changes are
+ *  0 apart; an empty and a non-empty one are 2 apart, so "do nothing" is
+ *  never nearer to a real move than another real move is. */
+export function changeCosineDistance(a: NamedVector, b: NamedVector): number {
+    let i = 0;
+    let j = 0;
+    let dot = 0;
+    let aa = 0;
+    let bb = 0;
+    while (i < a.length || j < b.length) {
+        const na = i < a.length ? a[i][0] : null;
+        const nb = j < b.length ? b[j][0] : null;
+        if (na !== null && (nb === null || na < nb)) {
+            aa += a[i][1] * a[i][1];
+            i++;
+        } else if (nb !== null && (na === null || nb < na)) {
+            bb += b[j][1] * b[j][1];
+            j++;
+        } else {
+            dot += a[i][1] * b[j][1];
+            aa += a[i][1] * a[i][1];
+            bb += b[j][1] * b[j][1];
+            i++;
+            j++;
+        }
+    }
+    if (aa === 0 && bb === 0) return 0;
+    if (aa === 0 || bb === 0) return 2;
+    return 1 - dot / Math.sqrt(aa * bb);
+}
+
+/** One supporter's vote: `1 / (1 + distance)`. */
+export function playbookVote(distance: number): number {
+    return 1 / (1 + distance);
+}
+
 /** `after − before`, by column name, zeros omitted, sorted by name. */
 export function namedDifference(
     after: NamedVector,
@@ -156,7 +212,7 @@ export function playbookReferenceAnswer(
             let at = -1;
             let atDistance = Infinity;
             for (let c = 0; c < changes.length; c++) {
-                const d = namedL1(change, changes[c]);
+                const d = changeCosineDistance(change, changes[c]);
                 if (d < atDistance) {
                     at = c;
                     atDistance = d;
@@ -176,19 +232,27 @@ export function playbookReferenceAnswer(
             });
         });
     }
+    // `support[c]` was filled nearest first, so each vote is summed in the
+    // one order the service sums it in.
     let proposal: number | null = null;
-    let proposalCount = 0;
+    let proposalVote = 0;
     let proposalSum = Infinity;
     for (let c = 0; c < support.length; c++) {
         const list = support[c];
         if (list.length === 0) continue;
-        const sum = list.reduce((s, x) => s + x.distance, 0);
+        let vote = 0;
+        let sum = 0;
+        for (let s = 0; s < list.length; s++) {
+            vote += playbookVote(list[s].distance);
+            sum += list[s].distance;
+        }
         if (
-            list.length > proposalCount ||
-            (list.length === proposalCount && sum < proposalSum)
+            proposal === null ||
+            vote > proposalVote ||
+            (vote === proposalVote && sum < proposalSum)
         ) {
             proposal = c;
-            proposalCount = list.length;
+            proposalVote = vote;
             proposalSum = sum;
         }
     }

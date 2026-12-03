@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import { BLADE_SCENARIOS } from "../../blade/registry";
 import { verdictFromScenario } from "../../verdicts/registrySource";
 import {
+    changeCosineDistance,
     playbookContractText,
     playbookReferenceAnswer,
     playbookRequestOf,
@@ -153,6 +154,74 @@ describe("playbook reference answer — after-states, never move names", () => {
         const answer = playbookReferenceAnswer(request, [far, near]);
         expect(answer.proposal).toBe(1);
         expect(answer.candidates[0].support).toEqual([]);
+    });
+
+    it("maps a stored move by its direction, never to the empty change because it is small", () => {
+        // Stored: the right move adds a `b` and three `x`. Asked: pass (no
+        // change) or a move adding a `b` and three `y`. In L1 the pass is
+        // nearer (4 against 6); by direction the move is (cosine 0.9 < 2).
+        const stored = entry(
+            "e1",
+            v(["a", 1]),
+            [v(["a", 1]), v(["a", 1], ["b", 1], ["x", 3])],
+            [1]
+        );
+        const request = playbookRequestOf(
+            v(["a", 1]),
+            [v(["a", 1]), v(["a", 1], ["b", 1], ["y", 3])],
+            1
+        );
+        const answer = playbookReferenceAnswer(request, [stored]);
+        expect(answer.proposal).toBe(1);
+        expect(answer.candidates[1].support[0].moveDistance).toBe(0.9);
+        expect(answer.candidates[0].support).toEqual([]);
+    });
+
+    it("an entry at distance 0 outvotes two farther ones (1 / (1 + distance))", () => {
+        // Asked its own position, the stored copy (distance 0, vote 1) beats
+        // two entries at distance 5 (votes 1/6 each) that support the other
+        // candidate — counting heads would propose theirs.
+        const self = entry(
+            "e-self",
+            v(["a", 1]),
+            [v(["a", 1], ["c", 1]), v(["a", 1], ["b", 1])],
+            [1]
+        );
+        const farOne = entry(
+            "e-far-1",
+            v(["a", 6]),
+            [v(["a", 6], ["c", 1])],
+            [0]
+        );
+        const farTwo = entry(
+            "e-far-2",
+            v(["a", 6]),
+            [v(["a", 6], ["c", 1])],
+            [0]
+        );
+        const request = playbookRequestOf(
+            v(["a", 1]),
+            [v(["a", 1], ["c", 1]), v(["a", 1], ["b", 1])],
+            3
+        );
+        const answer = playbookReferenceAnswer(request, [farOne, farTwo, self]);
+        expect(answer.candidates.map((c) => c.support.length)).toEqual([2, 1]);
+        expect(answer.proposal).toBe(1);
+    });
+
+    it("changeCosineDistance: same direction 0, opposite 2, empty only near empty", () => {
+        expect(changeCosineDistance(v(["b", 1]), v(["b", 3]))).toBe(0);
+        expect(changeCosineDistance(v(["b", 1]), v(["b", -1]))).toBe(2);
+        expect(changeCosineDistance(v(["b", 1]), v(["c", 1]))).toBe(1);
+        expect(changeCosineDistance(v(), v())).toBe(0);
+        expect(changeCosineDistance(v(), v(["b", 1]))).toBe(2);
+        // The service's own test pins the same bits (contract 2).
+        expect(
+            changeCosineDistance(
+                v(["b", 1], ["c", 1], ["d", 1]),
+                v(["b", 2], ["c", 1], ["e", 1])
+            )
+        ).toBe(0.2928932188134524);
     });
 
     it("proposes nothing with no entry", () => {

@@ -35,7 +35,9 @@ export function playbookSentence(playbook: PlaybookTrace): string {
     return `The Playbook proposed ${playbook.proposal} — nearest entry at distance ${playbook.nearestDistance}, ${entries}; ${verdict}.${steering}`;
 }
 
-/** One line per entry behind the proposal, nearest first. */
+/** One line per entry behind the proposal, nearest first. The move distance
+ *  is a cosine distance (0 = the same change, 2 = the opposite), read to two
+ *  decimals. */
 export function playbookEntryLine(support: PlaybookSupport): string {
-    return `${PLAYBOOK_SOURCE_LABELS[support.source.kind]} ${support.source.id} — distance ${support.distance}, move distance ${support.moveDistance}`;
+    return `${PLAYBOOK_SOURCE_LABELS[support.source.kind]} ${support.source.id} — distance ${support.distance}, move distance ${Number(support.moveDistance.toFixed(2))}`;
 }
