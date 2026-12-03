@@ -33,10 +33,12 @@
 // distance, then the lowest index; `null` when no entry is near.
 //
 // EXACT ON BOTH SIDES. Counts are whole numbers, so every L1, dot product and
-// squared norm is an exact `f64` whatever the summation order; the cosine is
-// then one square root, one division and one subtraction, each correctly
-// rounded in IEEE 754 — the same bits in TypeScript and in Rust. The vote is a
-// float sum and is summed in one order, nearest first.
+// squared norm is an exact `f64` whatever the summation order while it stays
+// below 2^53 (counts below about 2^26 — every count a board holds); the cosine
+// is then one square root, one division and one subtraction, each correctly
+// rounded in IEEE 754 — the same value in TypeScript and in Rust (the JSON
+// spelling of a very small one may differ; both sides compare parsed
+// values). The vote is a float sum and is summed in one order, nearest first.
 
 import { canonicalJson } from "../verdicts/identity";
 import type { PlaybookProposal } from "./consult";

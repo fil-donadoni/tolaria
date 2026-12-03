@@ -47,10 +47,10 @@ const table = JSON.parse(readFileSync(arg("weights"), "utf8"));
 const ks = arg("k", "1,3,5,10").split(",").map(Number);
 const asJson = process.argv.includes("--json");
 // How a neighbour's right move is mapped onto the question's candidates:
-// `l1` = the reference (contract.ts); `cosine` = the candidate whose change
+// `l1` = contract 1's reference; `cosine` = the candidate whose change
 // points the same way (a null change maps only to a null change).
 const mapping = arg("mapping", "l1");
-// How the neighbours' support is tallied: `count` = the reference (most
+// How the neighbours' support is tallied: `count` = contract 1's (most
 // supporters, then lowest summed distance); `inverse` = each supporter
 // counts 1 / (1 + distance), so a near match outweighs several far ones.
 const vote = arg("vote", "count");

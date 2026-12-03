@@ -19,7 +19,7 @@ checking in their documentation what Qdrant and MongoDB support.
 **Answer up front.**
 
 - **Engine: the exact index stays.** At 10^6 entries it answers in 18.7 ms
-  (median) and holds about 0.85 GB. Qdrant's sparse vectors rank by dot
+  (median) and holds about 0.9 GB. Qdrant's sparse vectors rank by dot
   product, and that ranking shares 0–3% of its ten nearest entries with L1's.
   Qdrant can be made to rank as L1 through an encoding that multiplies
   every vector's stored values by 4.8. It then answers in 45.5 ms at 10^6,
@@ -130,7 +130,8 @@ in L1. A neighbour that cast one card and a question offering another share
 few columns. So L1 between the two changes is close to the SUM of their sizes,
 while L1 to the empty change (pass) is only the neighbour's own size.
 Unless the changes nearly coincide, the null move wins. That is why `cast`
-reads 0/29 and `pass` 28/29 under every definition.
+reads 0–4/29 and `pass` 26–29/29 under every definition without the class
+restriction.
 
 Mapping by direction instead (cosine between changes; a null change maps only
 to a null one) gives, on the store (out of 131):
