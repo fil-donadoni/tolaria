@@ -21,6 +21,12 @@
 // `verdict-proposal-store.ts` for the panel (issue #3986); the server keeps
 // no proposal. Leaving the game stops the judge and drops the residue.
 //
+// A DESIGNATED PLAYER (ADR 0187 Decision 5, Amendment II) is captured the
+// same way, judge or no judge: every decision that closes — not the sample —
+// is lowered and sent to the Playbook intake in the Bot's idle time
+// (`designated-decision-forward.ts`). The judge and the game-end list stay a
+// tester's; the forward stays a designated vs-Bot player's.
+//
 // A RELOAD costs nothing: the capture, the in-play answers and the list are
 // kept in client storage, so a remount of the same game resumes the capture
 // (re-queueing the decisions still unanswered), and a mount with the game
@@ -38,10 +44,12 @@ import { tapClientMutations } from "~/lib/ai/mutation-tap";
 import {
     capturingGame,
     clearHumanCapture,
+    closeHumanDecision,
     heldHumanDecisions,
     humanCaptureReady,
     humanPlans,
     isSeatOwnView,
+    onEveryHumanDecisionClosed,
     onHumanDecisionClosed,
     recordHumanCall,
     startHumanCapture,
@@ -58,6 +66,7 @@ import {
 import { VERDICT_PROPOSAL_CONFIG } from "~/lib/ai/verdict-proposal-config";
 import {
     proposalCountsReport,
+    reportDesignatedDrop,
     reportNoDecisionCaptured,
     reportProposalCounts,
     reportSampleFailed,
@@ -68,6 +77,7 @@ import {
 } from "~/lib/ai/verdict-judge-session";
 import { isBrainBusy, onBrainBusyChange } from "~/lib/ai/brain-client";
 import { seatKnowledge } from "~/lib/ai/seat-knowledge";
+import { openDesignatedForwarder } from "~/lib/ai/designated-decision-forward";
 
 /** The seat's decklist as definition ids (issue #5617) — the driver's read.
  *  The judge searches it as the seat's own deck knowledge. */
@@ -157,11 +167,17 @@ export function useVerdictProposalCapture(
     /** Whether the viewer may give a Verdict (issue #10229): the capture and
      *  the game-end judge run for testers and admins only — the review they
      *  feed is offered to no one else, and the server refuses anyone else. */
-    mayJudge: boolean
+    mayJudge: boolean,
+    /** Whether the viewer is a Playbook source capturing this game (issue
+     *  #11342): a designated account that accepted the notice, in a vs-Bot
+     *  game. Every decision is then forwarded, judge or no judge. */
+    forPlaybook = false
 ): void {
     const convex = useConvex();
     const [firstSeat = null, secondSeat = null] = seatIds;
-    const active = mayJudge && firstSeat !== null;
+    // The capture runs for either reader; the judge for a tester only.
+    const active = (mayJudge || forPlaybook) && firstSeat !== null;
+    const judging = mayJudge && firstSeat !== null;
     // A stable identity for the effect below: the seats, not the array.
     const seatsKey = seatIds.join("|");
 
@@ -184,8 +200,8 @@ export function useVerdictProposalCapture(
     ).data;
     const firstDeck = useSeatDeckIds(gameId, active ? firstSeat : null);
     const secondDeck = useSeatDeckIds(gameId, active ? secondSeat : null);
-    const firstManifest = useSeatManifest(gameId, active ? firstSeat : null);
-    const secondManifest = useSeatManifest(gameId, active ? secondSeat : null);
+    const firstManifest = useSeatManifest(gameId, judging ? firstSeat : null);
+    const secondManifest = useSeatManifest(gameId, judging ? secondSeat : null);
     const gameOver = !!tick?.gameOver;
     const judgeHost = useRef<JudgeHost>({ manifests: [] });
 
@@ -205,6 +221,15 @@ export function useVerdictProposalCapture(
             limit: VERDICT_PROPOSAL_CONFIG.captureLimit,
             seed: VERDICT_PROPOSAL_CONFIG.seed,
         });
+        const untap = tapClientMutations(convex, (call) =>
+            recordHumanCall(gameId, call)
+        );
+        if (!judging) {
+            return () => {
+                untap();
+                clearHumanCapture();
+            };
+        }
         const session = judgeSessionFor(judgeHost.current, gameId);
         // Each decision held as it closes is judged in the Bot's idle time —
         // and after a reload, those held before it that have no answer yet.
@@ -216,9 +241,6 @@ export function useVerdictProposalCapture(
                 session.decisionClosed(decision);
             }
         });
-        const untap = tapClientMutations(convex, (call) =>
-            recordHumanCall(gameId, call)
-        );
         return () => {
             untap();
             unlisten();
@@ -226,7 +248,38 @@ export function useVerdictProposalCapture(
             clearVerdictProposals();
             closeJudgeIfLeft(gameId);
         };
-    }, [active, convex, gameId, seatsKey]);
+    }, [active, judging, convex, gameId, seatsKey]);
+
+    // A Playbook source's every decision, forwarded as it closes (issue
+    // #11342). Mounted before any decision of the game can close: the
+    // capture effect above only opens one when the tick arrives.
+    useEffect(() => {
+        if (!active || !forPlaybook) return;
+        const forwarder = openDesignatedForwarder(gameId, {
+            busy: BOT_BUSY,
+            lower: async (closedIn, decision) => {
+                const { lowerDesignatedDecision } =
+                    await import("~/lib/ai/designated-decision-lowering");
+                return lowerDesignatedDecision(closedIn, decision);
+            },
+            submit: (args) =>
+                convex.mutation(api.playbookCapture.submitDecision, {
+                    ...args,
+                    gameId,
+                }),
+            onDrop: (reason, detail) =>
+                reportDesignatedDrop(gameId, reason, detail),
+        });
+        const unlisten = onEveryHumanDecisionClosed((closedIn, decision) => {
+            if (closedIn === gameId) forwarder.decisionClosed(decision);
+        });
+        return () => {
+            unlisten();
+            // Leaving the game drops what is still queued (stated in
+            // `designated-decision-forward.ts`).
+            forwarder.close();
+        };
+    }, [active, forPlaybook, convex, gameId]);
 
     useEffect(() => {
         if (!active || !owing || !owingState || owingState.gameOver) return;
@@ -242,12 +295,19 @@ export function useVerdictProposalCapture(
     }, [active, gameId, owing, owingState, firstSeat, firstDeck, secondDeck]);
 
     useEffect(() => {
-        if (!active || !gameOver) return;
+        if (!active || judging || !gameOver) return;
+        // No game-end list without the judge: the last decision is closed
+        // here instead of by the take, so the forward sends it too.
+        void humanCaptureReady(gameId).then(() => closeHumanDecision(gameId));
+    }, [active, judging, gameId, gameOver]);
+
+    useEffect(() => {
+        if (!judging || !gameOver) return;
         // No cancel-on-cleanup: under StrictMode the effect re-runs at once
         // and the re-run finds the buffer already taken. A swap is caught at
         // landing instead — a list for a game no longer captured is dropped.
         void buildProposalsAtGameEnd(judgeHost.current, gameId);
-    }, [active, gameId, gameOver]);
+    }, [judging, gameId, gameOver]);
 }
 
 /** The game is over: offer the stored list if this game already has one (a

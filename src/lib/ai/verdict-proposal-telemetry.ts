@@ -164,3 +164,19 @@ export function reportSampleFailed(
     console.error("verdict proposals: sample failed", cause);
     bestEffort(() => sink.exception(cause, gameId));
 }
+
+/** A designated player's decision was not stored in the Playbook intake
+ *  (issue #11342): not identified, not lowerable, or refused by the server.
+ *  The reason goes out, never the position or the player's words. */
+export function reportDesignatedDrop(
+    gameId: string,
+    reason: string,
+    detail: string,
+    sink: TelemetrySink = sentrySink
+): void {
+    const report: VerdictProposalReport = { gameId, reason };
+    console.warn("playbook capture: decision dropped", report, detail);
+    bestEffort(() =>
+        sink.log("warn", "playbook capture: decision dropped", report)
+    );
+}
