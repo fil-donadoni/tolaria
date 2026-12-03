@@ -1815,6 +1815,26 @@ _Avoid_: Cockatrice deck, free deck
 
 ### Surfaces
 
+**Feedback Event**:
+One thing an action did that a player should see happen — damage dealt, a permanent leaving the battlefield, a counter placed, a spell countered — declared by the engine as part of the action's outcome and played once by the client. The client never infers one from the difference between two snapshots. It is transient presentation data, not history: the snapshot stays the source of truth.
+_Avoid_: Game event (the engine's internal trigger input), event log (there is none), animation (what the client does with one), notification
+
+**Card Menu**:
+The form a question takes when it concerns ONE card: a menu anchored to that card, opened by a left click, listing its choices with their full text. One of the four surface forms, beside **Board Guidance**, **Focused Choice** and the ordinary dialog outside a game.
+_Avoid_: Context menu (the right click is the card preview), ability picker, popover, dropdown
+
+**Board Guidance**:
+The form a question takes when the player answers it by acting ON the board (picking targets, attackers, blockers): the request is stated in the controller pod and the board highlights what can be picked. Nothing covers the board.
+_Avoid_: Targeting banner, prompt, hint, toast
+
+**Focused Choice**:
+The form a question takes when it needs its own space (ordering, look-and-pick, dividing into piles): one shared central container that blocks the game, and can be collapsed into the controller pod to look at the board — which stays look-only — and reopened.
+_Avoid_: Modal, choice dialog, picker (names a body, not the form), overlay
+
+**Page Model**:
+One of the five declared building blocks every page outside a game is made of: the page container with its header, tabs, the choice group, the card and deck tiles, and the empty / loading / error states. Each has a specimen on the design-system page; a page built outside them is refused by the engagement guard.
+_Avoid_: Layout, template, page component, pattern
+
 **Viewport Matrix**:
 The five emulated viewports every UI-affecting change is measured at: phone portrait 390×844×3 touch, phone landscape 844×390×3 touch, tablet portrait 820×1180×2 touch, tablet landscape 1180×820×2 touch, desktop 1440×900×2. Semantic breakpoints align to it; the headless probe reports occlusion / zero-size / stranded per viewport. ADR 0101.
 _Avoid_: Three viewports (the retired rule), responsive check (too vague)
