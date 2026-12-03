@@ -481,14 +481,19 @@ describe("ui-census — the coverage rules themselves", () => {
  * text is `docs/guides/design-system-catalogue.md`.
  */
 describe("engagement guard — the off-catalogue census (issue #11622)", () => {
-    const recorded = readCatalogueBaseline();
-    const { counts, unmatched } = applyCatalogueExceptions(
-        scanCatalogue(REPO_ROOT),
-        recorded.exceptions
-    );
-    const drift = compareCatalogueBaseline(counts, recorded.baseline);
+    /** The census against the recorded file, recomputed per check. */
+    function guard() {
+        const recorded = readCatalogueBaseline();
+        const { counts, unmatched } = applyCatalogueExceptions(
+            scanCatalogue(REPO_ROOT),
+            recorded.exceptions
+        );
+        const drift = compareCatalogueBaseline(counts, recorded.baseline);
+        return { recorded, unmatched, drift };
+    }
 
     it("no off-catalogue count is above its baseline — a new offender uses the catalogue", () => {
+        const { drift } = guard();
         expect(
             drift.above.map((d) => `${d.file} ${d.entity}`),
             drift.above.map((d) => d.fix).join("\n")
@@ -496,6 +501,7 @@ describe("engagement guard — the off-catalogue census (issue #11622)", () => {
     });
 
     it("no count is below its baseline — paid debt lowers the recorded row (ratchet)", () => {
+        const { drift } = guard();
         expect(
             drift.below.map((d) => `${d.file} ${d.entity}`),
             drift.below.map((d) => d.fix).join("\n")
@@ -503,13 +509,14 @@ describe("engagement guard — the off-catalogue census (issue #11622)", () => {
     });
 
     it("every exception names an entity and carries a reason", () => {
-        const faults = recorded.exceptions
-            .map(catalogueExceptionFault)
+        const faults = readCatalogueBaseline()
+            .exceptions.map(catalogueExceptionFault)
             .filter((f): f is string => f !== null);
         expect(faults, faults.join("\n")).toEqual([]);
     });
 
     it("no exception is stale — each still excuses a construct in its file", () => {
+        const { unmatched } = guard();
         expect(
             unmatched.map((e) => `${e.file} (${e.entity})`),
             unmatched
@@ -527,7 +534,7 @@ describe("engagement guard — the off-catalogue census (issue #11622)", () => {
     });
 
     it("the baseline records only known entities", () => {
-        const unknown = Object.keys(recorded.baseline).filter(
+        const unknown = Object.keys(readCatalogueBaseline().baseline).filter(
             (e) => !(CATALOGUE_ENTITIES as readonly string[]).includes(e)
         );
         expect(unknown).toEqual([]);
