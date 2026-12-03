@@ -436,7 +436,7 @@ describe("verdicts:judge — guidance per position (issue #11720)", () => {
         // Pooled: 2/4 without, 3/4 with (Merfolk 3 up from 1, Jund 0 from 1).
         expect(report).toContain("  all | 4 | 2/4 50.0% | 3/4 75.0% (+25.0)");
         expect(report).toContain(
-            "guidance map       : arm deck-primers, each Verdict reading its own text (2 texts); 1 exam Verdicts it does not name left out of every arm"
+            "guidance map       : arm deck-primers, each Verdict reading its own text (2 texts); 1 rendered Verdicts it does not name left out of every arm"
         );
         expect(report).toContain("information only");
         expect(report).toContain(

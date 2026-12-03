@@ -609,7 +609,7 @@ export function formatJudgeReport(input: JudgeReportInput): string {
     );
     if (input.guidanceMap) {
         out.push(
-            `  guidance map       : arm ${input.guidanceMap.name}, each Verdict reading its own text (${textsOfMap(input.guidanceMap).length} texts); ${input.leftOut ?? 0} exam Verdicts it does not name left out of every arm`
+            `  guidance map       : arm ${input.guidanceMap.name}, each Verdict reading its own text (${textsOfMap(input.guidanceMap).length} texts); ${input.leftOut ?? 0} rendered Verdicts it does not name left out of every arm`
         );
     }
     const cost = answers.reduce((s, a) => s + (a.usage?.costUsd ?? 0), 0);

@@ -68,7 +68,7 @@ the path relative to the map file:
 The run then has two [arms](#g-arm): no guidance, and the
 [pooled arm](#g-pooled-arm), named after the map file's base name. **Both are
 asked only the positions the map names**, so the comparison is made on the
-same positions; the report says how many exam Verdicts the map left out. A
+same positions; the report says how many rendered Verdicts the map left out. A
 map naming a Verdict the positions file does not hold is refused (a stale
 map: its text would go unread); one that could not be built is reported
 as usual.
