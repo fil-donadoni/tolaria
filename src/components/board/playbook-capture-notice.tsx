@@ -41,9 +41,33 @@ export default function PlaybookCaptureNotice({
             title="Help teach the Bot"
             dismissable={false}
             showCloseButton={false}
-            footer={
+        >
+            <div
+                className="flex flex-col gap-3 text-sm text-text-muted"
+                data-testid="playbook-capture-notice"
+            >
+                <p>
+                    Your account was chosen as a source for the Bot&apos;s
+                    Playbook: the play it learns from.
+                </p>
+                <p>
+                    If you agree, from your next game against the Bot on, every
+                    decision you make there is kept — the board as you saw it,
+                    the moves you could make, and the one you made — with your
+                    account and the game it came from. Each one is reviewed
+                    before the Bot uses it, and one game in five is set aside to
+                    measure how well the Bot learned.
+                </p>
+                <p>
+                    If you decline, nothing is kept, now or later. You will not
+                    be asked again.
+                </p>
+                {/* The answers sit in the body, not a footer: on a phone in
+                    landscape the body scrolls, and a scroll region holding
+                    nothing focusable cannot be scrolled by keyboard
+                    (axe scrollable-region-focusable, check:ui). */}
                 <div
-                    className="flex gap-2"
+                    className="mt-2 flex gap-2"
                     data-testid="playbook-capture-notice-actions"
                 >
                     <Button
@@ -62,28 +86,6 @@ export default function PlaybookCaptureNotice({
                         Keep my decisions
                     </Button>
                 </div>
-            }
-        >
-            <div
-                className="flex flex-col gap-3 text-sm text-text-muted"
-                data-testid="playbook-capture-notice"
-            >
-                <p>
-                    Your account was chosen as a source for the Bot&apos;s
-                    Playbook: the play it learns from.
-                </p>
-                <p>
-                    If you agree, every decision you make in your games against
-                    the Bot is kept — the board as you saw it, the moves you
-                    could make, and the one you made — with your account and the
-                    game it came from. Each one is reviewed before the Bot uses
-                    it, and one game in five is set aside to measure how well
-                    the Bot learned.
-                </p>
-                <p>
-                    If you decline, nothing is kept, now or later. You will not
-                    be asked again.
-                </p>
                 {error && (
                     <Banner tone="danger" role="alert">
                         {error}
