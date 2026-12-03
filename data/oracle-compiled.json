@@ -27620,7 +27620,6 @@
         {"key":"never-chosen › Sorcery target:player › choice+moveZone+reveal","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:player › controlNextTurn+exileSelf","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:player › delayedTrigger+draw+if+libraryLook+mayPay+scryReorder","outcome":"ignored","cards":1},
-        {"key":"never-chosen › Sorcery target:player › draw","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:player › draw+gainLife","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › addMana+createToken+gainLife","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › choice+discard","outcome":"ignored","cards":1},
@@ -98210,7 +98209,7 @@
 
         {"oracleId":"ff01b408-6d17-40a3-9efd-a1b341ec1307","name":"Concordant Crossroads","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["static"],"opsUsed":[],"definition":{"name":"Concordant Crossroads","types":["Enchantment"],"supertypes":["World"],"manaCost":{"G":1},"oracleText":"All creatures have haste.","compiledStaticEffects":[{"kind":"keyword-grant","filter":{"types":["Creature"]},"keyword":"haste"}]},"botReach":"played","retired":{"at":"2026-11-15","issue":4030}},
 
-        {"oracleId":"ff03a063-9634-4746-a208-9dbcde5c6bdb","name":"Overflowing Insight","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["draw"],"definition":{"name":"Overflowing Insight","types":["Sorcery"],"manaCost":{"X":4,"U":3},"oracleText":"Target player draws seven cards.","effects":[{"op":"draw","player":{"target":0},"count":7}],"targetRequirement":{"type":"player","count":1}},"botReach":"ignored","botGap":"never-chosen › Sorcery target:player › draw"},
+        {"oracleId":"ff03a063-9634-4746-a208-9dbcde5c6bdb","name":"Overflowing Insight","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["draw"],"definition":{"name":"Overflowing Insight","types":["Sorcery"],"manaCost":{"X":4,"U":3},"oracleText":"Target player draws seven cards.","effects":[{"op":"draw","player":{"target":0},"count":7}],"targetRequirement":{"type":"player","count":1}},"botReach":"played"},
 
         {"oracleId":"ff052137-2ffd-4399-8fdd-906f8e2041f8","name":"Enslaved Dwarf","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["grantAbility","pump"],"definition":{"name":"Enslaved Dwarf","types":["Creature"],"subtypes":["Dwarf"],"manaCost":{"R":1},"power":1,"toughness":1,"oracleText":"{R}, Sacrifice this creature: Target black creature gets +1/+0 and gains first strike until end of turn.","activatedAbilities":[{"id":"enslaved-dwarf-ability","oracleText":"{R}, Sacrifice this creature: Target black creature gets +1/+0 and gains first strike until end of turn.","cost":{"mana":{"R":1},"sacrifice":true},"useStack":true,"effects":[{"op":"pump","target":{"target":0},"power":1,"toughness":0,"duration":{"phase":"end-of-turn"}},{"op":"grantAbility","target":{"target":0},"ability":"first strike","duration":{"phase":"end-of-turn"}}],"targetRequirement":{"type":"Creature","count":1,"colorFilter":"B"}}]},"botReach":"played"},
 
