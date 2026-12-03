@@ -798,7 +798,7 @@ A rule of judgement for one **Decision Class**, in a player's words, agreed betw
 _Avoid_: Rule (the game's rules are the Comprehensive Rules'), heuristic, prompt, root rule
 
 **Archetype Primer**:
-How one **Archetype** is played, in the project's own words: what the deck is trying to do, which plays come first and why, what it fears. Distilled from what strong players have published and approved by the owner; the sources are read, never kept. Read by the language model before it gives a **Synthetic Verdict** on a position where that archetype is played, and kept on the same measured terms as a **Play Guideline**.
+How one plan is played, in the project's own words — a plan being an **Archetype** row, or `midrange` or `tempo` (plans of a deck, never of a card, so not Catalogue rows): what the deck is trying to do, which plays come first and why, what it fears. Distilled from what strong players have published and approved by the owner; the sources are read, never kept. Read by the language model before it gives a **Synthetic Verdict** on a position where that archetype is played, and kept on the same measured terms as a **Play Guideline**.
 _Avoid_: Deck guide, strategy article, knowledge base, **Plan** (one player's stated intent in one game), **Deck Needs** (what the cards carry)
 
 **Card Residual**:
