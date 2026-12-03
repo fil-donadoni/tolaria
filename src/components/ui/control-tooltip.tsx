@@ -5,10 +5,9 @@ import { hasVisibleText } from "./has-visible-text";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 import { withSymbols } from "~/lib/oracle-text";
 
-/** A control's hover tooltip (issue #9835): its name, a 5–8 word description
+/** A control's hover tooltip: its name, a 5–8 word description
  *  in small type under it, and — for an ICON-ONLY control — its hotkey's
- *  keycap. A labelled control already draws its keycap after the label
- *  (issue #9833), so it passes no `hotkey` here.
+ *  keycap. A labelled control already draws its keycap after the label, so it passes no `hotkey` here.
  *
  *  It opens at once on an icon-only trigger (the tooltip is its only label)
  *  and after 300 ms beside visible text (issue #11626) — `iconOnly`, which
