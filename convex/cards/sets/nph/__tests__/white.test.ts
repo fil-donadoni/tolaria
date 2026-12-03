@@ -1,5 +1,5 @@
 // nph white — Puresteel Paladin: Metalcraft equip {0} grant (CR 613.1f layer 6,
-// CR 611.2c "as long as") and the Equipment-enters optional draw (CR 603.6a).
+// CR 611.3a "as long as") and the Equipment-enters optional draw (CR 603.6a).
 import { describe, it, expect } from "vitest";
 import {
     makeInstance,
@@ -56,7 +56,7 @@ function board(artifactCount: number) {
 const ids = (c: CardInstanceState) =>
     getEffectiveActivatedAbilities(c).map((e) => e.ability.id);
 
-describe("Puresteel Paladin metalcraft equip {0} (CR 613.1f, CR 611.2c)", () => {
+describe("Puresteel Paladin metalcraft equip {0} (CR 613.1f, CR 611.3a)", () => {
     it("grants equip {0} to your Equipment with three artifacts", () => {
         const { equip, oppEquip, extra } = board(3);
         expect(ids(equip)).toContain(GRANT_ID);

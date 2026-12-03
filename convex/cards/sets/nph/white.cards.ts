@@ -13,7 +13,7 @@ import { defineCard, hasMetalcraft } from "../../types";
 // three or more artifacts." — a layer-6 `activated-grant` (CR 613.1f / 113.1)
 // pushing a second, {0} Equip ability (CR 702.6a, sorcery-speed, targets a
 // creature you control) onto each Equipment you control, gated by the source
-// level `condition` (CR 611.2c) on `hasMetalcraft` (ability word, CR 207.2c).
+// level `condition` (CR 611.3a) on `hasMetalcraft` (ability word, CR 207.2c).
 // The printed Equip stays: the grant ADDS an ability, the controller picks
 // which cost to pay.
 // hand-tail: Metalcraft — Equipment you control have equip {0} as long as you control three or more artifacts. (#10598)
