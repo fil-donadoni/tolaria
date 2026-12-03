@@ -821,7 +821,11 @@ green run makes the same failure news again. A diverged primary that is the
 owner's own work is left standing and named in the notice: pull it by hand.
 For the command to reach a job, `bun run runner install` writes the
 installing shell's `TOLARIA_NOTIFY_CMD` into each runner's `.env`
-(actions/runner loads it into every job); on a headless Linux runner the
+(actions/runner loads it into every job). Install manages only that one line:
+it sets or replaces it in place and keeps every other line (actions/runner's
+own, hand-added ones such as `DATABASE_URL`, comments), writing nothing when
+the line already holds the value, and nothing at all when the variable is unset
+or empty; on a headless Linux runner the
 desktop fallback reaches nobody, so set it there. A runner that is fully
 offline notifies nobody by itself: its `sync` leg waits in the queue and
 GitHub's failed-run mail, after 24 h, is the signal.
