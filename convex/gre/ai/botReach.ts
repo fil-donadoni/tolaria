@@ -63,7 +63,11 @@ import {
     getCardColors,
     getColorsFromCost,
 } from "../../cards/colors";
-import type { CardDefinition, EffectForEachSelector } from "../../cards/types";
+import type {
+    CardDefinition,
+    EffectForEachSelector,
+    TargetRequirement,
+} from "../../cards/types";
 import { tryGetCardByName, tryGetDefinition } from "../../cards";
 import { matchesPermanentFilter } from "../../cards/filters";
 import { sweepPermanentFilter, UNREADABLE_SWEEP_FILTER } from "./latentBoard";
@@ -494,8 +498,9 @@ function pumpsOwnCreatures(def: CardDefinition): boolean {
  * generated library is basic lands the evaluator prices at nothing once the
  * lands are down — a draw finds nothing, so the Bot rightly passes over it.
  * The pose puts spells on top of the library. Only the holder's own draw makes
- * the claim: "target player draws" may be aimed at the opponent, and a draw
- * the holder does not get is not one the pose should sweeten.
+ * the claim: a draw the holder does not get is not one the pose should
+ * sweeten. A "target player draws" the holder may aim at itself is the same
+ * draw — {@link drawsForHolder} adds it.
  */
 function drawsForController(def: CardDefinition): boolean {
     const visit = (node: unknown): boolean => {
@@ -508,6 +513,56 @@ function drawsForController(def: CardDefinition): boolean {
         );
     };
     return visit(def.effects) || visit(def.modes);
+}
+
+/** CR 115.1 — may the holder name ITSELF for this requirement: a player (or
+ *  "any") target not restricted to an opponent? "Target opponent" may not
+ *  (Bargain); "target player" may (Overflowing Insight). */
+function admitsHolder(req: TargetRequirement | undefined): boolean {
+    if (req === undefined) return false;
+    const types = Array.isArray(req.type) ? req.type : [req.type];
+    return (
+        types.some((t) => t === "player" || t === "any") &&
+        req.controller !== "opponent" &&
+        req.controller !== "active"
+    );
+}
+
+/** Does a script make an announced target draw (a `draw` whose player is
+ *  `{ target: n }`), at any depth? */
+function drawsForTarget(node: unknown): boolean {
+    if (Array.isArray(node)) return node.some(drawsForTarget);
+    if (node === null || typeof node !== "object") return false;
+    const record = node as Record<string, unknown>;
+    const player = record.player;
+    return (
+        (record.op === "draw" &&
+            player !== null &&
+            typeof player === "object" &&
+            typeof (player as { target?: unknown }).target === "number") ||
+        Object.values(record).some(drawsForTarget)
+    );
+}
+
+/**
+ * CR 115.1 / 121.1 — does the SPELL script make the holder draw, either by
+ * naming the controller ({@link drawsForController}) or through a "target
+ * player draws" the holder may aim at itself? Overflowing Insight held is
+ * priced as the seven draws it promises, and seven basics off the filler pile
+ * are worth less than that, so the Bot rightly kept it. Aimed at the
+ * holder, the target draw is the controller's draw and earns the same pose.
+ * A target that cannot be the holder ("target opponent draws") makes no claim:
+ * the cards go to the opponent, never off the holder's library.
+ */
+function drawsForHolder(def: CardDefinition): boolean {
+    if (drawsForController(def)) return true;
+    if (admitsHolder(def.targetRequirement) && drawsForTarget(def.effects))
+        return true;
+    return (def.modes ?? []).some(
+        (mode) =>
+            admitsHolder(mode.targetRequirement ?? def.targetRequirement) &&
+            drawsForTarget(mode.effects)
+    );
 }
 
 /**
@@ -1131,7 +1186,7 @@ export function botReachSpec(
             count: LIBRARY_FILLER,
         });
     cards.push(...targetLibrary.cards);
-    if (drawsForController(def) || handRefillSpell(def))
+    if (drawsForHolder(def) || handRefillSpell(def))
         cards.push({
             name: DRAWN_SPELL,
             owner: "me",

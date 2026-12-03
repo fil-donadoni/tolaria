@@ -37,6 +37,8 @@ import {
     SACRIFICE_DRAW_SORCERY,
     MODAL_DRAW_SORCERY,
     OPPONENT_DRAW_SORCERY,
+    TARGET_PLAYER_DRAW_SORCERY,
+    TARGET_OPPONENT_DRAW_SORCERY,
 } from "./botReachPlay.fixture";
 
 describe("Bot-play sweep (ADR 0105 § 7.2) — core verdict classes and determinism", () => {
@@ -259,10 +261,34 @@ describe("Bot-play sweep (ADR 0105 § 7.2) — core verdict classes and determin
             withTemporaryDefinition(OPPONENT_DRAW_SORCERY, () => {
                 expect(topOfLibrary(OPPONENT_DRAW_SORCERY, seat)).toBe(land);
             });
+            // CR 115.1 — "target player draws" may be aimed at the holder;
+            // "target opponent draws" may not.
+            withTemporaryDefinition(TARGET_PLAYER_DRAW_SORCERY, () => {
+                expect(topOfLibrary(TARGET_PLAYER_DRAW_SORCERY, seat)).toBe(
+                    spell
+                );
+            });
+            withTemporaryDefinition(TARGET_OPPONENT_DRAW_SORCERY, () => {
+                expect(topOfLibrary(TARGET_OPPONENT_DRAW_SORCERY, seat)).toBe(
+                    land
+                );
+            });
             expect(topOfLibrary(getCardByName("Grizzly Bears"), seat)).toBe(
                 land
             );
         }
+    });
+
+    // CR 115.1 / 121.1 — "target player draws seven cards" held is priced as
+    // the seven draws it promises; seven basics off the filler pile were worth
+    // less and the Bot kept the card. Posed with spells to find, it casts the
+    // draw at itself, at both seats.
+    it("played — a target-player draw the holder may aim at itself", () => {
+        withTemporaryDefinition(TARGET_PLAYER_DRAW_SORCERY, () => {
+            expect(playBotReach(TARGET_PLAYER_DRAW_SORCERY)).toEqual({
+                outcome: "played",
+            });
+        });
     });
 
     // Issue #5029: CR 401.2 — the order of a library is hidden, so the search
