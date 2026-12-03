@@ -1827,6 +1827,17 @@ asynchronous — a session ends at push + `bun run land:ready <PR#>`
 deleted in issue #5654) — and `docs:ship` hands its PR to the same queue instead of merging inside `gate.ts heavy`.
 No lock exists any more (PR #7519).
 
+**The hand-off survives its caller** (issue #11700). `docs:ship` runs
+`land:ready` through `bun run gate:run land:ready <PR#>`, detached and
+re-attachable: killing `docs:ship` (a tool cap, a closed session) no longer
+kills the pre-queue check. A still-running or red hand-off prints that exact
+command; re-run it from the same worktree. A `land:ready` killed before its
+`finally` leaves the Derived Paths (`DERIVED_PATHS`,
+`scripts/lib/derive-sync.ts`) modified; the next run restores them to `HEAD`
+and says so. Any other dirty path still refuses. A docs PR that never
+reached the queue is listed by `queue:plan` as `unqueued`
+(`docs/guides/github-pipeline.md`).
+
 `docs:ship` refuses a changeset containing anything that is not `*.md` or under
 `docs/`: a mixed change goes through the ordinary branch, where the code
 decides the lane and the `check:docs` test list is appended to it (ADR 0136

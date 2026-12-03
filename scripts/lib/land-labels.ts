@@ -24,3 +24,22 @@ export const MANUAL_LABEL = "merge:manual";
  *  collector (`check:ui:batch`) walks every such PR in ONE batch and removes
  *  it. `land:ready` refuses a PR wearing it. */
 export const UI_OWED_LABEL = "ui-owed";
+/** The body line `docs:ship --no-merge` writes into the PR it opens (issue
+ *  #11700): the PR is deliberately left out of the merge queue, so
+ *  `queue:plan`'s `unqueued` list (`unqueuedDocsPrs`) exempts it. A body line,
+ *  not a label: `gh pr create` fails on a label the repo does not have. */
+export const DOCS_NO_MERGE_MARKER =
+    "docs:ship --no-merge — left open for review, not handed to the merge queue.";
+
+/** The argv of a docs PR's hand-off (issue #11700): `land:ready` through
+ *  the detached, re-attachable `gate:run`, so killing `docs:ship` (or the
+ *  tool call running it) does not kill the pre-queue check, and re-running
+ *  the same command from the same worktree re-attaches to it. */
+export function docsHandOffArgv(pr: number): string[] {
+    return ["bun", "run", "gate:run", "land:ready", String(pr)];
+}
+
+/** `docsHandOffArgv` as the command a person types. */
+export function docsHandOffCommand(pr: number): string {
+    return docsHandOffArgv(pr).join(" ");
+}

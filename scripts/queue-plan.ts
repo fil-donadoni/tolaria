@@ -69,6 +69,8 @@ import {
     parseStalledPrHours,
     stalledPrLine,
     stalledPrsOf,
+    unqueuedDocsPrLine,
+    unqueuedDocsPrs,
     type OpenPrFact,
     isStaleClaim,
     type BoardPriority,
@@ -1135,8 +1137,26 @@ function main(): void {
             ...repaired,
             ...plan.resume.map((r) => r.number),
         ]);
+        const openRows = fetchOpenPrRows((_cmd, args) => gh(args));
+        // Unqueued docs PRs (issue #11700): same rows, one body read per
+        // candidate only.
+        plan.unqueued = unqueuedDocsPrs(openRows, config.now, (n) => {
+            try {
+                return gh([
+                    "pr",
+                    "view",
+                    String(n),
+                    "--json",
+                    "body",
+                    "--jq",
+                    ".body",
+                ]);
+            } catch {
+                return null;
+            }
+        });
         const parked = parkedPrItems(
-            fetchOpenPrRows((_cmd, args) => gh(args)),
+            openRows,
             (n) => {
                 try {
                     const d = port.issueDetail(n);
@@ -1166,6 +1186,8 @@ function main(): void {
     // A warning, never a failure (issue #8258).
     for (const s of plan.stalledPrs ?? [])
         console.error(`queue:plan: ${stalledPrLine(s)}`);
+    for (const u of plan.unqueued ?? [])
+        console.error(`queue:plan: ${unqueuedDocsPrLine(u)}`);
 
     process.stdout.write(
         JSON.stringify(plan, null, process.argv.includes("--pretty") ? 2 : 0) +
