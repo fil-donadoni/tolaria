@@ -112,7 +112,12 @@ describe("the lock format carries the exam side (issue #10851)", () => {
         expect(serializeVerdictLock(lock)).toBe(text);
         // The committed lock carries an exam side since issue #10855; the
         // same lock without it still reads as having none and keeps its bytes.
-        const bare = serializeVerdictLock({ ...lock, examIds: undefined });
+        // Its corrections go with it: a correction names an exam Verdict.
+        const bare = serializeVerdictLock({
+            ...lock,
+            examIds: undefined,
+            corrections: undefined,
+        });
         expect(parseVerdictLock(bare)).not.toHaveProperty("examIds");
         expect(serializeVerdictLock(parseVerdictLock(bare))).toBe(bare);
     });
