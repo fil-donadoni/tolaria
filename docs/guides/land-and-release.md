@@ -203,7 +203,7 @@ production deploy.
 
 1. Fetches both branches. Same tip → "nothing new to gate": no gate, only
    step 8 for the release branch's tip — a retry after a red deploy (issue
-   #11476). `--deploy-only` goes straight to step 8 whatever the base did.
+   #11476); with `--dry-run` / `--gate-only`, nothing at all. `--deploy-only` goes straight to step 8 whatever the base did.
 2. `--dry-run` stops here, printing the tip and the commit count.
 3. Runs the [health gate](#g-health-gate) on the `origin/<base>` tip on the
    [heavy tier](#g-heavy-tier): a throwaway worktree at that sha,

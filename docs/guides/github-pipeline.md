@@ -1198,8 +1198,8 @@ release branch: `convex deploy`, `bun run build`, the seeds — ~15 minutes):
 `error`, or no terminal state in 30 minutes, is a red run naming the deploy
 URL. The branch has moved by then; only the deploy is owed. **A retry repeats
 the deploy alone**: re-running the job on a release branch already at the base
-tip skips the gate, and `deploy_only: true` does the same when the base has
-moved since. A last build that failed is redeployed through the Vercel Deploy
+tip skips the gate, and `deploy_only: true` (with `dry_run: false`; a dry run
+never redeploys) does the same when the base has moved since. A last build that failed is redeployed through the Vercel Deploy
 Hook in the `VERCEL_DEPLOY_HOOK_URL` repository secret (Vercel → Project →
 Settings → Git → Deploy Hooks, branch = the release branch); without it the
 run names the dashboard redeploy instead.

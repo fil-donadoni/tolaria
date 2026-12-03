@@ -557,11 +557,12 @@ describe("release.yml — dispatch under the release Environment (issue #5647)",
         );
     });
 
-    // Issue #11476: a retry of the deploy alone never gates, and both steps
+    // Issue #11476: a retry of the deploy alone never gates, never runs under
+    // the default-on dry run (it can redeploy production), and both steps
     // that can reach Vercel carry the Deploy Hook secret for a redeploy.
     it("deploy_only runs the deploy step alone, with the Deploy Hook secret", () => {
         expect(yml).toMatch(
-            /if: \$\{\{ inputs\.deploy_only \}\}\n\s+run: bun run release --deploy-only\n/
+            /if: \$\{\{ inputs\.deploy_only && !inputs\.dry_run \}\}\n\s+run: bun run release --deploy-only\n/
         );
         expect(
             yml.match(
