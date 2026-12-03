@@ -14,6 +14,8 @@
 // NOT decided by the search — this module counts how often that happens and
 // which mechanism actually picked the move.
 
+import type { PlaybookAbsence } from "./playbook/consult";
+
 /** How the final root pick was decided. Ordered from "the search decided" to
  *  the named hand-written rules. `mean-reward` = a single contender survived
  *  the `OUTCOME_EPS` window (the search's argmax stood alone).
@@ -281,6 +283,9 @@ export type PlaybookDecisionReading = {
     support: number;
     /** The proposal was the move made. */
     followed: boolean;
+    /** Set when the Playbook was asked and could not answer (issue #11341):
+     *  the decision was the Bot's alone. */
+    absence?: PlaybookAbsence;
 };
 
 export type RootDecisionSink = (record: RootDecisionRecord) => void;

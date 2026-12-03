@@ -93,7 +93,7 @@
 // clears the moment the bot acts.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useMutation } from "convex/react";
+import { useAction, useMutation } from "convex/react";
 import { useResilientQuery } from "~/hooks/useResilientQuery";
 import { useEscalationRecovery } from "~/hooks/useEscalationRecovery";
 import { useBotDriverExitReport } from "~/hooks/useBotDriverExitReport";
@@ -115,6 +115,7 @@ import {
     warmBrain,
 } from "~/lib/ai/brain-client";
 import { BRAIN_CONSULT_TIMEOUT_MS } from "~/lib/ai/consult-timeout";
+import type { PlaybookAsker } from "~/lib/ai/playbook-ask";
 import {
     breakConsultPath,
     noteBotMove,
@@ -697,6 +698,23 @@ export function useVsAiDriver(
     useEffect(() => {
         reportConsultFailureRef.current = reportConsultFailure;
     }, [reportConsultFailure]);
+    // ADR 0187 Decision 3 (issue #11341) — the Playbook question, asked of the
+    // server at each real Bot decision (`consultBrain`'s `playbook`). Read
+    // through a ref like the reports above: the consult outlives a render.
+    const proposePlaybook = useAction(api.playbook.propose);
+    const proposePlaybookRef = useRef(proposePlaybook);
+    useEffect(() => {
+        proposePlaybookRef.current = proposePlaybook;
+    }, [proposePlaybook]);
+    const askPlaybook = useCallback<PlaybookAsker>(
+        (request) =>
+            proposePlaybookRef.current({
+                position: request.position,
+                candidates: request.candidates,
+                k: request.k,
+            }),
+        []
+    );
     // The player LEAVING the board while the Bot is owed — navigation, a game
     // swap, a closed or hidden tab: the server deadline advances that window
     // either way, and files no Bot fault for a version the player left
@@ -1481,7 +1499,8 @@ export function useVsAiDriver(
                                 budget,
                                 knowledge,
                                 repetition.current,
-                                { gameId, steps }
+                                { gameId, steps },
+                                askPlaybook
                             )
                         )
                         .then(

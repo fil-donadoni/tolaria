@@ -259,6 +259,7 @@ import {
 // it is handed, never imports an implementation.
 import type {
     Playbook,
+    PlaybookAbsence,
     PlaybookKind,
     PlaybookProposal,
 } from "./ai/playbook/consult";
@@ -5430,6 +5431,12 @@ export type PlaybookTrace = {
     entries: PlaybookSupport[];
     /** The proposal was the move made. */
     followed: boolean;
+    /** Set when the Playbook was asked and could not answer (issue #11341):
+     *  the Bot played as it would have without it. */
+    absence?: PlaybookAbsence;
+    /** How long asking took before the search, in ms — the time the
+     *  search's budget gave up for it (issue #11341). Remote only. */
+    ms?: number;
 };
 
 /** Resolve `state`'s stack to a stable point so a one-shot eval breakdown
@@ -9483,6 +9490,10 @@ type PlaybookConsultation = {
     proposal: PlaybookProposal | null;
     move: Move | null;
     key: string | null;
+    /** Why an asked Playbook had nothing to say (issue #11341). */
+    absence?: PlaybookAbsence;
+    /** How long asking took before the search (issue #11341). */
+    ms?: number;
 };
 
 /** Ask `playbook` about the root (ADR 0187 Decision 2), or `null` when there
@@ -9507,11 +9518,16 @@ function consultPlaybook(
             ? moves[asked.index]
             : null;
     const key = move ? treeKeyOf(state, playerId, playerId, move) : null;
+    // Read AFTER `propose`: a remote Playbook learns only there that the
+    // answer does not fit these candidates (`playbook/remote.ts`).
+    const absence = playbook.absence;
     return {
         kind: playbook.kind,
         proposal: move ? asked : null,
         move,
         key,
+        ...(absence ? { absence } : {}),
+        ...(playbook.ms !== undefined ? { ms: playbook.ms } : {}),
     };
 }
 
@@ -9524,6 +9540,7 @@ function playbookReadingOf(
         proposalKey: consulted.key,
         nearestDistance: consulted.proposal?.nearestDistance ?? null,
         support: consulted.proposal?.support.length ?? 0,
+        ...(consulted.absence ? { absence: consulted.absence } : {}),
     };
 }
 
@@ -9543,6 +9560,8 @@ function playbookTraceOf(
         followed:
             consulted.key !== null &&
             treeKeyOf(state, playerId, playerId, chosen) === consulted.key,
+        ...(consulted.absence ? { absence: consulted.absence } : {}),
+        ...(consulted.ms !== undefined ? { ms: consulted.ms } : {}),
     };
 }
 
@@ -9720,6 +9739,119 @@ export function forEachTreeNode(root: Node, visit: (node: Node) => void): void {
     }
 }
 
+/** The root a search runs on: `rootState` with the decklist colour evidence
+ *  this search is allowed to hold stamped on it (issue #3533; see
+ *  `runSearchWithTrace`). Shallow copy, never a mutation: the caller owns its
+ *  state object. Left the same object when there is nothing to stamp. */
+function stampedRoot(
+    rootState: GameState,
+    playerId: string,
+    opponentModel: ReturnType<typeof resolveOpponentModel>,
+    deckKnowledge?: DeckKnowledgeBySeat
+): GameState {
+    const deckColors =
+        opponentModel === "blind"
+            ? undefined
+            : deckColorsForSearch(deckKnowledge, playerId);
+    return deckColors
+        ? { ...rootState, deckColorKnowledge: deckColors }
+        : rootState;
+}
+
+/** The real root's candidate moves, in the search's own order, with the
+ *  moves denied at the root and the mode-combination truncations met on the
+ *  way. ONE function for the search and for the Playbook question asked
+ *  before it (ADR 0187 Decision 3, issue #11341), so the question's
+ *  candidates are the search's, index for index. */
+type RootCandidates = {
+    moves: Move[];
+    deniedAtRoot: Move[];
+    truncations: ModeCombinationTruncation[];
+};
+
+function rootCandidates(
+    state: GameState,
+    playerId: string,
+    repetition?: RepetitionHistory
+): RootCandidates {
+    // Dominance pruning (issue #1887) runs EXACTLY ONCE per search, here, on
+    // the real root state — not at every tree node (issue #1905 review finding
+    // 3: that cost 42.6% of the wall clock of an iteration-budgeted search).
+    // The dropped moves become a deny-set for the tree's root layer, so the
+    // proof is paid for once and honoured everywhere it matters.
+    const deniedAtRoot: Move[] = [];
+    const truncations: ModeCombinationTruncation[] = [];
+    let moves = enumerateRootMoves(state, playerId, {
+        onTruncated: (t) => truncations.push(t),
+        onPruned: (m) => deniedAtRoot.push(m),
+        onCollapsed: (m) => deniedAtRoot.push(m),
+    });
+    if (moves.length === 0) return { moves, deniedAtRoot, truncations };
+    // Issue #3590 — an optional loop (CR 104.4b / 732.5: nothing but the player
+    // ever stops one). A move this seat already took in this step, with no
+    // progress since (`ai/repetition.ts`), would only run the lap again, so it
+    // is denied — the same deny-set shape as the dominance and collapse
+    // verdicts above, and for the same reason it reaches the tree's root layer
+    // through `deniedAtRoot`. Not an `evaluate` term and not a root rule: the
+    // history is not in the state, so no weight could see it. `pass` is never
+    // denied and the list is never emptied, so each no-progress repeat
+    // strictly shrinks a finite set and the loop ends.
+    const repeated = repeatedMoveKeys(repetition, state, playerId);
+    // Only where a loop exit is on offer (`pass` at a priority node, the decline
+    // of a may-pay, issue #3657): a mandatory choice offers no way out of a loop,
+    // and forcing a different answer there would trade a correct answer for a
+    // worse one without stopping anything.
+    if (repeated.size > 0 && moves.some(isLoopExit)) {
+        const kept = moves.filter(
+            (m) => isLoopExit(m) || !repeated.has(repetitionKeyAt(state, m))
+        );
+        if (kept.length > 0 && kept.length < moves.length) {
+            const mList = moves;
+            for (let j = 0; j < mList.length; j++) {
+                const m = mList[j];
+                if (!kept.includes(m)) deniedAtRoot.push(m);
+            }
+            moves = kept;
+        }
+    }
+    return { moves, deniedAtRoot, truncations };
+}
+
+/** Whether the root holds a real decision: more than one candidate, and no
+ *  forced mulligan window. Anything else is answered without a search, a
+ *  trace or a Playbook question. */
+function isRealRootDecision(state: GameState, moves: readonly Move[]): boolean {
+    return moves.length > 1 && state.phase !== "MULLIGAN";
+}
+
+/** The candidates a Playbook question is asked about (ADR 0187 Decision 3,
+ *  issue #11341): the real root's, exactly as `searchWithTrace` will enumerate
+ *  them for `playerId` with the same knowledge and history, on the root it
+ *  will run on — or `null` when the search would ask nothing (not this seat's
+ *  decision, no real decision). Run under the same search variant as the
+ *  search it precedes; outside a ladder that is none. */
+export function playbookRootCandidates(
+    rootState: GameState,
+    playerId: string,
+    deckKnowledge?: DeckKnowledgeBySeat,
+    repetition?: RepetitionHistory
+): { state: GameState; moves: Move[] } | null {
+    if (decidingPlayer(rootState) !== playerId) return null;
+    const state = stampedRoot(
+        rootState,
+        playerId,
+        resolveOpponentModel(getSearchVariant()),
+        deckKnowledge
+    );
+    beginDominanceDecision();
+    try {
+        const { moves } = rootCandidates(state, playerId, repetition);
+        return isRealRootDecision(state, moves) ? { state, moves } : null;
+    } finally {
+        endDominanceDecision();
+    }
+}
+
 function runSearchWithTrace(
     rootState: GameState,
     playerId: string,
@@ -9769,16 +9901,12 @@ function runSearchWithTrace(
     // that kept the decklist at the root would stop being blind at exactly
     // the seam this evidence feeds (`determinize` clears it on that path too,
     // so the invariant holds from either end).
-    const deckColors =
-        opponentModel === "blind"
-            ? undefined
-            : deckColorsForSearch(deckKnowledge, playerId);
-    // Shallow copy, never a mutation: `searchWithTrace` does not own the
-    // caller's state object, and every consumer below treats the root as
-    // read-only. Left byte-identical when there is nothing to stamp.
-    const state: GameState = deckColors
-        ? { ...rootState, deckColorKnowledge: deckColors }
-        : rootState;
+    const state: GameState = stampedRoot(
+        rootState,
+        playerId,
+        opponentModel,
+        deckKnowledge
+    );
     // Root rules disabled for this search (issue #3399). Same one place, same
     // reason: `selectRootMove` takes the set as an argument rather than
     // reading the module-global itself. Empty outside a run that asks.
@@ -9787,49 +9915,15 @@ function runSearchWithTrace(
     // reason. `null` outside a Line run under a forced-guide arm.
     const forcedGuide = resolveForcedGuide(getSearchVariant());
 
-    // Dominance pruning (issue #1887) runs EXACTLY ONCE per search, here, on
-    // the real root state — not at every tree node (issue #1905 review finding
-    // 3: that cost 42.6% of the wall clock of an iteration-budgeted search).
-    // The dropped moves become a deny-set for the tree's root layer, so the
-    // proof is paid for once and honoured everywhere it matters.
-    const deniedAtRoot: Move[] = [];
-    const truncations: ModeCombinationTruncation[] = [];
-    let moves = enumerateRootMoves(state, playerId, {
-        onTruncated: (t) => truncations.push(t),
-        onPruned: (m) => deniedAtRoot.push(m),
-        onCollapsed: (m) => deniedAtRoot.push(m),
-    });
+    const { moves, deniedAtRoot, truncations } = rootCandidates(
+        state,
+        playerId,
+        repetition
+    );
     if (moves.length === 0) return { move: null, trace: null };
-    // Issue #3590 — an optional loop (CR 104.4b / 732.5: nothing but the player
-    // ever stops one). A move this seat already took in this step, with no
-    // progress since (`ai/repetition.ts`), would only run the lap again, so it
-    // is denied — the same deny-set shape as the dominance and collapse
-    // verdicts above, and for the same reason it reaches the tree's root layer
-    // through `deniedAtRoot`. Not an `evaluate` term and not a root rule: the
-    // history is not in the state, so no weight could see it. `pass` is never
-    // denied and the list is never emptied, so each no-progress repeat
-    // strictly shrinks a finite set and the loop ends.
-    const repeated = repeatedMoveKeys(repetition, state, playerId);
-    // Only where a loop exit is on offer (`pass` at a priority node, the decline
-    // of a may-pay, issue #3657): a mandatory choice offers no way out of a loop,
-    // and forcing a different answer there would trade a correct answer for a
-    // worse one without stopping anything.
-    if (repeated.size > 0 && moves.some(isLoopExit)) {
-        const kept = moves.filter(
-            (m) => isLoopExit(m) || !repeated.has(repetitionKeyAt(state, m))
-        );
-        if (kept.length > 0 && kept.length < moves.length) {
-            const mList = moves;
-            for (let j = 0; j < mList.length; j++) {
-                const m = mList[j];
-                if (!kept.includes(m)) deniedAtRoot.push(m);
-            }
-            moves = kept;
-        }
-    }
     // No real decision (e.g. a forced mulligan window) — return immediately
     // without paying for search (and with no trace to explain).
-    if (moves.length === 1 || state.phase === "MULLIGAN") {
+    if (!isRealRootDecision(state, moves)) {
         return { move: moves[0], trace: null };
     }
 

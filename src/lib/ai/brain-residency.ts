@@ -29,6 +29,7 @@ import { publicStateDefinitionIds } from "~/lib/publicStateDefinitionIds";
 import type { BrainRequest } from "./brain-request";
 import type { BrainCalibrate } from "./brain-calibration";
 import type { BrainPonder, BrainPonderStop } from "@convex/gre/ai/ponder";
+import type { BrainPlaybookQuestion } from "@convex/gre/ai/playbook/question";
 
 /** The worker's Manifest, posted by `primeBrain` (`./brain-client`) ahead of
  *  the consults that need it. */
@@ -43,7 +44,8 @@ export type BrainWorkerMessage =
     | BrainPrime
     | BrainCalibrate
     | BrainPonder
-    | BrainPonderStop;
+    | BrainPonderStop
+    | BrainPlaybookQuestion;
 
 export function isBrainPrime(
     message: BrainWorkerMessage

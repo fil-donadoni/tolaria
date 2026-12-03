@@ -213,6 +213,8 @@ vi.mock("@convex/_generated/api", () => ({
             reportConsultFailure: "reportConsultFailure",
             reportDriverExit: "reportDriverExit",
         },
+        // Issue #11341 — the Playbook question (`useAction`).
+        playbook: { propose: "playbook:propose" },
     },
 }));
 
@@ -298,6 +300,12 @@ vi.mock("convex/react", async () => {
         useQuery: resolve,
         useQueries: mockUseQueries(resolve),
         useMutation,
+        // Issue #11341 — the Playbook question; the inline Brain of these
+        // suites never asks it.
+        useAction: () => async () => ({
+            answered: false,
+            absence: "unconfigured",
+        }),
     };
 });
 
