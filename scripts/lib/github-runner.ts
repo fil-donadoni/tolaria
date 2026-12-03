@@ -378,10 +378,29 @@ export interface InstallInput {
     forceRestart?: boolean;
 }
 
-/** The runner's `.env` for `notifyCmd` (actions/runner reads `<dir>/.env`
- *  into job environments at start). Pure. */
-export function runnerEnvFile(notifyCmd: string): string {
-    return `TOLARIA_NOTIFY_CMD=${notifyCmd}\n`;
+const NOTIFY_ENV_KEY = "TOLARIA_NOTIFY_CMD";
+
+/** The runner's `.env` after install sets `TOLARIA_NOTIFY_CMD` (actions/runner
+ *  reads `<dir>/.env` into job environments at start). A pure merge: only that
+ *  line is set or replaced in place; every other line (actions/runner's own,
+ *  the owner's hand edits, comments, blanks) stays as it was, in order
+ *  (issue #11715). `current` null = no file: just the one line. */
+export function runnerEnvFile(
+    current: string | null,
+    notifyCmd: string
+): string {
+    const line = `${NOTIFY_ENV_KEY}=${notifyCmd}`;
+    if (current === null || current === "") return `${line}\n`;
+    const lines = current.split("\n");
+    const at = lines.findIndex((l) => l.startsWith(`${NOTIFY_ENV_KEY}=`));
+    if (at >= 0) {
+        lines[at] = line;
+        return lines.join("\n");
+    }
+    // Append after the last line, keeping the file's trailing newline.
+    return current.endsWith("\n")
+        ? `${current}${line}\n`
+        : `${current}\n${line}\n`;
 }
 
 /** What `machine.json` remembers: the host name and the role counts. */
@@ -625,15 +644,17 @@ export function planInstall(
                 argv: ["tar", "xzf", TARBALL_PLACEHOLDER, "-C", r.dir],
             });
         }
-        if (
-            input.notifyCmd !== undefined &&
-            (s.envText ?? null) !== runnerEnvFile(input.notifyCmd)
-        ) {
+        // A blank command is not a value: treated as unset (issue #11715).
+        const notifyCmd = input.notifyCmd?.trim() ? input.notifyCmd : undefined;
+        const envText = s.envText ?? null;
+        const mergedEnv =
+            notifyCmd === undefined ? null : runnerEnvFile(envText, notifyCmd);
+        if (mergedEnv !== null && mergedEnv !== envText) {
             steps.push({
                 kind: "write",
-                why: `${r.name}: TOLARIA_NOTIFY_CMD into its .env (a job's notices reach the owner; applied at the runner's next start)`,
+                why: `${r.name}: set TOLARIA_NOTIFY_CMD in its .env, keeping every other line (a job's notices reach the owner; applied at the runner's next start)`,
                 path: join(r.dir, ".env"),
-                content: runnerEnvFile(input.notifyCmd),
+                content: mergedEnv,
             });
         }
         if (!s.registered) {

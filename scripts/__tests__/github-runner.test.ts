@@ -14,6 +14,7 @@ import {
     renderRunnerPlist,
     renderRunnerSystemdTemplate,
     runnerAsset,
+    runnerEnvFile,
     runnerSpecs,
     sanitizeHost,
     serializeDeclaration,
@@ -500,6 +501,60 @@ describe("install plan", () => {
         expect(planInstall(inp, seen)).toEqual([]);
         // No notify command in the shell: an existing .env is not touched.
         expect(planInstall(input("linux"), seen)).toEqual([]);
+    });
+
+    describe("the .env merge keeps every other line (issue #11715)", () => {
+        const OWN =
+            "LANG=en_US.UTF-8\nNVM_BIN=/n/bin\n# owner\nDATABASE_URL=postgres://localhost/playbook_dev\n";
+        const envWrites = (inp: ReturnType<typeof input>, env: string) => {
+            const seen = installed(inp);
+            for (const r of inp.runners) seen.runners[r.name]!.envText = env;
+            return planInstall(inp, seen).filter(
+                (s) => s.kind === "write" && s.path.endsWith("/.env")
+            );
+        };
+
+        it("appends the managed line after the runner's own and hand-added lines", () => {
+            const inp = { ...input("linux"), notifyCmd: "notify" };
+            const writes = envWrites(inp, OWN);
+            expect(writes).toHaveLength(inp.runners.length);
+            for (const w of writes)
+                expect(w.kind === "write" && w.content).toBe(
+                    `${OWN}TOLARIA_NOTIFY_CMD=notify\n`
+                );
+        });
+
+        it("plans no write when the line already holds the value among other lines", () => {
+            const inp = { ...input("linux"), notifyCmd: "notify" };
+            expect(
+                envWrites(inp, `LANG=x\nTOLARIA_NOTIFY_CMD=notify\nA=b\n`)
+            ).toEqual([]);
+        });
+
+        it("replaces a different value in place, adding no second line", () => {
+            const inp = { ...input("linux"), notifyCmd: "new" };
+            const writes = envWrites(
+                inp,
+                `LANG=x\nTOLARIA_NOTIFY_CMD=old\nA=b\n`
+            );
+            for (const w of writes)
+                expect(w.kind === "write" && w.content).toBe(
+                    `LANG=x\nTOLARIA_NOTIFY_CMD=new\nA=b\n`
+                );
+        });
+
+        it("creates the file with the one line when there is none", () => {
+            expect(runnerEnvFile(null, "notify")).toBe(
+                "TOLARIA_NOTIFY_CMD=notify\n"
+            );
+        });
+
+        it("treats an empty or blank command as unset", () => {
+            for (const notifyCmd of ["", "  "]) {
+                const inp = { ...input("linux"), notifyCmd };
+                expect(envWrites(inp, OWN)).toEqual([]);
+            }
+        });
     });
 
     it("darwin: a changed plist on a running agent is booted out, then bootstrapped", () => {
