@@ -57,6 +57,11 @@ vi.mock("convex/react", () => {
 vi.mock("@convex/_generated/api", () => ({
     api: {
         users: { currentUser: "users:currentUser" },
+        playbookCapture: {
+            status: "playbookCapture:status",
+            answerNotice: "playbookCapture:answerNotice",
+            submitDecision: "playbookCapture:submitDecision",
+        },
         game: { getPublicState: "game:getPublicState" },
         gameReads: {
             getGameTick: "gameReads:getGameTick",
@@ -265,6 +270,7 @@ function gameOver(gameId: string, seatIds: readonly string[]) {
                 seatIds={seatIds}
                 viewerId={seatIds[0]}
                 seq={undefined}
+                vsAi
             />
             <VerdictProposalOffer gameId={gameId} onOpen={() => {}} />
         </>

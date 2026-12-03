@@ -45,6 +45,31 @@ PLAYBOOK_CONTRACT_WRITE=1 bunx vitest run convex/gre/ai/playbook/__tests__/playb
 
 then the private repository copies the new file.
 
+## Designated players' decisions
+
+Issue #11342 (ADR 0187 Amendment II). A [designated player](#g-designated-player)'s
+every decision in a vs-Bot game is kept as one record — the position, every
+legal move, the one made, the game, `seq`, the account and the game's side of
+the [split](#g-split) — in the Verdict Store's bucket under
+`playbook-designated/`, never beside the Verdicts.
+
+| Step                 | Where                                                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Designate an account | `npx convex env set PLAYBOOK_DESIGNATED_ACCOUNTS "<userId> <userId>"` on the deployment (ids separated by spaces or commas)     |
+| The notice           | Shown once on the board of the account's next vs-Bot game; nothing is kept until it is accepted; a decline is for good          |
+| The capture          | `useVerdictProposalCapture` → `designated-decision-forward.ts`: each decision lowered and sent in the Bot's idle time           |
+| The intake           | `playbookCapture.submitDecision` re-checks the account, the seat and the position, and queues the record in its outbox          |
+| The store            | `playbookCaptureDrain.drain`: writes, reads back, deletes the row; a failed write stays queued and is retried by the next drain |
+
+What can be lost: a decision whose move is not identified or whose position
+does not lower, one the server refuses, and every decision still queued in the
+tab when the game is left — each counted in a `playbook capture: decision
+dropped` report. A deployment without the Verdict Store's write key keeps its
+rows in the outbox.
+
+**The export does not read these records yet.** They are unmoderated: an
+agent's moderation comes first (issue #11718).
+
 ## What it never does
 
 - It writes nothing inside the checkout: the [entries](#g-entry) are the
@@ -94,3 +119,9 @@ way its right move's change did, by cosine distance. Each supporter votes
 
 The part that rebuilds each position and computes its vectors. It runs inside
 the blade vitest config, because a `scripts/` entry cannot import the engine.
+
+### <a id="g-designated-player"></a>Designated player
+
+An account the owner names in `PLAYBOOK_DESIGNATED_ACCOUNTS` that has accepted
+the notice: every decision of its vs-Bot games is kept as a record for the
+Playbook, after moderation (`GLOSSARY.md` § Designated Player).
