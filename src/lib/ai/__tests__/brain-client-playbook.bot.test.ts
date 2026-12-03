@@ -10,6 +10,10 @@ import type { BrainRequest } from "@convex/gre/ai/brainRequest";
 import { DIFFICULTY_BUDGETS } from "@convex/gre/difficulty";
 import type { PlaybookAskResult } from "@convex/playbookService";
 import {
+    PLAYBOOK_CONTRACT_VERSION,
+    PLAYBOOK_REFERENCE_METRIC,
+} from "@convex/gre/ai/playbook/contract";
+import {
     BRAIN_CONSULT_TIMEOUT_MS,
     consultBrain,
     disposeBrain,
@@ -19,8 +23,8 @@ import { PLAYBOOK_ASK_TIMEOUT_MS, type PlaybookAsker } from "../playbook-ask";
 const EXPERT = DIFFICULTY_BUDGETS.expert;
 const QUESTION = {
     request: {
-        contract: 1 as const,
-        metric: "l1-unweighted" as const,
+        contract: PLAYBOOK_CONTRACT_VERSION,
+        metric: PLAYBOOK_REFERENCE_METRIC,
         k: 5,
         position: [["a", 1]] as [string, number][],
         candidates: [[["a", 2]], [["a", 3]]] as [string, number][][],
@@ -30,7 +34,7 @@ const QUESTION = {
 const ANSWER: PlaybookAskResult = {
     answered: true,
     answer: {
-        contract: 1,
+        contract: PLAYBOOK_CONTRACT_VERSION,
         candidates: [
             { index: 0, support: [] },
             { index: 1, support: [] },

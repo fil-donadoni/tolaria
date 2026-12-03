@@ -12,7 +12,10 @@ import {
     PLAYBOOK_SERVICE_TIMEOUT_MS,
     type PlaybookFetch,
 } from "../playbookService";
-import { playbookRequestOf } from "../gre/ai/playbook/contract";
+import {
+    PLAYBOOK_CONTRACT_VERSION,
+    playbookRequestOf,
+} from "../gre/ai/playbook/contract";
 
 const CONFIG = { url: "https://playbook.test", key: "k".repeat(40) };
 const REQUEST = playbookRequestOf(
@@ -27,7 +30,7 @@ const REQUEST = playbookRequestOf(
 /** What a service might send: the answer, plus fields that must never reach
  *  a browser — an entry's position, its candidates, its right move. */
 const LEAKY = {
-    contract: 1,
+    contract: PLAYBOOK_CONTRACT_VERSION,
     candidates: [
         {
             index: 0,
@@ -111,7 +114,7 @@ describe("what reaches the browser (issue #11341)", () => {
     it("is only the support and the identities: no entry's position or move list", () => {
         const answer = clientAnswerOf(LEAKY, 2);
         expect(answer).toEqual({
-            contract: 1,
+            contract: PLAYBOOK_CONTRACT_VERSION,
             candidates: [
                 {
                     index: 0,
@@ -134,7 +137,12 @@ describe("what reaches the browser (issue #11341)", () => {
 
     it("is nothing when the JSON is not an answer to this request", () => {
         expect(clientAnswerOf(null, 2)).toBeNull();
-        expect(clientAnswerOf({ ...LEAKY, contract: 2 }, 2)).toBeNull();
+        expect(
+            clientAnswerOf(
+                { ...LEAKY, contract: PLAYBOOK_CONTRACT_VERSION + 1 },
+                2
+            )
+        ).toBeNull();
         expect(clientAnswerOf(LEAKY, 3)).toBeNull();
         expect(clientAnswerOf({ ...LEAKY, proposal: 2 }, 2)).toBeNull();
         const badKind = structuredClone(LEAKY);
