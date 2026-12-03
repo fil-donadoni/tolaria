@@ -68,7 +68,10 @@
  *   - `local-action-unscanned` — a `uses: ./…` the guard does not read.
  *   - `job-setup-contract` — the shared job setup lost its token mask or a
  *     pinned toolchain step, or nests an action (whose post step would run
- *     after the job worktree is removed).
+ *     after the job worktree is removed), or conditions a step other than
+ *     `worktree:init` or that one on anything but
+ *     `inputs.bootstrap != 'toolchain'` with `full` the input's default (a
+ *     job opts OUT of the bootstrap, never out of the toolchain).
  *   - `corpus-exclusion-gating` — `TOLARIA_HOSTED_NO_VERDICT_CORPUS` (the
  *     hosted advisory lane's one recorded test exclusion) named
  *     in a workflow holding a self-hosted job, or in a shared action: a lane
@@ -378,6 +381,10 @@ function isSupersedingGroup(c: unknown): boolean {
     );
 }
 export const JOB_SETUP_FILE = ".github/actions/job-setup/action.yml";
+/** The one condition the shared job setup may carry, on its `worktree:init`
+ *  step (issue #11703): `with: { bootstrap: toolchain }` skips the
+ *  bootstrap, every other value — the default `full`, a typo — runs it. */
+export const BOOTSTRAP_SKIP_IF = "${{ inputs.bootstrap != 'toolchain' }}";
 /** A GitHub-hosted runner image (`ubuntu-24.04`, `macos-15`, …). Anything
  *  else — `self-hosted`, a role label, but also `Linux`, `macOS`, `X64`,
  *  `ARM64`, which every self-hosted runner carries by default and GitHub
@@ -784,6 +791,25 @@ function checkAction(f: SourceFile, out: Violation[]): void {
     contract(
         "the tree is bootstrapped by `bun run worktree:init`",
         runs.some((r) => r.includes("bun run worktree:init"))
+    );
+    // A job may skip the bootstrap, never the toolchain (issue #11703).
+    const conditionOk = (step: unknown, i: number) => {
+        const cond = isObj(step) ? step.if : undefined;
+        if (cond === undefined) return true;
+        return (
+            runs[i].includes("bun run worktree:init") &&
+            cond === BOOTSTRAP_SKIP_IF
+        );
+    };
+    contract(
+        `only \`worktree:init\` is conditional, and only on \`${BOOTSTRAP_SKIP_IF}\``,
+        steps.every(conditionOk)
+    );
+    const inputs = isObj(doc) && isObj(doc.inputs) ? doc.inputs : {};
+    const bootstrap = isObj(inputs.bootstrap) ? inputs.bootstrap : null;
+    contract(
+        "input `bootstrap` defaults to `full` (a job that passes nothing is bootstrapped)",
+        bootstrap === null || bootstrap.default === "full"
     );
 }
 

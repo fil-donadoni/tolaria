@@ -10,6 +10,7 @@ import {
     LONG_JOBS,
     LANE_JOBS,
     isSelfHosted,
+    BOOTSTRAP_SKIP_IF,
     JOB_SETUP_FILE,
     SUPERSEDED_GROUP,
     type RuleId,
@@ -617,6 +618,34 @@ describe("workflow structure guard", () => {
         expect(rules(fixture({ setup })).sort()).toEqual([
             "job-setup-contract",
             "unpinned-uses",
+        ]);
+    });
+
+    it("lets a job skip the bootstrap, never the toolchain (issue #11703)", () => {
+        expect(rules(fixture())).toEqual([]);
+        const skipNode = edit(
+            JOB_SETUP,
+            "          run: scripts/ci/setup-node.sh",
+            `          if: ${BOOTSTRAP_SKIP_IF}\n          run: scripts/ci/setup-node.sh`
+        );
+        expect(rules(fixture({ setup: skipNode }))).toEqual([
+            "job-setup-contract",
+        ]);
+        const otherCondition = edit(
+            JOB_SETUP,
+            BOOTSTRAP_SKIP_IF,
+            "${{ github.event_name == 'push' }}"
+        );
+        expect(rules(fixture({ setup: otherCondition }))).toEqual([
+            "job-setup-contract",
+        ]);
+        const toolchainByDefault = edit(
+            JOB_SETUP,
+            "        default: full",
+            "        default: toolchain"
+        );
+        expect(rules(fixture({ setup: toolchainByDefault }))).toEqual([
+            "job-setup-contract",
         ]);
     });
 

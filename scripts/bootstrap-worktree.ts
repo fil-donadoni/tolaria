@@ -51,6 +51,7 @@ import { dirname, join, resolve } from "node:path";
 import { writeDepsStamp } from "./lib/deps-stamp";
 import { refreshGeneratedApi, refreshReceipt } from "./lib/generated-api";
 import { ensureGitConfig } from "./lib/git-config-keys";
+import { installDeps } from "./lib/install-retry";
 import { copyFromPrimary } from "./lib/worktree-copies";
 import { seedWorktreeCaches } from "./lib/worktree-seed";
 
@@ -111,12 +112,13 @@ if (primary) {
 if (!existsSync(join(cwd, "node_modules")) || force) {
     // A CI job never rewrites the lockfile: a drifted `bun.lock` is a red
     // install, not a dirty tree `check:lane` refuses later (issue #5636).
-    const frozen = process.env.CI ? ["--frozen-lockfile"] : [];
-    if (run("bun", ["install", ...frozen])) {
+    const frozen = Boolean(process.env.CI);
+    // A transient registry fault clears on a second fetch (issue #11703).
+    if (installDeps(cwd, frozen)) {
         // What `land`'s `ensure-deps` step compares against (issue #6000).
         writeDepsStamp(cwd);
         done.push(
-            `node_modules (bun install${frozen.length ? " --frozen-lockfile" : ""})`
+            `node_modules (bun install${frozen ? " --frozen-lockfile" : ""})`
         );
     } else failed.push("bun install");
 } else {

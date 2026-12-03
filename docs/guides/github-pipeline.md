@@ -305,7 +305,16 @@ longer find it).
    owner's nvm, and no action for the allow-list to name or for a post step
    to outlive the worktree. The job's toolchain no longer depends on the
    service's `PATH` — the issue #5598 class;
-3. `bun run worktree:init`.
+3. `bun run worktree:init`, whose `bun install` is retried once (a
+   registry fault on a fresh hosted VM clears on a second fetch, issue
+   #11703) — unless the job passes `with: { bootstrap: toolchain }`.
+
+`bootstrap: toolchain` is for a job whose steps read no `node_modules`,
+corpus or generated file: `blade-robustness.yml`'s `plan` (builtins + git)
+and its verdict (a bash `case`). Such a job then does not fetch packages or
+a Scryfall bulk it never reads, so a fault there cannot red it. The
+structure guard's `job-setup-contract` allows that one condition, on the
+`worktree:init` step only, with `full` as the default.
 
 ### Public logs
 
