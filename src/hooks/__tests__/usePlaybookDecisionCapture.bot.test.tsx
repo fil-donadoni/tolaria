@@ -167,8 +167,8 @@ async function captureLandDrop(): Promise<{ human: string }> {
     return { human };
 }
 
-function mount(human: string) {
-    return render(
+function board(human: string) {
+    return (
         <VerdictProposalCapture
             gameId={GAME as Id<"games">}
             seatIds={[human]}
@@ -177,6 +177,10 @@ function mount(human: string) {
             vsAi
         />
     );
+}
+
+function mount(human: string) {
+    return render(board(human));
 }
 
 const submitted = () =>
@@ -228,6 +232,18 @@ describe("a designated player's decisions (issue #11342, ADR 0187 Decision 5)", 
         h.standing = "not-designated";
         const { human } = await captureLandDrop();
         mount(human);
+        await settle();
+        await settle();
+        expect(submitted()).toEqual([]);
+    });
+
+    it("a notice accepted mid-game captures from the next game, never the one it was shown in", async () => {
+        h.standing = "notice-owed";
+        const { human } = await captureLandDrop();
+        const { rerender } = mount(human);
+        await settle();
+        h.standing = "capturing";
+        rerender(board(human));
         await settle();
         await settle();
         expect(submitted()).toEqual([]);

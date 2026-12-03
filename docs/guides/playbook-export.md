@@ -53,13 +53,13 @@ legal move, the one made, the game, `seq`, the account and the game's side of
 the [split](#g-split) — in the Verdict Store's bucket under
 `playbook-designated/`, never beside the Verdicts.
 
-| Step                 | Where                                                                                                                           |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Designate an account | `npx convex env set PLAYBOOK_DESIGNATED_ACCOUNTS "<userId> <userId>"` on the deployment (ids separated by spaces or commas)     |
-| The notice           | Shown once on the board of the account's next vs-Bot game; nothing is kept until it is accepted; a decline is for good          |
-| The capture          | `useVerdictProposalCapture` → `designated-decision-forward.ts`: each decision lowered and sent in the Bot's idle time           |
-| The intake           | `playbookCapture.submitDecision` re-checks the account, the seat and the position, and queues the record in its outbox          |
-| The store            | `playbookCaptureDrain.drain`: writes, reads back, deletes the row; a failed write stays queued and is retried by the next drain |
+| Step                 | Where                                                                                                                               |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Designate an account | `npx convex env set PLAYBOOK_DESIGNATED_ACCOUNTS "<userId> <userId>"` on the deployment (ids separated by spaces or commas)         |
+| The notice           | Shown once on the board of the account's next vs-Bot game; capture starts with the game after it is accepted; a decline is for good |
+| The capture          | `useVerdictProposalCapture` → `designated-decision-forward.ts`: each decision lowered and sent in the Bot's idle time               |
+| The intake           | `playbookCapture.submitDecision` re-checks the account, the seat and the position, and queues the record in its outbox              |
+| The store            | `playbookCaptureDrain.drain`: writes, reads back, deletes the row; a failed write stays queued and is retried by the next drain     |
 
 What can be lost: a decision whose move is not identified or whose position
 does not lower, one the server refuses, and every decision still queued in the
