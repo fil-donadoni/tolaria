@@ -21,7 +21,7 @@
 // `verdict-proposal-store.ts` for the panel (issue #3986); the server keeps
 // no proposal. Leaving the game stops the judge and drops the residue.
 //
-// A DESIGNATED PLAYER (issue #11342, ADR 0187 Decision 5) is captured the
+// A DESIGNATED PLAYER (ADR 0187 Decision 5, Amendment II) is captured the
 // same way, judge or no judge: every decision that closes — not the sample —
 // is lowered and sent to the Playbook intake in the Bot's idle time
 // (`designated-decision-forward.ts`). The judge and the game-end list stay a
