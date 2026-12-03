@@ -15120,37 +15120,35 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             cards: [
                 { name: "Hibernation", owner: "me", zone: "hand" },
                 { name: "Island", owner: "me", zone: "battlefield", count: 4 },
-                { name: "Serra Angel", owner: "me", zone: "battlefield" },
-                {
-                    name: "Savannah Lions",
-                    owner: "me",
-                    zone: "battlefield",
-                    count: 2,
-                },
+                { name: "Savannah Lions", owner: "me", zone: "battlefield" },
                 { name: "Forest", owner: "opp", zone: "battlefield", count: 2 },
                 {
                     name: "Craw Wurm",
                     owner: "opp",
                     zone: "battlefield",
                     count: 2,
+                    summoningSick: false,
                 },
             ],
-            phase: "POSTCOMBAT_MAIN",
+            phase: "DECLARE_BLOCKERS",
+            activePlayer: "opp",
+            priority: "me",
+            combat: {
+                attackers: ["Craw Wurm", "Craw Wurm"],
+                confirmed: true,
+                blockers: [],
+                blockersConfirmed: true,
+            },
+            life: { me: 14 },
             turn: 6,
             libraryCount: 20,
         },
         bot: "me",
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2, 3, 4],
-        // DEMOTED TO `stretch` by issue #11473 (owner decision): with the
-        // hand term's lone wait the bounced Craw Wurms read as near-dead in a
-        // two-Forest hand, which makes the cast worth more, but the held
-        // instant's latent worth rises with it and the two tie (8/20 at 400
-        // iterations, every seed decided by `material-tiebreak`). Tracked by
-        // issue #11498.
-        tier: "stretch",
+        tier: "must",
         expect: { moves: [{ kind: "cast-spell", card: "Hibernation" }] },
-        note: "Issue #4781, position A of the bounce-sweep pair, re-cut by issue #4878. A `forEach` that returns `$each` to its owner's hand sat in hand at one representative victim's tempo whatever the board held; the hand term now prices it at the NET units of what it returns (CR 105.2: an object is the colour of its mana symbols, so the colourless Forests and the Bot's white creatures are no members). The sweep returns both Craw Wurms to a player with two Forests, who cannot recast either for four land drops, and leaves the Bot's three attackers facing an empty board. Hibernation is an instant, so casting in the opponent's upkeep is equivalent (the opponent has no mana to answer it and nothing left to add to the board before its main phase): the entry pins that the Bot does not leave the sweep in hand, and the search reaches the cast now. The first cut (seven green creatures against one Serra Angel) sat at a margin near −875, past `materialFull`: both branches clipped to the `terminalBand` floor, every run fell to `material-tiebreak`, and 3 of 10 wide seeds failed (issue #4878). This board keeps both branches inside the open band, so the cast wins by mean reward on every wide seed. What the pair checks is the RESOLVED swing, not the colour filter of the hand price: with that filter ignored (`sweepPermanentFilter` dropping `colors`) both positions stay green, because the search resolves the real sweep either way. Position B is the mirror and must hold.",
+        note: "Issue #4781, position A of the bounce-sweep pair, re-cut at the LAST window by issue #11498. Both Craw Wurms attack the Bot unblocked in the opponent's declare blockers step and the Bot holds priority: this is the last time Hibernation can answer the attack, because combat damage is dealt before anyone gets priority in the combat damage step (CR 510.1, then CR 510.3). Passing takes 12 (the Bot at 14, so not lethal: the entry measures the sweep's worth, not survival); casting removes both attackers from combat and returns them to a player with two Forests, who cannot recast either for four land drops. The earlier postcombat-main cut pinned a timing the rules do not force: casting then or in the opponent's upkeep reached the same leaves, the two arms tied on mean margin, and every seed fell to `material-tiebreak` (issue #11498). Every window before this one is equivalent to it; none after it exists. The hand term prices the sweep at the NET units of what it returns (CR 105.2: an object is the colour of its mana symbols, so the colourless Forests and the Bot's white Savannah Lions are no members). Position B is the mirror and must hold.",
     },
     {
         label: "bounce sweep: holds Hibernation when the Bot holds the green surplus",
