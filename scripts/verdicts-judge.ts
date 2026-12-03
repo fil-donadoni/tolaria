@@ -21,7 +21,7 @@ import {
     writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, extname, join, resolve } from "node:path";
+import { basename, dirname, extname, join, resolve } from "node:path";
 import type {
     JudgePositionsFile,
     JudgeResultRead,
@@ -31,9 +31,14 @@ import {
     armsOf,
     checkGuidanceNames,
     formatJudgeReport,
+    guidanceBody,
+    parseGuidanceMapFile,
+    restrictToMap,
     runJudge,
     sha256,
+    textsOfMap,
     type BrainRow,
+    type GuidanceMap,
     type GuidanceText,
     type JudgeResultFile,
 } from "./lib/verdict-judge";
@@ -87,11 +92,33 @@ function buildPositions(
     return file;
 }
 
+/** A guidance file as the model reads it: named by its base name, its
+ *  header block left out (`guidanceBody`). */
 function readGuidance(path: string): GuidanceText {
     return {
         name: basename(path, extname(path)),
-        text: readFileSync(path, "utf8"),
+        text: guidanceBody(readFileSync(path, "utf8")),
     };
+}
+
+/** A `--guidance-map` file: the arm is named by the map's base name; each
+ *  text is read once, however many positions read it. */
+function readGuidanceMap(path: string): GuidanceMap {
+    const entries = parseGuidanceMapFile(
+        JSON.parse(readFileSync(path, "utf8"))
+    );
+    const texts = new Map<string, GuidanceText>();
+    const byVerdict = new Map<string, GuidanceText>();
+    for (const [id, rel] of Object.entries(entries)) {
+        const file = resolve(dirname(path), rel);
+        let text = texts.get(file);
+        if (!text) {
+            text = readGuidance(file);
+            texts.set(file, text);
+        }
+        byVerdict.set(id, text);
+    }
+    return { name: basename(path, extname(path)), byVerdict };
 }
 
 async function main(): Promise<void> {
@@ -99,7 +126,7 @@ async function main(): Promise<void> {
     const args = parseJudgeArgs(process.argv.slice(2));
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 
-    const positions: JudgePositionsFile = args.positions
+    const rendered: JudgePositionsFile = args.positions
         ? (JSON.parse(
               readFileSync(args.positions, "utf8")
           ) as JudgePositionsFile)
@@ -111,15 +138,24 @@ async function main(): Promise<void> {
         const out = resolve(
             args.out ?? join(tmpdir(), `verdicts-judge-positions-${stamp}.json`)
         );
-        writeFileSync(out, JSON.stringify(positions, null, 2) + "\n");
+        writeFileSync(out, JSON.stringify(rendered, null, 2) + "\n");
         console.log(
-            `verdicts:judge: ${positions.positions.length} positions rendered (${positions.errors.length} could not be built) → ${out}`
+            `verdicts:judge: ${rendered.positions.length} positions rendered (${rendered.errors.length} could not be built) → ${out}`
         );
         return;
     }
 
     const guidance = args.guidance.map(readGuidance);
-    checkGuidanceNames(guidance);
+    const guidanceMap = args.guidanceMap
+        ? readGuidanceMap(args.guidanceMap)
+        : undefined;
+    checkGuidanceNames(guidance, guidanceMap);
+    // A map's arm and the baseline are read on the same positions: the ones
+    // the map names.
+    const restricted = guidanceMap
+        ? restrictToMap(rendered, guidanceMap)
+        : undefined;
+    const positions = restricted?.file ?? rendered;
     const brainRows = args.brain
         ? ((
               JSON.parse(readFileSync(args.brain, "utf8")) as {
@@ -133,6 +169,7 @@ async function main(): Promise<void> {
         effort: args.effort,
         passes: args.passes,
         guidance,
+        guidanceMap,
         concurrency: args.concurrency,
         onAnswer: (a, done, total) => {
             if (done % 10 === 0 || done === total || a.error) {
@@ -142,7 +179,7 @@ async function main(): Promise<void> {
             }
         },
     });
-    const arms = armsOf(guidance).map((a) => a.name);
+    const arms = armsOf(guidance, guidanceMap).map((a) => a.name);
     const report = formatJudgeReport({
         positions,
         answers,
@@ -151,6 +188,8 @@ async function main(): Promise<void> {
         passes: args.passes,
         arms,
         brainRows,
+        guidanceMap,
+        leftOut: restricted?.leftOut,
     });
     const result: JudgeResultFile = {
         promptVersion: positions.promptVersion,
@@ -159,10 +198,23 @@ async function main(): Promise<void> {
         effort: args.effort,
         passes: args.passes,
         arms,
-        textsRead: guidance.map((g) => ({
-            name: g.name,
-            sha256: sha256(g.text),
-        })),
+        textsRead: [
+            ...guidance,
+            ...(guidanceMap ? textsOfMap(guidanceMap) : []),
+        ].map((g) => ({ name: g.name, sha256: sha256(g.text) })),
+        ...(guidanceMap
+            ? {
+                  guidanceMap: {
+                      name: guidanceMap.name,
+                      byVerdict: Object.fromEntries(
+                          [...guidanceMap.byVerdict].map(([id, t]) => [
+                              id,
+                              t.name,
+                          ])
+                      ),
+                  },
+              }
+            : {}),
         positions: positions.positions,
         positionErrors: positions.errors,
         answers,
