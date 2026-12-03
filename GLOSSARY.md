@@ -793,6 +793,10 @@ _Avoid_: Feature set, embedding, board encoding, card vector
 Tolaria's own body of judged play: positions, each kept with the move that is right there, which the **Brain** consults by likeness — the positions nearest the one it faces propose their move. Its entries have the shape of a **Verdict**. What it proposes steers the search first, and replaces it only where measurement shows the proposal is the right move often enough. It is the part of the project that is not published with the code. Part of it can be one source's alone — a named player's playbook.
 _Avoid_: Vector database, the vector (the **Generated Vector** is the inputs counted from one position, not this), case store, dataset, weights
 
+**Designated Player**:
+An account the owner names as a source of the **Playbook**, by its id in the deployment's configuration — never by a name in code. Once it has accepted a plain notice, every decision its human seat makes in a vs-Bot **Game** is kept: the position, every legal move, the one made, the **Game** and the account. Nobody else's play is a source. A captured decision is not yet a **Playbook** entry: it waits for an agent's moderation, so a bad one stays traceable to its account and **Game**. Declining the notice ends the designation's effect for good.
+_Avoid_: Pro player, trusted player, contributor
+
 **Play Guideline**:
 A rule of judgement for one **Decision Class**, in a player's words, agreed between the owner and the language model and read by the model before it gives a **Synthetic Verdict** in that class: "do not give a creature away in a block unless it prevents lethal damage or trades at least evenly". Written for the classes where the model judges worst. Kept only while the model, measured on players' **Verdicts** it was never shown, agrees with players more often with it than without it.
 _Avoid_: Rule (the game's rules are the Comprehensive Rules'), heuristic, prompt, root rule
