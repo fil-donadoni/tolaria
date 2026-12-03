@@ -714,6 +714,10 @@ _Avoid_: Player 1, first seat, home/away, seat index
 The pass from a live position to the **Scenario Spec** that describes it, always reporting what it could not carry. Not a serialisation: a translation with DECLARED loss, and the loss is what decides whether a position is judgeable at all.
 _Avoid_: Export, serialization, conversion, capture
 
+**Lowering Disposition**:
+What the **Lowering** does with one optional field of the live state, declared once per field: **lowered** (the **Scenario Spec** carries it), **inert** (it changes neither the legal moves nor the outcome of any move — pure bookkeeping, so losing it loses nothing) or **inexpressible** (the spec cannot carry it, so its presence is a **Refusal**). Inert is the narrow case: a field that leaves the candidates alone but changes what they do — a "prevent all combat damage this turn" — is never inert.
+_Avoid_: Allowlisted, residue, live-only state, captured
+
 **Refusal**:
 The outcome of a **Lowering** that stops with a NAMED cause instead of producing an approximate position. A refusal is data — its kinds are counted, so the tally says which missing capability costs the most positions — never an error to hide or a position to approximate past.
 _Avoid_: Error, failure, skip, dropped
