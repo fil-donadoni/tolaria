@@ -376,15 +376,9 @@
                 "count": 4
             },
             {
-                "name": "Serra Angel",
-                "owner": "me",
-                "zone": "battlefield"
-            },
-            {
                 "name": "Savannah Lions",
                 "owner": "me",
-                "zone": "battlefield",
-                "count": 2
+                "zone": "battlefield"
             },
             {
                 "name": "Forest",
@@ -396,10 +390,25 @@
                 "name": "Craw Wurm",
                 "owner": "opp",
                 "zone": "battlefield",
-                "count": 2
+                "count": 2,
+                "summoningSick": false
             }
         ],
-        "phase": "POSTCOMBAT_MAIN",
+        "phase": "DECLARE_BLOCKERS",
+        "activePlayer": "opp",
+        "priority": "me",
+        "combat": {
+            "attackers": [
+                "Craw Wurm",
+                "Craw Wurm"
+            ],
+            "confirmed": true,
+            "blockers": [],
+            "blockersConfirmed": true
+        },
+        "life": {
+            "me": 14
+        },
         "turn": 6,
         "libraryCount": 20
     },
