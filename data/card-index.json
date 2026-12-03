@@ -74943,6 +74943,14 @@
         "firstPrintSet": "lea"
     },
     {
+        "name": "Puresteel Paladin",
+        "scryfallId": "ca100248-fcd6-41ed-8d75-bcb473845edd",
+        "oracleId": "74a62c7b-4753-4af2-b7a1-9a4ae8988801",
+        "firstSet": "nph",
+        "firstPrintId": "ca100248-fcd6-41ed-8d75-bcb473845edd",
+        "firstPrintSet": "nph"
+    },
+    {
         "name": "Purify",
         "scryfallId": "5341da18-df05-4135-b948-7aa3e3d7a492",
         "oracleId": "cfd1b276-ef5d-4f60-9f63-a548ad315e07",
