@@ -30,6 +30,7 @@ import { describe, it, expect } from "vitest";
 import { getAllCards, registerTokenDefinition } from "..";
 import type { EffectOp, TargetRequirement } from "../types";
 import {
+    announcedSlotController,
     announcedSlotZone,
     announcedSpellRequirement,
     announcedTargetTypes,
@@ -262,19 +263,38 @@ function spellOf(site: DslSite): ReturnType<typeof announcedSpellRequirement> {
     );
 }
 
+/** Whose permanent the site's host announces as its target, when it says. */
+function controllerOf(
+    site: DslSite
+): ReturnType<typeof announcedSlotController> {
+    return announcedSlotController(
+        site.targetRequirement,
+        site.additionalTargetRequirements
+    );
+}
+
 function verdictOf(site: DslSite): SiteVerdict {
     const slotZone = slotZoneOf(site);
     const types = typesOf(site);
     const spell = spellOf(site);
+    const controller = controllerOf(site);
     const { plans, skipped } = planSmokeBranches(
         site.effects,
         site.host,
         slotZone,
         types,
-        spell
+        spell,
+        controller
     );
     const partial = plans.every((plan) => plan.kind === "skip")
-        ? planSmokePartial(site.effects, site.host, slotZone, types, spell)
+        ? planSmokePartial(
+              site.effects,
+              site.host,
+              slotZone,
+              types,
+              spell,
+              controller
+          )
         : null;
     return { site, plans, skipped, partial };
 }
@@ -417,7 +437,8 @@ describe("DSL Effect Script smoke sweep (ADR 0045, issue #804)", () => {
                             s.host,
                             slotZoneOf(s),
                             typesOf(s),
-                            spellOf(s)
+                            spellOf(s),
+                            controllerOf(s)
                         ).plans[p];
                         if (fresh?.kind === "run") {
                             const probe = {

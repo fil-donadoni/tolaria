@@ -11,6 +11,7 @@ import { registerTokenDefinition } from "../../../cards";
 import {
     abilityHost,
     activatedAbilitySourceOnBattlefield,
+    announcedSlotController,
     announcedSlotZone,
     announcedTargetTypes,
     ASSERTED_OP_KINDS,
@@ -3972,5 +3973,145 @@ describe("a self leaves-the-battlefield host — the departed source's counters 
             .flatMap((p) => p.battlefield)
             .find((c) => c.id === plan.scenario.targetPermanentIds[0]);
         expect(target?.counters?.["+1/+1"]).toBe(6);
+    });
+});
+
+describe("Equip's attach is modelled on the caster's own creature (issue #11530)", () => {
+    // CR 702.6a — "Equip [cost]" means "[Cost]: Attach this permanent to
+    // target creature you control." CR 701.3a — attaching puts the Equipment
+    // onto that object. `equipAbility()`'s literal script and requirement.
+    const equip: EffectOp[] = [{ op: "attach", target: { target: 0 } }];
+    const EQUIPMENT_HOST = abilityHost(
+        { types: ["Artifact"], subtypes: ["Equipment"] },
+        true
+    );
+    const planEquip = (
+        effects: EffectOp[],
+        host: ReturnType<typeof abilityHost>,
+        controller: "you" | "opponent" | undefined
+    ): Plan =>
+        planSmokeTest(
+            effects,
+            host,
+            "battlefield",
+            ["Creature"],
+            undefined,
+            controller
+        );
+
+    it("reads the controller off the host's one requirement only", () => {
+        const yours = {
+            type: "Creature",
+            count: 1,
+            controller: "you",
+        } as const;
+        expect(announcedSlotController(yours)).toBe("you");
+        expect(announcedSlotController(yours, [yours])).toBeUndefined();
+        expect(
+            announcedSlotController({ type: "Creature", count: 1 })
+        ).toBeUndefined();
+        expect(announcedSlotController(undefined)).toBeUndefined();
+    });
+
+    it("seeds the target on the caster's battlefield and asserts the source ends attached to it", () => {
+        const plan = planEquip(equip, EQUIPMENT_HOST, "you");
+        if (plan.kind !== "run") throw new Error(plan.reason);
+        const hostId = plan.scenario.targetPermanentIds[0]!;
+        const caster = plan.scenario.state.players.find(
+            (p) => p.id === CASTER_ID
+        )!;
+        const opponent = plan.scenario.state.players.find(
+            (p) => p.id === OPPONENT_ID
+        )!;
+        expect(caster.battlefield.map((c) => c.id)).toContain(hostId);
+        expect(opponent.battlefield.map((c) => c.id)).not.toContain(hostId);
+        expect(plan.scenario.sourcePermanentId).toBe(SOURCE_PERMANENT_ID);
+        // Not vacuous: before the ability resolves, nothing is attached.
+        expect(failedAssertions(plan)).toHaveLength(1);
+        resolveOnSeededSource(plan, equip, "gen-test-equip-host");
+        expect(failedAssertions(plan)).toEqual([]);
+        expect(
+            caster.battlefield.find((c) => c.id === SOURCE_PERMANENT_ID)
+                ?.attachedTo
+        ).toBe(hostId);
+    });
+
+    it.each<
+        [
+            string,
+            EffectOp[],
+            ReturnType<typeof abilityHost>,
+            "you" | "opponent" | undefined,
+        ]
+    >([
+        [
+            "an Equipment that is also a creature (CR 301.5c)",
+            equip,
+            abilityHost(
+                {
+                    types: ["Artifact", "Creature"],
+                    subtypes: ["Equipment"],
+                    power: 2,
+                    toughness: 2,
+                },
+                true
+            ),
+            "you",
+        ],
+        [
+            "a host that is no Equipment (CR 701.3b)",
+            equip,
+            abilityHost({ types: ["Artifact"] }, true),
+            "you",
+        ],
+        [
+            "a requirement naming no controller",
+            equip,
+            EQUIPMENT_HOST,
+            undefined,
+        ],
+        ["an opponent's creature", equip, EQUIPMENT_HOST, "opponent"],
+        [
+            "a just-created object named by ref",
+            [{ op: "attach", target: { ref: "$token" } }],
+            EQUIPMENT_HOST,
+            "you",
+        ],
+        [
+            "an explicit attachment other than $source",
+            [
+                {
+                    op: "attach",
+                    target: { ref: "$source" },
+                    attachment: { target: 0 },
+                },
+            ],
+            EQUIPMENT_HOST,
+            "you",
+        ],
+    ])(
+        "%s stays an unmodelled-object-or-zone skip",
+        (_, effects, host, controller) => {
+            const plan = planEquip(effects, host, controller);
+            expect(plan.kind).toBe("skip");
+            if (plan.kind !== "skip") return;
+            expect(plan.skips.map((s) => s.code)).toContain(
+                "unmodelled-object-or-zone"
+            );
+        }
+    );
+
+    it("a caster-side slot another Op also reads is a target-slot-shape skip", () => {
+        const plan = planEquip(
+            [
+                ...equip,
+                { op: "tapUntap", action: "tap", target: { target: 0 } },
+            ],
+            EQUIPMENT_HOST,
+            "you"
+        );
+        expect(plan.kind).toBe("skip");
+        if (plan.kind !== "skip") return;
+        expect(plan.skips.map((s) => s.code)).toEqual(["target-slot-shape"]);
     });
 });
