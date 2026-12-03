@@ -25,23 +25,61 @@ bun run verdicts:judge -- --brain /tmp/brain.json --out /tmp/judge.json
 # 3. The same, with and without two guidance texts, three passes:
 bun run verdicts:judge -- --brain /tmp/brain.json --passes 3 \
     --guidance guidelines/land-drop.md --guidance primers/tron.md --out /tmp/judge.json
+
+# 4. One pooled arm, each position reading its own deck's Primer:
+bun run verdicts:judge -- --passes 3 \
+    --guidance-map primers/decks/deck-primers.json --out /tmp/judge.json
 ```
 
-| Flag                          | Default                   | What it does                                                                            |
-| ----------------------------- | ------------------------- | --------------------------------------------------------------------------------------- |
-| `--model`, `--effort`         | `claude-opus-5-5`, `high` | The model and its reasoning budget, as the Judge gate ran them                          |
-| `--passes`                    | `1`                       | Each [arm](#g-arm) asks every position this many times                                  |
-| `--guidance <file>`           | none                      | One more [arm](#g-arm) per file; the [arm](#g-arm)'s name is the file's base name       |
-| `--brain <file>`              | none                      | The `verdicts:pick-agreement` OUT file; without it no class can be admitted             |
-| `--side exam\|all`, `--label` | `exam`                    | Which Verdicts are rendered                                                             |
-| `--build-only`, `--positions` | off                       | Render the positions to a file and stop (read them by hand); ask from such a file later |
-| `--concurrency`               | `4`                       | Model calls in flight                                                                   |
-| `--out <file>`                | the system tmpdir         | The [result file](#g-result-file)                                                       |
+| Flag                          | Default                   | What it does                                                                               |
+| ----------------------------- | ------------------------- | ------------------------------------------------------------------------------------------ |
+| `--model`, `--effort`         | `claude-opus-5-5`, `high` | The model and its reasoning budget, as the Judge gate ran them                             |
+| `--passes`                    | `1`                       | Each [arm](#g-arm) asks every position this many times                                     |
+| `--guidance <file>`           | none                      | One more [arm](#g-arm) per file; the [arm](#g-arm)'s name is the file's base name          |
+| `--guidance-map <file>`       | none                      | One [pooled arm](#g-pooled-arm), each position reading its own text; excludes `--guidance` |
+| `--brain <file>`              | none                      | The `verdicts:pick-agreement` OUT file; without it no class can be admitted                |
+| `--side exam\|all`, `--label` | `exam`                    | Which Verdicts are rendered                                                                |
+| `--build-only`, `--positions` | off                       | Render the positions to a file and stop (read them by hand); ask from such a file later    |
+| `--concurrency`               | `4`                       | Model calls in flight                                                                      |
+| `--out <file>`                | the system tmpdir         | The [result file](#g-result-file)                                                          |
 
 It prints agreement per [Decision Class](#g-decision-class) and overall, one
 column per [arm](#g-arm) with its difference from the no-guidance
 [arm](#g-arm) in points, the Brain's seed-averaged agreement beside them, and
 per [arm](#g-arm) the classes the [admission rule](#g-admission-rule) admits.
+
+A [guidance text](#g-guidance-text)'s leading `---` header block (its status,
+sources and measured delta) is never read by the model: only the body is.
+
+## <a id="pooled"></a>Guidance per position — the pooled arm
+
+`--guidance-map <file>` gives each position its own text: a deck Primer is
+read only by the positions whose deciding seat plays that deck (issue #11720).
+The file is a JSON object from Verdict id to the text that position reads,
+the path relative to the map file:
+
+```json
+{
+    "<Verdict id>": "merfolk.md",
+    "<another Verdict id>": "jund.md"
+}
+```
+
+The run then has two [arms](#g-arm): no guidance, and the
+[pooled arm](#g-pooled-arm), named after the map file's base name. **Both are
+asked only the positions the map names**, so the comparison is made on the
+same positions; the report says how many exam Verdicts the map left out. A
+map naming a Verdict the positions file does not hold is refused (a stale
+map: its text would go unread); one that could not be built is reported
+as usual.
+
+The pooled figure says whether the texts **as a set** raise agreement. It
+does not say which single text does. The report adds one line per text — its
+Verdicts, agreement without and with it, and how many positions rose or fell
+— printed for **information only**: a text read by a handful of Verdicts is
+never kept or dropped on its own figure. The [result file](#g-result-file)
+records the map (Verdict → text name), and every answer records the text it
+read.
 
 ## What it costs on 111 Verdicts
 
@@ -113,8 +151,15 @@ without it.
 
 ### <a id="g-arm"></a>Arm
 
-One reading condition: no guidance, or exactly one [guidance text](#g-guidance-text).
+One reading condition: no guidance, exactly one [guidance text](#g-guidance-text),
+or a [pooled arm](#g-pooled-arm) in which each position reads its own text.
 Comparing an [arm](#g-arm) with the no-guidance one is the with/without delta.
+
+### <a id="g-pooled-arm"></a>Pooled arm
+
+The [arm](#g-arm) of a guidance map: each position reads the one text the map
+names for it, and the arm is compared with no guidance on exactly the
+positions the map names. Its figure is the texts' effect as a set.
 
 ### <a id="g-pass"></a>Pass
 
