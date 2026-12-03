@@ -9,7 +9,7 @@ import {
     waitFor,
 } from "@testing-library/react";
 import { HOTKEYS } from "~/lib/hotkeys";
-import { HotkeyTooltip } from "../hotkey-tooltip";
+import { ControlTooltip } from "../control-tooltip";
 import { Keycap } from "../keycap";
 import { TooltipProvider } from "../tooltip";
 
@@ -64,10 +64,10 @@ describe("Keycap", () => {
     });
 });
 
-describe("HotkeyTooltip — an icon-only control's keycap", () => {
+describe("ControlTooltip — an icon-only control's keycap", () => {
     it("keeps the trigger's own name and children, and adds aria-keyshortcuts", () => {
         render(
-            <HotkeyTooltip
+            <ControlTooltip
                 label="Pass Turn"
                 hotkey={HOTKEYS.passTurn}
                 trigger={
@@ -87,7 +87,7 @@ describe("HotkeyTooltip — an icon-only control's keycap", () => {
         // The app mounts every page under `main.tsx`'s TooltipProvider.
         render(
             <TooltipProvider>
-                <HotkeyTooltip
+                <ControlTooltip
                     label="Pass Turn"
                     hotkey={HOTKEYS.passTurn}
                     trigger={<button type="button" aria-label="Pass Turn" />}

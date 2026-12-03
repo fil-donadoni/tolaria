@@ -30,7 +30,7 @@ export default function CardProfileHelpTip({
     second,
 }: CardProfileHelpTipProps) {
     return (
-        <Tooltip>
+        <Tooltip iconOnly>
             <TooltipTrigger
                 aria-label={`What ${rowId} means`}
                 className="inline-flex size-5 items-center justify-center rounded-sm text-text-muted hover:text-text"

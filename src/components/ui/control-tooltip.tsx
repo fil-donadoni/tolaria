@@ -1,18 +1,17 @@
 import type { ReactElement } from "react";
 import { ariaKeyShortcuts, type Hotkey } from "~/lib/hotkeys";
 import { Keycap } from "./keycap";
+import { hasVisibleText } from "./has-visible-text";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 import { withSymbols } from "~/lib/oracle-text";
 
-/** A control's hover tooltip (issue #9835): its name, a 5–8 word description
+/** A control's hover tooltip: its name, a 5–8 word description
  *  in small type under it, and — for an ICON-ONLY control — its hotkey's
- *  keycap. A labelled control already draws its keycap after the label
- *  (issue #9833), so it passes no `hotkey` here.
+ *  keycap. A labelled control already draws its keycap after the label, so it passes no `hotkey` here.
  *
- *  It opens only after `delay` ms of hover (1 s by default) and closes on
- *  leave — the kit `Tooltip`'s per-use delay, against the app provider's 0 —
- *  so a pointer crossing the controls on its way to the board flashes
- *  nothing.
+ *  It opens at once on an icon-only trigger (the tooltip is its only label)
+ *  and after 300 ms beside visible text (issue #11626) — `iconOnly`, which
+ *  defaults from whether the trigger shows any text — and closes on leave.
  *
  *  `trigger` is the control itself, rendered as the tooltip trigger (base-ui
  *  `render`), so it keeps its own props, children and `aria-label`; a
@@ -24,17 +23,17 @@ export function ControlTooltip({
     hotkey,
     trigger,
     side = "top",
-    delay = 1000,
+    iconOnly = !hasVisibleText(trigger),
 }: {
     label: string;
     description?: string;
     hotkey?: Hotkey;
     trigger: ReactElement;
     side?: "top" | "bottom" | "left" | "right";
-    delay?: number;
+    iconOnly?: boolean;
 }) {
     return (
-        <Tooltip delay={delay}>
+        <Tooltip iconOnly={iconOnly}>
             <TooltipTrigger
                 render={trigger}
                 // Spread, never `={undefined}`: a labelled trigger carries its

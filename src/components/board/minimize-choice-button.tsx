@@ -1,5 +1,5 @@
 import { Minus } from "lucide-react";
-import { HotkeyTooltip } from "~/components/ui/hotkey-tooltip";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 import { useMinimizedChoice } from "~/hooks/useMinimizedChoice";
 import { HOTKEYS } from "~/lib/hotkeys";
 
@@ -27,7 +27,7 @@ export default function MinimizeChoiceButton({
     // Icon-only: its `C` keycap rides in the tooltip (issue #9833) — the
     // same declaration `usePromptCollapseHotkey` matches.
     return (
-        <HotkeyTooltip
+        <ControlTooltip
             label="Minimize"
             hotkey={HOTKEYS.collapsePrompt}
             trigger={

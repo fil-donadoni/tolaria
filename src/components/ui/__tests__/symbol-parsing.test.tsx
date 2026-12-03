@@ -23,7 +23,6 @@ import {
     DialogTitle,
 } from "../dialog";
 import GameDialog from "../game-dialog";
-import { HotkeyTooltip } from "../hotkey-tooltip";
 import {
     Tooltip,
     TooltipContent,
@@ -168,7 +167,7 @@ describe("UI primitives render string content through the symbol parser (issue #
         );
         hover(view.getByRole("button", { name: "anchor" }));
         act(() => {
-            vi.advanceTimersByTime(1100);
+            vi.advanceTimersByTime(400);
         });
         expectSymbols(
             document.querySelector('[data-slot="tooltip-content"]')!,
@@ -176,11 +175,11 @@ describe("UI primitives render string content through the symbol parser (issue #
         );
     });
 
-    it("HotkeyTooltip label", () => {
+    it("ControlTooltip (hotkey) label", () => {
         vi.useFakeTimers();
         const view = render(
             <TooltipProvider>
-                <HotkeyTooltip
+                <ControlTooltip
                     label={TEXT}
                     hotkey={HOTKEYS.passPriority}
                     trigger={<button type="button">anchor</button>}
@@ -189,7 +188,7 @@ describe("UI primitives render string content through the symbol parser (issue #
         );
         hover(view.getByRole("button", { name: "anchor" }));
         act(() => {
-            vi.advanceTimersByTime(100);
+            vi.advanceTimersByTime(400);
         });
         expectSymbols(document.querySelector('[data-slot="tooltip-content"]')!);
     });
