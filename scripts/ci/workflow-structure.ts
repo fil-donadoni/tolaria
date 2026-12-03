@@ -70,9 +70,8 @@
  *     pinned toolchain step, or nests an action (whose post step would run
  *     after the job worktree is removed), or conditions a step other than
  *     `worktree:init` or that one on anything but
- *     `inputs.bootstrap != 'toolchain'` with `full` the input's default
- *     (issue #11703: a job opts OUT of the bootstrap, never out of the
- *     toolchain).
+ *     `inputs.bootstrap != 'toolchain'` with `full` the input's default (a
+ *     job opts OUT of the bootstrap, never out of the toolchain).
  *   - `corpus-exclusion-gating` — `TOLARIA_HOSTED_NO_VERDICT_CORPUS` (the
  *     hosted advisory lane's one recorded test exclusion) named
  *     in a workflow holding a self-hosted job, or in a shared action: a lane
