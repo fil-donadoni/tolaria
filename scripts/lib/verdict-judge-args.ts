@@ -8,6 +8,9 @@ export type JudgeArgs = {
     concurrency: number;
     /** Paths of Play Guidelines / Archetype Primers, one arm each. */
     guidance: string[];
+    /** A guidance map: one arm in which each position reads its own text
+     *  (issue #11720). Excludes `--guidance`. */
+    guidanceMap?: string;
     /** A `verdicts:pick-agreement` OUT file (`BLADE_VERDICT_SEARCH_OUT`). */
     brain?: string;
     /** A positions file from an earlier run (`--build-only`): skip the
@@ -22,7 +25,7 @@ export type JudgeArgs = {
 };
 
 export const JUDGE_USAGE = `usage: bun run verdicts:judge -- [--model claude-opus-5-5] [--effort high]
-       [--passes 1] [--concurrency 4] [--guidance <file>]... [--brain <pick-agreement.json>]
+       [--passes 1] [--concurrency 4] [--guidance <file>... | --guidance-map <map.json>] [--brain <pick-agreement.json>]
        [--side exam|all] [--label <id substring>] [--positions <file> | --build-only]
        [--out <result.json>]`;
 
@@ -68,6 +71,9 @@ export function parseJudgeArgs(argv: readonly string[]): JudgeArgs {
             case "--guidance":
                 args.guidance.push(value(i++, flag));
                 break;
+            case "--guidance-map":
+                args.guidanceMap = value(i++, flag);
+                break;
             case "--brain":
                 args.brain = value(i++, flag);
                 break;
@@ -94,6 +100,11 @@ export function parseJudgeArgs(argv: readonly string[]): JudgeArgs {
             default:
                 throw new Error(`unknown flag ${flag}\n${JUDGE_USAGE}`);
         }
+    }
+    if (args.guidanceMap && args.guidance.length > 0) {
+        // A map cuts every arm to the positions it names: a --guidance arm
+        // would silently be read on that subset only.
+        throw new Error("--guidance and --guidance-map exclude each other");
     }
     if (args.buildOnly && args.positions) {
         throw new Error("--build-only and --positions exclude each other");

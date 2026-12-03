@@ -20,6 +20,13 @@
 //      here: this instrument reads Verdicts, not blade entries, so every
 //      admission it prints is conditional on that floor, and says so.
 //
+// Two kinds of guidance arm (issue #11720). A `--guidance` text is one arm in
+// which every position reads that one text. A guidance MAP is one arm in which
+// each position reads the text the map names for it (a deck Primer: each
+// position its own deck's text); a run with a map asks only the positions the
+// map names, in every arm, so the map's arm and the baseline are read on the
+// same positions. Its per-text figures are printed for information only.
+//
 // An answer that never came (the call failed, the number is off the list)
 // stays in the denominator as a disagreement — a failure can never raise a
 // class over the line — and is counted on its own line.
@@ -62,6 +69,13 @@ export type GuidanceText = { name: string; text: string };
 /** A guidance text as an answer records it: its name and content hash. */
 export type TextRead = { name: string; sha256: string };
 
+/** One arm in which each position reads its own text: the arm's name and,
+ *  per Verdict id, the text that position reads (issue #11720). */
+export type GuidanceMap = {
+    name: string;
+    byVerdict: ReadonlyMap<string, GuidanceText>;
+};
+
 /** One answer: a position, under one arm, on one pass. */
 export type JudgeAnswer = {
     verdictId: string;
@@ -93,6 +107,9 @@ export type JudgeRunOptions = {
     effort: string;
     passes: number;
     guidance: readonly GuidanceText[];
+    /** One more arm, each position reading its own text. Every arm is then
+     *  asked only the positions the map names. */
+    guidanceMap?: GuidanceMap;
     /** Calls in flight at once. */
     concurrency: number;
     /** Called after every answer (progress). */
@@ -127,32 +144,135 @@ export function askedPositions(
     return positions.filter((p) => !p.indifferent);
 }
 
+/** What the model reads of a guidance file: its body. A leading `---` header
+ *  block (a Primer's or a Guideline's status, sources and measured delta) is
+ *  bookkeeping, never guidance, and is left out. */
+export function guidanceBody(text: string): string {
+    const header = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/.exec(text);
+    return header ? text.slice(header[0].length) : text;
+}
+
+/** A guidance map file's content: per Verdict id, the path of the text that
+ *  position reads (relative to the map file). Refuses anything else. */
+export function parseGuidanceMapFile(json: unknown): Record<string, string> {
+    if (typeof json !== "object" || json === null || Array.isArray(json)) {
+        throw new Error(
+            'a guidance map is a JSON object: { "<Verdict id>": "<text file>" }'
+        );
+    }
+    const entries = Object.entries(json as Record<string, unknown>);
+    if (entries.length === 0) throw new Error("the guidance map is empty");
+    for (const [id, path] of entries) {
+        if (typeof path !== "string" || path.length === 0) {
+            throw new Error(
+                `the guidance map's entry for ${id} is not a file path`
+            );
+        }
+    }
+    return Object.fromEntries(entries) as Record<string, string>;
+}
+
+/** The distinct texts a map names, once each. */
+export function textsOfMap(map: GuidanceMap): GuidanceText[] {
+    return [...new Set(map.byVerdict.values())];
+}
+
 /** Refuses guidance texts whose arms would merge: two of one name, or one
  *  named as the no-guidance arm (its answers would fold into the baseline
- *  column and both the delta and the admission would come out wrong). */
-export function checkGuidanceNames(guidance: readonly GuidanceText[]): void {
+ *  column and both the delta and the admission would come out wrong). A
+ *  map's arm is checked with the `--guidance` texts, and the texts it names
+ *  among themselves: two of one name would merge in its per-text figures. */
+export function checkGuidanceNames(
+    guidance: readonly GuidanceText[],
+    map?: GuidanceMap
+): void {
     const names = new Set<string>();
-    for (const g of guidance) {
-        if (g.name === BASELINE_ARM) {
+    const arms = [...guidance.map((g) => g.name), ...(map ? [map.name] : [])];
+    for (const name of arms) {
+        if (name === BASELINE_ARM) {
             throw new Error(
                 `a guidance text may not be named ${BASELINE_ARM}: that is the no-guidance arm`
             );
         }
-        if (names.has(g.name)) {
-            throw new Error(`two guidance texts are named ${g.name}`);
+        if (names.has(name)) {
+            throw new Error(`two guidance texts are named ${name}`);
         }
-        names.add(g.name);
+        names.add(name);
+    }
+    if (!map) return;
+    const mapped = new Set<string>();
+    for (const t of textsOfMap(map)) {
+        if (mapped.has(t.name)) {
+            throw new Error(
+                `the guidance map ${map.name} names two texts called ${t.name}`
+            );
+        }
+        mapped.add(t.name);
     }
 }
 
-/** Every arm of a run: the baseline, then one per guidance text. */
+/** One arm: its name and the texts a position reads under it. */
+export type JudgeArm = {
+    name: string;
+    textsFor: (position: JudgePosition) => GuidanceText[];
+};
+
+/** Every arm of a run: the baseline, one per guidance text, then the map's. */
 export function armsOf(
-    guidance: readonly GuidanceText[]
-): { name: string; texts: GuidanceText[] }[] {
+    guidance: readonly GuidanceText[],
+    map?: GuidanceMap
+): JudgeArm[] {
     return [
-        { name: BASELINE_ARM, texts: [] },
-        ...guidance.map((t) => ({ name: t.name, texts: [t] })),
+        { name: BASELINE_ARM, textsFor: () => [] },
+        ...guidance.map((t) => ({ name: t.name, textsFor: () => [t] })),
+        ...(map
+            ? [
+                  {
+                      name: map.name,
+                      textsFor: (p: JudgePosition) => {
+                          const t = map.byVerdict.get(p.verdictId);
+                          if (!t) {
+                              throw new Error(
+                                  `the guidance map ${map.name} names no text for ${p.verdictId}`
+                              );
+                          }
+                          return [t];
+                      },
+                  },
+              ]
+            : []),
     ];
+}
+
+/** A positions file cut to the Verdicts a map names, so every arm — the
+ *  baseline included — is read on the same positions. Refuses a map naming a
+ *  Verdict the file does not hold (a stale map, or one off the exam side):
+ *  its text would silently go unread. `leftOut` counts the positions that
+ *  would have been asked and that the map does not name. */
+export function restrictToMap(
+    file: JudgePositionsFile,
+    map: GuidanceMap
+): { file: JudgePositionsFile; leftOut: number } {
+    // A Verdict that could not be built is reported already, not stale.
+    const held = new Set([
+        ...file.positions.map((p) => p.verdictId),
+        ...file.errors.map((e) => e.verdictId),
+    ]);
+    const unknown = [...map.byVerdict.keys()].filter((id) => !held.has(id));
+    if (unknown.length > 0) {
+        throw new Error(
+            `the guidance map ${map.name} names ${unknown.length} Verdict(s) the positions file does not hold: ${unknown.join(", ")}`
+        );
+    }
+    const positions = file.positions.filter((p) =>
+        map.byVerdict.has(p.verdictId)
+    );
+    return {
+        file: { ...file, positions },
+        leftOut:
+            askedPositions(file.positions).length -
+            askedPositions(positions).length,
+    };
 }
 
 async function pool<T>(
@@ -180,19 +300,23 @@ export async function runJudge(
     model: JudgeModel,
     options: JudgeRunOptions
 ): Promise<JudgeAnswer[]> {
-    const positions = askedPositions(file.positions);
+    const map = options.guidanceMap;
+    const positions = askedPositions(file.positions).filter(
+        (p) => !map || map.byVerdict.has(p.verdictId)
+    );
+    const arms = armsOf(options.guidance, map);
     const jobs: (() => Promise<JudgeAnswer>)[] = [];
-    const total =
-        positions.length * options.passes * armsOf(options.guidance).length;
+    const total = positions.length * options.passes * arms.length;
     let done = 0;
-    for (const arm of armsOf(options.guidance)) {
-        const system = systemPromptFor(arm.texts);
-        const textsRead = arm.texts.map((t) => ({
-            name: t.name,
-            sha256: sha256(t.text),
-        }));
+    for (const arm of arms) {
         for (let pass = 1; pass <= options.passes; pass++) {
             for (const position of positions) {
+                const texts = arm.textsFor(position);
+                const system = systemPromptFor(texts);
+                const textsRead = texts.map((t) => ({
+                    name: t.name,
+                    sha256: sha256(t.text),
+                }));
                 jobs.push(async () => {
                     const base = {
                         verdictId: position.verdictId,
@@ -395,7 +519,66 @@ export type JudgeReportInput = {
     arms: readonly string[];
     /** The Brain's `verdicts:pick-agreement` rows, when supplied. */
     brainRows?: readonly BrainRow[];
+    /** The map's arm, when the run had one: its per-text figures follow. */
+    guidanceMap?: GuidanceMap;
+    /** Exam positions the map does not name, left out of every arm. */
+    leftOut?: number;
 };
+
+/** Per text of a map: the positions reading it, their agreement without
+ *  guidance and on the map's arm, and how many positions rose or fell. */
+export type MapTextFigure = {
+    name: string;
+    /** Verdicts reading the text. */
+    n: number;
+    without: AgreementTally;
+    with: AgreementTally;
+    up: number;
+    down: number;
+};
+
+/** The map's figures per text (sorted by name). Information only: a text
+ *  read by a handful of Verdicts is never kept or dropped on its own. */
+export function mapTextFigures(
+    answers: readonly JudgeAnswer[],
+    map: GuidanceMap,
+    asked: ReadonlySet<string>
+): MapTextFigure[] {
+    const agreeing = (arm: string, id: string) =>
+        answers.filter((a) => a.arm === arm && a.verdictId === id && a.agrees)
+            .length;
+    const byText = new Map<string, string[]>();
+    for (const [id, t] of map.byVerdict) {
+        if (!asked.has(id)) continue;
+        byText.set(t.name, [...(byText.get(t.name) ?? []), id]);
+    }
+    return [...byText.entries()]
+        .sort(([x], [y]) => (x < y ? -1 : 1))
+        .map(([name, ids]) => {
+            const idSet = new Set(ids);
+            const tally = (arm: string) =>
+                agreementByClass(
+                    answers.filter(
+                        (a) => a.arm === arm && idSet.has(a.verdictId)
+                    )
+                ).all;
+            let up = 0;
+            let down = 0;
+            for (const id of ids) {
+                const d = agreeing(map.name, id) - agreeing(BASELINE_ARM, id);
+                if (d > 0) up++;
+                if (d < 0) down++;
+            }
+            return {
+                name,
+                n: ids.length,
+                without: tally(BASELINE_ARM),
+                with: tally(map.name),
+                up,
+                down,
+            };
+        });
+}
 
 /** The printed report: agreement per arm and class, the with/without deltas,
  *  and the admission rule per arm. */
@@ -424,6 +607,11 @@ export function formatJudgeReport(input: JudgeReportInput): string {
     out.push(
         `  answers            : ${answers.length} (${failed} without a usable answer, counted as disagreement)`
     );
+    if (input.guidanceMap) {
+        out.push(
+            `  guidance map       : arm ${input.guidanceMap.name}, each Verdict reading its own text (${textsOfMap(input.guidanceMap).length} texts); ${input.leftOut ?? 0} exam Verdicts it does not name left out of every arm`
+        );
+    }
     const cost = answers.reduce((s, a) => s + (a.usage?.costUsd ?? 0), 0);
     if (cost > 0) out.push(`  list cost          : $${cost.toFixed(2)}`);
     out.push("");
@@ -474,6 +662,24 @@ export function formatJudgeReport(input: JudgeReportInput): string {
         out.push(
             "  (a guidance column's bracket is its agreement minus the baseline's, in points: with the text against without it)"
         );
+    }
+    if (input.guidanceMap) {
+        const map = input.guidanceMap;
+        out.push("");
+        out.push(
+            `== per text of the map ${map.name} — information only: a single text's figure is never a keep/drop verdict`
+        );
+        out.push(`  text | n | ${BASELINE_ARM} | ${map.name} | up / down`);
+        const askedIds = new Set(asked.map((p) => p.verdictId));
+        for (const f of mapTextFigures(answers, map, askedIds)) {
+            const delta =
+                f.with.n > 0 && f.without.n > 0
+                    ? ` (${signed(100 * (share(f.with) - share(f.without)))})`
+                    : "";
+            out.push(
+                `  ${f.name} | ${f.n} | ${cell(f.without)} | ${cell(f.with)}${delta} | ${f.up} / ${f.down}`
+            );
+        }
     }
     out.push("");
     out.push(
@@ -529,6 +735,9 @@ export type JudgeResultFile = {
     passes: number;
     arms: string[];
     textsRead: TextRead[];
+    /** The map's arm, when the run had one: per Verdict, the name of the
+     *  text it read (each answer also records it, in `textsRead`). */
+    guidanceMap?: { name: string; byVerdict: Record<string, string> };
     /** The positions asked, with their boards and graded candidates — what
      *  the disagreement review shows beside each answer. */
     positions: JudgePosition[];

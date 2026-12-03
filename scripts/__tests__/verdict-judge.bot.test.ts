@@ -16,9 +16,14 @@ import {
     brainByClass,
     checkGuidanceNames,
     formatJudgeReport,
+    guidanceBody,
+    mapTextFigures,
+    parseGuidanceMapFile,
+    restrictToMap,
     runJudge,
     sha256,
     type BrainRow,
+    type GuidanceMap,
     type JudgeAnswer,
 } from "../lib/verdict-judge";
 import {
@@ -332,6 +337,185 @@ describe("verdicts:judge — the report", () => {
                 { name: "b", text: "y" },
             ])
         ).not.toThrow();
+    });
+});
+
+describe("verdicts:judge — guidance per position (issue #11720)", () => {
+    const merfolk = { name: "merfolk", text: "Lords first." };
+    const jund = { name: "jund", text: "Trade one for one." };
+    /** Five positions: three Merfolk, one Jund, one no deck Primer names. */
+    function deckFile(): JudgePositionsFile {
+        return {
+            promptVersion: JUDGE_PROMPT_VERSION,
+            builtAt: "test",
+            positions: ["m1", "m2", "m3", "j1", "other"].map((id) =>
+                position(id, "cast")
+            ),
+            errors: [{ verdictId: "broken", error: "could not be built" }],
+        };
+    }
+    function deckMap(): GuidanceMap {
+        return {
+            name: "deck-primers",
+            byVerdict: new Map([
+                ["m1", merfolk],
+                ["m2", merfolk],
+                ["m3", merfolk],
+                ["j1", jund],
+            ]),
+        };
+    }
+    /** Agrees without guidance on m1 and j1 only; with a text, on every
+     *  Merfolk position and never on Jund's. */
+    const deckModel =
+        (calls: JudgeCall[]): JudgeModel =>
+        async (call) => {
+            calls.push(call);
+            const id = /board of (\S+)/.exec(call.prompt)![1];
+            const agrees = call.system.includes(merfolk.text)
+                ? true
+                : call.system.includes(jund.text)
+                  ? false
+                  : id === "m1" || id === "j1";
+            return { candidate: agrees ? 1 : 2, reasoning: "", factors: [] };
+        };
+
+    it("gives each position its own text, the baseline none, and asks only the mapped positions", async () => {
+        const map = deckMap();
+        const { file, leftOut } = restrictToMap(deckFile(), map);
+        expect(leftOut).toBe(1);
+        const calls: JudgeCall[] = [];
+        const answers = await runJudge(file, deckModel(calls), {
+            ...OPTIONS,
+            passes: 2,
+            guidanceMap: map,
+        });
+        // Two arms × two passes × the four mapped positions.
+        expect(answers).toHaveLength(16);
+        expect(answers.some((a) => a.verdictId === "other")).toBe(false);
+        for (const a of answers) {
+            if (a.arm === BASELINE_ARM) {
+                expect(a.textsRead).toEqual([]);
+                continue;
+            }
+            expect(a.arm).toBe("deck-primers");
+            const own = a.verdictId === "j1" ? jund : merfolk;
+            expect(a.textsRead).toEqual([
+                { name: own.name, sha256: sha256(own.text) },
+            ]);
+        }
+        // What reached the model: its own deck's text, never the other's.
+        for (const c of calls) {
+            const id = /board of (\S+)/.exec(c.prompt)![1];
+            if (id === "j1") expect(c.system).not.toContain(merfolk.text);
+            else expect(c.system).not.toContain(jund.text);
+        }
+        expect(calls.filter((c) => c.system.includes(jund.text))).toHaveLength(
+            2
+        );
+    });
+
+    it("prints the pooled arm against no guidance, and each text's figures as information only", async () => {
+        const map = deckMap();
+        const { file, leftOut } = restrictToMap(deckFile(), map);
+        const answers = await runJudge(file, deckModel([]), {
+            ...OPTIONS,
+            passes: 1,
+            guidanceMap: map,
+        });
+        const report = formatJudgeReport({
+            positions: file,
+            answers,
+            model: "stub-model",
+            effort: "high",
+            passes: 1,
+            arms: [BASELINE_ARM, "deck-primers"],
+            guidanceMap: map,
+            leftOut,
+        });
+        // Pooled: 2/4 without, 3/4 with (Merfolk 3 up from 1, Jund 0 from 1).
+        expect(report).toContain("  all | 4 | 2/4 50.0% | 3/4 75.0% (+25.0)");
+        expect(report).toContain(
+            "guidance map       : arm deck-primers, each Verdict reading its own text (2 texts); 1 exam Verdicts it does not name left out of every arm"
+        );
+        expect(report).toContain("information only");
+        expect(report).toContain(
+            "  jund | 1 | 1/1 100.0% | 0/1 0.0% (-100.0) | 0 / 1"
+        );
+        expect(report).toContain(
+            "  merfolk | 3 | 1/3 33.3% | 3/3 100.0% (+66.7) | 2 / 0"
+        );
+        expect(
+            mapTextFigures(answers, map, new Set(["m1"])).map((f) => f.n)
+        ).toEqual([1]);
+    });
+
+    it("refuses a map naming a Verdict the positions file does not hold", () => {
+        const map = deckMap();
+        const stale: GuidanceMap = {
+            ...map,
+            byVerdict: new Map([...map.byVerdict, ["gone", jund]]),
+        };
+        expect(() => restrictToMap(deckFile(), stale)).toThrow(/gone/);
+        // One that could not be built is reported already, not stale.
+        const built: GuidanceMap = {
+            ...map,
+            byVerdict: new Map([...map.byVerdict, ["broken", jund]]),
+        };
+        expect(() => restrictToMap(deckFile(), built)).not.toThrow();
+    });
+
+    it("refuses a map whose arm or texts would merge", () => {
+        expect(() =>
+            checkGuidanceNames([], { ...deckMap(), name: BASELINE_ARM })
+        ).toThrow(/no-guidance arm/);
+        expect(() =>
+            checkGuidanceNames([{ name: "deck-primers", text: "x" }], deckMap())
+        ).toThrow(/two guidance texts/);
+        const twins: GuidanceMap = {
+            name: "deck-primers",
+            byVerdict: new Map([
+                ["m1", merfolk],
+                ["j1", { name: "merfolk", text: "another file" }],
+            ]),
+        };
+        expect(() => checkGuidanceNames([], twins)).toThrow(
+            /two texts called merfolk/
+        );
+        expect(() => checkGuidanceNames([], deckMap())).not.toThrow();
+    });
+
+    it("reads a guidance file's body, never its header", () => {
+        expect(
+            guidanceBody(
+                "---\narchetype: tempo\nmeasuredDelta: +2.8\n---\nThe clock comes first.\n"
+            )
+        ).toBe("The clock comes first.\n");
+        expect(guidanceBody("No header.\n---\nkept\n")).toBe(
+            "No header.\n---\nkept\n"
+        );
+    });
+
+    it("parses the map file and the flag", () => {
+        expect(parseGuidanceMapFile({ m1: "decks/merfolk.md" })).toEqual({
+            m1: "decks/merfolk.md",
+        });
+        expect(() => parseGuidanceMapFile(["decks/merfolk.md"])).toThrow(
+            /JSON object/
+        );
+        expect(() => parseGuidanceMapFile({})).toThrow(/empty/);
+        expect(() => parseGuidanceMapFile({ m1: 3 })).toThrow(/m1/);
+        expect(
+            parseJudgeArgs(["--guidance-map", "decks.json"]).guidanceMap
+        ).toBe("decks.json");
+        expect(() =>
+            parseJudgeArgs([
+                "--guidance-map",
+                "decks.json",
+                "--guidance",
+                "a.md",
+            ])
+        ).toThrow(/exclude each other/);
     });
 });
 
