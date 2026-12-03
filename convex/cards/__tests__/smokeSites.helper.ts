@@ -16,6 +16,31 @@ import {
     type SmokeHost,
 } from "../../gre/effects/scenarioGenerator";
 
+/** The host of a GRANT template's script. The grantee's kind is not on the
+ *  granting definition, so the default stays fail-closed — except for a script
+ *  that only attaches `$source` (CR 702.6a, "Equip {0}" granted by a static):
+ *  CR 301.5c / 701.3b allow only an Aura, Equipment or Fortification to be
+ *  attached, so the one source that script can act on is a non-creature
+ *  Equipment on the battlefield, which is what the planner seeds. */
+function grantTemplateHost(effects: EffectOp[] | undefined): SmokeHost {
+    const attachesSource =
+        effects !== undefined &&
+        effects.length > 0 &&
+        effects.every(
+            (op) => op.op === "attach" && op.attachment === undefined
+        );
+    if (!attachesSource) return GRANTED_ABILITY_HOST;
+    return Object.freeze({
+        site: "ability" as const,
+        source: {
+            types: ["Artifact" as const],
+            subtypes: ["Equipment"],
+            onBattlefieldAtResolution: true,
+        },
+        xAnnounced: false,
+    });
+}
+
 /** A DSL Effect Script found in the catalogue, tagged by host so the harness
  *  can push the right stack item — and so the planner seeds a source of the
  *  card's OWN kind, where that source really is (issue #3879). */
@@ -106,7 +131,7 @@ export function collectDslSites(cards: readonly CardDefinition[]): DslSite[] {
             // than by assuming the grantee is a creature (issue #3879).
             ...(card.grantTemplates ?? []).map((ability) => ({
                 ability,
-                host: GRANTED_ABILITY_HOST,
+                host: grantTemplateHost(ability.effects),
             })),
             ...(card.triggeredGrantTemplates ?? []).map((ability) => ({
                 ability,
