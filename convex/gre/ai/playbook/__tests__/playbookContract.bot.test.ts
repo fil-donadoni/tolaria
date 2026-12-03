@@ -215,6 +215,13 @@ describe("playbook reference answer — after-states, never move names", () => {
         expect(changeCosineDistance(v(["b", 1]), v(["c", 1]))).toBe(1);
         expect(changeCosineDistance(v(), v())).toBe(0);
         expect(changeCosineDistance(v(), v(["b", 1]))).toBe(2);
+        // The service's own test pins the same bits (contract 2).
+        expect(
+            changeCosineDistance(
+                v(["b", 1], ["c", 1], ["d", 1]),
+                v(["b", 2], ["c", 1], ["e", 1])
+            )
+        ).toBe(0.2928932188134524);
     });
 
     it("proposes nothing with no entry", () => {
