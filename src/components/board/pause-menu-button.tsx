@@ -1,12 +1,12 @@
 import { Menu } from "lucide-react";
-import { HotkeyTooltip } from "~/components/ui/hotkey-tooltip";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 import { HOTKEYS } from "~/lib/hotkeys";
 
 /** The pod's game-menu button — icon-only, so its Escape keycap rides in its
  *  tooltip (issue #9833). */
 export default function PauseMenuButton({ onOpen }: { onOpen: () => void }) {
     return (
-        <HotkeyTooltip
+        <ControlTooltip
             label="Game menu"
             hotkey={HOTKEYS.pauseMenu}
             trigger={

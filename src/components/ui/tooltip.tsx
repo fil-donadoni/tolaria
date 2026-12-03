@@ -2,6 +2,7 @@ import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
 
 import { cn } from "@/lib/utils";
 import { withSymbols } from "~/lib/oracle-text";
+import { tooltipDelay } from "./tooltip-delay";
 
 function TooltipProvider({
     delay = 0,
@@ -16,20 +17,19 @@ function TooltipProvider({
     );
 }
 
-/** `delay` (ms) gives THIS tooltip its own open delay (issue #9835). A
- *  trigger's `delay` alone cannot: under the app's provider (delay 0) base-ui
- *  opens every tooltip of the group instantly, so a per-use delay needs its
- *  own provider — which also takes it out of the instant-reopen group. */
+/** `iconOnly` picks THIS tooltip's open delay (issues #9835, #11626): 0 ms
+ *  for a trigger with no visible text, 300 ms otherwise. A trigger's `delay`
+ *  alone cannot: under the app's provider (delay 0) base-ui opens every
+ *  tooltip of the group instantly, so a per-use delay needs its own provider
+ *  — which also takes it out of the instant-reopen group. */
 function Tooltip({
+    iconOnly = false,
     delay,
     ...props
-}: TooltipPrimitive.Root.Props & { delay?: number }) {
-    const root = <TooltipPrimitive.Root data-slot="tooltip" {...props} />;
-    return delay === undefined ? (
-        root
-    ) : (
-        <TooltipPrimitive.Provider delay={delay}>
-            {root}
+}: TooltipPrimitive.Root.Props & { iconOnly?: boolean; delay?: number }) {
+    return (
+        <TooltipPrimitive.Provider delay={tooltipDelay(iconOnly, delay)}>
+            <TooltipPrimitive.Root data-slot="tooltip" {...props} />
         </TooltipPrimitive.Provider>
     );
 }

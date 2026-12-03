@@ -220,7 +220,7 @@ export function ButtonsSection() {
                             />
                         </Row>
                         {/* The icon-only control's tooltip, drawn static: the
-                            live one opens on hover (HotkeyTooltip). */}
+                            live one opens on hover (ControlTooltip). */}
                         <Row>
                             <span className="inline-flex w-fit items-center gap-1.5 rounded-md bg-foreground px-3 py-1.5 pr-1.5 text-xs text-background">
                                 Pass Turn

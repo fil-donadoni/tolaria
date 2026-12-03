@@ -154,7 +154,7 @@ export default function ImportDeckDialog({
                         </select>
                     )}
                     <TooltipProvider>
-                        <Tooltip>
+                        <Tooltip iconOnly>
                             <TooltipTrigger
                                 aria-label="Decklist format"
                                 className="text-text-muted"
