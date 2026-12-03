@@ -76,6 +76,15 @@ describe.runIf(PHASE === "render" && Boolean(OUT))(
                     });
                     continue;
                 }
+                // Interchangeable twins shown as ONE candidate leave the model
+                // nothing to choose; the entry would be refused anyway.
+                if (shown.candidates.length < 2) {
+                    errors.push({
+                        positionId: position.positionId,
+                        error: "one candidate once twins are collapsed",
+                    });
+                    continue;
+                }
                 lines.push(
                     JSON.stringify({
                         position,

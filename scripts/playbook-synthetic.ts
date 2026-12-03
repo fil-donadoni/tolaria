@@ -65,6 +65,7 @@ import {
 } from "./seed-preset-deck";
 import { claudeCliModel } from "./lib/verdict-judge-model";
 import { syntheticGameIdOf } from "../src/lib/ai/selfplay/syntheticPositions";
+import { playbookSideOfGame } from "../convex/gre/ai/playbook/split";
 
 const ENGINE_SPEC = "convex/gre/ai/blade/__tests__/playbook-synthetic.spec.ts";
 const CATALOGUE_VERSION_FILE = "data/catalogue/source-hash.json";
@@ -280,8 +281,17 @@ async function main(): Promise<void> {
         const jobs = games.map((game, i) => async () => {
             const stem = join(dir, `game-${String(i).padStart(5, "0")}`);
             const out = `${stem}.jsonl`;
-            if (existsSync(out) && statSync(out).size > 0) return;
-            writeFileSync(`${stem}.json`, JSON.stringify([game]));
+            const planned = JSON.stringify([game]);
+            if (existsSync(out) && statSync(out).size > 0) {
+                // Resume only the same plan: a run directory holds one.
+                if (readFileSync(`${stem}.json`, "utf8") !== planned) {
+                    throw new Error(
+                        `${stem}.json is another plan's game — use a fresh --run for a different seed, budget or population`
+                    );
+                }
+                return;
+            }
+            writeFileSync(`${stem}.json`, planned);
             const code = await runProcess(
                 root,
                 ["bun", WORKER, `${stem}.json`, out],
@@ -295,7 +305,7 @@ async function main(): Promise<void> {
                     JSON.stringify({
                         game: {
                             gameId: syntheticGameIdOf(game),
-                            side: "playbook",
+                            side: playbookSideOfGame(syntheticGameIdOf(game)),
                             decided: false,
                             reason: "timeout",
                             positions: 0,
@@ -414,9 +424,21 @@ async function main(): Promise<void> {
         console.log(
             `playbook:synthetic judge — ${rows.length} positions, ${args.model} effort ${args.effort}; Guidelines: ${[...guidance.guidelines.keys()].join(", ") || "none"}; Primers: ${[...guidance.primers.keys()].join(", ") || "none"}`
         );
+        // Answers already paid for are kept: a re-run asks only the rest.
         const partial = join(run, "judged.partial.jsonl");
-        writeFileSync(partial, "");
-        const judged = await judgeRows(rows, claudeCliModel, {
+        const kept = existsSync(partial)
+            ? readJsonLines<JudgedRow>(partial).filter((r) => !r.error)
+            : [];
+        writeFileSync(
+            partial,
+            kept.map((r) => JSON.stringify(r) + "\n").join("")
+        );
+        const answered = new Set(kept.map((r) => r.position.positionId));
+        const asked = rows.filter((r) => !answered.has(r.position.positionId));
+        if (kept.length > 0) {
+            console.log(`  ${kept.length} answers kept from an earlier run`);
+        }
+        const fresh = await judgeRows(asked, claudeCliModel, {
             model: args.model,
             effort: args.effort,
             promptVersion: JUDGE_PROMPT_VERSION,
@@ -431,6 +453,7 @@ async function main(): Promise<void> {
                 }
             },
         });
+        const judged = [...kept, ...fresh];
         writeFileSync(
             join(run, "judged.jsonl"),
             judged.map((r) => JSON.stringify(r)).join("\n") + "\n"
@@ -482,10 +505,9 @@ async function main(): Promise<void> {
     const summary = JSON.parse(
         readFileSync(join(run, "lower-summary.json"), "utf8")
     ) as LowerSummary;
-    const planned = games.length;
     const report = formatSyntheticReport({
         games: {
-            planned,
+            written: games.length,
             exam: games.filter((g) => g.side === "exam").length,
             played: games.filter((g) => g.side !== "exam").length,
             decided: games.filter((g) => g.decided).length,

@@ -1,8 +1,9 @@
 #!/usr/bin/env bun
-// `bun run playbook:synthetic sample` — one worker process (issue #11346).
-// Never invoked by hand: the script spawns one per `--workers`, each with its
-// own slice of the game plan, for the reason `scripts/lib/ladder/worker.ts`
-// gives (module-level search state is per process).
+// `bun run playbook:synthetic sample` — one game's process (issue #11346).
+// Never invoked by hand: the script spawns one per game, `--workers` at once,
+// so a game that never ends is killed alone, and for the reason
+// `scripts/lib/ladder/worker.ts` gives (module-level search state is per
+// process).
 //
 //   bun scripts/playbook-synthetic-worker.ts <games.json> <out.jsonl>
 //

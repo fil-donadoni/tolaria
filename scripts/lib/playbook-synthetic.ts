@@ -539,7 +539,7 @@ function tally<T>(items: readonly T[], key: (t: T) => string) {
 /** The run's counts: entries per Decision Class, plan, pool and source kind,
  *  the refusals by reason, the Bot's agreement with the model, and spend. */
 export function formatSyntheticReport(input: {
-    games: { planned: number; played: number; decided: number; exam: number };
+    games: { written: number; played: number; decided: number; exam: number };
     sampled: number;
     selected: number;
     judged: readonly JudgedRow[];
@@ -550,7 +550,7 @@ export function formatSyntheticReport(input: {
     const failed = judged.filter((r) => r.error !== undefined).length;
     const lines: string[] = [];
     lines.push(
-        `games      : ${input.games.planned} planned, ${input.games.exam} on the exam side (never played), ${input.games.played} played, ${input.games.decided} decided`
+        `games      : ${input.games.written} written, ${input.games.exam} on the exam side (never played), ${input.games.played} played, ${input.games.decided} decided`
     );
     lines.push(
         `positions  : ${input.sampled} sampled, ${input.selected} judged (${failed} without a usable answer)`
