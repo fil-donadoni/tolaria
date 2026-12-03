@@ -1,0 +1,518 @@
+#!/usr/bin/env bun
+// `bun run playbook:synthetic` — Synthetic Verdicts at volume (ADR 0187
+// Decision 5, issue #11346): positions taken from decided Bot-against-Bot
+// games on the Preset Decks and the owner's `[VC]` lists, judged by a
+// language model with the approved Play Guidelines and Archetype Primers,
+// only in the admitted Decision Classes, aimed where the Brain is weak, and
+// lowered to Playbook entries. How to run it: `docs/guides/playbook-synthetic.md`.
+//
+// Every artefact lives in a RUN DIRECTORY outside the checkout — positions,
+// answers and entries are the Playbook, which is not published with the code:
+//
+//   sample   plays the games (one `playbook-synthetic-worker.ts` process per
+//            worker)
+//   plan     chooses the positions to judge; prints the volume per class and
+//            plan and the estimated spend — what the owner approves
+//   render   rebuilds the chosen positions and renders them for the model
+//            (the engine half, in the blade vitest config)
+//   judge    asks the model, once per position (this is the spend)
+//   lower    turns each answer into an entry (the engine half)
+//   report   counts, spend, and the owner's reading sample
+import { spawn } from "node:child_process";
+import {
+    appendFileSync,
+    existsSync,
+    mkdirSync,
+    readFileSync,
+    readdirSync,
+    rmSync,
+    statSync,
+    writeFileSync,
+} from "node:fs";
+import { join, resolve } from "node:path";
+import { PRESET_DECKS } from "../convex/deckPresets";
+import { JUDGE_PROMPT_VERSION } from "../convex/gre/ai/verdicts/judgePosition";
+import { isInsideCheckout } from "./lib/playbook-export";
+import {
+    ADMISSION_READING,
+    admittedClasses,
+    approvedGuidance,
+    classWeights,
+    estimateSpendUsd,
+    formatSyntheticReport,
+    judgeRows,
+    ownerSample,
+    planGames,
+    selectPositions,
+    type JudgedRow,
+    type LowerSummary,
+    type SampledRow,
+} from "./lib/playbook-synthetic";
+import {
+    VINTAGE_CUBE_DECKS,
+    planOfDeck,
+    seatNamedDeck,
+    type SeatedDeck,
+} from "./lib/playbook-synthetic-decks";
+import { parsePlaybookSyntheticArgs } from "./lib/playbook-synthetic-args";
+import { isFullyPlayable } from "./lib/tier1-decks";
+import { parseLockfile } from "./lib/oracle-lockfile";
+import { poolOracleIds } from "./oracle-compile";
+import {
+    PRESET_SOURCES,
+    resolveListName,
+    sourcedDecks,
+} from "./seed-preset-deck";
+import { claudeCliModel } from "./lib/verdict-judge-model";
+import { syntheticGameIdOf } from "../src/lib/ai/selfplay/syntheticPositions";
+
+const ENGINE_SPEC = "convex/gre/ai/blade/__tests__/playbook-synthetic.spec.ts";
+const CATALOGUE_VERSION_FILE = "data/catalogue/source-hash.json";
+
+function readJsonLines<T>(path: string): T[] {
+    return readFileSync(path, "utf8")
+        .split("\n")
+        .filter((l) => l.trim().length > 0)
+        .map((l) => JSON.parse(l) as T);
+}
+
+/** The population: every in-code preset, every fully playable list of the
+ *  Preset Deck sweep, and the `[VC]` lists. */
+function population(root: string): { decks: SeatedDeck[]; left: string[] } {
+    const resolveName = (name: string) => {
+        const def = resolveListName(name);
+        return def ? { id: def.id, name: def.name } : null;
+    };
+    const decks: SeatedDeck[] = PRESET_DECKS.map((p) => ({
+        id: p.presetId,
+        name: p.name,
+        pool: "classic",
+        format: p.format,
+        plan: planOfDeck(p.presetId),
+        cards: p.cards.map((c) => ({ cardId: c.cardId, cardName: c.cardName })),
+    }));
+    const left: string[] = [];
+    const lock = parseLockfile(
+        readFileSync(join(root, "data", "oracle-compiled.json"), "utf8")
+    );
+    const files = PRESET_SOURCES.map((source) => ({
+        source,
+        file: source.read(root),
+    }));
+    for (const sourced of sourcedDecks(files, lock, poolOracleIds())) {
+        if (sourced.refusal || !isFullyPlayable(sourced.playability)) {
+            left.push(`${sourced.deck.slug} (not fully playable)`);
+            continue;
+        }
+        const seated = seatNamedDeck(
+            {
+                id: sourced.deck.slug,
+                name: sourced.deck.name,
+                pool: sourced.source.format,
+                entries: [...sourced.deck.main],
+            },
+            sourced.source.format,
+            resolveName
+        );
+        if ("deck" in seated) decks.push(seated.deck);
+        else left.push(`${sourced.deck.slug}: ${seated.unresolved.join(", ")}`);
+    }
+    for (const vc of VINTAGE_CUBE_DECKS) {
+        const seated = seatNamedDeck(vc, "freeform", resolveName);
+        if ("deck" in seated) decks.push(seated.deck);
+        else left.push(`${vc.id}: ${seated.unresolved.join(", ")}`);
+    }
+    return { decks, left };
+}
+
+const WORKER = "scripts/playbook-synthetic-worker.ts";
+
+/** The exit code `runProcess` reports for a child it killed at its limit. */
+const TIMED_OUT = -1;
+
+function runProcess(
+    root: string,
+    argv: string[],
+    env: Record<string, string>,
+    logPath: string,
+    timeoutMs?: number
+): Promise<number> {
+    return new Promise((done) => {
+        const child = spawn(argv[0], argv.slice(1), {
+            cwd: root,
+            env: { ...process.env, ...env },
+        });
+        let killed = false;
+        const timer =
+            timeoutMs === undefined
+                ? undefined
+                : setTimeout(() => {
+                      killed = true;
+                      child.kill("SIGKILL");
+                  }, timeoutMs);
+        const chunks: Buffer[] = [];
+        child.stdout.on("data", (c: Buffer) => chunks.push(c));
+        child.stderr.on("data", (c: Buffer) => chunks.push(c));
+        child.on("close", (code) => {
+            if (timer) clearTimeout(timer);
+            writeFileSync(logPath, Buffer.concat(chunks));
+            done(killed ? TIMED_OUT : (code ?? 1));
+        });
+    });
+}
+
+async function pool(
+    jobs: readonly (() => Promise<void>)[],
+    concurrency: number
+): Promise<void> {
+    let next = 0;
+    const worker = async () => {
+        while (next < jobs.length) await jobs[next++]();
+    };
+    await Promise.all(
+        Array.from({ length: Math.max(1, concurrency) }, () => worker())
+    );
+}
+
+function runEngine(
+    root: string,
+    env: Record<string, string>,
+    logPath: string
+): Promise<number> {
+    return runProcess(
+        root,
+        [
+            "bunx",
+            "vitest",
+            "run",
+            "--config",
+            "vitest.blade.config.ts",
+            ENGINE_SPEC,
+        ],
+        env,
+        logPath
+    );
+}
+
+function sampleFiles(run: string): string[] {
+    const dir = join(run, "sample");
+    if (!existsSync(dir)) return [];
+    return readdirSync(dir)
+        .filter((f) => /^game-\d+\.jsonl$/.test(f))
+        .sort()
+        .map((f) => join(dir, f));
+}
+
+type PositionLine = { position: SampledRow["position"] };
+
+type GameLine = {
+    game: {
+        gameId: string;
+        side: string;
+        decided: boolean;
+        reason: string;
+        positions: number;
+    };
+};
+
+function readSample(run: string): {
+    games: GameLine["game"][];
+    rows: PositionLine[];
+} {
+    const games: GameLine["game"][] = [];
+    const rows: PositionLine[] = [];
+    for (const f of sampleFiles(run)) {
+        for (const line of readJsonLines<GameLine | PositionLine>(f)) {
+            if ("game" in line) games.push(line.game);
+            else rows.push(line);
+        }
+    }
+    return { games, rows };
+}
+
+async function main(): Promise<void> {
+    const root = process.cwd();
+    const args = parsePlaybookSyntheticArgs(process.argv.slice(2));
+    const run = resolve(args.run);
+    if (isInsideCheckout(root, run)) {
+        throw new Error(
+            `${run} is inside the checkout: positions, answers and entries are the Playbook, never published with the code (ADR 0187)`
+        );
+    }
+    mkdirSync(run, { recursive: true });
+    const admitted = admittedClasses(ADMISSION_READING);
+
+    if (args.command === "sample") {
+        const { decks, left } = population(root);
+        const games = planGames(decks, {
+            games: args.games,
+            seed: args.seed,
+            iterations: args.iterations,
+        });
+        writeFileSync(
+            join(run, "population.json"),
+            JSON.stringify(
+                {
+                    decks: decks.map((d) => ({
+                        id: d.id,
+                        pool: d.pool,
+                        plan: d.plan,
+                        cards: d.cards.length,
+                    })),
+                    left,
+                },
+                null,
+                2
+            )
+        );
+        const workers = Math.max(1, Math.min(args.workers, games.length));
+        console.log(
+            `playbook:synthetic sample — ${decks.length} decks (${left.length} left out), ${games.length} games at ${args.iterations} iterations, ${workers} workers, ${args.gameTimeout}s a game → ${run}`
+        );
+        // One process per game, so a game that never ends (issue #3590's
+        // optional loops) is killed at the wall-clock limit and recorded as
+        // undecided — its positions never count. A game already written is
+        // not played again: a run that died resumes.
+        const dir = join(run, "sample");
+        mkdirSync(dir, { recursive: true });
+        let failed = 0;
+        let finished = 0;
+        const jobs = games.map((game, i) => async () => {
+            const stem = join(dir, `game-${String(i).padStart(5, "0")}`);
+            const out = `${stem}.jsonl`;
+            if (existsSync(out) && statSync(out).size > 0) return;
+            writeFileSync(`${stem}.json`, JSON.stringify([game]));
+            const code = await runProcess(
+                root,
+                ["bun", WORKER, `${stem}.json`, out],
+                {},
+                `${stem}.log`,
+                args.gameTimeout * 1000
+            );
+            if (code === TIMED_OUT) {
+                writeFileSync(
+                    out,
+                    JSON.stringify({
+                        game: {
+                            gameId: syntheticGameIdOf(game),
+                            side: "playbook",
+                            decided: false,
+                            reason: "timeout",
+                            positions: 0,
+                        },
+                    }) + "\n"
+                );
+            } else if (code !== 0) {
+                failed++;
+                rmSync(out, { force: true });
+            }
+            if (++finished % 10 === 0 || finished === games.length) {
+                console.log(`  ${finished}/${games.length} games`);
+            }
+        });
+        await pool(jobs, workers);
+        const { games: played, rows } = readSample(run);
+        console.log(
+            `  ${played.length} games written (${played.filter((g) => g.decided).length} decided, ${played.filter((g) => g.reason === "timeout").length} timed out, ${played.filter((g) => g.side === "exam").length} exam-side skipped), ${rows.length} positions`
+        );
+        if (failed > 0) {
+            throw new Error(
+                `${failed} game process(es) failed — logs ${join(dir, "*.log")}; re-run to retry them`
+            );
+        }
+        return;
+    }
+
+    if (args.command === "plan") {
+        const { rows } = readSample(run);
+        const weights = classWeights(ADMISSION_READING);
+        const plan = selectPositions(rows, {
+            total: args.total,
+            weights,
+            perGameCap: args.perGameCap,
+            seed: args.seed,
+        });
+        writeFileSync(
+            join(run, "selection.jsonl"),
+            plan.selected.map((r) => JSON.stringify(r)).join("\n") + "\n"
+        );
+        const lines = [
+            `playbook:synthetic plan — admitted ${admitted.join(", ")} (reading: ${ADMISSION_READING.source})`,
+            `  ${rows.length} positions sampled; ${plan.selected.length} chosen of ${args.total} asked`,
+            "",
+            "  class                weight  planned  supply   per plan",
+        ];
+        for (const cls of Object.keys(plan.byClass).sort()) {
+            const planned = Object.values(plan.byClass[cls]).reduce(
+                (s, n) => s + n,
+                0
+            );
+            const supply = Object.values(plan.supply[cls]).reduce(
+                (s, n) => s + n,
+                0
+            );
+            const perPlan = Object.entries(plan.byClass[cls])
+                .filter(([, n]) => n > 0)
+                .map(([p, n]) => `${p} ${n}`)
+                .join(", ");
+            lines.push(
+                `  ${cls.padEnd(20)} ${weights[cls].toFixed(3)}  ${String(planned).padStart(7)}  ${String(supply).padStart(6)}   ${perPlan}`
+            );
+        }
+        lines.push(
+            "",
+            `  estimated spend: $${estimateSpendUsd(plan.selected.length).toFixed(2)} at list price (one answer per position)`
+        );
+        writeFileSync(join(run, "plan.txt"), lines.join("\n") + "\n");
+        console.log(lines.join("\n"));
+        return;
+    }
+
+    if (args.command === "render") {
+        const out = join(run, "rendered.jsonl");
+        const code = await runEngine(
+            root,
+            {
+                PLAYBOOK_SYNTH_PHASE: "render",
+                PLAYBOOK_SYNTH_SELECTION: join(run, "selection.jsonl"),
+                PLAYBOOK_SYNTH_OUT: out,
+            },
+            join(run, "render.log")
+        );
+        if (code !== 0) {
+            throw new Error(
+                `the engine half failed — log ${join(run, "render.log")}`
+            );
+        }
+        const errors = JSON.parse(
+            readFileSync(`${out}.errors.json`, "utf8")
+        ) as unknown[];
+        console.log(
+            `playbook:synthetic render — ${readJsonLines<SampledRow>(out).length} rendered, ${errors.length} no longer rebuild → ${out}`
+        );
+        return;
+    }
+
+    if (args.command === "judge") {
+        if (!args.guidance)
+            throw new Error("judge needs --guidance <Playbook checkout>");
+        const rows = readJsonLines<SampledRow>(join(run, "rendered.jsonl"));
+        const files: { path: string; text: string }[] = [];
+        for (const dir of ["guidelines", "primers"]) {
+            const abs = join(args.guidance, dir);
+            if (!existsSync(abs)) continue;
+            for (const f of readdirSync(abs).filter(
+                (f) => f.endsWith(".md") && f !== "README.md"
+            )) {
+                files.push({
+                    path: `${dir}/${f}`,
+                    text: readFileSync(join(abs, f), "utf8"),
+                });
+            }
+        }
+        const guidance = approvedGuidance(files);
+        console.log(
+            `playbook:synthetic judge — ${rows.length} positions, ${args.model} effort ${args.effort}; Guidelines: ${[...guidance.guidelines.keys()].join(", ") || "none"}; Primers: ${[...guidance.primers.keys()].join(", ") || "none"}`
+        );
+        const partial = join(run, "judged.partial.jsonl");
+        writeFileSync(partial, "");
+        const judged = await judgeRows(rows, claudeCliModel, {
+            model: args.model,
+            effort: args.effort,
+            promptVersion: JUDGE_PROMPT_VERSION,
+            guidance,
+            concurrency: args.concurrency,
+            onAnswer: (r, done, total) => {
+                appendFileSync(partial, JSON.stringify(r) + "\n");
+                if (done % 25 === 0 || done === total || r.error) {
+                    console.log(
+                        `  ${done}/${total}${r.error ? ` — ${r.position.positionId}: ${r.error.slice(0, 120)}` : ""}`
+                    );
+                }
+            },
+        });
+        writeFileSync(
+            join(run, "judged.jsonl"),
+            judged.map((r) => JSON.stringify(r)).join("\n") + "\n"
+        );
+        const cost = judged.reduce((s, r) => s + (r.usage?.costUsd ?? 0), 0);
+        console.log(`  list cost $${cost.toFixed(2)}`);
+        return;
+    }
+
+    if (args.command === "lower") {
+        const versionPath = join(root, CATALOGUE_VERSION_FILE);
+        const version = existsSync(versionPath)
+            ? ((
+                  JSON.parse(readFileSync(versionPath, "utf8")) as {
+                      hash?: string;
+                  }
+              ).hash ?? "unknown")
+            : "unknown";
+        const code = await runEngine(
+            root,
+            {
+                PLAYBOOK_SYNTH_PHASE: "lower",
+                PLAYBOOK_SYNTH_JUDGED: join(run, "judged.jsonl"),
+                PLAYBOOK_SYNTH_OUT: join(run, "entries.jsonl"),
+                PLAYBOOK_SYNTH_SUMMARY: join(run, "lower-summary.json"),
+                PLAYBOOK_SYNTH_ADMITTED: admitted.join(","),
+                PLAYBOOK_CATALOGUE_VERSION: version,
+            },
+            join(run, "lower.log")
+        );
+        if (code !== 0) {
+            throw new Error(
+                `the engine half failed — log ${join(run, "lower.log")}`
+            );
+        }
+        const summary = JSON.parse(
+            readFileSync(join(run, "lower-summary.json"), "utf8")
+        ) as LowerSummary;
+        console.log(
+            `playbook:synthetic lower — ${summary.entries.length} entries, ${summary.refusals.length} refused → ${join(run, "entries.jsonl")}`
+        );
+        return;
+    }
+
+    // report
+    const { games, rows } = readSample(run);
+    const selection = readJsonLines<SampledRow>(join(run, "rendered.jsonl"));
+    const judged = readJsonLines<JudgedRow>(join(run, "judged.jsonl"));
+    const summary = JSON.parse(
+        readFileSync(join(run, "lower-summary.json"), "utf8")
+    ) as LowerSummary;
+    const planned = games.length;
+    const report = formatSyntheticReport({
+        games: {
+            planned,
+            exam: games.filter((g) => g.side === "exam").length,
+            played: games.filter((g) => g.side !== "exam").length,
+            decided: games.filter((g) => g.decided).length,
+        },
+        sampled: rows.length,
+        selected: selection.length,
+        judged,
+        summary,
+    });
+    writeFileSync(join(run, "report.txt"), report + "\n");
+    console.log(report);
+    const entered = new Set(summary.entries.map((e) => e.positionId));
+    const byId = new Map(judged.map((j) => [j.position.positionId, j]));
+    const readable = selection
+        .filter((r) => entered.has(r.position.positionId))
+        .map((r) => ({
+            ...r,
+            judged: byId.get(r.position.positionId) as JudgedRow,
+        }));
+    const samplePath = join(run, "owner-sample.md");
+    writeFileSync(samplePath, ownerSample(readable, args.sample, args.seed));
+    console.log(`\nowner's sample (private, never committed): ${samplePath}`);
+}
+
+main().catch((error: unknown) => {
+    console.error(
+        `playbook:synthetic: ${error instanceof Error ? error.message : String(error)}`
+    );
+    process.exit(1);
+});
