@@ -2,7 +2,8 @@
 // Scryfall oracle text is authoritative (ADR 0004). Lands and colourless
 // artifacts (no coloured cost) live here per the colour-split convention.
 
-import { defineCard } from "../../types";
+import { defineCard, AURA_AFFECTS_HOST } from "../../types";
+import { equipAbility } from "../../abilities/equipment";
 
 // Pentad Prism — {2} Artifact, the catalogue's first Sunburst card (CR 702.44,
 // issue #2378).
@@ -94,5 +95,52 @@ export const pentadPrism = defineCard(() => ({
                 },
             ],
         },
+    ],
+}));
+
+// Paradise Mantle — {0} Artifact — Equipment. "Equipped creature has "{T}: Add
+// one mana of any color."\nEquip {1}".
+//
+// The quoted ability lives on `grantTemplates[]` (so the Equipment itself
+// exposes nothing) and an `activated-grant` static pushes it onto the equipped
+// creature (CR 301.5 / 613.1f, layer 6) — `AURA_AFFECTS_HOST` reads the
+// attachment, so it ends when the Equipment unattaches.
+//
+// CR 605.1a — the granted ability is a mana ability, so `useStack: false`
+// (CR 605.3b) and `manaChoices` lists the five colours (the Enduring Vitality
+// `dsk/green.cards.ts` shape). CR 302.6 — the {T} cost means a summoning-sick
+// host cannot use it; the shared tap gate enforces that.
+// hand-tail: Equipped creature has "{T}: Add one mana of any color." (#10597)
+export const paradiseMantle = defineCard(() => ({
+    id: "1252e9e2-2dd5-4bd6-aa56-f0a0ba056a77", // 5DN 142
+    name: "Paradise Mantle",
+    rarity: "uncommon",
+    oracleText:
+        'Equipped creature has "{T}: Add one mana of any color."\nEquip {1}',
+    manaCost: {},
+    types: ["Artifact"],
+    subtypes: ["Equipment"],
+    staticEffects: [
+        {
+            kind: "activated-grant",
+            applies: AURA_AFFECTS_HOST,
+            abilityId: "paradise-mantle-any-color",
+        },
+    ],
+    grantTemplates: [
+        {
+            id: "paradise-mantle-any-color",
+            oracleText: "{T}: Add one mana of any color.",
+            cost: { tap: true },
+            useStack: false,
+            manaChoices: [{ W: 1 }, { U: 1 }, { B: 1 }, { R: 1 }, { G: 1 }],
+        },
+    ],
+    activatedAbilities: [
+        equipAbility({
+            id: "paradise-mantle-equip",
+            cost: { generic: 1 },
+            oracleText: "Equip {1}",
+        }),
     ],
 }));

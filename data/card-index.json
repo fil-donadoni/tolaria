@@ -70445,6 +70445,14 @@
         "source": "compiled"
     },
     {
+        "name": "Paradise Mantle",
+        "scryfallId": "1252e9e2-2dd5-4bd6-aa56-f0a0ba056a77",
+        "oracleId": "c1121b83-1ba2-473d-89c9-e3bbd4529072",
+        "firstSet": "5dn",
+        "firstPrintId": "1252e9e2-2dd5-4bd6-aa56-f0a0ba056a77",
+        "firstPrintSet": "5dn"
+    },
+    {
         "name": "Paradox Engine",
         "scryfallId": "fd8ccd81-9e11-47fa-8e16-064c52c24506",
         "oracleId": "d38937a6-ab1c-4de8-a278-d81a6ce0d921",
