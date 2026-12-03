@@ -97,3 +97,10 @@ convex/gre/__tests__/fixtures/searchCost.pins.json
 convex/gre/__tests__/fixtures/searchForcedPass.pins.json
 convex/gre/__tests__/fixtures/searchLeafScore.snapshot.json
 convex/gre/__tests__/__snapshots__/evaluateManaCensus.bot.test.ts.snap
+
+# The Verdict Lock is written by `serializeVerdictLock` (`verdicts:exam`,
+# `verdicts:promote`), the one authority on its bytes: `verdictExamSide.bot.test.ts`
+# reads it back to the byte. Prettier inlines its short `acceptedIndexes`
+# arrays, so lint-staged reformatting it at commit broke that round-trip
+# (issue #11337, PR #11666's land).
+data/verdicts.lock.json

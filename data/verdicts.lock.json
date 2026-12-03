@@ -3,34 +3,49 @@
     "readings": {
         "v1-3185806d9ae71f4f4537c6a050298cd36d6d7be5c63a2f542e2cf6b16ca35e62": {
             "grade": "preferred",
-            "acceptedIndexes": [3]
+            "acceptedIndexes": [
+                3
+            ]
         },
         "v1-43349b879b9c80a29839684721b465ffda771b9f701a2ce1910dd97952317fb4": {
             "grade": "preferred",
-            "acceptedIndexes": [4]
+            "acceptedIndexes": [
+                4
+            ]
         },
         "v1-4aff8601122c2610fa2f3c0a114d12d70039bcb86f6db134950eaf842ca58d0a": {
             "grade": "preferred",
-            "acceptedIndexes": [1, 8]
+            "acceptedIndexes": [
+                1,
+                8
+            ]
         },
         "v1-7527a72c66bf7172a52316a5c3ee376a7d99729e7064c1053196a83ac3f7eb46": {
             "grade": "indifferent"
         },
         "v1-bf1996ae260b315d4764d2bf5609a0f4f47f016303cbe225ab7cc90e48d0023d": {
             "grade": "preferred",
-            "acceptedIndexes": [1]
+            "acceptedIndexes": [
+                1
+            ]
         },
         "v1-c63ea7ed3a8f89465f4671c6c614b98c57bb5d672e6c10584a9443894de12a3b": {
             "grade": "preferred",
-            "acceptedIndexes": [1]
+            "acceptedIndexes": [
+                1
+            ]
         },
         "v1-c92cabc6f4153fd22ebeaabb20d930d75a4788ae13fd687aa0e3f47bbc7af3e7": {
             "grade": "preferred",
-            "acceptedIndexes": [5]
+            "acceptedIndexes": [
+                5
+            ]
         },
         "v1-e698f074f55530969d1a2aecd42124596f68fb18a74af304764ca9cdf6509a85": {
             "grade": "preferred",
-            "acceptedIndexes": [2]
+            "acceptedIndexes": [
+                2
+            ]
         }
     },
     "examIds": [
