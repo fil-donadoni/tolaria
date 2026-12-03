@@ -74,6 +74,10 @@ const CLOSED_LIST: Record<string, { disposition: Disposition; why: string }> = {
         disposition: "hand-written-only",
         why: "findTokenSpec over the hand-written token catalogue",
     },
+    "convex/playbookCapture.ts": {
+        disposition: "hand-written-only",
+        why: "findTokenSpec over the hand-written token catalogue (the same unknown-name check verdicts.ts runs)",
+    },
     "convex/gre/ai/blade/setup.ts": {
         disposition: "hand-written-only",
         why: "blade position setup stages tokens through the hand-written token catalogue",

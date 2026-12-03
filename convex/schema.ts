@@ -1795,6 +1795,27 @@ export default defineSchema({
         storedAt: v.optional(v.number()),
     }).index("by_storedAt", ["storedAt"]),
 
+    // A designated player's answer to the Playbook notice (ADR 0187
+    // Decision 5, issue #11342): one row per account, written once. Absent =
+    // the notice is still owed and nothing is captured; `declined` is for good.
+    playbookNotices: defineTable({
+        userId: v.id("users"),
+        answer: v.union(v.literal("accepted"), v.literal("declined")),
+        answeredAt: v.number(),
+    }).index("by_user", ["userId"]),
+
+    // The OUTBOX of designated players' decisions (issue #11342): a row is the
+    // whole record (`gre/ai/playbook/designated.ts`), inserted by
+    // `playbookCapture.submitDecision` and DELETED by the drain
+    // (`playbookCaptureDrain.ts`) once the Verdict Store holds it — Convex
+    // keeps none of the Playbook for good. No client query reads it.
+    playbookDesignatedOutbox: defineTable({
+        decisionId: v.string(),
+        // The `DesignatedDecision`, as stored: checked by the mutation's own
+        // argument validators and `designatedDecisionProblem` before insert.
+        record: v.any(),
+    }).index("by_decision", ["decisionId"]),
+
     // The resolution outbox (issue #3582, ADR 0128 §6). An admin's decision
     // about a Contested Position — which verdict is right, and the reason each
     // other one is not — written here by `verdictResolutions.record`, uploaded

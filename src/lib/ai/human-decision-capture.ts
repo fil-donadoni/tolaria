@@ -9,7 +9,10 @@
 // storage write of the rows that changed.
 //
 // Client-side by design, and never authoritative (ADR 0074): a proposal is a
-// QUESTION, not game state. Nothing reaches the server.
+// QUESTION, not game state, and nothing of the sample reaches the server. A
+// designated player's decisions are the one exception: every decision that
+// closes is announced (`onEveryHumanDecisionClosed`) and forwarded to the
+// Playbook intake, which re-validates it (issue #11342).
 //
 // RELOAD-SAFE. Every change is written through to client
 // storage (`verdict-proposal-persistence.ts`, best-effort), and a capture
@@ -442,9 +445,27 @@ export function onHumanDecisionClosed(listener: ClosedListener): () => void {
     return () => void closedListeners.delete(listener);
 }
 
-function announceClosed(c: GameCapture, decision: CapturedDecision): void {
+const everyClosedListeners = new Set<ClosedListener>();
+
+/** Be told of EVERY decision that closes with its calls complete — kept,
+ *  pinned or dropped by the reservoir alike: what a designated player's
+ *  capture forwards (issue #11342), which keeps every decision rather than a
+ *  sample. A decision may be announced twice (an op replayed once storage is
+ *  read); the receiver dedupes. Returns the unsubscribe. */
+export function onEveryHumanDecisionClosed(
+    listener: ClosedListener
+): () => void {
+    everyClosedListeners.add(listener);
+    return () => void everyClosedListeners.delete(listener);
+}
+
+function announceClosed(
+    c: GameCapture,
+    decision: CapturedDecision,
+    listeners: ReadonlySet<ClosedListener> = closedListeners
+): void {
     if (capture !== c) return;
-    for (const listener of [...closedListeners]) {
+    for (const listener of [...listeners]) {
         try {
             listener(c.gameId, decision);
         } catch (cause: unknown) {
@@ -460,6 +481,7 @@ function close(c: GameCapture): { slot?: number; pinned?: number } {
     const done = c.current;
     c.current = null;
     if (!done || done.calls.length === 0) return {};
+    announceClosed(c, done, everyClosedListeners);
     const landed = landClosed(c, done);
     if (landed.slot !== undefined || landed.pinned !== undefined) {
         announceClosed(c, done);

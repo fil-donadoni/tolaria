@@ -2363,6 +2363,22 @@ const BOARD_DIALOG_SPECIMENS: readonly DialogSpecimen[] = [
         },
     },
     {
+        slug: "playbook-notice",
+        module: "board/playbook-capture-notice.tsx",
+        label: "Playbook notice",
+        layer: "[role=dialog]",
+        layerAssert: {
+            label: "dialog: Help teach the Bot",
+            locator: { role: "dialog", name: "Help teach the Bot" },
+            check: "visible",
+        },
+        entry: {
+            label: "answer: Keep my decisions",
+            locator: { role: "button", name: "Keep my decisions" },
+            check: "reachable",
+        },
+    },
+    {
         slug: "random-reveal-rounds",
         module: "board/random-reveal-overlay.tsx",
         label: "Coin flip rounds (Mana Clash)",
