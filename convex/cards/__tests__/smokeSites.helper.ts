@@ -19,9 +19,10 @@ import {
 /** The host of a GRANT template's script. The grantee's kind is not on the
  *  granting definition, so the default stays fail-closed — except for a script
  *  that only attaches `$source` (CR 702.6a, "Equip {0}" granted by a static):
- *  CR 301.5c / 701.3b allow only an Aura, Equipment or Fortification to be
- *  attached, so the one source that script can act on is a non-creature
- *  Equipment on the battlefield, which is what the planner seeds. */
+ *  CR 701.3a attaches only an Aura, Equipment or Fortification, and CR 702.6a
+ *  makes Equip an Equipment's ability, so the one source that script can act
+ *  on is a non-creature Equipment on the battlefield (CR 301.5c), which is
+ *  what the planner seeds. */
 function grantTemplateHost(effects: EffectOp[] | undefined): SmokeHost {
     const attachesSource =
         effects !== undefined &&
