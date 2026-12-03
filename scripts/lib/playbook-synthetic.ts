@@ -11,7 +11,7 @@
 // THE VOLUME goes where the Brain is weak (PRD issue #11330, user story 15):
 // an admitted class weighs `1 − Brain agreement`, so the lower the Brain's
 // exam agreement the more positions the class gets, and a class the Brain
-// already wins (its agreement at or above the model's) gets none. Within a
+// already wins gets none — it fails admission, the model not leading it. Within a
 // class, positions are spread over the plans the decks are played under —
 // evenly, unless a reading of the Brain per Archetype is supplied, in which
 // case the same `1 − agreement` weighs them.
@@ -82,15 +82,16 @@ export function admittedClasses(reading: AdmissionReading): string[] {
         .sort();
 }
 
-/** Each admitted class's weight: `1 − Brain agreement`, or 0 where the
- *  Brain already wins. */
+/** Each admitted class's weight: `1 − Brain agreement`. A class the Brain
+ *  already wins is never admitted (the model must lead it by the margin), so
+ *  it has no weight and gets no volume. */
 export function classWeights(
     reading: AdmissionReading
 ): Record<string, number> {
     const out: Record<string, number> = {};
     for (const c of admittedClasses(reading)) {
         const r = reading.classes[c];
-        out[c] = r.brain >= r.model ? 0 : 1 - r.brain;
+        out[c] = 1 - r.brain;
     }
     return out;
 }

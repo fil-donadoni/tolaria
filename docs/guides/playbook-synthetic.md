@@ -69,8 +69,8 @@ Then load the entries from the private repository:
   reading of the [admission rule](verdicts-judge.md#g-admission-rule)
   (`ADMISSION_READING` in `scripts/lib/playbook-synthetic.ts`).
 - **Volume where the Brain is weak.** An admitted class weighs one minus the
-  Brain's exam agreement; a class where the Brain is at or above the model
-  gets nothing.
+  Brain's exam agreement; a class the Brain already wins is not admitted, so
+  it gets nothing.
 - **Provenance.** Every entry carries the model, effort, prompt version, the
   texts read (name and content hash), the reasoning and the Factors.
 
