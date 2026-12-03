@@ -162,5 +162,7 @@ status is recorded in each file's header and lands with private PR #6.
   What a Primer can still add is what the model does not already know: how
   one named deck is played, and in which matchup. That is issue #11720, and
   it needs `verdicts:judge` to give each position its own deck's text.
+  Measured since as one pooled arm, negative as a set:
+  `deck-primers-pooled-arm.md`.
 - The private `primers/README.md` now defines the plan vocabulary, the
   `held` status, one primary plan per deck, and a `sources` field (names only).
