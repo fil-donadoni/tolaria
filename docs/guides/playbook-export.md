@@ -84,10 +84,11 @@ One request, the [entries](#g-entry) the service is loaded with, and the
 
 ### <a id="g-reference-answer"></a>Reference answer
 
-The unweighted definition of "alike": the k entries nearest the asked position
-by L1 over column names, each supporting the asked candidate whose change
-(after − position) is nearest the change its right move made. The proposal is
-the candidate with the most support.
+The definition of "alike" the owner chose (ADR 0187 Amendment I, contract 2).
+The k entries nearest the asked position, by unweighted L1 over column names.
+Each supports the asked candidate whose change (after − position) points the
+way its right move's change did, by cosine distance. Each supporter votes
+1 / (1 + distance), and the proposal is the candidate with the highest vote.
 
 ### <a id="g-engine-half"></a>Engine half
 
