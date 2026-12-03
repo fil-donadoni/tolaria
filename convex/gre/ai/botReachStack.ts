@@ -28,10 +28,14 @@ import type { ScenarioCard, ScenarioStackItem } from "../../debugScenarioSpec";
  *  requirement it already satisfies. */
 const BASE_SPELL = "Grizzly Bears";
 /** Stacked spells tried in order for a requirement on the spell's card types:
- *  a creature, a noncreature enchantment, an artifact creature. */
+ *  a creature, a noncreature enchantment, an artifact creature. The
+ *  enchantment is one a player counters: an anthem over the opponent's
+ *  creatures. A defensive one (+0/+2 to untapped creatures) is worth less
+ *  than the counter held, and the Bot rightly holds it once its rollout no
+ *  longer reads a targetless counterspell as a combat trick. */
 const SPELL_CANDIDATES = [
     BASE_SPELL,
-    "Castle",
+    "Glorious Anthem",
     "Ornithopter",
     "Lightning Bolt",
 ] as const;
