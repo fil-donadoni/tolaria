@@ -1171,9 +1171,9 @@ dispatch fails (`continue-on-error`) and the ladder ends at the bisect.
 dispatch, no longer by `bun run release` typed on the MacBook (the script is
 the same, ADR 0116's green-at-release unchanged).
 
-| Job       | When                             | Runner                | Runs                                                                     |
-| --------- | -------------------------------- | --------------------- | ------------------------------------------------------------------------ |
-| `release` | dispatch (`dry_run`, default on) | `[self-hosted, lane]` | `bun run release --no-fix` (`--gate-only` on a dry run), under `release` |
+| Job       | When                                            | Runner                | Runs                                                                                                                                       |
+| --------- | ----------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `release` | dispatch (`dry_run`, default on; `deploy_only`) | `[self-hosted, lane]` | `bun run release --no-fix` (`--gate-only` on a dry run, `--deploy-only` on a deploy retry), under `release`, then the Vercel deploy's wait |
 
 **What it does.** From the job's [worktree](#g-job-worktree) of the primary
 checkout (which holds the Convex deployment its browser step needs), `release`
@@ -1191,6 +1191,19 @@ any health run's.
 `--gate-only — <sha> is GREEN; <release> left where it is`, its
 `offline GREEN, <step> INFRA` form, or the refusal.
 
+**Complete = production serves it** (issue #11476). After the push the job
+waits for Vercel's `Vercel` commit status on the pushed sha (Vercel builds the
+release branch: `convex deploy`, `bun run build`, the seeds — ~15 minutes):
+`success` prints `release: complete — production serves <sha>`; `failure` /
+`error`, or no terminal state in 30 minutes, is a red run naming the deploy
+URL. The branch has moved by then; only the deploy is owed. **A retry repeats
+the deploy alone**: re-running the job on a release branch already at the base
+tip skips the gate, and `deploy_only: true` (with `dry_run: false`; a dry run
+never redeploys) does the same when the base has moved since. A last build that failed is redeployed through the Vercel Deploy
+Hook in the `VERCEL_DEPLOY_HOOK_URL` repository secret (Vercel → Project →
+Settings → Git → Deploy Hooks, branch = the release branch); without it the
+run names the dashboard redeploy instead.
+
 **No fixer.** The job has no terminal: a RED is a failed job (GitHub's
 failed-run email), `--no-fix` says so. The repair is
 [`health.yml`](#health)'s ladder and, by hand, `bun run health:fix`.
@@ -1204,6 +1217,7 @@ which is the release branch's bypass.
 ```bash
 gh workflow run release.yml -f dry_run=true --ref staging    # the dry run
 gh workflow run release.yml -f dry_run=false --ref staging   # the release
+gh workflow run release.yml -f dry_run=false -f deploy_only=true --ref staging  # the deploy alone
 ```
 
 Orders that hold:

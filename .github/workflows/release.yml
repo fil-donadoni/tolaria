@@ -17,6 +17,15 @@
 # verdict on the store, the decision. `--no-fix`: a RED is a failed job (the
 # owner's failed-run email), never a fixer session — there is no terminal.
 #
+# The run is green only once production serves the pushed sha (issue #11476):
+# the script waits for Vercel's `Vercel` commit status on it, and a failed or
+# timed-out deploy is a red run. Re-running it repeats the deploy only — the
+# gated, pushed tip is kept (a release branch at the base tip skips the gate);
+# `deploy_only` does the same even when the base moved since (only with
+# `dry_run` off: a dry run never redeploys production). A failed build
+# is redeployed through the Vercel Deploy Hook in the `VERCEL_DEPLOY_HOOK_URL`
+# secret.
+#
 # A dispatch needs this file on the default branch; the base tip is named by
 # the script, not by GITHUB_SHA (docs/guides/github-pipeline.md § release).
 name: release
@@ -28,6 +37,10 @@ on:
                 description: "Run the full gate and the decision, push nothing"
                 type: boolean
                 default: true
+            deploy_only:
+                description: "Skip the gate: wait for (or redeploy) the release branch's Vercel deploy (needs dry_run off)"
+                type: boolean
+                default: false
 
 permissions:
     contents: read
@@ -47,11 +60,18 @@ jobs:
                   git -C "$TOLARIA_PRIMARY_CHECKOUT" show "$GITHUB_SHA:scripts/ci/job-worktree.sh" | bash -s -- create
             - uses: ./.github/actions/job-setup
             - name: Release (dry run)
-              if: ${{ inputs.dry_run }}
+              if: ${{ inputs.dry_run && !inputs.deploy_only }}
               run: bun run release --no-fix --gate-only
             - name: Release
-              if: ${{ !inputs.dry_run }}
+              if: ${{ !inputs.dry_run && !inputs.deploy_only }}
               run: bun run release --no-fix
+              env:
+                  VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+            - name: Deploy only
+              if: ${{ inputs.deploy_only && !inputs.dry_run }}
+              run: bun run release --deploy-only
+              env:
+                  VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
             - name: Re-gate the queue
               if: always()
               continue-on-error: true
