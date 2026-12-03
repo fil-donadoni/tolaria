@@ -472,10 +472,19 @@ export function isAdminRoute(file: string): boolean {
  * the construct.
  */
 export function stripComments(text: string): string {
-    return text
-        .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
-        .replace(/(^|[^:\\])\/\/.*$/gm, "$1");
+    return text.replace(COMMENT_RE, (m, lead: string | undefined) =>
+        lead === undefined ? m.replace(/[^\n]/g, " ") : lead
+    );
 }
+
+/**
+ * Both comment kinds in ONE left-to-right pass, so a `/*` inside a line
+ * comment (`// unlike /prototype/* spikes`) is part of that comment rather
+ * than the start of a block running to the next `*\/` in the file. A `/*`
+ * right after a word character, `/`, `*` or `.` is a path glob in prose or
+ * JSX text (`debug/* — dev tooling`), never a comment opener.
+ */
+const COMMENT_RE = /(?<![\w/*.])\/\*[\s\S]*?\*\/|(^|[^:\\])\/\/.*$/gm;
 
 export interface OpeningTag {
     tag: string;

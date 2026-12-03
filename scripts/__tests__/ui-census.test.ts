@@ -616,6 +616,19 @@ describe("engagement guard — the entity predicates themselves", () => {
         ).toBeUndefined();
     });
 
+    it("a /* inside a line comment or a path in JSX text opens no block comment that hides code", () => {
+        expect(
+            count(
+                `// unlike /prototype/* spikes\nconst A = () => <button />;\n/* real */`
+            ).rawButton
+        ).toBe(1);
+        expect(
+            count(
+                `const A = () => <p>debug/* tools</p>;\nconst B = () => <button />;\n// x */`
+            ).rawButton
+        ).toBe(1);
+    });
+
     it("a block container with border, radius and fill is a hand-rolled frame", () => {
         expect(
             count(
