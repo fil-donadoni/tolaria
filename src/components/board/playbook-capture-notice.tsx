@@ -11,7 +11,13 @@ import { Button } from "~/components/ui/button";
 import { Banner } from "~/components/ui/banner";
 import { extractMutationErrorMessage } from "~/lib/mutation-error";
 
-export default function PlaybookCaptureNotice() {
+export default function PlaybookCaptureNotice({
+    onAnswered,
+}: {
+    /** Told once the server took the answer. On the board the standing query
+     *  unmounts the notice by itself; the design-system specimen closes. */
+    onAnswered?: () => void;
+} = {}) {
     const answerNotice = useMutation(api.playbookCapture.answerNotice);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -21,6 +27,7 @@ export default function PlaybookCaptureNotice() {
         setError(null);
         try {
             await answerNotice({ answer: choice });
+            onAnswered?.();
         } catch (err) {
             setError(extractMutationErrorMessage(err));
         } finally {
