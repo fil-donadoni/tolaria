@@ -4,7 +4,9 @@
 > committed Verdict corpus of that tip, against the private service at
 > `efcb7af` (`tolaria-playbook`, issue #11338). MacBook Pro M1 Pro, 8 cores,
 > 16 GB, load average 5–9 throughout (other sessions running). Re-run before
-> quoting a number against a later corpus, catalogue or service.
+> quoting a number against a later corpus, catalogue or service. Qdrant:
+> release v1.20.3 (macOS arm64 binary), one fresh node per run on 127.0.0.1,
+> measured 16:19–16:21 Rome at load average 2–3.
 
 **Question.** ADR 0187 Decision 4 left two things to measurement: the engine
 the Playbook is searched with, and the definition of "alike". The issue asks
@@ -19,9 +21,10 @@ checking in their documentation what Qdrant and MongoDB support.
 - **Engine: the exact index stays.** At 10^6 entries it answers in 18.7 ms
   (median) and holds about 0.85 GB. Qdrant's sparse vectors rank by dot
   product, and that ranking shares 0–3% of its ten nearest entries with L1's.
-  Qdrant can be made to rank exactly as L1 through an encoding that multiplies
-  every vector's stored values by 4.8, which buys nothing the exact index
-  lacks. MongoDB has no sparse vectors.
+  Qdrant can be made to rank as L1 through an encoding that multiplies
+  every vector's stored values by 4.8. It then answers in 45.5 ms at 10^6,
+  holds 2 GB on disk and peaks at 5.3 GB while loading, so it buys nothing
+  the exact index lacks. MongoDB has no sparse vectors.
 - **Likeness: none of the four definitions earns a change.** On the exam
   they score 47–49 of 131 at k = 5, against 42 for a uniform pick and 45 for
   "always the candidate that changes least" (pass, when offered). The fitted
@@ -37,7 +40,8 @@ checking in their documentation what Qdrant and MongoDB support.
   direction (cosine) instead of L1 lifts the exam from 48 to 62 of 131.
 - **Recommendation**, for the owner's choice (§ 5): keep the exact index and
   unweighted L1 with no class restriction. Change the vote to inverse
-  distance and the move mapping to direction.
+  distance and the move mapping to direction. **The owner chose exactly this
+  on 2026-12-03** (ADR 0187 Amendment I, contract 2).
 
 ## 1. What was measured on
 
@@ -251,15 +255,41 @@ Why each row reads as it does:
   order exactly L1's for non-negative counts, since L1 = |q| + |e| − 2 Σ min.
   It costs 4.8 times the stored values. It reproduces the weighted L1 too,
   with the weights on the question's side.
-- The 100% assumes Qdrant breaks ties by id. Its order among equal scores is
-  not documented, and the k-th distance is tied in 113, 128 and 131 of 131
-  questions at the three volumes.
+- The 100% assumes ties are broken by id. Qdrant's order among equal scores
+  is not documented, and the k-th distance is tied in 113, 128 and 131 of
+  131 questions at the three volumes. The live Qdrant (below) reads 91–96%,
+  which is that tie order.
 
-**Qdrant's response time and memory were not measured.** Running its
-release binary on this machine was refused in this session, so § 5 asks the
-owner. For a sense of scale without a measurement: in the unary encoding,
-10^6 entries hold 148M non-zero values. At 8 bytes each (u32 index + f32)
-that is about 1.2 GB before payload, more than the Cloud free tier's 1 GB.
+### Qdrant, measured
+
+`docs/research/scripts/playbook-likeness/qdrant-bench.mjs` runs each row on a
+fresh node. It loads the same synthetic positions (REST, batches of 512, four
+in flight) into one sparse collection with default settings, waits for the
+collection to turn green, and asks the 131 questions three times; the third
+pass is timed. Times are measured at the client, so they include HTTP and
+JSON on loopback, which the exact index's in-process times do not.
+
+| encoding | entries | load (s) | resident loaded / after queries (MB) | disk (MB) | median (ms) | p95 (ms) | overlap@10 | same first id |
+| -------- | ------: | -------: | ------------------------------------ | --------: | ----------: | -------: | ---------: | ------------: |
+| raw      |    10^4 |      0.2 | 90 / 91                              |         2 |        0.50 |     0.60 |       1.6% |             0 |
+| unary    |    10^4 |      0.2 | 159 / 160                            |        10 |        1.02 |     1.15 |      96.0% |           118 |
+| raw      |    10^5 |      1.6 | 213 / 215                            |        32 |        1.14 |     1.33 |       0.4% |             0 |
+| unary    |    10^5 |      4.1 | 1,081 / 583                          |       249 |        4.77 |     5.34 |      91.3% |           101 |
+| raw      |    10^6 |     27.6 | 3,231 / 1,358                        |       489 |       11.67 |    13.65 |       0.0% |             0 |
+| unary    |    10^6 |     40.2 | 5,291 / 885                          |     1,986 |       45.52 |    50.12 |      94.8% |           107 |
+
+How to read the table:
+
+- An empty node holds about 53 MB.
+- "Loaded" is the resident size right after the load. "After queries" is the
+  size once the optimizer has settled, which is what a running node holds.
+- The raw collection is the only one Qdrant answers natively. It is faster
+  than the exact index at 10^6 (11.7 against 18.7 ms), but its neighbours
+  are not L1's.
+- The unary collection does give L1's neighbours, at 2.4 times the exact
+  index's time. It also needs a 5.3 GB peak while loading and 2 GB on disk.
+- Qdrant Cloud's free tier (1 GB RAM, 4 GB disk) holds the raw collection
+  at 10^5 and neither collection at 10^6.
 
 ### Operating cost
 
@@ -274,12 +304,21 @@ The service would still keep every entry's right-move change to map and vote
 
 ## 5. The owner's choice
 
+**Ruled 2026-12-03: the three recommended rows** — the exact index,
+unweighted L1 without a class restriction, the inverse-distance vote and the
+direction mapping (ADR 0187 Amendment I, contract 2). Asked whether a larger
+store would cure the two flaws on its own, the reading is no:
+
+- **The vote:** only partly. A denser store makes the other neighbours near
+  too, but a near match surrounded by farther dissenters still loses.
+- **The mapping:** no. Going from 77 to 571 entries left `cast` at 0 of 29.
+
 What the measurement supports, and what each option would change:
 
 | choice                                    | measured                                                                  | changes                                                         |
 | ----------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | **Engine: exact index** (recommended)     | 18.7 ms / 0.9 GB at 10^6; exact by construction                           | nothing                                                         |
-| Engine: Qdrant, unary encoding            | same neighbours (ties aside); time and memory unmeasured                  | a second deployment, an encoding to maintain, a column mapping  |
+| Engine: Qdrant, unary encoding            | same neighbours (ties aside); 45.5 ms, 0.9 GB settled, 2 GB disk at 10^6  | a second deployment, an encoding to maintain, a column mapping  |
 | **Likeness: unweighted L1, no class**     | 48/131; no definition of the four beats it outside the noise              | nothing                                                         |
 | **+ inverse-distance vote** (recommended) | ask-back 41 → 77 of 77 (k = 5); exam ±3                                   | contract v2: the answer's tally, both repositories, the fixture |
 | **+ direction mapping** (recommended)     | exam 48 → 62 of 131 (k = 3, 5); `cast` 0 → 15 of 29, `pass` 28 → 19 of 29 | contract v2: the mapping step, both repositories, the fixture   |

@@ -10,6 +10,9 @@ must respect. It takes over the questions ADR 0186 Amendment I left open (the
 freeze, the Promotion marker, the exam's permanent share) and ends ADR 0186's
 weight table as a path of its own.
 
+**Amended 2026-12-03 (issue #11339): the engine and the definition of
+"alike" are measured and chosen.** See § Amendment I, at the end.
+
 ## Context
 
 ADR 0186 built a **Generated Vector** and fitted ONE weight table over it.
@@ -161,3 +164,48 @@ Facts the decisions rest on, each checked on 2026-11-30:
   for repeating his mistakes.
 - **Lifting the freeze now.** Every hand fix moves the baseline the Playbook
   is read against and spends an entry.
+
+## Amendment I (2026-12-03, issue #11339): the engine and "alike", measured; the owner chooses
+
+Decision 4 left the engine and the definition of "alike" to a comparison on
+the real Verdicts. The comparison is
+`docs/research/playbook-engine-and-likeness.md` (measured at `5be84c377`).
+On 2026-12-03 the owner chose:
+
+1. **The engine is the exact index** (the service's, issue #11338). At 10^6
+   synthetic entries it answers in 18.7 ms (median) in about 0.9 GB.
+    - Qdrant stores sparse vectors natively, but scores them by dot product
+      only. Its ranking shares 0–3% of the ten nearest with L1's.
+    - Qdrant matches L1 only through a unary encoding that stores 4.8 times
+      the values. Its query time is then 45.5 ms (median) at 10^6, with 2 GB
+      on disk, and it would be a second deployment answering only the
+      nearest-entries step.
+    - MongoDB has no sparse vectors and caps dense ones at 8,192 dimensions.
+    - "Native sparse vectors with a per-column weighting", the requirement
+      Decision 4 named, is met by neither engine. No weighting is used, so it
+      no longer discriminates.
+2. **Positions are compared by unweighted L1, with no Decision Class
+   restriction.**
+    - Neither the fitted table of ADR 0186 nor a class restriction moves
+      agreement on the exam outside the noise: 47–49 of 131 at k = 5, against
+      45 for "always the least change".
+    - Decision 10's door for the Weight Fit as the likeness weighting stays
+      closed until a larger store measures otherwise.
+    - A class restriction is read off the CANDIDATES' move kinds, never off an
+      entry's `decisionClass`: that field is the class of the right move, and
+      filtering a question by it hands over the answer.
+3. **Two changes to the answer, contract 2.** Both are measured, and neither
+   was among the four definitions:
+    - **Moves are mapped by direction.** A neighbour's right move maps to the
+      candidate whose change has the smallest cosine distance. Under L1 every
+      move that did not nearly coincide fell to the empty change, pass: `cast`
+      read 0 of 29.
+    - **Supporters vote 1 / (1 + distance).** Counted by heads, an entry asked
+      its own position lost to farther neighbours 36 times in 77 at k = 5.
+    - Together: 48 → 62 of 131 on the exam, and 77 of 77 entries asked back.
+    - The service and Tolaria implement it bit for bit, and the contract
+      fixture is copied in step (`PLAYBOOK_CONTRACT_VERSION` 2).
+4. **Re-measured when the store grows.** Every per-class number rests on 77
+   store entries and a few questions per class. The note is re-run once
+   designated players and Synthetic Verdicts fill the store, before any
+   threshold of Decision 2 is set from it.
