@@ -1,7 +1,7 @@
 # The first Archetype Primers, measured with and without each text (issue #11344, ADR 0187 Decision 6)
 
-> **Measured on positions rendered at `5be84c377` (2026-12-03)**, Rome time
-> throughout.
+> **Measured at `5be84c377` (2026-12-03)**, the commit the positions were
+> rendered at. Rome time throughout.
 >
 > - **Instrument:** `bun run verdicts:judge`, `claude-opus-5-5`, `--effort high`,
 >   3 passes, prompt `judge-2`. Positions rendered once with `--build-only`
