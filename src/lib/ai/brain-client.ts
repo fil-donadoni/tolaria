@@ -883,7 +883,7 @@ export function primeBrain(entries: readonly DefinitionManifestEntry[]): void {
  *  omitted, every seat is blind. `reuse` (ADR 0185) names the game and
  *  the decisions played since the last consult, so the Worker continues from
  *  the tree it kept; omitted, it searches fresh and keeps nothing.
- *  `playbook` (ADR 0187 Decision 3, issue #11341) asks the server for the
+ *  `playbook` (ADR 0187 Decision 3) asks the server for the
  *  Playbook's proposal before the search, within `PLAYBOOK_ASK_TIMEOUT_MS`
  *  and out of the search's own budget; omitted, nothing is asked. */
 export function consultBrain(
