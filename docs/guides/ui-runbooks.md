@@ -348,6 +348,7 @@ for it is `dlg-<slug>`:
 | `manual-game-over`    | `role=dialog` Game Over                | `manual-game-over-dialog.tsx`           |
 | `manual-verb`         | `role=dialog` Draw how many?           | `manual-verb-popover.tsx`               |
 | `pause-menu`          | `role=dialog` Game Menu                | `pause-menu-dialog.tsx`                 |
+| `playbook-notice`     | `role=dialog` Help teach the Bot       | `playbook-capture-notice.tsx`           |
 | `sideboarding`        | `role=dialog` Sideboarding             | `sideboarding-dialog.tsx`               |
 
 **One at a time.** Every one of these portals to `document.body` at
