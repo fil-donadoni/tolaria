@@ -15,7 +15,7 @@ export default function CardProfilesInfoTip({
     children,
 }: CardProfilesInfoTipProps) {
     return (
-        <Tooltip>
+        <Tooltip iconOnly>
             <TooltipTrigger
                 type="button"
                 aria-label={label}

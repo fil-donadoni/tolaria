@@ -1,10 +1,11 @@
-// A control's hover tooltip (issue #9835) opens only after a 1 s hover —
-// against the app provider's 0 — and carries the name, the description and,
+// A control's hover tooltip (issues #9835, #11626) opens at once on an
+// icon-only trigger and after 300 ms beside visible text, and carries the name, the description and,
 // for an icon-only control, the keycap.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { HOTKEYS, type Hotkey } from "~/lib/hotkeys";
 import { ControlTooltip } from "../control-tooltip";
+import { hasVisibleText } from "../has-visible-text";
 import { TooltipProvider } from "../tooltip";
 
 beforeEach(() => {
@@ -42,7 +43,7 @@ function renderTip(hotkey?: Hotkey) {
                 hotkey={hotkey}
                 trigger={
                     <button type="button" aria-label="Pass Turn">
-                        ⏩
+                        <svg aria-hidden />
                     </button>
                 }
             />
@@ -56,18 +57,73 @@ function renderTip(hotkey?: Hotkey) {
 const content = () =>
     document.querySelector<HTMLElement>('[data-slot="tooltip-content"]');
 
-describe("ControlTooltip (issue #9835)", () => {
-    it("stays closed for the first second of hover, then opens", () => {
+describe("ControlTooltip (issues #9835, #11626)", () => {
+    it("an icon-only trigger opens at once", () => {
         renderTip();
-        wait(999);
+        wait(1);
+        expect(content()).not.toBeNull();
+    });
+
+    it("a trigger with visible text stays closed for 300 ms, then opens", () => {
+        const view = render(
+            <TooltipProvider>
+                <ControlTooltip
+                    label="Pass"
+                    trigger={<button type="button">Pass</button>}
+                />
+            </TooltipProvider>
+        );
+        hover(view.getByRole("button", { name: "Pass" }));
+        wait(299);
         expect(content()).toBeNull();
         wait(1);
         expect(content()).not.toBeNull();
     });
 
+    it("`iconOnly` overrides the default read from the trigger", () => {
+        const view = render(
+            <TooltipProvider>
+                <ControlTooltip
+                    label="Pass"
+                    iconOnly
+                    trigger={<button type="button">Pass</button>}
+                />
+            </TooltipProvider>
+        );
+        hover(view.getByRole("button", { name: "Pass" }));
+        wait(1);
+        expect(content()).not.toBeNull();
+    });
+
+    it("hasVisibleText reads strings, skips aria-hidden subtrees", () => {
+        expect(hasVisibleText(<button>Go</button>)).toBe(true);
+        expect(
+            hasVisibleText(
+                <button>
+                    <svg aria-hidden />
+                    <span>x</span>
+                </button>
+            )
+        ).toBe(true);
+        expect(
+            hasVisibleText(
+                <button>
+                    <svg />
+                </button>
+            )
+        ).toBe(false);
+        expect(
+            hasVisibleText(
+                <button>
+                    <i aria-hidden>x</i>
+                </button>
+            )
+        ).toBe(false);
+    });
+
     it("closes on leave", () => {
         const { trigger } = renderTip();
-        wait(1000);
+        wait(300);
         expect(trigger.hasAttribute("data-popup-open")).toBe(true);
         act(() => {
             fireEvent.pointerLeave(trigger, { pointerType: "mouse" });
@@ -79,7 +135,7 @@ describe("ControlTooltip (issue #9835)", () => {
 
     it("shows the name, the description and an icon-only control's keycap", () => {
         const { trigger } = renderTip(HOTKEYS.passTurn);
-        wait(1000);
+        wait(300);
         const tip = content()!;
         expect(
             tip.querySelector("[data-control-tooltip-label]")?.textContent
@@ -109,7 +165,7 @@ describe("ControlTooltip (issue #9835)", () => {
         const trigger = view.getByRole("button", { name: "Pass" });
         expect(trigger.getAttribute("aria-keyshortcuts")).toBe("Space");
         hover(trigger);
-        wait(1000);
+        wait(300);
         expect(content()).not.toBeNull();
         expect(content()?.querySelector('[data-slot="kbd"]')).toBeNull();
     });

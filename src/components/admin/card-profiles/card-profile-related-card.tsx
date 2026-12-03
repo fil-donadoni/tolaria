@@ -33,7 +33,7 @@ export default function CardProfileRelatedCard({
     return (
         <CardPreview cardId={cardId} cardName={name} holdPreview={false}>
             <Popover>
-                <Tooltip>
+                <Tooltip iconOnly>
                     <TooltipTrigger
                         render={
                             <PopoverTrigger

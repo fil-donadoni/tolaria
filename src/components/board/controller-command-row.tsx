@@ -1,5 +1,5 @@
 import { FastForward, Hand } from "lucide-react";
-import { HotkeyTooltip } from "~/components/ui/hotkey-tooltip";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 import { HOTKEYS } from "~/lib/hotkeys";
 import { usePrimaryClickGuard } from "~/hooks/usePrimaryClickGuard";
 import type { ControllerCommandSlots } from "~/lib/controller-action-slots";
@@ -125,7 +125,7 @@ export default function ControllerCommandRow({
                 {/* Icon-only: the name and the keycap ride in the tooltip
                     (issue #9833), from the same declaration the keydown
                     handler matches. */}
-                <HotkeyTooltip
+                <ControlTooltip
                     label="Pass Turn"
                     hotkey={HOTKEYS.passTurn}
                     trigger={
@@ -143,7 +143,7 @@ export default function ControllerCommandRow({
 
                 {/* Pass Until Action (issue #5782): Pass Turn's soft sibling,
                     same geometry, always mounted so the row never reflows. */}
-                <HotkeyTooltip
+                <ControlTooltip
                     label="Pass Until Action"
                     hotkey={HOTKEYS.passUntilAction}
                     trigger={

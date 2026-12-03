@@ -22,7 +22,7 @@ export default function PhaseStopDot({
     // interactive surface with padding and collapses the surplus via negative
     // margin so surrounding layout (gap-1 between dot and label) is unchanged.
     return (
-        <Tooltip>
+        <Tooltip iconOnly>
             <TooltipTrigger
                 render={<button type="button" />}
                 onClick={onClick}
