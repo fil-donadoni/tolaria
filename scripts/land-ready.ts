@@ -418,6 +418,10 @@ function assertPrWorktree(pr: number, headOid: string): void {
     if (verdict.kind === "refuse") throw new Error(DIRTY_TREE_REFUSAL);
     if (verdict.kind === "derived-only") {
         git(["checkout", "-q", "HEAD", "--", ...verdict.paths]);
+        // A staged rename onto a Derived Path parses as that path alone; the
+        // restore leaves its source's deletion behind. Clean, or refuse.
+        if (git(["status", "--porcelain"]).trim() !== "")
+            throw new Error(DIRTY_TREE_REFUSAL);
         console.log(
             `land:ready: restored ${verdict.paths.length} Derived Path(s) an interrupted run left modified (${verdict.paths.join(", ")}) to HEAD`
         );

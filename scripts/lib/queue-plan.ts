@@ -1986,7 +1986,13 @@ export function unqueuedDocsPrs(
     bodyOf: (pr: number) => string | null,
     minHours: number = UNQUEUED_DOCS_PR_MIN_HOURS
 ): UnqueuedDocsPrItem[] {
-    const queueLabels = new Set([READY_LABEL, FAILED_LABEL, "queued"]);
+    // `merge:manual`: the owner merges it by hand — `land:ready` would refuse.
+    const queueLabels = new Set([
+        READY_LABEL,
+        FAILED_LABEL,
+        MANUAL_LABEL,
+        "queued",
+    ]);
     const out: UnqueuedDocsPrItem[] = [];
     for (const r of rows) {
         if (!r.headRefName.startsWith("docs/") || r.isDraft) continue;

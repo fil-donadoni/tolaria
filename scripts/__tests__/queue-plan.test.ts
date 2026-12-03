@@ -3250,6 +3250,8 @@ describe("unqueuedDocsPrs — a docs PR whose hand-off died is listed (issue #11
             row(1, "docs/review-me", 48),
             row(2, "docs/queued", 48, "ready-to-land"),
             row(3, "docs/red", 48, "land-failed"),
+            row(8, "docs/by-hand", 48, "ready-to-land", "merge:manual"),
+            row(9, "docs/owner-merges", 48, "merge:manual"),
             row(4, "docs/just-opened", 0.5),
             { ...row(5, "docs/draft", 48), isDraft: true },
             row(6, "feat/issue-6", 48),
