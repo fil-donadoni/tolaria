@@ -497,10 +497,10 @@ describe("verdicts:judge — guidance per position (issue #11720)", () => {
     });
 
     it("parses the map file and the flag", () => {
-        expect(parseGuidanceMapFile({ m1: "decks/merfolk.md" })).toEqual({
-            m1: "decks/merfolk.md",
+        expect(parseGuidanceMapFile({ m1: "decks/merfolk.txt" })).toEqual({
+            m1: "decks/merfolk.txt",
         });
-        expect(() => parseGuidanceMapFile(["decks/merfolk.md"])).toThrow(
+        expect(() => parseGuidanceMapFile(["decks/merfolk.txt"])).toThrow(
             /JSON object/
         );
         expect(() => parseGuidanceMapFile({})).toThrow(/empty/);
@@ -513,7 +513,7 @@ describe("verdicts:judge — guidance per position (issue #11720)", () => {
                 "--guidance-map",
                 "decks.json",
                 "--guidance",
-                "a.md",
+                "a.txt",
             ])
         ).toThrow(/exclude each other/);
     });
