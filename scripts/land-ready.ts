@@ -87,6 +87,7 @@ import {
     PR_OPEN_LABEL,
 } from "./lib/claim-labels";
 import { DERIVED_PATHS, LOCKFILE_PATH } from "./lib/derive-sync";
+import { parsePorcelainPaths } from "./docs-lane";
 import { TREE_ROLE_ENV, type TreeRole } from "./lib/derived-state";
 import {
     pinnedSha,
@@ -365,7 +366,45 @@ function git(args: string[]): string {
     return r.stdout;
 }
 
-/** Refuse unless this shell is the PR's pushed, clean worktree. */
+/** The refusal for a worktree carrying uncommitted work of its own. */
+export const DIRTY_TREE_REFUSAL =
+    "working tree is dirty — commit and push first, so the check describes the tree the runner will land";
+
+/**
+ * Issue #11700 — what `land:ready` does with the worktree's uncommitted
+ * paths. A run killed mid pre-queue check never reaches the `finally` that
+ * restores the Derived Paths `derive:regenerate` rewrote, so the NEXT run
+ * found them dirty and refused, pointing at the PR's own work. A dirty set
+ * made ONLY of Derived Paths is that leftover: restoring it to `HEAD` changes
+ * nothing, since every run regenerates and then restores those same bytes.
+ * Any other dirty path is the session's work and still refuses. Pure.
+ */
+export function dirtyTreeVerdict(
+    porcelain: string,
+    derived: readonly string[] = DERIVED_PATHS
+):
+    | { kind: "clean" }
+    | { kind: "derived-only"; paths: string[] }
+    | { kind: "refuse"; foreign: string[] } {
+    const dirty = parsePorcelainPaths(porcelain);
+    if (dirty.length === 0) return { kind: "clean" };
+    // An untracked path has no `HEAD` bytes to restore: never a leftover.
+    const untracked = new Set(
+        parsePorcelainPaths(
+            porcelain
+                .split("\n")
+                .filter((l) => l.startsWith("??"))
+                .join("\n")
+        )
+    );
+    const own = new Set(derived);
+    const foreign = dirty.filter((p) => !own.has(p) || untracked.has(p));
+    if (foreign.length > 0) return { kind: "refuse", foreign };
+    return { kind: "derived-only", paths: dirty };
+}
+
+/** Refuse unless this shell is the PR's pushed, clean worktree — after
+ *  putting back the Derived Paths an interrupted run left (issue #11700). */
 function assertPrWorktree(pr: number, headOid: string): void {
     const head = git(["rev-parse", "HEAD"]).trim();
     if (head !== headOid) {
@@ -373,9 +412,18 @@ function assertPrWorktree(pr: number, headOid: string): void {
             `HEAD ${head.slice(0, 9)} is not PR #${pr}'s pushed head ${headOid.slice(0, 9)} — run land:ready from the PR's worktree after \`git push\``
         );
     }
-    if (git(["status", "--porcelain"]).trim() !== "") {
-        throw new Error(
-            "working tree is dirty — commit and push first, so the check describes the tree the runner will land"
+    const verdict = dirtyTreeVerdict(
+        git(["status", "--porcelain", "--untracked-files=all"])
+    );
+    if (verdict.kind === "refuse") throw new Error(DIRTY_TREE_REFUSAL);
+    if (verdict.kind === "derived-only") {
+        git(["checkout", "-q", "HEAD", "--", ...verdict.paths]);
+        // A staged rename onto a Derived Path parses as that path alone; the
+        // restore leaves its source's deletion behind. Clean, or refuse.
+        if (git(["status", "--porcelain"]).trim() !== "")
+            throw new Error(DIRTY_TREE_REFUSAL);
+        console.log(
+            `land:ready: restored ${verdict.paths.length} Derived Path(s) an interrupted run left modified (${verdict.paths.join(", ")}) to HEAD`
         );
     }
 }

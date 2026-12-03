@@ -433,6 +433,8 @@ export type OpenPrRow = {
     number?: unknown;
     labels?: { name?: unknown }[];
     isDraft?: boolean;
+    /** ISO timestamp — the age `unqueuedDocsPrs` reads (issue #11700). */
+    createdAt?: string;
 };
 
 /** Every open PR, with the labels the merge queue lives in
@@ -448,7 +450,7 @@ export function fetchOpenPrRows(runner: ShRunner = sh): OpenPrRow[] {
             "--limit",
             "300",
             "--json",
-            "headRefName,number,labels,isDraft",
+            "headRefName,number,labels,isDraft,createdAt",
         ]) || "[]"
     ) as OpenPrRow[];
 }

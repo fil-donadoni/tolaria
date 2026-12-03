@@ -11,7 +11,10 @@ import {
     slugify,
     DOC_GATE_TESTS,
     DOC_GATE_TESTS_EXCLUDED,
+    handOffOutcome,
+    shipPrBody,
 } from "../docs-lane";
+import { DOCS_NO_MERGE_MARKER, docsHandOffArgv } from "../lib/land-labels";
 
 /**
  * The documentation lane (`bun run wt:docs` / `bun run docs:ship`).
@@ -315,15 +318,45 @@ describe("docs-lane — the merge is the queue's, never the lane's (issue #5469)
         "utf8"
     );
 
-    it("hands the PR off through land-ready.ts and runs no merge of its own", () => {
+    it("hands the PR off through land:ready and runs no merge of its own", () => {
         // Before issue #5469 `docs:ship` merged inside `gate.ts heavy` and
         // queued 8+ min behind a `land` for a merge measured in seconds. The
         // queue now re-runs the `docs` lane on the rebased tree and merges;
         // a second merge path here would be a second writer to the base.
-        expect(src).toMatch(/resolve\(__dirname, "land-ready\.ts"\)/);
+        expect(src).toMatch(/docsHandOffArgv\(pr\)/);
+        expect(src).not.toMatch(/land-ready\.ts/);
         expect(src).not.toMatch(/pr-merge\.ts/);
         expect(src).not.toMatch(/"heavy"/);
         expect(src).not.toMatch(/gh", \[\s*"pr",\s*"merge"/);
+    });
+});
+
+describe("docs-lane — the hand-off survives its caller (issue #11700)", () => {
+    it("hands off through the detached, re-attachable gate:run — never an in-process land:ready", () => {
+        // PR #11512: an in-process `land:ready` killed mid pre-queue check
+        // left the PR open and unlabelled for two days.
+        expect(docsHandOffArgv(11512)).toEqual([
+            "bun",
+            "run",
+            "gate:run",
+            "land:ready",
+            "11512",
+        ]);
+    });
+
+    it("prints the exact re-run command on a still-running or red hand-off", () => {
+        const rerun = "bun run gate:run land:ready 11512";
+        for (const status of [75, 1, null]) {
+            const out = handOffOutcome(11512, status);
+            expect(out.ok).toBe(false);
+            expect(out.message).toContain(rerun);
+        }
+        expect(handOffOutcome(11512, 0).ok).toBe(true);
+    });
+
+    it("stamps the --no-merge marker into the PR body, and only then", () => {
+        expect(shipPrBody(true)).toContain(DOCS_NO_MERGE_MARKER);
+        expect(shipPrBody(false)).not.toContain(DOCS_NO_MERGE_MARKER);
     });
 });
 

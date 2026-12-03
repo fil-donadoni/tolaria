@@ -37,6 +37,11 @@ import { existsSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { BASE_BRANCH, ORIGIN_BASE } from "./lib/branches";
 import { LEDGER_PATH } from "./lib/cr-ledger-path";
+import {
+    DOCS_NO_MERGE_MARKER,
+    docsHandOffArgv,
+    docsHandOffCommand,
+} from "./lib/land-labels";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // What the lane accepts, and what gates it.
@@ -235,10 +240,47 @@ function fail(message: string): never {
     process.exit(1);
 }
 
-/** The hand-off verb (issue #5469): the docs PR goes to the merge queue like
- *  every other PR — the queue draft's `docs` lane re-runs `check:docs` on
- *  the rebased tree, so this lane takes no lock at all. */
-const LAND_READY = resolve(__dirname, "land-ready.ts");
+/** Exit code `gate:run` returns for "still running, call again". */
+const GATE_RUN_STILL_RUNNING = 75;
+
+/**
+ * What `docs:ship` says after its hand-off returned `status` (issue #11700).
+ * The hand-off is `land:ready` (issue #5469: the docs PR goes to the merge
+ * queue like every other PR) run through `gate:run`, so a non-green exit
+ * never means "lost": the run is detached and the same command re-attaches.
+ * Pure.
+ */
+export function handOffOutcome(
+    pr: number,
+    status: number | null
+): { ok: true; message: string } | { ok: false; message: string } {
+    const rerun = `\`${docsHandOffCommand(pr)}\` from this worktree`;
+    if (status === 0) {
+        return {
+            ok: true,
+            message:
+                "docs-lane: handed off (ready-to-land) — its merger lands it, and this worktree is removed after the merge.",
+        };
+    }
+    if (status === GATE_RUN_STILL_RUNNING) {
+        return {
+            ok: false,
+            message: `the hand-off of PR #${pr} is still running detached — re-run ${rerun} to re-attach and read its verdict.`,
+        };
+    }
+    return {
+        ok: false,
+        message: `PR #${pr} is open but its hand-off to the merge queue exited ${status ?? "on a signal"} — re-run ${rerun}.`,
+    };
+}
+
+/** The PR body `docs:ship` opens with; `--no-merge` stamps the marker that
+ *  keeps the PR off `queue:plan`'s `unqueued` list (issue #11700). */
+export function shipPrBody(noMerge: boolean): string {
+    const body =
+        "Documentation only. Gated with `bun run check:docs` (format, cr:lint, doc guards) — the heavy suite does not apply to prose.";
+    return noMerge ? `${body}\n\n${DOCS_NO_MERGE_MARKER}` : body;
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // `new` — open the lane
@@ -379,14 +421,7 @@ function cmdShip(argv: string[]): void {
     if ((existing.status ?? 1) !== 0) {
         run(
             "gh",
-            [
-                "pr",
-                "create",
-                "--title",
-                title,
-                "--body",
-                "Documentation only. Gated with `bun run check:docs` (format, cr:lint, doc guards) — the heavy suite does not apply to prose.",
-            ],
+            ["pr", "create", "--title", title, "--body", shipPrBody(noMerge)],
             cwd
         );
     }
@@ -405,21 +440,22 @@ function cmdShip(argv: string[]): void {
     );
     if (!Number.isInteger(pr) || pr <= 0) {
         fail(
-            "could not read the PR number — the PR is open; hand it off with `bun run land:ready <PR#>`."
+            "could not read the PR number — the PR is open; hand it off from this worktree with `bun run gate:run land:ready <PR#>`."
         );
     }
 
     // The merge is the queue's (issue #5469): it rebases, re-runs the
-    // `docs` lane on the tree that lands and merges.
-    // Nothing here waits on the heavy mutex any more.
-    if (!run("bun", [LAND_READY, String(pr)], cwd)) {
-        fail(
-            `the PR is open but could not be handed to the merge queue — re-run \`bun run land:ready ${pr}\`.`
-        );
-    }
-    console.log(
-        "docs-lane: handed off (ready-to-land) — its merger lands it, and this worktree is removed after the merge."
+    // `docs` lane on the tree that lands and merges. The hand-off runs
+    // DETACHED (issue #11700): an in-process `land:ready` killed mid
+    // pre-queue check left PR #11512 open, unlabelled and invisible for two
+    // days.
+    const [cmd, ...args] = docsHandOffArgv(pr);
+    const outcome = handOffOutcome(
+        pr,
+        spawnSync(cmd, args, { stdio: "inherit", cwd, env: NET_ENV }).status
     );
+    if (!outcome.ok) fail(outcome.message);
+    console.log(outcome.message);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

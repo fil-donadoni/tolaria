@@ -32,7 +32,13 @@
 //
 // The orchestrator EXECUTES this plan; it does not re-derive it.
 
-import { MANUAL_LABEL } from "./land-labels";
+import {
+    DOCS_NO_MERGE_MARKER,
+    docsHandOffCommand,
+    FAILED_LABEL,
+    MANUAL_LABEL,
+    READY_LABEL,
+} from "./land-labels";
 import {
     lintIssue,
     parseDependencies,
@@ -754,6 +760,12 @@ export interface BatchPlan {
      * listed with the hand-back age, never a pick.
      */
     ownerParked?: OwnerParkedItem[];
+    /**
+     * Open `docs/*` PRs that never reached the merge queue (issue #11700):
+     * listed with their recovery command, never a pick — a docs PR has no
+     * claim for the resume reading to find.
+     */
+    unqueued?: UnqueuedDocsPrItem[];
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1941,6 +1953,71 @@ export function parkedPrItems(
         });
     }
     return { resume, ownerParked };
+}
+
+/** An open `docs/*` PR no queue label covers (issue #11700). */
+export interface UnqueuedDocsPrItem {
+    pr: number;
+    branch: string;
+    /** Hours since the PR was opened. */
+    ageHours: number;
+    /** The command that hands it off, run from the PR's `docs/*` worktree. */
+    recovery: string;
+}
+
+/** How old an unlabelled docs PR must be before it reads as stranded:
+ *  `docs:ship` labels its PR within minutes, so an hour is past any live
+ *  hand-off. */
+export const UNQUEUED_DOCS_PR_MIN_HOURS = 1;
+
+/**
+ * Issue #11700: a `docs:ship` whose `land:ready` hand-off died leaves its PR
+ * open with no queue label, and no claim exists for the stranded/recoverable
+ * reading to see. ONE selector: an open, non-draft `docs/*` PR older than
+ * `minHours`, wearing none of the queue's labels, whose body does not carry
+ * `DOCS_NO_MERGE_MARKER` (`docs:ship --no-merge` left it out on purpose).
+ * `bodyOf` is read only for the PRs that pass every other test; `null` =
+ * unreadable, listed anyway (a stranded PR must not hide behind a failed
+ * read). Pure.
+ */
+export function unqueuedDocsPrs(
+    rows: readonly OpenPrRow[],
+    now: string,
+    bodyOf: (pr: number) => string | null,
+    minHours: number = UNQUEUED_DOCS_PR_MIN_HOURS
+): UnqueuedDocsPrItem[] {
+    // `merge:manual`: the owner merges it by hand — `land:ready` would refuse.
+    const queueLabels = new Set([
+        READY_LABEL,
+        FAILED_LABEL,
+        MANUAL_LABEL,
+        "queued",
+    ]);
+    const out: UnqueuedDocsPrItem[] = [];
+    for (const r of rows) {
+        if (!r.headRefName.startsWith("docs/") || r.isDraft) continue;
+        if (!Number.isInteger(r.number)) continue;
+        const pr = r.number as number;
+        if ((r.labels ?? []).some((l) => queueLabels.has(l.name as string)))
+            continue;
+        const created = Date.parse(r.createdAt ?? "");
+        if (Number.isNaN(created)) continue;
+        const ageHours = (Date.parse(now) - created) / 3_600_000;
+        if (ageHours < minHours) continue;
+        if (bodyOf(pr)?.includes(DOCS_NO_MERGE_MARKER)) continue;
+        out.push({
+            pr,
+            branch: r.headRefName,
+            ageHours: Math.round(ageHours * 10) / 10,
+            recovery: docsHandOffCommand(pr),
+        });
+    }
+    return out.sort((a, b) => a.pr - b.pr);
+}
+
+/** The warning `queue:plan` prints for one unqueued docs PR. */
+export function unqueuedDocsPrLine(item: UnqueuedDocsPrItem): string {
+    return `unqueued docs PR #${item.pr} (${item.branch}, open ${item.ageHours}h, no ready-to-land/land-failed label) — from its worktree: \`${item.recovery}\``;
 }
 
 /**

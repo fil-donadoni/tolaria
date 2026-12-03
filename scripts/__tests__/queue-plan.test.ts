@@ -21,6 +21,7 @@ import {
     repairItems,
     parkedPrItems,
     resumeItems,
+    unqueuedDocsPrs,
     UNPRIORITIZED,
     type BatchPlan,
     type BoardPriority,
@@ -3208,6 +3209,62 @@ describe("parkedPrItems — an open PR no queue label covers is seen (issue #764
                 CONFIG
             )
         ).toEqual({ resume: [], ownerParked: [] });
+    });
+});
+
+describe("unqueuedDocsPrs — a docs PR whose hand-off died is listed (issue #11700)", () => {
+    // PR #11512 (ADR 0189): open two days on `docs/*`, no queue label.
+    const NOW = "2026-12-03T10:00:00Z";
+    const hoursAgo = (h: number) =>
+        new Date(Date.parse(NOW) - h * 3_600_000).toISOString();
+    const row = (
+        number: number,
+        headRefName: string,
+        ageH: number,
+        ...labels: string[]
+    ) => ({
+        number,
+        headRefName,
+        createdAt: hoursAgo(ageH),
+        labels: labels.map((name) => ({ name })),
+    });
+    const NO_MERGE_BODY =
+        "Documentation only.\n\ndocs:ship --no-merge — left open for review, not handed to the merge queue.";
+
+    it("lists an old unlabelled docs PR with its gate:run recovery command", () => {
+        expect(
+            unqueuedDocsPrs([row(11512, "docs/adr-0189", 36)], NOW, () => "")
+        ).toEqual([
+            {
+                pr: 11512,
+                branch: "docs/adr-0189",
+                ageHours: 36,
+                recovery: "bun run gate:run land:ready 11512",
+            },
+        ]);
+    });
+
+    it("leaves out a --no-merge PR, a queued or failed one, a young one, a draft and a non-docs branch", () => {
+        const bodies: Record<number, string> = { 1: NO_MERGE_BODY };
+        const rows = [
+            row(1, "docs/review-me", 48),
+            row(2, "docs/queued", 48, "ready-to-land"),
+            row(3, "docs/red", 48, "land-failed"),
+            row(8, "docs/by-hand", 48, "ready-to-land", "merge:manual"),
+            row(9, "docs/owner-merges", 48, "merge:manual"),
+            row(4, "docs/just-opened", 0.5),
+            { ...row(5, "docs/draft", 48), isDraft: true },
+            row(6, "feat/issue-6", 48),
+        ];
+        expect(unqueuedDocsPrs(rows, NOW, (n) => bodies[n] ?? "")).toEqual([]);
+    });
+
+    it("lists the PR when its body cannot be read — a stranded PR never hides behind a failed read", () => {
+        expect(
+            unqueuedDocsPrs([row(7, "docs/x", 2)], NOW, () => null).map(
+                (u) => u.pr
+            )
+        ).toEqual([7]);
     });
 });
 
