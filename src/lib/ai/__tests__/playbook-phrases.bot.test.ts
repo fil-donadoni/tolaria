@@ -67,4 +67,10 @@ describe("PLAYBOOK_SOURCE_LABELS", () => {
             "owner owner — distance 3, move distance 1"
         );
     });
+
+    it("reads a cosine move distance to two decimals", () => {
+        expect(
+            playbookEntryLine({ ...ENTRY, moveDistance: 1 - 2 / Math.sqrt(15) })
+        ).toBe("owner owner — distance 3, move distance 0.48");
+    });
 });

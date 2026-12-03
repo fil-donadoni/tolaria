@@ -23,6 +23,7 @@ export type PlaybookSupport = {
     source: PlaybookSource;
     /** L1 between the request's position and the entry's. */
     distance: number;
-    /** L1 between the entry's right move's change and this candidate's. */
+    /** Cosine distance between the entry's right move's change and this
+     *  candidate's (`changeCosineDistance`): 0 = the same direction. */
     moveDistance: number;
 };
