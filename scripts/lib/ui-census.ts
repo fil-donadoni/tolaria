@@ -46,6 +46,8 @@ import { isRouteModulePath, isStaffOnlyRouteEntry } from "./ui-scope";
  * its own surface. This is a recorded boundary, not an oversight — widen it
  * by adding the primitive to `OVERLAY_PRIMITIVES` and paying the debt the
  * scan then reports, never by quietly reading this list as exhaustive.
+ * (They ARE in this module's second half, the engagement guard below, which
+ * asks every surface to declare a form rather than to be measured.)
  *
  * ── WHAT COUNTS AS COVERED ───────────────────────────────────────────────
  *
