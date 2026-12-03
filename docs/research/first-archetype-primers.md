@@ -145,7 +145,7 @@ a measurement.
 ## Kept and not kept
 
 The owner approved on 2026-12-03, in the session that measured the texts. The
-status is recorded in each file's header and lands with the private PR.
+status is recorded in each file's header and lands with private PR #6.
 
 - **Kept and approved: `midrange`.**
 - **Not kept, left as `draft`** (the model never reads a draft): `aggro`
