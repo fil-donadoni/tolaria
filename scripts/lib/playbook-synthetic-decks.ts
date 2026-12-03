@@ -16,7 +16,7 @@
 // Primers (`tolaria-playbook/primers/README.md`: the Archetype Catalogue's
 // rows plus `midrange` and `tempo`). The plan picks the Primer the model
 // reads and is the Archetype a report counts by. Ambiguous decks take the
-// nearest plan, as issue #11344 did for the exam (owner, 2026-12-03).
+// nearest plan, as the exam's archetype reading did (owner, 2026-12-03).
 
 import type { FormatId } from "../../convex/formats";
 

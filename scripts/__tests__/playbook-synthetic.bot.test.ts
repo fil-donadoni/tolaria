@@ -21,7 +21,8 @@ import {
     type SampledRow,
 } from "../lib/playbook-synthetic";
 import {
-    PLAN_OF_DECK,
+    planOfDeck,
+    UNASSIGNED_PLAN,
     VINTAGE_CUBE_DECKS,
     seatNamedDeck,
     type SeatedDeck,
@@ -291,7 +292,7 @@ describe("the population (issue #11346)", () => {
                 d.entries.reduce((s, e) => s + e.count, 0),
                 d.id
             ).toBe(40);
-            expect(PLAN_OF_DECK[d.id], d.id).toBeDefined();
+            expect(planOfDeck(d.id), d.id).not.toBe(UNASSIGNED_PLAN);
         }
     });
 
