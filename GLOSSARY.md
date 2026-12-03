@@ -774,7 +774,7 @@ A decision telemetry noticed and queued for the player to rule on later. Most ar
 _Avoid_: Implicit verdict, auto-label, inferred judgement
 
 **Synthetic Verdict**:
-A language model's answer to one decision — the position, the candidate moves and the one it picks, as a **Verdict** holds them — given outside any game. Never a **Verdict**, which is a player's, and never an **Attestation**: it is a class of its own, and it may teach the **Evaluation** only while the model's answers, measured on players' **Verdicts** it was never shown, agree with players more often than the **Brain** does. Players' **Verdicts** are what it is measured against, so they are never replaced by it.
+A language model's answer to one decision — the position, the candidate moves and the one it picks, as a **Verdict** holds them — given outside any game. Never a **Verdict**, which is a player's, and never an **Attestation**: it is a class of its own, and it enters the **Playbook** as an entry of its own source kind, only in a **Decision Class** where the model's answers, measured on players' **Verdicts** it was never shown, agree with players more often than the **Brain** does. It is never given on a position from the exam side of any source. Players' **Verdicts** are what it is measured against, so they are never replaced by it.
 _Avoid_: LLM verdict, generated verdict, auto-label, **Attestation**
 
 **Eval Pair**:

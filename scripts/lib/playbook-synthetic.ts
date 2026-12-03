@@ -1,0 +1,653 @@
+// `bun run playbook:synthetic` — the pure half (ADR 0187 Decision 5, issue
+// #11346): which classes are admitted, how the volume is spread over them,
+// which positions are judged, which guidance texts each one reads, what the
+// run is estimated to cost, and what the report counts.
+//
+// ADMISSION is the Judge gate's rule (`verdict-judge.ts`): at least
+// `JUDGE_MIN_CLASS_N` exam Verdicts in the class and the model ahead of the
+// Brain's seed-averaged agreement by at least `JUDGE_MARGIN_POINTS` points —
+// applied to `ADMISSION_READING`, the last reading of it.
+//
+// THE VOLUME goes where the Brain is weak (PRD issue #11330, user story 15):
+// an admitted class weighs `1 − Brain agreement`, so the lower the Brain's
+// exam agreement the more positions the class gets, and a class the Brain
+// already wins gets none — it fails admission, the model not leading it. Within a
+// class, positions are spread over the plans the decks are played under —
+// evenly, unless a reading of the Brain per Archetype is supplied, in which
+// case the same `1 − agreement` weighs them.
+//
+// THE EXAM SIDE is refused twice: the generator never plays an exam-side
+// game (`playSyntheticGame`), and `assertNoExamSide` refuses a positions
+// file holding one before a single question is asked.
+
+import { playbookSideOfGame } from "../../convex/gre/ai/playbook/split";
+import type {
+    SyntheticAnswer,
+    SyntheticPosition,
+} from "../../convex/gre/ai/playbook/syntheticTypes";
+import type { JudgePosition } from "../../convex/gre/ai/verdicts/judgePosition";
+import {
+    JUDGE_MARGIN_POINTS,
+    JUDGE_MIN_CLASS_N,
+    judgePromptOf,
+    sha256,
+    systemPromptFor,
+    type GuidanceText,
+} from "./verdict-judge";
+import {
+    JUDGE_ANSWER_SCHEMA,
+    type JudgeModel,
+    type JudgeUsage,
+} from "./verdict-judge-model";
+import type { SeatedDeck } from "./playbook-synthetic-decks";
+
+// ── Admission and weighting ──────────────────────────────────────────────────
+
+/** One class of a Judge gate reading: exam Verdicts, and the model's and the
+ *  Brain's agreement with the players as shares. */
+export type ClassReading = { n: number; model: number; brain: number };
+
+export type AdmissionReading = {
+    source: string;
+    classes: Record<string, ClassReading>;
+};
+
+/** The last reading of the Judge gate's rule: the model column is the arm
+ *  each class would use (with its kept Play Guideline where there is one),
+ *  the Brain's is its seed-averaged agreement on the corrected exam.
+ *  `docs/research/first-play-guidelines.md` § Synthetic Verdict admission. */
+export const ADMISSION_READING: AdmissionReading = {
+    source: "docs/research/first-play-guidelines.md (af141d670; Brain at bbf165bd7)",
+    classes: {
+        activate: { n: 10, model: 0.9, brain: 0.54 },
+        cast: { n: 29, model: 0.897, brain: 0.545 },
+        "declare-attackers": { n: 15, model: 0.933, brain: 0.627 },
+        "land-drop": { n: 33, model: 0.96, brain: 0.436 },
+        pass: { n: 29, model: 0.966, brain: 0.586 },
+        "declare-blockers": { n: 7, model: 0.952, brain: 0.429 },
+        "optional-payment": { n: 3, model: 1, brain: 0.667 },
+        "resolution-choice": { n: 5, model: 0.8, brain: 0.24 },
+    },
+};
+
+/** The classes the Judge gate's rule admits on `reading`, sorted. */
+export function admittedClasses(reading: AdmissionReading): string[] {
+    return Object.entries(reading.classes)
+        .filter(
+            ([, r]) =>
+                r.n >= JUDGE_MIN_CLASS_N &&
+                100 * (r.model - r.brain) >= JUDGE_MARGIN_POINTS - 1e-9
+        )
+        .map(([c]) => c)
+        .sort();
+}
+
+/** Each admitted class's weight: `1 − Brain agreement`. A class the Brain
+ *  already wins is never admitted (the model must lead it by the margin), so
+ *  it has no weight and gets no volume. */
+export function classWeights(
+    reading: AdmissionReading
+): Record<string, number> {
+    const out: Record<string, number> = {};
+    for (const c of admittedClasses(reading)) {
+        const r = reading.classes[c];
+        out[c] = 1 - r.brain;
+    }
+    return out;
+}
+
+/** `total` split by `weights`, whole numbers summing to `total` (largest
+ *  remainder; ties by key). A zero weight gets zero. */
+export function apportion(
+    total: number,
+    weights: Record<string, number>
+): Record<string, number> {
+    const keys = Object.keys(weights).sort();
+    const sum = keys.reduce((s, k) => s + Math.max(0, weights[k]), 0);
+    const out: Record<string, number> = {};
+    if (sum === 0 || total <= 0) {
+        for (const k of keys) out[k] = 0;
+        return out;
+    }
+    const exact = keys.map((k) => (total * Math.max(0, weights[k])) / sum);
+    keys.forEach((k, i) => (out[k] = Math.floor(exact[i])));
+    let left = total - keys.reduce((s, k) => s + out[k], 0);
+    const order = keys
+        .map((k, i) => ({ k, r: exact[i] - Math.floor(exact[i]) }))
+        .filter(({ k }) => weights[k] > 0)
+        .sort((a, b) => b.r - a.r || (a.k < b.k ? -1 : 1));
+    for (let i = 0; left > 0 && order.length > 0; i++, left--) {
+        out[order[i % order.length].k]++;
+    }
+    return out;
+}
+
+/** `quota` spread over plans by `weights`, never past a plan's `supply`:
+ *  what a short plan cannot take goes to the others, in weight. */
+export function spreadOverPlans(
+    quota: number,
+    supply: Record<string, number>,
+    weights: Record<string, number>
+): Record<string, number> {
+    const out: Record<string, number> = {};
+    for (const p of Object.keys(supply)) out[p] = 0;
+    let open = Object.keys(supply).filter(
+        (p) => supply[p] > 0 && (weights[p] ?? 0) > 0
+    );
+    let left = quota;
+    while (left > 0 && open.length > 0) {
+        const share = apportion(
+            left,
+            Object.fromEntries(open.map((p) => [p, weights[p]]))
+        );
+        let placed = 0;
+        for (const p of open) {
+            const take = Math.min(share[p], supply[p] - out[p]);
+            out[p] += take;
+            placed += take;
+        }
+        left -= placed;
+        open = open.filter((p) => out[p] < supply[p]);
+        if (placed === 0) break;
+    }
+    return out;
+}
+
+// ── Selection ────────────────────────────────────────────────────────────────
+
+/** A chosen position with what the model is shown (the render phase). */
+export type SampledRow = {
+    position: SyntheticPosition;
+    judge: {
+        board: string;
+        candidates: { label: string; verdictIndexes: number[] }[];
+        /** The Decision Classes the candidates span. */
+        offeredClasses: string[];
+    };
+};
+
+/** A deterministic stream in [0, 1) (mulberry32). */
+export function seededStream(seed: number): () => number {
+    let a = seed >>> 0;
+    return () => {
+        a = (a + 0x6d2b79f5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+function shuffled<T>(items: readonly T[], next: () => number): T[] {
+    const out = [...items];
+    for (let i = out.length - 1; i > 0; i--) {
+        const j = Math.floor(next() * (i + 1));
+        [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+}
+
+/** Throws when any row's game is on the exam side of the split. */
+export function assertNoExamSide(
+    rows: readonly { position: Pick<SyntheticPosition, "gameId"> }[]
+): void {
+    const exam = rows.filter(
+        (r) => playbookSideOfGame(r.position.gameId) === "exam"
+    );
+    if (exam.length > 0) {
+        throw new Error(
+            `${exam.length} position(s) come from exam-side games (first: ${exam[0].position.gameId}) — no exam-side position is ever judged (ADR 0187 Decision 8)`
+        );
+    }
+}
+
+export type SelectionPlan<R> = {
+    /** Positions planned per stratum class, then per plan. */
+    byClass: Record<string, Record<string, number>>;
+    /** What the sample holds per stratum class and plan (after the per-game
+     *  cap). */
+    supply: Record<string, Record<string, number>>;
+    selected: R[];
+};
+
+/**
+ * Choose the positions to judge: `total` apportioned over the admitted
+ * classes by weight (a class short of positions passing the rest of its
+ * quota to the others), each class's quota spread over plans, positions drawn
+ * at random (seeded) with at most `perGameCap` of one class from one game —
+ * two decisions of a game are near-copies.
+ */
+export function selectPositions<R extends { position: SyntheticPosition }>(
+    rows: readonly R[],
+    options: {
+        total: number;
+        weights: Record<string, number>;
+        planWeights?: Record<string, number>;
+        perGameCap: number;
+        seed: number;
+    }
+): SelectionPlan<R> {
+    assertNoExamSide(rows);
+    const next = seededStream(options.seed);
+    const pools = new Map<string, Map<string, R[]>>();
+    const perGame = new Map<string, number>();
+    for (const row of shuffled(rows, next)) {
+        const cls = row.position.stratumClass;
+        if (!(cls in options.weights)) continue;
+        const gameKey = `${row.position.gameId}|${cls}`;
+        const used = perGame.get(gameKey) ?? 0;
+        if (used >= options.perGameCap) continue;
+        perGame.set(gameKey, used + 1);
+        const byPlan = pools.get(cls) ?? new Map<string, R[]>();
+        const list = byPlan.get(row.position.plan) ?? [];
+        list.push(row);
+        byPlan.set(row.position.plan, list);
+        pools.set(cls, byPlan);
+    }
+    // A class short of positions passes the rest of its quota to the others,
+    // in weight — the same rule as plans within a class.
+    const classSupply = Object.fromEntries(
+        Object.keys(options.weights).map((cls) => [
+            cls,
+            [...(pools.get(cls)?.values() ?? [])].reduce(
+                (s, l) => s + l.length,
+                0
+            ),
+        ])
+    );
+    const quotas = spreadOverPlans(options.total, classSupply, options.weights);
+    const byClass: SelectionPlan<R>["byClass"] = {};
+    const supply: SelectionPlan<R>["supply"] = {};
+    const selected: R[] = [];
+    for (const cls of Object.keys(quotas).sort()) {
+        const byPlan = pools.get(cls) ?? new Map<string, R[]>();
+        const planSupply = Object.fromEntries(
+            [...byPlan].map(([p, l]) => [p, l.length])
+        );
+        supply[cls] = planSupply;
+        const planWeights = Object.fromEntries(
+            Object.keys(planSupply).map((p) => [
+                p,
+                options.planWeights?.[p] ?? 1,
+            ])
+        );
+        const split = spreadOverPlans(quotas[cls], planSupply, planWeights);
+        byClass[cls] = split;
+        for (const [plan, n] of Object.entries(split)) {
+            selected.push(...(byPlan.get(plan) ?? []).slice(0, n));
+        }
+    }
+    return { byClass, supply, selected };
+}
+
+// ── Guidance ─────────────────────────────────────────────────────────────────
+
+/** A guidance file split into its header fields and its body. */
+export function parseGuidanceFile(text: string): {
+    header: Record<string, string>;
+    body: string;
+} {
+    const m = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(text);
+    if (!m) return { header: {}, body: text };
+    const header: Record<string, string> = {};
+    for (const line of m[1].split("\n")) {
+        const kv = /^([A-Za-z]+):\s*(.*)$/.exec(line);
+        if (!kv) continue;
+        header[kv[1]] = kv[2].replace(/\s+#.*$/, "").replace(/^"|"$/g, "");
+    }
+    return { header, body: m[2] };
+}
+
+/** The approved texts, by Decision Class and by plan. Only
+ *  `status: approved` is read; the model reads the body, never the header. */
+export type ApprovedGuidance = {
+    guidelines: Map<string, GuidanceText>;
+    primers: Map<string, GuidanceText>;
+};
+
+/** The approved Guidelines and Primers among `files` (paths relative to the
+ *  Playbook checkout: `guidelines/<class>.md`, `primers/<plan>.md`). */
+export function approvedGuidance(
+    files: readonly { path: string; text: string }[]
+): ApprovedGuidance {
+    const out: ApprovedGuidance = { guidelines: new Map(), primers: new Map() };
+    for (const f of files) {
+        const { header, body } = parseGuidanceFile(f.text);
+        if (header.status !== "approved") continue;
+        if (f.path.startsWith("guidelines/") && header.decisionClass) {
+            out.guidelines.set(header.decisionClass, {
+                name: `guidelines/${header.decisionClass}`,
+                text: body,
+            });
+        } else if (f.path.startsWith("primers/") && header.archetype) {
+            out.primers.set(header.archetype, {
+                name: `primers/${header.archetype}`,
+                text: body,
+            });
+        }
+    }
+    return out;
+}
+
+/** What one position's model reads: the approved Guideline of every class
+ *  its candidates span (the class of the answer is not known before it is
+ *  given), then the approved Primer of the deciding deck's plan. */
+export function textsFor(
+    row: SampledRow,
+    guidance: ApprovedGuidance
+): GuidanceText[] {
+    const out: GuidanceText[] = [];
+    for (const cls of [...row.judge.offeredClasses].sort()) {
+        const g = guidance.guidelines.get(cls);
+        if (g) out.push(g);
+    }
+    const p = guidance.primers.get(row.position.plan);
+    if (p) out.push(p);
+    return out;
+}
+
+// ── Cost ─────────────────────────────────────────────────────────────────────
+
+/** List price of one Opus answer at effort high with guidance read, as
+ *  measured: $20.68 over the 678 answers of issue #11343's kept runs
+ *  (`docs/research/first-play-guidelines.md`). */
+export const MEASURED_COST_PER_ANSWER_USD = 20.68 / 678;
+
+export function estimateSpendUsd(
+    answers: number,
+    perAnswer = MEASURED_COST_PER_ANSWER_USD
+): number {
+    return answers * perAnswer;
+}
+
+// ── The model ────────────────────────────────────────────────────────────────
+
+/** One judged position, as the lower phase reads it. */
+export type JudgedRow = {
+    position: SyntheticPosition;
+    answer: SyntheticAnswer;
+    /** The shown candidate's label the model picked (for the owner's read). */
+    move: string | null;
+    error?: string;
+    usage?: JudgeUsage;
+};
+
+async function pool<T>(
+    jobs: readonly (() => Promise<T>)[],
+    concurrency: number
+): Promise<T[]> {
+    const out: T[] = new Array(jobs.length);
+    let next = 0;
+    const worker = async () => {
+        while (next < jobs.length) {
+            const i = next++;
+            out[i] = await jobs[i]();
+        }
+    };
+    await Promise.all(
+        Array.from({ length: Math.max(1, concurrency) }, () => worker())
+    );
+    return out;
+}
+
+/** Ask `model` every row once, each with its own texts. Refuses the whole
+ *  batch, before any question, when a row comes from an exam-side game. */
+export async function judgeRows(
+    rows: readonly SampledRow[],
+    model: JudgeModel,
+    options: {
+        model: string;
+        effort: string;
+        promptVersion: string;
+        guidance: ApprovedGuidance;
+        concurrency: number;
+        onAnswer?: (row: JudgedRow, done: number, total: number) => void;
+    }
+): Promise<JudgedRow[]> {
+    assertNoExamSide(rows);
+    let done = 0;
+    const jobs = rows.map((row) => async (): Promise<JudgedRow> => {
+        const texts = textsFor(row, options.guidance);
+        const shownPosition: JudgePosition = {
+            verdictId: row.position.positionId,
+            decisionClass: row.position.stratumClass,
+            indifferent: false,
+            board: row.judge.board,
+            candidates: row.judge.candidates.map((c) => ({
+                ...c,
+                agrees: false,
+            })),
+        };
+        const base = {
+            model: options.model,
+            effort: options.effort,
+            promptVersion: options.promptVersion,
+            textsRead: texts.map((t) => ({
+                name: t.name,
+                sha256: sha256(t.text),
+            })),
+        };
+        let judged: JudgedRow;
+        try {
+            const reply = await model({
+                model: options.model,
+                effort: options.effort,
+                system: systemPromptFor(texts),
+                prompt: judgePromptOf(shownPosition),
+                schema: JUDGE_ANSWER_SCHEMA,
+            });
+            const shown = row.judge.candidates[reply.candidate - 1];
+            judged = {
+                position: row.position,
+                answer: {
+                    ...base,
+                    reasoning: reply.reasoning,
+                    factors: reply.factors,
+                    verdictIndexes: shown ? shown.verdictIndexes : [],
+                },
+                move: shown?.label ?? null,
+                usage: reply.usage,
+                ...(shown
+                    ? {}
+                    : {
+                          error: `candidate ${reply.candidate} is not on the ${row.judge.candidates.length}-candidate list`,
+                      }),
+            };
+        } catch (error) {
+            judged = {
+                position: row.position,
+                answer: {
+                    ...base,
+                    reasoning: "",
+                    factors: [],
+                    verdictIndexes: [],
+                },
+                move: null,
+                error: error instanceof Error ? error.message : String(error),
+            };
+        }
+        options.onAnswer?.(judged, ++done, rows.length);
+        return judged;
+    });
+    return pool(jobs, options.concurrency);
+}
+
+// ── Games ────────────────────────────────────────────────────────────────────
+
+/** One game of the plan, decks seated. */
+export type PlannedGame = {
+    pool: string;
+    deckA: SeatedDeck;
+    deckB: SeatedDeck;
+    seed: number;
+    iterations: number;
+};
+
+/** `games` games: every unordered pair of distinct decks within a pool,
+ *  shuffled (seeded), seats ordered by a coin of the same stream; past the
+ *  last pair the list starts over with fresh seeds. */
+export function planGames(
+    decks: readonly SeatedDeck[],
+    options: { games: number; seed: number; iterations: number }
+): PlannedGame[] {
+    const byPool = new Map<string, SeatedDeck[]>();
+    for (const d of decks) {
+        byPool.set(d.pool, [...(byPool.get(d.pool) ?? []), d]);
+    }
+    const pairs: [SeatedDeck, SeatedDeck][] = [];
+    for (const list of [...byPool.values()]) {
+        const sorted = [...list].sort((a, b) => (a.id < b.id ? -1 : 1));
+        for (let i = 0; i < sorted.length; i++) {
+            for (let j = i + 1; j < sorted.length; j++) {
+                pairs.push([sorted[i], sorted[j]]);
+            }
+        }
+    }
+    pairs.sort(([a, b], [c, d]) =>
+        `${a.id}|${b.id}` < `${c.id}|${d.id}` ? -1 : 1
+    );
+    const next = seededStream(options.seed);
+    const out: PlannedGame[] = [];
+    if (pairs.length === 0) return out;
+    let round: [SeatedDeck, SeatedDeck][] = [];
+    while (out.length < options.games) {
+        if (round.length === 0) round = shuffled(pairs, next);
+        const [x, y] = round.shift() as [SeatedDeck, SeatedDeck];
+        const flip = next() < 0.5;
+        out.push({
+            pool: x.pool,
+            deckA: flip ? y : x,
+            deckB: flip ? x : y,
+            seed: options.seed + out.length,
+            iterations: options.iterations,
+        });
+    }
+    return out;
+}
+
+// ── Report ───────────────────────────────────────────────────────────────────
+
+/** What the lower phase writes beside the entries. */
+export type LowerSummary = {
+    judged: number;
+    entries: {
+        id: string;
+        positionId: string;
+        decisionClass: string;
+        gameSource: string;
+        pool: string;
+        plan: string;
+        botAgrees: boolean;
+    }[];
+    refusals: { verdictId: string; refused: string; positionId: string }[];
+};
+
+function tally<T>(items: readonly T[], key: (t: T) => string) {
+    const out = new Map<string, number>();
+    for (const t of items) out.set(key(t), (out.get(key(t)) ?? 0) + 1);
+    return [...out].sort(([a], [b]) => (a < b ? -1 : 1));
+}
+
+/** The run's counts: entries per Decision Class, plan, pool and source kind,
+ *  the refusals by reason, the Bot's agreement with the model, and spend. */
+export function formatSyntheticReport(input: {
+    games: { written: number; played: number; decided: number; exam: number };
+    sampled: number;
+    selected: number;
+    judged: readonly JudgedRow[];
+    summary: LowerSummary;
+}): string {
+    const { summary, judged } = input;
+    const spend = judged.reduce((s, r) => s + (r.usage?.costUsd ?? 0), 0);
+    const failed = judged.filter((r) => r.error !== undefined).length;
+    const lines: string[] = [];
+    lines.push(
+        `games      : ${input.games.written} written, ${input.games.exam} on the exam side (never played), ${input.games.played} played, ${input.games.decided} decided`
+    );
+    lines.push(
+        `positions  : ${input.sampled} sampled, ${input.selected} judged (${failed} without a usable answer)`
+    );
+    lines.push(
+        `entries    : ${summary.entries.length} (${summary.refusals.length} refused)`
+    );
+    lines.push(`spend      : $${spend.toFixed(2)} at list price`);
+    const block = (title: string, rows: [string, number][]) => {
+        lines.push("", title);
+        for (const [k, n] of rows) lines.push(`  ${k.padEnd(24)} ${n}`);
+    };
+    block(
+        "entries per Decision Class",
+        tally(summary.entries, (e) => e.decisionClass)
+    );
+    block(
+        "entries per Archetype (plan)",
+        tally(summary.entries, (e) => e.plan)
+    );
+    block(
+        "entries per pool",
+        tally(summary.entries, (e) => e.pool)
+    );
+    block(
+        "entries per source kind",
+        tally(summary.entries, (e) => `synthetic / ${e.gameSource}`)
+    );
+    block(
+        "refused, by reason",
+        tally(summary.refusals, (r) =>
+            r.refused.startsWith("Decision Class")
+                ? r.refused
+                : r.refused.slice(0, 60)
+        )
+    );
+    lines.push("", "the Bot's own move agrees with the model, per class");
+    for (const [cls] of tally(summary.entries, (e) => e.decisionClass)) {
+        const rows = summary.entries.filter((e) => e.decisionClass === cls);
+        const agree = rows.filter((e) => e.botAgrees).length;
+        lines.push(
+            `  ${cls.padEnd(24)} ${agree}/${rows.length} (${((100 * agree) / rows.length).toFixed(1)}%)`
+        );
+    }
+    lines.push("", "the Bot's own move agrees with the model, per plan");
+    for (const [plan] of tally(summary.entries, (e) => e.plan)) {
+        const rows = summary.entries.filter((e) => e.plan === plan);
+        const agree = rows.filter((e) => e.botAgrees).length;
+        lines.push(
+            `  ${plan.padEnd(24)} ${agree}/${rows.length} (${((100 * agree) / rows.length).toFixed(1)}%)`
+        );
+    }
+    return lines.join("\n");
+}
+
+/** `n` entries, seeded, as a page the owner reads: board, candidates, the
+ *  model's move, its reasoning and Factors. PRIVATE — it holds entries, so
+ *  it is written outside the checkout and never crosses back. */
+export function ownerSample(
+    rows: readonly (SampledRow & { judged: JudgedRow })[],
+    n: number,
+    seed: number
+): string {
+    const picked = shuffled(rows, seededStream(seed)).slice(0, n);
+    const out: string[] = [`# ${picked.length} Synthetic Verdicts to read`, ""];
+    picked.forEach((r, i) => {
+        out.push(
+            `## ${i + 1}. ${r.position.plan} (${r.position.deck} vs ${r.position.opponentDeck}) — ${r.position.positionId}`,
+            "",
+            "```",
+            r.judge.board,
+            "```",
+            "",
+            ...r.judge.candidates.map(
+                (c, k) =>
+                    `${k + 1}. ${c.label}${c.verdictIndexes.some((x) => r.judged.answer.verdictIndexes.includes(x)) ? "  ← model" : ""}${c.verdictIndexes.includes(r.position.botPickIndex) ? "  ← Bot" : ""}`
+            ),
+            "",
+            `**Reasoning.** ${r.judged.answer.reasoning}`,
+            "",
+            `**Factors.** ${r.judged.answer.factors.join("; ")}`,
+            "",
+            `Texts read: ${r.judged.answer.textsRead.map((t) => t.name).join(", ") || "none"}`,
+            ""
+        );
+    });
+    return out.join("\n");
+}
