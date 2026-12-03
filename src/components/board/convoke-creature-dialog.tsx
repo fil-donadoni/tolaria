@@ -6,7 +6,7 @@ import type { CardInstance, Player } from "~/types/game";
 import type { Color } from "@convex/cards/types";
 import { getDefinition } from "@convex/cards";
 import { STATIC_EFFECT_CTX } from "@convex/gre/layers";
-import { coverColoredAndHybridPips } from "@convex/gre/payWith";
+import { matchConvokePips, seedConvokeSelection } from "@convex/gre/payWith";
 import GameDialog from "~/components/ui/game-dialog";
 import { Button } from "~/components/ui/button";
 import CardImage from "~/components/cards/card-image";
@@ -19,8 +19,9 @@ import { displayCardId } from "~/lib/card-utils";
  *  to pay a convoke cost (Hogaak). Each tapped creature pays for {1} OR one mana
  *  of that creature's colour (CR 702.51a), so a creature of the right colour can
  *  satisfy a guild-hybrid `{B/G}` pip. The player selects a SET of their own
- *  untapped creatures whose count is in `min..max` and whose colours cover the
- *  spell's coloured + hybrid pips, then submits via `selectConvokeCreatures`.
+ *  untapped creatures whose count is in `min..max` and which each pay a
+ *  DISTINCT pip (`matchConvokePips`, the server's own check), then submits via
+ *  `selectConvokeCreatures`; coloured pips no creature paid fall to mana.
  *  Dismissing cancels the cast. Sibling of {@link CastExileCostDialog} (creatures
  *  on the battlefield rather than cards in the graveyard). */
 export default function ConvokeCreatureDialog({
@@ -34,6 +35,8 @@ export default function ConvokeCreatureDialog({
         max: number;
         hybridPips: [Color, Color][];
         coloredPips?: Partial<Record<Color, number>>;
+        generic: number;
+        coloredPipsForced?: true;
         pickedCreatureIds?: string[];
     };
     me: Player | undefined;
@@ -73,48 +76,20 @@ export default function ConvokeCreatureDialog({
         return map;
     }, [eligible]);
 
-    // Arena-style prompt policy (ADR 0063): pre-seed a greedy covering set for
-    // the FORCED pips so the caster only confirms (or swaps). Colour-match the
-    // single-colour then hybrid pips to the least-flexible eligible creature.
-    const [selected, setSelected] = useState<string[]>(() => {
-        const used = new Set<string>();
-        const pick = (pred: (c: Set<Color>) => boolean): string | undefined => {
-            let bestId: string | undefined;
-            let bestSize = Infinity;
-            for (const card of eligible) {
-                if (used.has(card.id)) continue;
-                const colors = creatureColors.get(card.id) ?? new Set<Color>();
-                if (pred(colors) && colors.size < bestSize) {
-                    bestId = card.id;
-                    bestSize = colors.size;
-                }
-            }
-            if (bestId !== undefined) used.add(bestId);
-            return bestId;
-        };
-        const seed: string[] = [];
-        for (const [color, n] of Object.entries(choice.coloredPips ?? {})) {
-            for (let i = 0; i < (n ?? 0); i++) {
-                const id = pick((c) => c.has(color as Color));
-                if (id) seed.push(id);
-            }
-        }
-        for (const [c1, c2] of choice.hybridPips) {
-            const id = pick((c) => c.has(c1) || c.has(c2));
-            if (id) seed.push(id);
-        }
-        for (const card of eligible) {
-            if (seed.length >= choice.min) break;
-            if (!used.has(card.id)) {
-                used.add(card.id);
-                seed.push(card.id);
-            }
-        }
-        return seed.slice(0, choice.max);
-    });
+    // Arena-style prompt policy (ADR 0063): pre-seed the shared default
+    // selection (the Bot's pick too) so the caster only confirms (or swaps) —
+    // legal by construction, so the confirm button starts enabled.
+    const [selected, setSelected] = useState<string[]>(() =>
+        seedConvokeSelection(
+            eligible.map((card) => creatureColors.get(card.id) ?? new Set()),
+            choice,
+            choice.min,
+            choice.max
+        ).map((i) => eligible[i].id)
+    );
 
-    // The selection is legal when its count is in range AND its colours cover
-    // the coloured + hybrid pips (the SAME greedy the server validates with).
+    // The selection is legal when its count is in range AND each creature pays
+    // a distinct pip (the SAME matcher the server validates with).
     const requirementMet = useMemo(() => {
         if (selected.length < choice.min || selected.length > choice.max) {
             return false;
@@ -122,13 +97,7 @@ export default function ConvokeCreatureDialog({
         const sources = selected.map(
             (id) => creatureColors.get(id) ?? new Set<Color>()
         );
-        return (
-            coverColoredAndHybridPips(
-                sources,
-                choice.coloredPips ?? {},
-                choice.hybridPips
-            ) !== null
-        );
+        return matchConvokePips(sources, choice) !== null;
     }, [selected, choice, creatureColors]);
 
     function toggle(cardId: string) {
@@ -175,7 +144,7 @@ export default function ConvokeCreatureDialog({
             subtitle={
                 `Tap ${choice.min === choice.max ? choice.max : `${choice.min}–${choice.max}`} creature(s) you control — ` +
                 `each pays for {1} or one mana of its color` +
-                (choice.hybridPips.length > 0
+                (choice.coloredPipsForced && choice.hybridPips.length > 0
                     ? ` (${choice.hybridPips.length} colored pip(s) must be covered)`
                     : "")
             }

@@ -3533,8 +3533,9 @@ export type PendingCast = {
      *  (or it auto-resolves). `min`/`max` bound the tap count (min = the
      *  hybrid + single-colour pips only convoke can pay under can't-spend-mana;
      *  max = all payable pips capped by eligible creatures). `hybridPips` /
-     *  `coloredPips` are the pips convoke must satisfy, matched to creature
-     *  colours by the shared greedy at record. `pickedCreatureIds` is undefined
+     *  `coloredPips` / `generic` are the pips convoke MAY pay, each tapped
+     *  creature a distinct one (`matchConvokePips`); `coloredPipsForced` (can't-
+     *  spend-mana) makes every coloured/hybrid pip mandatory. `pickedCreatureIds` is undefined
      *  until the pick is recorded; the creatures are TAPPED at cast commit
      *  (`tryAutoCommitPendingCast`), so cancelling leaves them untapped. Rides
      *  inside `pendingCast`, persisted with the parent (no separate serialize
@@ -3544,6 +3545,8 @@ export type PendingCast = {
         max: number;
         hybridPips: [Color, Color][];
         coloredPips?: Partial<Record<Color, number>>;
+        generic: number;
+        coloredPipsForced?: true;
         pickedCreatureIds?: string[];
     };
     /** CR 702.132a — Assist's four-step exchange between the caster and the

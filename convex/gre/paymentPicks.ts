@@ -38,6 +38,7 @@ import { effectivePermanentView } from "./permanentView";
 import { handCardMatchesFilter } from "./alternativeCost";
 import { emergeVictimOf, largestEmergeVictim } from "./emerge";
 import { liveSupertypesOf } from "./snow";
+import { seedConvokeSelection } from "./payWith";
 import {
     isTapOtherSelectionComplete,
     pickTapOtherPayment,
@@ -58,6 +59,7 @@ import type {
     GameState,
     PlayerState,
 } from "./state/declarations";
+import type { Color } from "../cards/types";
 
 // ────────────────────────────────────────────────────────────────────────────
 // Shared conservative primitives (used here AND by `activationCostPicks.ts`)
@@ -206,10 +208,14 @@ export type ManaSpendChoiceView = {
 export type ConvokeChoiceView = {
     /** The payer's untapped creatures it may tap, each with its live colours. */
     candidates: { id: string; colors: string[] }[];
-    /** Guild-hybrid pips convoke MUST satisfy (colour-matched). */
+    /** Guild-hybrid pips convoke may pay (colour-matched). */
     hybridPips: [string, string][];
-    /** Single-colour pips convoke must satisfy (usually empty). */
+    /** Single-colour pips convoke may pay. */
     coloredPips: Record<string, number>;
+    /** Generic pips convoke may pay. */
+    generic: number;
+    /** Every coloured/hybrid pip MUST be convoked (can't-spend-mana). */
+    coloredPipsForced?: true;
     /** Forced minimum creatures to tap. */
     min: number;
     /** Maximum creatures to tap. */
@@ -341,61 +347,25 @@ export function chooseCastExileCost(choice: CastExileChoiceView): string[] {
     return choice.candidateIds.slice(0, Math.max(0, n));
 }
 
-/** CR 702.51 (issue #1338) — the deterministic answer to a parked Convoke
- *  creature picker: a MINIMAL legal covering set. Colour-match the
- *  single-colour and guild-hybrid pips convoke must pay (each to the
- *  least-flexible untapped creature that can pay it — the same greedy the server
- *  validates with, `coverColoredAndHybridPips`), then top up to the forced `min`
- *  with any remaining creatures, capped at `max`. Pure and deterministic. */
+/** CR 702.51a — the deterministic answer to a parked Convoke creature picker:
+ *  the shared {@link seedConvokeSelection} (the client picker's pre-seed too) —
+ *  the least-flexible creatures a maximum matching sets on the coloured/hybrid
+ *  pips, topped up to the forced `min`, capped at `max` — so the pick is one
+ *  `matchConvokePips` accepts at the server's record step. Pure and
+ *  deterministic. */
 export function chooseConvokeCreatures(choice: ConvokeChoiceView): string[] {
-    const pool = choice.candidates.map((c) => ({
-        id: c.id,
-        colors: new Set(c.colors),
-    }));
-    const used = new Set<string>();
-    const pickLeastFlexible = (
-        pred: (colors: Set<string>) => boolean
-    ): string | undefined => {
-        let bestId: string | undefined;
-        let bestSize = Infinity;
-        for (let i = 0; i < pool.length; i++) {
-            const cand = pool[i];
-            if (used.has(cand.id)) continue;
-            if (pred(cand.colors) && cand.colors.size < bestSize) {
-                bestId = cand.id;
-                bestSize = cand.colors.size;
-            }
-        }
-        if (bestId !== undefined) used.add(bestId);
-        return bestId;
-    };
-    const picked: string[] = [];
-    const entries2 = Object.entries(choice.coloredPips);
-    for (let j = 0; j < entries2.length; j++) {
-        const [color, n] = entries2[j];
-        for (let i = 0; i < n; i++) {
-            const id = pickLeastFlexible((colors) => colors.has(color));
-            if (id !== undefined) picked.push(id);
-        }
-    }
-    const entries3 = choice.hybridPips;
-    for (let j = 0; j < entries3.length; j++) {
-        const [c1, c2] = entries3[j];
-        const id = pickLeastFlexible(
-            (colors) => colors.has(c1) || colors.has(c2)
-        );
-        if (id !== undefined) picked.push(id);
-    }
-    // Top up to the forced minimum with any remaining creatures.
-    for (let j = 0; j < pool.length; j++) {
-        const cand = pool[j];
-        if (picked.length >= choice.min) break;
-        if (!used.has(cand.id)) {
-            used.add(cand.id);
-            picked.push(cand.id);
-        }
-    }
-    return picked.slice(0, Math.max(0, choice.max));
+    const picked = seedConvokeSelection(
+        choice.candidates.map((c) => new Set(c.colors)),
+        {
+            coloredPips: choice.coloredPips as Partial<Record<Color, number>>,
+            hybridPips: choice.hybridPips as [Color, Color][],
+            generic: choice.generic,
+            ...(choice.coloredPipsForced ? { coloredPipsForced: true } : {}),
+        },
+        choice.min,
+        choice.max
+    );
+    return picked.map((i) => choice.candidates[i].id);
 }
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -459,6 +429,8 @@ function convokeViewFor(
             })),
         hybridPips: cc.hybridPips as [string, string][],
         coloredPips: (cc.coloredPips ?? {}) as Record<string, number>,
+        generic: cc.generic,
+        ...(cc.coloredPipsForced ? { coloredPipsForced: true as const } : {}),
         min: cc.min,
         max: cc.max,
     };

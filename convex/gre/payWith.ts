@@ -529,6 +529,96 @@ function maximumDistinctColorMatch(
     return matched;
 }
 
+/** The pips a convoke pick may pay (CR 702.51a), as the convoke picker carries
+ *  them: the single-colour and guild-hybrid pips, the generic count, and
+ *  whether every coloured/hybrid pip MUST be convoked (`coloredPipsForced`,
+ *  set under can't-spend-mana, CR 601.2f). */
+export type ConvokePips = {
+    coloredPips?: Readonly<Partial<Record<Color, number>>>;
+    hybridPips: ReadonlyArray<readonly [Color, Color]>;
+    generic: number;
+    coloredPipsForced?: true;
+};
+
+/** The pips a legal convoke pick pays, as {@link matchConvokePips} assigned
+ *  them: `sourcePip[i]` is the coloured/hybrid pip source `i` pays (an index
+ *  into `costPipSequence(coloredPips, hybridPips)`), or -1 for a generic pip. */
+export type ConvokePayment = {
+    colored: Partial<Record<Color, number>>;
+    hybrid: [Color, Color][];
+    generic: number;
+    sourcePip: number[];
+};
+
+/** CR 702.51a — the ONE convoke legality matcher, read by the server's record
+ *  step, the client picker and the Bot's pick. Each tapped creature pays a
+ *  DISTINCT pip: a single-colour pip of one of its colours, a hybrid pip
+ *  holding one of its colours, or a generic pip; coloured/hybrid pips left
+ *  unpaid fall to mana — unless `coloredPipsForced`, when every one of them
+ *  must be paid here. A maximum matching of creatures onto the coloured/hybrid
+ *  pips ({@link augmentPip}) is taken first, since a leftover generic pip is
+ *  payable by any mana and a leftover coloured one is not; the unmatched
+ *  creatures then pay generic. `null` when the creatures outnumber the pips
+ *  they can pay, or a forced pip stays unpaid. Pure; sources are only read. */
+export function matchConvokePips(
+    sources: ReadonlyArray<PipSource>,
+    pips: ConvokePips
+): ConvokePayment | null {
+    const seq = costPipSequence(pips.coloredPips ?? {}, pips.hybridPips);
+    const owner: number[] = new Array(sources.length).fill(-1);
+    let matched = 0;
+    for (let p = 0; p < seq.length; p++) {
+        const seen: boolean[] = new Array(sources.length).fill(false);
+        if (augmentPip(p, seq, sources, -1, owner, seen)) matched++;
+    }
+    if (pips.coloredPipsForced && matched < seq.length) return null;
+    const generic = sources.length - matched;
+    if (generic > pips.generic) return null;
+    const colored: Partial<Record<Color, number>> = {};
+    const hybrid: [Color, Color][] = [];
+    for (let i = 0; i < owner.length; i++) {
+        const pip = owner[i] === -1 ? undefined : seq[owner[i]];
+        if (!pip) continue;
+        if (pip.length === 1) colored[pip[0]] = (colored[pip[0]] ?? 0) + 1;
+        else hybrid.push([pip[0], pip[1]]);
+    }
+    return { colored, hybrid, generic, sourcePip: owner };
+}
+
+/** CR 702.51a — a legal default convoke selection (indices into `sources`):
+ *  the creatures a maximum matching sets on the coloured/hybrid pips, with
+ *  the least-flexible creatures (fewest colours, then index) offered first,
+ *  topped up to `min` with the remaining creatures and capped at `max`. Legal
+ *  by construction against {@link matchConvokePips} whenever any selection of
+ *  that size is; the client picker's pre-seed and the Bot's pick. */
+export function seedConvokeSelection(
+    sources: ReadonlyArray<ReadonlySet<string>>,
+    pips: ConvokePips,
+    min: number,
+    max: number
+): number[] {
+    const order = sources
+        .map((s, i) => ({ s, i }))
+        .sort((a, b) => a.s.size - b.s.size || a.i - b.i);
+    const payment = matchConvokePips(
+        order.map((o) => o.s),
+        {
+            coloredPips: pips.coloredPips,
+            hybridPips: pips.hybridPips,
+            generic: Infinity,
+        }
+    );
+    const picked: number[] = [];
+    const sourcePip = payment?.sourcePip ?? [];
+    for (let k = 0; k < order.length; k++) {
+        if (sourcePip[k] !== -1) picked.push(order[k].i);
+    }
+    for (let k = 0; k < order.length && picked.length < min; k++) {
+        if (sourcePip[k] === -1) picked.push(order[k].i);
+    }
+    return picked.slice(0, Math.max(0, max));
+}
+
 /** The single-colour pips of a normalized cost (every `MANA_COLORS` key except
  *  the generic `X` slot), as a plain record — the `coloredNeed` argument to
  *  {@link coverColoredAndHybridPips}. */
@@ -564,8 +654,9 @@ export function coloredPipsOf(
  *    delve picker forced to N but capped below N fuel, generic never reaching 0
  *    (#1338 review).
  *
- *  The hybrid + single-colour pips ride on the choice so `recordConvokeCreaturePick`
- *  can colour-match them to the tapped creatures via {@link coverColoredAndHybridPips}. */
+ *  The hybrid + single-colour pips, the generic count and `coloredPipsForced`
+ *  (under can't-spend-mana) ride on the choice, so the server's record step,
+ *  the client picker and the Bot all judge a pick with {@link matchConvokePips}. */
 export function buildConvokeCreatureChoice(
     player: PlayerState,
     card: CardInstanceState,
@@ -608,5 +699,9 @@ export function buildConvokeCreatureChoice(
         max,
         hybridPips,
         ...(coloredCount > 0 ? { coloredPips } : {}),
+        generic,
+        ...(def?.cantSpendManaToCast
+            ? { coloredPipsForced: true as const }
+            : {}),
     };
 }

@@ -83,6 +83,8 @@ function parkedConvokeCast(creatures: string[], gyCount: number) {
                 ["B", "G"],
                 ["B", "G"],
             ],
+            generic: 5,
+            coloredPipsForced: true,
         },
     };
     return makeState({
@@ -211,6 +213,7 @@ describe("bot dispatch for the convoke creature pick (CR 702.51)", () => {
             ],
             hybridPips: [["B", "G"]],
             coloredPips: {},
+            generic: 0,
             min: 1,
             max: 3,
         });
