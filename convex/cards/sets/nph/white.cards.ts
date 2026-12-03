@@ -1,6 +1,10 @@
 // nph — white cards (ADR 0043 colour split). New Phyrexia (2011).
 import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
-import { defineCard, hasMetalcraft } from "../../types";
+import {
+    countArtifactsControlled,
+    defineCard,
+    METALCRAFT_ARTIFACTS,
+} from "../../types";
 
 // Puresteel Paladin — {W}{W} 2/2 Human Knight.
 //
@@ -13,7 +17,7 @@ import { defineCard, hasMetalcraft } from "../../types";
 // three or more artifacts." — a layer-6 `activated-grant` (CR 613.1f / 113.1)
 // pushing a second, {0} Equip ability (CR 702.6a, sorcery-speed, targets a
 // creature you control) onto each Equipment you control, gated by the source
-// level `condition` (CR 611.3a) on `hasMetalcraft` (ability word, CR 207.2c).
+// level `condition` (CR 611.3a) on the Metalcraft artifact count (ability word, CR 207.2c).
 // The printed Equip stays: the grant ADDS an ability, the controller picks
 // which cost to pay.
 // hand-tail: Metalcraft — Equipment you control have equip {0} as long as you control three or more artifacts. (#10598)
@@ -58,7 +62,8 @@ export const puresteelPaladin = defineCard(() => ({
                 target.controllerId === source.controllerId &&
                 ctx.hasSubtype(target, "Equipment"),
             condition: (source, state) =>
-                hasMetalcraft(state, source.controllerId),
+                countArtifactsControlled(state, source.controllerId) >=
+                METALCRAFT_ARTIFACTS,
             abilityId: "puresteel-paladin-equip-0",
         },
     ],
