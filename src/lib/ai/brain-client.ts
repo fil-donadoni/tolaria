@@ -417,9 +417,11 @@ function createBrainChannel(): BrainChannel {
         message: Omit<BrainPlaybookQuestion, "kind" | "id">,
         asker: PlaybookAsker
     ): Promise<PlaybookReply | null> {
+        let asked: number | null = null;
         const question = () =>
             new Promise<PlaybookQuestionAsked | null>((resolve) => {
                 const id = nextId++;
+                asked = id;
                 questions.set(id, resolve);
                 try {
                     const request: BrainPlaybookQuestion = {
@@ -433,6 +435,9 @@ function createBrainChannel(): BrainChannel {
                 }
             });
         return askPlaybook(question, asker, () => Date.now()).then((reply) => {
+            // A question the deadline gave up on is not waited for any more:
+            // a Worker that never answers it must not hold its resolver.
+            if (asked !== null) questions.delete(asked);
             if (reply && !reply.answered && reply.absence === "unconfigured") {
                 unconfiguredUntil =
                     Date.now() + PLAYBOOK_UNCONFIGURED_BACKOFF_MS;
