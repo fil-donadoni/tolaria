@@ -1,12 +1,12 @@
 {
     "small (4 moves)": {
         "iterationsCompleted": 94,
-        "clones": 427,
+        "clones": 429,
         "enumerations": 2260,
-        "evaluations": 406,
-        "sbaSweeps": 2957,
-        "ptWalkVisits": 8341,
-        "censuses": 1164,
+        "evaluations": 408,
+        "sbaSweeps": 2959,
+        "ptWalkVisits": 8357,
+        "censuses": 1168,
         "rngDraws": 0,
         "searchDraws": 6103
     },
@@ -23,13 +23,13 @@
     },
     "large (49 moves)": {
         "iterationsCompleted": 100,
-        "clones": 1165,
-        "enumerations": 482,
-        "evaluations": 705,
-        "sbaSweeps": 3861,
-        "ptWalkVisits": 36863,
-        "censuses": 2289,
+        "clones": 1102,
+        "enumerations": 481,
+        "evaluations": 739,
+        "sbaSweeps": 3599,
+        "ptWalkVisits": 34683,
+        "censuses": 2259,
         "rngDraws": 0,
-        "searchDraws": 7279
+        "searchDraws": 7254
     }
 }
