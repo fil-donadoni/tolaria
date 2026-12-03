@@ -1,0 +1,357 @@
+// `bun run playbook:synthetic` — the pure half (issue #11346, ADR 0187
+// Decision 5): admission, volume where the Brain is weak, selection, the
+// guidance each position reads, and the exam side refused before any
+// question is asked.
+
+import { describe, expect, it } from "vitest";
+import { playbookSideOfGame } from "../../convex/gre/ai/playbook/split";
+import type { SyntheticPosition } from "../../convex/gre/ai/playbook/syntheticTypes";
+import {
+    ADMISSION_READING,
+    admittedClasses,
+    apportion,
+    approvedGuidance,
+    assertNoExamSide,
+    classWeights,
+    judgeRows,
+    planGames,
+    selectPositions,
+    spreadOverPlans,
+    textsFor,
+    type SampledRow,
+} from "../lib/playbook-synthetic";
+import {
+    planOfDeck,
+    UNASSIGNED_PLAN,
+    VINTAGE_CUBE_DECKS,
+    seatNamedDeck,
+    type SeatedDeck,
+} from "../lib/playbook-synthetic-decks";
+import { parsePlaybookSyntheticArgs } from "../lib/playbook-synthetic-args";
+import type { JudgeCall, JudgeModel } from "../lib/verdict-judge-model";
+
+function gameOn(side: "playbook" | "exam", from = 0): string {
+    for (let i = from; ; i++) {
+        const id = `bvb:test:${i}`;
+        if (playbookSideOfGame(id) === side) return id;
+    }
+}
+
+function row(
+    gameId: string,
+    stratumClass: string,
+    plan: string,
+    seq = 0
+): SampledRow {
+    const position = {
+        positionId: `${gameId}#${seq}`,
+        gameId,
+        seq,
+        gameSource: "bot-vs-bot",
+        pool: "classic",
+        deck: "d",
+        plan,
+        opponentDeck: "o",
+        stratumClass,
+        botPickIndex: 0,
+        spec: { cards: [] },
+        deckKnowledge: [],
+        candidates: [
+            { key: "a", description: "a" },
+            { key: "b", description: "b" },
+        ],
+    } as SyntheticPosition;
+    return {
+        position,
+        judge: {
+            board: "board",
+            candidates: [
+                { label: "pass", verdictIndexes: [0] },
+                { label: "play Forest", verdictIndexes: [1] },
+            ],
+            offeredClasses: ["land-drop", "pass"],
+        },
+    };
+}
+
+describe("admission and volume (issue #11346)", () => {
+    it("admits the classes the Judge gate's rule admits on the last reading", () => {
+        expect(admittedClasses(ADMISSION_READING)).toEqual([
+            "activate",
+            "cast",
+            "declare-attackers",
+            "land-drop",
+            "pass",
+        ]);
+    });
+
+    it("weighs a class by the Brain's weakness, and gives a class the Brain wins nothing", () => {
+        const weights = classWeights({
+            source: "test",
+            classes: {
+                weak: { n: 20, model: 0.9, brain: 0.4 },
+                strong: { n: 20, model: 0.9, brain: 0.75 },
+                won: { n: 20, model: 0.9, brain: 0.95 },
+                thin: { n: 5, model: 0.9, brain: 0.1 },
+            },
+        });
+        // `won` fails admission outright; `thin` has too few Verdicts.
+        expect(weights).toEqual({ strong: 0.25, weak: 0.6 });
+        const quotas = apportion(100, weights);
+        expect(quotas.weak + quotas.strong).toBe(100);
+        expect(quotas.weak).toBeGreaterThan(quotas.strong);
+        expect(apportion(10, { a: 1, b: 0 })).toEqual({ a: 10, b: 0 });
+    });
+
+    it("spreads a class's quota over plans, never past a plan's supply", () => {
+        expect(
+            spreadOverPlans(
+                10,
+                { aggro: 2, control: 20, ramp: 20 },
+                {
+                    aggro: 1,
+                    control: 1,
+                    ramp: 1,
+                }
+            )
+        ).toEqual({ aggro: 2, control: 4, ramp: 4 });
+        expect(
+            spreadOverPlans(
+                50,
+                { aggro: 2, control: 3 },
+                { aggro: 1, control: 1 }
+            )
+        ).toEqual({ aggro: 2, control: 3 });
+    });
+});
+
+describe("selection (issue #11346)", () => {
+    it("takes at most the per-game cap of one class from one game", () => {
+        const g = gameOn("playbook");
+        const rows = [0, 1, 2, 3].map((s) => row(g, "pass", "aggro", s));
+        const plan = selectPositions(rows, {
+            total: 10,
+            weights: { pass: 1 },
+            perGameCap: 2,
+            seed: 1,
+        });
+        expect(plan.selected).toHaveLength(2);
+        expect(plan.supply).toEqual({ pass: { aggro: 2 } });
+    });
+
+    it("passes a short class's quota to the other classes", () => {
+        const rows = [0, 1, 2, 3, 4, 5].map((i) =>
+            row(gameOn("playbook", i * 50), "pass", "aggro")
+        );
+        rows.push(row(gameOn("playbook", 999), "activate", "aggro"));
+        const plan = selectPositions(rows, {
+            total: 6,
+            weights: { activate: 1, pass: 1 },
+            perGameCap: 2,
+            seed: 1,
+        });
+        expect(plan.selected).toHaveLength(6);
+        expect(
+            plan.selected.filter((r) => r.position.stratumClass === "activate")
+        ).toHaveLength(1);
+    });
+
+    it("never selects a class with no weight", () => {
+        const g = gameOn("playbook");
+        const plan = selectPositions([row(g, "declare-blockers", "aggro")], {
+            total: 10,
+            weights: { pass: 1 },
+            perGameCap: 2,
+            seed: 1,
+        });
+        expect(plan.selected).toHaveLength(0);
+    });
+
+    it("refuses a positions file holding an exam-side game", () => {
+        const rows = [
+            row(gameOn("playbook"), "pass", "aggro"),
+            row(gameOn("exam"), "pass", "aggro"),
+        ];
+        expect(() => assertNoExamSide(rows)).toThrow(/exam-side/);
+        expect(() =>
+            selectPositions(rows, {
+                total: 2,
+                weights: { pass: 1 },
+                perGameCap: 2,
+                seed: 1,
+            })
+        ).toThrow(/exam-side/);
+    });
+});
+
+describe("the model's reading (issue #11346)", () => {
+    const files = [
+        {
+            path: "guidelines/pass.md",
+            text: "---\ndecisionClass: pass\nstatus: approved\napprovedBy: owner # note\n---\nPASS BODY\n",
+        },
+        {
+            path: "guidelines/land-drop.md",
+            text: '---\ndecisionClass: land-drop\nstatus: "approved"\n---\nLAND BODY\n',
+        },
+        {
+            path: "guidelines/declare-attackers.md",
+            text: "---\ndecisionClass: declare-attackers\nstatus: draft\n---\nDRAFT\n",
+        },
+        {
+            path: "primers/aggro.md",
+            text: "---\narchetype: aggro\nstatus: approved\n---\nAGGRO BODY\n",
+        },
+        {
+            path: "primers/ramp.md",
+            text: "---\narchetype: ramp\nstatus: held\n---\nHELD\n",
+        },
+    ];
+
+    it("reads only approved texts, and their bodies, never their headers", () => {
+        const g = approvedGuidance(files);
+        expect([...g.guidelines.keys()].sort()).toEqual(["land-drop", "pass"]);
+        expect([...g.primers.keys()]).toEqual(["aggro"]);
+        expect(g.guidelines.get("pass")?.text).toBe("PASS BODY\n");
+    });
+
+    it("gives a position the Guidelines of the classes it offers and its plan's Primer", () => {
+        const g = approvedGuidance(files);
+        expect(
+            textsFor(row(gameOn("playbook"), "pass", "aggro"), g).map(
+                (t) => t.name
+            )
+        ).toEqual(["guidelines/land-drop", "guidelines/pass", "primers/aggro"]);
+        expect(
+            textsFor(row(gameOn("playbook"), "pass", "ramp"), g).map(
+                (t) => t.name
+            )
+        ).toEqual(["guidelines/land-drop", "guidelines/pass"]);
+    });
+
+    it("asks nothing at all when one position comes from an exam-side game", async () => {
+        const calls: JudgeCall[] = [];
+        const model: JudgeModel = async (call) => {
+            calls.push(call);
+            return { candidate: 1, reasoning: "r", factors: ["a", "b", "c"] };
+        };
+        const rows = [
+            row(gameOn("playbook"), "pass", "aggro"),
+            row(gameOn("exam"), "pass", "aggro"),
+        ];
+        await expect(
+            judgeRows(rows, model, {
+                model: "m",
+                effort: "high",
+                promptVersion: "judge-2",
+                guidance: approvedGuidance(files),
+                concurrency: 2,
+            })
+        ).rejects.toThrow(/exam-side/);
+        expect(calls).toHaveLength(0);
+    });
+
+    it("maps the picked candidate to the Verdict candidates it stands for", async () => {
+        const model: JudgeModel = async () => ({
+            candidate: 2,
+            reasoning: "land",
+            factors: ["a", "b", "c"],
+            usage: { costUsd: 0.05 },
+        });
+        const [judged] = await judgeRows(
+            [row(gameOn("playbook"), "pass", "aggro")],
+            model,
+            {
+                model: "m",
+                effort: "high",
+                promptVersion: "judge-2",
+                guidance: approvedGuidance(files),
+                concurrency: 1,
+            }
+        );
+        expect(judged.answer.verdictIndexes).toEqual([1]);
+        expect(judged.move).toBe("play Forest");
+        expect(judged.answer.textsRead.map((t) => t.name)).toEqual([
+            "guidelines/land-drop",
+            "guidelines/pass",
+            "primers/aggro",
+        ]);
+        expect(judged.answer).toMatchObject({
+            model: "m",
+            effort: "high",
+            promptVersion: "judge-2",
+        });
+    });
+});
+
+describe("the population (issue #11346)", () => {
+    it("freezes the nine [VC] lists at 40 cards each, every one with a plan", () => {
+        expect(VINTAGE_CUBE_DECKS).toHaveLength(9);
+        for (const d of VINTAGE_CUBE_DECKS) {
+            expect(
+                d.entries.reduce((s, e) => s + e.count, 0),
+                d.id
+            ).toBe(40);
+            expect(planOfDeck(d.id), d.id).not.toBe(UNASSIGNED_PLAN);
+        }
+    });
+
+    it("seats a deck whole or not at all", () => {
+        const deck = {
+            id: "x",
+            name: "X",
+            pool: "p",
+            entries: [
+                { count: 2, name: "A" },
+                { count: 1, name: "B" },
+            ],
+        };
+        expect(
+            seatNamedDeck(deck, "freeform", (n) =>
+                n === "A" ? { id: "a", name: "A" } : null
+            )
+        ).toEqual({ unresolved: ["B"] });
+        const seated = seatNamedDeck(deck, "freeform", (n) => ({
+            id: n.toLowerCase(),
+            name: n,
+        }));
+        expect(
+            "deck" in seated && seated.deck.cards.map((c) => c.cardId)
+        ).toEqual(["a", "a", "b"]);
+    });
+
+    it("pairs decks only within a pool, deterministically", () => {
+        const d = (id: string, pool: string): SeatedDeck => ({
+            id,
+            name: id,
+            pool,
+            format: "freeform",
+            plan: "aggro",
+            cards: [],
+        });
+        const decks = [d("a", "p"), d("b", "p"), d("c", "q"), d("e", "q")];
+        const games = planGames(decks, { games: 6, seed: 3, iterations: 400 });
+        expect(games).toHaveLength(6);
+        for (const g of games) {
+            expect(g.deckA.pool).toBe(g.deckB.pool);
+            expect(g.deckA.id).not.toBe(g.deckB.id);
+        }
+        expect(
+            planGames(decks, { games: 6, seed: 3, iterations: 400 })
+        ).toEqual(games);
+    });
+});
+
+describe("flags (issue #11346)", () => {
+    it("needs a command and a run directory", () => {
+        expect(() => parsePlaybookSyntheticArgs([])).toThrow(/unknown command/);
+        expect(() => parsePlaybookSyntheticArgs(["plan"])).toThrow(/--run/);
+        expect(
+            parsePlaybookSyntheticArgs(["plan", "--run", "/x", "--total", "50"])
+        ).toMatchObject({
+            command: "plan",
+            run: "/x",
+            total: 50,
+        });
+    });
+});

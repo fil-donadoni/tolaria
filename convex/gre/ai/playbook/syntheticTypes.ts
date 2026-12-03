@@ -1,0 +1,66 @@
+// The data of a Synthetic Verdict (ADR 0187 Decision 5, issue #11346): a
+// position sampled from a game, and the model's answer to it. A leaf — it
+// imports types only — so the self-play sampler and the scripts read it
+// without the engine modules `./synthetic` lowers an entry with.
+
+import type { ScenarioSpec } from "../../../debugScenarioSpec";
+import type { VerdictCandidate } from "../verdicts/types";
+
+/** Where the games a position comes from were played. Real games on Tolaria
+ *  are a source kind of their own once they are captured (issue #11342). */
+export type SyntheticGameSource = "bot-vs-bot";
+
+/** One position sampled from a decided game, lowered for the deciding seat
+ *  (always `me`), before any judgement. */
+export type SyntheticPosition = {
+    /** `<gameId>#<seq>` — unique within a run. */
+    positionId: string;
+    gameId: string;
+    /** The decision's index in its game, counted over both seats. */
+    seq: number;
+    gameSource: SyntheticGameSource;
+    /** The pool the two decks were drawn from (a format, or the Vintage Cube
+     *  lists). */
+    pool: string;
+    /** The deciding seat's deck and its plan (the Archetype a Primer is
+     *  written for). */
+    deck: string;
+    plan: string;
+    opponentDeck: string;
+    /** The class of the move the Bot played — the sampling stratum, read
+     *  before any judgement. */
+    stratumClass: string;
+    /** The Bot's own move, as an index into `candidates`. */
+    botPickIndex: number;
+    spec: ScenarioSpec;
+    deckKnowledge: { seat: "me" | "opp"; cards: string[] }[];
+    candidates: VerdictCandidate[];
+};
+
+/** A guidance text as an answer records it. */
+export type SyntheticTextRead = { name: string; sha256: string };
+
+/** Who judged, and how — recorded on every Synthetic Verdict. */
+export type SyntheticProvenance = {
+    model: string;
+    effort: string;
+    promptVersion: string;
+    textsRead: SyntheticTextRead[];
+    reasoning: string;
+    factors: string[];
+    /** The position's game, deck and plan, for the per-Archetype count. */
+    gameSource: SyntheticGameSource;
+    pool: string;
+    deck: string;
+    plan: string;
+    /** Whether the Bot's own move in the game is among the model's. */
+    botAgrees: boolean;
+};
+
+/** The model's answer to one position: the Verdict candidates its pick
+ *  stands for (a shown candidate may stand for several interchangeable
+ *  ones), plus what it said. */
+export type SyntheticAnswer = Omit<
+    SyntheticProvenance,
+    "gameSource" | "pool" | "deck" | "plan" | "botAgrees"
+> & { verdictIndexes: number[] };
