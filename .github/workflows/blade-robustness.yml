@@ -25,6 +25,13 @@
 # green there at once — the audit was proven on the PR's own head, and the
 # draft is that head rebased.
 #
+# `plan` and the verdict read no `node_modules`, corpus or generated file
+# (the planner is builtins + git, the verdict a bash `case`): they take the
+# toolchain only (`job-setup` `bootstrap: toolchain`, issue #11703). A
+# registry fault in a `bun install` they never needed red the audit of
+# PR #11547 with nothing audited, and `.mergify.yml`'s repair-pick rule made it a
+# `land-failed` PR. The shards need the whole tree and keep `full`.
+#
 # GitHub-hosted, no secret, read-only token, `persist-credentials: false`: a
 # fork PR never reaches the owner's machines. Every context value reaches the
 # shell through `env:`. docs/guides/github-pipeline.md § Workflows.
@@ -63,6 +70,8 @@ jobs:
                   filter: blob:none
                   persist-credentials: false
             - uses: ./.github/actions/job-setup
+              with:
+                  bootstrap: toolchain
             - name: Plan
               id: plan
               env:
@@ -140,6 +149,8 @@ jobs:
               with:
                   persist-credentials: false
             - uses: ./.github/actions/job-setup
+              with:
+                  bootstrap: toolchain
             - name: Verdict
               env:
                   HEAD_REF: ${{ github.head_ref }}

@@ -5,9 +5,20 @@
 # runner's service PATH holds (the issue #5598 class), and runs
 # `worktree:init`. Scripts only, no nested action: a nested action's post
 # step would run after the job worktree is removed.
+#
+# `bootstrap: toolchain` stops after the toolchain (issue #11703): a job
+# whose steps read no `node_modules`, corpus or generated file (a git-only
+# planner, a bash verdict) does not fetch 725 packages and a Scryfall bulk
+# it never reads — a registry fault there red PR #11547's blade audit with
+# nothing audited. Every other job takes the default, `full`.
 # docs/guides/github-pipeline.md § Jobs.
 name: job-setup
 description: Mask the gh token, pin node and bun, bootstrap the tree.
+inputs:
+    bootstrap:
+        description: "`full` (default): run `worktree:init`. `toolchain`: stop after node and bun."
+        required: false
+        default: full
 runs:
     using: composite
     steps:
@@ -25,5 +36,6 @@ runs:
           shell: bash
           run: scripts/ci/setup-bun.sh
         - name: worktree:init
+          if: ${{ inputs.bootstrap != 'toolchain' }}
           shell: bash
           run: bun run worktree:init
