@@ -54,6 +54,7 @@ import AssistPlayerDialog from "~/components/board/assist-player-dialog";
 import ManualGameOverDialog from "~/components/board/manual-game-over-dialog";
 import ManualVerbPopover from "~/components/board/manual-verb-popover";
 import PauseMenuDialog from "~/components/board/pause-menu-dialog";
+import PlaybookCaptureNotice from "~/components/board/playbook-capture-notice";
 import RandomRevealOverlay from "~/components/board/random-reveal-overlay";
 import { CLASH } from "./random-reveal-rounds-fixture";
 import RandomRevealRoundsSpecimen from "./random-reveal-rounds-specimen";
@@ -433,6 +434,14 @@ const SPECIMENS: OverlaySpecimen[] = [
                 match={match("playing", 3)}
             />
         ),
+    },
+    {
+        slug: "playbook-notice",
+        label: "Playbook notice",
+        file: "board/playbook-capture-notice.tsx",
+        // Either answer reaches the real mutation, which changes nothing for
+        // an account nobody designated — the census page's viewer.
+        render: (close) => <PlaybookCaptureNotice onAnswered={close} />,
     },
     {
         slug: "random-reveal-rounds",

@@ -2,20 +2,28 @@
 // records the human seat's decisions during
 // play — both seats in solo — and samples them for the Brain at game end.
 // Renders the play-time notes (Plan, comment, "obvious") for the seat on
-// screen. Runs for an account that may give a Verdict only (issue #10229):
-// no one else is offered the review it feeds.
+// screen. The judge and the notes run for an account that may give a Verdict
+// only (issue #10229): no one else is offered the review they feed.
+//
+// In a vs-Bot game it is also the Playbook's mount (issue #11342): a
+// designated account is shown the notice until it answers, and once it has
+// accepted, the capture forwards every decision of the game.
 
+import { useState } from "react";
 import type { Id } from "@convex/_generated/dataModel";
 import { useVerdictProposalCapture } from "~/hooks/useVerdictProposalCapture";
 import { useCurrentUser } from "~/hooks/useCurrentUser";
 import { canSubmitVerdicts } from "~/lib/adminGating";
+import { usePlaybookCaptureStanding } from "~/hooks/usePlaybookCaptureStanding";
 import DecisionCaptureNotes from "./decision-capture-notes";
+import PlaybookCaptureNotice from "./playbook-capture-notice";
 
 export default function VerdictProposalCapture({
     gameId,
     seatIds,
     viewerId,
     seq,
+    vsAi,
 }: {
     gameId: Id<"games">;
     /** The captured seats: a vs-Bot game's human seat (the viewer, pinned to
@@ -25,19 +33,40 @@ export default function VerdictProposalCapture({
     viewerId: string;
     /** The `seq` of the state on screen. */
     seq: number | undefined;
+    /** A vs-Bot game: the only kind whose decisions feed the Playbook. */
+    vsAi: boolean;
 }) {
     const mayJudge = canSubmitVerdicts(useCurrentUser());
-    useVerdictProposalCapture(gameId, seatIds, mayJudge);
-    if (!mayJudge || seq === undefined || !seatIds.includes(viewerId)) {
-        return null;
+    const standing = usePlaybookCaptureStanding(vsAi);
+    // The notice comes BEFORE the first captured game: a game the notice was
+    // shown in is never captured, even once accepted — capture starts with
+    // the next game. Held for this mount (a reload of that game after the
+    // answer does capture its rest).
+    const [noticeShownThisGame, setNoticeShownThisGame] = useState(false);
+    if (standing === "notice-owed" && !noticeShownThisGame) {
+        setNoticeShownThisGame(true);
     }
-    // Keyed by seat: a solo seat switch never carries the other seat's draft.
+    useVerdictProposalCapture(
+        gameId,
+        seatIds,
+        mayJudge,
+        vsAi && standing === "capturing" && !noticeShownThisGame
+    );
+    const notes =
+        mayJudge && seq !== undefined && seatIds.includes(viewerId) ? (
+            // Keyed by seat: a solo seat switch never carries the other
+            // seat's draft.
+            <DecisionCaptureNotes
+                key={viewerId}
+                gameId={gameId}
+                seatId={viewerId}
+                seq={seq}
+            />
+        ) : null;
     return (
-        <DecisionCaptureNotes
-            key={viewerId}
-            gameId={gameId}
-            seatId={viewerId}
-            seq={seq}
-        />
+        <>
+            {vsAi && standing === "notice-owed" && <PlaybookCaptureNotice />}
+            {notes}
+        </>
     );
 }

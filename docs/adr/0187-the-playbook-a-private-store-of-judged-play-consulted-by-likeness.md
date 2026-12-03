@@ -209,3 +209,31 @@ On 2026-12-03 the owner chose:
    store entries and a few questions per class. The note is re-run once
    designated players and Synthetic Verdicts fill the store, before any
    threshold of Decision 2 is set from it.
+
+## Amendment II — a designated player's decision is moderated before it enters (2026-12-03, issue #11342)
+
+The owner ruled, while issue #11342 was built: a designated player's
+decisions are not admitted on trust alone. An agent moderates each one before
+it becomes an entry, so a bad decision (a misclick, a concession line, a
+position the lowering misread) never enters a store where it could no longer
+be found. Decision 5's "their decisions are not checked one by one" is
+replaced by this; the rest of Decision 5 stands — they are still not measured
+against the owner's.
+
+What issue #11342 built, and the choices the owner made with it:
+
+- **Who.** An account the owner names in the deployment's
+  `PLAYBOOK_DESIGNATED_ACCOUNTS` (user ids). It captures nothing until it has
+  accepted a plain notice, shown once, before its first captured game;
+  declining is for good (`playbookNotices`). Anyone else contributes nothing.
+- **What.** Every human-seat decision of the account's vs-Bot games, not the
+  Verdict Proposal sample: the position as the seat saw it, every legal move,
+  the one made, the game, `seq`, the account (`<deployment>:<userId>`) and
+  the game's side of the split, as one record
+  (`convex/gre/ai/playbook/designated.ts`).
+- **Where.** A Convex outbox (`playbookDesignatedOutbox`) drained to the
+  Verdict Store's bucket under a prefix of its own, `playbook-designated/`,
+  and deleted once read back — never the Verdict corpus, so no reader of the
+  owner's Verdicts (the exam, the pack, Held-out Agreement) ever sees one.
+- **Not yet an entry.** The records are unmoderated. The moderation, and
+  `playbook:export` reading the admitted ones, is issue #11718.

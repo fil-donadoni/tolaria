@@ -644,6 +644,7 @@ export default function Board({
                                                         seatIds={captureSeats}
                                                         viewerId={viewerId}
                                                         seq={state.seq}
+                                                        vsAi={vsAi}
                                                     />
                                                 )}
                                                 <BoardSurface
