@@ -1487,6 +1487,16 @@ stalled. Three rules decide who is out of reach of it:
   occupying files with nothing working on it. Runs unreadable → the old rule
   (a live claim is a live pass).
 
+**An unqueued docs PR is listed, never silent** (issue #11700). A `docs/*` PR
+carries no claim, so the stranded/recoverable reading never sees one whose
+`land:ready` hand-off died: PR #11512 sat open and unlabelled for two days.
+`queue:plan` lists every open, non-draft `docs/*` PR older than one hour
+wearing neither `ready-to-land` nor `land-failed` (the `unqueued` list in its
+JSON, plus a stderr line) with its recovery command,
+`bun run gate:run land:ready <PR#>` from the PR's worktree. A PR opened by
+`docs:ship --no-merge` carries a body line that exempts it. A listing only —
+never a pick.
+
 **A silent `dispatch: none` fails one run** (issue #10716). A run that
 dispatches nothing, with a free `pass` slot, no hold (`planHoldLines`, queue
 admission open) and `ready-for-agent` candidates deferred by files, exits 1
