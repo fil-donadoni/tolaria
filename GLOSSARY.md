@@ -801,6 +801,10 @@ _Avoid_: Rule (the game's rules are the Comprehensive Rules'), heuristic, prompt
 How one plan is played, in the project's own words — a plan being an **Archetype** row, or `midrange` or `tempo` (plans of a deck, never of a card, so not Catalogue rows): what the deck is trying to do, which plays come first and why, what it fears. Distilled from what strong players have published and approved by the owner; the sources are read, never kept. Read by the language model before it gives a **Synthetic Verdict** on a position where that archetype is played, and kept on the same measured terms as a **Play Guideline**.
 _Avoid_: Deck guide, strategy article, knowledge base, **Plan** (one player's stated intent in one game), **Deck Needs** (what the cards carry)
 
+**Deck Primer**:
+An **Archetype Primer** for one named deck (Merfolk, Amulet Titan, Psychatog) rather than a plan: its engine, its key turns, its role in a matchup. It names its primary plan and the plans it can switch to during a game. No deck has enough **Verdicts** to be measured alone, so deck Primers are measured as a set — one arm in which every position reads its own deck's text — and kept or dropped on that pooled figure.
+_Avoid_: Decklist, deck guide, matchup guide
+
 **Card Residual**:
 A correction to what the **Evaluation** makes of one specific card, over and above what that card's mechanics are worth. The **Weight Fit** pulls it toward zero, so it stays at nothing until many judged decisions say the mechanics alone misprice the card. A large one is a finding before it is a fix: it names a mechanic the **Evaluation** does not read yet. The escape hatch, never the model — whatever a mechanic can express is priced by the mechanic.
 _Avoid_: Card weight, card rating (the draft's rating of a card is a different number), per-card boost
