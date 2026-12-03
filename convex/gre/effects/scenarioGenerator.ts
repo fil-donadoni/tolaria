@@ -947,6 +947,14 @@ interface Requirements {
      *  (`announcedSpellRequirement`); absent when the caller did not say,
      *  which keeps every `counter` a skip (fail-closed). */
     announcedSpell?: TargetRequirement;
+    /** Whose permanent the host's announced requirement admits
+     *  (`announcedSlotController`); absent when the caller did not say, which
+     *  keeps every `attach` a skip (fail-closed). */
+    announcedController?: TargetRequirement["controller"];
+    /** The announced permanent slots seeded on the CASTER's battlefield
+     *  instead of the opponent's (`analyseAttach`: Equip's "creature you
+     *  control", CR 702.6a). */
+    casterSlots: Set<number>;
     /** The spell `analyseCounter` seeds on the stack for the announced spell
      *  slots, derived from `announcedSpell`. */
     stackSpellSeed?: StackSpellSeed;
@@ -2301,22 +2309,11 @@ const SCENARIO_SKIPS = {
         code: "card-paired-mechanism",
         reason: `Op "recallCapturedBinding" spans two separate resolutions of the same source's abilities — covered by the Op's interpreter tests`,
     },
-    // CR 701.3a (ADR 0065, issue #1311) — Reconfigure's attach Op
-    // requires "target creature YOU control" (Lion Sash), unlike the
-    // generic-permanent targets `analyseOp`'s `destroy`/`exile` model; the
-    // canned generator's target placement (opponent's battlefield)
-    // can't satisfy a controller-scoped target requirement. Explicit
-    // skip — a genuinely NEW Op earns the full per-Op interpreter +
-    // card test regime instead (`.claude/rules/gre-development.md`).
-    attach: {
-        code: "unmodelled-object-or-zone",
-        reason: `Op "attach" targets a creature the CONTROLLER controls — not modelable by the generator's opponent-battlefield target placement`,
-    },
     // CR 701.3d (ADR 0065, issue #1311) — no target, but its outcome
     // (clearing $source's own attachedTo + restoring its Creature
     // type) is only observable if a PRIOR attach already ran in the
     // same script, which the generator doesn't sequence. Explicit
-    // skip alongside "attach" — same per-Op test regime applies.
+    // skip — covered by the Op's own interpreter + card tests.
     unattach: {
         code: "card-paired-mechanism",
         reason: `Op "unattach" only has an observable outcome after a prior attach — covered by hand-written interpreter/card tests`,
@@ -3132,6 +3129,69 @@ function analyseBecomeCopy(
     recordSubject(req, op.source);
 }
 
+type AttachOp = Extract<EffectOp, { op: "attach" }>;
+
+/** The code every `attach` form the canned scenario does not model still
+ *  raises — the one the Op's former whole-Op skip carried (issue #11530), so
+ *  a site that keeps skipping keeps the guard status it had. */
+const ATTACH_SKIP_CODE = "unmodelled-object-or-zone";
+
+/**
+ * CR 702.6a / 701.3a (issue #11530) — Equip's shape: "attach this permanent
+ * to target creature you control". Modelled: the announced slot's filler
+ * creature is seeded on the CASTER's battlefield, the only side the
+ * requirement admits; the source is seeded as the host's own kind; the
+ * assertor reads the source's `attachedTo` after resolution.
+ *
+ * Every other form keeps a skip:
+ * - an explicit `attachment` (issue #3248) — the attached object is not
+ *   `$source`;
+ * - a `ref` target (a just-created token, a reanimated card) — the object
+ *   does not exist before the script runs;
+ * - a requirement whose controller is not "you", or unknown — nothing says
+ *   which battlefield the creature may sit on;
+ * - a host that is no Equipment, or an Equipment that is also a creature
+ *   (CR 301.5c: only reconfigure lets it equip, and the seeded source
+ *   carries no reconfigure static) — the attach would do nothing
+ *   (CR 701.3b) or the SBA would undo it (CR 704.5n).
+ */
+function analyseAttach(op: AttachOp, req: Requirements): void {
+    const skip = (why: string): void =>
+        skipBecause(req, ATTACH_SKIP_CODE, `Op "attach" ${why}`);
+    if (op.attachment !== undefined) {
+        skip(
+            "attaches an object other than $source — the canned scenario seeds no second attachable object"
+        );
+        return;
+    }
+    if (!("target" in op.target)) {
+        skip(
+            `attaches to ${JSON.stringify(op.target)} — an object the script itself names, not an announced slot the canned scenario seeds`
+        );
+        return;
+    }
+    if (req.announcedController !== "you") {
+        skip(
+            "targets a creature its host's requirement does not fix as the controller's — the canned scenario cannot tell which battlefield to seed it on"
+        );
+        return;
+    }
+    const source = seedableSource(req);
+    if (
+        source === undefined ||
+        !(source.subtypes ?? []).includes("Equipment") ||
+        source.types.includes("Creature")
+    ) {
+        skip(
+            "attaches a $source that is no non-creature Equipment on the battlefield — the seeded source could not equip (CR 301.5c)"
+        );
+        return;
+    }
+    recordSlot(req, op.target.target, "permanent");
+    req.casterSlots.add(op.target.target);
+    req.sourceSubject = true;
+}
+
 type SelectAtRandomOp = Extract<EffectOp, { op: "selectAtRandom" }>;
 type MoveZoneOp = Extract<EffectOp, { op: "moveZone" }>;
 
@@ -3209,6 +3269,21 @@ export function announcedSpellRequirement(
         return undefined;
     const types: readonly string[] = [requirement.type].flat();
     return types.every((type) => type === "spell") ? requirement : undefined;
+}
+
+/** CR 115.1 — whose permanent the host's ONE announced requirement admits
+ *  ("target creature YOU control", CR 702.6a), or undefined for a requirement
+ *  that names no controller or a host announcing more than one group: then
+ *  nothing says which battlefield slot 0 may sit on, and an Op that needs to
+ *  know (`attach`) stays a skip. */
+export function announcedSlotController(
+    requirement: TargetRequirement | undefined,
+    additionalGroups?: readonly unknown[]
+): TargetRequirement["controller"] | undefined {
+    if (requirement === undefined) return undefined;
+    if (additionalGroups !== undefined && additionalGroups.length > 0)
+        return undefined;
+    return requirement.controller;
 }
 
 type CounterOp = Extract<EffectOp, { op: "counter" }>;
@@ -4176,6 +4251,9 @@ function analyseOp(op: EffectOp, req: Requirements): void {
         case "forEach":
             analyseForEach(op, req);
             return;
+        case "attach":
+            analyseAttach(op, req);
+            return;
         case "counter":
             analyseCounter(op, req);
             return;
@@ -5031,9 +5109,31 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     if (req.skips.length > 0) return { skip: req.skips };
 
     // A permanent target lives on the OPPONENT's battlefield (so destroy/exile
-    // outcomes are observable on p2 and never hit the caster's own board).
+    // outcomes are observable on p2 and never hit the caster's own board) —
+    // except a `casterSlots` one, whose requirement admits only the caster's
+    // own creature (CR 702.6a). Such a slot is modelled for its one reader
+    // on an otherwise unsized board: another Op's assertor sizes its outcome
+    // on the opponent's board, and a count set or sweep over the caster's
+    // battlefield is sized without the seeded creature.
+    // eslint-disable-next-line no-restricted-syntax -- a Set with an early exit, which forEach cannot take (issue #10126)
+    for (const slot of req.casterSlots) {
+        if (
+            (req.slotReads.get(slot) ?? 0) <= 1 &&
+            req.countSets.length === 0 &&
+            req.sweeps.length === 0
+        )
+            continue;
+        return {
+            skip: [
+                {
+                    code: "target-slot-shape",
+                    reason: `target slot ${slot} sits on the caster's battlefield, beside another Op reading it or a count set or sweep sizing that board — the prediction would be a guess`,
+                },
+            ],
+        };
+    }
     const targetPermanentIds: Record<number, string> = {};
-    const oppBattlefield: CardInstanceState[] = [];
+    const targetBattlefield: CardInstanceState[] = [];
     const targets: TargetSelection[] = [];
     let sawPlayerSlot = false;
     let sawPermanentSlot = false;
@@ -5090,11 +5190,12 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
             sawPermanentSlot = true;
             const permId = `gen-tgt-${slot}`;
             targetPermanentIds[slot] = permId;
-            oppBattlefield.push(
+            const seat = req.casterSlots.has(slot) ? CASTER_ID : OPPONENT_ID;
+            targetBattlefield.push(
                 makeInstance(FILLER_CARD_ID, {
                     id: permId,
-                    controllerId: OPPONENT_ID,
-                    ownerId: OPPONENT_ID,
+                    controllerId: seat,
+                    ownerId: seat,
                     zone: "battlefield",
                 })
             );
@@ -5190,10 +5291,10 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
 
     // Count sets: populate the requested zone for the requested controller so
     // the count is a fixed, known size (COUNT_SET_SIZE).
-    const p1Bf = oppBattlefield
+    const p1Bf = targetBattlefield
         .filter((c) => c.controllerId === CASTER_ID)
         .slice();
-    const p2Bf = oppBattlefield
+    const p2Bf = targetBattlefield
         .filter((c) => c.controllerId === OPPONENT_ID)
         .slice();
     const p1Gy: CardInstanceState[] = [];
@@ -8327,6 +8428,38 @@ const OP_ASSERTORS: AssertorTable = {
             },
         };
     },
+    // CR 701.3a / 702.6a (issue #11530) — Equip: the seeded source Equipment
+    // ends attached to the announced creature, which `analyseAttach` seeded
+    // on the caster's battlefield, both still there (CR 704.5n would have
+    // unattached it from an illegal host). Every other `attach` form is
+    // skipped upstream (returns null defensively here).
+    attach(rawOp, scenario) {
+        const op = rawOp as AttachOp;
+        if (op.attachment !== undefined || !("target" in op.target))
+            return null;
+        const hostId = scenario.targetPermanentIds[op.target.target];
+        const sourceId = scenario.sourcePermanentId;
+        if (hostId === undefined || sourceId === undefined) return null;
+        return {
+            label: `attach source ${sourceId} to permanent ${hostId}`,
+            check: (post) => {
+                const caster = findPlayer(post, CASTER_ID);
+                const source = caster.battlefield.find(
+                    (c) => c.id === sourceId
+                );
+                if (!source) return { ok: false, detail: "source gone" };
+                if (!caster.battlefield.some((c) => c.id === hostId))
+                    return {
+                        ok: false,
+                        detail: "host not on the caster's battlefield",
+                    };
+                return {
+                    ok: source.attachedTo === hostId,
+                    detail: `attachedTo ${source.attachedTo}, expected ${hostId}`,
+                };
+            },
+        };
+    },
     // CR 707.2 — the recipient presents the copied object's definition (the
     // copy overwrites `card.id`) and keeps its printed one as `copiedFrom`.
     // Only the `$source` ⇄ announced-slot form reaches here (`analyseBecomeCopy`):
@@ -9050,7 +9183,11 @@ export function planSmokeTest(
     /** The host's requirement when it names a spell on the stack
      *  (`announcedSpellRequirement`). Omitted, a `counter` stays a skip:
      *  nothing says what spell it may target. */
-    announcedSpell?: TargetRequirement
+    announcedSpell?: TargetRequirement,
+    /** Whose permanent the host's requirement admits
+     *  (`announcedSlotController`). Omitted, an `attach` stays a skip:
+     *  nothing says which battlefield its creature sits on. */
+    announcedController?: TargetRequirement["controller"]
 ): Plan {
     return planWith(
         effects,
@@ -9058,7 +9195,8 @@ export function planSmokeTest(
         undefined,
         slotZone,
         announcedTypes,
-        announcedSpell
+        announcedSpell,
+        announcedController
     );
 }
 
@@ -9123,7 +9261,8 @@ function planWith(
     kickerPayments: Readonly<Record<string, number>> | undefined,
     slotZone: AnnouncedSlotZone | undefined,
     announcedTypes?: readonly string[],
-    announcedSpell?: TargetRequirement
+    announcedSpell?: TargetRequirement,
+    announcedController?: TargetRequirement["controller"]
 ): Plan {
     if (authored.length === 0) {
         return skipPlan([
@@ -9142,7 +9281,8 @@ function planWith(
         host,
         slotZone,
         announcedTypes,
-        announcedSpell
+        announcedSpell,
+        announcedController
     );
     req.sourceSacrificeAdmitted = sacrificed !== null;
     for (let i = 0; i < effects.length; i++) {
@@ -9257,7 +9397,8 @@ export function planSmokePartial(
     host: SmokeHost = SPELL_HOST,
     slotZone?: AnnouncedSlotZone,
     announcedTypes?: readonly string[],
-    announcedSpell?: TargetRequirement
+    announcedSpell?: TargetRequirement,
+    announcedController?: TargetRequirement["controller"]
 ): PartialSmokePlan | null {
     const kept: EffectOp[] = [];
     const dropped: EffectOp[] = [];
@@ -9267,7 +9408,8 @@ export function planSmokePartial(
             host,
             slotZone,
             announcedTypes,
-            announcedSpell
+            announcedSpell,
+            announcedController
         );
         analyseOpFully(op, solo);
         settleChoiceDiscards(solo);
@@ -9285,7 +9427,8 @@ export function planSmokePartial(
         undefined,
         slotZone,
         announcedTypes,
-        announcedSpell
+        announcedSpell,
+        announcedController
     );
     return plan.kind === "run" ? { plan, effects: kept, dropped } : null;
 }
@@ -9303,11 +9446,14 @@ function emptyRequirements(
     host: SmokeHost,
     slotZone?: AnnouncedSlotZone,
     announcedTypes?: readonly string[],
-    announcedSpell?: TargetRequirement
+    announcedSpell?: TargetRequirement,
+    announcedController?: TargetRequirement["controller"]
 ): Requirements {
     return {
         ...(announcedTypes === undefined ? {} : { announcedTypes }),
         ...(announcedSpell === undefined ? {} : { announcedSpell }),
+        ...(announcedController === undefined ? {} : { announcedController }),
+        casterSlots: new Set(),
         targetSlots: new Map(),
         slotReads: new Map(),
         movedSlots: new Map(),
@@ -9608,7 +9754,8 @@ export function planSmokeBranches(
     host: SmokeHost = SPELL_HOST,
     slotZone?: AnnouncedSlotZone,
     announcedTypes?: readonly string[],
-    announcedSpell?: TargetRequirement
+    announcedSpell?: TargetRequirement,
+    announcedController?: TargetRequirement["controller"]
 ): SmokeBranchPlans {
     const legacy = (): SmokeBranchPlans => ({
         plans: [
@@ -9617,7 +9764,8 @@ export function planSmokeBranches(
                 host,
                 slotZone,
                 announcedTypes,
-                announcedSpell
+                announcedSpell,
+                announcedController
             ),
         ],
         skipped: [],
@@ -9687,7 +9835,8 @@ export function planSmokeBranches(
                 world,
                 slotZone,
                 announcedTypes,
-                announcedSpell
+                announcedSpell,
+                announcedController
             );
             if (plan.kind === "skip") {
                 if (!skips.has(key))

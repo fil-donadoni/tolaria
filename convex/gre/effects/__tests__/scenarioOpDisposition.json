@@ -9,10 +9,7 @@
     "airbend": "runs",
     "animate": "runs",
     "armGraveyardRedirect": "runs",
-    "attach": {
-        "code": "unmodelled-object-or-zone",
-        "reason": "Op \"attach\" targets a creature the CONTROLLER controls — not modelable by the generator's opponent-battlefield target placement"
-    },
+    "attach": "runs",
     "becomeCopy": "runs",
     "becomeMonarch": {
         "code": "op-own-tests",

@@ -71,10 +71,9 @@ describe("Horizon Canopy (painland cantrip, CR 605.1a / 305)", () => {
 
 // ---------------------------------------------------------------------------
 // Sword of the Meek — CR 603.6e graveyard-zone recursive trigger (issue
-// #1965). The canned smoke generator explicitly SKIPS both this card's
-// abilities ("attach targets a creature the CONTROLLER controls — not
-// modelable", "mayPay suspends for a Pay/Skip decision"), so per the per-Op
-// regime this earns hand-written tests.
+// #1965). The canned smoke generator runs its Equip (issue #11530) but
+// SKIPS its graveyard trigger ("mayPay suspends for a Pay/Skip decision"),
+// so per the per-Op regime that trigger earns hand-written tests.
 // ---------------------------------------------------------------------------
 
 describe("Sword of the Meek (CR 701.3 Equipment +1/+2, CR 603.6e graveyard-zone recursive attach)", () => {
