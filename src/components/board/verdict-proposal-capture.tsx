@@ -9,6 +9,7 @@
 // designated account is shown the notice until it answers, and once it has
 // accepted, the capture forwards every decision of the game.
 
+import { useState } from "react";
 import type { Id } from "@convex/_generated/dataModel";
 import { useVerdictProposalCapture } from "~/hooks/useVerdictProposalCapture";
 import { useCurrentUser } from "~/hooks/useCurrentUser";
@@ -37,11 +38,19 @@ export default function VerdictProposalCapture({
 }) {
     const mayJudge = canSubmitVerdicts(useCurrentUser());
     const standing = usePlaybookCaptureStanding(vsAi);
+    // The notice comes BEFORE the first captured game: a game the notice was
+    // shown in is never captured, even once accepted — capture starts with
+    // the next game. Held for this mount (a reload of that game after the
+    // answer does capture its rest).
+    const [noticeShownThisGame, setNoticeShownThisGame] = useState(false);
+    if (standing === "notice-owed" && !noticeShownThisGame) {
+        setNoticeShownThisGame(true);
+    }
     useVerdictProposalCapture(
         gameId,
         seatIds,
         mayJudge,
-        vsAi && standing === "capturing"
+        vsAi && standing === "capturing" && !noticeShownThisGame
     );
     const notes =
         mayJudge && seq !== undefined && seatIds.includes(viewerId) ? (
