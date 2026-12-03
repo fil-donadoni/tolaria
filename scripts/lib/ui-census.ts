@@ -3,7 +3,7 @@ import * as path from "path";
 // The route-module naming has ONE definition (`check:ui`'s own scoper); a
 // second copy here would let the census and the scoper disagree about what a
 // screen is.
-import { isRouteModulePath } from "./ui-scope";
+import { isRouteModulePath, isStaffOnlyRouteEntry } from "./ui-scope";
 
 /**
  * The `check:ui` coverage census (issue #3420).
@@ -228,25 +228,33 @@ export function scanSpecimenFiles(repoRoot: string): Set<string> {
         if (!fs.existsSync(root)) continue;
         const text = fs.readFileSync(root, "utf8");
         for (const m of text.matchAll(IMPORT_RE)) {
-            const spec = m[1];
-            let base: string | null = null;
-            const alias = SRC_ALIASES.find((a) => spec.startsWith(a));
-            if (alias) {
-                base = path.join(repoRoot, "src", spec.slice(alias.length));
-            } else if (spec.startsWith(".")) {
-                base = path.resolve(path.dirname(root), spec);
-            }
-            if (!base) continue;
-            for (const ext of [".tsx", ".ts", "/index.tsx", "/index.ts"]) {
-                const candidate = base.endsWith(ext) ? base : base + ext;
-                if (fs.existsSync(candidate)) {
-                    out.add(rel(repoRoot, candidate));
-                    break;
-                }
-            }
+            const resolved = resolveSrcImport(repoRoot, root, m[1]);
+            if (resolved) out.add(rel(repoRoot, resolved));
         }
     }
     return out;
+}
+
+/** An import specifier of `fromFile`, resolved to an existing absolute path
+ *  when it names a `src/` module (alias or relative), else `null`. */
+function resolveSrcImport(
+    repoRoot: string,
+    fromFile: string,
+    spec: string
+): string | null {
+    let base: string | null = null;
+    const alias = SRC_ALIASES.find((a) => spec.startsWith(a));
+    if (alias) {
+        base = path.join(repoRoot, "src", spec.slice(alias.length));
+    } else if (spec.startsWith(".")) {
+        base = path.resolve(path.dirname(fromFile), spec);
+    }
+    if (!base) return null;
+    for (const ext of [".tsx", ".ts", "/index.tsx", "/index.ts"]) {
+        const candidate = base.endsWith(ext) ? base : base + ext;
+        if (fs.existsSync(candidate)) return candidate;
+    }
+    return null;
 }
 
 /** A surface as the census sees it (`scripts/ui-gate/surfaces.ts`). */
@@ -339,4 +347,534 @@ export function debtFault(file: string, reason: string): string | null {
         return `${file}: "${reason}" names no owning issue`;
     }
     return null;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+ * THE ENGAGEMENT GUARD — the off-catalogue census (issue #11622, PRD #11621
+ * §E, §I).
+ *
+ * The coverage census above asks "is this surface MEASURED". This half asks
+ * "is it built from the catalogue": it counts, per file, every construct the
+ * entity catalogue replaces — a raw `<button>`, a native `title=` tooltip, an
+ * arbitrary `text-[…]` size, a hand-rolled frame, a surface that declares no
+ * form, a page outside the page model — and the guard
+ * (`scripts/__tests__/ui-census.test.ts`) holds each count against the
+ * recorded baseline in `ui-catalogue-baseline.json`: above reds (a new
+ * offender), below reds until the baseline is lowered (a ratchet, so paid
+ * debt cannot silently come back). Same walk, same purity, same offline
+ * budget as the coverage census: no browser, no deployment.
+ *
+ * The reference text every failure points to is
+ * `docs/guides/design-system-catalogue.md`.
+ *
+ * A static census is an APPROXIMATION by construction, chosen for cost: each
+ * entity's predicate is stated beside it, and what it does not see is said
+ * there rather than left silent. Its job is a count that can only fall, not a
+ * parse of JSX.
+ * ══════════════════════════════════════════════════════════════════════ */
+
+/** The off-catalogue entities, in report order. */
+export const CATALOGUE_ENTITIES = [
+    "rawButton",
+    "rawFormControl",
+    "nativeTooltip",
+    "arbitraryTextSize",
+    "arbitraryRadius",
+    "arbitraryShadow",
+    "glyphIcon",
+    "handRolledFrame",
+    "surfaceWithoutForm",
+    "pageOutsideModel",
+] as const;
+
+export type CatalogueEntity = (typeof CATALOGUE_ENTITIES)[number];
+
+/** The one-line fix per entity: what the catalogue offers instead. */
+export const CATALOGUE_FIX: Readonly<Record<CatalogueEntity, string>> = {
+    rawButton: "use the shared `Button` (`src/components/ui/button.tsx`)",
+    rawFormControl:
+        "use the shared form control (`Input`, `Textarea`, `Checkbox`, `NumberStepper`, …) under `src/components/ui/`",
+    nativeTooltip:
+        "use the shared `Tooltip` (`src/components/ui/tooltip.tsx`), never a native `title=`",
+    arbitraryTextSize: "use a named text step, never `text-[…]`",
+    arbitraryRadius: "use a radius token, never `rounded-[…]`",
+    arbitraryShadow: "use a shadow level, never `shadow-[…]`",
+    glyphIcon:
+        "draw the icon from the icon library (lucide-react), never a text glyph",
+    handRolledFrame:
+        "use the shared `Panel` (`src/components/ui/panel.tsx`) instead of a bordered, rounded, filled container",
+    surfaceWithoutForm:
+        "declare the surface's form with a `surface-form: <form>` comment (card-menu, board-guidance, focused-choice, dialog)",
+    pageOutsideModel:
+        "render the page through the page container (`PAGE_MODEL_PRIMITIVES`)",
+};
+
+/** The four surface forms (PRD #11621 §B). A surface declares exactly one. */
+export const SURFACE_FORMS = [
+    "card-menu",
+    "board-guidance",
+    "focused-choice",
+    "dialog",
+] as const;
+
+export type SurfaceForm = (typeof SURFACE_FORMS)[number];
+
+/**
+ * The tags that make a file a choice SURFACE for the form census: the
+ * coverage census's overlays plus the anchored layers that census leaves out
+ * on purpose (`PopoverContent`, `ContextMenuContent`). Context menus and
+ * popovers are measured through their trigger, so they stay out of the
+ * coverage census; but they DO ask the player something, so they declare a
+ * form like any dialog.
+ */
+export const SURFACE_PRIMITIVES = [
+    ...OVERLAY_PRIMITIVES,
+    "PopoverContent",
+    "ContextMenuContent",
+] as const;
+
+/** The modules defining the surface vocabulary: never surfaces themselves. */
+export const SURFACE_PRIMITIVE_MODULES = new Set([
+    ...OVERLAY_PRIMITIVE_MODULES,
+    "src/components/ui/popover.tsx",
+    "src/components/ui/context-menu.tsx",
+]);
+
+const SURFACE_TAG_RE = new RegExp(`<(${SURFACE_PRIMITIVES.join("|")})[\\s/>]`);
+const ROLE_SURFACE_RE = /role=["'](?:dialog|menu)["']/;
+/** The declaration, read from the RAW text: it lives in a comment. */
+const SURFACE_FORM_RE = /\bsurface-form:\s*([a-z][a-z-]*)/g;
+
+/**
+ * The page container's tag (PRD #11621 §E, page model 1). A non-admin route
+ * module uses the page model when it, or a module it imports DIRECTLY,
+ * renders one of these. The container ships with issue #11635: if it lands
+ * under another name, that slice renames it here.
+ */
+export const PAGE_MODEL_PRIMITIVES = ["PageContainer"] as const;
+
+const PAGE_MODEL_TAG_RE = new RegExp(
+    `<(${PAGE_MODEL_PRIMITIVES.join("|")})[\\s/>]`
+);
+
+/** Admin pages are out of the page model by the PRD's own scope ("every
+ *  non-admin page"): the admin tree and the staff-only route modules. */
+export function isAdminRoute(file: string): boolean {
+    return file.startsWith("src/routes/admin/") || isStaffOnlyRouteEntry(file);
+}
+
+/**
+ * Drop `/* … *\/` and `// …` comments, keeping line count (a block comment
+ * keeps its newlines). A `//` preceded by `:` is a URL scheme, not a comment.
+ * Prose describing a construct ("the bare "✕" glyph") must never count as
+ * the construct.
+ */
+export function stripComments(text: string): string {
+    return text
+        .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
+        .replace(/(^|[^:\\])\/\/.*$/gm, "$1");
+}
+
+export interface OpeningTag {
+    tag: string;
+    /** Everything between the tag name and the closing `>`. */
+    attrs: string;
+}
+
+/**
+ * Every JSX opening tag: `<name` then forward to the `>` that closes it,
+ * skipping `>` inside `{…}` expressions and quoted strings. A TypeScript
+ * generic (`useState<boolean>`) reads as a tag with no attributes — harmless,
+ * since no entity predicate fires on an empty attribute list of a name no
+ * HTML control carries.
+ */
+export function scanOpeningTags(text: string): OpeningTag[] {
+    const out: OpeningTag[] = [];
+    const re = /<([A-Za-z][\w.-]*)/g;
+    for (let m = re.exec(text); m; m = re.exec(text)) {
+        let i = re.lastIndex;
+        let depth = 0;
+        let quote: string | null = null;
+        for (; i < text.length; i++) {
+            const c = text[i];
+            if (quote) {
+                if (c === "\\") i++;
+                else if (c === quote) quote = null;
+            } else if (c === '"' || c === "'" || c === "`") {
+                quote = c;
+            } else if (c === "{") depth++;
+            else if (c === "}") depth--;
+            else if (c === ">" && depth <= 0) break;
+            else if (c === "<" && depth <= 0) break;
+        }
+        out.push({ tag: m[1], attrs: text.slice(re.lastIndex, i) });
+    }
+    return out;
+}
+
+/** `title=` as an attribute at the tag's own level, never inside `{…}`. */
+function hasTopLevelTitle(attrs: string): boolean {
+    let depth = 0;
+    let quote: string | null = null;
+    for (let i = 0; i < attrs.length; i++) {
+        const c = attrs[i];
+        if (quote) {
+            if (c === "\\") i++;
+            else if (c === quote) quote = null;
+            continue;
+        }
+        if (c === '"' || c === "'" || c === "`") quote = c;
+        else if (c === "{") depth++;
+        else if (c === "}") depth--;
+        else if (
+            depth === 0 &&
+            /\s/.test(attrs[i - 1] ?? " ") &&
+            attrs.startsWith("title=", i)
+        ) {
+            return true;
+        }
+    }
+    return false;
+}
+
+const FORM_CONTROL_TAGS = new Set(["input", "select", "textarea"]);
+
+/** Shared components that spread `title` onto their DOM element, so a
+ *  `title=` on them is the native tooltip all the same. Any other component's
+ *  `title` is its own prop (a dialog's heading) and is not counted. */
+const DOM_TITLE_COMPONENTS = new Set([
+    "Button",
+    "Badge",
+    "Input",
+    "Textarea",
+    "Link",
+    "PopoverTrigger",
+    "ContextMenuTrigger",
+]);
+const FRAME_TAGS = new Set([
+    "div",
+    "section",
+    "aside",
+    "article",
+    "header",
+    "footer",
+    "nav",
+    "main",
+    "form",
+    "fieldset",
+    "ul",
+    "ol",
+    "li",
+    "figure",
+    "details",
+]);
+
+/** The utility name with its variant prefixes (`sm:`, `hover:`, `!`) dropped. */
+function utilityTokens(attrs: string): string[] {
+    return attrs
+        .split(/[\s"'`{}(),]+/)
+        .filter(Boolean)
+        .map((t) => t.slice(t.lastIndexOf(":") + 1).replace(/^!/, ""));
+}
+
+/**
+ * A HAND-ROLLED FRAME: a block container whose own class list carries a full
+ * border, a radius and a fill — the Panel's three ingredients, mixed by hand.
+ * Seen only when the three utilities sit in the tag's own attributes; a class
+ * string built in a helper is not followed.
+ */
+function isHandRolledFrame(attrs: string): boolean {
+    const tokens = utilityTokens(attrs);
+    const border = tokens.some((t) => /^border(?:-\d+|-\[[^\]]+\])?$/.test(t));
+    const radius = tokens.some((t) => /^rounded(?!-none$)/.test(t));
+    const fill = tokens.some(
+        (t) => t.startsWith("bg-") && !/^bg-(?:transparent|none)$/.test(t)
+    );
+    return border && radius && fill;
+}
+
+/** An arbitrary SIZE (`text-[10px]`, `text-[0.6rem]`, `text-[length:…]`,
+ *  `text-[clamp(…)]`) — never an arbitrary colour (`text-[#…]`). */
+const ARBITRARY_TEXT_SIZE_RE =
+    /(?<![\w-])text-\[(?:[\d.]|length:|clamp\(|calc\(|min\(|max\()/g;
+const ARBITRARY_RADIUS_RE =
+    /(?<![\w-])rounded(?:-(?:[trblse]|tl|tr|br|bl|ss|se|es|ee|x|y))?-\[/g;
+/** `drop-shadow-[…]` is a filter, not the shadow scale. */
+const ARBITRARY_SHADOW_RE = /(?<![\w-])shadow-\[/g;
+
+/** Glyphs that stand in for an icon (PRD #11621 §I: → ✕ ▾ ✓ ⋯ and kin).
+ *  `…` is typography ("Loading…"), not an icon, and is never counted. */
+export const ICON_GLYPHS = "→←↑↓✕×✓✔✗▾▸▴▲▼►◀◂⋯☰⚙✎✏ⓘ↻⟳";
+const G = `[${ICON_GLYPHS}]`;
+/** A glyph standing alone in a JSX text node or a string literal, or one
+ *  set apart by whitespace at the edge of either ("Next →", `"✓ "`). */
+const GLYPH_ICON_RES = [
+    new RegExp(`>\\s*${G}\\s*<`, "g"),
+    new RegExp(`>\\s*${G}\\s+[^\\s<{]`, "g"),
+    new RegExp(`[^\\s>}]\\s+${G}\\s*<`, "g"),
+    new RegExp(`(["'\`])\\s*${G}\\s*\\1`, "g"),
+];
+
+function countMatches(text: string, re: RegExp): number {
+    return text.match(re)?.length ?? 0;
+}
+
+/** Per-file entity counts (every entity but the page model). Zero rows
+ *  omitted. `text` is the file's raw source. */
+export function countCatalogueOffenders(
+    file: string,
+    text: string
+): Partial<Record<CatalogueEntity, number>> {
+    const code = stripComments(text);
+    const counts: Partial<Record<CatalogueEntity, number>> = {};
+    const add = (entity: CatalogueEntity, n: number) => {
+        if (n > 0) counts[entity] = (counts[entity] ?? 0) + n;
+    };
+    for (const { tag, attrs } of scanOpeningTags(code)) {
+        if (tag === "button") add("rawButton", 1);
+        if (FORM_CONTROL_TAGS.has(tag)) add("rawFormControl", 1);
+        if (
+            (/^[a-z]/.test(tag) || DOM_TITLE_COMPONENTS.has(tag)) &&
+            hasTopLevelTitle(attrs)
+        ) {
+            add("nativeTooltip", 1);
+        }
+        if (FRAME_TAGS.has(tag) && isHandRolledFrame(attrs)) {
+            add("handRolledFrame", 1);
+        }
+    }
+    add("arbitraryTextSize", countMatches(code, ARBITRARY_TEXT_SIZE_RE));
+    add("arbitraryRadius", countMatches(code, ARBITRARY_RADIUS_RE));
+    add("arbitraryShadow", countMatches(code, ARBITRARY_SHADOW_RE));
+    add(
+        "glyphIcon",
+        GLYPH_ICON_RES.reduce((n, re) => n + countMatches(code, re), 0)
+    );
+    if (file.endsWith(".tsx") && !SURFACE_PRIMITIVE_MODULES.has(file)) {
+        const isSurface =
+            SURFACE_TAG_RE.test(code) || ROLE_SURFACE_RE.test(code);
+        if (isSurface && declaredSurfaceForms(text).length === 0) {
+            add("surfaceWithoutForm", 1);
+        }
+    }
+    return counts;
+}
+
+/** Every `surface-form:` declaration in a file's raw text. */
+export function declaredSurfaceForms(text: string): string[] {
+    return [...text.matchAll(SURFACE_FORM_RE)].map((m) => m[1]);
+}
+
+/** Why a file's form declarations are inadmissible, or `[]`. */
+export function surfaceFormFaults(file: string, text: string): string[] {
+    const forms = declaredSurfaceForms(text);
+    if (forms.length === 0) return [];
+    const faults: string[] = [];
+    const code = stripComments(text);
+    const isSurface =
+        !SURFACE_PRIMITIVE_MODULES.has(file) &&
+        (SURFACE_TAG_RE.test(code) || ROLE_SURFACE_RE.test(code));
+    if (!isSurface) {
+        faults.push(
+            `${file}: declares surface-form "${forms.join(", ")}" but renders no surface — delete the declaration`
+        );
+    }
+    if (forms.length > 1) {
+        faults.push(
+            `${file}: declares ${forms.length} surface forms (${forms.join(", ")}) — a surface has exactly one`
+        );
+    }
+    for (const form of forms) {
+        if (!(SURFACE_FORMS as readonly string[]).includes(form)) {
+            faults.push(
+                `${file}: surface-form "${form}" is not one of ${SURFACE_FORMS.join(", ")}`
+            );
+        }
+    }
+    return faults;
+}
+
+function walkSources(dir: string, out: string[]): void {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (entry.name === "__tests__" || entry.name === "node_modules") {
+            continue;
+        }
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+            walkSources(full, out);
+        } else if (
+            /\.tsx?$/.test(entry.name) &&
+            !/\.(?:test|spec)\.tsx?$/.test(entry.name) &&
+            !entry.name.endsWith(".d.ts")
+        ) {
+            out.push(full);
+        }
+    }
+}
+
+/** `entity` → `file` → count, zero rows omitted, keys sorted. */
+export type CatalogueCounts = Partial<
+    Record<CatalogueEntity, Record<string, number>>
+>;
+
+/**
+ * The census over `src/`: every entity per file, plus each non-admin route
+ * module that reaches no page-model container (its own text or a direct
+ * import's).
+ */
+export function scanCatalogue(repoRoot: string): CatalogueCounts {
+    const files: string[] = [];
+    const srcDir = path.join(repoRoot, "src");
+    if (fs.existsSync(srcDir)) walkSources(srcDir, files);
+    const counts: CatalogueCounts = {};
+    const put = (entity: CatalogueEntity, file: string, n: number) => {
+        (counts[entity] ??= {})[file] = n;
+    };
+    for (const abs of files.sort()) {
+        const file = rel(repoRoot, abs);
+        const text = fs.readFileSync(abs, "utf8");
+        const own = countCatalogueOffenders(file, text);
+        for (const entity of CATALOGUE_ENTITIES) {
+            const n = own[entity];
+            if (n) put(entity, file, n);
+        }
+        if (isRouteModulePath(file) && !isAdminRoute(file)) {
+            const reached = [abs, ...directImports(repoRoot, abs)].some((f) =>
+                PAGE_MODEL_TAG_RE.test(
+                    stripComments(fs.readFileSync(f, "utf8"))
+                )
+            );
+            if (!reached) put("pageOutsideModel", file, 1);
+        }
+    }
+    return counts;
+}
+
+/** A module's direct `src/` imports, resolved to absolute paths. */
+function directImports(repoRoot: string, abs: string): string[] {
+    const out: string[] = [];
+    const text = fs.readFileSync(abs, "utf8");
+    for (const m of text.matchAll(IMPORT_RE)) {
+        const resolved = resolveSrcImport(repoRoot, abs, m[1]);
+        if (resolved) out.push(resolved);
+    }
+    return out;
+}
+
+/** An exception: one file's offenders of one entity, excused with a reason. */
+export interface CatalogueException {
+    entity: string;
+    file: string;
+    reason: string;
+}
+
+export interface CatalogueBaselineFile {
+    exceptions: CatalogueException[];
+    baseline: CatalogueCounts;
+}
+
+/** The baseline's file name; the guard reads it beside this module. */
+export const CATALOGUE_BASELINE_FILE = "ui-catalogue-baseline.json";
+
+export function readCatalogueBaseline(): CatalogueBaselineFile {
+    return JSON.parse(
+        fs.readFileSync(path.join(__dirname, CATALOGUE_BASELINE_FILE), "utf8")
+    ) as CatalogueBaselineFile;
+}
+
+/** Why this exception is inadmissible, or `null`. */
+export function catalogueExceptionFault(e: CatalogueException): string | null {
+    const where = `${e.file ?? "?"} (${e.entity ?? "?"})`;
+    if (!(CATALOGUE_ENTITIES as readonly string[]).includes(e.entity)) {
+        return `${where}: exception names no entity of ${CATALOGUE_ENTITIES.join(", ")}`;
+    }
+    if (typeof e.reason !== "string" || e.reason.trim() === "") {
+        return `${where}: exception carries no reason — say why this file may keep the construct`;
+    }
+    return null;
+}
+
+/** Counts with each exception's offenders removed, and the exceptions that
+ *  excused nothing (stale: the construct is gone, or the file is). */
+export function applyCatalogueExceptions(
+    counts: CatalogueCounts,
+    exceptions: readonly CatalogueException[]
+): { counts: CatalogueCounts; unmatched: CatalogueException[] } {
+    const out: CatalogueCounts = {};
+    for (const [entity, rows] of Object.entries(counts)) {
+        out[entity as CatalogueEntity] = { ...rows };
+    }
+    const unmatched: CatalogueException[] = [];
+    for (const e of exceptions) {
+        const rows = out[e.entity as CatalogueEntity];
+        if (rows && rows[e.file]) delete rows[e.file];
+        else unmatched.push(e);
+    }
+    return { counts: out, unmatched };
+}
+
+export interface CatalogueDrift {
+    entity: CatalogueEntity;
+    file: string;
+    count: number;
+    baseline: number;
+    /** The one-line fix. */
+    fix: string;
+}
+
+/**
+ * Hold `counts` against `baseline`. ABOVE: a new offender — the fix is the
+ * catalogue entity, never a higher number. BELOW: debt was paid — the fix is
+ * lowering the recorded row so it cannot grow back.
+ */
+export function compareCatalogueBaseline(
+    counts: CatalogueCounts,
+    baseline: CatalogueCounts
+): { above: CatalogueDrift[]; below: CatalogueDrift[] } {
+    const above: CatalogueDrift[] = [];
+    const below: CatalogueDrift[] = [];
+    for (const entity of CATALOGUE_ENTITIES) {
+        const now = counts[entity] ?? {};
+        const was = baseline[entity] ?? {};
+        const files = [
+            ...new Set([...Object.keys(now), ...Object.keys(was)]),
+        ].sort();
+        for (const file of files) {
+            const count = now[file] ?? 0;
+            const base = was[file] ?? 0;
+            if (count > base) {
+                above.push({
+                    entity,
+                    file,
+                    count,
+                    baseline: base,
+                    fix: `${file}: ${entity} ${count} > baseline ${base} — ${CATALOGUE_FIX[entity]} (docs/guides/design-system-catalogue.md); a construct that must stay takes an exception with its reason`,
+                });
+            } else if (count < base) {
+                below.push({
+                    entity,
+                    file,
+                    count,
+                    baseline: base,
+                    fix:
+                        count === 0
+                            ? `${file}: ${entity} 0 < baseline ${base} — delete baseline.${entity}["${file}"] in scripts/lib/${CATALOGUE_BASELINE_FILE}`
+                            : `${file}: ${entity} ${count} < baseline ${base} — set baseline.${entity}["${file}"] to ${count} in scripts/lib/${CATALOGUE_BASELINE_FILE}`,
+                });
+            }
+        }
+    }
+    return { above, below };
+}
+
+/** Every inadmissible `surface-form:` declaration under `src/`. */
+export function scanSurfaceFormFaults(repoRoot: string): string[] {
+    const files: string[] = [];
+    const srcDir = path.join(repoRoot, "src");
+    if (fs.existsSync(srcDir)) walkSources(srcDir, files);
+    return files
+        .sort()
+        .flatMap((abs) =>
+            surfaceFormFaults(rel(repoRoot, abs), fs.readFileSync(abs, "utf8"))
+        );
 }
