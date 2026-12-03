@@ -8,17 +8,19 @@ this guide was written by issue #11333.
 
 ## What exists
 
-| Thing                                       | Where                                                                                                                                       |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Private repository](#g-private-repository) | `fil-donadoni/tolaria-playbook` (GitHub, private)                                                                                           |
-| [Primary checkout](#g-primary-checkout)     | `tolaria-playbook/`, a sibling of Tolaria's [primary checkout](#g-primary-checkout) (on the MacBook `~/code/mtg/tolaria-playbook`)          |
-| The service                                 | `crates/playbook-service/` — Rust, answers `GET /health` on `$PORT` (default 8080)                                                          |
-| Play Guidelines                             | `guidelines/<decision-class>.md`, conventions in `guidelines/README.md`                                                                     |
-| Archetype Primers                           | `primers/<archetype>.md`, conventions in `primers/README.md`                                                                                |
-| [The gate](#g-gate)                         | `./scripts/check.sh` — `cargo fmt --check`, `clippy -D warnings`, build, test, all `--locked`                                               |
-| CI                                          | workflow `check`, GitHub-hosted, runs the [gate](#g-gate) on every PR and every push to `main`                                              |
-| [Land workflow](#g-land-workflow)           | workflow `land`, triggered by the [`land` label](#g-land-label): gates the [merge result](#g-merge-result), squash-merges the head it gated |
-| Agent norms                                 | `CLAUDE.md` in that repository — the invariants of this page, loaded when a session works there                                             |
+| Thing                                       | Where                                                                                                                                        |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Private repository](#g-private-repository) | `fil-donadoni/tolaria-playbook` (GitHub, private)                                                                                            |
+| [Primary checkout](#g-primary-checkout)     | `tolaria-playbook/`, a sibling of Tolaria's [primary checkout](#g-primary-checkout) (on the MacBook `~/code/mtg/tolaria-playbook`)           |
+| The service                                 | `crates/playbook-service/` — Rust; on `$PORT` (default 8080) it answers `GET /health` and [the question](#the-services-question)             |
+| The entries                                 | One Postgres table, each entry kept whole; the [exact index](#g-exact-index) is rebuilt from it at every start                               |
+| Loading entries                             | `playbook-service load [--replace] <file>` — stores a [`playbook:export`](playbook-export.md) file; a running service reads it at next start |
+| Play Guidelines                             | `guidelines/<decision-class>.md`, conventions in `guidelines/README.md`                                                                      |
+| Archetype Primers                           | `primers/<archetype>.md`, conventions in `primers/README.md`                                                                                 |
+| [The gate](#g-gate)                         | `./scripts/check.sh` — `cargo fmt --check`, `clippy -D warnings`, build, test, all `--locked`                                                |
+| CI                                          | workflow `check`, GitHub-hosted, runs the [gate](#g-gate) on every PR and every push to `main`                                               |
+| [Land workflow](#g-land-workflow)           | workflow `land`, triggered by the [`land` label](#g-land-label): gates the [merge result](#g-merge-result), squash-merges the head it gated  |
+| Agent norms                                 | `CLAUDE.md` in that repository — the invariants of this page, loaded when a session works there                                              |
 
 Rust is pinned by `rust-toolchain.toml` (rustup installs the pinned version on
 first use); `Cargo.lock` is committed.
@@ -72,6 +74,41 @@ issue #11341). Neither is ever in either repository, a PR, an issue, a log or
 a test fixture. Tests use a local Postgres (`DATABASE_URL` on the machine, a
 service container in CI), never [Neon](#g-neon).
 
+## The service's question
+
+Written by issue #11338. The service answers one question, `POST
+/v1/propose`: the request and the answer are `PlaybookRequest` and
+`PlaybookAnswer` of `convex/gre/ai/playbook/contract.ts`, and the answer is
+that module's reference answer, exactly — the
+[contract fixture](#g-contract-fixture) is tested on both sides, and the
+[private repository](#g-private-repository) keeps a copy of
+`playbook-contract.jsonl` that is replaced whenever Tolaria rewrites it.
+
+A request may carry one field the contract does not name, `filter`, every part
+optional; an entry is read only when every part given holds:
+
+| Field                  | Reads only entries…                   |
+| ---------------------- | ------------------------------------- |
+| `filter.decisionClass` | of that Decision Class                |
+| `filter.sourceIds`     | whose source has one of these ids     |
+| `filter.sourceKinds`   | whose source is of one of these kinds |
+
+A filter that admits no entry is answered with no proposal, never an error.
+
+**A newer Tolaria never breaks an older service.** The service holds no list
+of columns: a column name is whatever string arrives, in a request or in an
+entry, and one that only one side names counts zero on the other, as the
+reference answer defines. A field the service does not know, in a request or
+in an entry, is ignored (and, in an entry, stored with the rest). What it
+refuses, with a `400` saying why: another `contract` or `metric`, a `k` that
+is not a positive whole number, a column named twice in one vector, a count
+that is not a whole number.
+
+**No write route, and no key yet.** Entries reach the database only through
+the `load` command, run where the database's connection string is. The route
+is not authenticated until issue #11341 gives Convex its key: the service is
+not deployed where anyone else can reach it before that.
+
 ## How a pass works on a private-repository ticket
 
 A ticket lives in this tracker whatever repository it changes (PRD issue
@@ -91,8 +128,10 @@ a workaround:
   keg-only `rustup` lives in `/opt/homebrew/opt/rustup/bin`).
 - The [primary checkout](#g-primary-checkout) exists, on `main`, clean.
 - `gh` can read the repository: `gh repo view fil-donadoni/tolaria-playbook`.
-- For a ticket that touches the database: a local Postgres to point
-  `DATABASE_URL` at.
+- For a ticket that touches the database: a local Postgres, and
+  `DATABASE_URL` exported and pointing at it (on the MacBook
+  `postgres://localhost/playbook_dev`). The store's tests fail without it —
+  they are never skipped — and each works in a schema of its own.
 
 ### 1. Pick, claim, model check
 
@@ -200,8 +239,13 @@ shas.
 - **The MacBook's runner `PATH`**: add `/opt/homebrew/opt/rustup/bin` to the
   shell profile and to the Actions runner's `.path`, so an unattended [pass](#g-pass)
   finds `cargo` (rustup is installed; only the `PATH` line is missing).
+- **`DATABASE_URL` on each machine**: exported in the shell profile and in the
+  Actions runner's environment, pointing at a local Postgres. On the MacBook
+  the database `playbook_dev` exists (issue #11338); only the variable is
+  missing. The Huawei has no local Postgres yet.
 - **The first deploy** to [Cloud Run](#g-cloud-run) and the [Neon](#g-neon) project: owner's, with the
-  slice that first needs a running service (issues #11338 / #11341).
+  slice that first needs a running service (issue #11341, which also gives
+  the route its key; issue #11338 was demonstrated on a local database).
 
 ## Glossary
 
@@ -227,6 +271,12 @@ of the service's interface that lives in Tolaria.
 
 Any write into the public Tolaria repository or tracker of something that
 belongs to the [private repository](#g-private-repository).
+
+### <a id="g-exact-index"></a>Exact index
+
+The service's in-memory index over the entries' vectors: per column, the
+entries that name it. It compares with no approximation, so its answer is the
+reference any engine that later replaces it is tested against.
 
 ### <a id="g-gate"></a>Gate
 
