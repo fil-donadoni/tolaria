@@ -415,6 +415,18 @@ describe("recordConvokeCreaturePick — validation + coverage (CR 702.51a)", () 
         ).toThrow(/can't cover/);
     });
 
+    it("rejects a pick leaving one {B/G} pip uncovered under can't-spend-mana (CR 601.2f)", () => {
+        // The green creature pays one {B/G}; the red one could pay generic,
+        // but mana may not pay the other {B/G}, so convoke must.
+        const { state } = parkedCast({
+            creatures: [CRAW_WURM, EARTH_ELEMENTAL],
+            gyCount: 5,
+        });
+        expect(() =>
+            recordConvokeCreaturePick(state, "p1", ["cr0", "cr1"])
+        ).toThrow(/can't cover/);
+    });
+
     it("rejects a tapped creature", () => {
         const { state, player } = parkedCast({
             creatures: [CRAW_WURM, DRUDGE_SKELETONS],
