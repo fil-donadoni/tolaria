@@ -212,7 +212,8 @@ export type SelectionPlan<R> = {
 
 /**
  * Choose the positions to judge: `total` apportioned over the admitted
- * classes by weight, each class's quota spread over plans, positions drawn
+ * classes by weight (a class short of positions passing the rest of its
+ * quota to the others), each class's quota spread over plans, positions drawn
  * at random (seeded) with at most `perGameCap` of one class from one game —
  * two decisions of a game are near-copies.
  */
@@ -243,7 +244,18 @@ export function selectPositions<R extends { position: SyntheticPosition }>(
         byPlan.set(row.position.plan, list);
         pools.set(cls, byPlan);
     }
-    const quotas = apportion(options.total, options.weights);
+    // A class short of positions passes the rest of its quota to the others,
+    // in weight — the same rule as plans within a class.
+    const classSupply = Object.fromEntries(
+        Object.keys(options.weights).map((cls) => [
+            cls,
+            [...(pools.get(cls)?.values() ?? [])].reduce(
+                (s, l) => s + l.length,
+                0
+            ),
+        ])
+    );
+    const quotas = spreadOverPlans(options.total, classSupply, options.weights);
     const byClass: SelectionPlan<R>["byClass"] = {};
     const supply: SelectionPlan<R>["supply"] = {};
     const selected: R[] = [];

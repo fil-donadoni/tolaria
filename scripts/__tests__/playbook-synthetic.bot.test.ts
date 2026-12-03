@@ -138,6 +138,23 @@ describe("selection (issue #11346)", () => {
         expect(plan.supply).toEqual({ pass: { aggro: 2 } });
     });
 
+    it("passes a short class's quota to the other classes", () => {
+        const rows = [0, 1, 2, 3, 4, 5].map((i) =>
+            row(gameOn("playbook", i * 50), "pass", "aggro")
+        );
+        rows.push(row(gameOn("playbook", 999), "activate", "aggro"));
+        const plan = selectPositions(rows, {
+            total: 6,
+            weights: { activate: 1, pass: 1 },
+            perGameCap: 2,
+            seed: 1,
+        });
+        expect(plan.selected).toHaveLength(6);
+        expect(
+            plan.selected.filter((r) => r.position.stratumClass === "activate")
+        ).toHaveLength(1);
+    });
+
     it("never selects a class with no weight", () => {
         const g = gameOn("playbook");
         const plan = selectPositions([row(g, "declare-blockers", "aggro")], {
