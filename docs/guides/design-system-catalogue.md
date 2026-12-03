@@ -1,0 +1,190 @@
+# Design-system catalogue — surface forms, page models, entities
+
+**Read this when the engagement guard reds** (`scripts/__tests__/ui-census.test.ts`,
+describe `engagement guard`), or before you build a new surface, page or
+control. It is the reference text the guard's failure lines point to: what the
+app's UI is built from, and how the guard keeps it that way.
+
+Source of the decisions: PRD issue #11621, sections B (the four forms), E (the
+guard and the page models) and I (the entity catalogue). This guide states
+them; the PRD argues them.
+
+## The rule in one paragraph
+
+Every UI element is built from the [entity catalogue](#g-entity-catalogue);
+every surface that asks the player something declares one of four
+[surface forms](#g-surface-form); every non-admin page renders through the
+[page models](#g-page-model). The [engagement guard](#g-engagement-guard)
+counts every [off-catalogue construct](#g-off-catalogue-construct) per entity
+per file and holds the count against the recorded
+[baseline](#g-baseline): a count may only fall.
+
+## The four surface forms
+
+A [surface](#g-surface) declares exactly one:
+
+| Form               | Declared as      | What it is                                                                                                                                                                                                  |
+| ------------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Card Menu          | `card-menu`      | Anchored to the card it concerns; opens on LEFT click (right click is always the card preview); full ability text, never truncated; brace tokens drawn as symbols. Hand cards, pile verbs, modes, costs too |
+| Board Guidance     | `board-guidance` | The request lives in the controller pod (with its progress, Done and Cancel); the board highlights what can be picked                                                                                       |
+| Focused Choice     | `focused-choice` | One shared central container: title and subtitle, a body within the design system, a fixed footer — "Look at the board `C`" left, Cancel / Confirm and the counter right. Collapsible into the pod          |
+| Out-of-game dialog | `dialog`         | The existing shared modal, outside a game                                                                                                                                                                   |
+
+**How a surface declares its form.** One comment in its file:
+
+```tsx
+// surface-form: focused-choice
+```
+
+The [guard](#g-engagement-guard) reads it from the raw source and refuses a
+declaration that names no known form, names two, or sits in a file that renders
+no [surface](#g-surface). The declaration is a claim a reviewer checks against
+the table above — it is not a licence: a scry dialog declared `card-menu` is a
+wrong declaration, not a migrated surface.
+
+## The five page models
+
+1. **Page container** — ground, width, padding, and one header (title,
+   subtitle, back, actions). Its tag is `PAGE_MODEL_PRIMITIVES` in
+   `scripts/lib/ui-census.ts` (it ships with issue #11635; that slice renames
+   the entry if its component lands under another name).
+2. **Tabs** — the shared tabs for real tabs.
+3. **Choice group** — the segmented control for filter pills.
+4. **Card tile and deck tile** — one each, with declared size and context
+   variants.
+5. **Empty, loading and error states** — one form each; the empty state centres
+   itself in its container.
+
+A non-admin route module is inside the [page model](#g-page-model) when it, or
+a module it imports directly, renders the page container. Admin pages are out
+of scope by the PRD's own wording ("every non-admin page"); immersive routes
+(the board, the draft room, the deckbuilders) are reasoned
+[exceptions](#g-exception).
+
+## The entity catalogue
+
+One form per entity, variants declared. The shadcn component (base-ui flavour)
+wins for structure and behaviour, styled with the project's tokens.
+
+| Entity           | The one form                                                             | Declared variants                                                                    |
+| ---------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Button           | `Button` (`src/components/ui/button.tsx`)                                | tones primary, secondary, ghost, destructive; sizes regular, small, large; icon-only |
+| Close            | one close button, X icon                                                 | —                                                                                    |
+| Dialog           | the shared modal                                                         | normal, wide; full size is the Focused Choice container                              |
+| Confirm          | alert dialog                                                             | —                                                                                    |
+| Sheet            | one sheet                                                                | side, bottom                                                                         |
+| Panel / frame    | `Panel` (`src/components/ui/panel.tsx`)                                  | tones neutral, accent; three densities                                               |
+| Banner           | `Banner` (`src/components/ui/banner.tsx`)                                | danger, info, prominent, success                                                     |
+| Tooltip          | `Tooltip` (`src/components/ui/tooltip.tsx`)                              | no delay on icon-only controls, a short delay elsewhere                              |
+| Menu             | one menu row for dropdown and context menu                               | the Card Menu is its own form                                                        |
+| Popover          | one popover, free content                                                | —                                                                                    |
+| Form controls    | input, textarea, select, checkbox, switch, slider, radio, number stepper | —                                                                                    |
+| Tabs / segmented | tabs; the segmented control for pill choices                             | —                                                                                    |
+| Badge            | one badge                                                                | on-card icon badge, count, status                                                    |
+| Text             | six named steps                                                          | page title, section title, panel title, body, secondary, label                       |
+| Loading          | one spinner, skeleton, progress                                          | —                                                                                    |
+| Icons            | the icon library (lucide-react)                                          | three sizes, plus the pod's service-icon size                                        |
+| Radius           | three tokens                                                             | control, panel, round                                                                |
+| Shadow           | three levels                                                             | resting, raised, floating                                                            |
+| Card / deck tile | one each                                                                 | card: size and context; deck: row, shelf                                             |
+
+Missing primitives (select, switch, slider, radio, dropdown menu, tabs, alert
+dialog, spinner, …) arrive with issue #11623; until then the raw construct is
+counted in the [baseline](#g-baseline), never excused.
+
+## What the guard counts
+
+Each entity's predicate, as `scripts/lib/ui-census.ts` states it. The census is
+a source scan of `src/**/*.{ts,tsx}` (tests excluded) with comments stripped,
+so prose describing a construct never counts as one. It is an approximation by
+construction: what a predicate does not see is said beside it.
+
+| Entity               | Counts                                                                                                                                       |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rawButton`          | every `<button` opening tag                                                                                                                  |
+| `rawFormControl`     | every `<input`, `<select`, `<textarea` opening tag                                                                                           |
+| `nativeTooltip`      | `title=` on an HTML element, or on a shared component that forwards it to the DOM (`Button`, `Badge`, `Input`, `Textarea`, `Link`, triggers) |
+| `arbitraryTextSize`  | `text-[…]` holding a size (`10px`, `0.7rem`, `length:`, `clamp(`) — never an arbitrary colour                                                |
+| `arbitraryRadius`    | `rounded-[…]` and its side/corner forms                                                                                                      |
+| `arbitraryShadow`    | `shadow-[…]` (`drop-shadow-[…]` is a filter, not counted)                                                                                    |
+| `glyphIcon`          | an icon glyph (`→ ✕ × ✓ ▾ ▸ ⋯ ↑ ↓ …`) alone in a JSX text node or string literal, or set apart by a space at its edge; `…` never counts      |
+| `handRolledFrame`    | a block container whose own class list carries a full border, a radius and a fill — the `Panel`'s three ingredients by hand                  |
+| `surfaceWithoutForm` | a [surface](#g-surface) file with no `surface-form:` declaration                                                                             |
+| `pageOutsideModel`   | a non-admin route module reaching no page container                                                                                          |
+
+## When the guard reds
+
+Every failure line is the fix. Three cases:
+
+- **Above the [baseline](#g-baseline)** — `src/x.tsx: rawButton 4 > baseline 3 —
+use the shared Button …`. You added an
+  [off-catalogue construct](#g-off-catalogue-construct). Use the catalogue
+  entity named. Never raise the baseline for new code.
+- **Below the [baseline](#g-baseline)** — `… 2 < baseline 3 — set
+baseline.rawButton["src/x.tsx"] to 2 …` (or `delete …` at zero). You paid
+  debt: lower the row in `scripts/lib/ui-catalogue-baseline.json` exactly as
+  printed. This is the [ratchet](#g-ratchet).
+- **A stale or unreasoned [exception](#g-exception)** — remove the entry the
+  line names, or give it its reason.
+
+**A construct that must stay** takes an [exception](#g-exception): an entry in
+the `exceptions` array of `scripts/lib/ui-catalogue-baseline.json` with
+`entity`, `file` and a `reason` saying why this file may keep it (the shared
+`Textarea` wraps the native element; an immersive route owns the viewport). An
+exception excuses every construct of its entity in its file; one that excuses
+nothing reds as stale.
+
+**Lane and cost.** The guard is a vitest file admitted by any `src/**` diff
+(`scripts/lib/census-tests.ts`), so it runs in the cheap lane on the diff that
+adds an offender; it never runs in `check:ui` and opens no browser.
+
+## Glossary
+
+### <a id="g-baseline"></a>Baseline
+
+The recorded count per entity per file in `scripts/lib/ui-catalogue-baseline.json`
+— the shape HEAD had when the guard shipped, lowered by every migration since.
+
+### <a id="g-engagement-guard"></a>Engagement guard
+
+The static, offline test that counts off-catalogue constructs and refuses any
+count different from the baseline; the second half of the UI census
+(`scripts/lib/ui-census.ts`).
+
+### <a id="g-entity-catalogue"></a>Entity catalogue
+
+The list of shared UI entities — button, panel, tooltip, form controls, text
+steps, radii, shadows, icons, tiles — each with one form and its declared
+variants.
+
+### <a id="g-exception"></a>Exception
+
+A reasoned entry excusing one file's constructs of one entity — for the module
+that defines a primitive, or a route that owns the whole viewport.
+
+### <a id="g-off-catalogue-construct"></a>Off-catalogue construct
+
+A piece of UI built by hand where the catalogue offers an entity: a raw button,
+a native tooltip, an arbitrary size, a hand-made frame.
+
+### <a id="g-page-model"></a>Page model
+
+One of the five shared page patterns (container and header, tabs, choice
+group, tiles, states) every non-admin page is built from.
+
+### <a id="g-ratchet"></a>Ratchet
+
+The rule that a count below its baseline also reds until the baseline is
+lowered, so paid debt cannot silently grow back.
+
+### <a id="g-surface"></a>Surface
+
+A component that asks the player something in a layer of its own: a census
+overlay (`GameDialog`, `DialogContent`, `SheetContent`, `ActionSheet`,
+`BottomSheet`, `AnchoredPicker`, `CommandDialog`), a `PopoverContent`, a
+`ContextMenuContent`, or a literal `role="dialog"` / `role="menu"`.
+
+### <a id="g-surface-form"></a>Surface form
+
+One of the four ways a surface may ask: Card Menu, Board Guidance, Focused
+Choice, out-of-game dialog.
