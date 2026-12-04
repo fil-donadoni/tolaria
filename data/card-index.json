@@ -18008,6 +18008,16 @@
         "firstPrintSet": "inv"
     },
     {
+        "name": "Collector Ouphe",
+        "scryfallId": "085107a2-c1ec-473c-81d8-23e5a7197776",
+        "oracleId": "0c4bc9ea-a5fd-4f44-96a1-5448eee228c4",
+        "firstSet": "mh1",
+        "firstPrintId": "085107a2-c1ec-473c-81d8-23e5a7197776",
+        "firstPrintSet": "mh1",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Collector's Case",
         "scryfallId": "3449300f-c09d-48b7-8aec-08dd518ddc26",
         "oracleId": "a347123d-191a-4758-aab1-9cc7769eac66",
@@ -67859,6 +67869,16 @@
         "source": "compiled"
     },
     {
+        "name": "Null Rod",
+        "scryfallId": "bc45f2cb-c256-4a0f-879a-c7db5b1a0b94",
+        "oracleId": "2f83ca86-e23d-40f7-8085-6928d8cfef9b",
+        "firstSet": "wth",
+        "firstPrintId": "bc45f2cb-c256-4a0f-879a-c7db5b1a0b94",
+        "firstPrintSet": "wth",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Nullpriest of Oblivion",
         "scryfallId": "086fc7fb-efcf-4676-8455-39b63edaec6a",
         "oracleId": "c1111228-ef88-4b64-91e0-66ee32a1f5e4",
@@ -96242,6 +96262,16 @@
         "firstPrintId": "05460615-4c24-487f-841a-ca14106e5688",
         "firstPrintSet": "zen",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Stony Silence",
+        "scryfallId": "f56a5a73-5f10-4f97-989f-7cea0a8d95e3",
+        "oracleId": "12c63a45-7eb2-4262-b571-3358182f5610",
+        "firstSet": "isd",
+        "firstPrintId": "f56a5a73-5f10-4f97-989f-7cea0a8d95e3",
+        "firstPrintSet": "isd",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
