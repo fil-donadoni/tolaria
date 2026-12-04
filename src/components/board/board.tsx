@@ -90,7 +90,6 @@ import AssistPlayerDialog from "./assist-player-dialog";
 import PendingChoicePrompt from "./pending-choice-prompt";
 import { useLingeringRandomReveal } from "~/hooks/useLingeringRandomReveal";
 import { useRandomRevealSummary } from "~/hooks/useRandomRevealSummary";
-import { REVEAL_SUMMARY_MS } from "~/lib/random-reveal-summary";
 import PileDivisionPicker from "./pile-division/pile-division-picker";
 import { resolvePileDivisionCards } from "~/lib/pile-division";
 import HandCardPick from "./hand-card-pick";
@@ -101,16 +100,11 @@ import PutBackPicker from "./put-back-picker";
 import GraveyardOrderPicker from "./graveyard-order-picker";
 import MinimizedChoiceIndicator from "./minimized-choice-indicator";
 import MulliganPrompt from "./mulligan-prompt";
-import ErrorToast from "./error-toast";
-import NoticeToast from "./notice-toast";
+import BoardNotices from "./board-notices";
 import {
     useChoiceAnnouncement,
     usePileChoiceNotice,
 } from "~/hooks/usePileChoiceNotice";
-import {
-    formatChoiceAnnouncement,
-    formatPileChoiceNotice,
-} from "~/lib/pile-choice-notice";
 import BoardConnectionError from "./board-connection-error";
 import VsAiDriver from "./vs-ai-driver";
 import VerdictProposalCapture from "./verdict-proposal-capture";
@@ -964,29 +958,7 @@ export default function Board({
                                                 <HandCardPick />
                                                 <OutsideGameCardPick />
                                                 <RevealHandView />
-                                                <RevealNotificationOverlay
-                                                    notice={
-                                                        choiceNotice.confirm
-                                                            ? {
-                                                                  key: choiceNotice
-                                                                      .confirm
-                                                                      .key,
-                                                                  message:
-                                                                      formatChoiceAnnouncement(
-                                                                          choiceNotice.confirm,
-                                                                          allPlayers
-                                                                      ),
-                                                              }
-                                                            : null
-                                                    }
-                                                    noticeHidden={
-                                                        !!pendingChoiceBuffer.lastError ||
-                                                        !!pileNotice.confirm
-                                                    }
-                                                    onNoticeDismiss={
-                                                        choiceNotice.dismiss
-                                                    }
-                                                />
+                                                <RevealNotificationOverlay />
                                                 <PutBackPicker />
                                                 <GraveyardOrderPicker />
 
@@ -1022,60 +994,32 @@ export default function Board({
                                                     playerId={viewerId}
                                                     match={match ?? null}
                                                 />
-                                                <ErrorToast
+                                                <BoardNotices
+                                                    gameId={gameId}
+                                                    allPlayers={allPlayers}
                                                     error={
                                                         pendingChoiceBuffer.lastError
                                                     }
-                                                    gameId={gameId}
-                                                    onDismiss={
+                                                    onDismissError={
                                                         pendingChoiceBuffer.dismissError
                                                     }
-                                                />
-                                                <NoticeToast
-                                                    message={
-                                                        pileNotice.confirm
-                                                            ? formatPileChoiceNotice(
-                                                                  pileNotice.confirm,
-                                                                  allPlayers
-                                                              )
-                                                            : null
-                                                    }
-                                                    noticeKey={
-                                                        pileNotice.confirm
-                                                            ?.key ?? null
-                                                    }
-                                                    hidden={
-                                                        !!pendingChoiceBuffer.lastError
-                                                    }
+                                                    pile={{
+                                                        value: pileNotice.confirm,
+                                                        dismiss:
+                                                            pileNotice.dismiss,
+                                                    }}
+                                                    announcement={{
+                                                        value: choiceNotice.confirm,
+                                                        dismiss:
+                                                            choiceNotice.dismiss,
+                                                    }}
+                                                    revealSummary={{
+                                                        value: revealSummary.summary,
+                                                        dismiss:
+                                                            revealSummary.dismiss,
+                                                    }}
                                                     keysSuppressed={
                                                         viewerPrompted
-                                                    }
-                                                    onDismiss={
-                                                        pileNotice.dismiss
-                                                    }
-                                                />
-                                                <NoticeToast
-                                                    message={
-                                                        revealSummary.summary
-                                                            ?.message ?? null
-                                                    }
-                                                    noticeKey={
-                                                        revealSummary.summary
-                                                            ?.key ?? null
-                                                    }
-                                                    durationMs={
-                                                        REVEAL_SUMMARY_MS
-                                                    }
-                                                    hidden={
-                                                        !!pendingChoiceBuffer.lastError ||
-                                                        !!pileNotice.confirm ||
-                                                        !!choiceNotice.confirm
-                                                    }
-                                                    keysSuppressed={
-                                                        viewerPrompted
-                                                    }
-                                                    onDismiss={
-                                                        revealSummary.dismiss
                                                     }
                                                 />
                                             </main>
