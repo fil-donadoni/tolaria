@@ -113,6 +113,18 @@ const POOL = [
     { scryfallId: "s2", cardId: PLAINS_ID, cardName: "Plains" },
 ];
 
+// Both zones populated (issue #11656: an EMPTY zone draws no controls and no
+// columns): a Draft seat whose Arrangement sideboards the first two cards,
+// leaving the third (a second Bolt) in the Maindeck.
+const POOL_SPLIT = [
+    ...POOL,
+    { scryfallId: "s3", cardId: BOLT_ID, cardName: "Lightning Bolt" },
+];
+const SPLIT_ARRANGEMENT = [
+    { poolIndex: 0, sideboard: true },
+    { poolIndex: 1, sideboard: true },
+];
+
 function setup() {
     // Neither `create` nor `update` fires during initial render — the exact
     // function returned doesn't matter for these seeding assertions.
@@ -434,11 +446,11 @@ describe("PoolDeckBuilderForm — per-zone Grouping/Ordering controls (issue #16
             <PoolDeckBuilderForm
                 eventId={"event-1" as never}
                 seatIndex={0}
-                pool={POOL}
+                pool={POOL_SPLIT}
                 existingDeck={null}
                 eventType="draft"
                 packSlots={["lea"]}
-                poolArrangement={[]}
+                poolArrangement={SPLIT_ARRANGEMENT}
             />
         );
         expect(
@@ -463,11 +475,11 @@ describe("PoolDeckBuilderForm — per-zone Grouping/Ordering controls (issue #16
             <PoolDeckBuilderForm
                 eventId={"event-1" as never}
                 seatIndex={0}
-                pool={POOL}
+                pool={POOL_SPLIT}
                 existingDeck={null}
                 eventType="draft"
                 packSlots={["lea"]}
-                poolArrangement={[]}
+                poolArrangement={SPLIT_ARRANGEMENT}
             />
         );
         fireEvent.change(getByLabelText("Maindeck grouping"), {
@@ -485,19 +497,18 @@ describe("PoolDeckBuilderForm — per-zone Grouping/Ordering controls (issue #16
     // The Pool Sideboard's OWN controls, driven for real (issue #1624 review
     // finding F2). "The Maindeck changed and the Sideboard did not" is
     // satisfied vacuously by a Sideboard control that does nothing at all —
-    // these two are the positive half. A Sealed seat starts with every Pool
-    // card in the Sideboard, which is what gives that zone cards to column.
+    // these two are the positive half. The split seat gives both zones cards to column.
     it("changing the SIDEBOARD's Grouping to Colour re-columns the Pool (Sideboard), leaving the Maindeck untouched", () => {
         setup();
         const { container, getByLabelText } = render(
             <PoolDeckBuilderForm
                 eventId={"event-1" as never}
                 seatIndex={0}
-                pool={POOL}
+                pool={POOL_SPLIT}
                 existingDeck={null}
-                eventType="sealed"
+                eventType="draft"
                 packSlots={["lea"]}
-                poolArrangement={[]}
+                poolArrangement={SPLIT_ARRANGEMENT}
             />
         );
         // Pane drop model, so only NON-EMPTY columns render: under `mv`
@@ -542,11 +553,11 @@ describe("PoolDeckBuilderForm — per-zone Grouping/Ordering controls (issue #16
             <PoolDeckBuilderForm
                 eventId={"event-1" as never}
                 seatIndex={0}
-                pool={POOL}
+                pool={POOL_SPLIT}
                 existingDeck={null}
-                eventType="sealed"
+                eventType="draft"
                 packSlots={["lea"]}
-                poolArrangement={[]}
+                poolArrangement={SPLIT_ARRANGEMENT}
             />
         );
 

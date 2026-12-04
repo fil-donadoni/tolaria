@@ -178,6 +178,14 @@ const limited: Wrapper = {
         ),
 };
 
+/** Columns rendered by the Maindeck pane — zero once it is empty (issue
+ *  #11656: an empty zone draws no columns). */
+function maindeckColumnCount(container: HTMLElement): number {
+    return container.querySelectorAll(
+        '[data-deck-pane="maindeck"] [data-column]'
+    ).length;
+}
+
 /** Card names inside one Column, read off the real rendered DOM. */
 function cardsIn(container: HTMLElement, columnId: string): string[] {
     const column = container.querySelector(`[data-column="${columnId}"]`);
@@ -272,7 +280,8 @@ describe.each([constructed, limited])(
             const { container, getByTitle } = wrapper.render();
             expect(cardsIn(container, "mv:1")).toEqual(["Lightning Bolt"]);
             fireEvent.click(getByTitle(wrapper.mainTile));
-            expect(cardsIn(container, "mv:1")).toEqual([]);
+            // The Maindeck is now empty: no column left to read (issue #11656).
+            expect(maindeckColumnCount(container)).toBe(0);
         });
 
         it("dragging a Maindeck card onto the Sideboard moves it out of the Maindeck and into the Sideboard", async () => {
@@ -285,7 +294,7 @@ describe.each([constructed, limited])(
                 paneOf(container, wrapper.sidePane)
             );
 
-            expect(cardsIn(container, "mv:1")).toEqual([]);
+            expect(maindeckColumnCount(container)).toBe(0);
             expect(
                 within(paneOf(container, wrapper.sidePane)).getByTitle(
                     wrapper.sideTile

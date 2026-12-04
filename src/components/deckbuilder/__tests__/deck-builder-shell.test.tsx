@@ -123,8 +123,8 @@ describe("DeckBuilderShell — zones (issue #1575, on the shared surface #1622)"
         expect(mv6.querySelectorAll("[role=button]")).toHaveLength(1);
     });
 
-    it("shows the empty-Maindeck hint while still rendering the columns as drop targets", () => {
-        const { getByText } = renderShell({
+    it("shows each empty zone as a centred hint — no columns, no controls (issue #11656)", () => {
+        const { getByText, queryByText, queryByLabelText } = renderShell({
             zones: {
                 sideTitle: "Pool (Sideboard)",
                 mainEmptyMessage: "Move Pool cards here.",
@@ -133,7 +133,9 @@ describe("DeckBuilderShell — zones (issue #1575, on the shared surface #1622)"
         });
         expect(getByText("Move Pool cards here.")).toBeTruthy();
         expect(getByText("Everything lives here until moved.")).toBeTruthy();
-        expect(getByText("MV 0")).toBeTruthy();
+        expect(queryByText("MV 0")).toBeNull();
+        expect(queryByLabelText("Maindeck grouping")).toBeNull();
+        expect(queryByLabelText("Maindeck card size")).toBeNull();
     });
 
     it("clicking a Maindeck card fires onMainCardClick with the card", () => {
@@ -159,7 +161,10 @@ describe("DeckBuilderShell — zones (issue #1575, on the shared surface #1622)"
     });
 
     it("renders a per-zone zoom slider for both Maindeck and Sideboard", () => {
-        const { getByLabelText } = renderShell();
+        const { getByLabelText } = renderShell({
+            mainCards: [card(BOLT_ID)],
+            sideCards: [card(PLAINS_ID)],
+        });
         expect(getByLabelText("Maindeck card size")).toBeTruthy();
         expect(getByLabelText("Sideboard card size")).toBeTruthy();
     });
@@ -368,6 +373,8 @@ describe("DeckBuilderShell — mounted drag (issue #1622)", () => {
         const onPin = vi.fn();
         const onMoveToMaindeck = vi.fn();
         const { getByTitle, container } = renderShell({
+            // A Maindeck with a card: an EMPTY one renders no columns.
+            mainCards: [card(PLAINS_ID, "Plains")],
             sideCards: [card(BOLT_ID, "Lightning Bolt")],
             actions: { onPin, onMoveToMaindeck },
             manager,
@@ -383,6 +390,26 @@ describe("DeckBuilderShell — mounted drag (issue #1622)", () => {
         // per-copy key on the entry it is the card id.
         expect(onMoveToMaindeck).toHaveBeenCalledWith(BOLT_ID, BOLT_ID);
         expect(onPin).toHaveBeenCalledWith(BOLT_ID, "mv:lands", BOLT_ID);
+    });
+
+    it("dragging a Sideboard card onto an EMPTY Maindeck moves it in, with no pin (issue #11656)", async () => {
+        const manager = new DragDropManager();
+        const onPin = vi.fn();
+        const onMoveToMaindeck = vi.fn();
+        const rendered = renderShell({
+            sideCards: [card(BOLT_ID, "Lightning Bolt")],
+            actions: { onPin, onMoveToMaindeck },
+            manager,
+        });
+
+        await dragOnto(
+            manager,
+            rendered.getByTitle(/Remove Lightning Bolt/),
+            rendered.getByText(/^Maindeck 0/).parentElement!.parentElement!
+        );
+
+        expect(onMoveToMaindeck).toHaveBeenCalledWith(BOLT_ID, BOLT_ID);
+        expect(onPin).not.toHaveBeenCalled();
     });
 
     it("dragging a Maindeck card onto the Sideboard moves it out of the deck, with no pin", async () => {

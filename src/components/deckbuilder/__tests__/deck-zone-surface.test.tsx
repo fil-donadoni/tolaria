@@ -16,6 +16,7 @@ import {
 } from "@convex/deckLayout";
 import { makeDeckCardShapeResolver, deckCardLookup } from "~/lib/deckCardShape";
 import type { DeckCard } from "~/types/game";
+import { resolveDeckZoneDragAction, zonePaneDropId } from "../deckZoneDrag";
 import DeckZoneSurface, {
     type DeckZoneSurfaceProps,
 } from "../deck-zone-surface";
@@ -78,8 +79,8 @@ function cardsIn(container: HTMLElement, columnId: string): string[] {
 }
 
 describe("DeckZoneSurface — the Maindeck drop model (issue #1622)", () => {
-    it("renders the FULL fixed ladder, every column a drop target, even for an empty deck", () => {
-        const { container } = renderZone({ cards: [] });
+    it("renders the FULL fixed ladder, every column a drop target, once it holds a card", () => {
+        const { container } = renderZone({ cards: [BOLT] });
         expect(columnLabels(container)).toEqual([
             "Lands",
             "MV 0",
@@ -133,15 +134,67 @@ describe("DeckZoneSurface — the Maindeck drop model (issue #1622)", () => {
         expect(cardsIn(container, "mv:lands")).toEqual(["Lightning Bolt"]);
     });
 
-    it("shows the empty hint while STILL rendering the columns as drop targets", () => {
-        const { getByText, container } = renderZone({
+    // Issue #11656 (PRD #11621 § F): an empty Zone is its title and hint,
+    // centred, and nothing else.
+    it("an empty Zone shows its title and hint centred, with no columns and no controls", () => {
+        const { getByText, container, queryByLabelText } = renderZone({
             cards: [],
             emptyMessage: "Click or drag cards here to add them.",
         });
         expect(getByText("Click or drag cards here to add them.")).toBeTruthy();
-        // The fixed ladder (9) plus the always-rendered Catch-All (issue
-        // #1633).
+        expect(getByText(/Maindeck 0/)).toBeTruthy();
+        expect(columnLabels(container)).toEqual([]);
+        expect(queryByLabelText("Maindeck grouping")).toBeNull();
+        expect(queryByLabelText("Maindeck ordering")).toBeNull();
+        expect(container.querySelectorAll("button, select")).toHaveLength(0);
+        const pane = container.querySelector("[data-zone-empty]")!;
+        expect(pane.className.split(/\s+/)).toEqual(
+            expect.arrayContaining(["items-center", "justify-center"])
+        );
+        expect(
+            getByText(
+                "Click or drag cards here to add them."
+            ).parentElement!.parentElement!.className.split(/\s+/)
+        ).toContain("text-center");
+    });
+
+    it("the first card brings the columns and controls in; removing the last takes them out", () => {
+        const base: DeckZoneSurfaceProps = {
+            zone: "maindeck",
+            title: "Maindeck",
+            cards: [],
+            layout: createColumnLayout(),
+            onGroupingChange: () => {},
+            onOrderingChange: () => {},
+            dropModel: "columns",
+            onCardClick: () => {},
+            cardTitle: (card) => `Remove ${card.cardName}`,
+            emptyMessage: "empty",
+        };
+        const tree = (cards: DeckZoneSurfaceProps["cards"]) => (
+            <DragDropProvider>
+                <DeckZoneSurface {...base} cards={cards} />
+            </DragDropProvider>
+        );
+        const { container, queryByLabelText, rerender } = render(tree([]));
+        expect(queryByLabelText("Maindeck grouping")).toBeNull();
+        rerender(tree([BOLT]));
+        expect(queryByLabelText("Maindeck grouping")).toBeTruthy();
+        expect(queryByLabelText("Maindeck ordering")).toBeTruthy();
         expect(columnLabels(container)).toHaveLength(10);
+        rerender(tree([]));
+        expect(queryByLabelText("Maindeck grouping")).toBeNull();
+        expect(columnLabels(container)).toEqual([]);
+    });
+
+    it("an empty Zone is still a drop target: a whole-pane drop adds a result / moves a sideboard card", () => {
+        const pane = zonePaneDropId("maindeck");
+        expect(
+            resolveDeckZoneDragAction({ kind: "result", ...BOLT }, pane)
+        ).toMatchObject({ type: "addToMaindeck", cardId: BOLT.cardId });
+        expect(
+            resolveDeckZoneDragAction({ kind: "side", ...BOLT }, pane)
+        ).toMatchObject({ type: "moveToMaindeck", columnId: null });
     });
 
     it("always renders the Catch-All column, even while empty (issue #1633: it always stays reachable)", () => {
@@ -945,7 +998,7 @@ describe("DeckZoneSurface — narrow-screen refinements (issue #1633)", () => {
 // ────────────────────────────────────────────────────────────────────────────
 describe("DeckZoneSurface — reduced bar (ADR 0075 §6, issue #1632)", () => {
     it("renders the Grouping/Ordering controls when the handlers are supplied", () => {
-        const { getByLabelText } = renderZone();
+        const { getByLabelText } = renderZone({ cards: [BOLT] });
         expect(getByLabelText("Maindeck grouping")).toBeTruthy();
         expect(getByLabelText("Maindeck ordering")).toBeTruthy();
     });
@@ -960,7 +1013,7 @@ describe("DeckZoneSurface — reduced bar (ADR 0075 §6, issue #1632)", () => {
     });
 
     it("renders the filter affordances by default", () => {
-        const { getByLabelText } = renderZone();
+        const { getByLabelText } = renderZone({ cards: [BOLT] });
         expect(getByLabelText("Maindeck creature filter")).toBeTruthy();
         expect(getByLabelText("Maindeck colour filter")).toBeTruthy();
     });
@@ -997,8 +1050,9 @@ describe("DeckZoneSurface — title truncation (issue #2056)", () => {
         const { getByText } = renderZone({
             title: "Pool (Sideboard)",
             dropModel: "pane",
+            cards: [BOLT],
         });
-        const titleSpan = getByText(/^Pool \(Sideboard\) 0/);
+        const titleSpan = getByText(/^Pool \(Sideboard\) 1/);
         expect(titleSpan.className.split(/\s+/)).toContain("truncate");
         // `truncate` only takes effect on a shrinkable flex item — the header
         // row itself must allow the title to shrink below its content width

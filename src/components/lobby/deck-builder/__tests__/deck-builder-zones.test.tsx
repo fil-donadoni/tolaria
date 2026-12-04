@@ -261,7 +261,9 @@ describe("DeckBuilder — Constructed mounted drag (issue #1622)", () => {
     it("dragging a Sideboard card onto a Maindeck column moves it in AND pins it, in one gesture", async () => {
         const manager = new DragDropManager();
         const { container, getByTitle } = renderBuilder(
-            deck([], [BOLT]),
+            // A Maindeck with a card: an EMPTY one draws no Column to drop on
+            // (issue #11656).
+            deck([PLAINS], [BOLT]),
             manager
         );
         const sideboard = paneOf(container, /^Sideboard /);
@@ -276,8 +278,31 @@ describe("DeckBuilder — Constructed mounted drag (issue #1622)", () => {
         // Moved into the Maindeck…
         expect(columnLabelsIn(paneOf(container, /^Sideboard /))).toEqual([]);
         // …and pinned to the Lands column it was dropped on, not its auto MV 1.
-        expect(cardsIn(container, "mv:lands")).toEqual(["Lightning Bolt"]);
+        expect(cardsIn(container, "mv:lands")).toEqual([
+            "Lightning Bolt",
+            "Plains",
+        ]);
         expect(cardsIn(container, "mv:1")).toEqual([]);
+    });
+
+    it("dragging a Sideboard card onto an EMPTY Maindeck adds it (issue #11656)", async () => {
+        const manager = new DragDropManager();
+        const { container, getByTitle } = renderBuilder(
+            deck([], [BOLT]),
+            manager
+        );
+        expect(columnLabelsIn(paneOf(container, /^Maindeck /))).toEqual([]);
+
+        await dragOnto(
+            manager,
+            getByTitle(/Remove Lightning Bolt/),
+            paneOf(container, /^Maindeck /)
+        );
+
+        expect(cardsIn(paneOf(container, /^Maindeck /), "mv:1")).toEqual([
+            "Lightning Bolt",
+        ]);
+        expect(columnLabelsIn(paneOf(container, /^Sideboard /))).toEqual([]);
     });
 
     it("dragging a Maindeck card onto the Sideboard moves it out of the deck", async () => {
@@ -293,7 +318,7 @@ describe("DeckBuilder — Constructed mounted drag (issue #1622)", () => {
             paneOf(container, /^Sideboard /)
         );
 
-        expect(cardsIn(container, "mv:1")).toEqual([]);
+        expect(columnLabelsIn(paneOf(container, /^Maindeck /))).toEqual([]);
         expect(
             within(paneOf(container, /^Sideboard /)).getByTitle(
                 /Remove Lightning Bolt/
@@ -631,7 +656,7 @@ describe("DeckBuilder — Grouping/Ordering persist per-user via the view-prefer
         // preference — Grouping/Ordering are remembered for the user, not
         // scoped to one deck (PRD #1617 § "view preferences on the user").
         const { getByLabelText: getByLabelTextAgain } = renderBuilder(
-            deck([], [])
+            deck([], [PLAINS])
         );
         expect(
             (getByLabelTextAgain("Sideboard ordering") as HTMLSelectElement)
@@ -702,7 +727,8 @@ describe("DeckBuilder — Add-Basic bar counter/add/remove/floor (issue #1627)",
             deck([], [])
         );
         const main = () => paneOf(container, /^Maindeck /);
-        expect(cardsIn(main(), "mv:lands")).toEqual([]);
+        // An empty Maindeck draws no columns at all (issue #11656).
+        expect(columnLabelsIn(main())).toEqual([]);
 
         fireEvent.click(getByLabelText("Add one Forest"));
 
@@ -771,9 +797,7 @@ describe("DeckBuilder — the bar removes exactly what it counted (PR #2320 revi
         fireEvent.click(minus());
         fireEvent.click(minus());
         expect(getByTestId("basic-count-Mountain").textContent).toBe("0");
-        expect(cardsIn(paneOf(container, /^Maindeck /), "mv:lands")).toEqual(
-            []
-        );
+        expect(columnLabelsIn(paneOf(container, /^Maindeck /))).toEqual([]);
         expect(minus().disabled).toBe(true);
     });
 });

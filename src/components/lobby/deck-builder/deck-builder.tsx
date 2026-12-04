@@ -1193,7 +1193,9 @@ export default function DeckBuilder({
                 label: "Search",
                 count: entries?.length ?? 0,
                 content: (
-                    <div style={zoomVars(resultsZoom.value)}>
+                    // `h-full` (issue #11656): the idle hint centres in the pane's
+                    // free space only if this wrapper has that height to give.
+                    <div className="h-full" style={zoomVars(resultsZoom.value)}>
                         <ResultsGrid
                             entries={entries}
                             idle={idle}
