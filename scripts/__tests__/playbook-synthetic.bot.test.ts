@@ -29,7 +29,7 @@ import {
     type SeatedDeck,
 } from "../lib/playbook-synthetic-decks";
 import { parsePlaybookSyntheticArgs } from "../lib/playbook-synthetic-args";
-import { parseReviewFile } from "../../convex/gre/ai/playbook/reviewFile";
+import { parseReviewFile } from "../../convex/playbookReviewFile";
 import type { JudgeCall, JudgeModel } from "../lib/verdict-judge-model";
 
 function gameOn(side: "playbook" | "exam", from = 0): string {

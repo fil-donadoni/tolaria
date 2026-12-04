@@ -40,7 +40,7 @@ import {
     type JudgeUsage,
 } from "./verdict-judge-model";
 import type { SeatedDeck } from "./playbook-synthetic-decks";
-import { reviewPositionBlock } from "../../convex/gre/ai/playbook/reviewFile";
+import { reviewPositionBlock } from "../../convex/playbookReviewFile";
 
 // ── Admission and weighting ──────────────────────────────────────────────────
 

@@ -3,8 +3,8 @@ import type {
     ReviewPosition,
     ReviewRuling,
     ReviewRulingKind,
-} from "@convex/gre/ai/playbook/reviewFile";
-import { candidateIndexOf } from "@convex/gre/ai/playbook/reviewFile";
+} from "@convex/playbookReviewFile";
+import { candidateIndexOf } from "@convex/playbookReviewFile";
 import { Button } from "@/components/ui/button";
 
 /**

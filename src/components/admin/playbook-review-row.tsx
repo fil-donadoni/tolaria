@@ -1,7 +1,4 @@
-import type {
-    ReviewPosition,
-    ReviewRuling,
-} from "@convex/gre/ai/playbook/reviewFile";
+import type { ReviewPosition, ReviewRuling } from "@convex/playbookReviewFile";
 import { modelMoveLabel, reviewRulingLabel } from "./playbook-review-model";
 
 /** One Synthetic Verdict in the review list: its Decision Class, plan and

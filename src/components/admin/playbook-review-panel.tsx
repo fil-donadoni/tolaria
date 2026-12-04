@@ -4,7 +4,7 @@ import {
     reviewFileWithRulings,
     type ReviewPosition,
     type ReviewRuling,
-} from "@convex/gre/ai/playbook/reviewFile";
+} from "@convex/playbookReviewFile";
 import { Button } from "@/components/ui/button";
 import { Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
 import PlaybookReviewDetail from "./playbook-review-detail";

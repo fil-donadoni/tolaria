@@ -8,7 +8,7 @@ import {
     reviewFileWithRulings,
     reviewPositionBlock,
     type ReviewPosition,
-} from "../reviewFile";
+} from "../playbookReviewFile";
 
 function position(id: string): ReviewPosition {
     return {

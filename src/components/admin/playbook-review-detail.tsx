@@ -1,7 +1,4 @@
-import type {
-    ReviewPosition,
-    ReviewRuling,
-} from "@convex/gre/ai/playbook/reviewFile";
+import type { ReviewPosition, ReviewRuling } from "@convex/playbookReviewFile";
 import { Button } from "@/components/ui/button";
 import VerdictRealBoard from "./verdict-real-board";
 import PlaybookReviewRuling from "./playbook-review-ruling";

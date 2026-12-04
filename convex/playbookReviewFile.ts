@@ -15,8 +15,8 @@
 // the same parser and writer (ADR 0074: the page holds no authority, and
 // writes nothing but the file it hands back).
 
-import type { ScenarioSpec } from "../../../debugScenarioSpec";
-import type { BladeSeat } from "../blade/types";
+import type { ScenarioSpec } from "./debugScenarioSpec";
+import type { BladeSeat } from "./gre/ai/blade/types";
 
 export const REVIEW_POSITION_FENCE = "playbook-position";
 export const REVIEW_RULING_FENCE = "playbook-ruling";

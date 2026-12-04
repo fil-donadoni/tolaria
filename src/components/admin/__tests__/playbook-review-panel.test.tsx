@@ -8,7 +8,7 @@ import {
     parseReviewFile,
     reviewPositionBlock,
     type ReviewPosition,
-} from "@convex/gre/ai/playbook/reviewFile";
+} from "@convex/playbookReviewFile";
 import PlaybookReviewPanel from "../playbook-review-panel";
 
 const mutation = vi.fn();

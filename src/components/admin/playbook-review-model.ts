@@ -4,7 +4,7 @@ import {
     candidateIndexOf,
     type ReviewPosition,
     type ReviewRuling,
-} from "@convex/gre/ai/playbook/reviewFile";
+} from "@convex/playbookReviewFile";
 
 /** What a candidate row is: the model's move, the Bot's, the owner's. */
 export type ReviewCandidateMarks = {
