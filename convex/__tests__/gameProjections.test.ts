@@ -546,6 +546,47 @@ describe("reorder/peek/reveal exposure (issue #262, CR 401.4)", () => {
         }
     );
 
+    // CR 723.4 — what the player whose information the requester holds would
+    // see is visible to the requester too: a chooser among the information
+    // seats exposes the looked-at hand exactly as a chooser-viewer does. The
+    // Verdict review's read-only board (a spectator holding the deciding
+    // seat's information) relies on it to show the hand a Deep-Cavern Bat
+    // looked at.
+    it.each(["choose-hand-card", "discard-hand"] as const)(
+        "exposes the zone owner's hand when the chooser is an information seat (%s)",
+        (kind) => {
+            const result = projectPublicState(
+                stateWithHandPick(kind),
+                1,
+                "spectator",
+                false,
+                ["p1"]
+            );
+            const owner = result.players.find((p) => p.id === "p2")!;
+            expect(owner.hand.map((c) => c?.id)).toEqual([
+                "p2-h1",
+                "p2-h2",
+                "p2-h3",
+            ]);
+        }
+    );
+
+    it("exposes nothing for an information seat that is not the chooser", () => {
+        const result = projectPublicState(
+            stateWithHandPick("choose-hand-card"),
+            1,
+            "spectator",
+            false,
+            ["p2"]
+        );
+        const owner = result.players.find((p) => p.id === "p2")!;
+        // p2's own hand is known through the information seat itself; the
+        // pick exposes nothing more, and p1's hand stays hidden.
+        const chooser = result.players.find((p) => p.id === "p1")!;
+        expect(owner.hand.every((c) => c !== null)).toBe(true);
+        expect(chooser.hand.every((c) => c === null)).toBe(true);
+    });
+
     it.each(["choose-hand-card", "discard-hand"] as const)(
         "does NOT expose the zone owner's hand once the pick has left the queue (%s)",
         (kind) => {

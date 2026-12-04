@@ -11,6 +11,7 @@ import type {
     ReviewVerdict,
 } from "@convex/verdictReview";
 import type { JudgeRuling } from "@convex/verdictResolutions";
+import type { Phase } from "@convex/gre/types";
 import type { VerdictJudgement } from "@convex/gre/ai/verdicts/identity";
 import {
     JUDGE_BASELINE_ARM,
@@ -21,6 +22,7 @@ import type {
     VerdictAnswer,
 } from "@convex/gre/ai/verdicts/types";
 import type { ScenarioSeat } from "@/components/debug/scenario-spec-board-model";
+import { phaseLabel } from "@/lib/phase-labels";
 
 /** "Answer A", "Answer B"… in the order the position lists its verdicts. */
 export function answerLetter(index: number): string {
@@ -359,6 +361,58 @@ export function standingRulings(
         }
     }
     return out;
+}
+
+/**
+ * A disagreement's title in the list: when the decision was owed and the two
+ * moves that part — "Turn 5 · Main 1 — You: Pass priority · Model: Cast
+ * Lightning Bolt". Before its Verdict is opened (or when the store lacks
+ * it), only the model's move is known.
+ */
+export function disagreementTitle(
+    disagreement: JudgeDisagreement,
+    verdict: ReviewVerdict | undefined
+): string {
+    const model = `Model: ${disagreement.modelMoves.map((m) => m.move).join(" / ")}`;
+    if (verdict === undefined) return model;
+    const { spec } = verdict.judgement;
+    const situation = [
+        spec.turn === undefined ? null : `Turn ${spec.turn}`,
+        // A spec's phase is free text; `phaseLabel` title-cases any it lacks.
+        spec.phase === undefined ? null : phaseLabel(spec.phase as Phase),
+    ].filter((part): part is string => part !== null);
+    const reading = answerReading(verdict.judgement);
+    const you = `${reading.kind === "Right" ? "You" : "You forbade"}: ${reading.moves.join(" / ")}`;
+    return [situation.join(" · "), `${you} · ${model}`]
+        .filter((part) => part !== "")
+        .join(" — ");
+}
+
+/** What a ruling just recorded did, said once it lands. */
+export const RULING_RECORDED_TEXT: Record<JudgeRuling["ruling"], string> = {
+    owner: "Recorded: your answer stands, kept as Guideline material.",
+    model: "Recorded: the corrected Verdict and its resolution. The next verdicts:exam puts it on the exam in the old one's place.",
+    both: "Recorded: both moves stand — graded Preferred with the model's move accepted, or Indifferent when your answer only ruled the model's move out. The next verdicts:exam reads the grade.",
+};
+
+/**
+ * The Verdict with each candidate's description naming the cards it picks in
+ * the rebuilt position (`positionView`'s `candidateCards`): the stored
+ * "resolve choice (1 card)" becomes "resolve choice (1 card): Wheel of
+ * Fortune". Unchanged until the names arrive, and for a candidate naming none.
+ */
+export function withCandidateCards(
+    verdict: ReviewVerdict,
+    candidateCards: readonly (readonly string[])[] | undefined
+): ReviewVerdict {
+    if (candidateCards === undefined) return verdict;
+    const candidates = verdict.judgement.candidates.map((c, i) => {
+        const names = candidateCards[i] ?? [];
+        return names.length === 0
+            ? c
+            : { ...c, description: `${c.description}: ${names.join(", ")}` };
+    });
+    return { ...verdict, judgement: { ...verdict.judgement, candidates } };
 }
 
 /** What a standing ruling says, in a few words. */

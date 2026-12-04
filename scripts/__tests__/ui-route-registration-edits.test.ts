@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
     isAdditiveRouteRegistration,
     isAdditiveShellRule,
+    isStaffOnlyRouteEdit,
 } from "../lib/ui-route-registration-edits";
 
 const row = (pattern: string, extra = "") =>
@@ -118,5 +119,101 @@ describe("isAdditiveRouteRegistration", () => {
         ["no change", old],
     ])("refuses %s", (_label, next) => {
         expect(isAdditiveRouteRegistration(old, next)).toBe(false);
+    });
+});
+
+describe("isStaffOnlyRouteEdit", () => {
+    const route = (
+        name: string,
+        parent: string,
+        path: string,
+        module: string
+    ) =>
+        `const ${name} = createRoute({\n    getParentRoute: () => ${parent},\n    path: "${path}",\n    component: lazyRouteComponent(\n        () => import("./routes/${module}.route")\n    ),\n});\n\n`;
+    const router = (blocks: string, adminChildren: string) =>
+        `import x from "y";\n\n` +
+        route("lobbyRoute", "rootRoute", "/", "lobby") +
+        route("adminRoute", "rootRoute", "/admin", "admin/admin-layout") +
+        route(
+            "adminDesignSystemRoute",
+            "adminRoute",
+            "design-system",
+            "design-system"
+        ) +
+        blocks +
+        `const routeTree = rootRoute.addChildren([\n    lobbyRoute,\n    adminRoute.addChildren([\n        adminDesignSystemRoute,\n${adminChildren}    ]),\n]);\n`;
+    const old = router(
+        route(
+            "adminVerdictsRoute",
+            "adminRoute",
+            "verdicts",
+            "admin/admin-verdicts"
+        ),
+        "        adminVerdictsRoute,\n"
+    );
+
+    it("accepts nesting a staff-only page under a new staff-only layout", () => {
+        const next = router(
+            route(
+                "adminVerdictsRoute",
+                "adminRoute",
+                "verdicts",
+                "admin/admin-verdicts-layout"
+            ) +
+                route(
+                    "adminVerdictsIndexRoute",
+                    "adminVerdictsRoute",
+                    "/",
+                    "admin/admin-verdicts"
+                ) +
+                route(
+                    "adminVerdictRoute",
+                    "adminVerdictsRoute",
+                    "$verdictId",
+                    "admin/admin-verdict"
+                ),
+            "        adminVerdictsRoute.addChildren([\n            adminVerdictsIndexRoute,\n            adminVerdictRoute,\n        ]),\n"
+        );
+        expect(isStaffOnlyRouteEdit(old, next)).toBe(true);
+    });
+
+    it("accepts removing a staff-only route", () => {
+        expect(isStaffOnlyRouteEdit(old, router("", ""))).toBe(true);
+    });
+
+    it.each([
+        [
+            "an edit to the walked design-system row",
+            old.replace('path: "design-system"', 'path: "design"'),
+        ],
+        [
+            "an edit to a product route beside a staff-only one",
+            old
+                .replace('path: "/"', 'path: "/home"')
+                .replace('path: "verdicts"', 'path: "verdict"'),
+        ],
+        [
+            "a staff-only path whose page is a walked module",
+            router(
+                route("adminVerdictsRoute", "adminRoute", "verdicts", "lobby"),
+                "        adminVerdictsRoute,\n"
+            ),
+        ],
+        [
+            "a route moved out from under the admin layout",
+            router(
+                route(
+                    "adminVerdictsRoute",
+                    "rootRoute",
+                    "/verdicts",
+                    "admin/admin-verdicts"
+                ),
+                "        adminVerdictsRoute,\n"
+            ),
+        ],
+        ["a change outside the routes", `${old}// z\n`],
+        ["no change", old],
+    ])("refuses %s", (_label, next) => {
+        expect(isStaffOnlyRouteEdit(old, next)).toBe(false);
     });
 });

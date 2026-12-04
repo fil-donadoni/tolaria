@@ -5,23 +5,70 @@
 // rebuilt board, the player's answer, the model's move and its reasoning;
 // "the model was right" refuses to go without a reason and sends the model's
 // move as candidate indexes, in one action; "I was right" records the ruling,
-// and a standing one is listed as Guideline material.
+// and a standing one is listed as Guideline material. Opening one is a
+// navigation to `/admin/verdicts/$verdictId` (the router is stood in for by a
+// harness that swaps the list for the detail route), and the loaded file
+// outlives it — in this tab's session storage too.
+import { useEffect, useState, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { JudgeResultRead } from "@convex/gre/ai/verdicts/judgePosition";
 import type { JudgeRuling } from "@convex/verdictResolutions";
 import type { ReviewVerdict } from "@convex/verdictReview";
 import { verdictPositionView } from "@convex/verdictPositionView";
+import AdminVerdictDisagreementRoute from "@/routes/admin/admin-verdict-disagreement.route";
+import { DISAGREEMENTS_STORAGE_KEY } from "~/hooks/useDisagreementReview";
+import DisagreementReviewProvider from "../disagreement-review-provider";
 import VerdictDisagreementPanel from "../verdict-disagreement-panel";
 import { judgeDisagreementsOf } from "../verdict-review-model";
+
+/** The route the harness shows: `null` is `/admin/verdicts`, an id is
+ *  `/admin/verdicts/$verdictId`. */
+let go: (verdictId: string | null) => void = () => {};
+let currentId: string | null = null;
+const navigations: unknown[] = [];
+
+vi.mock("@tanstack/react-router", () => ({
+    useNavigate:
+        () => (opts: { to: string; params?: { verdictId?: string } }) => {
+            navigations.push(opts);
+            go(opts.params?.verdictId ?? null);
+        },
+    useParams: () => ({ verdictId: currentId }),
+    Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
+}));
+
+function Harness() {
+    const [id, setId] = useState<string | null>(currentId);
+    useEffect(() => {
+        go = (next) => {
+            currentId = next;
+            setId(next);
+        };
+    }, []);
+    return (
+        <DisagreementReviewProvider>
+            {id === null ? (
+                <VerdictDisagreementPanel />
+            ) : (
+                <AdminVerdictDisagreementRoute />
+            )}
+        </DisagreementReviewProvider>
+    );
+}
 
 const disagreementVerdicts = vi.fn();
 const concedeToModel = vi.fn();
 const recordOwnerRuling = vi.fn();
 const bothStand = vi.fn();
 let rulings: JudgeRuling[] = [];
-const positionView = () =>
-    verdictPositionView(VERDICT_A.judgement.spec, undefined, "me");
+let candidateCards: string[][] | null = null;
+const positionView = () => {
+    const view = verdictPositionView(VERDICT_A.judgement.spec, undefined, "me");
+    return view.ok && candidateCards !== null
+        ? { ...view, candidateCards }
+        : view;
+};
 
 vi.mock("convex/react", () => ({
     useAction: (fn: { _name: string }) =>
@@ -137,7 +184,7 @@ const VERDICT_A: ReviewVerdict = {
 };
 
 async function loadFile(result: unknown = RESULT) {
-    render(<VerdictDisagreementPanel />);
+    render(<Harness />);
     const input = screen.getByLabelText(/Judge result file/);
     const file = new File([JSON.stringify(result)], "judge.json", {
         type: "application/json",
@@ -149,6 +196,10 @@ async function loadFile(result: unknown = RESULT) {
 beforeEach(() => {
     vi.clearAllMocks();
     rulings = [];
+    currentId = null;
+    candidateCards = null;
+    navigations.length = 0;
+    window.sessionStorage.clear();
     disagreementVerdicts.mockResolvedValue({
         verdicts: [VERDICT_A],
         storeRead: true,
@@ -193,7 +244,7 @@ describe("the disagreement review", () => {
     });
 
     it("refuses a file that is not a Judge result", async () => {
-        render(<VerdictDisagreementPanel />);
+        render(<Harness />);
         fireEvent.change(screen.getByLabelText(/Judge result file/), {
             target: { files: [new File(["{}"], "x.json")] },
         });
@@ -292,11 +343,20 @@ describe("the disagreement review", () => {
         author: "Owner",
         createdAt: Date.parse("2026-11-30T10:00:00Z"),
     });
+    // A ruled disagreement sits folded under "Ruled": unfold it, open its row.
+    const openRuled = async () => {
+        fireEvent.click(
+            screen
+                .getByTestId("verdict-disagreement-group-ruled")
+                .querySelector("button")!
+        );
+        fireEvent.click(await screen.findByTestId("verdict-disagreement-row"));
+    };
 
     it('changes a standing "I was right": the three rulings come back, and "Both stand" records it', async () => {
         rulings = [standing("owner")];
         await loadFile();
-        fireEvent.click(await screen.findByTestId("verdict-disagreement-row"));
+        await openRuled();
         expect(screen.queryByRole("button", { name: "Both stand" })).toBeNull();
         fireEvent.click(screen.getByRole("button", { name: "Change ruling" }));
         fireEvent.click(screen.getByRole("button", { name: "Both stand" }));
@@ -312,9 +372,7 @@ describe("the disagreement review", () => {
         async (ruling) => {
             rulings = [standing(ruling)];
             await loadFile();
-            fireEvent.click(
-                await screen.findByTestId("verdict-disagreement-row")
-            );
+            await openRuled();
             expect(
                 screen.queryByRole("button", { name: "Change ruling" })
             ).toBeNull();
@@ -323,6 +381,104 @@ describe("the disagreement review", () => {
             ).toBeNull();
         }
     );
+
+    it("spins the pressed button while the ruling is in flight, then closes the detail back to the list", async () => {
+        let land: (value: string) => void = () => {};
+        recordOwnerRuling.mockReturnValue(
+            new Promise<string>((resolve) => {
+                land = resolve;
+            })
+        );
+        await loadFile();
+        fireEvent.click(await screen.findByTestId("verdict-disagreement-row"));
+        const pressed = screen.getByRole("button", { name: "I was right" });
+        fireEvent.click(pressed);
+        await waitFor(() =>
+            expect(pressed.getAttribute("aria-busy")).toBe("true")
+        );
+        expect(screen.getByText("Recording the ruling…")).toBeTruthy();
+        for (const name of [
+            "I was right",
+            "The model was right",
+            "Both stand",
+        ]) {
+            expect(
+                (screen.getByRole("button", { name }) as HTMLButtonElement)
+                    .disabled
+            ).toBe(true);
+        }
+        land("row");
+        await waitFor(() =>
+            expect(
+                screen.queryByTestId("verdict-disagreement-detail")
+            ).toBeNull()
+        );
+        expect(screen.getAllByTestId("verdict-disagreement-row")).toHaveLength(
+            1
+        );
+        expect(screen.getByRole("status").textContent).toContain(
+            "your answer stands"
+        );
+    });
+
+    it("keeps the detail open, the form usable, when the ruling is refused", async () => {
+        recordOwnerRuling.mockRejectedValue(new Error("Not the owner"));
+        await loadFile();
+        fireEvent.click(await screen.findByTestId("verdict-disagreement-row"));
+        fireEvent.click(screen.getByRole("button", { name: "I was right" }));
+        expect(await screen.findByText("Not the owner")).toBeTruthy();
+        expect(screen.getByTestId("verdict-disagreement-detail")).toBeTruthy();
+        expect(
+            (
+                screen.getByRole("button", {
+                    name: "I was right",
+                }) as HTMLButtonElement
+            ).disabled
+        ).toBe(false);
+    });
+
+    it("shows a loader, not the missing-Verdict refusal, while the Verdicts are still opening", async () => {
+        let arrive: (value: unknown) => void = () => {};
+        disagreementVerdicts.mockReturnValue(
+            new Promise((resolve) => {
+                arrive = resolve;
+            })
+        );
+        await loadFile();
+        fireEvent.click(await screen.findByTestId("verdict-disagreement-row"));
+        expect(screen.getByTestId("verdict-disagreement-loading")).toBeTruthy();
+        expect(screen.queryByText(/is not in the store/)).toBeNull();
+        arrive({ verdicts: [VERDICT_A], storeRead: true });
+        expect(await screen.findByTestId("static-board")).toBeTruthy();
+        expect(screen.queryByTestId("verdict-disagreement-loading")).toBeNull();
+    });
+
+    it("says the Verdict is not in the store once opening is done without it", async () => {
+        disagreementVerdicts.mockResolvedValue({
+            verdicts: [],
+            storeRead: true,
+        });
+        await loadFile();
+        fireEvent.click(await screen.findByTestId("verdict-disagreement-row"));
+        expect(await screen.findByText(/is not in the store/)).toBeTruthy();
+        expect(screen.queryByTestId("verdict-disagreement-loading")).toBeNull();
+    });
+
+    it("titles each row with the turn, the step and the two moves", async () => {
+        await loadFile();
+        await waitFor(() =>
+            expect(
+                screen.getByTestId("verdict-disagreement-title").textContent
+            ).toContain("Turn 5")
+        );
+        const title = screen.getByTestId(
+            "verdict-disagreement-title"
+        ).textContent;
+        expect(title).toContain("You: Pass priority");
+        expect(title).toContain(
+            "Model: Cast Lightning Bolt targeting Grizzly Bears"
+        );
+    });
 
     it('lists a standing "I was right" as Guideline material and marks the row ruled', async () => {
         rulings = [
@@ -343,8 +499,107 @@ describe("the disagreement review", () => {
         const material = screen.getByTestId("verdict-guideline-material");
         expect(material.textContent).toContain("Guideline material (1)");
         expect(material.textContent).toContain("Bolt is held for the flier");
+        // A ruled one is folded away under "Ruled"; nothing is left to rule.
+        const ruled = screen.getByTestId("verdict-disagreement-group-ruled");
+        expect(
+            screen.queryAllByTestId("verdict-disagreement-row")
+        ).toHaveLength(0);
+        fireEvent.click(ruled.querySelector("button")!);
         expect(
             (await screen.findByTestId("verdict-disagreement-row")).textContent
         ).toContain("I was right");
+    });
+
+    it("lists the ones to rule open and the ruled ones folded", async () => {
+        rulings = [
+            {
+                _id: "r1" as JudgeRuling["_id"],
+                verdictId: ID_B,
+                ruling: "owner",
+                modelMove: "Pass priority",
+                modelReasoning: "…",
+                model: "claude-opus-5-5",
+                promptVersion: "judge-2",
+                author: "Owner",
+                createdAt: 1,
+            },
+        ];
+        const twoDisagree: JudgeResultRead = {
+            ...RESULT,
+            answers: [answer(ID_A, 2, false), answer(ID_B, 2, false)],
+        };
+        await loadFile(twoDisagree);
+        const toRule = screen.getByTestId("verdict-disagreement-group-open");
+        const ruled = screen.getByTestId("verdict-disagreement-group-ruled");
+        expect(toRule.textContent).toContain("To rule");
+        expect(
+            toRule.querySelectorAll('[data-testid="verdict-disagreement-row"]')
+        ).toHaveLength(1);
+        expect(
+            ruled.querySelector("button")!.getAttribute("aria-expanded")
+        ).toBe("false");
+        expect(
+            ruled.querySelectorAll('[data-testid="verdict-disagreement-row"]')
+        ).toHaveLength(0);
+        fireEvent.click(ruled.querySelector("button")!);
+        expect(
+            ruled.querySelectorAll('[data-testid="verdict-disagreement-row"]')
+        ).toHaveLength(1);
+    });
+
+    it("opens a disagreement at its own route", async () => {
+        await loadFile();
+        fireEvent.click(await screen.findByTestId("verdict-disagreement-row"));
+        expect(navigations).toEqual([
+            {
+                to: "/admin/verdicts/$verdictId",
+                params: { verdictId: ID_A },
+            },
+        ]);
+        expect(
+            await screen.findByTestId("verdict-disagreement-detail")
+        ).toBeTruthy();
+    });
+
+    it("reopens a linked disagreement from this tab's session, without the file", async () => {
+        await loadFile();
+        expect(
+            window.sessionStorage.getItem(DISAGREEMENTS_STORAGE_KEY)
+        ).toContain(ID_A);
+        // A reload straight onto the disagreement's address.
+        currentId = ID_A;
+        disagreementVerdicts.mockClear();
+        const second = render(<Harness />);
+        await waitFor(() =>
+            expect(disagreementVerdicts).toHaveBeenCalledWith({
+                verdictIds: [ID_A],
+            })
+        );
+        expect(await second.findAllByTestId("verdict-model-move")).toHaveLength(
+            1
+        );
+        expect(await second.findAllByTestId("static-board")).not.toHaveLength(
+            0
+        );
+    });
+
+    it("says so when no file is loaded for a linked disagreement", () => {
+        currentId = ID_A;
+        render(<Harness />);
+        expect(
+            screen.getByText(/No judge result file is loaded in this tab/)
+        ).toBeTruthy();
+        expect(disagreementVerdicts).not.toHaveBeenCalled();
+    });
+
+    it("names the cards each candidate picks in the rebuilt board", async () => {
+        candidateCards = [[], ["Grizzly Bears"], ["Grizzly Bears"]];
+        await loadFile();
+        fireEvent.click(await screen.findByTestId("verdict-disagreement-row"));
+        expect(
+            (await screen.findByTestId("verdict-candidates")).textContent
+        ).toContain(
+            "Cast Lightning Bolt targeting Grizzly Bears: Grizzly Bears"
+        );
     });
 });

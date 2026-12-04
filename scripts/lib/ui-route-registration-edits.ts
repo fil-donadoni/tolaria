@@ -10,6 +10,15 @@
  * the screen itself is placed by its own route module, which forces `full` if
  * no surface declares it.
  *
+ * A diff to the router that only adds, edits or removes STAFF-ONLY routes —
+ * nested under the admin layout, rendering a staff-only page module
+ * (`isStaffOnlyRouteEntry`) — is not global either (owner ruling, the
+ * disagreement review's `/admin/verdicts/$verdictId`): such a route renders
+ * only inside the admin gate, which no product surface passes through, and
+ * its page module is placed by the scope's staff-only rule. The
+ * design-system page sits under the same layout but renders a walked module,
+ * so an edit to its row stays global.
+ *
  * FAIL-CLOSED, by reconstruction. Removing the recognised new blocks from the
  * new source must give back the OLD source byte for byte, so an edited row, a
  * dynamic path, an extra key or a change elsewhere in the file all answer
@@ -20,6 +29,7 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { ORIGIN_BASE } from "./branches.ts";
+import { isStaffOnlyRouteEntry } from "./ui-staff-routes.ts";
 
 export const ROUTER_FILE = "src/router.tsx";
 export const SHELL_CHROME_FILE = "src/lib/shellChrome.ts";
@@ -86,8 +96,91 @@ export function isAdditiveRouteRegistration(
     return names.length > 0 && stripped === oldSource;
 }
 
+/** A lazily loaded `createRoute` block with its leading comment lines, any
+ *  parent, any path. */
+const ANY_ROUTE_BLOCK =
+    /(?:^\/\/.*\n)*^const (\w+Route) = createRoute\(\{\n {4}getParentRoute: \(\) => (\w+),\n {4}path: "([^"\n]+)",\n {4}component: lazyRouteComponent\(\s*\(\) => import\("\.\/(routes\/[\w/-]+\.route)"\),?\s*\),\n\}\);\n\n/gm;
+
+/** The routes of `source` that are staff-only: a strict descendant of
+ *  `adminRoute` whose page module is a staff-only route entry. */
+function staffOnlyRoutes(source: string): Set<string> {
+    const parentOf = new Map<string, string>();
+    const moduleOf = new Map<string, string>();
+    for (const m of source.matchAll(ANY_ROUTE_BLOCK)) {
+        parentOf.set(m[1], m[2]);
+        moduleOf.set(m[1], `src/${m[4]}.tsx`);
+    }
+    const underAdmin = (name: string): boolean => {
+        const seen = new Set<string>();
+        let at = parentOf.get(name);
+        while (at !== undefined && !seen.has(at)) {
+            if (at === "adminRoute") return true;
+            seen.add(at);
+            at = parentOf.get(at);
+        }
+        return false;
+    };
+    return new Set(
+        [...moduleOf.keys()].filter(
+            (name) =>
+                underAdmin(name) && isStaffOnlyRouteEntry(moduleOf.get(name)!)
+        )
+    );
+}
+
+/** `source` without the named routes: their blocks, their lines in the route
+ *  tree, and the `addChildren([…])` wrappers they open, children included. */
+function withoutRoutes(source: string, names: ReadonlySet<string>): string {
+    const out = source.replace(
+        ANY_ROUTE_BLOCK,
+        (block: string, name: string) => (names.has(name) ? "" : block)
+    );
+    const lines = out.split("\n");
+    const kept: string[] = [];
+    for (let i = 0; i < lines.length; i++) {
+        const leaf = /^( +)(\w+),$/.exec(lines[i]);
+        if (leaf && names.has(leaf[2])) continue;
+        const wrapper = /^( +)(\w+)\.addChildren\(\[$/.exec(lines[i]);
+        if (wrapper && names.has(wrapper[2])) {
+            const close = `${wrapper[1]}]),`;
+            let j = i + 1;
+            while (j < lines.length && lines[j] !== close) j++;
+            if (j === lines.length) return source; // unbalanced: keep it all
+            i = j;
+            continue;
+        }
+        kept.push(lines[i]);
+    }
+    return kept.join("\n");
+}
+
+/** Only staff-only routes added, edited or removed (see the module doc):
+ *  without every staff-only route of either side, the two sources are equal
+ *  byte for byte — and they differ. */
+export function isStaffOnlyRouteEdit(
+    oldSource: string,
+    newSource: string
+): boolean {
+    if (oldSource === newSource) return false;
+    const oldStaff = staffOnlyRoutes(oldSource);
+    const newStaff = staffOnlyRoutes(newSource);
+    const staff = new Set([...oldStaff, ...newStaff]);
+    // A name staff-only on one side only, yet present on both (its parent or
+    // page moved into or out of the staff set), is no staff-only edit.
+    for (const name of staff) {
+        const inOld = oldSource.includes(`const ${name} =`);
+        const inNew = newSource.includes(`const ${name} =`);
+        if ((inOld && !oldStaff.has(name)) || (inNew && !newStaff.has(name)))
+            return false;
+    }
+    return (
+        staff.size > 0 &&
+        withoutRoutes(oldSource, staff) === withoutRoutes(newSource, staff)
+    );
+}
+
 /** The changed paths whose diff against the merge-base only registers a new
- *  static route. Anything that cannot be read stays out of the set: the scope
+ *  static route, or (the router) only touches staff-only routes. Anything that cannot be read stays out of the set: the scope
  *  walks MORE, never less. */
 export function additiveRegistrationsSinceBase(
     changed: readonly string[],
@@ -95,7 +188,12 @@ export function additiveRegistrationsSinceBase(
 ): Set<string> {
     const additive = new Set<string>();
     const rules = [
-        [ROUTER_FILE, isAdditiveRouteRegistration],
+        [
+            ROUTER_FILE,
+            (before: string, after: string) =>
+                isAdditiveRouteRegistration(before, after) ||
+                isStaffOnlyRouteEdit(before, after),
+        ],
         [SHELL_CHROME_FILE, isAdditiveShellRule],
     ] as const;
     for (const [file, rule] of rules) {
