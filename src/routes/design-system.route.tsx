@@ -37,6 +37,7 @@ const TOC: Array<[string, string]> = [
     ["board-dialogs", "16 Board dialogs"],
     ["overlays", "17 Cross-cutting overlays"],
     ["cast-pickers", "18 Cast pickers"],
+    ["deck-tile", "19 Deck tile"],
 ];
 
 export default function DesignSystemRoute() {

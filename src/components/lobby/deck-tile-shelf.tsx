@@ -65,7 +65,7 @@ export default function DeckTileShelf({
                 }
                 disabled={selecting && (selected || !deck.isLegal)}
                 aria-label={name}
-                className="block w-full text-left focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-default"
+                className="block w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent disabled:cursor-default"
             >
                 <FeaturedDeckArt
                     featuredCardId={deck.featuredCardId}

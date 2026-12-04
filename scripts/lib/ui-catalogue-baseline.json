@@ -28,22 +28,22 @@
         {
             "entity": "pageOutsideModel",
             "file": "src/routes/deck-builder.route.tsx",
-            "reason": "an immersive route: the board, the draft room or a deckbuilder owns the whole viewport, so it takes no page container by design (PRD #11621 \u00a7E, issue #11636)"
+            "reason": "an immersive route: the board, the draft room or a deckbuilder owns the whole viewport, so it takes no page container by design (PRD #11621 §E, issue #11636)"
         },
         {
             "entity": "pageOutsideModel",
             "file": "src/routes/game.route.tsx",
-            "reason": "an immersive route: the board, the draft room or a deckbuilder owns the whole viewport, so it takes no page container by design (PRD #11621 \u00a7E, issue #11636)"
+            "reason": "an immersive route: the board, the draft room or a deckbuilder owns the whole viewport, so it takes no page container by design (PRD #11621 §E, issue #11636)"
         },
         {
             "entity": "pageOutsideModel",
             "file": "src/routes/limited-deck-builder.route.tsx",
-            "reason": "an immersive route: the board, the draft room or a deckbuilder owns the whole viewport, so it takes no page container by design (PRD #11621 \u00a7E, issue #11636)"
+            "reason": "an immersive route: the board, the draft room or a deckbuilder owns the whole viewport, so it takes no page container by design (PRD #11621 §E, issue #11636)"
         },
         {
             "entity": "pageOutsideModel",
             "file": "src/routes/limited-draft-room.route.tsx",
-            "reason": "an immersive route: the board, the draft room or a deckbuilder owns the whole viewport, so it takes no page container by design (PRD #11621 \u00a7E, issue #11636)"
+            "reason": "an immersive route: the board, the draft room or a deckbuilder owns the whole viewport, so it takes no page container by design (PRD #11621 §E, issue #11636)"
         },
         {
             "entity": "pageOutsideModel",
@@ -78,17 +78,17 @@
         {
             "entity": "rawButton",
             "file": "src/components/lobby/deck-tile-shelf.tsx",
-            "reason": "the shared deck tile itself: the one module that builds a deck's tile-wide activation button for the home, the match setup, the join list and the Limited Deck Archive (PRD #11621 \u00a7I, issue #11639)"
+            "reason": "the shared deck tile itself: the one module that builds a deck's tile-wide activation button for the home, the match setup, the join list and the Limited Deck Archive (PRD #11621 §I, issue #11639)"
         },
         {
             "entity": "handRolledFrame",
             "file": "src/components/lobby/deck-tile-shelf.tsx",
-            "reason": "the shared deck tile itself: the one module that builds a deck's tile frame for the home, the match setup, the join list and the Limited Deck Archive (PRD #11621 \u00a7I, issue #11639)"
+            "reason": "the shared deck tile itself: the one module that builds a deck's tile frame for the home, the match setup, the join list and the Limited Deck Archive (PRD #11621 §I, issue #11639)"
         },
         {
             "entity": "rawButton",
             "file": "src/components/lobby/deck-tile-row.tsx",
-            "reason": "the shared deck tile itself: the one module that builds a deck's row-wide overlay activation button for the home, the match setup, the join list and the Limited Deck Archive (PRD #11621 \u00a7I, issue #11639)"
+            "reason": "the shared deck tile itself: the one module that builds a deck's row-wide overlay activation button for the join list and the Limited Deck Archive (PRD #11621 §I, issue #11639)"
         }
     ],
     "baseline": {
