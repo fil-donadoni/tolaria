@@ -47,21 +47,22 @@ export function modelMoveLabel(position: ReviewPosition): string {
     return at < 0 ? "(no candidate)" : position.candidates[at].label;
 }
 
-/** The candidate the Bot played, by its label. */
-export function botMoveLabel(position: ReviewPosition): string {
-    const at = candidateIndexOf(position.candidates, [position.botPickIndex]);
-    return at < 0 ? "(no candidate)" : position.candidates[at].label;
-}
-
 /** The two moves the owner rules between, in one line: "Model: X · Bot: Y",
- *  or "Model and Bot: X" when they are the same candidate. */
+ *  or "Model and Bot: X" when they are the same candidate. A move in no
+ *  candidate (a hand-edited or stale file) never reads as agreement. */
 export function movesLine(position: ReviewPosition): string {
-    const model = modelMoveLabel(position);
-    const bot = botMoveLabel(position);
-    const same =
-        candidateIndexOf(position.candidates, position.model.verdictIndexes) ===
-        candidateIndexOf(position.candidates, [position.botPickIndex]);
-    return same ? `Model and Bot: ${model}` : `Model: ${model} · Bot: ${bot}`;
+    const modelAt = candidateIndexOf(
+        position.candidates,
+        position.model.verdictIndexes
+    );
+    const botAt = candidateIndexOf(position.candidates, [
+        position.botPickIndex,
+    ]);
+    const label = (at: number) =>
+        at < 0 ? "(no candidate)" : position.candidates[at].label;
+    return modelAt >= 0 && modelAt === botAt
+        ? `Model and Bot: ${label(modelAt)}`
+        : `Model: ${label(modelAt)} · Bot: ${label(botAt)}`;
 }
 
 /** A ruling in a few words, or "Not ruled". */
