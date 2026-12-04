@@ -123,7 +123,6 @@ describe("modal scrim carries the heavy blur (#1891)", () => {
             "components/board/library-order/library-order-picker.tsx",
             "components/board/trigger-order-prompt.tsx",
             "components/board/random-reveal-overlay.tsx",
-            "components/board/reveal-notification-overlay.tsx",
             "components/cards/card-preview.tsx",
             "components/ui/dialog.tsx",
             "components/ui/action-sheet.tsx",

@@ -22,33 +22,33 @@ export default function NoticeRow({ item }: { item: NoticeItem }) {
     }, [alarm, item.key, durationMs]);
 
     return (
-        <li
-            data-testid="notice-row"
-            data-kind={item.kind}
-            role={alarm ? "alert" : "status"}
-            aria-live={alarm ? "assertive" : "polite"}
-            className="flex min-w-0 items-center gap-2 px-2 py-1.5 sm:gap-3 sm:px-3 sm:py-2"
-        >
-            <span
-                aria-hidden
-                className={`size-2 shrink-0 rounded-full ${alarm ? "bg-danger-strong" : "bg-success-strong"}`}
-            />
-            <p
-                className={`min-w-0 flex-1 line-clamp-3 text-xs sm:text-sm ${alarm ? "text-display text-danger-strong" : "text-text"}`}
+        <li data-testid="notice-row" data-kind={item.kind}>
+            <div
+                role={alarm ? "alert" : "status"}
+                aria-live={alarm ? "assertive" : "polite"}
+                className="flex min-w-0 items-center gap-2 px-2 py-1.5 sm:gap-3 sm:px-3 sm:py-2"
             >
-                {withSymbols(item.message)}
-            </p>
-            {item.trailing}
-            <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={item.onDismiss}
-                aria-label={alarm ? "Dismiss error" : "Dismiss notice"}
-                className="min-h-[max(var(--touch-min),1.5rem)] min-w-[max(var(--touch-min),1.5rem)] px-1"
-            >
-                <X aria-hidden className="size-4" />
-            </Button>
+                <span
+                    aria-hidden
+                    className={`size-2 shrink-0 rounded-full ${alarm ? "bg-danger-strong" : "bg-success-strong"}`}
+                />
+                <p
+                    className={`min-w-0 flex-1 line-clamp-3 text-xs sm:text-sm ${alarm ? "text-display text-danger-strong" : "text-text"}`}
+                >
+                    {withSymbols(item.message)}
+                </p>
+                {item.trailing}
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    onClick={item.onDismiss}
+                    aria-label={alarm ? "Dismiss error" : "Dismiss notice"}
+                    className="min-h-[max(var(--touch-min),1.5rem)] min-w-[max(var(--touch-min),1.5rem)] px-1"
+                >
+                    <X aria-hidden className="size-4" />
+                </Button>
+            </div>
         </li>
     );
 }

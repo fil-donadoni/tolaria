@@ -61,7 +61,7 @@ export default function NoticeColumn({
         // each side below `sm`; content-hugging from `sm` up.
         <div
             data-testid="notice-column"
-            className="pointer-events-none fixed left-1/2 top-12 z-modal flex -translate-x-1/2 justify-center max-sm:w-[calc(100vw-2rem)] max-sm:max-w-sm sm:top-14"
+            className="pointer-events-none fixed left-1/2 top-20 z-modal flex -translate-x-1/2 justify-center max-sm:w-[calc(100vw-2rem)] max-sm:max-w-sm sm:top-24"
         >
             <Panel
                 density="compact"

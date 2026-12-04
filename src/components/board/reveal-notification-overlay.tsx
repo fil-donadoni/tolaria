@@ -89,7 +89,7 @@ export default function RevealNotificationOverlay() {
             data-testid="reveal-box"
             role="status"
             aria-live="polite"
-            className="pointer-events-none fixed left-2 top-2 z-modal max-w-[calc(100vw-1rem)]"
+            className="pointer-events-none fixed left-2 top-2 z-modal max-w-[calc(50vw-0.5rem)] sm:max-w-sm"
         >
             <Panel
                 density="compact"
@@ -115,7 +115,10 @@ export default function RevealNotificationOverlay() {
                 ) : (
                     <div className="flex flex-wrap items-center gap-2">
                         {active.cards.map((c) => (
-                            <div key={c.instanceId} className="w-24 aspect-5/7">
+                            <div
+                                key={c.instanceId}
+                                className="w-16 aspect-5/7 sm:w-24"
+                            >
                                 <CardImage
                                     card={{ id: c.cardId }}
                                     sizes="96px"
