@@ -1151,8 +1151,23 @@ const themeInline = properties(
     )
 );
 
+/** Rendered size of a `type-*` step, read from its `@utility` body (rem → px). */
+function cssStepPx(utility: string): number {
+    return pxValue(
+        `${parseFloat(properties(utilityBody(utility))["font-size"]) * 16}px`
+    );
+}
+
+/** `@utility type-*` names in stylesheet order. */
+function cssTypeUtilities(): string[] {
+    return [...stripComments(css).matchAll(/@utility (type-[a-z-]+) \{/g)].map(
+        (m) => m[1]
+    );
+}
+
 describe("catalogue scale — text steps (issue #11625)", () => {
     it("declares seven steps: the PRD's six plus the owner's display", () => {
+        expect(cssTypeUtilities()).toEqual(TEXT_STEPS.map((t) => t.utility));
         expect(TEXT_STEPS.map((t) => t.step)).toEqual([
             "display",
             "page title",
@@ -1184,11 +1199,15 @@ describe("catalogue scale — text steps (issue #11625)", () => {
     );
 
     it("nothing under 12px but the uppercase label, at 11px", () => {
-        for (const t of TEXT_STEPS) {
-            if (t.uppercase) expect(t.px, t.utility).toBe(11);
-            else expect(t.px, t.utility).toBeGreaterThanOrEqual(12);
+        const uppercase = cssTypeUtilities().filter(
+            (u) => properties(utilityBody(u))["text-transform"] === "uppercase"
+        );
+        expect(uppercase).toHaveLength(1);
+        for (const utility of cssTypeUtilities()) {
+            const px = cssStepPx(utility);
+            if (uppercase.includes(utility)) expect(px, utility).toBe(11);
+            else expect(px, utility).toBeGreaterThanOrEqual(12);
         }
-        expect(TEXT_STEPS.filter((t) => t.uppercase)).toHaveLength(1);
     });
 
     it("the uppercase step is the only one uppercased, on the one caps tracking", () => {
@@ -1204,7 +1223,7 @@ describe("catalogue scale — text steps (issue #11625)", () => {
     });
 
     it("steps are strictly decreasing, largest first", () => {
-        const px = TEXT_STEPS.map((t) => t.px);
+        const px = cssTypeUtilities().map(cssStepPx);
         expect([...px].sort((a, b) => b - a)).toEqual(px);
         expect(new Set(px).size).toBe(px.length);
     });
@@ -1237,6 +1256,9 @@ describe("catalogue scale — radius, shadow, caps tracking (issue #11625)", () 
     });
 
     it("three shadow levels — resting, raised, floating", () => {
+        expect(
+            Object.keys(themeInline).filter((k) => k.startsWith("--shadow-"))
+        ).toEqual(SHADOW_TOKENS.map((t) => t.name));
         expect(SHADOW_TOKENS.map((t) => t.name)).toEqual([
             "--shadow-resting",
             "--shadow-raised",
