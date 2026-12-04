@@ -8461,6 +8461,11 @@ function collectRefUses(value: unknown, keyHint: string, out: RefUse[]): void {
                                 // exactly like `target`; its `source` shares the
                                 // `createTokenCopy.source` row below.
                                 keyHint === "onto" ||
+                                // `attach.attachment` (issue #3248) — the
+                                // attached object when it is not `$source`, an
+                                // `EffectObjectSelector` exactly like `target`
+                                // (`{ ref: "$each" }` over a target group).
+                                keyHint === "attachment" ||
                                 // `dealDamage.to`'s `{ attackTargetOf }` (issue
                                 // #3244) — names the ATTACKING CREATURE, an
                                 // `EffectObjectSelector` exactly like `target`.

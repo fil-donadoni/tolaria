@@ -744,6 +744,12 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
         "whenever enchanted creature is dealt damage",
         { kind: "damage-taken", scope: "host" },
     ],
+    // CR 508.3a + CR 509.3a + CR 303.4b — the Aura host declared as an
+    // attacker or as a blocker, one line; "it" names that host.
+    [
+        "whenever enchanted creature attacks or blocks",
+        { kind: "attacks-or-blocks", scope: "host" },
+    ],
     // CR 605.1b + CR 303.4b — the Aura host tapped for mana.
     [
         "whenever enchanted land is tapped for mana",

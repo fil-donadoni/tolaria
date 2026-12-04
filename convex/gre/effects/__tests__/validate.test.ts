@@ -10052,3 +10052,30 @@ describe("reading an announced Target an earlier Op removed (CR 608.2h, issue #2
         );
     });
 });
+
+describe("validateEffectScript — attach.attachment reads an object position (CR 701.3a, issue #3248)", () => {
+    const attachEach: EffectOp[] = [
+        {
+            op: "forEach",
+            select: { set: "targets" },
+            effects: [
+                {
+                    op: "attach",
+                    target: { target: 0 },
+                    attachment: { ref: "$each" },
+                },
+            ],
+        },
+    ];
+
+    it("accepts a forEach-bound $each as the attached object, not a bare number", () => {
+        expect(
+            validateEffectScript(
+                host({
+                    effects: attachEach,
+                    targetRequirement: { type: "Creature", count: 1 },
+                })
+            )
+        ).toEqual([]);
+    });
+});

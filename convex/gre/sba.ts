@@ -802,10 +802,16 @@ function permanentDefinition(card: CardInstanceState) {
 }
 
 /** CR 205.4a — true when the permanent currently has the Legendary supertype.
- *  The supertype lives on the (possibly copied) card definition, not on the
- *  instance; a Clone copying a Legendary creature reads Legendary here, and so
+ *  The supertype lives on the (possibly copied) card definition, or on the
+ *  instance when a layer-4 effect grants it; a Clone copying a Legendary creature reads Legendary here, and so
  *  does a copy whose "except" clause made it legendary (CR 707.9b). */
 function isLegendaryPermanent(card: CardInstanceState): boolean {
+    // CR 205.4a + CR 613.1d — a layer-4 `supertype-set` effect adds or removes
+    // the supertype on top of the copiable one ("is a legendary Soldier").
+    if ((card.grantedSupertypes ?? []).some((g) => g.supertype === "Legendary"))
+        return true;
+    if ((card.removedSupertypes ?? []).some((r) => r.supertype === "Legendary"))
+        return false;
     return hasCopiableSupertype(permanentDefinition(card), card, "Legendary");
 }
 
