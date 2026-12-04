@@ -384,6 +384,38 @@ const GOLDENS: readonly (readonly [string, OracleCard, object])[] = [
             ],
         },
     ],
+    [
+        "the Aura host attacks or blocks (CR 303.4b, CR 508.3a, CR 509.3a)",
+        {
+            oracleId: "950e345d-455e-4bd4-be8e-bc3381ac3050",
+            name: "Luminous Wake",
+            manaCost: "{2}{W}",
+            typeLine: "Enchantment — Aura",
+            oracleText:
+                "Enchant creature\nWhenever enchanted creature attacks or blocks, you gain 4 life.",
+            layout: "normal",
+        },
+        {
+            name: "Luminous Wake",
+            types: ["Enchantment"],
+            subtypes: ["Aura"],
+            manaCost: { X: 2, W: 1 },
+            oracleText:
+                "Enchant creature\nWhenever enchanted creature attacks or blocks, you gain 4 life.",
+            targetRequirement: { type: "Creature", count: 1 },
+            triggerDescriptors: [
+                {
+                    id: "luminous-wake-trigger",
+                    oracleText:
+                        "Whenever enchanted creature attacks or blocks, you gain 4 life.",
+                    head: { kind: "attacks-or-blocks", scope: "host" },
+                    effects: [
+                        { op: "gainLife", player: "controller", amount: 4 },
+                    ],
+                },
+            ],
+        },
+    ],
 ];
 
 function creature(oracleText: string) {
@@ -433,6 +465,14 @@ describe("combat-role trigger heads — refused neighbours", () => {
         [
             "a creature you control attacks alone",
             "Whenever a creature you control attacks alone, you gain 1 life.",
+        ],
+        [
+            "the host attacks or blocks alone",
+            "Whenever enchanted creature attacks or blocks alone, you gain 1 life.",
+        ],
+        [
+            "the 'when' opener on the host attacks or blocks",
+            "When enchanted creature attacks or blocks, you gain 1 life.",
         ],
         [
             "attacks or blocks alone",
