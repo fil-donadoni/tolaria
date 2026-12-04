@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 /** One collapsible group of the disagreement list — the ones still to rule,
  *  or the ruled ones — with its count; open or shut by default as the
@@ -23,11 +24,13 @@ export default function VerdictDisagreementGroup({
             data-testid={`verdict-disagreement-group-${tone}`}
             className="flex flex-col gap-2"
         >
-            <button
+            <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 aria-expanded={open}
                 onClick={() => setOpen((was) => !was)}
-                className="flex items-center gap-1.5 text-left text-sm font-semibold"
+                className="self-start text-left font-semibold"
             >
                 <ChevronRight
                     aria-hidden
@@ -45,7 +48,7 @@ export default function VerdictDisagreementGroup({
                 <span className="text-xs font-normal text-text-muted">
                     {count}
                 </span>
-            </button>
+            </Button>
             {open && <ul className="flex flex-col gap-2">{children}</ul>}
         </section>
     );
