@@ -7139,6 +7139,9 @@ export const OP_EXECUTORS: {
                     ...(op.match.cardType === undefined
                         ? {}
                         : { cardType: op.match.cardType }),
+                    ...(op.match.sourceColors === undefined
+                        ? {}
+                        : { sourceColors: op.match.sourceColors }),
                 },
                 ...(op.combatOnly ? { combatOnly: true } : {}),
             });
