@@ -4967,6 +4967,51 @@ export type PileChoiceNotice = {
     cardNames: string[];
 };
 
+/** Why a permanent left the battlefield, as a Feedback Event declares it
+ *  (`gre/feedbackEvents.ts`). `lethal-damage` is the CR 704.5g / 704.5h
+ *  state-based destroy, told apart from a destroy effect (CR 701.8);
+ *  `other` covers every departure with none of the named causes (CR 704.5f
+ *  zero toughness, the legend rule, a tuck into the library). */
+export type FeedbackLeaveCause =
+    | "destroyed"
+    | "sacrificed"
+    | "lethal-damage"
+    | "exiled"
+    | "bounced"
+    | "other";
+
+/** A Feedback Event (PRD #11621 § A): what the action that produced a save
+ *  DID, declared by the engine so the client never infers it from two
+ *  snapshots. Ephemeral — one list per save, overwritten by the next, never a
+ *  log. Every field is public information: ids the board already shows, an
+ *  amount, a zone. A card's identity is never carried (a face-down permanent
+ *  leaving stays anonymous — the client knows only the id it already drew). */
+export type FeedbackEvent =
+    | {
+          /** CR 120.1 — damage dealt by `sourceId` to a player or permanent. */
+          kind: "damage";
+          sourceId: string;
+          target: { type: "player" | "permanent"; id: string };
+          amount: number;
+          /** CR 510.2 — combat damage (the client may lunge the source). */
+          combat: boolean;
+      }
+    | {
+          /** CR 603.6c — a permanent left the battlefield. */
+          kind: "left-battlefield";
+          permanentId: string;
+          /** CR 400.3 — where the card lands is its OWNER's zone. */
+          ownerId: string;
+          to: "graveyard" | "exile" | "hand" | "library";
+          cause: FeedbackLeaveCause;
+      }
+    | {
+          /** The events past the per-save cap, counted instead of listed. */
+          kind: "summary";
+          damage: number;
+          leftBattlefield: number;
+      };
+
 /** Issue #8956 — the most recent answered `name-card` / `order-top` choice, so
  *  EVERY seat can read what was announced. One slot beside
  *  {@link PileChoiceNotice}, overwritten by the next answer — never a log. A
@@ -5610,6 +5655,15 @@ export type GameState = {
     /** ADR 0053 (issue #5661) — the last pile picked; see
      *  {@link PileChoiceNotice}. Written by `submitPilePick` only. */
     lastPileChoice?: PileChoiceNotice;
+    /** The Feedback Events of the action that produced THIS save (see
+     *  {@link FeedbackEvent}), sealed by `saveGameState` from
+     *  `feedbackDraft`. Absent when the action declared none; every save
+     *  rewrites it, so it never outlives the next one. */
+    feedbackEvents?: FeedbackEvent[];
+    /** The engine's running list of Feedback Events since the state was
+     *  loaded, appended at the single event drain (`flushPendingEvents`).
+     *  Transient: never persisted, so every load starts without one. */
+    feedbackDraft?: FeedbackEvent[];
     /** Issue #8956 — see {@link ChoiceAnnouncement}. Written by the `name-card`
      *  and `order-top` submit handlers, and by every commit that puts a stack
      *  item carrying `chosenX` onto the stack (`announceChosenX`). */

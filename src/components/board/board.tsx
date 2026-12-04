@@ -96,6 +96,7 @@ import HandCardPick from "./hand-card-pick";
 import OutsideGameCardPick from "./outside-game-card-pick";
 import RevealHandView from "./reveal-hand-view";
 import RevealNotificationOverlay from "./reveal-notification-overlay";
+import FeedbackEventPlayer from "./feedback-event-player";
 import PutBackPicker from "./put-back-picker";
 import GraveyardOrderPicker from "./graveyard-order-picker";
 import MinimizedChoiceIndicator from "./minimized-choice-indicator";
@@ -371,6 +372,18 @@ export default function Board({
     // return like every other hook; undefined state yields an empty set.
     const recentArrivals = useRecentArrivals(state?.players, state?.stack);
 
+    // PRD #11621 § A — this snapshot's declared Feedback Events, keyed to its
+    // save `seq` (`FeedbackEventPlayer` plays each `seq` once).
+    const feedbackSeq = state?.seq;
+    const feedbackEvents = state?.feedbackEvents;
+    const feedback = useMemo(
+        () =>
+            feedbackSeq === undefined
+                ? undefined
+                : { seq: feedbackSeq, events: feedbackEvents },
+        [feedbackSeq, feedbackEvents]
+    );
+
     // Pile-pick confirmation (ADR 0053, issue #5661) for EVERY seat — the
     // divider included, who never submitted it — off the snapshot's one-slot
     // `lastPileChoice`. Above the early returns like every other hook.
@@ -571,6 +584,7 @@ export default function Board({
                 cityBlessingIds: state.cityBlessingIds,
                 playerRestrictions: state.playerRestrictions,
                 pendingReveals: state.pendingReveals,
+                feedback,
                 recentArrivals,
                 showAllCards,
                 debugAllActions,
@@ -955,6 +969,7 @@ export default function Board({
                                                             gameId={gameId}
                                                         />
                                                     )}
+                                                <FeedbackEventPlayer />
                                                 <HandCardPick />
                                                 <OutsideGameCardPick />
                                                 <RevealHandView />

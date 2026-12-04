@@ -20,6 +20,7 @@ import {
 } from "./gre/serialize";
 import { actingPlayerFor, activeTurnControls } from "./gre/turnControl";
 import { syncAnnouncementWindow } from "./gre/libraryReveal";
+import { sealFeedbackEvents } from "./gre/feedbackEvents";
 import { projectPublicState } from "./gameProjections";
 import { internal } from "./_generated/api";
 import { planBotDeadline, type BotDeadlineTick } from "./botDeadline";
@@ -365,6 +366,9 @@ export async function saveGameState(
             return persisted;
         });
     }
+    // PRD #11621 § A — this save's Feedback Events are the ones the engine
+    // declared since the load; the loaded snapshot's list is replaced.
+    sealFeedbackEvents(state as GameState);
     // CR 401.5 — open, carry or close the announcement window's frozen
     // library tops. Read off the previous snapshot, which no action of this
     // mutation has touched yet.

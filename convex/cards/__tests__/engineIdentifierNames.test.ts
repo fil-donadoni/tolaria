@@ -125,6 +125,11 @@ const RULES_VOCABULARY_NAMES: ReadonlyArray<{
             "plain English verb — `recallCapturedBinding` recalls a binding, not the card",
     },
     {
+        card: "Feedback",
+        vocabulary:
+            "plain English noun — `feedbackEvents` / `feedbackDraft` carry the Feedback Events the board animates (GLOSSARY.md § Feedback Event), not the Aura",
+    },
+    {
         card: "Suppress",
         vocabulary:
             'plain English verb — `abilitiesSuppressedBy` / `suppressDamagePrevention` predate the card (issue #3812) and name ability removal and "can\'t be prevented", not it',
