@@ -4,7 +4,13 @@
 // Your Tables naming and its Show all cap, and the Decks section's Format
 // filter, deck-or-card search and New Deck.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, fireEvent, cleanup, waitFor } from "@testing-library/react";
+import {
+    render,
+    fireEvent,
+    cleanup,
+    waitFor,
+    screen,
+} from "@testing-library/react";
 // Static import: `vi.mock` is hoisted above all imports, so the lobby module
 // graph loads fully mocked; importing it during collection keeps its one-time
 // transform off the per-test timeout budget.
@@ -71,6 +77,11 @@ const mutations: Record<string, unknown> = {};
 
 vi.mock("@tanstack/react-router", () => ({
     useNavigate: () => navigate,
+    Link: ({ to, children, ...rest }: Record<string, unknown>) => (
+        <a href={to as string} {...rest}>
+            {children as never}
+        </a>
+    ),
 }));
 
 vi.mock("convex/react", () => ({
@@ -298,20 +309,20 @@ describe("Lobby home — Decks (stories 10–14)", () => {
             e.getAttribute("data-home-deck")
         );
 
-    it("filters by Format and by deck or card name", () => {
+    const rail = (name: string) =>
+        screen
+            .getAllByRole("radio")
+            .find((r) => r.textContent?.startsWith(name))!;
+
+    it("shows one Format at a time and searches by deck or card name", () => {
         const { container, getByLabelText, getByText } = render(<Lobby />);
-        expect(deckIds(container)).toEqual([
-            "mono-red-burn",
-            "white-weenie",
-            "premodern-elves",
-        ]);
-        fireEvent.change(getByLabelText("Filter decks by format"), {
-            target: { value: "premodern" },
-        });
+        // A new player lands on the first Format; it has no deck here.
+        expect(deckIds(container)).toEqual([]);
+        fireEvent.click(rail("Old School"));
+        expect(deckIds(container)).toEqual(["mono-red-burn", "white-weenie"]);
+        fireEvent.click(rail("Premodern"));
         expect(deckIds(container)).toEqual(["premodern-elves"]);
-        fireEvent.change(getByLabelText("Filter decks by format"), {
-            target: { value: "all" },
-        });
+        fireEvent.click(rail("Old School"));
         fireEvent.change(getByLabelText("Search decks or cards"), {
             target: { value: "savannah" },
         });
@@ -320,7 +331,8 @@ describe("Lobby home — Decks (stories 10–14)", () => {
     });
 
     it("a tile opens its deck; New Deck opens the builder on the Format", () => {
-        const { container, getByLabelText, getByRole } = render(<Lobby />);
+        const { container, getByRole } = render(<Lobby />);
+        fireEvent.click(rail("Old School"));
         fireEvent.click(
             container.querySelector('[data-home-deck="white-weenie"]')!
         );
@@ -328,9 +340,7 @@ describe("Lobby home — Decks (stories 10–14)", () => {
             to: "/decks/$slug",
             params: { slug: "white-weenie" },
         });
-        fireEvent.change(getByLabelText("Filter decks by format"), {
-            target: { value: "premodern" },
-        });
+        fireEvent.click(rail("Premodern"));
         fireEvent.click(getByRole("button", { name: "+ New Deck" }));
         expect(navigate).toHaveBeenCalledWith({
             to: "/decks/create",

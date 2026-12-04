@@ -3145,8 +3145,8 @@ export const SURFACES: readonly Surface[] = [
                 check: "visible",
             },
             {
-                label: "decks: Format filter",
-                locator: { role: "combobox", name: "Filter decks by format" },
+                label: "decks: Format rail",
+                locator: { role: "radiogroup", name: "Format" },
                 check: "reachable",
             },
             {

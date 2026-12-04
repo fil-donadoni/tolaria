@@ -4,12 +4,11 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { DEFAULT_DIFFICULTY } from "@convex/gre";
 import {
-    DEFAULT_DECK_FORMAT_FILTER,
     DEFAULT_GAMES_FORMAT,
-    getStoredDeckFormatFilter,
+    getStoredShelfFormat,
     getStoredDifficulty,
     getStoredGamesFormat,
-    storeDeckFormatFilter,
+    storeShelfFormat,
     storeDifficulty,
     storeGamesFormat,
 } from "../session";
@@ -85,27 +84,19 @@ describe("games format persistence (PRD #387)", () => {
     });
 });
 
-describe("deck-list format filter persistence (issue #513)", () => {
+describe("deck shelf Format persistence (issues #513, #11692)", () => {
     beforeEach(() => {
         localStorage.clear();
     });
 
-    it("defaults to 'all' when unset", () => {
-        expect(getStoredDeckFormatFilter()).toBe(DEFAULT_DECK_FORMAT_FILTER);
-        expect(DEFAULT_DECK_FORMAT_FILTER).toBe("all");
+    it("is null when nothing was remembered", () => {
+        expect(getStoredShelfFormat()).toBeNull();
     });
 
-    it("round-trips 'all' and each FormatId", () => {
-        storeDeckFormatFilter("alpha-40");
-        expect(getStoredDeckFormatFilter()).toBe("alpha-40");
-        storeDeckFormatFilter("old-school");
-        expect(getStoredDeckFormatFilter()).toBe("old-school");
-        storeDeckFormatFilter("all");
-        expect(getStoredDeckFormatFilter()).toBe("all");
-    });
-
-    it("falls back to 'all' for a stale/invalid stored value", () => {
-        localStorage.setItem("tolaria:deckFormatFilter", "standard");
-        expect(getStoredDeckFormatFilter()).toBe("all");
+    it("round-trips the chosen Format", () => {
+        storeShelfFormat("alpha-40");
+        expect(getStoredShelfFormat()).toBe("alpha-40");
+        storeShelfFormat("old-school");
+        expect(getStoredShelfFormat()).toBe("old-school");
     });
 });

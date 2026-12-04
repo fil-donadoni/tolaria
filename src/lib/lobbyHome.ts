@@ -4,7 +4,7 @@
 // PURE — no React, no Convex client. The home renders exactly what these
 // functions return; the setup it replays is the flow's own (`matchSetup.ts`),
 // so "Play again" can never start something the flow would not.
-import { FORMAT_LABELS } from "@convex/formats";
+import { FORMAT_LABELS, type FormatId } from "@convex/formats";
 import type { Id } from "@convex/_generated/dataModel";
 import type { LobbyDeck } from "./deckTypes";
 import type { ActiveGameStatus } from "./activeGameExit";
@@ -22,7 +22,6 @@ import {
 } from "./matchSetup";
 import { deckSearchHit } from "./matchSetupDeckGrid";
 import { deckPassesOrigin, type DeckOriginFilter } from "./deckOriginFilter";
-import type { DeckFormatFilter } from "./session";
 import type { LimitedEventSummaryView } from "~/hooks/useLimitedEvent";
 
 /** The art behind one home tile: a local lobby frame, one deck's featured
@@ -200,7 +199,7 @@ export interface HomeDecks {
  *  Limited, `origin` narrows further to one Limited Origin. */
 export function homeDecks(
     decks: readonly LobbyDeck[],
-    format: DeckFormatFilter,
+    format: FormatId | "all",
     query: string,
     origin: DeckOriginFilter = "all"
 ): HomeDecks {
