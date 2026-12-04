@@ -2097,7 +2097,14 @@ export function rollout(
                 state,
                 pid,
                 botId,
-                rolloutProbeCandidates(pool, state),
+                rolloutProbeCandidates(
+                    pool,
+                    state,
+                    undefined,
+                    weights.rolloutProbeTargetSign > 0
+                        ? { moverId: pid }
+                        : undefined
+                ),
                 rng,
                 weights,
                 memo
