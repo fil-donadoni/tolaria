@@ -663,15 +663,17 @@ export function lowerStaticClause(
                 },
             };
         // CR 602.5 / 605.1a — the id is a card-scoped private handle.
-        case "creature-activation-lock":
+        case "activation-lock":
             return {
                 ok: true,
                 lowered: {
                     effects: [
                         {
                             kind: "activation-restriction",
-                            id: nextId("creature-activation-lock"),
-                            filter: { types: "Creature" },
+                            id: nextId(
+                                `${clause.permanentType.toLowerCase()}-activation-lock`
+                            ),
+                            filter: { types: clause.permanentType },
                             oracleText,
                         },
                     ],

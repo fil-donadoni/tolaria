@@ -286,10 +286,14 @@ export type StaticClauseIR =
           readonly kind: "attack-prohibition";
           readonly attackers: PermanentFilter;
       }
-    /** CR 602.5 / 605.1a — "Activated abilities of creatures can't be
-     *  activated": every creature's activated abilities, mana abilities
-     *  included, are locked while the source is on the battlefield. */
-    | { readonly kind: "creature-activation-lock" }
+    /** CR 602.5 / 605.1a — "Activated abilities of creatures [artifacts]
+     *  can't be activated": every matching permanent's activated abilities,
+     *  mana abilities included, are locked while the source is on the
+     *  battlefield. */
+    | {
+          readonly kind: "activation-lock";
+          readonly permanentType: "Creature" | "Artifact";
+      }
     /** CR 603.2 — "<objects> entering [or dying] don't cause abilities to
      *  trigger": the matching objects' entering (and dying) events trigger
      *  nothing while the source is on the battlefield. */
@@ -1634,16 +1638,21 @@ export const attackProhibitionRule: Rule<StaticClauseIR> = pattern(
 
 /**
  * CR 602.5 — "Activated abilities of creatures can't be activated" (Cursed
- * Totem): a player can't begin to activate a prohibited ability. Anchored on
- * the whole sentence: no "unless they're mana abilities" exemption (CR 605.1a —
- * a mana ability is an activated ability), no other permanent noun and no
- * qualifier is read, so those neighbours refuse.
+ * Totem), "Activated abilities of artifacts can't be activated" (Null Rod,
+ * Collector Ouphe, Stony Silence): a player can't begin to activate a
+ * prohibited ability. Anchored on the whole sentence: only the two printed
+ * nouns, no "unless they're mana abilities" exemption (CR 605.1a — a mana
+ * ability is an activated ability), no controller relation and no qualifier
+ * is read, so those neighbours refuse.
  */
-export const creatureActivationLockRule: Rule<StaticClauseIR> = pattern(
-    "creature activation lock",
-    /^Activated abilities of creatures can't be activated$/,
-    (): RuleResult<StaticClauseIR> =>
-        ok({ kind: "creature-activation-lock" as const })
+export const activationLockRule: Rule<StaticClauseIR> = pattern(
+    "activation lock",
+    /^Activated abilities of (creatures|artifacts) can't be activated$/,
+    (match): RuleResult<StaticClauseIR> =>
+        ok({
+            kind: "activation-lock" as const,
+            permanentType: match[1] === "artifacts" ? "Artifact" : "Creature",
+        })
 );
 
 // ── Frame: trigger suppression (CR 603.2) ──────────────────────────────────
@@ -4312,7 +4321,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         abilityCostModifierRule,
         attackManaTaxRule,
         attackProhibitionRule,
-        creatureActivationLockRule,
+        activationLockRule,
         triggerSuppressionRule,
         castPermissionRule,
         entersTappedPlain,
