@@ -320,6 +320,9 @@ const COMPILED_TRIGGER_SOURCE_SURVIVES: Record<
     "turned-face-up": () => true,
     // CR 701.27a — the source turned over where it stands, no zone change.
     transforms: () => true,
+    // CR 701.3a — the source itself became attached; it stays on the
+    // battlefield.
+    "became-attached": () => true,
     // CR 603.8 — the source is on the battlefield with the power that triggers.
     "power-reached": () => true,
     // CR 716.2a — the level is gained by this permanent's own bar resolving.
@@ -1840,6 +1843,17 @@ const EVENT_SUBJECT_BUILDERS: Partial<
             blockerControllerId: CASTER_ID,
             blockerTypes: FILLER_CARD_DEFINITION.types,
             blockerSubtypes: FILLER_CARD_DEFINITION.subtypes ?? [],
+        }),
+    },
+    // CR 701.3a — "whenever this Equipment becomes attached to a creature"
+    // names the creature the source became attached to.
+    PERMANENT_ATTACHED: {
+        hostPermanent: (subjectId) => ({
+            type: "PERMANENT_ATTACHED",
+            attachmentId: SOURCE_PERMANENT_ID,
+            controllerId: CASTER_ID,
+            host: { type: "permanent", id: subjectId },
+            hostTypes: FILLER_CARD_DEFINITION.types,
         }),
     },
 };

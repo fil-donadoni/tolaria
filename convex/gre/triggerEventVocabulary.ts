@@ -425,6 +425,14 @@ export const EVENT_FIELD_KINDS: {
     },
     // CR 701.61a — the player who foraged.
     FORAGED: { playerId: "player" },
+    // CR 701.3a — the attachment, its controller, and the host it became
+    // attached to (a permanent or a player) with that host's types then.
+    PERMANENT_ATTACHED: {
+        attachmentId: "object",
+        controllerId: "player",
+        host: "target",
+        hostTypes: "scalar",
+    },
 };
 
 /** What the lowering needs from its caller to name the ids in an event: the
