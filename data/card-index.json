@@ -108471,6 +108471,14 @@
         "source": "compiled"
     },
     {
+        "name": "Valakut, the Molten Pinnacle",
+        "scryfallId": "37bce60d-2cb0-4772-9f5c-122a7ed426a0",
+        "oracleId": "1bc44216-4e06-4f66-89b7-5c327004604e",
+        "firstSet": "zen",
+        "firstPrintId": "37bce60d-2cb0-4772-9f5c-122a7ed426a0",
+        "firstPrintSet": "zen"
+    },
+    {
         "name": "Valeron Outlander",
         "scryfallId": "7e73cd46-0dec-441b-bb91-ec6defb3355e",
         "oracleId": "01d70534-7c26-4a54-9eca-d0ebbefc2159",
