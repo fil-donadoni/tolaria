@@ -27,6 +27,8 @@ import {
 import { crawWurm } from "../../cards/sets/lea/green.cards";
 import { lightningBolt } from "../../cards/sets/lea/red.cards";
 import { divineLight } from "../../cards/sets/apc/white.cards";
+import { preloadDefinitions } from "../../cards";
+import { surgeOfSalvation } from "../../cards/sets/mom/white.cards";
 import { captainsManeuver } from "../../cards/sets/apc/multicolor.cards";
 import { lashknifeBarrier } from "../../cards/sets/pls/white.cards";
 import { projectPublicState } from "../../gameProjections";
@@ -484,5 +486,68 @@ describe("CR 614.9 — the next N damage dealt to one recipient is dealt to anot
         );
         const restored = expandState(compactState(state));
         expect(restored.damageRedirections).toEqual(state.damageRedirections);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// CR 615.1a + CR 105.1 — the recipient shield narrowed by the SOURCE's colour
+// ---------------------------------------------------------------------------
+
+describe("Surge of Salvation — prevent damage from black and/or red sources to creatures you control", () => {
+    // A new hand-written card is not in the clean-tree registry (the catalogue
+    // is base-owned), so the definition is registered here.
+    preloadDefinitions([surgeOfSalvation()]);
+    const castSurge = (state: GameState, caster: string): void => {
+        pushSpell(state, surgeOfSalvation().id, caster, []);
+        resolveTopOfStack(state);
+    };
+
+    it("prevents damage from a RED source to the controller's creature", () => {
+        const state = twoBoards();
+        castSurge(state, "p1");
+        castBolt(state, "p2", { type: "permanent", id: "mine" });
+        expect(permanentOf(state, "mine")?.damageMarked).toBeUndefined();
+    });
+
+    it("lets damage from a GREEN source through (the colour arm is a filter, not a no-op)", () => {
+        const state = twoBoards();
+        castSurge(state, "p1");
+        resolveFight(state, "theirs", "mine");
+        expect(permanentOf(state, "mine")?.damageMarked).toBe(6);
+    });
+
+    it("reads the source's CURRENT colour (layer 5): a green creature made black is prevented", () => {
+        const state = twoBoards();
+        permanentOf(state, "theirs")!.grantedColors = [
+            { color: "B", sourceId: "test-colour-effect" },
+        ];
+        castSurge(state, "p1");
+        resolveFight(state, "theirs", "mine");
+        expect(permanentOf(state, "mine")?.damageMarked).toBeUndefined();
+    });
+
+    it("does not shield the controller themself, nor the opponent's creatures", () => {
+        const state = twoBoards();
+        castSurge(state, "p1");
+        // p1 bolts itself: an opponent's bolt would fizzle against the
+        // hexproof the same spell grants, which is not what is asserted here.
+        castBolt(state, "p1", { type: "player", id: "p1" });
+        castBolt(state, "p1", { type: "permanent", id: "theirs" });
+        expect(state.players[0].life).toBe(17);
+        expect(permanentOf(state, "theirs")?.damageMarked).toBe(3);
+    });
+
+    it("grants hexproof to the player and to every permanent they control", () => {
+        const state = twoBoards();
+        castSurge(state, "p1");
+        expect(state.players[0].keywordsUntilEndOfTurn).toContain("hexproof");
+        expect(state.players[1].keywordsUntilEndOfTurn ?? []).not.toContain(
+            "hexproof"
+        );
+        const projected = projectPublicState(state, 1, "p1");
+        const mine = projected.players[0].battlefield.find(
+            (c) => c.id === "mine"
+        );
+        expect(JSON.stringify(mine)).toContain("hexproof");
     });
 });

@@ -2979,16 +2979,36 @@ function isRecipientShieldMatch(value: unknown): boolean {
     const keyList = Object.keys(m);
     for (let i = 0; i < keyList.length; i++) {
         const key = keyList[i];
-        if (key !== "controller" && key !== "cardType") return false;
+        if (
+            key !== "controller" &&
+            key !== "cardType" &&
+            key !== "sourceColors"
+        ) {
+            return false;
+        }
     }
     if (m.controller !== undefined && !isPlayerRef(m.controller)) return false;
+    if (m.sourceColors !== undefined) {
+        if (!Array.isArray(m.sourceColors) || m.sourceColors.length === 0) {
+            return false;
+        }
+        if (
+            !m.sourceColors.every((c) => SHIELD_MATCH_COLORS.has(c as string))
+        ) {
+            return false;
+        }
+    }
     if (
         m.cardType !== undefined &&
         !TOKEN_CARD_TYPES.has(m.cardType as string)
     ) {
         return false;
     }
-    return m.controller !== undefined || m.cardType !== undefined;
+    return (
+        m.controller !== undefined ||
+        m.cardType !== undefined ||
+        m.sourceColors !== undefined
+    );
 }
 
 /** The `match` arm of a source-scoped `preventDamage` shield (issue #1955):
@@ -7075,7 +7095,7 @@ const OP_SCHEMAS: OpSchemaTable = {
                 if (has("match") && !isRecipientShieldMatch(entry.match)) {
                     errors.push(
                         'mode "all-to-matching" takes a RECIPIENT match ' +
-                            "({ controller?, cardType? })"
+                            "({ controller?, cardType?, sourceColors? })"
                     );
                 }
             } else if (entry.mode === "next-n-divided") {

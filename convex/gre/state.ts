@@ -1931,7 +1931,10 @@ export function recipientPreventionShieldApplies(
     state: RecipientPreventionStateView,
     target: Pick<TargetSelection, "type" | "id">,
     isCombat: boolean,
-    unpreventable: boolean = false
+    unpreventable: boolean = false,
+    /** The damage source's colours at the moment it would deal damage — read
+     *  by a shield's `sourceColors` arm (CR 105.1, any-of). */
+    sourceColors: readonly string[] = []
 ): boolean {
     if (unpreventable) return false;
     const shields = state.recipientPreventionShields;
@@ -1957,6 +1960,15 @@ export function recipientPreventionShieldApplies(
         // CR 510 — a combat-only shield ignores non-combat damage entirely.
         if (shield.combatOnly && !isCombat) continue;
         const match = shield.match;
+        // CR 105.1 — "black and/or red sources": the source need only
+        // be one of the named colours, read as the damage would be dealt. A
+        // colourless source (no colours) matches none.
+        if (
+            match.sourceColors !== undefined &&
+            !match.sourceColors.some((c) => sourceColors.includes(c))
+        ) {
+            continue;
+        }
         if (match.cardType !== undefined) {
             // A player has no card type, so a typed shield never covers one.
             if (target.type !== "permanent") continue;
@@ -7045,6 +7057,18 @@ export function runDamageReplacement(
     residuals?: { target: TargetSelection; amount: number }[];
 } | null {
     const desc = describeDamageSource(state, sourceInstanceId);
+    // CR 105.1 — a recipient shield's `sourceColors` arm reads the
+    // source's CURRENT colours (layer 5), as the source-scoped shields do; the
+    // printed colours of `desc` stand in only for a source that is on neither
+    // the battlefield nor the stack (last known information, CR 608.2h).
+    const liveSource =
+        state.players
+            .flatMap((p) => p.battlefield)
+            .find((c) => c.id === sourceInstanceId) ??
+        state.stack.find((st) => st.id === sourceInstanceId);
+    const sourceColors: ReadonlyArray<string> = liveSource
+        ? STATIC_EFFECT_CTX.getColors(liveSource)
+        : desc.colors;
     // CR 615.12 / 614.9 (issue #2231) — the two locks are applied PER
     // REPLACEMENT EFFECT, never by skipping either loop wholesale. Both loops
     // carry all three `damageEffectKind` classes at once: skipping
@@ -7086,7 +7110,8 @@ export function runDamageReplacement(
                 state,
                 target,
                 isCombat,
-                unpreventable
+                unpreventable,
+                sourceColors
             ) ||
             recipientKeyedSourceShieldPrevents(
                 state,
@@ -7132,7 +7157,8 @@ export function runDamageReplacement(
             state,
             transient.target,
             isCombat,
-            unpreventable
+            unpreventable,
+            sourceColors
         ) ||
         recipientKeyedSourceShieldPrevents(
             state,

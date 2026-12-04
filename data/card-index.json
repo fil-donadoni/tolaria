@@ -98341,6 +98341,14 @@
         "source": "compiled"
     },
     {
+        "name": "Surge of Salvation",
+        "scryfallId": "41d25ee5-0348-4206-bb6a-ccb0a599ac87",
+        "oracleId": "b9a62c6b-5848-44b1-932b-8d5de2560976",
+        "firstSet": "mom",
+        "firstPrintId": "41d25ee5-0348-4206-bb6a-ccb0a599ac87",
+        "firstPrintSet": "mom"
+    },
+    {
         "name": "Surgespanner",
         "scryfallId": "1d5b00cb-ebc3-44e8-970d-724150eb7876",
         "oracleId": "3f15349a-6ac6-4091-95a3-ae9f593e4650",
