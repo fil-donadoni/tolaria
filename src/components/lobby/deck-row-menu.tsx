@@ -51,7 +51,7 @@ interface DeckRowMenuProps {
  * (`src/components/chrome/app-context-bar.tsx`, issue #2662): that one sits in
  * a bar whose height the landscape phone pays for in layout, and 44px there
  * cost ~11% of the screen. This trigger is `absolute`ly positioned inside its
- * tile (`deck-shelf-tile.tsx`), so its size adds nothing to any row's height —
+ * tile (`deck-tile-shelf.tsx`), so its size adds nothing to any row's height —
  * on any viewport — and the 900px-desktop no-scroll criterion is untouched.
  * The `icon-sm` rung itself is deliberately not retargeted globally (#2792).
  */

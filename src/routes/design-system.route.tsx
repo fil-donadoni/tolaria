@@ -16,6 +16,7 @@ import { IdentityV4Sections } from "./design-system/sections-identity-v4";
 import { BoardDialogsSection } from "./design-system/sections-board-dialogs";
 import { OverlaysSection } from "./design-system/sections-overlays";
 import { CastPickersSection } from "./design-system/sections-cast-pickers";
+import { DeckTileSection } from "./design-system/sections-deck-tile";
 
 const TOC: Array<[string, string]> = [
     ["palette", "01 Palette & contrast"],
@@ -91,6 +92,7 @@ export default function DesignSystemRoute() {
                     <BoardDialogsSection />
                     <OverlaysSection />
                     <CastPickersSection />
+                    <DeckTileSection />
                 </main>
             </div>
         </div>

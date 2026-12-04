@@ -86,7 +86,7 @@ export default function HomeArtCard({
     );
     // Same resting edge as the retired Mode Tiles and the Deck Shelf tiles:
     // over the dark foot the art supplies no boundary, so the border is the
-    // tile's only bound (`deck-shelf-tile.tsx`).
+    // tile's only bound (`deck-tile-shelf.tsx`).
     const frame = cn(
         "group relative isolate flex flex-col justify-end overflow-hidden rounded-[var(--panel-radius)] border border-border-strong text-left transition",
         className

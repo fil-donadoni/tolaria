@@ -2,7 +2,8 @@
 // issue #5344): its count, then the tiles in a horizontal scroller — the row
 // scrolls, the page never does.
 import type { HomeDeckEntry } from "~/lib/lobbyHome";
-import HomeDeckTile from "./home-deck-tile";
+import { FORMAT_LABELS } from "@convex/formats";
+import DeckTile from "./deck-tile";
 
 interface HomeDeckRowProps {
     title: string;
@@ -22,10 +23,20 @@ export default function HomeDeckRow({
             </h3>
             <div className="flex gap-2 overflow-x-auto py-1">
                 {entries.map((entry) => (
-                    <HomeDeckTile
+                    <DeckTile
                         key={entry.deck.presetId}
-                        entry={entry}
-                        onOpen={onOpen}
+                        variant="shelf"
+                        deck={entry.deck}
+                        activation={{ kind: "open", onOpen }}
+                        meta={
+                            entry.matchedCard ? (
+                                <span className="text-accent">
+                                    Contains {entry.matchedCard}
+                                </span>
+                            ) : (
+                                FORMAT_LABELS[entry.deck.format]
+                            )
+                        }
                     />
                 ))}
             </div>
