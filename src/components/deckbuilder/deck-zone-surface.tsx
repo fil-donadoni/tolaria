@@ -280,7 +280,11 @@ export default function DeckZoneSurface({
     // only ever be the default — but the flag is folded in here too, so a Zone
     // with no filter affordance can never present a filtered count or an
     // orphaned clear-chip, whatever the state happens to hold.
-    const filterActive = filterable && isZoneFilterActive(filter);
+    //
+    // An EMPTY Zone (issue #11656) has nothing to filter: the chip, like every
+    // other control, is gone with the last card.
+    const isEmpty = cards.length === 0;
+    const filterActive = filterable && !isEmpty && isZoneFilterActive(filter);
 
     // Each card paired with the key its Pin is recorded under (issue #1626).
     // Read straight OFF the entry — never counted from its position in
@@ -544,7 +548,10 @@ export default function DeckZoneSurface({
     // Column targets is exactly the nesting ambiguity that model avoids.
     const { ref: paneRef, isDropTarget } = useDroppable({
         id: band ? bandPaneDropId(zone, band) : zonePaneDropId(zone),
-        disabled: dropModel !== "pane" || readOnly,
+        // An empty Zone renders no Column (issue #11656), so under the
+        // `"columns"` model the pane itself is the only target left: a card
+        // dragged onto it resolves as a whole-pane drop (`deckZoneDrag.ts`).
+        disabled: (dropModel !== "pane" && !isEmpty) || readOnly,
     });
 
     // Issue #2511: the JS reading of `DeckColumnPile`'s own `hidden md:flex`
@@ -717,6 +724,38 @@ export default function DeckZoneSurface({
               : `${visible.length} of ${cards.length}`
           : `${cards.length}${countSuffix ?? ""}`;
 
+    // An empty Zone (issue #11656, PRD #11621 § F): its title and hint centred
+    // in the free space — no Column headers, no zone controls — until the first
+    // card arrives. The pane stays the drop target (see `useDroppable` above).
+    if (isEmpty) {
+        return (
+            <div
+                ref={paneRef}
+                data-zone-empty=""
+                className={cn(
+                    "flex h-full items-center justify-center px-3 transition md:px-4",
+                    isDropTarget
+                        ? "bg-accent-soft/10 ring-2 ring-inset ring-accent/60"
+                        : ""
+                )}
+            >
+                {/* title span → this block → pane: the same grandparent
+                    hop the populated header gives (`zoneQueries.paneOf`). */}
+                <div className="flex min-w-0 flex-col items-center gap-1 text-center">
+                    <span className="truncate font-semibold text-display tracking-wide text-parchment">
+                        {title} {countText}
+                    </span>
+                    {warning && (
+                        <span className="text-xs font-semibold text-danger-strong">
+                            {warning}
+                        </span>
+                    )}
+                    <EmptyState message={emptyMessage} />
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div
             ref={paneRef}
@@ -864,12 +903,7 @@ export default function DeckZoneSurface({
                     </CompactChromeDisclosure>
                 </div>
             </div>
-            {cards.length === 0 && (
-                <div className="px-3 pt-2 md:px-4">
-                    <EmptyState message={emptyMessage} />
-                </div>
-            )}
-            {bandColumns && cards.length > 0 && bandColumns.count === 0 && (
+            {bandColumns && bandColumns.count === 0 && (
                 <div className="px-3 pt-2 md:px-4">
                     <EmptyState
                         message={
@@ -880,7 +914,7 @@ export default function DeckZoneSurface({
                     />
                 </div>
             )}
-            {cards.length > 0 && visible.length === 0 && (
+            {visible.length === 0 && (
                 <div className="px-3 pt-2 md:px-4">
                     <EmptyState message="No cards match this filter." />
                 </div>
