@@ -516,6 +516,16 @@ describe("Surge of Salvation — prevent damage from black and/or red sources to
         expect(permanentOf(state, "mine")?.damageMarked).toBe(6);
     });
 
+    it("reads the source's CURRENT colour (layer 5): a green creature made black is prevented", () => {
+        const state = twoBoards();
+        permanentOf(state, "theirs")!.grantedColors = [
+            { color: "B", sourceId: "test-colour-effect" },
+        ];
+        castSurge(state, "p1");
+        resolveFight(state, "theirs", "mine");
+        expect(permanentOf(state, "mine")?.damageMarked).toBeUndefined();
+    });
+
     it("does not shield the controller themself, nor the opponent's creatures", () => {
         const state = twoBoards();
         castSurge(state, "p1");

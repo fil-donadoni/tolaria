@@ -7057,6 +7057,18 @@ export function runDamageReplacement(
     residuals?: { target: TargetSelection; amount: number }[];
 } | null {
     const desc = describeDamageSource(state, sourceInstanceId);
+    // CR 105.1 — a recipient shield's `sourceColors` arm reads the
+    // source's CURRENT colours (layer 5), as the source-scoped shields do; the
+    // printed colours of `desc` stand in only for a source that is on neither
+    // the battlefield nor the stack (last known information, CR 608.2h).
+    const liveSource =
+        state.players
+            .flatMap((p) => p.battlefield)
+            .find((c) => c.id === sourceInstanceId) ??
+        state.stack.find((st) => st.id === sourceInstanceId);
+    const sourceColors: ReadonlyArray<string> = liveSource
+        ? STATIC_EFFECT_CTX.getColors(liveSource)
+        : desc.colors;
     // CR 615.12 / 614.9 (issue #2231) — the two locks are applied PER
     // REPLACEMENT EFFECT, never by skipping either loop wholesale. Both loops
     // carry all three `damageEffectKind` classes at once: skipping
@@ -7099,7 +7111,7 @@ export function runDamageReplacement(
                 target,
                 isCombat,
                 unpreventable,
-                desc.colors
+                sourceColors
             ) ||
             recipientKeyedSourceShieldPrevents(
                 state,
@@ -7146,7 +7158,7 @@ export function runDamageReplacement(
             transient.target,
             isCombat,
             unpreventable,
-            desc.colors
+            sourceColors
         ) ||
         recipientKeyedSourceShieldPrevents(
             state,
