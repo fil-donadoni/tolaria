@@ -25,6 +25,16 @@ import {
     exemptionFault,
     debtFault,
     type CensusRow,
+    scanCatalogue,
+    readCatalogueBaseline,
+    applyCatalogueExceptions,
+    compareCatalogueBaseline,
+    catalogueExceptionFault,
+    countCatalogueOffenders,
+    surfaceFormFaults,
+    scanSurfaceFormFaults,
+    CATALOGUE_ENTITIES,
+    type CatalogueCounts,
 } from "../lib/ui-census";
 import { isStaffOnlyRouteEntry } from "../lib/ui-scope";
 import { SURFACES } from "../ui-gate/surfaces";
@@ -460,5 +470,292 @@ describe("ui-census — the coverage rules themselves", () => {
             /names no owning issue/
         );
         expect(debtFault("a.tsx", "owed a specimen (#4402)")).toBeNull();
+    });
+});
+
+/**
+ * THE ENGAGEMENT GUARD (issue #11622, PRD #11621 §E, §I): every off-catalogue
+ * construct, counted per entity per file, held against the recorded baseline
+ * in `scripts/lib/ui-catalogue-baseline.json`. A count may only fall, and a
+ * fall is recorded (the ratchet) so paid debt cannot grow back. The reference
+ * text is `docs/guides/design-system-catalogue.md`.
+ */
+describe("engagement guard — the off-catalogue census (issue #11622)", () => {
+    /** The census against the recorded file, recomputed per check. */
+    function guard() {
+        const recorded = readCatalogueBaseline();
+        const { counts, unmatched } = applyCatalogueExceptions(
+            scanCatalogue(REPO_ROOT),
+            recorded.exceptions
+        );
+        const drift = compareCatalogueBaseline(counts, recorded.baseline);
+        return { recorded, unmatched, drift };
+    }
+
+    it("no off-catalogue count is above its baseline — a new offender uses the catalogue", () => {
+        const { drift } = guard();
+        expect(
+            drift.above.map((d) => `${d.file} ${d.entity}`),
+            drift.above.map((d) => d.fix).join("\n")
+        ).toEqual([]);
+    });
+
+    it("no count is below its baseline — paid debt lowers the recorded row (ratchet)", () => {
+        const { drift } = guard();
+        expect(
+            drift.below.map((d) => `${d.file} ${d.entity}`),
+            drift.below.map((d) => d.fix).join("\n")
+        ).toEqual([]);
+    });
+
+    it("every exception names an entity and carries a reason", () => {
+        const faults = readCatalogueBaseline()
+            .exceptions.map(catalogueExceptionFault)
+            .filter((f): f is string => f !== null);
+        expect(faults, faults.join("\n")).toEqual([]);
+    });
+
+    it("no exception is stale — each still excuses a construct in its file", () => {
+        const { unmatched } = guard();
+        expect(
+            unmatched.map((e) => `${e.file} (${e.entity})`),
+            unmatched
+                .map(
+                    (e) =>
+                        `${e.file} (${e.entity}) — exception matches nothing: remove it from scripts/lib/ui-catalogue-baseline.json`
+                )
+                .join("\n")
+        ).toEqual([]);
+    });
+
+    it("every surface-form declaration names one known form on a real surface", () => {
+        const faults = scanSurfaceFormFaults(REPO_ROOT);
+        expect(faults, faults.join("\n")).toEqual([]);
+    });
+
+    it("the baseline records only known entities", () => {
+        const unknown = Object.keys(readCatalogueBaseline().baseline).filter(
+            (e) => !(CATALOGUE_ENTITIES as readonly string[]).includes(e)
+        );
+        expect(unknown).toEqual([]);
+    });
+});
+
+/** The census predicates, on purpose-built offenders rather than HEAD's
+ *  tree — a rule only ever run against the shape it was written for is a
+ *  rule nobody has watched fire. */
+describe("engagement guard — the entity predicates themselves", () => {
+    const count = (src: string, file = "src/components/x/y.tsx") =>
+        countCatalogueOffenders(file, src);
+
+    it("a raw <button> counts; the shared <Button> does not", () => {
+        expect(
+            count(`export const A = () => <button onClick={f}>Go</button>;`)
+                .rawButton
+        ).toBe(1);
+        expect(
+            count(`export const A = () => <Button onClick={f}>Go</Button>;`)
+                .rawButton
+        ).toBeUndefined();
+    });
+
+    it("raw <input>, <select> and <textarea> each count", () => {
+        expect(
+            count(
+                `const A = () => (<><input value={v} /><select>{o}</select><textarea /></>);`
+            ).rawFormControl
+        ).toBe(3);
+    });
+
+    it("a native title= counts on an element and on a DOM-forwarding component, never as a component's own prop", () => {
+        expect(
+            count(`const A = () => <span title="Hint">x</span>;`).nativeTooltip
+        ).toBe(1);
+        expect(
+            count(`const A = () => <Button title={hint}>x</Button>;`)
+                .nativeTooltip
+        ).toBe(1);
+        expect(
+            count(`const A = () => <GameDialog title="Scry" open />;`)
+                .nativeTooltip
+        ).toBeUndefined();
+        expect(
+            count(`const A = () => <div data-x={{ title: "y" }} />;`)
+                .nativeTooltip
+        ).toBeUndefined();
+    });
+
+    it("arbitrary text sizes count; an arbitrary text colour does not", () => {
+        const c = count(
+            `const A = () => <p className="text-[10px] sm:text-[0.7rem] text-[#fff]">x</p>;`
+        );
+        expect(c.arbitraryTextSize).toBe(2);
+    });
+
+    it("arbitrary radii and shadows count; drop-shadow and tokens do not", () => {
+        const c = count(
+            `const A = () => <p className="rounded-[3px] rounded-tl-[2px] rounded-md shadow-[0_0_2px_black] drop-shadow-[0_1px_0_red] shadow-lg">x</p>;`
+        );
+        expect(c.arbitraryRadius).toBe(2);
+        expect(c.arbitraryShadow).toBe(1);
+    });
+
+    it("a glyph standing in for an icon counts; prose and typography do not", () => {
+        expect(
+            count(`const A = () => <span aria-hidden>✕</span>;`).glyphIcon
+        ).toBe(1);
+        expect(
+            count(`const A = () => <b>{open ? "▾" : "▸"}</b>;`).glyphIcon
+        ).toBe(2);
+        expect(count(`const A = () => <a>Back to lobby ←</a>;`).glyphIcon).toBe(
+            1
+        );
+        expect(
+            count(`// the bare "✕" glyph\nconst A = () => <p>Loading…</p>;`)
+                .glyphIcon
+        ).toBeUndefined();
+    });
+
+    it("a /* inside a line comment or a path in JSX text opens no block comment that hides code", () => {
+        expect(
+            count(
+                `// unlike /prototype/* spikes\nconst A = () => <button />;\n/* real */`
+            ).rawButton
+        ).toBe(1);
+        expect(
+            count(
+                `const A = () => <p>debug/* tools</p>;\nconst B = () => <button />;\n// x */`
+            ).rawButton
+        ).toBe(1);
+    });
+
+    it("a block container with border, radius and fill is a hand-rolled frame", () => {
+        expect(
+            count(
+                `const A = () => <div className="rounded-md border bg-surface p-2">x</div>;`
+            ).handRolledFrame
+        ).toBe(1);
+        expect(
+            count(
+                `const A = () => <div className="rounded-md bg-surface p-2">x</div>;`
+            ).handRolledFrame
+        ).toBeUndefined();
+    });
+
+    it("a surface without a surface-form declaration counts; a declared one does not", () => {
+        const body = `export const A = () => <PopoverContent>x</PopoverContent>;`;
+        expect(count(body).surfaceWithoutForm).toBe(1);
+        expect(
+            count(`// surface-form: card-menu\n${body}`).surfaceWithoutForm
+        ).toBeUndefined();
+        expect(
+            count(`const A = () => <div role="menu" />;`).surfaceWithoutForm
+        ).toBe(1);
+    });
+
+    it("a form declaration on no surface, an unknown form, or two forms is refused", () => {
+        expect(
+            surfaceFormFaults("a.tsx", `// surface-form: dialog\nconst A = 1;`)
+        ).toEqual([expect.stringMatching(/renders no surface/)]);
+        expect(
+            surfaceFormFaults(
+                "a.tsx",
+                `// surface-form: modal\nconst A = () => <GameDialog />;`
+            )
+        ).toEqual([expect.stringMatching(/not one of/)]);
+        expect(
+            surfaceFormFaults(
+                "a.tsx",
+                `// surface-form: dialog\n// surface-form: card-menu\nconst A = () => <GameDialog />;`
+            )
+        ).toEqual([expect.stringMatching(/exactly one/)]);
+    });
+
+    it("a non-admin route reaching no page container is outside the page model; one importing it directly is inside", () => {
+        const root = fs.mkdtempSync(path.join(os.tmpdir(), "ui-catalogue-"));
+        try {
+            fs.mkdirSync(path.join(root, "src", "routes", "admin"), {
+                recursive: true,
+            });
+            fs.mkdirSync(path.join(root, "src", "components"), {
+                recursive: true,
+            });
+            fs.writeFileSync(
+                path.join(root, "src", "components", "home.tsx"),
+                'export default () => <PageContainer title="Home" />;\n'
+            );
+            fs.writeFileSync(
+                path.join(root, "src", "routes", "home.route.tsx"),
+                'import Home from "~/components/home";\nexport default Home;\n'
+            );
+            fs.writeFileSync(
+                path.join(root, "src", "routes", "bare.route.tsx"),
+                "export default () => <main>x</main>;\n"
+            );
+            fs.writeFileSync(
+                path.join(root, "src", "routes", "admin", "x.route.tsx"),
+                "export default () => <main>x</main>;\n"
+            );
+            expect(scanCatalogue(root).pageOutsideModel).toEqual({
+                "src/routes/bare.route.tsx": 1,
+            });
+        } finally {
+            fs.rmSync(root, { recursive: true, force: true });
+        }
+    });
+});
+
+describe("engagement guard — the ratchet and the exceptions themselves", () => {
+    const file = "src/components/x.tsx";
+
+    it("above the baseline reds with the catalogue fix; a new file's baseline is zero", () => {
+        const { above, below } = compareCatalogueBaseline(
+            { rawButton: { [file]: 2, "src/new.tsx": 1 } },
+            { rawButton: { [file]: 1 } }
+        );
+        expect(below).toEqual([]);
+        expect(above.map((d) => [d.file, d.count, d.baseline])).toEqual([
+            ["src/components/x.tsx", 2, 1],
+            ["src/new.tsx", 1, 0],
+        ]);
+        expect(above[0].fix).toMatch(/shared `Button`/);
+    });
+
+    it("below the baseline reds with the one-line lowering; a paid row is deleted", () => {
+        const { above, below } = compareCatalogueBaseline(
+            { nativeTooltip: { [file]: 1 } },
+            { nativeTooltip: { [file]: 3 }, glyphIcon: { [file]: 2 } }
+        );
+        expect(above).toEqual([]);
+        expect(below.map((d) => d.fix)).toEqual([
+            `${file}: nativeTooltip 1 < baseline 3 — set baseline.nativeTooltip["${file}"] to 1 in scripts/lib/ui-catalogue-baseline.json`,
+            `${file}: glyphIcon 0 < baseline 2 — delete baseline.glyphIcon["${file}"] in scripts/lib/ui-catalogue-baseline.json`,
+        ]);
+    });
+
+    it("an exception removes its file's count for its entity only, and one excusing nothing is reported", () => {
+        const counts: CatalogueCounts = {
+            rawButton: { [file]: 2 },
+            glyphIcon: { [file]: 1 },
+        };
+        const { counts: left, unmatched } = applyCatalogueExceptions(counts, [
+            { entity: "rawButton", file, reason: "the primitive itself" },
+            { entity: "rawButton", file: "src/gone.tsx", reason: "stale" },
+        ]);
+        expect(left).toEqual({ rawButton: {}, glyphIcon: { [file]: 1 } });
+        expect(unmatched.map((e) => e.file)).toEqual(["src/gone.tsx"]);
+        expect(counts.rawButton).toEqual({ [file]: 2 });
+    });
+
+    it("an exception with no reason, or naming no entity, is refused", () => {
+        expect(
+            catalogueExceptionFault({ entity: "rawButton", file, reason: " " })
+        ).toMatch(/carries no reason/);
+        expect(
+            catalogueExceptionFault({ entity: "button", file, reason: "x" })
+        ).toMatch(/names no entity/);
+        expect(
+            catalogueExceptionFault({ entity: "rawButton", file, reason: "x" })
+        ).toBeNull();
     });
 });
