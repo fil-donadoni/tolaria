@@ -4115,3 +4115,184 @@ describe("Equip's attach is modelled on the caster's own creature (issue #11530)
         expect(plan.skips.map((s) => s.code)).toEqual(["target-slot-shape"]);
     });
 });
+
+describe("an announced-targets attach onto the event's creature (CR 701.3a, issue #11760)", () => {
+    // "Whenever enchanted creature attacks or blocks, attach any number of
+    // target Equipment you control to it": the host's requirement names
+    // artifacts you control, the body attaches each one to `$event.combatant`.
+    const attachEach = (
+        fields: Record<string, unknown> = {},
+        target: unknown = { ref: "$event.combatant" }
+    ): EffectOp[] => [
+        {
+            op: "forEach",
+            select: { set: "targets" },
+            effects: [
+                {
+                    op: "attach",
+                    target,
+                    attachment: { ref: "$each" },
+                    ...fields,
+                },
+            ],
+        } as EffectOp,
+    ];
+    const ATTACK_OR_BLOCK = abilityHost(
+        { types: ["Enchantment"], subtypes: ["Aura"] },
+        true,
+        false,
+        ["ATTACKERS_DECLARED", "BLOCKER_DECLARED"]
+    );
+    const planAttach = (effects: EffectOp[]): Plan =>
+        planSmokeTest(
+            effects,
+            ATTACK_OR_BLOCK,
+            "battlefield",
+            ["Artifact"],
+            undefined,
+            "you"
+        );
+
+    it("seeds the announced Equipment beside an unannounced one and asserts each target ends on the event's creature", () => {
+        const effects = attachEach();
+        const plan = planAttach(effects);
+        if (plan.kind !== "run") throw new Error(plan.reason);
+        const seeded = plan.scenario.sweeps![0]!;
+        expect(seeded.memberIds).toHaveLength(2);
+        expect(seeded.bystanderIds).toHaveLength(1);
+        expect(plan.scenario.targets.map((t) => t.id)).toEqual(
+            seeded.memberIds
+        );
+        expect(plan.scenario.eventSubject?.permanentId).toBe(
+            EVENT_SUBJECT_PERMANENT_ID
+        );
+        const caster = plan.scenario.state.players.find(
+            (p) => p.id === CASTER_ID
+        )!;
+        const casterIds = caster.battlefield.map((c) => c.id);
+        expect(casterIds).toEqual(
+            expect.arrayContaining([
+                EVENT_SUBJECT_PERMANENT_ID,
+                ...seeded.memberIds,
+                ...seeded.bystanderIds,
+            ])
+        );
+        expect(plan.assertions.map((a) => a.label)).toEqual([
+            "forEach attachToEventSubject hits 2 member(s), spares 1",
+        ]);
+        // Not vacuous: before the trigger resolves, nothing is attached.
+        expect(failedAssertions(plan)).toHaveLength(1);
+        resolveAsTrigger(plan, effects, "gen-test-attach-each");
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
+    it("reds a run that attaches only the first target or every Equipment", () => {
+        const effects = attachEach();
+        const first = planAttach(effects);
+        if (first.kind !== "run") throw new Error(first.reason);
+        const firstTarget = first.scenario.targets[0]!.id;
+        resolveAsTrigger(
+            first,
+            [
+                {
+                    op: "attach",
+                    target: { ref: "$event.combatant" },
+                    attachment: { target: 0 },
+                },
+            ] as EffectOp[],
+            "gen-test-attach-first"
+        );
+        expect(failedAssertions(first)).toHaveLength(1);
+        expect(
+            first.scenario.state.players
+                .find((p) => p.id === CASTER_ID)!
+                .battlefield.find((c) => c.id === firstTarget)?.attachedTo
+        ).toBe(EVENT_SUBJECT_PERMANENT_ID);
+
+        const every = planAttach(effects);
+        if (every.kind !== "run") throw new Error(every.reason);
+        resolveAsTrigger(
+            every,
+            [
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        filter: { subtype: "Equipment" },
+                    },
+                    effects: [
+                        {
+                            op: "attach",
+                            target: { ref: "$event.combatant" },
+                            attachment: { ref: "$each" },
+                        },
+                    ],
+                },
+            ] as EffectOp[],
+            "gen-test-attach-every"
+        );
+        expect(failedAssertions(every)).toHaveLength(1);
+    });
+
+    it.each<
+        [
+            string,
+            EffectOp[],
+            ReturnType<typeof abilityHost>,
+            readonly string[] | undefined,
+            "you" | "opponent" | undefined,
+        ]
+    >([
+        [
+            "a host whose firing event names no object for the field",
+            attachEach(),
+            abilityHost(
+                { types: ["Enchantment"] },
+                true,
+                false,
+                "CREATURE_DIED"
+            ),
+            ["Artifact"],
+            "you",
+        ],
+        [
+            "an attach onto an announced slot",
+            attachEach({}, { target: 0 }),
+            ATTACK_OR_BLOCK,
+            ["Artifact"],
+            "you",
+        ],
+        [
+            "a requirement naming no controller",
+            attachEach(),
+            ATTACK_OR_BLOCK,
+            ["Artifact"],
+            undefined,
+        ],
+        [
+            "a requirement naming creatures, not artifacts",
+            attachEach(),
+            ATTACK_OR_BLOCK,
+            ["Creature"],
+            "you",
+        ],
+    ])(
+        "%s keeps a card-dependent skip",
+        (_, effects, host, types, controller) => {
+            const plan = planSmokeTest(
+                effects,
+                host,
+                "battlefield",
+                types,
+                undefined,
+                controller
+            );
+            if (plan.kind !== "skip") throw new Error("expected a skip");
+            expect(
+                plan.skips.some(
+                    (s) => SMOKE_SKIP_CLASS[s.code] === "card-dependent"
+                )
+            ).toBe(true);
+        }
+    );
+});

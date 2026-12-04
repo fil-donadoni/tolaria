@@ -5459,8 +5459,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
 
     // ADR 0049 — the object a trigger's firing event names: a filler creature
     // the caster controls, untapped (combat state is not what the run proves).
-    // A count set or a sweep would see it too, and their predictions are sized
-    // without it — fail-closed rather than guess.
+    // A count set or a filter sweep would see it too, and their predictions
+    // are sized without it — fail-closed rather than guess. A sweep over the
+    // announced targets never does.
     const eventSubject = req.eventSubject;
     const eventAmount = req.eventAmount;
     // One stack item carries one firing event (CR 603.2): an object subject
@@ -5497,7 +5498,13 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     if (departure !== undefined && "skip" in departure) return departure;
     if (departure !== undefined) sourcePermanentId = SOURCE_PERMANENT_ID;
     if (eventSubject !== undefined) {
-        if (req.countSets.length > 0 || sweeps.length > 0) {
+        // A sweep over the announced targets reads only the seats it seeded
+        // by id, never the unannounced subject (CR 601.2c).
+        const sweepSeesSubject = req.sweeps.some(
+            (plan) =>
+                plan.op.op !== "forEach" || plan.op.select.set !== "targets"
+        );
+        if (req.countSets.length > 0 || sweepSeesSubject) {
             return {
                 skip: [
                     {
@@ -5797,7 +5804,10 @@ type SweepOutcome =
     | { readonly kind: "exile" }
     /** CR 608.2c — the cards an earlier sweep's reveals exiled, put onto the
      *  battlefield as one instruction under their owners' control. */
-    | { readonly kind: "returnFromExile" };
+    | { readonly kind: "returnFromExile" }
+    /** CR 701.3a — each member ends attached to the seeded `$event` subject
+     *  creature (`EVENT_SUBJECT_PERMANENT_ID`, `planEventSubjectAttach`). */
+    | { readonly kind: "attachToEventSubject" };
 
 /** The characteristics of one seeded card; `sweepCardId` hydrates a definition
  *  from them, the only place a filter clause can read them back from. */
@@ -6440,6 +6450,13 @@ const SWEEP_FILLER_SPEC: SweepCardSpec = {
     subtypes: [FILLER_SUBTYPE],
 };
 
+/** A non-creature Equipment: what an attach sweep's members and bystander are
+ *  (CR 301.5c — it can equip a creature; a creature Equipment could not). */
+const SWEEP_EQUIPMENT_SPEC: SweepCardSpec = {
+    types: ["Artifact"],
+    subtypes: ["Equipment"],
+};
+
 /**
  * "Destroy … For each permanent destroyed this way, its controller reveals
  * cards from the top of their library until a <kind> card is revealed and
@@ -6558,7 +6575,9 @@ function planTargetSweep(
         outcome = { kind: "destroy" };
     } else {
         if (op.effects.length !== 1) return null;
-        outcome = permanentBodyOutcome(op.effects[0]!);
+        const body = op.effects[0]!;
+        if (body.op === "attach") return planEventSubjectAttach(op, body, req);
+        outcome = permanentBodyOutcome(body);
     }
     if (outcome === null || !outcomeReadableOn(outcome, [spec])) return null;
     if (outcome.kind === "damage") analyseValue(outcome.amount, req);
@@ -6579,6 +6598,49 @@ function planTargetSweep(
         seats,
         excludesSource: false,
         ...(destroyed === null ? {} : { payoff: destroyed.payoff }),
+    };
+}
+
+/**
+ * CR 701.3a — "attach any number of target Equipment you control to it", where
+ * "it" is the creature the trigger's firing event names: a sweep over the
+ * announced targets whose one body Op attaches `$each` onto an `$event`
+ * subject (`eventSubjectFor` seeds that creature on the caster's side). Two
+ * announced non-creature Equipment and one unannounced one sit on the
+ * caster's battlefield, the only side "you control" admits: a body that
+ * attached every Equipment, or only the first target, mispredicts, and so
+ * does one that attached them anywhere but the event's creature.
+ *
+ * Null for any other attach — a host that is no `$event` subject, an
+ * attachment other than `$each`, a requirement not fixed to the controller's
+ * artifacts — which keeps the sweep's fail-closed skip.
+ */
+function planEventSubjectAttach(
+    op: ForEachOp,
+    body: AttachOp,
+    req: Requirements
+): SweepPlan | null {
+    if (!holdsOnlyKeys(body, ["target", "attachment"])) return null;
+    if (body.attachment === undefined || !isEachRef(body.attachment))
+        return null;
+    if (req.announcedController !== "you") return null;
+    if (!gateReadsAnnouncedTypes({ type: "Artifact" }, req.announcedTypes))
+        return null;
+    const subject = eventSubjectFor(req, body.target);
+    if (subject === undefined) return null;
+    if (req.eventSubject !== undefined && req.eventSubject.ref !== subject.ref)
+        return null;
+    req.eventSubject = subject;
+    const spec = SWEEP_EQUIPMENT_SPEC;
+    return {
+        op,
+        outcome: { kind: "attachToEventSubject" },
+        seats: [
+            { spec, owner: CASTER_ID, role: "member", announced: true },
+            { spec, owner: CASTER_ID, role: "member", announced: true },
+            { spec, owner: CASTER_ID, role: "bystander" },
+        ],
+        excludesSource: false,
     };
 }
 
@@ -6991,6 +7053,18 @@ function sweepCheckFor(
                 );
             };
         }
+        // CR 701.3a — a member ends attached to the event's creature; a
+        // bystander stays attached to nothing.
+        case "attachToEventSubject":
+            return (post, hit) => {
+                const card = sweepPermanent(post, id);
+                if (card === undefined) return false;
+                return hit
+                    ? card.attachedTo === EVENT_SUBJECT_PERMANENT_ID &&
+                          sweepPermanent(post, EVENT_SUBJECT_PERMANENT_ID) !==
+                              undefined
+                    : card.attachedTo === undefined;
+            };
         case "exile":
             return (post, hit) => {
                 const exiled = post.players
