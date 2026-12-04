@@ -15,6 +15,7 @@ import {
     sealFeedbackEvents,
 } from "../feedbackEvents";
 import { compactState, expandState } from "../serialize";
+import { specFromState } from "../scenarioBuilder";
 import {
     makeInstance,
     makePlayer,
@@ -287,5 +288,26 @@ describe("Feedback Events — wire format (projectPublicState)", () => {
         expect(projectPublicState(state, 1, "p1").feedbackEvents).toBe(
             undefined
         );
+    });
+});
+
+describe("Feedback Events — display-only for the scenario lowering", () => {
+    it("a saved list and an unsaved draft are not reported as dropped game state", () => {
+        const state = makeState();
+        castAndSeal(state, BOLT, [{ type: "player", id: "p2" }]);
+        recordFeedbackEvents(state, [
+            {
+                type: "DAMAGE_DEALT",
+                sourceInstanceId: "x",
+                sourceControllerId: "p1",
+                target: { type: "player", id: "p2" },
+                amount: 1,
+                isCombat: false,
+            },
+        ]);
+        expect(state.feedbackEvents).toBeDefined();
+        expect(state.feedbackDraft).toBeDefined();
+        const { dropped } = specFromState(state, { mySeatId: "p1" });
+        expect(dropped.filter((d) => d.includes("feedback"))).toEqual([]);
     });
 });
