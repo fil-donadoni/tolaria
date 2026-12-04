@@ -86,12 +86,12 @@ export default function RevealNotificationOverlay() {
     return (
         <div
             data-testid="reveal-box"
+            role="status"
+            aria-live="polite"
             className="pointer-events-none fixed left-2 top-2 z-modal max-w-[calc(100vw-1rem)]"
         >
             <Panel
                 density="compact"
-                role="status"
-                aria-live="polite"
                 className="pointer-events-auto flex flex-col gap-2 overflow-hidden"
             >
                 <div className="flex items-center justify-between gap-3">
