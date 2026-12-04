@@ -23,7 +23,7 @@ const animations: { el: Element; frames: unknown }[] = [];
 
 beforeEach(() => {
     animations.length = 0;
-    Element.prototype.animate = function (frames: unknown) {
+    Element.prototype.animate = function (this: Element, frames: unknown) {
         animations.push({ el: this, frames });
         return { finished: new Promise(() => {}) } as unknown as Animation;
     } as Element["animate"];
