@@ -6,6 +6,7 @@
 import { defineCard } from "../../types";
 import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { enteringEffectivePower } from "../../abilities/triggers/shared";
+import { damageTakenTrigger } from "../../abilities/triggers/damageTakenTrigger";
 
 // Garruk, Curse Breaker — {3}{G}{G} Legendary Planeswalker — Garruk, loyalty 5
 // (FRA, issue #8174, Vintage Cube). "Whenever a creature you control with power
@@ -117,5 +118,67 @@ export const garrukCurseBreaker = defineCard(() => ({
                 },
             ],
         },
+    ],
+}));
+
+// Hexhaven Invigorator — {G}{G}{G}{G} Creature — Chimera Horror, 6/6 (FRA,
+// Titan Shift). "Vigilance. Whenever this creature is dealt damage, you may
+// search your library for up to that many land cards, put them onto the
+// battlefield tapped, then shuffle."
+//
+// CR 702.20 vigilance (static keyword). The trigger is the shared
+// `damageTakenTrigger` gated on the damaged permanent being this one, like
+// Screaming Nemesis (`dsk/red.cards.ts`); lethal damage still triggers it
+// (CR 603.2, the event happened). "That many" is the firing event's amount
+// (`$event.amount`, CR 120.3) used as the search's computed ceiling, and
+// "you may" is the `min: 0` of the search (CR 701.23b: a player may find
+// fewer, even none). The found lands move to the battlefield tapped
+// (CR 110.5b), then the library is shuffled (CR 701.24a). The shape is the
+// `mor/green.cards.ts` "up to that many land cards" tutor; the grammar's
+// leverage for this verb frame is 1, below the hand-tail floor of 3.
+// hand-tail: Whenever this creature is dealt damage, you may search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle. (#10604)
+export const hexhavenInvigorator = defineCard(() => ({
+    id: "9a446cae-e93c-4574-8ffd-7688f9729a8a",
+    name: "Hexhaven Invigorator",
+    rarity: "mythic",
+    oracleText:
+        "Vigilance\nWhenever this creature is dealt damage, you may search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle.",
+    manaCost: { G: 4 },
+    types: ["Creature"],
+    subtypes: ["Chimera", "Horror"],
+    power: 6,
+    toughness: 6,
+    staticAbilities: ["vigilance"],
+    triggeredAbilities: [
+        damageTakenTrigger({
+            id: "hexhaven-invigorator-search",
+            oracleText:
+                "Whenever this creature is dealt damage, you may search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle.",
+            target: {
+                kind: "permanent",
+                filter: { controllerRelation: "self" },
+            },
+            effects: [
+                {
+                    op: "choice",
+                    kind: "search-library",
+                    player: "controller",
+                    zone: "library",
+                    filter: { type: "Land" },
+                    count: { min: 0, max: { ref: "$event.amount" } },
+                    prompt: "Search your library for up to that many land cards.",
+                    bind: "$found",
+                },
+                {
+                    op: "moveZone",
+                    cards: { ref: "$found" },
+                    player: "controller",
+                    from: "library",
+                    to: "battlefield",
+                    tapped: true,
+                },
+                { op: "libraryLook", action: "shuffle", player: "controller" },
+            ],
+        }),
     ],
 }));
