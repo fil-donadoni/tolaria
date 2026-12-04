@@ -58575,6 +58575,16 @@
         "source": "compiled"
     },
     {
+        "name": "Luminous Wake",
+        "scryfallId": "4f8d5a36-cc29-47fc-bdf7-b753f3bc5197",
+        "oracleId": "950e345d-455e-4bd4-be8e-bc3381ac3050",
+        "firstSet": "roe",
+        "firstPrintId": "4f8d5a36-cc29-47fc-bdf7-b753f3bc5197",
+        "firstPrintSet": "roe",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Lumithread Field",
         "scryfallId": "772bf1a3-ab2d-4fe6-830b-1c5ef8f5dc07",
         "oracleId": "4f7fdae1-43a8-460a-8944-54c433ac83fa",
@@ -98215,6 +98225,14 @@
         "firstPrintSet": "ust",
         "rarity": "uncommon",
         "source": "compiled"
+    },
+    {
+        "name": "Super-Soldier Serum",
+        "scryfallId": "845b0be1-4f85-4a8c-8205-dc85c8cf9a61",
+        "oracleId": "6f2ba142-5e7c-4709-ae03-e028cb2a9872",
+        "firstSet": "msh",
+        "firstPrintId": "845b0be1-4f85-4a8c-8205-dc85c8cf9a61",
+        "firstPrintSet": "msh"
     },
     {
         "name": "Superior Spider-Man",

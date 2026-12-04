@@ -19410,11 +19410,10 @@
         {"key":"daeb05846fd5","text":"Whenever enchanted artifact becomes tapped, its controller gets a poison counter.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever enchanted artifact becomes tapped"}},
         {"key":"5a7ffa48b720","text":"Whenever enchanted creature attacks and isn't blocked, its controller may have it deal damage equal to its power plus 2 to another target creature. If that player does, the attacking creature assigns no combat damage this turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever enchanted creature attacks and isn't blocked"}},
         {"key":"7312e5a84646","text":"Whenever enchanted creature attacks and isn't blocked, you may have it assign no combat damage this turn. If you do, defending player discards a card at random.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever enchanted creature attacks and isn't blocked"}},
-        {"key":"d90fb7685bc4","text":"Whenever enchanted creature attacks or blocks, attach any number of target Equipment you control to it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever enchanted creature attacks or blocks"}},
-        {"key":"02ea67ff7584","text":"Whenever enchanted creature attacks or blocks, its controller loses 2 life.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever enchanted creature attacks or blocks"}},
-        {"key":"69627540b1a2","text":"Whenever enchanted creature attacks or blocks, its controller loses 3 life.","reason":"no slot consumed the line","cards":2,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever enchanted creature attacks or blocks"}},
-        {"key":"ce0258f01da3","text":"Whenever enchanted creature attacks or blocks, you gain 4 life.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever enchanted creature attacks or blocks"}},
-        {"key":"425e19ca0c5d","text":"Whenever enchanted creature attacks or blocks, you may pay {1}. If you do, tap the creature, remove it from combat, and creatures it was blocking that had become blocked by only that creature this combat become unblocked. If you don't, destroy this Aura.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever enchanted creature attacks or blocks"}},
+        {"key":"0ae65c6029f1","text":"Whenever enchanted creature attacks or blocks, attach any number of target Equipment you control to it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Attach any number of target Equipment you control to it"}},
+        {"key":"5c7ec963ddea","text":"Whenever enchanted creature attacks or blocks, its controller loses 2 life.","reason":"\"its controller\" names no single object announced and acted on before it (CR 608.2h)","cards":1},
+        {"key":"5b1aa40ee83e","text":"Whenever enchanted creature attacks or blocks, its controller loses 3 life.","reason":"\"its controller\" names no single object announced and acted on before it (CR 608.2h)","cards":1},
+        {"key":"c4348bdbf120","text":"Whenever enchanted creature attacks or blocks, you may pay {1}. If you do, tap the creature, remove it from combat, and creatures it was blocking that had become blocked by only that creature this combat become unblocked. If you don't, destroy this Aura.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause","effect clause"],"span":"the creature, remove it from combat, and creatures it was blocking that had become blocked by only that creature this combat become unblocked"}},
         {"key":"8202abb1408f","text":"Whenever enchanted creature attacks, defending player gets two rad counters.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever enchanted creature attacks"}},
         {"key":"36911ea52182","text":"Whenever enchanted creature attacks, double the number of +1/+1 counters on it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever enchanted creature attacks"}},
         {"key":"4e03d27ca82d","text":"Whenever enchanted creature attacks, each other creature that's attacking one of your opponents gets +1/+1 until end of turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever enchanted creature attacks"}},
@@ -51439,7 +51438,7 @@
 
         {"oracleId":"56a8554c-d427-44ca-a01d-9e12c89acd1e","name":"Mer-Ek Nightblade","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["5a79c7460692","d2ed0bed9ce9"]},
 
-        {"oracleId":"56aeaee8-e014-485e-b7ad-e26ade663bcf","name":"Contaminated Bond","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["69627540b1a2"]},
+        {"oracleId":"56aeaee8-e014-485e-b7ad-e26ade663bcf","name":"Contaminated Bond","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["5b1aa40ee83e"]},
 
         {"oracleId":"56aec5bd-a8e8-403f-b339-0fc817426428","name":"Clash of Wills","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["counter","if","mayPay"],"definition":{"name":"Clash of Wills","types":["Instant"],"manaCost":{"X":"X","U":1},"oracleText":"Counter target spell unless its controller pays {X}.","effects":[{"op":"mayPay","player":{"controllerOf":{"target":0}},"cost":{"genericEqualTo":{"X":true}},"prompt":"Pay {X} to prevent your spell from being countered?","bind":"$may1"},{"op":"if","predicate":{"not":{"binding":"$may1"}},"then":[{"op":"counter","target":{"target":0}}]}],"targetRequirement":{"type":"spell","count":1}},"botReach":"played"},
 
@@ -54821,7 +54820,7 @@
 
         {"oracleId":"632cd9dc-8acb-4986-94dc-3012b5871752","name":"Michelangelo","state":"unparsed","gaps":["c674ab8328b9"]},
 
-        {"oracleId":"632de66b-2314-4299-847c-16a84bf9121f","name":"Imprison","state":"unparsed","poolIn":["legacy","vintage","commander"],"bannedIn":["legacy","vintage","commander"],"gaps":["425e19ca0c5d","fe256a81e30c"]},
+        {"oracleId":"632de66b-2314-4299-847c-16a84bf9121f","name":"Imprison","state":"unparsed","poolIn":["legacy","vintage","commander"],"bannedIn":["legacy","vintage","commander"],"gaps":["c4348bdbf120","fe256a81e30c"]},
 
         {"oracleId":"632e2979-d88a-482e-9bb8-57b683c5310f","name":"Secret Tunnel","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["c9ea28e6c12a"]},
 
@@ -58107,7 +58106,7 @@
 
         {"oracleId":"6ee32b5e-3b29-47ff-87f8-913ec05f6b2f","name":"Illusory Angel","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["8b25022592f5"]},
 
-        {"oracleId":"6ee431f3-64ec-4015-8f5a-9c2ac6004ebd","name":"Sinister Possession","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["02ea67ff7584"]},
+        {"oracleId":"6ee431f3-64ec-4015-8f5a-9c2ac6004ebd","name":"Sinister Possession","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["5c7ec963ddea"]},
 
         {"oracleId":"6ee51134-c4ad-4101-8ce2-23dde9359cd4","name":"Drift of Phantasms","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":["choice","libraryLook","moveZone","reveal"],"definition":{"name":"Drift of Phantasms","types":["Creature"],"subtypes":["Spirit"],"manaCost":{"X":2,"U":1},"power":0,"toughness":5,"oracleText":"Defender (This creature can't attack.)\nFlying\nTransmute {1}{U}{U} ({1}{U}{U}, Discard this card: Search your library for a card with the same mana value as this card, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.)","staticAbilities":["defender","flying"],"activatedAbilities":[{"id":"transmute","oracleText":"Transmute {1}{U}{U} ({1}{U}{U}, Discard this card: Search your library for a card with the same mana value as this card, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.)","cost":{"mana":{"X":1,"U":2},"discardThis":true},"activateFromHand":true,"useStack":true,"sorcerySpeedOnly":true,"effects":[{"op":"choice","kind":"search-library","player":"controller","zone":"library","filter":{"manaValueEquals":3},"count":{"min":0,"max":1},"prompt":"Search your library for a card with mana value 3 (or none).","bind":"$transmuted"},{"op":"reveal","player":"controller","cards":{"ref":"$transmuted"}},{"op":"moveZone","cards":{"ref":"$transmuted"},"player":"controller","from":"library","to":"hand"},{"op":"libraryLook","action":"shuffle","player":"controller"}]}]},"botReach":"played"},
 
@@ -58193,7 +58192,7 @@
 
         {"oracleId":"6f246109-8c8b-4909-9888-561bc46ad776","name":"Deranged Whelp","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Deranged Whelp","types":["Creature"],"subtypes":["Wolf"],"manaCost":{"X":1,"R":1},"power":2,"toughness":1,"oracleText":"Menace (This creature can't be blocked except by two or more creatures.)","staticAbilities":["menace"]},"botReach":"played"},
 
-        {"oracleId":"6f2ba142-5e7c-4709-ae03-e028cb2a9872","name":"Super-Soldier Serum","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["a3394cd8d71c","d90fb7685bc4"]},
+        {"oracleId":"6f2ba142-5e7c-4709-ae03-e028cb2a9872","name":"Super-Soldier Serum","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["0ae65c6029f1","a3394cd8d71c"]},
 
         {"oracleId":"6f2e4607-bece-42ba-a2a3-5dc50f246793","name":"Mammoth Bellow","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["createToken"],"definition":{"name":"Mammoth Bellow","types":["Sorcery"],"manaCost":{"X":2,"U":1,"R":1,"G":1},"oracleText":"Create a 5/5 green Elephant creature token.\nHarmonize {5}{G}{U}{R} (You may cast this card from your graveyard for its harmonize cost. You may tap a creature you control to reduce that cost by {X}, where X is its power. Then exile this spell.)","effects":[{"op":"createToken","token":{"name":"Elephant","types":["Creature"],"subtypes":["Elephant"],"power":5,"toughness":5,"colors":["G"]},"controller":"controller"}],"harmonize":{"X":5,"U":1,"R":1,"G":1}},"botReach":"played"},
 
@@ -68483,7 +68482,7 @@
 
         {"oracleId":"93d28a2f-b559-47a6-8e89-cc09e50e54bf","name":"Sundering Sentinel","state":"unparsed","gaps":["2448eb9c8910","be711e2731b2","cbe1f9cae508"]},
 
-        {"oracleId":"93d575b3-0fff-4fc6-85c6-3a8a9d672d6f","name":"Nettling Curse","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["69627540b1a2","99319cb33ee2"]},
+        {"oracleId":"93d575b3-0fff-4fc6-85c6-3a8a9d672d6f","name":"Nettling Curse","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["99319cb33ee2"]},
 
         {"oracleId":"93d593e9-c553-40aa-a798-32a3112dbe06","name":"Web-Slinging","state":"unparsed","gaps":["c674ab8328b9"]},
 
@@ -68821,7 +68820,7 @@
 
         {"oracleId":"9508efe6-0528-4a13-9961-c2a1b05085a6","name":"Humble Budoka","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Humble Budoka","types":["Creature"],"subtypes":["Human","Monk"],"manaCost":{"X":1,"G":1},"power":2,"toughness":2,"oracleText":"Shroud (This creature can't be the target of spells or abilities.)","staticAbilities":["shroud"]},"botReach":"played"},
 
-        {"oracleId":"950e345d-455e-4bd4-be8e-bc3381ac3050","name":"Luminous Wake","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["ce0258f01da3"]},
+        {"oracleId":"950e345d-455e-4bd4-be8e-bc3381ac3050","name":"Luminous Wake","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["gainLife"],"definition":{"name":"Luminous Wake","types":["Enchantment"],"subtypes":["Aura"],"manaCost":{"X":2,"W":1},"oracleText":"Enchant creature\nWhenever enchanted creature attacks or blocks, you gain 4 life.","triggerDescriptors":[{"id":"luminous-wake-trigger","oracleText":"Whenever enchanted creature attacks or blocks, you gain 4 life.","head":{"kind":"attacks-or-blocks","scope":"host"},"effects":[{"op":"gainLife","player":"controller","amount":4}]}],"targetRequirement":{"type":"Creature","count":1}},"botReach":"played"},
 
         {"oracleId":"95157a46-6e0a-4800-93d3-46d2842464db","name":"Imperious Mindbreaker","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["0fa3605167af"]},
 
