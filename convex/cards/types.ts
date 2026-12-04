@@ -13196,7 +13196,8 @@ export type GameEventType =
     | "MIRACLE_REVEALED"
     | "GIFT_GIVEN"
     | "MANA_EXPENDED"
-    | "FORAGED";
+    | "FORAGED"
+    | "PERMANENT_ATTACHED";
 
 /** Damage event emitted whenever a source inflicts damage on a target
  *  (CR 120.3). Used by "whenever ~ deals damage" triggers. The
@@ -14631,6 +14632,27 @@ export interface ForagedEvent {
     playerId: string;
 }
 
+/** CR 701.3a — an Aura, Equipment, or Fortification became attached to an
+ *  object or player: an attach on the battlefield to a DIFFERENT host (Equip,
+ *  Reconfigure, an attach effect — CR 701.3c) or an entry already attached
+ *  (an Aura spell resolving, a reanimated Aura). Attaching to the host it is
+ *  already on does nothing (CR 701.3b) and emits nothing. Queued by
+ *  `queuePermanentAttached` (`gre/state.ts`); read by `becameAttachedTrigger`
+ *  ("Whenever this Equipment becomes attached to a creature"). */
+export interface PermanentAttachedEvent {
+    type: "PERMANENT_ATTACHED";
+    /** The Aura, Equipment, or Fortification that became attached. */
+    attachmentId: string;
+    /** Controller of the attachment at the time of the event. */
+    controllerId: string;
+    /** The object or player it became attached to. */
+    host: TargetSelection;
+    /** Card types of a permanent host at the moment of the attach (CR 205;
+     *  `[]` for a player host), so a "to a creature" head reads the host as it
+     *  was when the ability triggered (CR 603.2). */
+    hostTypes: ReadonlyArray<CardType>;
+}
+
 export type GameEvent =
     | DamageDealtEvent
     | DamagePreventedEvent
@@ -14675,7 +14697,8 @@ export type GameEvent =
     | MiracleRevealedEvent
     | GiftGivenEvent
     | ManaExpendedEvent
-    | ForagedEvent;
+    | ForagedEvent
+    | PermanentAttachedEvent;
 
 /** Read-only window over the live `GameState` exposed to `matches()` for
  *  state triggers (CR 603.8). Kept narrow on purpose so card definitions can

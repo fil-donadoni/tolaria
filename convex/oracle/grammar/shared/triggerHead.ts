@@ -362,6 +362,13 @@ export type TriggerHeadIR =
     | { readonly kind: "turned-face-up" }
     | { readonly kind: "transforms" }
     /**
+     * CR 701.3a — "whenever this Equipment becomes attached to a creature":
+     * the source itself became attached to a host that is a creature (Equip,
+     * Reconfigure, an attach effect, or an entry already attached). Self only;
+     * "that creature" is the host the event names.
+     */
+    | { readonly kind: "becomes-attached"; readonly hostType: "Creature" }
+    /**
      * CR 701.26a — "whenever this land becomes tapped": the source itself
      * going from untapped to tapped, however it was tapped (a {T} cost, a
      * mana ability, an effect). `host` (CR 303.4b) — "whenever enchanted
@@ -1206,6 +1213,12 @@ export const SELF_HEADS: readonly {
         tail: " becomes tapped",
         ir: { kind: "becomes-tapped", scope: "self" },
     },
+    // CR 701.3a — the source itself becoming attached to a creature.
+    {
+        opener: "whenever ",
+        tail: " becomes attached to a creature",
+        ir: { kind: "becomes-attached", hostType: "Creature" },
+    },
     // CR 603.2 — the source becoming the target of a spell or ability.
     {
         opener: "whenever ",
@@ -1335,6 +1348,11 @@ export function headPronounReferent(
         // CR 701.27e — the permanent that transformed is the source itself.
         case "transforms":
             return "source";
+        // CR 701.3a — the head names two objects, the attachment (the source)
+        // and the creature it became attached to; "it" would be a guess
+        // between them, so it stays unread ("that creature" names the host).
+        case "becomes-attached":
+            return null;
         // CR 303.4b — "enchanted creature" names the Aura's host, not the Aura.
         // CR 608.2h — "deals damage to a creature" names a second creature,
         // nearer than the source, so "it" is a guess between the two.

@@ -400,6 +400,7 @@ import {
     getOpponentId,
     getPlayer,
 } from "./lookup";
+import { queuePermanentAttached } from "./permanentAttached";
 import {
     indicatedActionSpent,
     noteIndicatedActionTaken,
@@ -5586,6 +5587,12 @@ export function emitPermanentEntered(
             ...(entered?.isTapped === true ? { enteredTapped: true } : {}),
         },
     ];
+    // CR 701.3a — a permanent that enters already attached (an Aura spell
+    // resolving onto its target, a reanimated Aura given its host) became
+    // attached to that host; every entry path announces here, so this is the
+    // entry half of the attach choke point (`queuePermanentAttached`).
+    if (entered?.attachedTo !== undefined)
+        queuePermanentAttached(state, entered);
 }
 
 /** Returns the effective static effects for a card, merging card-level and
@@ -9578,12 +9585,19 @@ export function returnExiledForSource(
             const ax = auraExile.findIndex((c) => c.id === a.id);
             if (ax === -1) continue;
             const [auraCard] = auraExile.splice(ax, 1);
-            putReanimatedOnBattlefield(state, auraCard, a.ownerId);
             // Wire the attachment + (re)apply the aura's static grants to the
-            // host, mirroring `reattachAura`.
-            stopApplyingStaticEffects(state, auraCard);
-            auraCard.attachedTo = bundle.hostId;
-            beginApplyingStaticEffects(state, auraCard);
+            // host, through the on-battlefield attach choke point — only for
+            // an Aura that is on the battlefield now. A PARKED entry (CR
+            // 614.12a — it owes an as-enters choice) records its host on the
+            // parked object instead, which `runStagedEntryTail` carries onto
+            // the entry, whose announcement queues the one PERMANENT_ATTACHED
+            // (CR 701.3a); a redirected entry never enters, so nothing.
+            if (putReanimatedOnBattlefield(state, auraCard, a.ownerId)) {
+                attachOnBattlefield(state, auraCard, bundle.hostId);
+            } else {
+                const parked = findStagedEntry(state, auraCard.id);
+                if (parked) parked.card.attachedTo = bundle.hostId;
+            }
         }
     }
 }
@@ -10960,6 +10974,30 @@ export function markInfectPoisonDamage(
     if (!sourceStaticAbilities.includes("infect")) return false;
     const player = getPlayer(state, playerId);
     player.poisonCounters = (player.poisonCounters ?? 0) + amount;
+    return true;
+}
+
+/** CR 701.3a / 701.3c — the on-battlefield attach choke point: move
+ *  `attachment` (already on the battlefield) onto `hostId`. Unapplies the
+ *  attachment's own static effects (grants to its old host, and any self-gated
+ *  effect such as Reconfigure's "isn't a creature while attached"), repoints
+ *  `attachedTo`, re-applies them against the new host (CR 611.3a), and queues
+ *  `PERMANENT_ATTACHED`. Works for a first attach too (no prior `attachedTo`;
+ *  unapplying an empty grant set is a no-op).
+ *
+ *  CR 701.3b — attaching to the object it is already attached to "does
+ *  nothing": no new timestamp (CR 701.3c names only a DIFFERENT object), so
+ *  its CR 613.7 layer order stands, and no event. Returns false then. */
+export function attachOnBattlefield(
+    state: GameState,
+    attachment: CardInstanceState,
+    hostId: string
+): boolean {
+    if (attachment.attachedTo === hostId) return false;
+    stopApplyingStaticEffects(state, attachment);
+    attachment.attachedTo = hostId;
+    beginApplyingStaticEffects(state, attachment);
+    queuePermanentAttached(state, attachment);
     return true;
 }
 
@@ -22056,9 +22094,7 @@ export function buildSpellContext(
             const aura = findOnBattlefield(state, auraInstanceId);
             const newHost = findOnBattlefield(state, newHostId);
             if (!aura || !newHost) return false;
-            stopApplyingStaticEffects(state, aura.card);
-            aura.card.attachedTo = newHostId;
-            beginApplyingStaticEffects(state, aura.card);
+            attachOnBattlefield(state, aura.card, newHostId);
             return true;
         },
         // CR 701.3a/701.3c (ADR 0065, issue #1311) — generalizes `reattachAura`
@@ -22073,14 +22109,7 @@ export function buildSpellContext(
             const source = findOnBattlefield(state, sourceInstanceId);
             const newHost = findOnBattlefield(state, newHostId);
             if (!source || !newHost) return false;
-            // CR 701.3b — attaching to the object it's already attached to
-            // "does nothing": no new timestamp (CR 701.3c names only a
-            // DIFFERENT object), so its CR 613.7 layer order stands.
-            if (source.card.attachedTo === newHostId) return false;
-            stopApplyingStaticEffects(state, source.card);
-            source.card.attachedTo = newHostId;
-            beginApplyingStaticEffects(state, source.card);
-            return true;
+            return attachOnBattlefield(state, source.card, newHostId);
         },
         // CR 701.3d (ADR 0065, issue #1311) — unattach `sourceInstanceId`,
         // leaving it on the battlefield unattached (Reconfigure's second

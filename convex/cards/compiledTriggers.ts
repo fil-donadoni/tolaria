@@ -60,6 +60,7 @@ import { attackerBlockedTrigger } from "./abilities/triggers/attackerBlockedTrig
 import { attackerUnblockedTrigger } from "./abilities/triggers/attackerUnblockedTrigger";
 import { becameTargetTrigger } from "./abilities/triggers/becameTargetTrigger";
 import { transformsTrigger } from "./abilities/triggers/transformsTrigger";
+import { becameAttachedTrigger } from "./abilities/triggers/becameAttachedTrigger";
 import { turnedFaceUpTrigger } from "./abilities/triggers/turnedFaceUpTrigger";
 import { attacksTrigger } from "./abilities/triggers/attacksTrigger";
 import { attacksOrBlocksTrigger } from "./abilities/triggers/attacksOrBlocksTrigger";
@@ -571,6 +572,10 @@ export type TriggerHead =
     /** CR 708.8 — "when this creature is turned face up". Self only. */
     | { readonly kind: "turned-face-up" }
     | { readonly kind: "transforms" }
+    /** CR 701.3a — "whenever this Equipment becomes attached to a creature"
+     *  (`becameAttachedTrigger`): the source itself became attached to a host
+     *  of `hostType`. */
+    | { readonly kind: "became-attached"; readonly hostType: "Creature" }
     /** CR 701.26a — "whenever this permanent becomes tapped" (any tap);
      *  `host` (CR 303.4b) — "whenever enchanted creature becomes tapped". */
     | { readonly kind: "tapped"; readonly scope: "self" | "host" }
@@ -1249,6 +1254,11 @@ function resolveTriggerHead(descriptor: TriggerDescriptor): TriggeredAbility {
             return turnedFaceUpTrigger(common);
         case "transforms":
             return transformsTrigger(common);
+        case "became-attached":
+            return becameAttachedTrigger({
+                ...common,
+                hostType: head.hostType,
+            });
         case "tapped":
             return tappedTrigger({ ...common, scope: head.scope });
         case "tapped-for-mana": {
