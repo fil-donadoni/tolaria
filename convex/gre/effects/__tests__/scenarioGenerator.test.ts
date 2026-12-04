@@ -280,16 +280,17 @@ describe("unsatisfiable-requirement reporting (issue #804)", () => {
 
     it("skips a script with a `choice` Op — a canned scenario cannot submit picks (issue #805)", () => {
         // A `choice` Op suspends resolution for a live player decision; a
-        // canned scenario answers only a discard pick from the chooser's own
-        // hand, so any other pick is an explicit skip with a reason (never a
-        // silent pass or a crash). Execution coverage for those choice cards
-        // comes from their own suspension/resume tests.
+        // canned scenario answers only the picks it seeds the chooser's own
+        // zone for, so a pick from another player's zone is an explicit skip
+        // with a reason (never a silent pass or a crash). Execution coverage
+        // for those choice cards comes from their own suspension/resume tests.
         const plan = planSmokeTest([
             {
                 op: "choice",
                 kind: "choose-graveyard-card",
                 player: "controller",
                 zone: "graveyard",
+                zoneOwnerId: "opponent",
                 count: 1,
                 prompt: "return a card",
                 bind: "$picked",
