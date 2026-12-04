@@ -34,7 +34,7 @@
 //     [var(--hairline-strong)]">` above all, this repo's own control primitive,
 //     which is simply not in `CONTROL_TAG`.
 //   - A border drawn on a presentational element AROUND the control rather than
-//     on the control itself — `deck-shelf-tile.tsx`'s wrapper `<div>` holds the
+//     on the control itself — `deck-tile-shelf.tsx`'s wrapper `<div>` holds the
 //     tile's only bound while the `<button>` inside it carries no edge. Found
 //     in round 3 and fixed by hand there; the sweep still cannot see it.
 //   - `<div role="button" onClick>` — an ARIA control on a non-control tag.
