@@ -47,6 +47,24 @@ export function modelMoveLabel(position: ReviewPosition): string {
     return at < 0 ? "(no candidate)" : position.candidates[at].label;
 }
 
+/** The two moves the owner rules between, in one line: "Model: X · Bot: Y",
+ *  or "Model and Bot: X" when they are the same candidate. A move in no
+ *  candidate (a hand-edited or stale file) never reads as agreement. */
+export function movesLine(position: ReviewPosition): string {
+    const modelAt = candidateIndexOf(
+        position.candidates,
+        position.model.verdictIndexes
+    );
+    const botAt = candidateIndexOf(position.candidates, [
+        position.botPickIndex,
+    ]);
+    const label = (at: number) =>
+        at < 0 ? "(no candidate)" : position.candidates[at].label;
+    return modelAt >= 0 && modelAt === botAt
+        ? `Model and Bot: ${label(modelAt)}`
+        : `Model: ${label(modelAt)} · Bot: ${label(botAt)}`;
+}
+
 /** A ruling in a few words, or "Not ruled". */
 export function reviewRulingLabel(
     position: ReviewPosition,

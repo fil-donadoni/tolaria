@@ -1,9 +1,9 @@
 import type { ReviewPosition, ReviewRuling } from "@convex/playbookReviewFile";
 import { Button } from "@/components/ui/button";
-import { modelMoveLabel, reviewRulingLabel } from "./playbook-review-model";
+import { movesLine, reviewRulingLabel } from "./playbook-review-model";
 
 /** One Synthetic Verdict in the review list: its Decision Class, plan and
- *  deck, the model's move, and whether it is ruled. */
+ *  deck, the model's move and the Bot's, and whether it is ruled. */
 export default function PlaybookReviewRow({
     index,
     position,
@@ -40,7 +40,7 @@ export default function PlaybookReviewRow({
                     </span>
                 </span>
                 <span className="break-words text-sm text-text">
-                    Model: {modelMoveLabel(position)}
+                    {movesLine(position)}
                 </span>
             </Button>
         </li>
