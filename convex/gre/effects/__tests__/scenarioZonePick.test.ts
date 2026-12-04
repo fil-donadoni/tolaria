@@ -123,6 +123,10 @@ describe("a zone-card pick moved by moveZone (CR 701.23a, CR 608.2d, CR 400.7)",
             ],
         ],
         [
+            "a tutor to the top of the library",
+            pickThenMove("library", {}, { to: "library-top" }),
+        ],
+        [
             "a tutor to the top of the library after the shuffle",
             [
                 pickThenMove("library")[0]!,
