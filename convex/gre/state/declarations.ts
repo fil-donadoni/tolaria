@@ -4988,7 +4988,7 @@ export type FeedbackLeaveCause =
  *  leaving stays anonymous — the client knows only the id it already drew). */
 export type FeedbackEvent =
     | {
-          /** CR 120.3 — damage dealt by `sourceId` to a player or permanent. */
+          /** CR 120.1 — damage dealt by `sourceId` to a player or permanent. */
           kind: "damage";
           sourceId: string;
           target: { type: "player" | "permanent"; id: string };
@@ -5000,7 +5000,7 @@ export type FeedbackEvent =
           /** CR 603.6c — a permanent left the battlefield. */
           kind: "left-battlefield";
           permanentId: string;
-          /** CR 108.3 — where the card lands is its OWNER's zone. */
+          /** CR 400.3 — where the card lands is its OWNER's zone. */
           ownerId: string;
           to: "graveyard" | "exile" | "hand" | "library";
           cause: FeedbackLeaveCause;

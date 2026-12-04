@@ -1,6 +1,6 @@
 /**
  * Feedback Events (PRD #11621 § A, issue #11641): the engine declares, for the
- * action it just applied, the damage it dealt (CR 120.3) and the permanents
+ * action it just applied, the damage it dealt (CR 120.1) and the permanents
  * that left the battlefield (CR 603.6c) with their cause — through a real
  * resolution, never a hand-built event.
  */
@@ -63,7 +63,7 @@ function castAndSeal(
     return state.feedbackEvents;
 }
 
-describe("Feedback Events — damage (CR 120.3)", () => {
+describe("Feedback Events — damage (CR 120.1)", () => {
     it("Lightning Bolt to a player declares 3 damage from the spell to that player", () => {
         const state = makeState();
         pushSpell(state, BOLT, "p1", [{ type: "player", id: "p2" }]);

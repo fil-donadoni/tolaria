@@ -7,7 +7,7 @@
  * `DAMAGE_DEALT` and `PERMANENT_LEFT` is queued on `pendingEvents` and leaves
  * it through one drain (`flushPendingEvents`, plus the untap step's partial
  * drain), which hands the batch to {@link recordFeedbackEvents}. Nothing here
- * re-derives a rule: a damage event IS the CR 120.3 damage the engine dealt,
+ * re-derives a rule: a damage event IS the CR 120.1 damage the engine dealt,
  * a departure IS the CR 603.6c zone change it performed.
  *
  * Lifetime: `feedbackDraft` (transient) accumulates from load to save;
