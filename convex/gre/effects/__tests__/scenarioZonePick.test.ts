@@ -10,6 +10,7 @@ import { describe, it, expect } from "vitest";
 import type { EffectOp } from "../../../cards/types";
 import { getDefinition, registerTokenDefinition } from "../../../cards";
 import {
+    abilityHost,
     CASTER_ID,
     FILLER_CARD_DEFINITION,
     OPPONENT_ID,
@@ -66,8 +67,11 @@ const SHUFFLE = {
     player: "controller",
 } as EffectOp;
 
-function runPlan(effects: EffectOp[]): RunPlan {
-    const plan = planSmokeTest(effects);
+function runPlan(
+    effects: EffectOp[],
+    host?: Parameters<typeof planSmokeTest>[1]
+): RunPlan {
+    const plan = planSmokeTest(effects, host);
     if (plan.kind !== "run") throw new Error(plan.reason);
     return plan;
 }
@@ -88,6 +92,43 @@ function pushSpell(plan: RunPlan, effects: EffectOp[], id: string): void {
             zone: "hand",
         }),
         castById: CASTER_ID,
+        targets: plan.scenario.targets,
+    });
+}
+
+/** Pushes `effects` as a triggered ability whose stack item carries the
+ *  scenario's seeded firing event (`scenario.triggerEvent`), so a
+ *  `$event.<field>` ref reads it. */
+function pushTrigger(plan: RunPlan, effects: EffectOp[], id: string): void {
+    registerTokenDefinition({
+        id,
+        name: id,
+        rarity: "common",
+        manaCost: { G: 1 },
+        types: ["Enchantment"],
+        triggeredAbilities: [
+            {
+                id: `${id}-tr`,
+                oracleText: "smoke",
+                event: plan.scenario.triggerEvent!.type,
+                matches: () => true,
+                effects,
+            },
+        ],
+    });
+    const source = makeInstance(id, {
+        id: `${id}-src`,
+        controllerId: CASTER_ID,
+        ownerId: CASTER_ID,
+        zone: "battlefield",
+    });
+    plan.scenario.state.stack.push({
+        ...source,
+        zone: "stack",
+        castById: CASTER_ID,
+        triggeredAbilityId: `${id}-tr`,
+        triggerSourceId: source.id,
+        triggerEvent: plan.scenario.triggerEvent!,
         targets: plan.scenario.targets,
     });
 }
@@ -283,6 +324,110 @@ describe("a zone-card pick moved by moveZone (CR 701.23a, CR 608.2d, CR 400.7)",
             a.label.startsWith("libraryLook")
         );
         expect(shuffle?.label).toContain("1 card(s) kept");
+    });
+});
+
+describe('a search capped by the firing event\'s amount — "up to that many" (CR 120.3, CR 701.23a)', () => {
+    /** "Whenever this creature is dealt damage, you may search your library
+     *  for up to that many land cards, put them onto the battlefield tapped,
+     *  then shuffle." */
+    const upToThatMany: EffectOp[] = [
+        ...pickThenMove(
+            "library",
+            {
+                filter: { type: "Land" },
+                count: { min: 0, max: { ref: "$event.amount" } },
+                bind: "$found",
+            },
+            { cards: { ref: "$found" }, to: "battlefield", tapped: true }
+        ),
+        SHUFFLE,
+    ];
+    const damageTakenHost = abilityHost(
+        { types: ["Creature"], subtypes: ["Horror"], power: 6, toughness: 6 },
+        true,
+        false,
+        "DAMAGE_DEALT"
+    );
+
+    it("seeds the event's amount and answers the whole ceiling: that many lands plus one left over, and a decoy", () => {
+        const plan = runPlan(upToThatMany, damageTakenHost);
+        const event = plan.scenario.triggerEvent;
+        const amount = event?.type === "DAMAGE_DEALT" ? event.amount : 0;
+        expect(amount).toBeGreaterThan(1);
+        expect(plan.scenario.eventAmount).toEqual({
+            ref: "$event.amount",
+            amount,
+        });
+        const seeded = plan.scenario.zonePicks?.["$found"];
+        const answer = plan.scenario.choiceAnswers?.["$found"];
+        expect(answer?.picks).toHaveLength(amount);
+        expect(answer?.candidateIds).toHaveLength(amount + 1);
+        expect(seeded?.leftoverIds).toHaveLength(1);
+        expect(seeded?.decoyId).toBeDefined();
+        expect(seeded?.to).toBe("battlefield");
+    });
+
+    it("the picked lands enter tapped, the rest stay, through the real submit path", () => {
+        const plan = runPlan(upToThatMany, damageTakenHost);
+        expect(failedAssertions(plan)).not.toEqual([]);
+        pushTrigger(plan, upToThatMany, "gen-zone-up-to-that-many");
+        resolveAnsweringChoices(plan.scenario.state, plan.scenario);
+        expect(plan.scenario.state.pendingChoices).toBeUndefined();
+        expect(failedAssertions(plan)).toEqual([]);
+        const picks = plan.scenario.zonePicks!["$found"]!.picks;
+        const board = playerOf(plan, CASTER_ID).battlefield;
+        expect(
+            picks.map((id) => board.find((c) => c.id === id)?.isTapped)
+        ).toEqual(picks.map(() => true));
+    });
+
+    it("an untapped arrival fails the tapped move's assertion", () => {
+        const untapped = upToThatMany.map((op) =>
+            op.op === "moveZone" ? ({ ...op, tapped: false } as EffectOp) : op
+        );
+        const plan = runPlan(upToThatMany, damageTakenHost);
+        pushTrigger(plan, untapped, "gen-zone-up-to-that-many-untapped");
+        resolveAnsweringChoices(plan.scenario.state, plan.scenario);
+        expect(failedAssertions(plan)).toEqual([
+            expect.stringMatching(/^moveZone puts \d chosen card/),
+        ]);
+    });
+
+    it.each<[string, ReturnType<typeof abilityHost> | undefined]>([
+        // A spell's stack item carries no firing event to read.
+        ["a spell", undefined],
+        // An activated ability's item carries none either.
+        [
+            "an activated ability",
+            abilityHost({ types: ["Creature"] }, true, true),
+        ],
+        // No builder puts a number in this event's `amount`.
+        [
+            "a trigger with no amount builder",
+            abilityHost({ types: ["Creature"] }, true, false, "CREATURE_DIED"),
+        ],
+    ])(
+        "at %s, the ceiling sizes nothing: the choice keeps its skip",
+        (_name, host) => {
+            const plan = planSmokeTest(upToThatMany, host);
+            expect(plan.kind).toBe("skip");
+            if (plan.kind !== "skip") return;
+            expect(plan.skips.map((s) => s.op?.op)).toContain("choice");
+        }
+    );
+
+    it("a minimum above the seeded amount sizes nothing", () => {
+        const effects = upToThatMany.map((op) =>
+            op.op === "choice"
+                ? ({
+                      ...op,
+                      count: { min: 99, max: { ref: "$event.amount" } },
+                  } as EffectOp)
+                : op
+        );
+        const plan = planSmokeTest(effects, damageTakenHost);
+        expect(plan.kind).toBe("skip");
     });
 });
 

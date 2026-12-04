@@ -4048,18 +4048,41 @@ function zonePickFilter(
     return zonePickFillerType(zoneFilter) === undefined ? null : zoneFilter;
 }
 
-/** How many cards the canned answer picks for a literal count, or null: an
- *  exact count picks that many, a `{ min, max }` range up to `ZONE_PICK_CAP`
- *  (never fewer than its `min`, never none). A computed count sizes nothing. */
-function zonePickAnswerCount(count: EffectChoiceCount): number | null {
+/** How the canned answer sizes a pick: how many cards it takes, and the
+ *  firing event's amount a computed ceiling reads (`eventAmountFor`). */
+interface ZonePickSize {
+    readonly answerCount: number;
+    readonly eventAmount?: EventSubject;
+}
+
+/** How many cards the canned answer picks, or null: an exact count picks that
+ *  many, a literal `{ min, max }` range up to `ZONE_PICK_CAP` (never fewer than
+ *  its `min`, never none). A ceiling computed from the firing event's amount
+ *  ("search for up to that many land cards", CR 120.3) at a host whose event
+ *  the scenario builds is sized by that seeded amount, and the answer takes the
+ *  whole ceiling — a ceiling resolved any lower refuses the submit. Every other
+ *  computed count sizes nothing. */
+function zonePickSize(
+    count: EffectChoiceCount,
+    req: Requirements
+): ZonePickSize | null {
     if (typeof count === "number")
-        return Number.isInteger(count) && count >= 1 ? count : null;
+        return Number.isInteger(count) && count >= 1
+            ? { answerCount: count }
+            : null;
     if (!isChoiceCountRange(count)) return null;
     const range = count as EffectChoiceCountRange;
-    if (typeof range.max !== "number" || typeof range.min !== "number")
-        return null;
+    if (typeof range.min !== "number") return null;
+    if (typeof range.max !== "number") {
+        const ceiling = range.max;
+        const eventAmount =
+            "ref" in ceiling ? eventAmountFor(req, ceiling.ref) : undefined;
+        if (eventAmount === undefined || range.min > SMOKE_EVENT_AMOUNT)
+            return null;
+        return { answerCount: SMOKE_EVENT_AMOUNT, eventAmount };
+    }
     const answer = Math.min(range.max, ZONE_PICK_CAP);
-    return answer >= 1 && answer >= range.min ? answer : null;
+    return answer >= 1 && answer >= range.min ? { answerCount: answer } : null;
 }
 
 /**
@@ -4068,14 +4091,16 @@ function zonePickAnswerCount(count: EffectChoiceCount): number | null {
  * hand", "return a card from your graveyard": a `choice` of kind
  * `search-library`, `choose-hand-card` or `choose-graveyard-card` over the
  * chooser's own zone (CR 608.2d — chosen while the effect applies), for a
- * literal count, whose picks one `moveZone` of the same player then moves out
- * of that zone (CR 400.7). The canned run answers it as it answers a discard
+ * literal count — or one capped by the firing event's amount (`zonePickSize`)
+ * — whose picks one `moveZone` of the same player then moves out of that zone
+ * (CR 400.7). The canned run answers it as it answers a discard
  * pick: the zone is seeded with `answerCount + 1` cards the filter admits and
  * one it refuses, the last `answerCount` are submitted, and the `moveZone`
  * assertion reads that exactly those arrived and the rest stayed.
  *
  * Every other shape keeps the Op's skip: another kind, a zone owner other than
- * the chooser, a runtime chooser, a computed count, a filter clause a seeded
+ * the chooser, a runtime chooser, a computed count the scenario cannot size, a
+ * filter clause a seeded
  * card cannot be built to satisfy, candidates, categories, a second pick in
  * the script — and, at settlement (`settleZonePicks`), a pick nothing moves,
  * one another Op also reads, or one whose zones another part of the script
@@ -4099,15 +4124,17 @@ function analyseZonePick(op: ChoiceOp, req: Requirements): boolean {
     )
         return false;
     if (op.player !== "controller" && op.player !== "opponent") return false;
-    const answerCount = zonePickAnswerCount(op.count);
+    const size = zonePickSize(op.count, req);
     const filter = zonePickFilter(op.filter);
-    if (answerCount === null || filter === null || req.zonePicks.size > 0)
+    if (size === null || filter === null || req.zonePicks.size > 0)
         return false;
+    if (size.eventAmount !== undefined)
+        recordEventAmount(req, size.eventAmount);
     req.zonePicks.set(op.bind, {
         choice: op,
         zone,
         playerId: assertionPlayerId(op.player),
-        answerCount,
+        answerCount: size.answerCount,
         filter,
         skipAt: req.skips.length,
         reads: 0,
