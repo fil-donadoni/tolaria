@@ -1,4 +1,6 @@
 import { Link } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
+import { Button } from "~/components/ui/button";
 import { FORMAT_RULES } from "@convex/formats";
 import { SHELF_FORMATS, type ShelfFormat } from "~/lib/deckShelfFormats";
 import type { LobbyDeck } from "~/lib/deckTypes";
@@ -35,28 +37,21 @@ export default function DeckFormatRail({
                 const { mine, presets } = shelfFormatCount(decks, format);
                 const on = format === value;
                 return (
-                    <button
+                    <Button
                         key={format}
                         type="button"
                         role="radio"
                         aria-checked={on}
+                        aria-label={`${FORMAT_RULES[format].label}, ${mine} of yours plus ${presets} presets`}
+                        variant={on ? "primary" : "secondary"}
                         onClick={() => onChange(format)}
-                        className={cn(
-                            ENTRY,
-                            "font-semibold transition",
-                            on
-                                ? "border-parchment bg-parchment text-surface-base"
-                                : "border-[var(--hairline-strong)] text-parchment hover:bg-white/10"
-                        )}
+                        className="min-h-11 justify-between gap-3 text-sm"
                     >
                         {FORMAT_RULES[format].label}
-                        <span
-                            className="text-xs font-medium tabular-nums opacity-70"
-                            title={`${mine} of yours + ${presets} presets`}
-                        >
+                        <span className="text-xs font-medium tabular-nums opacity-70">
                             {mine} + {presets}
                         </span>
-                    </button>
+                    </Button>
                 );
             })}
             <Link
@@ -66,7 +61,10 @@ export default function DeckFormatRail({
                     "border-dashed border-[var(--hairline-strong)] text-text-muted hover:text-parchment md:mt-2"
                 )}
             >
-                Limited decks →
+                <span className="inline-flex items-center gap-1.5">
+                    Limited decks
+                    <ArrowRight aria-hidden className="size-3.5" />
+                </span>
                 <span className="text-xs tabular-nums">
                     {limitedDeckCount(decks)}
                 </span>

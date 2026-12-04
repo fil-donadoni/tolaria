@@ -292,8 +292,6 @@
             "src/components/lobby/deck-builder/save-deck-bar.tsx": 1,
             "src/components/lobby/deck-builder/search-bar.tsx": 1,
             "src/components/lobby/deck-builder/sort-select.tsx": 1,
-            "src/components/lobby/deck-format-filter.tsx": 1,
-            "src/components/lobby/deck-origin-filter.tsx": 1,
             "src/components/lobby/home-decks-section.tsx": 1,
             "src/components/lobby/match-setup/deck-grid.tsx": 3,
             "src/components/lobby/match-setup/import-deck-dialog.tsx": 3,
