@@ -60,7 +60,7 @@ function RowBody({
                     {!deck.isLegal ? (
                         <Badge
                             variant="destructive"
-                            className="h-auto rounded-sm"
+                            className="h-auto rounded-sm bg-danger/20 text-danger-strong"
                         >
                             Illegal
                         </Badge>

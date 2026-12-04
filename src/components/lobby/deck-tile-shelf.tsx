@@ -86,7 +86,7 @@ export default function DeckTileShelf({
             {!deck.isLegal && selecting && (
                 <Badge
                     variant="destructive"
-                    className="pointer-events-none absolute top-1.5 left-1.5 h-auto rounded-sm px-1 py-0.5 text-xs"
+                    className="pointer-events-none absolute top-1.5 left-1.5 h-auto rounded-sm bg-surface px-1 py-0.5 text-xs text-danger-strong"
                 >
                     Illegal
                 </Badge>
