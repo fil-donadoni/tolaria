@@ -8176,6 +8176,22 @@ function lowerMoveFrame(
                 recordActedOn(walk, subject, moved.value[0]!);
             return moved;
         }
+        case "all-graveyards":
+            // CR 404.1 + CR 701.13a — every player's graveyard to exile: the
+            // filter-driven `moveZone` sweep (an empty filter takes every
+            // card), once for the controller's pile and once for the
+            // opponent's.
+            return lowered(
+                (["controller", "opponent"] as const).map(
+                    (player): EffectOp => ({
+                        op: "moveZone",
+                        player,
+                        fromZones: ["graveyard"],
+                        filter: {},
+                        to: "exile",
+                    })
+                )
+            );
         case "library-top": {
             // CR 701.13a + CR 406.3 — the top cards of the player's library
             // go to exile. `bindAll` only when the sentence behind reads the
@@ -8239,14 +8255,17 @@ function lowerMoveFrame(
                 return unlowerable(
                     "an unconditional put from the hand onto the battlefield is not a printed form"
                 );
-            return lowered(
-                chosenMoveOps(
-                    object,
-                    to,
-                    tapped,
-                    walk.nextBind("picked"),
-                    `${capitalise(frame.phrase)}.`,
-                    object.count
+            return chooserOf(object, slots, site, (chooser) =>
+                lowered(
+                    chosenMoveOps(
+                        object,
+                        to,
+                        tapped,
+                        walk.nextBind("picked"),
+                        `${capitalise(frame.phrase)}.`,
+                        object.count,
+                        chooser
+                    )
                 )
             );
         case "own-permanent": {
@@ -8843,6 +8862,8 @@ function optionalChosenMove(
     // Issue #1702 — a pick at random has no chooser to decline it: its "you may"
     // stays the `mayPay` gate.
     if (frame.object.random === true) return null;
+    // A named player's pick has no controller's "you may" to fold.
+    if (frame.object.chooser !== undefined) return null;
     return frame.object.count === 1 ? frame : null;
 }
 
@@ -8891,18 +8912,36 @@ function lowerOptionalChosenMove(
  * chosen-card class of the moveZone frame lowers to — or, for a pick "at
  * random", the `selectAtRandom` of the picks in the `choice`'s place.
  */
+/**
+ * CR 701.13a — the player a chosen-card pick belongs to: the named player the
+ * sentence announced ("Target player exiles a card from their graveyard"), or
+ * the controller when none is named.
+ */
+function chooserOf(
+    object: Extract<MoveObjectIR, { kind: "chosen" }>,
+    slots: TargetSlots,
+    site: SiteOptions,
+    lower: (chooser: EffectPlayerRef) => Lowered<EffectOp[]>
+): Lowered<EffectOp[]> {
+    if (object.chooser === undefined) return lower("controller");
+    const player = playerRef(object.chooser, slots, site);
+    if (!player.ok) return player;
+    return lower(player.value);
+}
+
 function chosenMoveOps(
     object: Extract<MoveObjectIR, { kind: "chosen" }>,
     to: ZoneRefIR,
     tapped: boolean,
     bind: string,
     prompt: string,
-    count: Extract<EffectOp, { op: "choice" }>["count"]
+    count: Extract<EffectOp, { op: "choice" }>["count"],
+    chooser: EffectPlayerRef = "controller"
 ): EffectOp[] {
     const move: EffectOp = {
         op: "moveZone",
         cards: { ref: bind },
-        player: "controller",
+        player: chooser,
         from: object.zone,
         to: movableDestination(to),
         ...(tapped ? { tapped: true } : {}),
@@ -8929,7 +8968,7 @@ function chosenMoveOps(
             object.zone === "hand"
                 ? "choose-hand-card"
                 : "choose-graveyard-card",
-        player: "controller",
+        player: chooser,
         zone: object.zone,
         ...(Object.keys(object.filter).length > 0
             ? { filter: object.filter }

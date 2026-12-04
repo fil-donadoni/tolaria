@@ -20354,6 +20354,16 @@
         "firstPrintSet": "apc"
     },
     {
+        "name": "Crook of Condemnation",
+        "scryfallId": "78f6d7c2-ee4f-4cd0-a9a2-d8469ff89291",
+        "oracleId": "afc8df6d-7291-400e-b768-0c0c3e3fdc32",
+        "firstSet": "hou",
+        "firstPrintId": "78f6d7c2-ee4f-4cd0-a9a2-d8469ff89291",
+        "firstPrintSet": "hou",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Crooked Custodian",
         "scryfallId": "723d6f60-3e8a-4c58-8b3c-9ba59a01c867",
         "oracleId": "9c39bc53-52d3-4610-920e-5607a625b01f",
@@ -61719,6 +61729,16 @@
         "firstPrintSet": "ice"
     },
     {
+        "name": "Merrow Bonegnawer",
+        "scryfallId": "09e49aa4-ac23-49b1-b9b7-49d45b56b21d",
+        "oracleId": "dad36dc0-39aa-46f9-819b-cad7a578c037",
+        "firstSet": "eve",
+        "firstPrintId": "09e49aa4-ac23-49b1-b9b7-49d45b56b21d",
+        "firstPrintSet": "eve",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Merrow Harbinger",
         "scryfallId": "b47af11c-1090-4f0a-8eea-64a3b639e535",
         "oracleId": "035ee753-232f-4ba2-afbf-8d1eb162e6f8",
@@ -64529,6 +64549,16 @@
         "firstSet": "spm",
         "firstPrintId": "1beb2eb9-90b5-43ba-8b04-cfce7dcb744b",
         "firstPrintSet": "spm",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Morningtide",
+        "scryfallId": "a62e17a7-3602-45af-bdb6-fa5f2a9f1155",
+        "oracleId": "a8432372-672b-4bf7-9000-17e43356f149",
+        "firstSet": "tor",
+        "firstPrintId": "a62e17a7-3602-45af-bdb6-fa5f2a9f1155",
+        "firstPrintSet": "tor",
         "rarity": "rare",
         "source": "compiled"
     },
@@ -78679,6 +78709,16 @@
         "source": "compiled"
     },
     {
+        "name": "Relic of Progenitus",
+        "scryfallId": "90c41192-64ef-43aa-9af0-75f0d3f56688",
+        "oracleId": "6a9c3401-570c-41cb-a605-75dfa57d6ab7",
+        "firstSet": "ala",
+        "firstPrintId": "90c41192-64ef-43aa-9af0-75f0d3f56688",
+        "firstPrintSet": "ala",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Relic of Sauron",
         "scryfallId": "175b3d28-5c74-4972-9b5c-5e39762c78f4",
         "oracleId": "b3a81bb1-cbd5-41a0-8dd4-faea06593f84",
@@ -84211,6 +84251,16 @@
         "source": "compiled"
     },
     {
+        "name": "Scavenger Grounds",
+        "scryfallId": "6cd91eeb-7abf-4538-91dc-47c736dfc237",
+        "oracleId": "5ece7d03-9ee7-4953-a06e-9d8e41874903",
+        "firstSet": "hou",
+        "firstPrintId": "6cd91eeb-7abf-4538-91dc-47c736dfc237",
+        "firstPrintSet": "hou",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Scavenging Ghoul",
         "scryfallId": "426984e0-88e1-4a2d-9a1c-798b95864df3",
         "oracleId": "68c0c04e-b0d5-4721-83bf-bf18e8b7e680",
@@ -84601,6 +84651,16 @@
         "firstSet": "inv",
         "firstPrintId": "1b882e68-5c03-4ec6-9982-8c3b09847969",
         "firstPrintSet": "inv",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Scrabbling Claws",
+        "scryfallId": "415027f8-ccef-4b38-ace2-db4e94f066fe",
+        "oracleId": "4538ec2c-867e-412b-b6e3-a57f8e29ba84",
+        "firstSet": "mrd",
+        "firstPrintId": "415027f8-ccef-4b38-ace2-db4e94f066fe",
+        "firstPrintSet": "mrd",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -86190,6 +86250,16 @@
         "firstPrintId": "5f55ff4b-f0e1-498b-982b-e6ec01d30d95",
         "firstPrintSet": "m13",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Sentinel Totem",
+        "scryfallId": "0d8097eb-518a-4b8e-8d6a-a139d4ddcc8f",
+        "oracleId": "5432bd43-e92c-464b-9ad2-3515f3042799",
+        "firstSet": "xln",
+        "firstPrintId": "0d8097eb-518a-4b8e-8d6a-a139d4ddcc8f",
+        "firstPrintSet": "xln",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {

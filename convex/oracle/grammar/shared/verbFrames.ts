@@ -260,7 +260,19 @@ export type MoveObjectIR =
           readonly filter: EffectCardFilter;
           readonly count: number | { readonly min: 0; readonly max: number };
           readonly random?: true;
+          /**
+           * CR 701.13a — "<target player> exiles a card from their
+           * graveyard": the NAMED player is the chooser and the owner of the
+           * zone (their own pile), not the controller. Omitted = the
+           * controller's own zone. Exiled from a graveyard only.
+           */
+          readonly chooser?: PlayerRefIR;
       }
+    /**
+     * CR 404.1 + CR 701.13a — "all graveyards": every card in every player's
+     * graveyard, none of them announced (CR 115.1). Exiled only.
+     */
+    | { readonly kind: "all-graveyards" }
     /** CR 400.3 — "a Forest you control": one of the controller's permanents. */
     | { readonly kind: "own-permanent"; readonly filter: EffectCardFilter }
     /**
@@ -1165,7 +1177,10 @@ export const VERB_FRAMES: readonly {
         name: "exileReturnTransformed",
         opens: /^exile .+, then return \S+ to the battlefield transformed\b/i,
     },
-    { name: "moveZone", opens: /^(?:put|exile|return) /i },
+    {
+        name: "moveZone",
+        opens: /^(?:(?:put|exile|return) |target player exiles a card from their graveyard$)/i,
+    },
     {
         name: "shuffle",
         opens: /^(?:shuffle(?:$| and put )|(?:that|the) player shuffles\b)/i,
@@ -1522,6 +1537,11 @@ const OUTSIDE_GAME_FILTERS = new Map<string, EffectCardFilter>([
 
 /** The three spellings of the zone-change verb and their destination joins. */
 const MOVE_VERB = /^(put|exile|return) (.+)$/;
+/** CR 701.13a — the named player's own pick: "target player exiles a card from their graveyard". */
+const NAMED_EXILES_OWN_GRAVEYARD_CARD =
+    /^(target player) exiles a card from their graveyard$/;
+/** CR 404.1 — "all graveyards": every player's pile. */
+const ALL_GRAVEYARDS = "all graveyards";
 /** "put <object> <into|onto|on> <zone>" — the first preposition splits. */
 const PUT_SPLIT = /^(.+?) (into|onto|on) (.+)$/;
 /** "return <object> to <zone>" — the LAST " to " splits (CR 400.3 zones). */
@@ -1767,6 +1787,7 @@ function readMoveObject(
             : subject;
     }
     if (span === VOTE_WINNERS) return ok({ kind: "vote-winners" as const });
+    if (span === ALL_GRAVEYARDS) return ok({ kind: "all-graveyards" as const });
     if (/^(all|each) /.test(span)) {
         if (span.includes(" from "))
             return fail(
@@ -1974,6 +1995,11 @@ function admits(
             return verb === "exile" && to.zone === "exile"
                 ? null
                 : "the permanents a vote chose are only exiled by this frame";
+        case "all-graveyards":
+            // CR 404.1 — the whole of every pile is exiled, nothing else.
+            return verb === "exile" && to.zone === "exile" && !tapped
+                ? null
+                : "all graveyards are only exiled by this frame";
         case "library-top":
             // CR 701.13a — only exiling the top of a library has an Op
             // (`exileTopOfLibrary`); putting it elsewhere is another verb.
@@ -2081,7 +2107,25 @@ function readMoveMember(
     ctx: unknown,
     referent: Referent | null
 ): RuleResult<Extract<FrameIR, { frame: "moveZone" }>> | null {
-    const verb = lower.match(MOVE_VERB);
+    // CR 701.13a — "Target player exiles a card from their graveyard": the
+    // named player picks from their OWN pile. The sentence is read as the
+    // imperative's chosen card from "your graveyard", with the player as its
+    // chooser.
+    const named = lower.match(NAMED_EXILES_OWN_GRAVEYARD_CARD);
+    let chooser: PlayerRefIR | undefined;
+    if (named !== null) {
+        const ref = playerRefRule.run(named[1]!, ctx);
+        if (!ref.ok) return ref;
+        if (ref.value.kind !== "target" || ref.value.opponent)
+            return fail(
+                `"${named[1]}" is not an announced player choosing from their own graveyard`,
+                lower
+            );
+        chooser = ref.value;
+    }
+    const verb = (
+        chooser === undefined ? lower : "exile a card from your graveyard"
+    ).match(MOVE_VERB);
     if (verb === null) return null;
     const word = verb[1]!;
     let rest = verb[2]!;
@@ -2135,12 +2179,22 @@ function readMoveMember(
         word === "return" && to.value.zone === "hand"
             ? hostSubject(objectSpan, ctx)
             : null;
-    const object: RuleResult<MoveObjectIR> =
+    const read: RuleResult<MoveObjectIR> =
         host === null
             ? readMoveObject(objectSpan, ctx, referent)
             : host.ok
               ? ok({ kind: "subject" as const, subject: host.value })
               : host;
+    if (!read.ok) return read;
+    const object: RuleResult<MoveObjectIR> =
+        chooser === undefined
+            ? read
+            : read.value.kind === "chosen" &&
+                read.value.zone === "graveyard" &&
+                read.value.count === 1 &&
+                read.value.random === undefined
+              ? ok({ ...read.value, chooser })
+              : fail("a named player picks one card of their graveyard", lower);
     if (!object.ok) return object;
     const refused = admits(
         object.value,
