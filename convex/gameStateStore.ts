@@ -20,6 +20,7 @@ import {
 } from "./gre/serialize";
 import { actingPlayerFor, activeTurnControls } from "./gre/turnControl";
 import { syncAnnouncementWindow } from "./gre/libraryReveal";
+import { sealFeedbackEvents } from "./gre/feedbackEvents";
 import { projectPublicState } from "./gameProjections";
 import { internal } from "./_generated/api";
 import { planBotDeadline, type BotDeadlineTick } from "./botDeadline";

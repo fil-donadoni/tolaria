@@ -165,6 +165,8 @@ export const EVENT_FIELD_KINDS: {
         linkedExileBeforeLeave: "objectList",
         toZone: "scalar",
         cause: "scalar",
+        // CR 704.5g — the lethal-damage stamp on a state-based destroy.
+        lethalDamage: "scalar",
         causerControllerId: "player",
     },
     // CR 601.2i — a spell was cast. Its instance is on the stack while the
