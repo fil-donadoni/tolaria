@@ -22,12 +22,50 @@ import { scenarioSpecValidator, type ScenarioSpec } from "./debugScenarioSpec";
 import { projectPublicState, type PublicGameState } from "./gameProjections";
 import { buildVerdictPosition } from "./gre/ai/verdicts/candidates";
 import type { BladeSeat, BladeSetupStep } from "./gre/ai/blade/types";
+import { instanceName } from "./gre/describeMove";
+import type { GameState } from "./gre/state";
 
 /** The rebuilt position as the deciding seat sees it, or why it could not be
- *  built (a setup step that finds no purchase throws `BladeSetupError`). */
+ *  built (a setup step that finds no purchase throws `BladeSetupError`).
+ *  `candidateCards[i]` names the cards candidate key `i` picks, in the
+ *  built position: a stored description says "resolve choice (1 card)" —
+ *  the describer's words, frozen at capture — and which card it was is what
+ *  a ruling turns on. */
 export type VerdictPositionView =
-    | { ok: true; deciderId: string; state: PublicGameState }
+    | {
+          ok: true;
+          deciderId: string;
+          state: PublicGameState;
+          candidateCards: string[][];
+      }
     | { ok: false; reason: string };
+
+/** The card instances a candidate's move key picks (a resolution choice's
+ *  kept cards, then its second-zone ones marked so), named in `state`; none for a key that names
+ *  no card or does not parse. */
+export function candidateCardNames(state: GameState, key: string): string[] {
+    let move: unknown;
+    try {
+        move = JSON.parse(key);
+    } catch {
+        return [];
+    }
+    if (typeof move !== "object" || move === null) return [];
+    const idsOf = (field: string): string[] => {
+        const value = (move as Record<string, unknown>)[field];
+        return Array.isArray(value)
+            ? value.filter((id): id is string => typeof id === "string")
+            : [];
+    };
+    return [
+        ...idsOf("cardInstanceIds").map((id) => instanceName(state, id)),
+        // An `order-top` answer is a partition (`describeMove`): the binned
+        // half is named as such.
+        ...idsOf("secondZoneIds").map(
+            (id) => `${instanceName(state, id)} (2nd zone)`
+        ),
+    ];
+}
 
 /** No seat: the viewer the position is projected for. Every per-viewer
  *  affordance the projection computes (a hand card's `legalActions`, a
@@ -44,7 +82,8 @@ export const VERDICT_POSITION_SPECTATOR = "verdict-position-spectator";
 export function verdictPositionView(
     spec: ScenarioSpec,
     setup: BladeSetupStep[] | undefined,
-    seat: BladeSeat
+    seat: BladeSeat,
+    candidateKeys: readonly string[] = []
 ): VerdictPositionView {
     try {
         const state = buildVerdictPosition(spec, setup);
@@ -62,6 +101,9 @@ export function verdictPositionView(
                 false,
                 [deciderId]
             ),
+            candidateCards: candidateKeys.map((key) =>
+                candidateCardNames(state, key)
+            ),
         };
     } catch (cause) {
         return {
@@ -78,13 +120,15 @@ export const positionView = query({
         // union is engine-shaped and the builder validates it by replaying.
         setup: v.optional(v.any()),
         seat: v.union(v.literal("me"), v.literal("opp")),
+        candidateKeys: v.optional(v.array(v.string())),
     },
     handler: async (ctx, args): Promise<VerdictPositionView> => {
         await assertIsAdmin(ctx);
         return verdictPositionView(
             args.spec as ScenarioSpec,
             args.setup as BladeSetupStep[] | undefined,
-            args.seat
+            args.seat,
+            args.candidateKeys
         );
     },
 });

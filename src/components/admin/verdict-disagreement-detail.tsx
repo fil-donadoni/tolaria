@@ -1,10 +1,10 @@
 import { useState } from "react";
 import type { ReviewVerdict } from "@convex/verdictReview";
 import type { JudgeRuling } from "@convex/verdictResolutions";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import VerdictAnswerCard from "./verdict-answer-card";
+import VerdictDisagreementPosition from "./verdict-disagreement-position";
 import VerdictDisagreementRuling from "./verdict-disagreement-ruling";
-import VerdictPositionBoard from "./verdict-position-board";
 import { rulingLabel, type JudgeDisagreement } from "./verdict-review-model";
 
 /**
@@ -13,11 +13,15 @@ import { rulingLabel, type JudgeDisagreement } from "./verdict-review-model";
  * reasoning, and the ruling — or the one already given. A standing "I was
  * right" can be changed: it wrote nothing but the ruling row, so a newer
  * ruling supersedes it with nothing to undo. "The model was right" and "both
- * stand" each wrote a Verdict Store object and stay final here.
+ * stand" each wrote a Verdict Store object and stay final here. While the
+ * Verdicts are still being opened (`verdictLoading`), a missing one is
+ * pending, not absent: a loader stands in, never the "not in the store"
+ * refusal.
  */
 export default function VerdictDisagreementDetail({
     disagreement,
     verdict,
+    verdictLoading,
     ruling,
     model,
     promptVersion,
@@ -26,11 +30,12 @@ export default function VerdictDisagreementDetail({
 }: {
     disagreement: JudgeDisagreement;
     verdict: ReviewVerdict | undefined;
+    verdictLoading: boolean;
     ruling: JudgeRuling | undefined;
     model: string;
     promptVersion: string;
     onBack: () => void;
-    onRuled: () => void;
+    onRuled: (ruling: JudgeRuling["ruling"]) => void;
 }) {
     const [changing, setChanging] = useState(false);
     const showForm = ruling === undefined || changing;
@@ -49,16 +54,25 @@ export default function VerdictDisagreementDetail({
                     Back to the disagreements
                 </Button>
             </div>
-            {verdict === undefined ? (
+            {verdict === undefined && verdictLoading ? (
+                <p
+                    role="status"
+                    data-testid="verdict-disagreement-loading"
+                    className="flex items-center gap-2 text-sm text-text-muted"
+                >
+                    <Loader2
+                        aria-hidden
+                        className="size-4 animate-spin motion-reduce:animate-none"
+                    />
+                    Opening the Verdict…
+                </p>
+            ) : verdict === undefined ? (
                 <p className="text-sm text-danger-strong">
                     The Verdict {disagreement.verdictId} is not in the store
                     this deployment reads: its board cannot be shown or ruled.
                 </p>
             ) : (
-                <>
-                    <VerdictPositionBoard verdicts={[verdict]} real />
-                    <VerdictAnswerCard verdict={verdict} index={0} />
-                </>
+                <VerdictDisagreementPosition verdict={verdict} />
             )}
             {disagreement.modelMoves.map((m) => (
                 <article

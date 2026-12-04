@@ -111,6 +111,7 @@ import {
     type ImportGraph,
 } from "./import-graph";
 import { additiveRegistrationsSinceBase } from "./ui-route-registration-edits";
+import { isStaffOnlyRouteEntry } from "./ui-staff-routes";
 import {
     bootConfigImports,
     renderInertSinceBase,
@@ -175,21 +176,7 @@ export function isAfkSession(env: NodeJS.ProcessEnv = process.env): boolean {
     return Boolean(env.TOLARIA_LOOP_DRAIN) || env.GITHUB_ACTIONS === "true";
 }
 
-/**
- * A route entry that is staff-only tooling (ADR 0131 amendment, issue #5075):
- * a page of the admin layout, except the design-system page — which lives
- * outside `src/routes/admin/` and stays walked, since its specimen rows are how
- * in-game dialogs and pickers are measured — plus `/admin/draft-lab`, mounted
- * under the same layout from a top-level route module. The layout module
- * itself frames the design-system page too, so it is not staff-only.
- */
-export function isStaffOnlyRouteEntry(path: string): boolean {
-    return (
-        /^src\/routes\/admin\/(?!admin-layout\.)[^/]+\.route\.tsx$/.test(
-            path
-        ) || path === "src/routes/draft-lab.route.tsx"
-    );
-}
+export { isStaffOnlyRouteEntry } from "./ui-staff-routes";
 
 /** `src/routes/**\/*.route.tsx` — the naming the router's route modules carry. */
 export function isRouteModulePath(path: string): boolean {
