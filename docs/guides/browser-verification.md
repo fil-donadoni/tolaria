@@ -466,7 +466,9 @@ are outside the census: they are anchored to a trigger and sized by their
 content, so their risk class is hit-testing, which the Floors already measure
 through the trigger on its own surface. Widen the census by adding the
 primitive to `OVERLAY_PRIMITIVES` and paying the debt the scan then reports —
-never by reading that list as exhaustive.
+never by reading that list as exhaustive. (Popovers and context menus ARE in
+the module's second half, the engagement guard, which asks every surface to
+declare its form rather than be measured: `design-system-catalogue.md`.)
 
 **Covered means MEASURED, never reachable in principle.** Four ways to be
 covered, and the import closure of a walked route is not one of them: the game
