@@ -1,8 +1,5 @@
 import { BOARD_PLAYMAT_ART, boardPlaymatArtOpacity } from "./board-playmat";
 
-const GRAIN =
-    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
-
 /** Centre mask: a near-opaque graphite ellipse that fades into the art over
  *  ~70% of the radius, so the cards never sit on the picture (ADR 0103
  *  amendment, issue #11659). Built from the `surface-base` token. */
@@ -50,13 +47,16 @@ export default function BoardPlaymatGround() {
             />
             <div
                 className="absolute inset-0 opacity-[0.05]"
-                style={{ backgroundImage: GRAIN }}
+                style={{
+                    backgroundImage: "var(--grain-image)",
+                    backgroundSize: "var(--grain-size)",
+                }}
             />
             <div
                 className="absolute inset-0"
                 style={{
                     background:
-                        "radial-gradient(ellipse at center, transparent 70%, rgba(0,0,0,0.5) 100%)",
+                        "radial-gradient(ellipse at center, transparent 70%, color-mix(in oklab, var(--color-surface-base) 50%, black) 100%)",
                 }}
             />
         </div>

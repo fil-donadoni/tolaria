@@ -71,7 +71,8 @@ under the battlefield rows that fades into the art over ~70% of its radius, grai
 and a vignette. **Intensity 1.5** scales the art's 0.6 base opacity to 0.9.
 
 The cards never sit on the picture: the ellipse is 96% opaque at the centre,
-so card contrast is unchanged and `check:ui`'s axe pass is the receipt at every
-viewport. The ambient page ground keeps serving the lobby and the other pages;
+so card contrast is unchanged; axe reports text over an image as
+"incomplete", so the `check:ui` walk is evidence for the cards, not a proof for
+text near the edges. The ambient page ground keeps serving the lobby and the other pages;
 only `BoardBackground` changes. Implemented in `board-playmat-ground.tsx`,
 constants in `board-playmat.ts`.
