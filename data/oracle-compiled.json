@@ -19957,11 +19957,10 @@
         {"key":"b2c6180ece41","text":"Whenever there are four or more tide counters on this creature, remove all tide counters from it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever there are four or more tide counters on this creature"}},
         {"key":"e93de767c18c","text":"Whenever there are four or more tide counters on this enchantment, remove all tide counters from it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever there are four or more tide counters on this enchantment"}},
         {"key":"8cf4b6b8aedd","text":"Whenever this Aura enters or enchanted creature becomes the target of an Aura spell, create a 1/1 white Spirit creature token with flying.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever this Aura enters or enchanted creature becomes the target of an Aura spell"}},
-        {"key":"86cca5fa91b6","text":"Whenever this Equipment becomes attached to a creature, choose a creature card name with an identical mana cost. That creature becomes a copy of the card with the chosen name until this Equipment becomes unattached from it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever this Equipment becomes attached to a creature"}},
-        {"key":"526b2c07ddde","text":"Whenever this Equipment becomes attached to a creature, create a token that's a copy of this Equipment, except it doesn't have this ability. This ability triggers only once each turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever this Equipment becomes attached to a creature"}},
-        {"key":"9dec52fb8be1","text":"Whenever this Equipment becomes attached to a creature, for as long as this Equipment remains attached to it, that creature becomes a copy of a creature card exiled with this Equipment.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever this Equipment becomes attached to a creature"}},
-        {"key":"f317c68cc3e3","text":"Whenever this Equipment becomes attached to a creature, for as long as this Equipment remains attached to it, you may have that creature become a copy of another target creature you control.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever this Equipment becomes attached to a creature"}},
-        {"key":"4b54592e6767","text":"Whenever this Equipment becomes attached to a creature, tap that creature.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever this Equipment becomes attached to a creature"}},
+        {"key":"52eddf5d711c","text":"Whenever this Equipment becomes attached to a creature, choose a creature card name with an identical mana cost. That creature becomes a copy of the card with the chosen name until this Equipment becomes unattached from it.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Choose a creature card name with an identical mana cost"}},
+        {"key":"437ab6d7ea03","text":"Whenever this Equipment becomes attached to a creature, create a token that's a copy of this Equipment, except it doesn't have this ability. This ability triggers only once each turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"this Equipment, except it doesn't have this ability"}},
+        {"key":"3719408c255a","text":"Whenever this Equipment becomes attached to a creature, for as long as this Equipment remains attached to it, that creature becomes a copy of a creature card exiled with this Equipment.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"For as long as this Equipment remains attached to it, that creature becomes a copy of a creature card exiled with this Equipment"}},
+        {"key":"213e71b69be3","text":"Whenever this Equipment becomes attached to a creature, for as long as this Equipment remains attached to it, you may have that creature become a copy of another target creature you control.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"For as long as this Equipment remains attached to it, you may have that creature become a copy of another target creature you control"}},
         {"key":"4f46074e43b9","text":"Whenever this Equipment becomes unattached from a permanent, destroy that permanent.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever this Equipment becomes unattached from a permanent"}},
         {"key":"140439042551","text":"Whenever this Equipment becomes unattached from a permanent, sacrifice that permanent.","reason":"no slot consumed the line","cards":3,"attribution":{"slot":"triggered","path":["trigger head"],"span":"Whenever this Equipment becomes unattached from a permanent"}},
         {"key":"f27c5f0d6469","text":"Whenever this Spacecraft attacks, each opponent discards a card. Each opponent who can't loses 3 life.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Each opponent who can't loses 3 life"}},
@@ -57673,7 +57672,7 @@
 
         {"oracleId":"6d397d26-7e52-47b2-9880-2c10e90cfba4","name":"Okoye, Dora Milaje Leader","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["4812df19135f"]},
 
-        {"oracleId":"6d39d218-254a-4886-907a-89df605d7ce4","name":"Assimilation Aegis","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["9dec52fb8be1"]},
+        {"oracleId":"6d39d218-254a-4886-907a-89df605d7ce4","name":"Assimilation Aegis","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["3719408c255a"]},
 
         {"oracleId":"6d3ca5cb-781d-4608-b7f1-38c020536376","name":"Kefka, Court Mage // Kefka, Ruler of Ruin","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["a22d61a3d0a5","a79857619690"]},
 
@@ -60721,7 +60720,7 @@
 
         {"oracleId":"7818d6e0-74d8-46ae-94f6-d2a349c9507b","name":"Penance","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["648985d71eec"]},
 
-        {"oracleId":"7818e900-2f4e-4710-87a4-5a9ac170a677","name":"Enormous Energy Blade","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["4b54592e6767"]},
+        {"oracleId":"7818e900-2f4e-4710-87a4-5a9ac170a677","name":"Enormous Energy Blade","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","static","triggered"],"opsUsed":["attach","tapUntap"],"definition":{"name":"Enormous Energy Blade","types":["Artifact"],"subtypes":["Equipment"],"manaCost":{"X":2,"B":1},"oracleText":"Equipped creature gets +4/+0.\nWhenever this Equipment becomes attached to a creature, tap that creature.\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)","activatedAbilities":[{"id":"enormous-energy-blade-equip","oracleText":"Equip {2}","cost":{"mana":{"generic":2}},"sorcerySpeedOnly":true,"targetRequirement":{"type":"Creature","count":1,"controller":"you"},"useStack":true,"effects":[{"op":"attach","target":{"target":0}}]}],"triggerDescriptors":[{"id":"enormous-energy-blade-trigger","oracleText":"Whenever this Equipment becomes attached to a creature, tap that creature.","head":{"kind":"became-attached","hostType":"Creature"},"effects":[{"op":"tapUntap","action":"tap","target":{"ref":"$event.hostPermanent"}}]}],"compiledStaticEffects":[{"kind":"pt-buff","appliesTo":"host","power":4,"toughness":0}]},"botReach":"played"},
 
         {"oracleId":"781c9391-0322-40ad-8050-07151e2e6fc7","name":"Tui and La, Moon and Ocean","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["853be2f277aa"]},
 
@@ -77811,7 +77810,7 @@
 
         {"oracleId":"b6114962-035e-4e7f-9009-4739bf83a05a","name":"Urborg","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["87af22d68f99"]},
 
-        {"oracleId":"b6117038-b491-448a-ac06-f9fa618eb7ac","name":"Killer Cosplay","state":"unparsed","gaps":["86cca5fa91b6"]},
+        {"oracleId":"b6117038-b491-448a-ac06-f9fa618eb7ac","name":"Killer Cosplay","state":"unparsed","gaps":["52eddf5d711c"]},
 
         {"oracleId":"b613ab11-e173-4a68-8d0a-ac5f09a4db28","name":"Norn's Fetchling","state":"unparsed","gaps":["3ac9a3d22897","8464bd777c24"]},
 
@@ -80467,7 +80466,7 @@
 
         {"oracleId":"bfec4d0a-3792-4bc3-bae1-e639da5bb9a6","name":"Land Cap","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["196ac960751a","2d1c3ebbb965","3af819c4e7b1"]},
 
-        {"oracleId":"bfecd486-8326-426b-ac2b-54946f6ae707","name":"Blade of Shared Souls","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["f317c68cc3e3"]},
+        {"oracleId":"bfecd486-8326-426b-ac2b-54946f6ae707","name":"Blade of Shared Souls","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["213e71b69be3"]},
 
         {"oracleId":"bfed67f3-70d2-49c2-8f25-16e4d10fa5be","name":"Vow of Lightning","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["d3988bfefc15"]},
 
@@ -85161,7 +85160,7 @@
 
         {"oracleId":"d0b17b41-bf8e-4ffd-9301-8db745b01112","name":"Helldozer","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["71eed05f0e45"]},
 
-        {"oracleId":"d0ba1cd8-f81f-47a5-bcdc-4af918bfabfa","name":"Inchblade Companion","state":"unparsed","gaps":["526b2c07ddde"]},
+        {"oracleId":"d0ba1cd8-f81f-47a5-bcdc-4af918bfabfa","name":"Inchblade Companion","state":"unparsed","gaps":["437ab6d7ea03"]},
 
         {"oracleId":"d0bb7a44-f93b-4acb-b69f-81efe0a3ae2d","name":"Motion Sickness","state":"unparsed","poolIn":["pauper","legacy","vintage","commander"],"gaps":["719fcd8eabc7"]},
 

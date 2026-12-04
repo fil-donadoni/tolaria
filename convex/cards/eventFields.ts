@@ -608,6 +608,21 @@ export const EVENT_FIELD_REGISTRY: Record<
                     : undefined,
         },
     },
+    // CR 701.3a + CR 608.2h — "that creature" behind "whenever this Equipment
+    // becomes attached to a creature": the permanent the attachment became
+    // attached to. Object family, the `BECAME_TARGET.targetPermanent` shape:
+    // undefined for a player host (an Aura with enchant player), and a host
+    // that has left by resolution skips the reading Op (CR 608.2b) through
+    // `resolveObjectRef`'s battlefield recheck.
+    PERMANENT_ATTACHED: {
+        hostPermanent: {
+            family: "object",
+            resolve: (e) =>
+                e.type === "PERMANENT_ATTACHED" && e.host.type === "permanent"
+                    ? e.host.id
+                    : undefined,
+        },
+    },
 };
 
 /** The registry row for a `(GameEventType, field)` pair, or undefined when the

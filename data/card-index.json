@@ -30680,6 +30680,16 @@
         "source": "compiled"
     },
     {
+        "name": "Enormous Energy Blade",
+        "scryfallId": "991370bd-a96a-4ed0-bdf9-f03b98191abf",
+        "oracleId": "7818e900-2f4e-4710-87a4-5a9ac170a677",
+        "firstSet": "neo",
+        "firstPrintId": "991370bd-a96a-4ed0-bdf9-f03b98191abf",
+        "firstPrintSet": "neo",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Enraged Ceratok",
         "scryfallId": "c44fc50f-8958-422f-933f-fd043d642c97",
         "oracleId": "e1f3f377-c7b1-474c-aed6-78b061d138c1",

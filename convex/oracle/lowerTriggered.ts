@@ -266,6 +266,8 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
             return { kind: "turned-face-up" };
         case "transforms":
             return { kind: "transforms" };
+        case "becomes-attached":
+            return { kind: "became-attached", hostType: head.hostType };
         case "becomes-tapped":
             return { kind: "tapped", scope: head.scope };
         case "tapped-for-mana":
@@ -464,6 +466,11 @@ function headAntecedents(head: TriggerHeadIR): SiteAntecedents {
             head.kind === "becomes-target") &&
         head.scope === "host"
             ? { creature: { ref: "$host" } }
+            : {}),
+        // CR 701.3a + CR 608.2h — "that creature" behind "becomes attached to
+        // a creature" is the host the source became attached to.
+        ...(head.kind === "becomes-attached"
+            ? { creature: { ref: "$event.hostPermanent" } }
             : {}),
         // CR 120.3 + CR 608.2h — "that creature" behind "deals damage to a
         // creature" is the creature the event dealt damage to.
