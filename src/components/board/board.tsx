@@ -975,10 +975,10 @@ export default function Board({
                                                             gameId={gameId}
                                                         />
                                                     )}
+                                                <FeedbackEventPlayer />
                                                 <HandCardPick />
                                                 <OutsideGameCardPick />
                                                 <RevealHandView />
-                                                <FeedbackEventPlayer />
                                                 <RevealNotificationOverlay
                                                     notice={
                                                         choiceNotice.confirm
