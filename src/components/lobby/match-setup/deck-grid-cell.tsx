@@ -4,7 +4,7 @@
 // Freeform, and why an illegal deck cannot be picked.
 import { FORMAT_LABELS } from "@convex/formats";
 import type { DeckGridEntry } from "~/lib/matchSetupDeckGrid";
-import DeckShelfTile from "../deck-shelf-tile";
+import DeckTile from "../deck-tile";
 
 export default function DeckGridCell({
     entry,
@@ -20,10 +20,11 @@ export default function DeckGridCell({
     const { deck, matchedCard, selectable } = entry;
     return (
         <div data-grid-deck={deck.presetId} className="flex w-32 flex-col">
-            <DeckShelfTile
+            <DeckTile
+                variant="shelf"
                 deck={deck}
                 selected={selected}
-                onSelect={onSelect}
+                activation={{ kind: "select", onSelect }}
             />
             {deck.kind === "user" && deck.ownerNickname && (
                 <span className="truncate px-1 text-[11px] text-text-muted">
