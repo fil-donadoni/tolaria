@@ -133,7 +133,7 @@ export const garrukCurseBreaker = defineCard(() => ({
 // (`$event.amount`, CR 120.3) used as the search's computed ceiling, and
 // "you may" is the `min: 0` of the search (CR 701.23b: a player may find
 // fewer, even none). The found lands move to the battlefield tapped
-// (CR 110.5a), then the library is shuffled (CR 701.24a). The shape is the
+// (CR 110.5b), then the library is shuffled (CR 701.24a). The shape is the
 // `mor/green.cards.ts` "up to that many land cards" tutor; the grammar's
 // leverage for this verb frame is 1, below the hand-tail floor of 3.
 // hand-tail: Whenever this creature is dealt damage, you may search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle. (#10604)
