@@ -27,7 +27,7 @@ interface DeckRowMenuProps {
 }
 
 /**
- * The deck overflow menu (PRD #2405 D15 / ADR 0101 §9, issue #2591; widened
+ * The deck overflow menu (PRD #2405 D15 / ADR 0101 §9; widened
  * for Deck Shelf tiles by issue #2726): the infrequent and destructive deck
  * actions behind a "⋯" trigger, so a deck reads as art/name at a glance
  * instead of a row of buttons.
@@ -48,7 +48,7 @@ interface DeckRowMenuProps {
  * to 16 at both, under the ceilings recorded on `main`, with no budget change.
  *
  * No `short-viewport:` trade-down, unlike `AppContextBar`'s overflow trigger
- * (`src/components/chrome/app-context-bar.tsx`, issue #2662): that one sits in
+ * (`src/components/chrome/app-context-bar.tsx`): that one sits in
  * a bar whose height the landscape phone pays for in layout, and 44px there
  * cost ~11% of the screen. This trigger is `absolute`ly positioned inside its
  * tile (`deck-tile-shelf.tsx`), so its size adds nothing to any row's height —
