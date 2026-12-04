@@ -3701,9 +3701,15 @@ export const SURFACES: readonly Surface[] = [
         // (inside the `View` fold on a phone) exists on the coarse surfaces
         // only; a fine pointer keeps the per-Column glyphs, so the claim is
         // "measured where it exists".
+        //
+        // Walked over the lane's OWN deck (issue #11778): an empty Zone
+        // renders no zone controls at all (issue #11656), so `/decks/create`
+        // has no `Columns` trigger and no `Add Maindeck column` to press. Its
+        // Maindeck's tiles print card faces, hence `cards`.
+        cards: true,
         mounts: ["src/components/deckbuilder/zone-columns-sheet.tsx"],
         entries: ["src/routes/deck-builder.route.tsx"],
-        label: "Deck builder \u2014 Zone columns sheet (/decks/create \u2192 Columns)",
+        label: `Deck builder \u2014 Zone columns sheet (/decks/<${LANE_DECK_NAME}>/edit \u2192 Columns)`,
         // The new-column input, the same accessible name in the sheet's
         // footer and in the inline control a fine pointer opens.
         asserts: [
@@ -3714,7 +3720,7 @@ export const SURFACES: readonly Surface[] = [
             },
         ],
         async walk(page, ctx) {
-            await goto(page, ctx, "/decks/create");
+            await goto(page, ctx, laneDeckPath(ctx, "/edit"));
             const sheet = "[data-columns-sheet]";
             const trigger = page
                 .getByRole("button", { name: /^Manage .* columns$/ })
@@ -3755,9 +3761,14 @@ export const SURFACES: readonly Surface[] = [
         // (inside the `View` fold on a phone) exists on the coarse surfaces
         // only; a fine pointer keeps the five inline toggles, so the claim is
         // "measured where it exists".
+        //
+        // Walked over the lane's OWN deck, like `deck-builder-columns` and
+        // for its reason (issue #11778): an empty Zone has no colour toggles
+        // and no `Colors` trigger.
+        cards: true,
         mounts: ["src/components/deckbuilder/zone-color-filter-sheet.tsx"],
         entries: ["src/routes/deck-builder.route.tsx"],
-        label: "Deck builder \u2014 Zone colour filter sheet (/decks/create \u2192 Colors)",
+        label: `Deck builder \u2014 Zone colour filter sheet (/decks/<${LANE_DECK_NAME}>/edit \u2192 Colors)`,
         // The same accessible name in the sheet and on the inline toggle.
         asserts: [
             {
@@ -3767,7 +3778,7 @@ export const SURFACES: readonly Surface[] = [
             },
         ],
         async walk(page, ctx) {
-            await goto(page, ctx, "/decks/create");
+            await goto(page, ctx, laneDeckPath(ctx, "/edit"));
             const sheet = "[data-color-filter-sheet]";
             const trigger = page
                 .getByRole("button", { name: /^Maindeck colour filter: / })
