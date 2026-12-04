@@ -1960,7 +1960,7 @@ export function recipientPreventionShieldApplies(
         // CR 510 — a combat-only shield ignores non-combat damage entirely.
         if (shield.combatOnly && !isCombat) continue;
         const match = shield.match;
-        // CR 105.1 / 615.6 — "black and/or red sources": the source need only
+        // CR 105.1 — "black and/or red sources": the source need only
         // be one of the named colours, read as the damage would be dealt. A
         // colourless source (no colours) matches none.
         if (

@@ -106,11 +106,12 @@ export const sunfall = defineCard(() => ({
 // hexproof until end of turn. Prevent all damage that black and/or red sources
 // would deal to creatures you control this turn."
 //
-// Line one: the player keyword (`grantPlayerKeyword`, CR 702.11b) plus a sweep
-// of `grantAbility` over the permanents the controller controls, the same pair
+// Line one: the player keyword (`grantPlayerKeyword`) plus a sweep of
+// `grantAbility` (hexproof, CR 702.11b) over the permanents the controller
+// controls, the same pair
 // Veil of Summer compiles to. Line two is the `preventDamage` mode
 // "all-to-matching" (CR 615.1a) with a `sourceColors` arm: black and/or red is
-// any-of (CR 105.1), re-read as the damage would be dealt (CR 615.6), and the
+// any-of (CR 105.1), re-read as the damage would be dealt, and the
 // `cardType` arm keeps the controller themself unshielded.
 //
 // hand-tail: You and permanents you control gain hexproof until end of turn. Prevent all damage that black and/or red sources would deal to creatures you control this turn. (#10600)
