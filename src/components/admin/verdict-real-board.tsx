@@ -21,7 +21,8 @@ import { decidingSeatLabels } from "./verdict-review-model";
 export default function VerdictRealBoard({
     judgement,
 }: {
-    judgement: Pick<VerdictJudgement, "spec" | "setup" | "seat" | "candidates">;
+    judgement: Pick<VerdictJudgement, "spec" | "setup" | "seat"> &
+        Partial<Pick<VerdictJudgement, "candidates">>;
 }) {
     const view = useVerdictPositionView(judgement);
     const built = view?.ok ? view : null;
