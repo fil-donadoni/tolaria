@@ -623,6 +623,10 @@ export interface Scenario {
      *  submits its `picks` through the real submit path and resumes; the
      *  `discard` assertor reads the hand they were picked from. */
     choiceAnswers?: Readonly<Record<string, SeededChoiceAnswer>>;
+    /** The seeded zones of the script's zone-card picks, by binding; absent
+     *  when it has none. Read by the `moveZone` and `libraryLook` assertors;
+     *  the canned answer itself is in `choiceAnswers`. */
+    zonePicks?: Readonly<Record<string, SeededZonePick>>;
     /** The canned answers to the script's costless `mayPay`s, by binding
      *  (the may-pay's `choiceId`); absent when it has none. When the
      *  resolution suspends on one, the caller submits the answer through the
@@ -1020,6 +1024,9 @@ interface Requirements {
     /** The permanent picks and the `forEach` acting on their picks, by
      *  binding (`analyseChoice`, `analysePickAction`). */
     choicePermanents: Map<string, ChoicePermanentPick>;
+    /** The zone-card picks and the `moveZone` of their picks, by binding
+     *  (`analyseZonePick`, `analyseZonePickMove`). */
+    zonePicks: Map<string, ChoiceZonePick>;
     /** The players whose whole graveyard a `moveZone` exiles
      *  (`analyseGraveyardExile`): their graveyard is seeded with
      *  `GRAVEYARD_EXILE_SIZE` fillers the assertion follows into exile. */
@@ -1190,6 +1197,7 @@ function analyseOwnArguments(op: EffectOp, req: Requirements): void {
 function analyseOpFully(op: EffectOp, req: Requirements): void {
     const before = req.skips.length;
     req.currentOp = op;
+    countZonePickReads(op, req);
     analyseOp(op, req);
     recordSlotBinding(op, req);
     const raised = req.skips.slice(before);
@@ -2711,16 +2719,6 @@ const SCENARIO_SKIPS = {
         code: "later-outcome",
         reason: `Op "reflexiveTrigger" resolves on a separate stack object after a priority round — covered by the Op's interpreter tests`,
     },
-    // CR 701.24 (issue #844) — a shuffle is a seeded-PRNG
-    // RANDOMIZATION with no deterministic same-resolution outcome the
-    // canned generator can assert (the multiset is preserved but the
-    // order is unwitnessed, and knowledge-clearing is not projected).
-    // Explicit skip — the shuffle primitive is covered by the Op's own
-    // interpreter tests (per-Op regime).
-    libraryLook: {
-        code: "randomness",
-        reason: `Op "libraryLook" shuffles a library (seeded-PRNG randomization) or privately looks at its top cards (a knowledge grant with no board outcome) — covered by the Op's interpreter tests`,
-    },
     // CR 608.2 / 701.24 (issue #898) — redirects the RESOLVING
     // spell's own destination from graveyard to a shuffled library.
     // Same rationale as `libraryLook`: a shuffle is a seeded-PRNG
@@ -3531,10 +3529,12 @@ function analyseSelectAtRandom(op: SelectAtRandomOp, req: Requirements): void {
 
 /** CR 400.7 — `moveZone` in the forms the canned run models: the picks of a
  *  forced `selectAtRandom` (`analyseSelectAtRandom`) moved from the
- *  controller's graveyard to their hand, and an announced slot's object moved
+ *  controller's graveyard to their hand, the picks of an answered zone-card
+ *  choice (`analyseZonePickMove`), and an announced slot's object moved
  *  out of the zone the host's requirement names (`isModelledSlotMove`). Every
  *  other form keeps the Op's skip. */
 function analyseMoveZone(op: MoveZoneOp, req: Requirements): void {
+    if (analyseZonePickMove(op, req)) return;
     const pick =
         op.to === "hand" && "cards" in op && "ref" in op.cards
             ? req.randomPicks.get(op.cards.ref)
@@ -3662,6 +3662,7 @@ export interface SeededChoiceAnswer {
  */
 function analyseChoice(op: ChoiceOp, req: Requirements): void {
     if (op.kind === "pick-source") req.pickSourceBindings.add(op.bind);
+    if (analyseZonePick(op, req)) return;
     if (isPermanentPick(op, req)) {
         analysePlayer(op.player, req, false);
         req.choicePermanents.set(op.bind, {
@@ -3919,6 +3920,515 @@ function settleChoicePermanents(req: Requirements): void {
     // Later positions first, so an earlier insertion point stays valid.
     for (let at = raised.length - 1; at >= 0; at--)
         if (raised[at] !== undefined) req.skips.splice(at, 0, ...raised[at]!);
+}
+
+/** The skip every `libraryLook` the canned run does not model raises: a
+ *  shuffle is a seeded-PRNG randomization (CR 701.24a) with no order to
+ *  witness, a look a knowledge grant with no board outcome. Only the "then
+ *  shuffle" of a library a modelled search took cards out of is read back
+ *  (`analyseLibraryLook`). Spelled once, and never reworded: `smokeSkipForm`
+ *  hashes the reason. */
+const LIBRARY_LOOK_SKIP: ScenarioSkipRow = {
+    code: "randomness",
+    reason: `Op "libraryLook" shuffles a library (seeded-PRNG randomization) or privately looks at its top cards (a knowledge grant with no board outcome) — covered by the Op's interpreter tests`,
+};
+
+/** The zone each zone-card choice kind picks out of — the three kinds a later
+ *  `moveZone` of their picks moves out of that zone. */
+const ZONE_PICK_KINDS = {
+    "search-library": "library",
+    "choose-hand-card": "hand",
+    "choose-graveyard-card": "graveyard",
+} as const;
+
+type ZonePickZone = (typeof ZONE_PICK_KINDS)[keyof typeof ZONE_PICK_KINDS];
+
+/** How many cards the canned answer takes from a ranged count ("up to two",
+ *  "any number"): more than one, so a mover of one card alone mispredicts. */
+const ZONE_PICK_CAP = 2;
+
+/** The filter clauses a seeded card can be built to pass and a decoy to fail:
+ *  literal card types, subtypes, a supertype, and excluded card types. */
+interface ZonePickFilter {
+    readonly type?: string | readonly string[];
+    readonly subtype?: string | readonly string[];
+    readonly supertype?: string;
+    readonly excludeType?: string | readonly string[];
+}
+
+/** The characteristics a seeded zone-pick card is hydrated from. */
+interface ZonePickCardSpec {
+    readonly type: string;
+    readonly subtype: string;
+    readonly supertype?: string;
+}
+
+type CardsMoveZoneOp = Extract<MoveZoneOp, { cards: unknown }>;
+type LibraryLookOp = Extract<EffectOp, { op: "libraryLook" }>;
+
+/** A zone-card `choice` the canned run answers, keyed in
+ *  `Requirements.zonePicks` by its binding. */
+interface ChoiceZonePick {
+    readonly choice: ChoiceOp;
+    readonly zone: ZonePickZone;
+    readonly playerId: string;
+    /** How many cards the canned answer picks. */
+    readonly answerCount: number;
+    readonly filter: ZonePickFilter;
+    /** Where the choice's skip would sit in `Requirements.skips`. */
+    readonly skipAt: number;
+    /** How many Ops of the script read the binding: the mover alone, or the
+     *  pick is another Op's too. */
+    reads: number;
+    /** The `moveZone` of the picks. */
+    movedBy?: CardsMoveZoneOp;
+    /** The "then shuffle" of a searched library. */
+    shuffledBy?: LibraryLookOp;
+    /** The skips the mover and the shuffle would have raised, in the order
+     *  the script reads them — two can share one insertion point. */
+    readonly deferred: SmokeSkip[][];
+}
+
+/** The seeded zone of an answered zone-card pick: the picks (the last
+ *  `answerCount` of `answerCount + 1` matching cards), the matching card left
+ *  over, and — when the pick filters — a card the filter refuses. */
+export interface SeededZonePick {
+    readonly playerId: string;
+    readonly zone: ZonePickZone;
+    readonly picks: readonly string[];
+    readonly leftoverIds: readonly string[];
+    readonly decoyId?: string;
+    /** Where the `moveZone` puts the picks. */
+    readonly to: CardsMoveZoneOp["to"];
+    /** Whether the searched library is shuffled after the search. */
+    readonly shuffled: boolean;
+}
+
+/** A literal filter value: a string or a non-empty string list. */
+function isLiteralFilterValue(value: unknown): boolean {
+    return (
+        value === undefined ||
+        typeof value === "string" ||
+        (Array.isArray(value) &&
+            value.length > 0 &&
+            value.every((entry) => typeof entry === "string"))
+    );
+}
+
+/** The card type a seeded matching card carries: the filter's first named
+ *  type, else the first permanent type no `excludeType` clause refuses. */
+function zonePickFillerType(filter: ZonePickFilter): string | undefined {
+    const excluded = new Set(asList<string>(filter.excludeType));
+    const named = asList<string>(filter.type);
+    const candidates =
+        named.length > 0
+            ? named
+            : ["Creature", "Artifact", "Enchantment", "Land"];
+    return candidates.find((type) => !excluded.has(type));
+}
+
+/** The pick's filter when a seeded card can pass it and a decoy fail it —
+ *  literal types, subtypes, a supertype, excluded types — or null. No filter
+ *  is the empty filter: every card in the zone is a candidate. */
+function zonePickFilter(
+    filter: EffectCardFilter | undefined
+): ZonePickFilter | null {
+    if (filter === undefined) return {};
+    if (!holdsOnlyKeys(filter, ["type", "subtype", "supertype", "excludeType"]))
+        return null;
+    const fields = filter as Record<string, unknown>;
+    if (
+        !isLiteralFilterValue(fields.type) ||
+        !isLiteralFilterValue(fields.subtype) ||
+        !isLiteralFilterValue(fields.excludeType) ||
+        (fields.supertype !== undefined && typeof fields.supertype !== "string")
+    )
+        return null;
+    const zoneFilter = filter as ZonePickFilter;
+    return zonePickFillerType(zoneFilter) === undefined ? null : zoneFilter;
+}
+
+/** How many cards the canned answer picks for a literal count, or null: an
+ *  exact count picks that many, a `{ min, max }` range up to `ZONE_PICK_CAP`
+ *  (never fewer than its `min`, never none). A computed count sizes nothing. */
+function zonePickAnswerCount(count: EffectChoiceCount): number | null {
+    if (typeof count === "number")
+        return Number.isInteger(count) && count >= 1 ? count : null;
+    if (!isChoiceCountRange(count)) return null;
+    const range = count as EffectChoiceCountRange;
+    if (typeof range.max !== "number" || typeof range.min !== "number")
+        return null;
+    const answer = Math.min(range.max, ZONE_PICK_CAP);
+    return answer >= 1 && answer >= range.min ? answer : null;
+}
+
+/**
+ * "Search your library for a basic land card" (CR 701.23a — the searcher finds
+ * a card matching the description), "put a Goblin permanent card from your
+ * hand", "return a card from your graveyard": a `choice` of kind
+ * `search-library`, `choose-hand-card` or `choose-graveyard-card` over the
+ * chooser's own zone (CR 608.2d — chosen while the effect applies), for a
+ * literal count, whose picks one `moveZone` of the same player then moves out
+ * of that zone (CR 400.7). The canned run answers it as it answers a discard
+ * pick: the zone is seeded with `answerCount + 1` cards the filter admits and
+ * one it refuses, the last `answerCount` are submitted, and the `moveZone`
+ * assertion reads that exactly those arrived and the rest stayed.
+ *
+ * Every other shape keeps the Op's skip: another kind, a zone owner other than
+ * the chooser, a runtime chooser, a computed count, a filter clause a seeded
+ * card cannot be built to satisfy, candidates, categories, a second pick in
+ * the script — and, at settlement (`settleZonePicks`), a pick nothing moves,
+ * one another Op also reads, or one whose zones another part of the script
+ * changes.
+ */
+function analyseZonePick(op: ChoiceOp, req: Requirements): boolean {
+    if (!Object.prototype.hasOwnProperty.call(ZONE_PICK_KINDS, op.kind))
+        return false;
+    const zone = ZONE_PICK_KINDS[op.kind as keyof typeof ZONE_PICK_KINDS];
+    if (op.zone !== zone) return false;
+    if (
+        !holdsOnlyKeys(op, [
+            "kind",
+            "player",
+            "zone",
+            "filter",
+            "count",
+            "prompt",
+            "bind",
+        ])
+    )
+        return false;
+    if (op.player !== "controller" && op.player !== "opponent") return false;
+    const answerCount = zonePickAnswerCount(op.count);
+    const filter = zonePickFilter(op.filter);
+    if (answerCount === null || filter === null || req.zonePicks.size > 0)
+        return false;
+    req.zonePicks.set(op.bind, {
+        choice: op,
+        zone,
+        playerId: assertionPlayerId(op.player),
+        answerCount,
+        filter,
+        skipAt: req.skips.length,
+        reads: 0,
+        deferred: [],
+    });
+    return true;
+}
+
+/** The destinations a zone pick's `moveZone` is read back in: the owner's
+ *  hand, graveyard or exile, the top of their library, or the battlefield. */
+const ZONE_PICK_DESTINATIONS: ReadonlySet<string> = new Set([
+    "hand",
+    "graveyard",
+    "exile",
+    "library-top",
+    "battlefield",
+]);
+
+/** CR 400.7 — the `moveZone` of a recorded zone pick's cards
+ *  (`analyseZonePick`), by its chooser, out of the zone it picked from, to a
+ *  destination the assertion reads: "tapped" and "under <a player's> control"
+ *  (CR 110.2a) onto the battlefield only, a linked exile into exile only. True
+ *  when it took the Op; false leaves it to `analyseMoveZone`'s own walk. */
+function analyseZonePickMove(op: MoveZoneOp, req: Requirements): boolean {
+    if (!("cards" in op) || !("ref" in op.cards)) return false;
+    const pick = req.zonePicks.get(op.cards.ref);
+    if (pick === undefined || pick.movedBy !== undefined) return false;
+    if (op.from !== pick.zone || op.to === pick.zone) return false;
+    if (op.player !== pick.choice.player) return false;
+    if (!ZONE_PICK_DESTINATIONS.has(op.to)) return false;
+    if (
+        !holdsOnlyKeys(op, [
+            "cards",
+            "player",
+            "from",
+            "to",
+            "tapped",
+            "controller",
+            "linkToSource",
+        ])
+    )
+        return false;
+    if (
+        (op.tapped !== undefined || op.controller !== undefined) &&
+        op.to !== "battlefield"
+    )
+        return false;
+    if (
+        op.controller !== undefined &&
+        op.controller !== "controller" &&
+        op.controller !== "opponent"
+    )
+        return false;
+    if (op.linkToSource !== undefined && op.to !== "exile") return false;
+    if (op.to === "library-top" && pick.zone !== "library") return false;
+    pick.movedBy = op;
+    deferZonePickSkip(pick, req, { ...MOVE_ZONE_SKIP, op });
+    return true;
+}
+
+/** CR 701.24a — `libraryLook` in the one form the canned run reads back: the
+ *  "then shuffle" of the library a recorded search picked from, by the same
+ *  player. A shuffle only reorders, so the library still holds every card the
+ *  search left in it. Every other form keeps the Op's skip. */
+function analyseLibraryLook(op: LibraryLookOp, req: Requirements): void {
+    const pick = [...req.zonePicks.values()].find(
+        (candidate) =>
+            candidate.zone === "library" &&
+            candidate.shuffledBy === undefined &&
+            candidate.choice.player === op.player
+    );
+    if (
+        op.action !== "shuffle" ||
+        pick === undefined ||
+        !holdsOnlyKeys(op, ["action", "player"])
+    ) {
+        skipBecause(req, LIBRARY_LOOK_SKIP.code, LIBRARY_LOOK_SKIP.reason);
+        return;
+    }
+    pick.shuffledBy = op;
+    deferZonePickSkip(pick, req, { ...LIBRARY_LOOK_SKIP, op });
+}
+
+/** Records the skip an Op of a zone pick would raise if the pick fails to
+ *  settle, at the position it would have had. */
+function deferZonePickSkip(
+    pick: ChoiceZonePick,
+    req: Requirements,
+    skip: SmokeSkip
+): void {
+    const at = req.skips.length;
+    pick.deferred[at] = (pick.deferred[at] ?? []).concat([skip]);
+}
+
+/** Counts the recorded zone picks `op` reads (`ChoiceZonePick.reads`). */
+function countZonePickReads(op: EffectOp, req: Requirements): void {
+    if (req.zonePicks.size === 0) return;
+    const text = JSON.stringify(op);
+    req.zonePicks.forEach((pick, bind) => {
+        if (text.includes(JSON.stringify({ ref: bind }).slice(1, -1)))
+            pick.reads++;
+    });
+}
+
+/** Whether another part of the script seeds, fills or reads a zone the pick
+ *  takes cards from or puts them in, so the seeded zones are no longer what
+ *  the choice sees or the moved cards no longer the only change: a draw, a
+ *  discard, a redirected graveyard, a count set, a sweep, another answered or
+ *  forced pick, an exiled graveyard, a sacrificed source, a graveyard-card
+ *  target slot. */
+function zonePickTouchedElsewhere(req: Requirements): boolean {
+    return (
+        req.drawingPlayers.size > 0 ||
+        req.discardingPlayers.size > 0 ||
+        req.redirectedPlayers.size > 0 ||
+        req.countSets.length > 0 ||
+        req.handCounts.length > 0 ||
+        req.sweeps.length > 0 ||
+        req.randomPicks.size > 0 ||
+        req.choiceDiscards.size > 0 ||
+        req.choicePermanents.size > 0 ||
+        req.exiledGraveyards.size > 0 ||
+        req.sourceSacrificeAdmitted ||
+        [...req.targetSlots.values()].includes("graveyard-card")
+    );
+}
+
+/** Settles the script's zone picks once every Op is read: a pick no modelled
+ *  `moveZone` moves, one another Op also reads, or one whose zones another
+ *  part of the script touches, raises the choice's skip (and its mover's and
+ *  shuffle's) at the position it would have had. */
+function settleZonePicks(req: Requirements): void {
+    if (req.zonePicks.size === 0) return;
+    const raised: SmokeSkip[][] = [];
+    const touched = zonePickTouchedElsewhere(req);
+    req.zonePicks.forEach((pick, bind) => {
+        if (pick.movedBy !== undefined && pick.reads === 1 && !touched) return;
+        req.zonePicks.delete(bind);
+        raised[pick.skipAt] = (raised[pick.skipAt] ?? []).concat([
+            { ...CHOICE_SKIP, op: pick.choice },
+        ]);
+        pick.deferred.forEach((skips, at) => {
+            raised[at] = (raised[at] ?? []).concat(skips);
+        });
+    });
+    // Later positions first, so an earlier insertion point stays valid.
+    for (let at = raised.length - 1; at >= 0; at--)
+        if (raised[at] !== undefined) req.skips.splice(at, 0, ...raised[at]!);
+}
+
+/** Registers (idempotently) and returns the id of the card definition a
+ *  seeded zone-pick card is hydrated from — `countFillerId`'s pattern, with a
+ *  supertype. */
+function zonePickCardId(spec: ZonePickCardSpec): string {
+    const id = `gen-zone-pick-${spec.type}-${spec.subtype}-${spec.supertype ?? "none"}`;
+    registerTokenDefinition({
+        id,
+        name: id,
+        rarity: "common",
+        manaCost: { C: 1 },
+        types: [spec.type as CardInstanceState["types"][number]],
+        subtypes: [spec.subtype],
+        ...(spec.supertype === undefined
+            ? {}
+            : {
+                  supertypes: [
+                      spec.supertype as NonNullable<
+                          CardDefinition["supertypes"]
+                      >[number],
+                  ],
+              }),
+        ...(spec.type === "Creature" ? { power: 1, toughness: 1 } : {}),
+    });
+    return id;
+}
+
+/** The characteristics of a card the pick's filter admits. */
+function zonePickMatchSpec(filter: ZonePickFilter): ZonePickCardSpec {
+    const subtype = asList<string>(filter.subtype)[0] ?? FILLER_SUBTYPE;
+    return {
+        type: zonePickFillerType(filter)!,
+        subtype,
+        ...(filter.supertype === undefined
+            ? {}
+            : { supertype: filter.supertype }),
+    };
+}
+
+/** The characteristics of a card the pick's filter refuses — failing its
+ *  first clause: a type it does not name, a subtype it does not name, no
+ *  supertype, an excluded type — or undefined for an unfiltered pick, where
+ *  every card is a candidate. */
+function zonePickDecoySpec(
+    filter: ZonePickFilter
+): ZonePickCardSpec | undefined {
+    const match = zonePickMatchSpec(filter);
+    if (filter.type !== undefined) {
+        const named = new Set(asList<string>(filter.type));
+        const type = ["Land", "Artifact", "Enchantment", "Creature"].find(
+            (candidate) => !named.has(candidate)
+        )!;
+        return { type, subtype: "Gen-Decoy" };
+    }
+    if (filter.subtype !== undefined)
+        return { type: match.type, subtype: "Gen-Decoy" };
+    if (filter.supertype !== undefined)
+        return { type: match.type, subtype: match.subtype };
+    if (filter.excludeType !== undefined)
+        return {
+            type: asList<string>(filter.excludeType)[0]!,
+            subtype: "Gen-Decoy",
+        };
+    return undefined;
+}
+
+/** Seeds each settled zone pick's zone and records its canned answer: the
+ *  decoy first (a library's top), then `answerCount + 1` matching cards, the
+ *  last `answerCount` of them the answer — so a mover that took the zone's
+ *  first card, or the top of the library, mispredicts. */
+function seedZonePicks(
+    req: Requirements,
+    zoneOf: (playerId: string, zone: ZonePickZone) => CardInstanceState[],
+    choiceAnswers: Record<string, SeededChoiceAnswer>
+): Record<string, SeededZonePick> | undefined {
+    if (req.zonePicks.size === 0) return undefined;
+    const seeded: Record<string, SeededZonePick> = {};
+    req.zonePicks.forEach((pick, bind) => {
+        const prefix = `gen-zone-pick-${bind.replace(/^\$/, "")}`;
+        const decoySpec = zonePickDecoySpec(pick.filter);
+        const decoy =
+            decoySpec === undefined
+                ? undefined
+                : makeInstance(zonePickCardId(decoySpec), {
+                      id: `${prefix}-decoy`,
+                      controllerId: pick.playerId,
+                      ownerId: pick.playerId,
+                      zone: pick.zone,
+                  });
+        const matching = spawnMatching(
+            zonePickCardId(zonePickMatchSpec(pick.filter)),
+            pick.playerId,
+            pick.zone,
+            pick.answerCount + 1,
+            prefix
+        );
+        const zone = zoneOf(pick.playerId, pick.zone);
+        if (decoy !== undefined) zone.push(decoy);
+        zone.push(...matching);
+        const ids = matching.map((card) => card.id);
+        choiceAnswers[pick.choice.bind] = {
+            playerId: pick.playerId,
+            candidateIds: ids,
+            picks: ids.slice(1),
+        };
+        seeded[bind] = {
+            playerId: pick.playerId,
+            zone: pick.zone,
+            picks: ids.slice(1),
+            leftoverIds: ids.slice(0, 1),
+            ...(decoy === undefined ? {} : { decoyId: decoy.id }),
+            to: pick.movedBy!.to,
+            shuffled: pick.shuffledBy !== undefined,
+        };
+    });
+    return seeded;
+}
+
+/** CR 400.7 — the picks of an answered zone-card choice arrived where the
+ *  `moveZone` put them (on the battlefield, under the stated controller and
+ *  tapped as stated, CR 110.2a; on top of the library in pick order), left the
+ *  zone they were picked from, and the matching card left over and the card
+ *  the filter refuses both stayed there. Null for any other `moveZone`. */
+function zonePickMoveAssertion(
+    op: MoveZoneOp,
+    scenario: Scenario
+): Assertion | null {
+    if (!("cards" in op) || !("ref" in op.cards)) return null;
+    const pick = scenario.zonePicks?.[op.cards.ref];
+    if (pick === undefined) return null;
+    const stayers = pick.leftoverIds.concat(
+        pick.decoyId === undefined ? [] : [pick.decoyId]
+    );
+    const controllerId =
+        "controller" in op && op.controller !== undefined
+            ? assertionPlayerId(op.controller)
+            : pick.playerId;
+    const tapped = "tapped" in op && op.tapped === true;
+    return {
+        label: `moveZone puts ${pick.picks.length} chosen card(s) from player ${pick.playerId}'s ${pick.zone} to ${op.to}`,
+        check: (post) => {
+            const owner = findPlayer(post, pick.playerId);
+            const ids = (cards: readonly CardInstanceState[]): string[] =>
+                cards.map((c) => c.id);
+            const source = ids(owner[pick.zone]);
+            let arrived: boolean;
+            if (op.to === "battlefield") {
+                const board = findPlayer(post, controllerId).battlefield;
+                arrived = pick.picks.every((id) => {
+                    const card = board.find((c) => c.id === id);
+                    return card !== undefined && card.isTapped === tapped;
+                });
+            } else if (op.to === "library-top") {
+                arrived =
+                    JSON.stringify(source.slice(0, pick.picks.length)) ===
+                    JSON.stringify(pick.picks);
+            } else {
+                const dest = ids(
+                    owner[op.to as "hand" | "graveyard" | "exile"]
+                );
+                arrived = pick.picks.every((id) => dest.includes(id));
+            }
+            const left =
+                op.to === "library-top" ||
+                pick.picks.every((id) => !source.includes(id));
+            const stayed = stayers.every((id) => source.includes(id));
+            return {
+                ok: arrived && left && stayed,
+                detail: `chosen card(s) ${arrived ? "arrived" : "missing"} in ${op.to}${op.to === "battlefield" ? ` (controller ${controllerId}, tapped ${tapped})` : ""}, ${left ? "gone from" : "still in"} the ${pick.zone}; the card(s) not chosen ${stayed ? "stayed" : "moved"}`,
+            };
+        },
+    };
 }
 
 /** CR 406.2 — "exile <a player's> graveyard": a whole-zone `moveZone` out of
@@ -4470,6 +4980,9 @@ function analyseOp(op: EffectOp, req: Requirements): void {
             return;
         case "choice":
             analyseChoice(op, req);
+            return;
+        case "libraryLook":
+            analyseLibraryLook(op, req);
             return;
         case "mayPay":
             analyseMayPay(op, req);
@@ -5117,6 +5630,7 @@ function randomPickDecoy(
 function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     settleChoiceDiscards(req);
     settleChoicePermanents(req);
+    settleZonePicks(req);
     settleRandomPicks(req);
     settleHandCounts(req);
     settleSlotMoves(req);
@@ -5348,6 +5862,16 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     }
 
     const randomPools = seedRandomPools(req, p1Gy);
+    const zonePicks = seedZonePicks(
+        req,
+        (pid, zone) => {
+            const caster = pid === CASTER_ID;
+            if (zone === "library") return caster ? p1Library : p2Library;
+            if (zone === "hand") return caster ? p1Hand : p2Hand;
+            return caster ? p1Gy : p2Gy;
+        },
+        choiceAnswers
+    );
 
     // CR 113.7 — the source of an activated or triggered ability is the object
     // whose ability it is: a permanent the caster controls, untapped and past
@@ -5664,6 +6188,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
             : {}),
         ...(sweeps.length === 0 ? {} : { sweeps }),
         ...(randomPools === undefined ? {} : { randomPools }),
+        ...(zonePicks === undefined ? {} : { zonePicks }),
         ...(Object.keys(choiceAnswers).length === 0 ? {} : { choiceAnswers }),
         ...(req.mayPayAccepts.size === 0
             ? {}
@@ -6703,6 +7228,7 @@ function bodySpeaksForItself(op: ForEachOp, host: SmokeHost): boolean {
     }
     settleChoiceDiscards(body);
     settleChoicePermanents(body);
+    settleZonePicks(body);
     settleRandomPicks(body);
     settleHandCounts(body);
     return body.skips.some(
@@ -8592,6 +9118,35 @@ const OP_ASSERTORS: AssertorTable = {
     // The accepted "you may" has no outcome of its own: what it gates is
     // asserted by the Ops of the branch it opens.
     mayPay: () => null,
+    // CR 701.24a — a shuffle only reorders: the searched library still holds
+    // every card the search did not take out of it, and nothing else. Read
+    // only for the "then shuffle" of a modelled search (`analyseLibraryLook`).
+    libraryLook(rawOp, scenario, pre) {
+        const op = rawOp as LibraryLookOp;
+        if (op.action !== "shuffle") return null;
+        const pid = assertionPlayerId(op.player);
+        const pick = Object.values(scenario.zonePicks ?? {}).find(
+            (candidate) => candidate.shuffled && candidate.playerId === pid
+        );
+        if (pick === undefined) return null;
+        const taken = new Set(pick.to === "library-top" ? [] : pick.picks);
+        const expected = findPlayer(pre, pid)
+            .library.map((c) => c.id)
+            .filter((id) => !taken.has(id))
+            .sort();
+        return {
+            label: `libraryLook shuffles player ${pid}'s library (${expected.length} card(s) kept)`,
+            check: (post) => {
+                const library = findPlayer(post, pid)
+                    .library.map((c) => c.id)
+                    .sort();
+                return {
+                    ok: JSON.stringify(library) === JSON.stringify(expected),
+                    detail: `library [${library.join(", ")}], expected [${expected.join(", ")}]`,
+                };
+            },
+        };
+    },
     // CR 400.7 — the forced pick's cards leave the caster's graveyard for
     // their hand: exactly `count` of the `count + 1` seeded matching cards,
     // whichever the seeded PRNG drew, and never the card the filter passes
@@ -8605,6 +9160,8 @@ const OP_ASSERTORS: AssertorTable = {
         if (exiled !== null) return exiled;
         const slotMove = slotMoveAssertion(op, scenario);
         if (slotMove !== null) return slotMove;
+        const zoneMove = zonePickMoveAssertion(op, scenario);
+        if (zoneMove !== null) return zoneMove;
         if (!("cards" in op) || !("ref" in op.cards)) return null;
         const pool = scenario.randomPools?.[op.cards.ref];
         if (pool === undefined) return null;
@@ -9418,6 +9975,7 @@ function planWith(
         }
         settleChoiceDiscards(nested);
         settleChoicePermanents(nested);
+        settleZonePicks(nested);
         settleRandomPicks(nested);
         settleHandCounts(nested);
         return skipPlan(built.skip.concat(nested.skips));
@@ -9502,6 +10060,7 @@ export function planSmokePartial(
         analyseOpFully(op, solo);
         settleChoiceDiscards(solo);
         settleChoicePermanents(solo);
+        settleZonePicks(solo);
         settleRandomPicks(solo);
         settleHandCounts(solo);
         settleSlotMoves(solo);
@@ -9563,6 +10122,7 @@ function emptyRequirements(
         randomPicks: new Map(),
         choiceDiscards: new Map(),
         choicePermanents: new Map(),
+        zonePicks: new Map(),
         exiledGraveyards: new Set(),
         pickSourceBindings: new Set(),
         handCounts: [],

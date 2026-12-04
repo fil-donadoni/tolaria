@@ -1079,6 +1079,15 @@ describe("lowering invariants", () => {
                         "{1}{G}",
                         "Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle."
                     ),
+                    "Iname, Death Aspect": oracleCard({
+                        name: "Iname, Death Aspect",
+                        manaCost: "{4}{B}{B}",
+                        typeLine: "Legendary Creature — Spirit",
+                        oracleText:
+                            "When Iname enters, you may search your library for any number of Spirit cards, put them into your graveyard, then shuffle.",
+                        power: "4",
+                        toughness: "4",
+                    }),
                 }[name as "Demonic Tutor"];
             expect(compileCard(card!).state, name).toBe("ready");
         }

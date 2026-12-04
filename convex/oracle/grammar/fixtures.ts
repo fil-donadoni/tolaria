@@ -5895,127 +5895,104 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 701.23a (search) + CR 110.5b + CR 701.24a (shuffle) — "Search your
-    // library for a Forest or Plains card, put it onto the battlefield, then
-    // shuffle": the dual-land fetch. Two card-dependent forms (a runtime-sized
-    // `choice`, a `moveZone` on an object the generator does not model). A form
-    // keeps the Op's string literals, so each subtype pair is its own form and
-    // its own row (issue #4552).
-    ...(
-        [
-            [
-                "Windswept Heath",
-                "29737a60-3ebd-40d9-b935-c4f54b90d45d",
-                "a Forest or Plains",
-                ["Forest", "Plains"],
-            ],
-            [
-                "Wooded Foothills",
-                "6587a463-a108-4854-b6d1-944e89b8c8a4",
-                "a Mountain or Forest",
-                ["Mountain", "Forest"],
-            ],
-            [
-                "Flooded Strand",
-                "f3c7af78-a77d-4134-82a2-a5ce84285a84",
-                "a Plains or Island",
-                ["Plains", "Island"],
-            ],
-            [
-                "Bloodstained Mire",
-                "fc0707c7-d504-4ccf-a0d2-3eb6e26e7a57",
-                "a Swamp or Mountain",
-                ["Swamp", "Mountain"],
-            ],
-            [
-                "Polluted Delta",
-                "ef86989d-ce80-4e55-aece-7d11710eeffa",
-                "an Island or Swamp",
-                ["Island", "Swamp"],
-            ],
-        ] as const
-    ).map(([name, oracleId, what, subtype]): GoldenFixture => {
-        const text = `{T}, Pay 1 life, Sacrifice this land: Search your library for ${what} card, put it onto the battlefield, then shuffle.`;
-        return {
-            rule: "effect clause",
-            card: {
-                oracleId,
-                name,
-                manaCost: "",
-                typeLine: "Land",
-                oracleText: text,
-                layout: "normal",
+    // CR 110.5b — "Draw three cards. You may put a land card from your hand
+    // onto the battlefield tapped": a tapped hand-to-battlefield move of a pick
+    // the smoke generator cannot size beside the draw that fills the same hand,
+    // so the `moveZone` stays a card-dependent form.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "b9110be0-3f0c-449b-8baf-689e92fdb8f0",
+            name: "Embrace the Paradox",
+            manaCost: "{3}{G}{U}",
+            typeLine: "Instant",
+            oracleText:
+                "Draw three cards. You may put a land card from your hand onto the battlefield tapped.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Embrace the Paradox",
+            types: ["Instant"],
+            manaCost: {
+                X: 3,
+                U: 1,
+                G: 1,
             },
-            expected: {
-                name,
-                types: ["Land"],
-                oracleText: text,
-                activatedAbilities: [
-                    {
-                        id: `${name.toLowerCase().replace(/ /g, "-")}-ability`,
-                        oracleText: text,
-                        cost: { tap: true, life: 1, sacrifice: true },
-                        useStack: true,
-                        effects: [
-                            {
-                                op: "choice",
-                                kind: "search-library",
-                                player: "controller",
-                                zone: "library",
-                                filter: { subtype: [...subtype] },
-                                count: { min: 0, max: 1 },
-                                prompt: `Search your library for ${what} card.`,
-                                bind: "$found1",
-                            },
-                            {
-                                op: "moveZone",
-                                cards: { ref: "$found1" },
-                                player: "controller",
-                                from: "library",
-                                to: "battlefield",
-                            },
-                            {
-                                op: "libraryLook",
-                                action: "shuffle",
-                                player: "controller",
-                            },
-                        ],
+            oracleText:
+                "Draw three cards. You may put a land card from your hand onto the battlefield tapped.",
+            effects: [
+                {
+                    op: "draw",
+                    player: "controller",
+                    count: 3,
+                },
+                {
+                    op: "choice",
+                    kind: "choose-hand-card",
+                    player: "controller",
+                    zone: "hand",
+                    filter: {
+                        type: "Land",
                     },
-                ],
-            },
-        };
-    }),
-    // CR 701.23a + CR 110.5b + CR 701.24a — "Search your library for a basic
-    // land card, put that card onto the battlefield tapped, then shuffle": the
-    // `moveZone` carries `tapped`, which is part of its skeleton (issue #4552).
+                    count: {
+                        min: 0,
+                        max: 1,
+                    },
+                    prompt: "You may put a land card from your hand onto the battlefield tapped.",
+                    bind: "$picked",
+                },
+                {
+                    op: "moveZone",
+                    cards: {
+                        ref: "$picked",
+                    },
+                    player: "controller",
+                    from: "hand",
+                    to: "battlefield",
+                    tapped: true,
+                },
+            ],
+        },
+    },
+    // CR 701.23a + CR 110.5b + CR 701.24a — "Search your library for a card
+    // named Whisper Squad, put it onto the battlefield tapped, then shuffle": a
+    // tapped library-to-battlefield move of a pick whose name filter the smoke
+    // generator does not seed, so the `moveZone` stays a card-dependent form.
     {
         rule: "effect clause",
         card: {
-            oracleId: "e3afc704-220f-498f-9eaa-0821b17dc24c",
-            name: "Sakura-Tribe Elder",
-            manaCost: "{1}{G}",
-            typeLine: "Creature — Snake Shaman",
+            oracleId: "e6b27729-fea5-46c9-8624-07ba291791df",
+            name: "Whisper Squad",
+            manaCost: "{B}",
+            typeLine: "Creature — Human Soldier",
             oracleText:
-                "Sacrifice this creature: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
+                "{1}{B}: Search your library for a card named Whisper Squad, put it onto the battlefield tapped, then shuffle.",
             power: "1",
             toughness: "1",
             layout: "normal",
         },
         expected: {
-            name: "Sakura-Tribe Elder",
+            name: "Whisper Squad",
             types: ["Creature"],
-            subtypes: ["Snake", "Shaman"],
-            manaCost: { G: 1, X: 1 },
+            subtypes: ["Human", "Soldier"],
+            manaCost: {
+                B: 1,
+            },
             power: 1,
             toughness: 1,
             oracleText:
-                "Sacrifice this creature: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
+                "{1}{B}: Search your library for a card named Whisper Squad, put it onto the battlefield tapped, then shuffle.",
             activatedAbilities: [
                 {
-                    id: "sakura-tribe-elder-ability",
+                    id: "whisper-squad-ability",
                     oracleText:
-                        "Sacrifice this creature: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
-                    cost: { sacrifice: true },
+                        "{1}{B}: Search your library for a card named Whisper Squad, put it onto the battlefield tapped, then shuffle.",
+                    cost: {
+                        mana: {
+                            X: 1,
+                            B: 1,
+                        },
+                    },
                     useStack: true,
                     effects: [
                         {
@@ -6023,14 +6000,21 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                             kind: "search-library",
                             player: "controller",
                             zone: "library",
-                            filter: { type: "Land", supertype: "Basic" },
-                            count: { min: 0, max: 1 },
-                            prompt: "Search your library for a basic land card.",
+                            filter: {
+                                name: "Whisper Squad",
+                            },
+                            count: {
+                                min: 0,
+                                max: 1,
+                            },
+                            prompt: "Search your library for a card named Whisper Squad.",
                             bind: "$found1",
                         },
                         {
                             op: "moveZone",
-                            cards: { ref: "$found1" },
+                            cards: {
+                                ref: "$found1",
+                            },
                             player: "controller",
                             from: "library",
                             to: "battlefield",
@@ -7923,74 +7907,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 701.23a + CR 110.5b + CR 701.24a — "Search your library for an Elf permanent card, put it onto the battlefield, then shuffle" (issue #4553): a runtime-sized `choice` and a library-to-battlefield `moveZone`, no reveal.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "4f5921c1-b932-4d6b-bb8e-01992578abdc",
-            name: "Skyshroud Poacher",
-            manaCost: "{2}{G}{G}",
-            typeLine: "Creature — Human Rebel",
-            oracleText:
-                "{3}, {T}: Search your library for an Elf permanent card, put it onto the battlefield, then shuffle.",
-            power: "2",
-            toughness: "2",
-            layout: "normal",
-        },
-        expected: {
-            name: "Skyshroud Poacher",
-            types: ["Creature"],
-            subtypes: ["Human", "Rebel"],
-            manaCost: { X: 2, G: 2 },
-            power: 2,
-            toughness: 2,
-            oracleText:
-                "{3}, {T}: Search your library for an Elf permanent card, put it onto the battlefield, then shuffle.",
-            activatedAbilities: [
-                {
-                    id: "skyshroud-poacher-ability",
-                    oracleText:
-                        "{3}, {T}: Search your library for an Elf permanent card, put it onto the battlefield, then shuffle.",
-                    cost: { mana: { X: 3 }, tap: true },
-                    useStack: true,
-                    effects: [
-                        {
-                            op: "choice",
-                            kind: "search-library",
-                            player: "controller",
-                            zone: "library",
-                            filter: {
-                                type: [
-                                    "Artifact",
-                                    "Battle",
-                                    "Creature",
-                                    "Enchantment",
-                                    "Land",
-                                    "Planeswalker",
-                                ],
-                                subtype: "Elf",
-                            },
-                            count: { min: 0, max: 1 },
-                            prompt: "Search your library for an Elf permanent card.",
-                            bind: "$found1",
-                        },
-                        {
-                            op: "moveZone",
-                            cards: { ref: "$found1" },
-                            player: "controller",
-                            from: "library",
-                            to: "battlefield",
-                        },
-                        {
-                            op: "libraryLook",
-                            action: "shuffle",
-                            player: "controller",
-                        },
-                    ],
-                },
-            ],
-        },
-    },
     // CR 701.6a + CR 113.7a (issue #4555) — "If a permanent's ability is
     // countered this way, destroy that permanent." Exhibits the form the
     // canned smoke scenario cannot build: the `destroy` reads the binding the
@@ -9135,65 +9051,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                             op: "moveZone",
                             cards: { ref: "$picked" },
                             player: { ref: "$each" },
-                            from: "hand",
-                            to: "battlefield",
-                        },
-                    ],
-                },
-            ],
-        },
-    },
-    // CR 400.7 + CR 205.3 — "Whenever this creature deals damage to a player, you may put a Goblin permanent card from your hand onto the battlefield": the controller's own 0..1 hand pick filtered by creature type minus instants and sorceries, then the `moveZone` of the pick (issue #5203).
-    {
-        rule: "effect clause",
-        card: {
-            name: "Goblin Lackey",
-            manaCost: "{R}",
-            typeLine: "Creature — Goblin",
-            oracleText:
-                "Whenever this creature deals damage to a player, you may put a Goblin permanent card from your hand onto the battlefield.",
-            power: "1",
-            toughness: "1",
-            oracleId: "213fbbdd-f1bc-4bba-9124-7b26e9a706c8",
-            layout: "normal",
-        },
-        expected: {
-            name: "Goblin Lackey",
-            types: ["Creature"],
-            subtypes: ["Goblin"],
-            manaCost: { R: 1 },
-            power: 1,
-            toughness: 1,
-            oracleText:
-                "Whenever this creature deals damage to a player, you may put a Goblin permanent card from your hand onto the battlefield.",
-            triggerDescriptors: [
-                {
-                    id: "goblin-lackey-trigger",
-                    oracleText:
-                        "Whenever this creature deals damage to a player, you may put a Goblin permanent card from your hand onto the battlefield.",
-                    head: {
-                        kind: "damage-dealt",
-                        source: "self",
-                        recipient: "player",
-                    },
-                    effects: [
-                        {
-                            op: "choice",
-                            kind: "choose-hand-card",
-                            player: "controller",
-                            zone: "hand",
-                            filter: {
-                                subtype: "Goblin",
-                                excludeType: ["Instant", "Sorcery"],
-                            },
-                            count: { min: 0, max: 1 },
-                            prompt: "You may put a Goblin permanent card from your hand onto the battlefield.",
-                            bind: "$picked",
-                        },
-                        {
-                            op: "moveZone",
-                            cards: { ref: "$picked" },
-                            player: "controller",
                             from: "hand",
                             to: "battlefield",
                         },
@@ -12168,166 +12025,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // Verb Frames (issue #6557, CR 701.23a) — the search frame's single card type put onto the battlefield, behind an additional cost. Exhibits the runtime-sized `choice` / `moveZone` forms the canned generator does not model.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "254878f0-be90-4653-a395-0c41258fceaf",
-            name: "Tinker",
-            manaCost: "{2}{U}",
-            typeLine: "Sorcery",
-            oracleText:
-                "As an additional cost to cast this spell, sacrifice an artifact.\nSearch your library for an artifact card, put that card onto the battlefield, then shuffle.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Tinker",
-            types: ["Sorcery"],
-            manaCost: {
-                X: 2,
-                U: 1,
-            },
-            oracleText:
-                "As an additional cost to cast this spell, sacrifice an artifact.\nSearch your library for an artifact card, put that card onto the battlefield, then shuffle.",
-            effects: [
-                {
-                    op: "choice",
-                    kind: "search-library",
-                    player: "controller",
-                    zone: "library",
-                    filter: {
-                        type: "Artifact",
-                    },
-                    count: {
-                        min: 0,
-                        max: 1,
-                    },
-                    prompt: "Search your library for an artifact card.",
-                    bind: "$found1",
-                },
-                {
-                    op: "moveZone",
-                    cards: {
-                        ref: "$found1",
-                    },
-                    player: "controller",
-                    from: "library",
-                    to: "battlefield",
-                },
-                {
-                    op: "libraryLook",
-                    action: "shuffle",
-                    player: "controller",
-                },
-            ],
-            additionalCosts: {
-                sacrificeFilter: {
-                    types: ["Artifact"],
-                },
-            },
-        },
-    },
-    // Verb Frames (issue #6557, CR 701.23a) — the moveZone frame's graveyard destination on a plain 'a card' (mandatory, CR 701.23b). Exhibits the runtime-sized `choice` / `moveZone` forms the canned generator does not model.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "299fc083-0834-4064-8344-f895aff68867",
-            name: "Entomb",
-            manaCost: "{B}",
-            typeLine: "Instant",
-            oracleText:
-                "Search your library for a card, put that card into your graveyard, then shuffle.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Entomb",
-            types: ["Instant"],
-            manaCost: {
-                B: 1,
-            },
-            oracleText:
-                "Search your library for a card, put that card into your graveyard, then shuffle.",
-            effects: [
-                {
-                    op: "choice",
-                    kind: "search-library",
-                    player: "controller",
-                    zone: "library",
-                    count: 1,
-                    prompt: "Search your library for a card.",
-                    bind: "$found1",
-                },
-                {
-                    op: "moveZone",
-                    cards: {
-                        ref: "$found1",
-                    },
-                    player: "controller",
-                    from: "library",
-                    to: "graveyard",
-                },
-                {
-                    op: "libraryLook",
-                    action: "shuffle",
-                    player: "controller",
-                },
-            ],
-        },
-    },
-    // Verb Frames (issue #6557, CR 701.23a) — the 'up to N' quantity with 'them' into the graveyard. Exhibits the runtime-sized `choice` / `moveZone` forms the canned generator does not model.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "8203c621-a1a0-4865-8c9a-0d4064c86107",
-            name: "Buried Alive",
-            manaCost: "{2}{B}",
-            typeLine: "Sorcery",
-            oracleText:
-                "Search your library for up to three creature cards, put them into your graveyard, then shuffle.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Buried Alive",
-            types: ["Sorcery"],
-            manaCost: {
-                X: 2,
-                B: 1,
-            },
-            oracleText:
-                "Search your library for up to three creature cards, put them into your graveyard, then shuffle.",
-            effects: [
-                {
-                    op: "choice",
-                    kind: "search-library",
-                    player: "controller",
-                    zone: "library",
-                    filter: {
-                        type: "Creature",
-                    },
-                    count: {
-                        min: 0,
-                        max: 3,
-                    },
-                    prompt: "Search your library for up to three creature cards.",
-                    bind: "$found1",
-                },
-                {
-                    op: "moveZone",
-                    cards: {
-                        ref: "$found1",
-                    },
-                    player: "controller",
-                    from: "library",
-                    to: "graveyard",
-                },
-                {
-                    op: "libraryLook",
-                    action: "shuffle",
-                    player: "controller",
-                },
-            ],
-        },
-    },
     // Verb Frames (issue #6557, CR 701.23a) — the search frame's colour class. Exhibits the runtime-sized `choice` / `moveZone` forms the canned generator does not model.
     {
         rule: "effect clause",
@@ -13043,75 +12740,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                             player: "controller",
                             from: "hand",
                             to: "library",
-                        },
-                    ],
-                },
-            ],
-        },
-    },
-    // CR 110.5b + CR 603.2 — "you may put a basic land card from your hand onto the battlefield tapped": the chosen-card class, the "may" folded into the pick's 0..1 range (issue #6631).
-    {
-        rule: "verb frame",
-        card: {
-            name: "Elvish Pioneer",
-            manaCost: "{G}",
-            typeLine: "Creature — Elf Druid",
-            oracleText:
-                "When this creature enters, you may put a basic land card from your hand onto the battlefield tapped.",
-            power: "1",
-            toughness: "1",
-            oracleId: "5f4138e9-5471-467f-a15e-89e9e7929f0c",
-            layout: "normal",
-            legalIn: [
-                "premodern",
-                "pauper",
-                "modern",
-                "legacy",
-                "vintage",
-                "commander",
-            ],
-            poolIn: [
-                "premodern",
-                "pauper",
-                "modern",
-                "legacy",
-                "vintage",
-                "commander",
-            ],
-        },
-        expected: {
-            name: "Elvish Pioneer",
-            types: ["Creature"],
-            subtypes: ["Elf", "Druid"],
-            manaCost: { G: 1 },
-            power: 1,
-            toughness: 1,
-            oracleText:
-                "When this creature enters, you may put a basic land card from your hand onto the battlefield tapped.",
-            triggerDescriptors: [
-                {
-                    id: "elvish-pioneer-trigger",
-                    oracleText:
-                        "When this creature enters, you may put a basic land card from your hand onto the battlefield tapped.",
-                    head: { kind: "entered", scope: "self" },
-                    effects: [
-                        {
-                            op: "choice",
-                            kind: "choose-hand-card",
-                            player: "controller",
-                            zone: "hand",
-                            filter: { type: "Land", supertype: "Basic" },
-                            count: { min: 0, max: 1 },
-                            prompt: "You may put a basic land card from your hand onto the battlefield tapped.",
-                            bind: "$picked",
-                        },
-                        {
-                            op: "moveZone",
-                            cards: { ref: "$picked" },
-                            player: "controller",
-                            from: "hand",
-                            to: "battlefield",
-                            tapped: true,
                         },
                     ],
                 },
@@ -14114,142 +13742,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     {
         rule: "effect clause",
         card: {
-            oracleId: "4845dc21-7534-4896-b298-4d44cd7a3b27",
-            name: "Moggcatcher",
-            manaCost: "{2}{R}{R}",
-            typeLine: "Creature — Human Mercenary",
-            oracleText:
-                "{3}, {T}: Search your library for a Goblin permanent card, put it onto the battlefield, then shuffle.",
-            power: "2",
-            toughness: "2",
-            layout: "normal",
-        },
-        expected: {
-            name: "Moggcatcher",
-            types: ["Creature"],
-            subtypes: ["Human", "Mercenary"],
-            manaCost: { X: 2, R: 2 },
-            power: 2,
-            toughness: 2,
-            oracleText:
-                "{3}, {T}: Search your library for a Goblin permanent card, put it onto the battlefield, then shuffle.",
-            activatedAbilities: [
-                {
-                    id: "moggcatcher-ability",
-                    oracleText:
-                        "{3}, {T}: Search your library for a Goblin permanent card, put it onto the battlefield, then shuffle.",
-                    cost: { mana: { X: 3 }, tap: true },
-                    useStack: true,
-                    effects: [
-                        {
-                            op: "choice",
-                            kind: "search-library",
-                            player: "controller",
-                            zone: "library",
-                            filter: {
-                                type: [
-                                    "Artifact",
-                                    "Battle",
-                                    "Creature",
-                                    "Enchantment",
-                                    "Land",
-                                    "Planeswalker",
-                                ],
-                                subtype: "Goblin",
-                            },
-                            count: { min: 0, max: 1 },
-                            prompt: "Search your library for a Goblin permanent card.",
-                            bind: "$found1",
-                        },
-                        {
-                            op: "moveZone",
-                            cards: { ref: "$found1" },
-                            player: "controller",
-                            from: "library",
-                            to: "battlefield",
-                        },
-                        {
-                            op: "libraryLook",
-                            action: "shuffle",
-                            player: "controller",
-                        },
-                    ],
-                },
-            ],
-        },
-    },
-    // Verb Frames (issue #6623, CR 701.23a) — runtime-sized search: the activated / triggered / spell search frame whose filter names a subtype or supertype (or a mana-value ceiling). Exhibits the `choice` form the canned generator does not size.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "59e1899f-a9e8-48aa-b3fb-0b7d9fd6859c",
-            name: "Seahunter",
-            manaCost: "{2}{U}{U}",
-            typeLine: "Creature — Human Mercenary",
-            oracleText:
-                "{3}, {T}: Search your library for a Merfolk permanent card, put it onto the battlefield, then shuffle.",
-            power: "2",
-            toughness: "2",
-            layout: "normal",
-        },
-        expected: {
-            name: "Seahunter",
-            types: ["Creature"],
-            subtypes: ["Human", "Mercenary"],
-            manaCost: { X: 2, U: 2 },
-            power: 2,
-            toughness: 2,
-            oracleText:
-                "{3}, {T}: Search your library for a Merfolk permanent card, put it onto the battlefield, then shuffle.",
-            activatedAbilities: [
-                {
-                    id: "seahunter-ability",
-                    oracleText:
-                        "{3}, {T}: Search your library for a Merfolk permanent card, put it onto the battlefield, then shuffle.",
-                    cost: { mana: { X: 3 }, tap: true },
-                    useStack: true,
-                    effects: [
-                        {
-                            op: "choice",
-                            kind: "search-library",
-                            player: "controller",
-                            zone: "library",
-                            filter: {
-                                type: [
-                                    "Artifact",
-                                    "Battle",
-                                    "Creature",
-                                    "Enchantment",
-                                    "Land",
-                                    "Planeswalker",
-                                ],
-                                subtype: "Merfolk",
-                            },
-                            count: { min: 0, max: 1 },
-                            prompt: "Search your library for a Merfolk permanent card.",
-                            bind: "$found1",
-                        },
-                        {
-                            op: "moveZone",
-                            cards: { ref: "$found1" },
-                            player: "controller",
-                            from: "library",
-                            to: "battlefield",
-                        },
-                        {
-                            op: "libraryLook",
-                            action: "shuffle",
-                            player: "controller",
-                        },
-                    ],
-                },
-            ],
-        },
-    },
-    // Verb Frames (issue #6623, CR 701.23a) — runtime-sized search: the activated / triggered / spell search frame whose filter names a subtype or supertype (or a mana-value ceiling). Exhibits the `choice` form the canned generator does not size.
-    {
-        rule: "effect clause",
-        card: {
             oracleId: "762d864b-69bc-43ac-af2f-e18186010169",
             name: "Sliver Overlord",
             manaCost: "{W}{U}{B}{R}{G}",
@@ -14442,57 +13934,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     player: "controller",
                     from: "library",
                     to: "hand",
-                },
-                { op: "libraryLook", action: "shuffle", player: "controller" },
-            ],
-        },
-    },
-    // Verb Frames (issue #6623, CR 701.23a) — runtime-sized search: the activated / triggered / spell search frame whose filter names a subtype or supertype (or a mana-value ceiling). Exhibits the `choice` form the canned generator does not size.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "d74c3871-018a-4450-a613-f67703bb0d72",
-            name: "Dragonstorm",
-            manaCost: "{8}{R}",
-            typeLine: "Sorcery",
-            oracleText:
-                "Search your library for a Dragon permanent card, put it onto the battlefield, then shuffle.\nStorm (When you cast this spell, copy it for each spell cast before it this turn.)",
-            layout: "normal",
-        },
-        expected: {
-            name: "Dragonstorm",
-            types: ["Sorcery"],
-            manaCost: { X: 8, R: 1 },
-            oracleText:
-                "Search your library for a Dragon permanent card, put it onto the battlefield, then shuffle.\nStorm (When you cast this spell, copy it for each spell cast before it this turn.)",
-            staticAbilities: ["storm"],
-            effects: [
-                {
-                    op: "choice",
-                    kind: "search-library",
-                    player: "controller",
-                    zone: "library",
-                    filter: {
-                        type: [
-                            "Artifact",
-                            "Battle",
-                            "Creature",
-                            "Enchantment",
-                            "Land",
-                            "Planeswalker",
-                        ],
-                        subtype: "Dragon",
-                    },
-                    count: { min: 0, max: 1 },
-                    prompt: "Search your library for a Dragon permanent card.",
-                    bind: "$found1",
-                },
-                {
-                    op: "moveZone",
-                    cards: { ref: "$found1" },
-                    player: "controller",
-                    from: "library",
-                    to: "battlefield",
                 },
                 { op: "libraryLook", action: "shuffle", player: "controller" },
             ],
@@ -15028,76 +14469,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             types: ["Sorcery"],
         },
     },
-    // Verb Frames (issue #6622, CR 701.23a) — the search frame's "any number of" (an open count, clamped to the library) into the graveyard. Exhibits the runtime-sized `choice` / `moveZone` forms the canned generator does not model.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "46c7f465-304c-4c4b-a1f6-9707706dbf94",
-            name: "Iname, Death Aspect",
-            manaCost: "{4}{B}{B}",
-            typeLine: "Legendary Creature — Spirit",
-            oracleText:
-                "When Iname enters, you may search your library for any number of Spirit cards, put them into your graveyard, then shuffle.",
-            power: "4",
-            toughness: "4",
-            layout: "normal",
-        },
-        expected: {
-            triggerDescriptors: [
-                {
-                    effects: [
-                        {
-                            bind: "$may2",
-                            op: "mayPay",
-                            player: "controller",
-                            prompt: "Search your library for any number of Spirit cards, put them into your graveyard, then shuffle?",
-                        },
-                        {
-                            op: "if",
-                            predicate: { binding: "$may2" },
-                            then: [
-                                {
-                                    bind: "$found1",
-                                    count: { max: 9007199254740991, min: 0 },
-                                    filter: { subtype: "Spirit" },
-                                    kind: "search-library",
-                                    op: "choice",
-                                    player: "controller",
-                                    prompt: "Search your library for any number of Spirit cards.",
-                                    zone: "library",
-                                },
-                                {
-                                    cards: { ref: "$found1" },
-                                    from: "library",
-                                    op: "moveZone",
-                                    player: "controller",
-                                    to: "graveyard",
-                                },
-                                {
-                                    action: "shuffle",
-                                    op: "libraryLook",
-                                    player: "controller",
-                                },
-                            ],
-                        },
-                    ],
-                    head: { kind: "entered", scope: "self" },
-                    id: "iname-death-aspect-trigger",
-                    oracleText:
-                        "When Iname enters, you may search your library for any number of Spirit cards, put them into your graveyard, then shuffle.",
-                },
-            ],
-            manaCost: { B: 2, X: 4 },
-            name: "Iname, Death Aspect",
-            oracleText:
-                "When Iname enters, you may search your library for any number of Spirit cards, put them into your graveyard, then shuffle.",
-            power: 4,
-            subtypes: ["Spirit"],
-            supertypes: ["Legendary"],
-            toughness: 4,
-            types: ["Creature"],
-        },
-    },
     // Verb Frames (issue #6622, CR 701.23a) — the search frame's "with mana value X or less" at an {X} activation (CR 107.3). Exhibits the runtime-sized `choice` / `moveZone` forms the canned generator does not model.
     {
         rule: "effect clause",
@@ -15522,86 +14893,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                         },
                     ],
                 },
-            ],
-        },
-    },
-    // CR 701.23a (search) + CR 406.1 (exile) + CR 701.24a (shuffle) — "Search your library for any number of land cards, exile them, then shuffle" (issue #5253): an open-count `choice` whose find `moveZone`s to exile. Exhibits a runtime-sized `choice` and a `moveZone` on an object the generator does not model.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "34c66f52-dcbf-4d0a-bf7f-cb294bd93e9c",
-            name: "Mana Severance",
-            manaCost: "{1}{U}",
-            typeLine: "Sorcery",
-            oracleText:
-                "Search your library for any number of land cards, exile them, then shuffle.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Mana Severance",
-            types: ["Sorcery"],
-            manaCost: { X: 1, U: 1 },
-            oracleText:
-                "Search your library for any number of land cards, exile them, then shuffle.",
-            effects: [
-                {
-                    op: "choice",
-                    kind: "search-library",
-                    player: "controller",
-                    zone: "library",
-                    filter: { type: "Land" },
-                    count: { min: 0, max: 9007199254740991 },
-                    prompt: "Search your library for any number of land cards.",
-                    bind: "$found1",
-                },
-                {
-                    op: "moveZone",
-                    cards: { ref: "$found1" },
-                    player: "controller",
-                    from: "library",
-                    to: "exile",
-                },
-                { op: "libraryLook", action: "shuffle", player: "controller" },
-            ],
-        },
-    },
-    // CR 701.23a (search) + CR 205.2a (nonland) + CR 406.1 (exile) — "Search your library for any number of nonland cards, exile them, then shuffle" (issue #5253): the same open-count exile search, on an excluded-type filter.
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "3cfb4977-5b6d-4220-9c54-70920b3087ed",
-            name: "Selective Memory",
-            manaCost: "{3}{U}",
-            typeLine: "Sorcery",
-            oracleText:
-                "Search your library for any number of nonland cards, exile them, then shuffle.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Selective Memory",
-            types: ["Sorcery"],
-            manaCost: { X: 3, U: 1 },
-            oracleText:
-                "Search your library for any number of nonland cards, exile them, then shuffle.",
-            effects: [
-                {
-                    op: "choice",
-                    kind: "search-library",
-                    player: "controller",
-                    zone: "library",
-                    filter: { excludeType: "Land" },
-                    count: { min: 0, max: 9007199254740991 },
-                    prompt: "Search your library for any number of nonland cards.",
-                    bind: "$found1",
-                },
-                {
-                    op: "moveZone",
-                    cards: { ref: "$found1" },
-                    player: "controller",
-                    from: "library",
-                    to: "exile",
-                },
-                { op: "libraryLook", action: "shuffle", player: "controller" },
             ],
         },
     },
