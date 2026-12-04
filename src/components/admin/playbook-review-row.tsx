@@ -1,4 +1,5 @@
 import type { ReviewPosition, ReviewRuling } from "@convex/playbookReviewFile";
+import { Button } from "@/components/ui/button";
 import { modelMoveLabel, reviewRulingLabel } from "./playbook-review-model";
 
 /** One Synthetic Verdict in the review list: its Decision Class, plan and
@@ -16,11 +17,12 @@ export default function PlaybookReviewRow({
 }) {
     return (
         <li>
-            <button
+            <Button
                 type="button"
+                variant="ghost"
                 data-testid="playbook-review-row"
                 onClick={onOpen}
-                className="flex w-full min-w-0 flex-col gap-1 rounded-sm border border-border-subtle/40 p-3 text-left transition-colors hover:border-border-accent"
+                className="h-auto w-full min-w-0 flex-col items-start justify-start gap-1 whitespace-normal rounded-sm border border-border-subtle/40 p-3 text-left transition-colors hover:border-border-accent"
             >
                 <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                     <span
@@ -40,7 +42,7 @@ export default function PlaybookReviewRow({
                 <span className="break-words text-sm text-text">
                     Model: {modelMoveLabel(position)}
                 </span>
-            </button>
+            </Button>
         </li>
     );
 }

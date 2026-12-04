@@ -134,7 +134,8 @@ function checkRuling(value: unknown, known: ReadonlySet<string>): ReviewRuling {
 
 /** Read an owner-sample file: its positions in order, and any rulings it
  *  already holds. Throws, naming the block, on anything malformed. */
-export function parseReviewFile(text: string): ReviewFile {
+export function parseReviewFile(raw: string): ReviewFile {
+    const text = raw.replace(/\r\n/g, "\n");
     const positions: ReviewPosition[] = [];
     const rawRulings: unknown[] = [];
     const blocks = [...text.matchAll(BLOCK)];
@@ -162,8 +163,18 @@ export function parseReviewFile(text: string): ReviewFile {
         throw new Error("two position blocks share a position id");
     }
     const rulings = new Map<string, ReviewRuling>();
+    const byId = new Map(positions.map((p) => [p.positionId, p]));
     for (let k = 0; k < rawRulings.length; k++) {
         const r = checkRuling(rawRulings[k], ids);
+        const p = byId.get(r.positionId) as ReviewPosition;
+        if (
+            r.ownerIndexes !== undefined &&
+            candidateIndexOf(p.candidates, r.ownerIndexes) < 0
+        ) {
+            throw new Error(
+                `the ruling on ${r.positionId} names no candidate of the owner's`
+            );
+        }
         rulings.set(r.positionId, r);
     }
     return { positions, rulings };

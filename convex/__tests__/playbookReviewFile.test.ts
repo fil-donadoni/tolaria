@@ -123,6 +123,17 @@ describe("the Playbook owner-sample file (issue #11779)", () => {
                     '\n```playbook-ruling\n{"positionId":"g#1","ruling":"other"}\n```'
             )
         ).toThrow(/names no candidate/);
+        expect(() =>
+            parseReviewFile(
+                FILE +
+                    '\n```playbook-ruling\n{"positionId":"g#1","ruling":"both","ownerIndexes":[9]}\n```'
+            )
+        ).toThrow(/names no candidate/);
+    });
+
+    it("reads a file saved with Windows line endings", () => {
+        const crlf = FILE.replace(/\n/g, "\r\n");
+        expect(parseReviewFile(crlf).positions).toHaveLength(2);
     });
 
     it("finds the candidate row a move's indexes fall in", () => {

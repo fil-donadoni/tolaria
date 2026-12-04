@@ -2,20 +2,19 @@ import { useState } from "react";
 import {
     parseReviewFile,
     reviewFileWithRulings,
-    type ReviewPosition,
     type ReviewRuling,
 } from "@convex/playbookReviewFile";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
 import PlaybookReviewDetail from "./playbook-review-detail";
 import PlaybookReviewRow from "./playbook-review-row";
-import { ruledFileName } from "./playbook-review-model";
-
-type Loaded = {
-    name: string;
-    text: string;
-    positions: ReviewPosition[];
-};
+import { downloadTextFile } from "@/lib/downloadTextFile";
+import {
+    nextUnruledId,
+    ruledFileName,
+    type ReviewUpload,
+} from "./playbook-review-model";
 
 /**
  * Read a Playbook owner sample on the real board (issue #11779, ADR 0187
@@ -27,10 +26,11 @@ type Loaded = {
  * Tolaria is only the means: the file is read in the browser, the board is
  * built by the stateless admin query the disagreement review uses, and the
  * rulings live in this page until downloaded. Nothing is stored. A file
- * ruled in part resumes when uploaded again.
+ * ruled in part resumes when uploaded again; loading another file drops the
+ * rulings not yet downloaded.
  */
 export default function PlaybookReviewPanel() {
-    const [loaded, setLoaded] = useState<Loaded | null>(null);
+    const [loaded, setLoaded] = useState<ReviewUpload | null>(null);
     const [rulings, setRulings] = useState<Map<string, ReviewRuling>>(
         new Map()
     );
@@ -40,8 +40,8 @@ export default function PlaybookReviewPanel() {
     async function load(file: File) {
         setError(null);
         setOpenId(null);
-        const text = await file.text();
         try {
+            const text = (await file.text()).replace(/\r\n/g, "\n");
             const parsed = parseReviewFile(text);
             setLoaded({ name: file.name, text, positions: parsed.positions });
             setRulings(parsed.rulings);
@@ -60,15 +60,11 @@ export default function PlaybookReviewPanel() {
 
     function download() {
         if (loaded === null) return;
-        const blob = new Blob([reviewFileWithRulings(loaded.text, rulings)], {
-            type: "text/markdown",
-        });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = ruledFileName(loaded.name);
-        a.click();
-        URL.revokeObjectURL(url);
+        downloadTextFile(
+            ruledFileName(loaded.name),
+            reviewFileWithRulings(loaded.text, rulings),
+            "text/markdown"
+        );
     }
 
     const positions = loaded?.positions ?? [];
@@ -89,11 +85,13 @@ export default function PlaybookReviewPanel() {
                 <div className="flex flex-wrap items-end gap-3">
                     <label className="flex flex-col gap-1 text-sm text-text">
                         Owner sample (the owner-sample.md of a run)
-                        <input
+                        <Input
                             type="file"
                             accept="text/markdown,.md"
                             onChange={(event) => {
                                 const file = event.target.files?.[0];
+                                // Cleared, so the same file can be chosen again.
+                                event.target.value = "";
                                 if (file) void load(file);
                             }}
                             className="text-sm"
@@ -122,10 +120,14 @@ export default function PlaybookReviewPanel() {
                         ruling={rulings.get(open.positionId)}
                         onRule={(r) => {
                             rule(r);
-                            const next = positions
-                                .slice(openAt + 1)
-                                .find((p) => !rulings.has(p.positionId));
-                            setOpenId(next?.positionId ?? null);
+                            setOpenId(
+                                nextUnruledId(
+                                    positions,
+                                    openAt,
+                                    (id) =>
+                                        id !== r.positionId && rulings.has(id)
+                                )
+                            );
                         }}
                         onBack={() => setOpenId(null)}
                     />

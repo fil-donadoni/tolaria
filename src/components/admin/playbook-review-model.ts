@@ -61,6 +61,25 @@ export function reviewRulingLabel(
         : `Another move: ${label}`;
 }
 
+/** An uploaded owner sample: its name, its text (line endings made LF) and
+ *  its positions. */
+export type ReviewUpload = {
+    name: string;
+    text: string;
+    positions: ReviewPosition[];
+};
+
+/** The position to open after ruling the one at `from`: the next unruled
+ *  one after it, else the first unruled one before it, else none. */
+export function nextUnruledId(
+    positions: readonly ReviewPosition[],
+    from: number,
+    ruled: (positionId: string) => boolean
+): string | null {
+    const order = [...positions.slice(from + 1), ...positions.slice(0, from)];
+    return order.find((p) => !ruled(p.positionId))?.positionId ?? null;
+}
+
 /** The download's name: the uploaded file's, marked as ruled. */
 export function ruledFileName(uploaded: string): string {
     const base = uploaded.replace(/\.md$/i, "").replace(/\.ruled$/i, "");

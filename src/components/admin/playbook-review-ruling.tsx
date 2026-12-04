@@ -6,6 +6,7 @@ import type {
 } from "@convex/playbookReviewFile";
 import { candidateIndexOf } from "@convex/playbookReviewFile";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 
 /**
  * Rule one Synthetic Verdict (issue #11779), the disagreement review's three
@@ -58,33 +59,39 @@ export default function PlaybookReviewRuling({
             onSubmit={(event) => event.preventDefault()}
         >
             {others.length > 0 && (
-                <fieldset className="flex flex-col gap-1">
-                    <legend className="text-label">
+                <div
+                    role="group"
+                    aria-label="Your move, for another move or both stand"
+                    className="flex flex-col gap-1"
+                >
+                    <span className="text-label">
                         Your move, for "another move" or "both stand"
-                    </legend>
-                    {others.map((c) => (
-                        <label
-                            key={c.i}
-                            className="flex items-center gap-2 text-sm text-text"
-                        >
-                            <input
-                                type="radio"
-                                name={`owner-move-${position.positionId}`}
-                                checked={picked === c.i}
-                                onChange={() => setPicked(c.i)}
-                            />
-                            <span className="break-words">{c.label}</span>
-                        </label>
-                    ))}
-                </fieldset>
+                    </span>
+                    <div className="flex flex-wrap gap-1">
+                        {others.map((c) => (
+                            <Button
+                                key={c.i}
+                                type="button"
+                                size="sm"
+                                variant={
+                                    picked === c.i ? "primary" : "secondary"
+                                }
+                                aria-pressed={picked === c.i}
+                                onClick={() => setPicked(c.i)}
+                                className="h-auto whitespace-normal text-left"
+                            >
+                                {c.label}
+                            </Button>
+                        ))}
+                    </div>
+                </div>
             )}
             <label className="flex flex-col gap-1 text-sm text-text">
                 Note (optional)
-                <textarea
+                <Textarea
                     value={note}
                     onChange={(event) => setNote(event.target.value)}
                     rows={2}
-                    className="rounded-sm border border-border-subtle bg-surface p-2 text-sm"
                 />
             </label>
             <div className="flex flex-wrap gap-2">

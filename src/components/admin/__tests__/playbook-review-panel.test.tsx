@@ -103,7 +103,7 @@ describe("Playbook review (issue #11779)", () => {
             seat: "me",
         });
         expect(screen.getByText("Develop the mana.")).toBeTruthy();
-        fireEvent.click(screen.getByLabelText("pass"));
+        fireEvent.click(screen.getByRole("button", { name: "pass" }));
         fireEvent.click(
             screen.getByRole("button", { name: "Another move is right" })
         );
