@@ -402,10 +402,19 @@ describe("DeckBuilderShell — mounted drag (issue #1622)", () => {
             manager,
         });
 
+        const pane =
+            rendered.getByText(/^Maindeck 0/).parentElement!.parentElement!;
+        // `dragOnto` drives the manager directly, which never consults
+        // `disabled`: assert the registration itself is live.
+        const droppable = [...manager.registry.droppables].find(
+            (d) => d.element === pane
+        );
+        expect(droppable?.disabled).toBe(false);
+
         await dragOnto(
             manager,
             rendered.getByTitle(/Remove Lightning Bolt/),
-            rendered.getByText(/^Maindeck 0/).parentElement!.parentElement!
+            pane
         );
 
         expect(onMoveToMaindeck).toHaveBeenCalledWith(BOLT_ID, BOLT_ID);
