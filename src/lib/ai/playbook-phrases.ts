@@ -10,6 +10,7 @@
 // Pure and client-only (ADR 0074): it reads a trace the search already built.
 
 import type { PlaybookTrace } from "@convex/gre";
+import type { PlaybookAbsence } from "@convex/gre/ai/playbook/consult";
 import type {
     PlaybookSourceKind,
     PlaybookSupport,
@@ -22,17 +23,37 @@ export const PLAYBOOK_SOURCE_LABELS: Record<PlaybookSourceKind, string> = {
     owner: "owner",
 };
 
+/** Why an asked Playbook had nothing to say (issue #11341), exhaustive by
+ *  type like the source labels. */
+export const PLAYBOOK_ABSENCE_LABELS: Record<PlaybookAbsence, string> = {
+    unconfigured: "no service is configured",
+    limited: "this account is over its question limit",
+    timeout: "it did not answer in time",
+    failed: "the question failed",
+    mismatch: "its answer did not fit these moves",
+};
+
+/** How long the question took, for a Playbook asked before the search. */
+function askedIn(playbook: PlaybookTrace): string {
+    return playbook.ms === undefined
+        ? ""
+        : ` Asked in ${Math.round(playbook.ms)} ms.`;
+}
+
 /** One sentence: what the Playbook proposed and whether the Bot played it. */
 export function playbookSentence(playbook: PlaybookTrace): string {
+    if (playbook.absence) {
+        return `The Playbook was absent — ${PLAYBOOK_ABSENCE_LABELS[playbook.absence]}; the Bot played without it.${askedIn(playbook)}`;
+    }
     if (playbook.proposal === null) {
-        return "The Playbook had no entry near this position.";
+        return `The Playbook had no entry near this position.${askedIn(playbook)}`;
     }
     const count = playbook.entries.length;
     const entries = `${count} supporting ${count === 1 ? "entry" : "entries"}`;
     const verdict = playbook.followed ? "played" : "not played";
     const steering =
         playbook.weight > 0 ? "" : " It was read, not weighed (weight 0).";
-    return `The Playbook proposed ${playbook.proposal} — nearest entry at distance ${playbook.nearestDistance}, ${entries}; ${verdict}.${steering}`;
+    return `The Playbook proposed ${playbook.proposal} — nearest entry at distance ${playbook.nearestDistance}, ${entries}; ${verdict}.${steering}${askedIn(playbook)}`;
 }
 
 /** One line per entry behind the proposal, nearest first. The move distance

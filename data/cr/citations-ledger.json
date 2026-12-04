@@ -60748,6 +60748,7 @@
         {"id":"702.165a","line":"// CR 702.165a/c — one row per shipped Backup card: the granted ability is","sites":1,"status":"baseline"},
         {"id":"701.23a","line":"/** CR 701.23a (issue #6475) — resolve a `distinctBy` library search into the","sites":1,"status":"confirmed","ruleHash":"f420684504dbcbb4"},
         {"id":"603.4","line":"// CR 119.3 + CR 603.4 — the per-turn tallies, the same shape on","sites":1,"status":"confirmed","ruleHash":"1cf8dd0b467f3ede"},
+        {"id":"723.5","line":"// 723.5, answered without a search), not the Bot's decision, a forced move.","sites":1,"status":"confirmed","ruleHash":"64f8024f1702a31b"},
         {"id":"608.2h","line":"* reading the sacrificed permanent (CR 608.2h) is bounded by the board. */","sites":1,"status":"confirmed","ruleHash":"4020079ffa4c17c4"},
         {"id":"107.3a","line":"// CR 107.3a — X is announced by the caster; only the caster's","sites":1,"status":"confirmed","ruleHash":"b464699bc7c5003b"},
         {"id":"608.2","line":"// Still not a creature — the ability has not resolved yet (CR 608.2).","sites":1,"status":"baseline"},

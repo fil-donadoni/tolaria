@@ -120,6 +120,8 @@ vi.mock("@convex/_generated/api", () => {
                 reportConsultFailure: "reportConsultFailure",
                 reportDriverExit: "reportDriverExit",
             },
+            // Issue #11341 — the Playbook question (`useAction`).
+            playbook: { propose: "playbook:propose" },
             gameReads: Object.fromEntries(
                 [
                     "getGameTick",
@@ -200,6 +202,12 @@ vi.mock("convex/react", async () => {
         useQuery: resolve,
         useQueries: mockUseQueries(resolve),
         useMutation,
+        // Issue #11341 — the Playbook question; the inline Brain of these
+        // suites never asks it.
+        useAction: () => async () => ({
+            answered: false,
+            absence: "unconfigured",
+        }),
         // Issue #10470 — the consult path's mutation tap: one stable client,
         // which no test here submits through.
         useConvex: () => convexClient,

@@ -34,6 +34,7 @@ import { recordRepetition, type RepetitionHistory } from "./repetition";
 import { projectedToGameState } from "./stateAdapter";
 import type { DeckKnowledgeBySeat } from "../deckKnowledge";
 import { ABSENT_PLAYBOOK, type Playbook } from "./playbook/consult";
+import { remotePlaybook, type PlaybookReply } from "./playbook/remote";
 import {
     continueKeptTree,
     ponderedVisits,
@@ -68,6 +69,12 @@ export type BrainRequest = {
      *  the Verdict judge, every test, a caller that cannot say — and the
      *  search grows a fresh tree and keeps nothing, exactly as before. */
     reuse?: ConsultReuse;
+    /** The remote Playbook's reply to the question asked for THIS consult
+     *  (ADR 0187 Decision 3, issue #11341): the answer and the candidates it
+     *  answers, or why there is none. Plain data, so it survives
+     *  `postMessage`. Present, it is the Playbook the search reads; omitted,
+     *  the host's (`handleBrainRequest`'s `playbook`). */
+    playbook?: PlaybookReply;
 };
 
 /** Where the tree of the last search lives between two consults (issue
@@ -202,7 +209,7 @@ export function handleBrainRequest(
                           : {}),
                   }
                 : undefined,
-            playbook
+            req.playbook ? remotePlaybook(req.playbook) : playbook
         );
         const trace =
             searched && ledger

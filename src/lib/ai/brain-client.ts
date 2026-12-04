@@ -52,6 +52,19 @@ import {
 } from "./brain-calibration";
 import type { DefinitionManifestEntry } from "@convex/definitionManifestEntry";
 import type { BrainPrime } from "./brain-residency";
+import {
+    isBrainPlaybookQuestionReply,
+    type BrainPlaybookQuestion,
+    type BrainPlaybookQuestionReply,
+    type PlaybookQuestionAsked,
+} from "@convex/gre/ai/playbook/question";
+import type { PlaybookReply } from "@convex/gre/ai/playbook/remote";
+import {
+    askPlaybook,
+    budgetAfterPlaybook,
+    PLAYBOOK_UNCONFIGURED_BACKOFF_MS,
+    type PlaybookAsker,
+} from "./playbook-ask";
 // The worker's URL: a chunk of the page's own build, so its engine chunks,
 // Set chunks and compiled shards are the URLs the page already fetched
 // (`scripts/lib/vite-brain-worker-chunk.ts`, issue #5617).
@@ -176,7 +189,8 @@ type BrainChannel = {
         budget?: SearchBudget,
         deckKnowledge?: DeckKnowledgeBySeat,
         repetition?: RepetitionHistory,
-        reuse?: ConsultReuse
+        reuse?: ConsultReuse,
+        playbook?: PlaybookAsker
     ) => Promise<BrainResult>;
     calibrate: () => Promise<CalibrationReading | null>;
     ponder: (
@@ -202,6 +216,18 @@ function createBrainChannel(): BrainChannel {
         number,
         (reading: CalibrationReading | null) => void
     >();
+    /** Playbook questions in flight (issue #11341), by id: each settles with
+     *  the Worker's question, or with `null`. */
+    const questions = new Map<
+        number,
+        (question: PlaybookQuestionAsked | null) => void
+    >();
+    /** Bumped by `dispose`: a consult that awaited the Playbook across one
+     *  belongs to a game nobody drives any more. */
+    let generation = 0;
+    /** Until when the page does not ask the Playbook: the deployment said it
+     *  has no service (issue #11341). */
+    let unconfiguredUntil = 0;
     /** Worker failures since the last successful reply — see
      *  {@link MAX_BRAIN_WORKER_FAILURES}. */
     let failures = 0;
@@ -264,11 +290,19 @@ function createBrainChannel(): BrainChannel {
         worker = spawned;
         if (primed.size > 0) postPrime(spawned, [...primed.values()]);
         spawned.onmessage = (
-            e: MessageEvent<BrainResponse | BrainCalibration>
+            e: MessageEvent<
+                BrainResponse | BrainCalibration | BrainPlaybookQuestionReply
+            >
         ) => {
             // A reply — even one carrying a search `error` — proves the script
             // loaded and this Worker answers, so the failure count starts over.
             failures = 0;
+            if (isBrainPlaybookQuestionReply(e.data)) {
+                const settle = questions.get(e.data.id);
+                questions.delete(e.data.id);
+                settle?.(e.data.question);
+                return;
+            }
             if (isBrainCalibration(e.data)) {
                 const settle = calibrations.get(e.data.id);
                 calibrations.delete(e.data.id);
@@ -324,6 +358,8 @@ function createBrainChannel(): BrainChannel {
         pending.clear();
         // A calibration the dead Worker held has no reading.
         dropCalibrations();
+        // Nor a question: its consult goes on without the Playbook.
+        dropQuestions();
 
         // Who reports the failure? An in-flight consult settling as `worker-error`
         // already carries it to the driver's breadcrumb ring. The two cases where
@@ -371,13 +407,102 @@ function createBrainChannel(): BrainChannel {
         if (w && w === running) postPrime(w, fresh);
     }
 
-    function consult(
+    /** Ask the Playbook for a consult about to be posted (ADR 0187 Decision
+     *  3, issue #11341): the Worker computes the question, `asker` takes it to
+     *  the server. `null` — nothing asked — without a running Worker (the
+     *  in-thread path never asks), while the deployment says it has no
+     *  service, or when the Worker had no question. */
+    function askFor(
+        w: Worker,
+        message: Omit<BrainPlaybookQuestion, "kind" | "id">,
+        asker: PlaybookAsker
+    ): Promise<PlaybookReply | null> {
+        let asked: number | null = null;
+        const question = () =>
+            new Promise<PlaybookQuestionAsked | null>((resolve) => {
+                const id = nextId++;
+                asked = id;
+                questions.set(id, resolve);
+                try {
+                    const request: BrainPlaybookQuestion = {
+                        kind: "playbook-question",
+                        id,
+                        ...message,
+                    };
+                    w.postMessage(request);
+                } catch {
+                    if (questions.delete(id)) resolve(null);
+                }
+            });
+        return askPlaybook(question, asker, () => Date.now()).then((reply) => {
+            // A question the deadline gave up on is not waited for any more:
+            // a Worker that never answers it must not hold its resolver.
+            if (asked !== null) questions.delete(asked);
+            if (reply && !reply.answered && reply.absence === "unconfigured") {
+                unconfiguredUntil =
+                    Date.now() + PLAYBOOK_UNCONFIGURED_BACKOFF_MS;
+            }
+            return reply;
+        });
+    }
+
+    async function consult(
         state: PublicGameState,
         botId: string,
         budget: SearchBudget = DEFAULT_BUDGET,
         deckKnowledge?: DeckKnowledgeBySeat,
         repetition?: RepetitionHistory,
-        reuse?: ConsultReuse
+        reuse?: ConsultReuse,
+        asker?: PlaybookAsker
+    ): Promise<BrainResult> {
+        const w = asker && Date.now() >= unconfiguredUntil ? getWorker() : null;
+        if (!w || !asker) {
+            return consultNow(
+                state,
+                botId,
+                budget,
+                deckKnowledge,
+                repetition,
+                reuse
+            );
+        }
+        const asked = generation;
+        const reply = await askFor(
+            w,
+            { state, botId, deckKnowledge, repetition },
+            asker
+        );
+        // Issue #10006 — the game was left or swapped while the Playbook was
+        // asked: no search for a game nobody drives.
+        if (asked !== generation) {
+            return {
+                move: null,
+                trace: null,
+                outcome: "worker-error",
+                via: "worker",
+                message: "Brain disposed — the game was left or swapped",
+                disposed: true,
+            };
+        }
+        return consultNow(
+            state,
+            botId,
+            reply ? budgetAfterPlaybook(budget, reply.ms) : budget,
+            deckKnowledge,
+            repetition,
+            reuse,
+            reply ?? undefined
+        );
+    }
+
+    function consultNow(
+        state: PublicGameState,
+        botId: string,
+        budget: SearchBudget = DEFAULT_BUDGET,
+        deckKnowledge?: DeckKnowledgeBySeat,
+        repetition?: RepetitionHistory,
+        reuse?: ConsultReuse,
+        playbook?: PlaybookReply
     ): Promise<BrainResult> {
         const w = getWorker();
         if (!w) {
@@ -411,6 +536,8 @@ function createBrainChannel(): BrainChannel {
             // Issue #10470 — the Worker keeps its tree between consults; the
             // inline path above has no keeper and searches fresh.
             ...(reuse ? { reuse } : {}),
+            // Issue #11341 — the Playbook's reply, read by the search.
+            ...(playbook ? { playbook } : {}),
         };
         pondering = reuse
             ? { gameId: reuse.gameId, botId, deckKnowledge }
@@ -419,15 +546,24 @@ function createBrainChannel(): BrainChannel {
             // A consult ALWAYS settles (issue #2284) — see
             // `BRAIN_CONSULT_TIMEOUT_MS`. A reply that arrives afterwards finds no
             // pending entry and is dropped.
-            const timer = setTimeout(() => {
-                if (!pending.delete(id)) return;
-                resolve({
-                    move: null,
-                    trace: null,
-                    outcome: "timeout",
-                    via: "worker",
-                });
-            }, BRAIN_CONSULT_TIMEOUT_MS);
+            // Issue #11341 — from the CONSULT's start: the time the Playbook
+            // question took is already spent, so a consult that asked never
+            // settles later than one that did not.
+            const timer = setTimeout(
+                () => {
+                    if (!pending.delete(id)) return;
+                    resolve({
+                        move: null,
+                        trace: null,
+                        outcome: "timeout",
+                        via: "worker",
+                    });
+                },
+                Math.max(
+                    0,
+                    BRAIN_CONSULT_TIMEOUT_MS - Math.ceil(playbook?.ms ?? 0)
+                )
+            );
             pending.set(id, {
                 request,
                 resolve: (result) => {
@@ -437,6 +573,13 @@ function createBrainChannel(): BrainChannel {
             });
             w.postMessage(request);
         });
+    }
+
+    /** Settle every Playbook question in flight with none. */
+    function dropQuestions(): void {
+        const waiting = [...questions.values()];
+        questions.clear();
+        for (const settle of waiting) settle(null);
     }
 
     /** Settle every calibration in flight with no reading. */
@@ -543,6 +686,9 @@ function createBrainChannel(): BrainChannel {
         const inFlight = [...pending.values()];
         pending.clear();
         dropCalibrations();
+        generation += 1;
+        unconfiguredUntil = 0;
+        dropQuestions();
         for (const entry of inFlight) {
             entry.resolve({
                 move: null,
@@ -736,14 +882,18 @@ export function primeBrain(entries: readonly DefinitionManifestEntry[]): void {
  *  seats (if any) the search may know the real deck contents of (issue #2788);
  *  omitted, every seat is blind. `reuse` (ADR 0185) names the game and
  *  the decisions played since the last consult, so the Worker continues from
- *  the tree it kept; omitted, it searches fresh and keeps nothing. */
+ *  the tree it kept; omitted, it searches fresh and keeps nothing.
+ *  `playbook` (ADR 0187 Decision 3) asks the server for the
+ *  Playbook's proposal before the search, within `PLAYBOOK_ASK_TIMEOUT_MS`
+ *  and out of the search's own budget; omitted, nothing is asked. */
 export function consultBrain(
     state: PublicGameState,
     botId: string,
     budget: SearchBudget = DEFAULT_BUDGET,
     deckKnowledge?: DeckKnowledgeBySeat,
     repetition?: RepetitionHistory,
-    reuse?: ConsultReuse
+    reuse?: ConsultReuse,
+    playbook?: PlaybookAsker
 ): Promise<BrainResult> {
     return botBrain.consult(
         state,
@@ -751,7 +901,8 @@ export function consultBrain(
         budget,
         deckKnowledge,
         repetition,
-        reuse
+        reuse,
+        playbook
     );
 }
 

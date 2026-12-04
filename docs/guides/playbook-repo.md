@@ -69,9 +69,10 @@ move to the paid plan.
 
 **Where the credentials live.** The database connection string: only in the
 [Cloud Run](#g-cloud-run) service's secret configuration. The key Convex presents to the
-service: only in the Convex deployment's environment (its name is set by
-issue #11341). Neither is ever in either repository, a PR, an issue, a log or
-a test fixture. Tests use a local Postgres (`DATABASE_URL` on the machine, a
+service: `PLAYBOOK_SERVICE_KEY`, the same value in two places — the
+[Cloud Run](#g-cloud-run) service's secret configuration and the Convex
+deployment's environment (issue #11341). Neither is ever in either repository,
+a PR, an issue, a log or a test fixture. Tests use a local Postgres (`DATABASE_URL` on the machine, a
 service container in CI), never [Neon](#g-neon).
 
 ## The service's question
@@ -104,10 +105,52 @@ refuses, with a `400` saying why: another `contract` or `metric`, a `k` that
 is not a positive whole number, a column named twice in one vector, a count
 that is not a whole number.
 
-**No write route, and no key yet.** Entries reach the database only through
-the `load` command, run where the database's connection string is. The route
-is not authenticated until issue #11341 gives Convex its key: the service is
-not deployed where anyone else can reach it before that.
+**No write route.** Entries reach the database only through the `load`
+command, run where the database's connection string is.
+
+**The key** (issue #11341). `POST /v1/propose` answers `401` to a caller that
+does not present `Authorization: Bearer <PLAYBOOK_SERVICE_KEY>`; `serve`
+refuses to start without the key (at least 32 characters). `/health` stays
+open. Only Convex presents it.
+
+## Who asks, and what the Bot does with no answer
+
+Written by issue #11341 (ADR 0187 Decision 3). At each real Bot decision in a
+vs-Bot game:
+
+1. the Brain Worker computes the question — the real root's candidates, from
+   the one function the search enumerates its root with, and their Generated
+   Vectors (`convex/gre/ai/playbook/question.ts`);
+2. the page sends it to the action `playbook:propose` (`convex/playbook.ts`),
+   which takes the account from `ctx.auth` (signed out: refused), holds it to
+   its question limit, and asks the service with the key;
+3. the browser gets back only, per candidate, the supporting entries' ids,
+   sources and distances — rebuilt field by field, never passed through
+   (`convex/playbookService.ts`);
+4. the consult carries the reply, and the search reads it as the remote
+   Playbook (`convex/gre/ai/playbook/remote.ts`).
+
+**Absent is an answer.** No service configured, the account over its limit,
+no answer in time, an error, an answer about other candidates: the Bot plays
+as today, and the DecisionTrace and the decision record name which one.
+
+**Time.** The question has 800 ms from the consult's start
+(`PLAYBOOK_ASK_TIMEOUT_MS`, `src/lib/ai/playbook-ask.ts`); the server waits
+400 ms for the service (`PLAYBOOK_SERVICE_TIMEOUT_MS`). What it took comes
+out of the search's wall-clock cap, and the consult's timeout runs from its
+start: a consult that asks never ends later than one that does not.
+
+**The Convex deployment's configuration** (`npx convex env set`):
+
+| Variable                    | What                                                       |
+| --------------------------- | ---------------------------------------------------------- |
+| `PLAYBOOK_SERVICE_URL`      | The service's base address; unset = every answer is absent |
+| `PLAYBOOK_SERVICE_KEY`      | The key; unset = every answer is absent                    |
+| `PLAYBOOK_LIMIT_PER_MINUTE` | Questions refilled per account per minute (default 30)     |
+| `PLAYBOOK_LIMIT_BURST`      | Questions an account may ask at once (default 30)          |
+
+A deployment that answers "no service" is not asked again by that page for
+ten minutes.
 
 ## How a pass works on a private-repository ticket
 
@@ -243,9 +286,11 @@ shas.
   Actions runner's environment, pointing at a local Postgres. On the MacBook
   the database `playbook_dev` exists (issue #11338); only the variable is
   missing. The Huawei has no local Postgres yet.
-- **The first deploy** to [Cloud Run](#g-cloud-run) and the [Neon](#g-neon) project: owner's, with the
-  slice that first needs a running service (issue #11341, which also gives
-  the route its key; issue #11338 was demonstrated on a local database).
+- **The first deploy** to [Cloud Run](#g-cloud-run) and the [Neon](#g-neon) project: owner's
+  (issues #11338 and #11341 were demonstrated on a local database and a local
+  service). With it: a key (`openssl rand -hex 32`) set as
+  `PLAYBOOK_SERVICE_KEY` on the service and on Convex prod, Convex prod's
+  `PLAYBOOK_SERVICE_URL`, and `min-instances=1` (§ Hosting).
 
 ## Glossary
 

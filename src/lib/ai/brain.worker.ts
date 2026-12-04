@@ -51,6 +51,11 @@
 /// <reference lib="webworker" />
 import { handleBrainRequest } from "./brain-request";
 import { ABSENT_PLAYBOOK } from "@convex/gre/ai/playbook/consult";
+import {
+    handlePlaybookQuestion,
+    isBrainPlaybookQuestion,
+    type BrainPlaybookQuestionReply,
+} from "@convex/gre/ai/playbook/question";
 import type { BrainRequest, BrainResponse, TreeKeeper } from "./brain-request";
 import {
     handleCalibration,
@@ -76,8 +81,9 @@ import "../catalogueArtifact";
 
 export type { BrainRequest, BrainResponse } from "./brain-request";
 
-const post = (response: BrainResponse | BrainCalibration) =>
-    (self as DedicatedWorkerGlobalScope).postMessage(response);
+const post = (
+    response: BrainResponse | BrainCalibration | BrainPlaybookQuestionReply
+) => (self as DedicatedWorkerGlobalScope).postMessage(response);
 
 /** The Set codes of every Manifest entry this worker was primed with. */
 const hints: ShardHints = new Map();
@@ -104,8 +110,9 @@ let messageEpoch = 0;
 let chain: Promise<void> = Promise.resolve();
 
 function serve(request: BrainRequest): void {
-    // ADR 0187 Decision 2 — no Playbook is reachable yet (the remote one is a
-    // later ticket): the Brain plays as it does today.
+    // ADR 0187 Decision 3 (issue #11341) — the remote Playbook's reply, when
+    // the page asked one, rides on the request (`request.playbook`) and the
+    // handler reads it; without one the Brain plays as it does today.
     const response = handleBrainRequest(
         request,
         undefined,
@@ -204,6 +211,31 @@ self.onmessage = (e: MessageEvent<BrainWorkerMessage>) => {
             .then(() => post(handleCalibration(message)))
             .catch((cause: unknown) =>
                 console.warn("[AI] calibration failed", toBrainError(cause))
+            );
+        return;
+    }
+    if (isBrainPlaybookQuestion(message)) {
+        // Issue #11341 — the Playbook question of the consult the page is
+        // about to post: chained behind residency like that consult (it
+        // enumerates the same root, which reads definitions), and answered
+        // `null` when residency fails — the consult then reports the failure.
+        // Never touches the kept tree: the consult that follows owns it.
+        chain = chain
+            .then(() => resident(message))
+            .then(
+                () => post(handlePlaybookQuestion(message)),
+                () =>
+                    post({
+                        kind: "playbook-question",
+                        id: message.id,
+                        question: null,
+                    })
+            )
+            .catch((cause: unknown) =>
+                console.warn(
+                    "[AI] playbook question failed",
+                    toBrainError(cause)
+                )
             );
         return;
     }
