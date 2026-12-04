@@ -171,10 +171,7 @@
         "code": "runtime-branch",
         "reason": "construct \"if\" branches on a runtime predicate — covered by the construct's interpreter tests"
     },
-    "libraryLook": {
-        "code": "randomness",
-        "reason": "Op \"libraryLook\" shuffles a library (seeded-PRNG randomization) or privately looks at its top cards (a knowledge grant with no board outcome) — covered by the Op's interpreter tests"
-    },
+    "libraryLook": "runs",
     "lockDamage": "runs",
     "lookDistribute": {
         "code": "suspends-for-input",
