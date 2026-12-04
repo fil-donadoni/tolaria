@@ -196,6 +196,15 @@ export interface Surface {
      */
     cards?: boolean;
     /**
+     * Plain CSS of the layer this surface IS, when it opens over a host page
+     * that is another surface's (issue #11768): the raster probe counts and
+     * measures only the printed faces inside it, so the `cards` claim above
+     * is checked against the layer's own faces, never the host's. Set by the
+     * `/admin/design-system` specimens, whose host page renders card tiles of
+     * its own.
+     */
+    faceScope?: string;
+    /**
      * Selectors whose boxes (and scroll offsets) must hold still, beside the
      * main region and any open dialog, before the surface is a Settled Screen
      * (`settle.ts`). The elements the surface exists to measure.
@@ -2822,6 +2831,7 @@ function dialogSpecimenSurface(
         mounts: [`src/components/${spec.module}`],
         specimen: { section: section.module },
         ...(spec.cards ? { cards: true } : {}),
+        faceScope: spec.layer,
         settleTargets: [spec.layer],
         async cleanup(page) {
             await closeSpecimenLayer(page, spec.layer);

@@ -1639,7 +1639,11 @@ async function main(): Promise<number> {
                                       }
                                     : null;
                                 probe.raster = await timed(t, "probe", () =>
-                                    measureRaster(p, dump)
+                                    measureRaster(
+                                        p,
+                                        dump,
+                                        surface.faceScope ?? null
+                                    )
                                 );
                                 for (const b of blurredOf(
                                     probe.raster.samples
