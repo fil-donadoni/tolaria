@@ -55,7 +55,9 @@ vi.mock("../../components/board/auto-pass-controller", () => ({
 vi.mock("../../components/board/pause-menu-dialog", () => ({
     default: () => null,
 }));
-vi.mock("../../components/board/error-toast", () => ({ default: () => null }));
+vi.mock("../../components/board/board-notices", () => ({
+    default: () => null,
+}));
 vi.mock("../../components/board/board-background", () => ({
     default: () => null,
 }));

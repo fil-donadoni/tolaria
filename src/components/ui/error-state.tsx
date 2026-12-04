@@ -14,7 +14,7 @@ type ErrorStateProps = {
 /**
  * The ONE error state (issue #2592, PRD #2405 D51): "this is why there's
  * nothing else on this surface" content, built on `Banner tone="danger"` —
- * the same base `ErrorToast` (the mutation-error toast) already extends,
+ * the same base the notice column's alarm row (the mutation error) extends,
  * per the repo's "extend the ONE inline notice, never fork" rule
  * (`banner.tsx`'s own doc comment).
  *
