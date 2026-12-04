@@ -1,13 +1,9 @@
-import AmbientPageGround from "~/components/ui/ambient-page-ground";
+import BoardPlaymatGround from "./board-playmat-ground";
 
-/** Ambient board background — purely presentational, no canvas (#249 board).
- *
- *  Now a thin alias over the shared {@link AmbientPageGround} (PRD #589, issue
- *  #596): the Battlefield's original ambient recipe (depth gradient + warm/cool
- *  glows tinted from the live accent tokens + faint fantasy art + grain +
- *  vignette + arcane ring) was generalised so the Lobby and other pages share
- *  one ambient-vs-signal split. The full arcane ring is kept here for the
- *  Battlefield's signature look. Inert to pointer events. */
+/** In-game ground — the Playmat at 1.5 intensity (ADR 0103 amendment, issue
+ *  #11659): the shared ambient page ground stays for the lobby and other
+ *  pages; the board has its own ground. Presentational, inert to pointer
+ *  events. */
 export default function BoardBackground() {
-    return <AmbientPageGround ring />;
+    return <BoardPlaymatGround />;
 }
