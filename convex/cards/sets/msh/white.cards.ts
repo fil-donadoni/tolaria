@@ -71,7 +71,7 @@ export const nightNurseHealerOfHeroes = defineCard(() => ({
 // hand-tail: Attach any number of target Equipment you control to it. (#10599)
 export const superSoldierSerum = defineCard(() => ({
     id: "845b0be1-4f85-4a8c-8205-dc85c8cf9a61",
-    rarity: "uncommon",
+    rarity: "rare",
     name: "Super-Soldier Serum",
     oracleText:
         "Enchant creature\nEnchanted creature gets +2/+2, has first strike and vigilance, and is a legendary Soldier in addition to its other types.\nWhenever enchanted creature attacks or blocks, attach any number of target Equipment you control to it.",

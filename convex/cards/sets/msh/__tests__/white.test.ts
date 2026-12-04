@@ -18,6 +18,7 @@ import {
     getEffectivePower,
     getEffectiveToughness,
 } from "../../../../gre/layers";
+import { checkStateBasedActions } from "../../../../gre/sba";
 import { syncLayer6 } from "../../../../gre/layer6";
 import { projectPublicState } from "../../../../gameProjections";
 import type { GameEvent } from "../../../types";
@@ -136,5 +137,33 @@ describe("Super-Soldier Serum statics reach the wire (CR 613.1d, CR 613.1f)", ()
         expect(host.grantedSupertypes).toEqual([
             { supertype: "Legendary", sourceId: "serum" },
         ]);
+    });
+});
+
+describe("Super-Soldier Serum makes the host legendary for the legend rule (CR 704.5j, CR 613.1d)", () => {
+    it("two same-name creatures each enchanted by a Serum raise legend-keep", () => {
+        const a = makeInstance(CREATURE_CARD, { id: "a", controllerId: "p1" });
+        const b = makeInstance(CREATURE_CARD, { id: "b", controllerId: "p1" });
+        const sa = makeInstance(serum.id, {
+            id: "sa",
+            controllerId: "p1",
+            attachedTo: "a",
+            staticSeq: 1,
+        });
+        const sb = makeInstance(serum.id, {
+            id: "sb",
+            controllerId: "p1",
+            attachedTo: "b",
+            staticSeq: 2,
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [a, b, sa, sb] }),
+                makePlayer("p2"),
+            ],
+        });
+        syncLayer6(state);
+        checkStateBasedActions(state);
+        expect(state.pendingChoices?.[0]?.kind).toBe("legend-keep");
     });
 });
