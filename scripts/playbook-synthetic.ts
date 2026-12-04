@@ -12,12 +12,13 @@
 //   sample   plays the games (one `playbook-synthetic-worker.ts` process per
 //            worker)
 //   plan     chooses the positions to judge; prints the volume per class and
-//            plan and the estimated spend — what the owner approves
+//            plan and its list-price equivalent — what the owner approves
 //   render   rebuilds the chosen positions and renders them for the model
 //            (the engine half, in the blade vitest config)
-//   judge    asks the model, once per position (this is the spend)
+//   judge    asks the model, once per position (the usage: through the
+//            `claude` CLI it is drawn from the subscription, not billed)
 //   lower    turns each answer into an entry (the engine half)
-//   report   counts, spend, and the owner's reading sample
+//   report   counts, usage, and the owner's reading sample
 import { spawn } from "node:child_process";
 import {
     appendFileSync,
@@ -442,7 +443,7 @@ async function main(): Promise<void> {
         }
         lines.push(
             "",
-            `  estimated spend: $${estimateSpendUsd(plan.selected.length).toFixed(2)} at list price (one answer per position)`
+            `  usage: ~$${estimateSpendUsd(plan.selected.length).toFixed(2)} list-price equivalent (one answer per position; through the claude CLI it draws on the subscription, it is not billed)`
         );
         writeFileSync(join(run, "plan.txt"), lines.join("\n") + "\n");
         console.log(lines.join("\n"));
@@ -530,7 +531,7 @@ async function main(): Promise<void> {
             judged.map((r) => JSON.stringify(r)).join("\n") + "\n"
         );
         const cost = judged.reduce((s, r) => s + (r.usage?.costUsd ?? 0), 0);
-        console.log(`  list cost $${cost.toFixed(2)}`);
+        console.log(`  usage $${cost.toFixed(2)} list-price equivalent`);
         return;
     }
 

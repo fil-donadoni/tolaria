@@ -10,9 +10,12 @@ is weakest. The decision record is ADR 0187 Decision 5; the ticket is issue
 
 ## Before a batch
 
-**The owner approves the volume and the spend first, on the ticket.** The
+**The owner approves the volume and the usage first, on the ticket.** The
 `plan` step prints both; post them as a comment and wait for the approval
-there. Sampling the games costs nothing; the `judge` step is the spend.
+there. Sampling the games costs nothing; the `judge` step is the usage. It
+goes through the `claude` CLI, so it draws on the subscription's limits and
+is not billed: the dollar figure is its list-price equivalent, a measure of
+how much of those limits it takes.
 
 What the machine needs:
 
@@ -34,7 +37,7 @@ bun run playbook:synthetic plan   --run $RUN --total 1400  # the numbers the own
 bun run playbook:synthetic render --run $RUN
 bun run playbook:synthetic judge  --run $RUN --guidance ../tolaria-playbook
 bun run playbook:synthetic lower  --run $RUN
-bun run playbook:synthetic report --run $RUN               # counts, spend, the owner's sample
+bun run playbook:synthetic report --run $RUN               # counts, usage, the owner's sample
 ```
 
 The owner reads the sample on the board: upload `$RUN/owner-sample.md` to
@@ -62,7 +65,7 @@ Then load the entries from the private repository:
 | `render` | Rebuilds each chosen position and renders it as the model sees it; a position left with one candidate once interchangeable twins collapse is dropped (the [engine half](verdicts-judge.md#g-engine-half), in the blade vitest config)                                                                                                                                                                                                                                                                                                                                                                    |
 | `judge`  | Asks the model once per position (`--model`, `--effort`, `--concurrency`), each reading its own texts; answers are appended as they come, and a re-run asks only the positions not yet answered                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `lower`  | Turns each answer into an entry, or records why not                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `report` | Entries per Decision Class, plan, pool and source kind; refusals; the Bot's own move against the model's; spend; writes `owner-sample.md` (`--sample` entries, private)                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `report` | Entries per Decision Class, plan, pool and source kind; refusals; the Bot's own move against the model's; usage (list-price equivalent); writes `owner-sample.md` (`--sample` entries, private)                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 ## The rules it keeps
 

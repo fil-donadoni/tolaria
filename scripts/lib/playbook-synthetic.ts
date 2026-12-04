@@ -571,7 +571,7 @@ function tally<T>(items: readonly T[], key: (t: T) => string) {
 }
 
 /** The run's counts: entries per Decision Class, plan, pool and source kind,
- *  the refusals by reason, the Bot's agreement with the model, and spend. */
+ *  the refusals by reason, the Bot's agreement with the model, and usage. */
 export function formatSyntheticReport(input: {
     games: { written: number; played: number; decided: number; exam: number };
     sampled: number;
@@ -592,7 +592,9 @@ export function formatSyntheticReport(input: {
     lines.push(
         `entries    : ${summary.entries.length} (${summary.refusals.length} refused)`
     );
-    lines.push(`spend      : $${spend.toFixed(2)} at list price`);
+    lines.push(
+        `usage      : $${spend.toFixed(2)} list-price equivalent (subscription usage through the claude CLI, not billed)`
+    );
     const block = (title: string, rows: [string, number][]) => {
         lines.push("", title);
         for (const [k, n] of rows) lines.push(`  ${k.padEnd(24)} ${n}`);
