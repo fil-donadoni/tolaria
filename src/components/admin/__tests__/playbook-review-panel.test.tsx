@@ -95,7 +95,14 @@ describe("Playbook review (issue #11779)", () => {
         await waitFor(() =>
             expect(screen.getAllByTestId("playbook-review-row")).toHaveLength(2)
         );
+        // Both moves the owner rules between, in the list and the detail.
+        expect(
+            screen.getAllByTestId("playbook-review-row")[0].textContent
+        ).toContain("Model: play Plains · Bot: pass");
         fireEvent.click(screen.getAllByTestId("playbook-review-row")[0]);
+        expect(screen.getByTestId("playbook-review-moves").textContent).toBe(
+            "Model: play Plains · Bot: pass"
+        );
         expect(screen.getByTestId("playbook-review-detail")).toBeTruthy();
         // The board is the disagreement review's, asked for this spec.
         expect(queried).toContainEqual({

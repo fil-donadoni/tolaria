@@ -47,6 +47,23 @@ export function modelMoveLabel(position: ReviewPosition): string {
     return at < 0 ? "(no candidate)" : position.candidates[at].label;
 }
 
+/** The candidate the Bot played, by its label. */
+export function botMoveLabel(position: ReviewPosition): string {
+    const at = candidateIndexOf(position.candidates, [position.botPickIndex]);
+    return at < 0 ? "(no candidate)" : position.candidates[at].label;
+}
+
+/** The two moves the owner rules between, in one line: "Model: X · Bot: Y",
+ *  or "Model and Bot: X" when they are the same candidate. */
+export function movesLine(position: ReviewPosition): string {
+    const model = modelMoveLabel(position);
+    const bot = botMoveLabel(position);
+    const same =
+        candidateIndexOf(position.candidates, position.model.verdictIndexes) ===
+        candidateIndexOf(position.candidates, [position.botPickIndex]);
+    return same ? `Model and Bot: ${model}` : `Model: ${model} · Bot: ${bot}`;
+}
+
 /** A ruling in a few words, or "Not ruled". */
 export function reviewRulingLabel(
     position: ReviewPosition,
