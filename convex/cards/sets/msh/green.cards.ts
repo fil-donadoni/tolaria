@@ -85,7 +85,7 @@ export const moleManMoloidMaster = defineCard(() => ({
 // Guerrilla Gorilla — {1}{G} Creature — Ape Soldier Hero, 2/2 (Titan Shift).
 // "Reach. Sacrifice this creature: Destroy target noncreature artifact or
 // noncreature enchantment. Activate only as a sorcery." CR 702.17 reach
-// (static keyword), CR 602.3b sorcery-speed activation via
+// (static keyword), CR 602.5d sorcery-speed activation via
 // `sorcerySpeedOnly`, CR 701.8 destroy (DSL `destroy` Op, already exercised).
 // The Op and the target filter are shipped (Haywire Mite's sibling clause);
 // the grammar's leverage for this activated-line target filter is 2, below
