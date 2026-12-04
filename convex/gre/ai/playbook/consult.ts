@@ -6,9 +6,9 @@
 // it does today, byte for byte, and pays nothing (the search never computes a
 // vector for it). `inMemoryPlaybook` (`./inMemory`) answers from a given set
 // of entries through the contract's exact reference answer — the tests' source
-// and the reference a remote one must reproduce. The remote one is a later
-// ticket; its network answer is read the same way (`proposalOfAnswer`,
-// `./contract`).
+// and the reference a remote one must reproduce. The remote one
+// (`./remote`, issue #11341) reads the service's answer the same way
+// (`proposalOfAnswer`, `./contract`).
 //
 // SYNCHRONOUS ON PURPOSE. The search asks once per real decision, on the real
 // root, before its first iteration, and a search is a synchronous loop. A
@@ -50,9 +50,32 @@ export type PlaybookProposal = {
 /** The kinds of Playbook a search can be handed. */
 export type PlaybookKind = "absent" | "in-memory" | "remote";
 
-/** The one interface. `propose` answers `null` when no entry is near. */
+/** Why a remote Playbook was asked and had nothing to say (issue #11341):
+ *  every way the question can fail is the same "absent" to the search — the
+ *  Bot plays as today — and this names which one, for the decision record.
+ *
+ *  - `unconfigured` — the deployment holds no service address or key;
+ *  - `limited` — the account is over its question limit;
+ *  - `timeout` — no answer inside the stated timeout;
+ *  - `failed` — the service or the transport answered with an error, or with
+ *    something that is not an answer;
+ *  - `mismatch` — the answer does not fit the candidates the search holds. */
+export type PlaybookAbsence =
+    | "unconfigured"
+    | "limited"
+    | "timeout"
+    | "failed"
+    | "mismatch";
+
+/** The one interface. `propose` answers `null` when no entry is near.
+ *  `absence` is set on a Playbook that was asked and could not answer: it
+ *  proposes nothing, and the decision record says why. */
 export type Playbook = {
     readonly kind: PlaybookKind;
+    readonly absence?: PlaybookAbsence;
+    /** How long asking took before the search started, for a Playbook asked
+     *  ahead of it (the remote one): time the search's budget gave up. */
+    readonly ms?: number;
     propose(question: PlaybookQuestion): PlaybookProposal | null;
 };
 

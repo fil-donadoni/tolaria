@@ -56,6 +56,29 @@ describe("playbookSentence", () => {
             )
         ).toBe("The Playbook had no entry near this position.");
     });
+
+    // Issue #11341 — a remote Playbook asked and silent: the box says so,
+    // and how long the asking took.
+    it("says the Playbook was absent, why, and how long asking took", () => {
+        expect(
+            playbookSentence(
+                trace({
+                    kind: "remote",
+                    proposal: null,
+                    nearestDistance: null,
+                    entries: [],
+                    followed: false,
+                    absence: "timeout",
+                    ms: 801.4,
+                })
+            )
+        ).toBe(
+            "The Playbook was absent — it did not answer in time; the Bot played without it. Asked in 801 ms."
+        );
+        expect(playbookSentence(trace({ kind: "remote", ms: 42 }))).toBe(
+            "The Playbook proposed Cast Grizzly Bears — nearest entry at distance 3, 1 supporting entry; played. Asked in 42 ms."
+        );
+    });
 });
 
 describe("PLAYBOOK_SOURCE_LABELS", () => {

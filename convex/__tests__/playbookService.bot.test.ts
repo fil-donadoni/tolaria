@@ -1,0 +1,219 @@
+// The server's half of the Playbook question (ADR 0187 Decision 3, issue
+// #11341): what the deployment needs, what it sends, what reaches the
+// browser, and that every failure is "absent".
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+    askPlaybookService,
+    clientAnswerOf,
+    playbookServiceConfig,
+    playbookServiceRequestOf,
+    PLAYBOOK_MAX_NEIGHBOURS,
+    PLAYBOOK_SERVICE_TIMEOUT_MS,
+    type PlaybookFetch,
+} from "../playbookService";
+import {
+    PLAYBOOK_CONTRACT_VERSION,
+    playbookRequestOf,
+} from "../gre/ai/playbook/contract";
+
+const CONFIG = { url: "https://playbook.test", key: "k".repeat(40) };
+const REQUEST = playbookRequestOf(
+    [
+        ["a", 1],
+        ["b", 2],
+    ],
+    [[["a", 2]], [["b", 3]]],
+    5
+);
+
+/** What a service might send: the answer, plus fields that must never reach
+ *  a browser — an entry's position, its candidates, its right move. */
+const LEAKY = {
+    contract: PLAYBOOK_CONTRACT_VERSION,
+    candidates: [
+        {
+            index: 0,
+            support: [
+                {
+                    entryId: "pb1-x",
+                    source: { id: "owner", kind: "owner", email: "x@y" },
+                    distance: 2,
+                    moveDistance: 1,
+                    position: { spec: { cards: ["SECRET-POSITION"] } },
+                    candidates: ["SECRET-MOVE-LIST"],
+                },
+            ],
+            entry: { vectors: { position: [["SECRET-VECTOR", 1]] } },
+        },
+        { index: 1, support: [] },
+    ],
+    proposal: 0,
+    entries: [{ position: "SECRET-POSITION", rightIndexes: [0] }],
+};
+
+afterEach(() => vi.useRealTimers());
+
+describe("playbookServiceConfig", () => {
+    it("needs both the address and the key, and trims a trailing slash", () => {
+        expect(playbookServiceConfig({})).toBeNull();
+        expect(
+            playbookServiceConfig({ PLAYBOOK_SERVICE_URL: "https://x" })
+        ).toBeNull();
+        expect(playbookServiceConfig({ PLAYBOOK_SERVICE_KEY: "k" })).toBeNull();
+        expect(
+            playbookServiceConfig({
+                PLAYBOOK_SERVICE_URL: " https://x/ ",
+                PLAYBOOK_SERVICE_KEY: " k ",
+            })
+        ).toEqual({ url: "https://x", key: "k" });
+    });
+});
+
+describe("playbookServiceRequestOf", () => {
+    it("rebuilds the contract's request and caps how many neighbours are read", () => {
+        expect(
+            playbookServiceRequestOf({
+                position: REQUEST.position,
+                candidates: REQUEST.candidates,
+                k: 500,
+            })
+        ).toEqual({ ...REQUEST, k: PLAYBOOK_MAX_NEIGHBOURS });
+    });
+
+    it("refuses what the service would refuse", () => {
+        const ask = (position: unknown, candidates: unknown, k: unknown = 5) =>
+            playbookServiceRequestOf({ position, candidates, k });
+        expect(
+            ask(
+                [
+                    ["b", 1],
+                    ["a", 1],
+                ],
+                REQUEST.candidates
+            )
+        ).toBeNull();
+        expect(
+            ask(
+                [
+                    ["a", 1],
+                    ["a", 2],
+                ],
+                REQUEST.candidates
+            )
+        ).toBeNull();
+        expect(ask([["a", 1.5]], REQUEST.candidates)).toBeNull();
+        expect(ask([["a", 0]], REQUEST.candidates)).toBeNull();
+        expect(ask(REQUEST.position, [])).toBeNull();
+        expect(ask(REQUEST.position, REQUEST.candidates, 0)).toBeNull();
+        expect(ask(REQUEST.position, REQUEST.candidates, 1.5)).toBeNull();
+    });
+});
+
+describe("what reaches the browser (issue #11341)", () => {
+    it("is only the support and the identities: no entry's position or move list", () => {
+        const answer = clientAnswerOf(LEAKY, 2);
+        expect(answer).toEqual({
+            contract: PLAYBOOK_CONTRACT_VERSION,
+            candidates: [
+                {
+                    index: 0,
+                    support: [
+                        {
+                            entryId: "pb1-x",
+                            source: { id: "owner", kind: "owner" },
+                            distance: 2,
+                            moveDistance: 1,
+                        },
+                    ],
+                },
+                { index: 1, support: [] },
+            ],
+            proposal: 0,
+        });
+        const wire = JSON.stringify(answer);
+        expect(wire).not.toMatch(/SECRET|position|rightIndexes|email/);
+    });
+
+    it("is nothing when the JSON is not an answer to this request", () => {
+        expect(clientAnswerOf(null, 2)).toBeNull();
+        expect(
+            clientAnswerOf(
+                { ...LEAKY, contract: PLAYBOOK_CONTRACT_VERSION + 1 },
+                2
+            )
+        ).toBeNull();
+        expect(clientAnswerOf(LEAKY, 3)).toBeNull();
+        expect(clientAnswerOf({ ...LEAKY, proposal: 2 }, 2)).toBeNull();
+        const badKind = structuredClone(LEAKY);
+        badKind.candidates[0].support[0].source.kind = "stranger";
+        expect(clientAnswerOf(badKind, 2)).toBeNull();
+    });
+});
+
+describe("askPlaybookService", () => {
+    it("asks the service with the key, and returns the cleaned answer", async () => {
+        const seen: { url: string; auth: string; body: unknown }[] = [];
+        const transport: PlaybookFetch = async (url, init) => {
+            seen.push({
+                url,
+                auth: init.headers.authorization,
+                body: JSON.parse(init.body),
+            });
+            return { ok: true, json: async () => LEAKY };
+        };
+        const result = await askPlaybookService(transport, CONFIG, REQUEST);
+        expect(seen).toEqual([
+            {
+                url: "https://playbook.test/v1/propose",
+                auth: `Bearer ${CONFIG.key}`,
+                body: REQUEST,
+            },
+        ]);
+        expect(result).toEqual({
+            answered: true,
+            answer: clientAnswerOf(LEAKY, 2),
+        });
+    });
+
+    it("a failing transport is `failed`, never a throw", async () => {
+        const refused: PlaybookFetch = async () => {
+            throw new TypeError("fetch failed: ECONNREFUSED");
+        };
+        await expect(
+            askPlaybookService(refused, CONFIG, REQUEST)
+        ).resolves.toEqual({ answered: false, absence: "failed" });
+        const unauthorized: PlaybookFetch = async () => ({
+            ok: false,
+            json: async () => ({ error: "unauthorized" }),
+        });
+        await expect(
+            askPlaybookService(unauthorized, CONFIG, REQUEST)
+        ).resolves.toEqual({ answered: false, absence: "failed" });
+        const garbage: PlaybookFetch = async () => ({
+            ok: true,
+            json: async () => "<html>",
+        });
+        await expect(
+            askPlaybookService(garbage, CONFIG, REQUEST)
+        ).resolves.toEqual({ answered: false, absence: "failed" });
+    });
+
+    it("a service that never answers is `timeout` at the stated bound", async () => {
+        vi.useFakeTimers();
+        let aborted = false;
+        const silent: PlaybookFetch = (_url, init) =>
+            new Promise(() => {
+                init.signal.addEventListener("abort", () => (aborted = true));
+            });
+        let result: unknown = null;
+        void askPlaybookService(silent, CONFIG, REQUEST).then(
+            (r) => (result = r)
+        );
+        await vi.advanceTimersByTimeAsync(PLAYBOOK_SERVICE_TIMEOUT_MS - 1);
+        expect(result).toBeNull();
+        await vi.advanceTimersByTimeAsync(1);
+        expect(result).toEqual({ answered: false, absence: "timeout" });
+        expect(aborted).toBe(true);
+    });
+});

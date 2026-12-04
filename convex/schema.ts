@@ -2049,4 +2049,15 @@ export default defineSchema({
         bucket: v.number(),
         digest: v.string(),
     }).index("by_table_bucket", ["table", "bucket"]),
+
+    // The per-account limit on Playbook questions (ADR 0187 Decision 3, issue
+    // #11341): ONE tiny row per account that has asked, its token bucket
+    // (`convex/playbookLimit.ts`). Read and written by `playbook:takeQuestion`
+    // only — one point lookup per real Bot decision, written only when a
+    // question is allowed — and subscribed to by nothing.
+    playbookQuota: defineTable({
+        userId: v.id("users"),
+        tokens: v.number(),
+        at: v.number(),
+    }).index("by_userId", ["userId"]),
 });
