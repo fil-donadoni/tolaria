@@ -20,6 +20,14 @@ import {
     CHART_CATEGORICAL_TOKENS,
     pxValue,
 } from "@/lib/design-tokens";
+import {
+    TEXT_STEPS,
+    RADIUS_TOKENS,
+    SHADOW_TOKENS,
+    CAPS_TRACKING_TOKEN,
+    FOCUS_RING_TOKENS,
+    DISABLED_RECIPE_UTILITY,
+} from "@/lib/catalogue-scale";
 
 const css = readFileSync(resolve(process.cwd(), "src/index.css"), "utf8");
 
@@ -1025,10 +1033,14 @@ describe("identity v4 — primitive recipes (ADR 0103, issue #2723)", () => {
             );
         });
 
-        it("a segment has a visible accent focus ring", () => {
-            const body = ruleBody(css, ".segment-pill:focus-visible");
-            expect(body).toContain("outline");
-            expect(body).toContain("var(--color-accent)");
+        it("a segment paints the ONE focus ring, never a rule of its own", () => {
+            // Issue #11625: the unlayered `:focus-visible` rule (asserted in
+            // "catalogue scale — one focus ring") outranks any layered rule,
+            // so a `.segment-pill:focus-visible` here was always dead — and a
+            // second spelling of the ring is what the catalogue forbids.
+            expect(stripComments(css)).not.toContain(
+                ".segment-pill:focus-visible"
+            );
         });
 
         it("the selected segment is the ivory plate, not a wash", () => {
@@ -1095,5 +1107,204 @@ describe("identity v4 — zone CTA plate (ADR 0103 §3, issue #3280)", () => {
             `A board-chrome recipe pairs white with the ivory \`accent-strong\` ` +
                 `plate (~1.05:1). The on-ivory foreground is \`text-surface-base\`.`
         ).toEqual([]);
+    });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// The catalogue scale (PRD #11621 §I, issue #11625): seven text steps, three
+// radii, three shadows, one caps tracking, one focus ring, one disabled
+// recipe — CSS ↔ mirror (`src/lib/catalogue-scale.ts`) and the floors the
+// PRD sets on them.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Top-level `prop: value` declarations of a block body (custom properties
+ *  included), comments stripped, nested blocks dropped. */
+function properties(body: string): Record<string, string> {
+    const flat = stripComments(body).replace(
+        /[^{};]*\{(?:[^{}]|\{[^{}]*\})*\}/g,
+        ""
+    );
+    const out: Record<string, string> = {};
+    for (const m of flat.matchAll(/([\w-]+)\s*:\s*([^;]+);/g)) {
+        out[m[1]] = m[2].replace(/\s+/g, " ").trim();
+    }
+    return out;
+}
+
+/** Body of the top-level `@utility <name> { … }` block. */
+function utilityBody(name: string): string {
+    const code = stripComments(css);
+    const at = code.indexOf(`@utility ${name} {`);
+    expect(at, `@utility ${name} declared in src/index.css`).toBeGreaterThan(
+        -1
+    );
+    return block(code, code.indexOf("{", at));
+}
+
+const themeInline = properties(
+    block(
+        stripComments(css),
+        stripComments(css).indexOf(
+            "{",
+            stripComments(css).indexOf("@theme inline {")
+        )
+    )
+);
+
+/** Rendered size of a `type-*` step, read from its `@utility` body (rem → px). */
+function cssStepPx(utility: string): number {
+    return pxValue(
+        `${parseFloat(properties(utilityBody(utility))["font-size"]) * 16}px`
+    );
+}
+
+/** `@utility type-*` names in stylesheet order. */
+function cssTypeUtilities(): string[] {
+    return [...stripComments(css).matchAll(/@utility (type-[a-z-]+) \{/g)].map(
+        (m) => m[1]
+    );
+}
+
+describe("catalogue scale — text steps (issue #11625)", () => {
+    it("declares seven steps: the PRD's six plus the owner's display", () => {
+        expect(cssTypeUtilities()).toEqual(TEXT_STEPS.map((t) => t.utility));
+        expect(TEXT_STEPS.map((t) => t.step)).toEqual([
+            "display",
+            "page title",
+            "section title",
+            "panel title",
+            "body",
+            "secondary",
+            "label",
+        ]);
+    });
+
+    it.each(TEXT_STEPS.map((t) => [t.utility, t] as const))(
+        "%s matches its mirror row",
+        (utility, t) => {
+            const props = properties(utilityBody(utility));
+            expect(props["font-size"]).toBe(t.size);
+            expect(props["line-height"]).toBe(t.lineHeight);
+            expect(pxValue(`${parseFloat(t.size) * 16}px`)).toBe(t.px);
+            if (t.register === "display") {
+                expect(props["font-family"]).toBe("var(--font-display)");
+                expect(props["font-weight"]).toBe("var(--display-weight)");
+                expect(props["letter-spacing"]).toBe("var(--display-tracking)");
+            } else {
+                expect(props["font-family"]).toBeUndefined();
+            }
+            // Colour is a palette role, never part of a step.
+            expect(props.color).toBeUndefined();
+        }
+    );
+
+    it("nothing under 12px but the uppercase label, at 11px", () => {
+        const uppercase = cssTypeUtilities().filter(
+            (u) => properties(utilityBody(u))["text-transform"] === "uppercase"
+        );
+        expect(uppercase).toHaveLength(1);
+        for (const utility of cssTypeUtilities()) {
+            const px = cssStepPx(utility);
+            if (uppercase.includes(utility)) expect(px, utility).toBe(11);
+            else expect(px, utility).toBeGreaterThanOrEqual(12);
+        }
+    });
+
+    it("the uppercase step is the only one uppercased, on the one caps tracking", () => {
+        for (const t of TEXT_STEPS) {
+            const props = properties(utilityBody(t.utility));
+            if (t.uppercase) {
+                expect(props["text-transform"]).toBe("uppercase");
+                expect(props["letter-spacing"]).toBe("var(--tracking-caps)");
+            } else {
+                expect(props["text-transform"], t.utility).toBeUndefined();
+            }
+        }
+    });
+
+    it("steps are strictly decreasing, largest first", () => {
+        const px = cssTypeUtilities().map(cssStepPx);
+        expect([...px].sort((a, b) => b - a)).toEqual(px);
+        expect(new Set(px).size).toBe(px.length);
+    });
+});
+
+describe("catalogue scale — radius, shadow, caps tracking (issue #11625)", () => {
+    it.each(
+        [...RADIUS_TOKENS, ...SHADOW_TOKENS, CAPS_TRACKING_TOKEN].map(
+            (t) => [t.name, t.value] as const
+        )
+    )("%s matches the value declared in @theme inline", (name, value) => {
+        expect(
+            themeInline[name],
+            `${name} must live in @theme inline, or Tailwind emits no utility for it`
+        ).toBe(value);
+    });
+
+    it("three radii — control, panel, round — and none is the card corner", () => {
+        expect(RADIUS_TOKENS.map((t) => t.name)).toEqual([
+            "--radius-control",
+            "--radius-panel",
+            "--radius-round",
+        ]);
+        // The card corner stays proportional (ADR 0103 §7): a percentage
+        // token of its own, never one of the chrome radii.
+        for (const t of RADIUS_TOKENS) {
+            expect(t.value, t.name).not.toMatch(/%|--card-radius/);
+        }
+        expect(rootTokens["--card-radius"]).toMatch(/%$/);
+    });
+
+    it("three shadow levels — resting, raised, floating", () => {
+        expect(
+            Object.keys(themeInline).filter((k) => k.startsWith("--shadow-"))
+        ).toEqual(SHADOW_TOKENS.map((t) => t.name));
+        expect(SHADOW_TOKENS.map((t) => t.name)).toEqual([
+            "--shadow-resting",
+            "--shadow-raised",
+            "--shadow-floating",
+        ]);
+    });
+
+    it("the caps tracking is the tracking .text-label already uses", () => {
+        expect(CAPS_TRACKING_TOKEN.value).toBe("0.025em");
+        expect(ruleBody(css, ".text-label")).toMatch(/tracking-wide/);
+    });
+});
+
+describe("catalogue scale — one focus ring, one disabled recipe (issue #11625)", () => {
+    it.each(FOCUS_RING_TOKENS.map((t) => [t.name, t.value] as const))(
+        "%s matches the value declared in @layer base :root",
+        (name, value) => {
+            expect(rootTokens[name]).toBe(value);
+        }
+    );
+
+    it("the unlayered :focus-visible rule paints the ring from the tokens", () => {
+        const props = properties(
+            ruleBody(stripComments(css), ":focus-visible")
+        );
+        expect(props.outline).toBe(
+            "var(--focus-ring-width) solid var(--focus-ring-color)"
+        );
+        expect(props["outline-offset"]).toBe("var(--focus-ring-offset)");
+    });
+
+    it("the disabled recipe is the button's opaque plate, on :disabled AND [data-disabled]", () => {
+        const body = utilityBody(DISABLED_RECIPE_UTILITY);
+        expect(body).toMatch(/&:is\(:disabled, \[data-disabled\]\)/);
+        const plate = properties(
+            block(body, body.indexOf("{", body.indexOf("&:is(")))
+        );
+        expect(plate).toEqual({
+            cursor: "not-allowed",
+            "border-color": "var(--color-border-subtle)",
+            "background-color": "var(--color-surface)",
+            color: "var(--color-text-disabled)",
+            "box-shadow": "none",
+            filter: "none",
+        });
+        // No faked transparency: the plate is opaque.
+        expect(stripComments(body)).not.toMatch(/opacity/);
     });
 });

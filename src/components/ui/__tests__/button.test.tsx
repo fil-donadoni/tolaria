@@ -57,7 +57,10 @@ describe("Button — v4 tones (ADR 0103 §3)", () => {
     // face, the rounded rectangle, the transition) and carries a VISIBLE
     // focus ring. The ring was 1.41:1 before the accent remap; losing it
     // again is a keyboard-navigation regression no visual review would catch.
-    it("every variant keeps the shared base and the accent focus ring", () => {
+    // Issue #11625: the ring is the ONE `:focus-visible` rule (unlayered, so
+    // it outranks any utility the button could carry — its old
+    // `focus-visible:outline-*` utilities were dead under it).
+    it("every variant keeps the shared base and paints the one focus ring", () => {
         for (const variant of [
             "primary",
             "secondary",
@@ -67,8 +70,10 @@ describe("Button — v4 tones (ADR 0103 §3)", () => {
         ] as const) {
             const tokens = classTokens(renderButton({ variant }));
             expect(tokens, variant).toContain("btn-base");
-            expect(tokens, variant).toContain("focus-visible:outline-accent");
-            expect(tokens, variant).toContain("focus-visible:outline-2");
+            expect(
+                tokens.filter((t) => /^focus(-visible)?:/.test(t)),
+                variant
+            ).toEqual([]);
         }
     });
 });
@@ -117,12 +122,13 @@ describe("Button — v4 40/48 rungs (ADR 0103)", () => {
 describe("Button — disabled plate", () => {
     // The disabled look is an OPAQUE low-contrast plate, not a faded one:
     // `opacity` on a plate over card art leaks the art through the label.
-    it("carries the opaque disabled plate utilities", () => {
+    // Issue #11625: the plate is the shared `control-disabled` recipe, the
+    // one every control wears (its values: design-tokens.test.ts).
+    it("carries the shared disabled recipe", () => {
         const btn = renderButton({ disabled: true, variant: "primary" });
         const tokens = classTokens(btn);
-        expect(tokens).toContain("disabled:bg-surface");
-        expect(tokens).toContain("disabled:text-text-disabled");
-        expect(tokens).toContain("disabled:shadow-none");
+        expect(tokens).toContain("control-disabled");
+        expect(tokens.filter((t) => /^disabled:/.test(t))).toEqual([]);
         expect(btn.hasAttribute("disabled")).toBe(true);
     });
 });
