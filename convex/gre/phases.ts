@@ -1,6 +1,7 @@
 import { phaseStopSkips } from "./autoPass";
 import { beginTurnScopedControl, endTurnScopedControl } from "./turnControl";
 import { findPermanent } from "./lookup";
+import { recordFeedbackEvents } from "./feedbackEvents";
 import { checkStateBasedActions } from "./sba";
 import type { Phase } from "./types";
 import { clearCardFieldsAt } from "./state/cardFieldLifecycle";
@@ -901,6 +902,7 @@ export function untapStep(state: GameState): void {
     if (untapEvents.length > 0) {
         const rest = pending.filter((e) => !isUntapStepEvent(e));
         state.pendingEvents = rest.length > 0 ? rest : undefined;
+        recordFeedbackEvents(state, untapEvents);
         // CR 603.3b (ADR 0058) — order same-controller simultaneous triggers.
         // UNTAP grants no priority: on LANDED the triggers just sit until the
         // upkeep window (helper leaves priority untouched); on the rare SUSPENDED

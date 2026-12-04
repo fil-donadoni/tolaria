@@ -30,6 +30,7 @@ import {
 } from "./gre/rules";
 import { PLACEHOLDER_CARD_ID, liveStaticDefinition } from "./gre/constants";
 import { canSummonCompanion } from "./gre/companion";
+import { projectFeedbackEvents } from "./gre/feedbackEvents";
 import { outsideGamePlaysRemaining, outsideGamePool } from "./gre/outsideGame";
 import { mayPayManaAutoTappable } from "./gre/mayPayAutoTap";
 import { canTurnFaceUp } from "./gre/morph";
@@ -2192,6 +2193,11 @@ export function projectPublicState(
         pendingReveals: state.pendingReveals?.filter((r) =>
             r.audience.some((id) => knowers.includes(id))
         ),
+        // PRD #11621 § A — this save's Feedback Events. Every field is
+        // public (ids already on the board, amounts, zones; never a card's
+        // identity), so every seat gets the same list, rebuilt field by field.
+        feedbackEvents: projectFeedbackEvents(state.feedbackEvents),
+        feedbackDraft: undefined,
         // Issue #8956 — the names of the cards left in the library are the
         // chooser's alone (CR 401.2); every seat keeps the counts.
         lastChoiceAnnouncement: projectChoiceAnnouncement(

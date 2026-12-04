@@ -1879,6 +1879,9 @@ export const PERSISTED_OPTIONAL_KEYS = [
     // Issue #8956 — the last named card / scry split, read only by the client's
     // notice toast; it must survive the save that follows the answer.
     "lastChoiceAnnouncement",
+    // PRD #11621 § A — the Feedback Events of the action that produced this
+    // save; plain ids, numbers and strings. Rewritten by every save.
+    "feedbackEvents",
 ] as const;
 
 /** Issue #1917 — persisted keys renamed from the card that introduced them to
@@ -1938,6 +1941,9 @@ export const TRANSIENT_KEYS = new Set<string>([
     // around one CR 615.5 prevention rider's damage (`firePreventionRider`);
     // never present at a stable point.
     "damageSourceLki",
+    // PRD #11621 § A — the Feedback Events accumulated since load; the save
+    // seals them into the persisted `feedbackEvents` (`gre/feedbackEvents.ts`).
+    "feedbackDraft",
 ]);
 
 /** Pack a GameState into the slim Convex-storage form. Always writes v2

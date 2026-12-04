@@ -83,6 +83,7 @@ import {
     getPermanentManaValueCost,
 } from "../cards/registry";
 import { resolveTokenStaticEffects } from "../cards/tokenStaticEffects";
+import { recordFeedbackEvents } from "./feedbackEvents";
 import {
     expandMeldGroup,
     leaveMeldGroup,
@@ -594,6 +595,8 @@ export type {
     NormalizedMayPayCost,
     MayPayHandCard,
     PileChoiceNotice,
+    FeedbackEvent,
+    FeedbackLeaveCause,
     ChoiceAnnouncement,
     PlayerRestriction,
     PlayerRestrictionDuration,
@@ -11101,6 +11104,9 @@ export function flushPendingEvents(state: GameState): GameEvent[] {
     const out = state.pendingEvents ?? [];
     if (out.length === 0) return [];
     state.pendingEvents = undefined;
+    // PRD #11621 § A — the single drain is where the engine declares what the
+    // action did: damage and departures become this save's Feedback Events.
+    recordFeedbackEvents(state, out);
     return out;
 }
 
