@@ -746,6 +746,11 @@
         },
         {
             "kind": "bot",
+            "key": "never-chosen › Sorcery › moveZone",
+            "issue": 11816
+        },
+        {
+            "kind": "bot",
             "key": "no-legal-move › Instant target:Artifact|Battle|Creature|Enchantment|Land|Planeswalker",
             "issue": 4268
         },
