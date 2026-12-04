@@ -624,6 +624,19 @@ export const LADDER_VARIANTS: Record<string, SearchVariant> = {
         name: "opponent-blind",
         opponentModel: "blind",
     },
+    /** The rollout probe cut's TARGET-SIGN tie-break (issue #11503): between
+     *  candidates of one move kind on a ply wider than `ROLLOUT_PROBE_CAP`,
+     *  the one announcing fewer misdirected targets for the mover's Acting
+     *  Player is kept first (`rolloutProbeCandidates`). Production keeps the
+     *  first-enumerated variant, so a removal whose right target enumerates
+     *  second is never probed on a wide ply. A measurement arm under ADR 0186
+     *  Decision 8's freeze, never the default until the owner rules:
+     *  `BLADE_VARIANT=rollout-probe-target-sign bun run test:blade`, the
+     *  hosted `blade-census`, `verdicts:pick-agreement`. */
+    "rollout-probe-target-sign": {
+        name: "rollout-probe-target-sign",
+        evalWeights: { rolloutProbeTargetSign: 1 },
+    },
     /** The FORCED GUIDE (ADR 0186, the Ceiling gate): along a Line, the
      *  Line's move takes the whole prior at every Bot decision, in the tree
      *  and in the rollouts; off the Line the rollouts keep today's probing
