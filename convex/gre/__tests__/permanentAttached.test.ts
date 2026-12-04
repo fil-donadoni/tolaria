@@ -38,6 +38,7 @@ import {
     buildSpellContext,
     processPendingActionTriggers,
     resolveTopOfStack,
+    returnExiledForSource,
     type GameState,
 } from "../state";
 
@@ -221,6 +222,31 @@ describe("PERMANENT_ATTACHED — every attach path queues it once (CR 701.3a)", 
         expect(
             attachedEvents(state).map((e) => [e.attachmentId, e.host.id])
         ).toEqual([["aura", "lions"]]);
+    });
+
+    it("an exile-and-return bundle brings the Aura back attached to its returned host (CR 303.4)", () => {
+        const state = board({});
+        state.players[0].exile.push(
+            makeInstance(grizzlyBears().id, { id: "held", zone: "exile" }),
+            makeInstance(PROBE_AURA_ID, { id: "aura", zone: "exile" })
+        );
+        state.exileHeld = [
+            {
+                id: "bundle",
+                sourceId: "coffin",
+                hostId: "held",
+                hostOwnerId: "p1",
+                attached: [{ id: "aura", ownerId: "p1" }],
+                counters: {},
+                returnTapped: true,
+            },
+        ];
+        returnExiledForSource(state, "coffin");
+        const aura = state.players[0].battlefield.find((c) => c.id === "aura");
+        expect(aura?.attachedTo).toBe("held");
+        expect(
+            attachedEvents(state).map((e) => [e.attachmentId, e.host.id])
+        ).toEqual([["aura", "held"]]);
     });
 
     it("CR 701.3b: attaching to the creature it already equips queues nothing", () => {

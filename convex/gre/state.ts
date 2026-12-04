@@ -9585,10 +9585,19 @@ export function returnExiledForSource(
             const ax = auraExile.findIndex((c) => c.id === a.id);
             if (ax === -1) continue;
             const [auraCard] = auraExile.splice(ax, 1);
-            putReanimatedOnBattlefield(state, auraCard, a.ownerId);
             // Wire the attachment + (re)apply the aura's static grants to the
-            // host, through the on-battlefield attach choke point.
-            attachOnBattlefield(state, auraCard, bundle.hostId);
+            // host, through the on-battlefield attach choke point — only for
+            // an Aura that is on the battlefield now. A PARKED entry (CR
+            // 614.12a — it owes an as-enters choice) records its host on the
+            // parked object instead, which `runStagedEntryTail` carries onto
+            // the entry, whose announcement queues the one PERMANENT_ATTACHED
+            // (CR 701.3a); a redirected entry never enters, so nothing.
+            if (putReanimatedOnBattlefield(state, auraCard, a.ownerId)) {
+                attachOnBattlefield(state, auraCard, bundle.hostId);
+            } else {
+                const parked = findStagedEntry(state, auraCard.id);
+                if (parked) parked.card.attachedTo = bundle.hostId;
+            }
         }
     }
 }
