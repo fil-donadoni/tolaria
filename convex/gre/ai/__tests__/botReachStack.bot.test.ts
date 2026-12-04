@@ -13,13 +13,16 @@ describe("stackPose", () => {
     it("stacks a noncreature spell for 'target noncreature spell' (CR 601.2c)", () => {
         const pose = stackPose(getCardByName("Spell Pierce")!, "Island");
         expect(pose?.stack).toEqual([
-            { kind: "spell", name: "Castle", controller: "opp" },
+            { kind: "spell", name: "Glorious Anthem", controller: "opp" },
         ]);
     });
 
     it("stacks an artifact or enchantment spell for 'artifact or enchantment spell'", () => {
         const pose = stackPose(getCardByName("Annul")!, "Island");
-        expect(pose?.stack[0]).toMatchObject({ kind: "spell", name: "Castle" });
+        expect(pose?.stack[0]).toMatchObject({
+            kind: "spell",
+            name: "Glorious Anthem",
+        });
     });
 
     it("stacks an ability, with its source on the opponent's battlefield (CR 113.1c)", () => {
