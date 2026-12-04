@@ -81,12 +81,21 @@ wins for structure and behaviour, styled with the project's tokens.
 | Form controls    | input, textarea, select, checkbox, switch, slider, radio, number stepper | —                                                                                    |
 | Tabs / segmented | tabs; the segmented control for pill choices                             | —                                                                                    |
 | Badge            | one badge                                                                | on-card icon badge, count, status                                                    |
-| Text             | six named steps                                                          | page title, section title, panel title, body, secondary, label                       |
+| Text             | seven named steps, `type-*` (`src/index.css`)                            | display, page title, section title, panel title, body, secondary, label              |
 | Loading          | one spinner, skeleton, progress                                          | —                                                                                    |
 | Icons            | the icon library (lucide-react)                                          | three sizes, plus the pod's service-icon size                                        |
-| Radius           | three tokens                                                             | control, panel, round                                                                |
-| Shadow           | three levels                                                             | resting, raised, floating                                                            |
+| Radius           | three tokens, `rounded-*`                                                | control, panel, round                                                                |
+| Shadow           | three levels, `shadow-*`                                                 | resting, raised, floating                                                            |
+| Focus            | the one `:focus-visible` ring (`--focus-ring-*`)                         | —                                                                                    |
+| Disabled         | `control-disabled`, the button's opaque plate                            | —                                                                                    |
 | Card / deck tile | one each                                                                 | card: size and context; deck: row, shelf                                             |
+
+The scale (issue #11625) — text steps, radii, shadows, `tracking-caps` (the one
+uppercase letter-spacing), focus ring, disabled recipe — keeps today's values;
+its specimens are the design-system page's "Catalogue scale" section and its
+mirror `src/lib/catalogue-scale.ts`. Nothing under 12 px but the uppercase
+label at 11 px; the card corner is not a radius token (it stays
+`--card-radius`).
 
 Missing primitives (select, switch, slider, radio, dropdown menu, tabs, alert
 dialog, spinner, …) arrive with issue #11623; until then the raw construct is
