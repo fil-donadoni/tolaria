@@ -108,9 +108,11 @@ export default function SegmentedControl<Value extends string>({
                         }
                         onClick={() => onChange(option.value)}
                         onKeyDown={(event) => handleKeyDown(event, index)}
+                        // Disabled is the shared recipe (issue #11625): its
+                        // "on" arm keys on `aria-checked`, so the selected
+                        // segment still reads once every plate goes grey.
                         className={cn(
-                            "segment-pill text-xs font-medium",
-                            "disabled:cursor-not-allowed disabled:opacity-40",
+                            "segment-pill control-disabled text-xs font-medium",
                             selected ? "segment-active" : "segment-inactive"
                         )}
                     >

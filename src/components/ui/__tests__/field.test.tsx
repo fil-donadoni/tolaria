@@ -1,7 +1,8 @@
 // The v4 text-field contract (ADR 0103 / PRD #2721 story 32, issue #2723):
 // "text inputs in the quiet skin with a clear focus ring" — a DARK FIELD
 // (`surface-base`, a hole cut in the panel rather than a plate raised off it),
-// a control-edge border and the accent focus ring.
+// a control-edge border, the one focus ring and the shared disabled recipe
+// (issue #11625).
 //
 // `Input` and `Textarea` are asserted TOGETHER, on purpose. They are the same
 // control family and they had drifted: `Textarea` was still on the raw shadcn
@@ -53,11 +54,15 @@ describe("text fields — v4 skin (ADR 0103)", () => {
         }
     });
 
-    it("both take the accent focus ring", () => {
+    // Issue #11625: ONE focus recipe — the unlayered `:focus-visible` ring
+    // (`--focus-ring-*`) every button paints. The accent border + translucent
+    // ring these fields drew on top of it was a second recipe.
+    it("both paint the one focus ring, with no focus styling of their own", () => {
         for (const [name, tokens] of fields()) {
-            expect(tokens, name).toContain("focus-visible:border-accent");
-            expect(tokens, name).toContain("focus-visible:ring-2");
-            expect(tokens, name).toContain("focus-visible:ring-accent/50");
+            expect(
+                tokens.filter((t) => /^focus(-visible)?:/.test(t)),
+                name
+            ).toEqual([]);
         }
     });
 
@@ -91,10 +96,19 @@ describe("text fields — v4 skin (ADR 0103)", () => {
         }
     });
 
-    it("both render the disabled field as an opaque plate, not a faded one", () => {
+    // Issue #11625: the button's disabled plate, the shared
+    // `control-disabled` recipe (opaque — never a faded field).
+    it("both render the disabled field with the shared disabled recipe", () => {
         for (const [name, tokens] of fields()) {
-            expect(tokens, name).toContain("disabled:bg-surface");
-            expect(tokens, name).toContain("disabled:text-text-disabled");
+            expect(tokens, name).toContain("control-disabled");
+            expect(
+                tokens.filter(
+                    (t) =>
+                        /^disabled:/.test(t) &&
+                        t !== "disabled:pointer-events-none"
+                ),
+                name
+            ).toEqual([]);
             expect(tokens, name).not.toContain("disabled:opacity-50");
         }
     });

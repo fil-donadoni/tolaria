@@ -1,6 +1,7 @@
 // Foundations: palette + contrast, signal hues, typography, radius/scrim/z.
 import { RatioBadge, Section, Specimen, Sub, NextScope } from "./lib";
 import { contrastRatio } from "./contrast";
+import { CatalogueScaleSection } from "./catalogue-scale-section";
 import { cn } from "@/lib/utils";
 import {
     PALETTE_TOKENS,
@@ -551,6 +552,8 @@ export function FoundationsSections() {
                     </Specimen>
                 </Sub>
             </Section>
+
+            <CatalogueScaleSection />
         </>
     );
 }

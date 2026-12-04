@@ -23,6 +23,7 @@ const TOC: Array<[string, string]> = [
     ["signal-hues", "02 Signal hues"],
     ["typography", "03 Typography"],
     ["scales", "04 Radius · scrim · z"],
+    ["catalogue-scale", "04b Catalogue scale"],
     ["buttons", "05 Buttons"],
     ["banners", "06 Banners"],
     ["panels", "07 Panel & atoms"],

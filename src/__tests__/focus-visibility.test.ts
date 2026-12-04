@@ -55,7 +55,11 @@ describe("focus is visible on every interactive surface (issue #2593)", () => {
         const at = css.indexOf(":focus-visible {");
         expect(at, "a bare `:focus-visible` rule exists").toBeGreaterThan(-1);
         const rule = css.slice(at, css.indexOf("}", at));
-        expect(rule).toMatch(/outline:\s*2px solid/);
+        // The width is the focus-ring token (issue #11625); its 2px value is
+        // held against the mirror in design-tokens.test.ts.
+        expect(rule).toMatch(
+            /outline:\s*(?:2px|var\(--focus-ring-width\)) solid/
+        );
         expect(rule).toContain("outline-offset");
 
         // Unlayered: at the point the rule is declared, no block of any kind
