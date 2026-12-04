@@ -13,10 +13,13 @@
 //
 // Three entry points, all on `window`:
 //
-//   __tolariaRasterCandidates(max)  → the printed faces worth measuring, marked
+//   __tolariaRasterCandidates(max, scope?)
+//                                   → the printed faces worth measuring, marked
 //                                     `data-ui-gate-raster="<k>"` so the Node
 //                                     side can screenshot each by locator, plus
 //                                     a count of the faces rejected, by reason.
+//                                     `scope` (CSS) limits both to the faces
+//                                     inside a matching element (issue #11768).
 //   __tolariaRasterCompare(spec)    → one face's Blur and Alias indexes from
 //                                     its PNG (and, on request, a 3× crop).
 //   __tolariaRasterClear()          → removes the marks.
@@ -602,8 +605,15 @@
      *  `max` copies of its biggest tile), each marked; the count of faces
      *  rejected by reason; and how many printed faces the page holds. A
      *  faded face and an unfaded one of the same width are two classes: the
-     *  fade is what issue #8321 asked to see measured. */
-    window.__tolariaRasterCandidates = (max) => {
+     *  fade is what issue #8321 asked to see measured.
+     *
+     *  `scope`, when given, is the CSS of the layer the surface IS (a
+     *  specimen opened over a host page, issue #11768): only the faces inside
+     *  a matching element are counted and measured. The host page's faces
+     *  under the layer belong to the host's own surface — counting them made
+     *  every `pick-*` specimen on `/admin/design-system` "print card faces"
+     *  the day the page grew a card-tile section. */
+    window.__tolariaRasterCandidates = (max, scope) => {
         window.__tolariaRasterClear();
         const vw = window.innerWidth;
         const vh = window.innerHeight;
@@ -614,6 +624,7 @@
             '[data-card-face="printed"]'
         )) {
             if (isDecorativeArt(e)) continue;
+            if (scope && !e.closest(scope)) continue;
             printed++;
             const r = e.getBoundingClientRect();
             const why = rejectReason(e, r, vw, vh);
