@@ -77,7 +77,7 @@ interface Comparison {
  *  (deliberately), so the page global is typed here and reached through
  *  `globalThis` inside the functions `page.evaluate` ships to the browser. */
 interface RasterPage {
-    __tolariaRasterCandidates: (max: number) => Candidates;
+    __tolariaRasterCandidates: (max: number, scope?: string) => Candidates;
     __tolariaRasterCompare: (spec: {
         k: number;
         png64: string;
@@ -137,22 +137,25 @@ function dumpName(dump: RasterDump, c: Candidate): string {
 
 /**
  * Measures up to {@link RASTER_SAMPLES_PER_CELL} printed faces on the current
- * page. A face that cannot be measured lands in `skipped` with its reason; a
- * page that navigated away under the measurement is rethrown for the caller's
- * retry loop.
+ * page — inside `scope` when the surface declares one (`Surface.faceScope`,
+ * issue #11768). A face that cannot be measured lands in `skipped` with its
+ * reason; a page that navigated away under the measurement is rethrown for
+ * the caller's retry loop.
  */
 export async function measureRaster(
     page: Page,
-    dump: RasterDump | null = null
+    dump: RasterDump | null = null,
+    scope: string | null = null
 ): Promise<RasterResult> {
     rasterSource ??= fs.readFileSync(RASTER_PATH, "utf8");
     await page.addScriptTag({ content: rasterSource });
     const candidates = await page.evaluate(
-        (max) =>
+        ({ max, scope }) =>
             (globalThis as unknown as RasterPage).__tolariaRasterCandidates(
-                max
+                max,
+                scope ?? undefined
             ),
-        RASTER_SAMPLES_PER_CELL
+        { max: RASTER_SAMPLES_PER_CELL, scope }
     );
     const samples: BlurExample[] = [];
     const skipped: RasterSkip[] = [];

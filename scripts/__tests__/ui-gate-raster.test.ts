@@ -659,3 +659,40 @@ describe("blurredOf — a blank face counts whatever its index", () => {
         ).toContain("Brainstorm 208px@2x dec208px grid BLANK (shot0/");
     });
 });
+
+describe("raster.js — the printed-face count is the surface's own (issue #11768)", () => {
+    type Candidates = { printed: number };
+    function candidates(bodyHtml: string, scope?: string): Candidates {
+        const window = new Window({ url: "http://localhost/" });
+        const context = createContext(window as unknown as object);
+        window.document.body.innerHTML = bodyHtml;
+        runInContext(RASTER_SOURCE, context);
+        return (
+            window as unknown as {
+                __tolariaRasterCandidates: (
+                    max: number,
+                    scope?: string
+                ) => Candidates;
+            }
+        ).__tolariaRasterCandidates(4, scope);
+    }
+
+    /** A host page holding two printed faces (the design-system card-tile
+     *  section) under an open specimen layer holding `inLayer` of its own. */
+    const hostWithLayer = (inLayer: number) =>
+        `<section><img data-card-face="printed" src="a"><img data-card-face="printed" src="b"></section>` +
+        `<div data-slot="dialog-content">${'<img data-card-face="printed" src="c">'.repeat(inLayer)}<button>Pay 3 life</button></div>`;
+
+    it("counts only the faces inside the declared layer — the host page's cards under a specimen are not the specimen's", () => {
+        expect(
+            candidates(hostWithLayer(0), '[data-slot="dialog-content"]').printed
+        ).toBe(0);
+        expect(
+            candidates(hostWithLayer(1), '[data-slot="dialog-content"]').printed
+        ).toBe(1);
+    });
+
+    it("counts every face on the page when the surface declares no layer", () => {
+        expect(candidates(hostWithLayer(1)).printed).toBe(3);
+    });
+});

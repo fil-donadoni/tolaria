@@ -163,7 +163,10 @@ It owns the whole lifecycle: it checks the Convex deployment answers, serves
 the app itself on `127.0.0.1` and a free port (your `bun run dev` is left
 alone), registers the run's own throwaway account and signs in as it, walks
 each surface in `scripts/ui-gate/surfaces.ts` at each of the six viewports
-(the DPR 1 desktop only on a surface that declares `cards`, ADR 0168),
+(the DPR 1 desktop only on a surface that declares `cards`, ADR 0168; an
+unflagged surface whose cell holds printed faces reds the run, and a specimen
+opened over `/admin/design-system` counts only the faces inside its own layer,
+`Surface.faceScope`, issue #11768),
 injects `scripts/ui-gate/probe.js` and `axe-core`, and holds every Floor at
 zero (`scripts/ui-gate/floors.ts`). Only a FAILING cell is screenshotted
 (issue #6145), at CSS pixels, with every offending box outlined and labelled
