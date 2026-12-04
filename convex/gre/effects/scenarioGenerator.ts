@@ -5459,8 +5459,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
 
     // ADR 0049 — the object a trigger's firing event names: a filler creature
     // the caster controls, untapped (combat state is not what the run proves).
-    // A count set or a sweep would see it too, and their predictions are sized
-    // without it — fail-closed rather than guess.
+    // A count set or a filter sweep would see it too, and their predictions
+    // are sized without it — fail-closed rather than guess. A sweep over the
+    // announced targets never does.
     const eventSubject = req.eventSubject;
     const eventAmount = req.eventAmount;
     // One stack item carries one firing event (CR 603.2): an object subject
