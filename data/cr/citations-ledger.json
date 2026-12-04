@@ -45283,6 +45283,7 @@
         {"id":"605.3a","line":"// CR 601.2g / 605.3a — a mana ability with its own MANA cost","sites":1,"status":"baseline"},
         {"id":"608.2h","line":"// CR 120.1 + CR 202.3 + CR 608.2h — \"Destroy target artifact. That","sites":1,"status":"confirmed","ruleHash":"4020079ffa4c17c4"},
         {"id":"508.1","line":"expect(() => assertLiveGameCanContinue(state)).toThrow(/CR 508.1/);","sites":1,"status":"baseline"},
+        {"id":"701.3a","line":"describe(\"validateEffectScript — attach.attachment reads an object position (CR 701.3a, issue #3248)\", () => {","sites":1,"status":"confirmed","ruleHash":"429a0d4fcf8b1ed6"},
         {"id":"603.4","line":"// CR 603.4 intervening-if: the trigger only fires (and only","sites":1,"status":"baseline"},
         {"id":"602.3b","line":"* - `sorcerySpeedOnly` (CR 602.3b / 307.5 — \"Activate only as a sorcery\") —","sites":1,"status":"baseline"},
         {"id":"609.3","line":"* Every other miss is the same pair (CR 101.3 ignores it, CR 609.3 does","sites":1,"status":"baseline"},
