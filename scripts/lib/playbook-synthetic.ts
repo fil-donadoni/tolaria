@@ -40,6 +40,7 @@ import {
     type JudgeUsage,
 } from "./verdict-judge-model";
 import type { SeatedDeck } from "./playbook-synthetic-decks";
+import { reviewPositionBlock } from "../../convex/gre/ai/playbook/reviewFile";
 
 // ── Admission and weighting ──────────────────────────────────────────────────
 
@@ -622,12 +623,20 @@ export function formatSyntheticReport(input: {
  *  model's move, its reasoning and Factors. PRIVATE — it holds entries, so
  *  it is written outside the checkout and never crosses back. */
 export function ownerSample(
-    rows: readonly (SampledRow & { judged: JudgedRow })[],
+    rows: readonly (SampledRow & {
+        judged: JudgedRow;
+        decisionClass: string;
+    })[],
     n: number,
     seed: number
 ): string {
     const picked = shuffled(rows, seededStream(seed)).slice(0, n);
-    const out: string[] = [`# ${picked.length} Synthetic Verdicts to read`, ""];
+    const out: string[] = [
+        `# ${picked.length} Synthetic Verdicts to read`,
+        "",
+        "Upload this file to the Playbook review on /admin/verdicts to read each position on the board and rule on it; the file it hands back holds your rulings. Private: never committed.",
+        "",
+    ];
     picked.forEach((r, i) => {
         out.push(
             `## ${i + 1}. ${r.position.plan} (${r.position.deck} vs ${r.position.opponentDeck}) — ${r.position.positionId}`,
@@ -646,6 +655,25 @@ export function ownerSample(
             `**Factors.** ${r.judged.answer.factors.join("; ")}`,
             "",
             `Texts read: ${r.judged.answer.textsRead.map((t) => t.name).join(", ") || "none"}`,
+            "",
+            reviewPositionBlock({
+                positionId: r.position.positionId,
+                decisionClass: r.decisionClass,
+                pool: r.position.pool,
+                deck: r.position.deck,
+                plan: r.position.plan,
+                opponentDeck: r.position.opponentDeck,
+                spec: r.position.spec,
+                seat: "me",
+                candidates: r.judge.candidates,
+                model: {
+                    verdictIndexes: r.judged.answer.verdictIndexes,
+                    reasoning: r.judged.answer.reasoning,
+                    factors: r.judged.answer.factors,
+                    textsRead: r.judged.answer.textsRead.map((t) => t.name),
+                },
+                botPickIndex: r.position.botPickIndex,
+            }),
             ""
         );
     });
