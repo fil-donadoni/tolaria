@@ -20,7 +20,9 @@ import {
 } from "../brain-client";
 import { PLAYBOOK_ASK_TIMEOUT_MS, type PlaybookAsker } from "../playbook-ask";
 
-const EXPERT = DIFFICULTY_BUDGETS.expert;
+// A snapshot, never a live alias: the code under test receives its own copy,
+// so an in-place mutation of the budget cannot make `toEqual(EXPERT)` vacuous.
+const EXPERT = structuredClone(DIFFICULTY_BUDGETS.expert);
 const QUESTION = {
     request: {
         contract: PLAYBOOK_CONTRACT_VERSION,
@@ -104,7 +106,7 @@ function consult(asker: PlaybookAsker) {
     return consultBrain(
         {} as unknown as PublicGameState,
         "u1-p2",
-        EXPERT,
+        structuredClone(EXPERT),
         undefined,
         undefined,
         undefined,
@@ -172,7 +174,11 @@ describe("the Playbook question and the search share one time cap", () => {
     });
 
     it("without an asker nothing is asked and the budget is untouched", async () => {
-        await consultBrain({} as unknown as PublicGameState, "u1-p2", EXPERT);
+        await consultBrain(
+            {} as unknown as PublicGameState,
+            "u1-p2",
+            structuredClone(EXPERT)
+        );
         expect(questions).toBe(0);
         expect(consults[0].budget).toEqual(EXPERT);
         expect(consults[0].playbook).toBeUndefined();
