@@ -101,3 +101,53 @@ export const sunfall = defineCard(() => ({
         },
     ],
 }));
+
+// Surge of Salvation — {W} Instant. "You and permanents you control gain
+// hexproof until end of turn. Prevent all damage that black and/or red sources
+// would deal to creatures you control this turn."
+//
+// Line one: the player keyword (`grantPlayerKeyword`, CR 702.11b) plus a sweep
+// of `grantAbility` over the permanents the controller controls, the same pair
+// Veil of Summer compiles to. Line two is the `preventDamage` mode
+// "all-to-matching" (CR 615.1a) with a `sourceColors` arm: black and/or red is
+// any-of (CR 105.1), re-read as the damage would be dealt (CR 615.6), and the
+// `cardType` arm keeps the controller themself unshielded.
+//
+// hand-tail: You and permanents you control gain hexproof until end of turn. Prevent all damage that black and/or red sources would deal to creatures you control this turn. (#10600)
+export const surgeOfSalvation = defineCard(() => ({
+    id: "41d25ee5-0348-4206-bb6a-ccb0a599ac87",
+    name: "Surge of Salvation",
+    rarity: "uncommon",
+    oracleText:
+        "You and permanents you control gain hexproof until end of turn. Prevent all damage that black and/or red sources would deal to creatures you control this turn.",
+    manaCost: { W: 1 },
+    types: ["Instant"],
+    effects: [
+        { op: "grantPlayerKeyword", player: "controller", keyword: "hexproof" },
+        {
+            op: "forEach",
+            select: {
+                set: "permanents",
+                zone: "battlefield",
+                controller: "controller",
+            },
+            effects: [
+                {
+                    op: "grantAbility",
+                    target: { ref: "$each" },
+                    ability: "hexproof",
+                    duration: { phase: "end-of-turn" },
+                },
+            ],
+        },
+        {
+            op: "preventDamage",
+            mode: "all-to-matching",
+            match: {
+                controller: "controller",
+                cardType: "Creature",
+                sourceColors: ["B", "R"],
+            },
+        },
+    ],
+}));

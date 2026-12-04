@@ -1931,7 +1931,10 @@ export function recipientPreventionShieldApplies(
     state: RecipientPreventionStateView,
     target: Pick<TargetSelection, "type" | "id">,
     isCombat: boolean,
-    unpreventable: boolean = false
+    unpreventable: boolean = false,
+    /** The damage source's colours at the moment it would deal damage — read
+     *  by a shield's `sourceColors` arm (CR 105.1, any-of). */
+    sourceColors: readonly string[] = []
 ): boolean {
     if (unpreventable) return false;
     const shields = state.recipientPreventionShields;
@@ -1957,6 +1960,15 @@ export function recipientPreventionShieldApplies(
         // CR 510 — a combat-only shield ignores non-combat damage entirely.
         if (shield.combatOnly && !isCombat) continue;
         const match = shield.match;
+        // CR 105.1 / 615.6 — "black and/or red sources": the source need only
+        // be one of the named colours, read as the damage would be dealt. A
+        // colourless source (no colours) matches none.
+        if (
+            match.sourceColors !== undefined &&
+            !match.sourceColors.some((c) => sourceColors.includes(c))
+        ) {
+            continue;
+        }
         if (match.cardType !== undefined) {
             // A player has no card type, so a typed shield never covers one.
             if (target.type !== "permanent") continue;
@@ -7086,7 +7098,8 @@ export function runDamageReplacement(
                 state,
                 target,
                 isCombat,
-                unpreventable
+                unpreventable,
+                desc.colors
             ) ||
             recipientKeyedSourceShieldPrevents(
                 state,
@@ -7132,7 +7145,8 @@ export function runDamageReplacement(
             state,
             transient.target,
             isCombat,
-            unpreventable
+            unpreventable,
+            desc.colors
         ) ||
         recipientKeyedSourceShieldPrevents(
             state,

@@ -4993,6 +4993,10 @@ export interface RecipientDamagePreventionShield {
         controllerId?: string;
         /** Additionally require this live card type on the recipient. */
         cardType?: CardType;
+        /** Additionally require the damage SOURCE to be at least one of these
+         *  colours, read when the damage would be dealt (CR 105.1: "black
+         *  and/or red sources" is any-of). WUBRG only. */
+        sourceColors?: Color[];
     };
     /** true → only combat damage is prevented (CR 510). */
     combatOnly?: boolean;
@@ -22015,7 +22019,13 @@ export type EffectOp =
     | {
           op: "preventDamage";
           mode: "all-to-matching";
-          match: { controller?: EffectPlayerRef; cardType?: CardType };
+          match: {
+              controller?: EffectPlayerRef;
+              cardType?: CardType;
+              /** Only damage from a source with at least one of these
+               *  colours (Surge of Salvation: black and/or red sources). */
+              sourceColors?: Color[];
+          };
           combatOnly?: boolean;
       }
     /** `"next-n-divided"` (CR 615.1 / 601.2d / 120.4, issue #1955) → the
