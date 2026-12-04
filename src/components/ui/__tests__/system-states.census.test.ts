@@ -195,15 +195,19 @@ describe("system states census (issue #2592)", () => {
         }
     });
 
-    // The toast (issue #2592): ONE toast component (`ErrorToast`, built on
-    // `Banner tone="danger"`), mounted on the board — not a second ad hoc
-    // fixed-position notice.
-    it("ErrorToast is the only fixed-position danger toast, mounted on the board", () => {
+    // The toast (issue #2592, folded into the notice column by issue #11644):
+    // ONE notice component (`NoticeColumn`, one fixed top-centre frame), fed
+    // by `BoardNotices` on the board — not a second ad hoc fixed-position
+    // notice.
+    it("NoticeColumn is the only fixed-position notice, mounted on the board", () => {
         const board = read("src/components/board/board.tsx");
+        const notices = read("src/components/board/board-notices.tsx");
         expect(
-            /import\s+ErrorToast\s+from\s+["'][^"']*\/error-toast["']/.test(
+            /import\s+BoardNotices\s+from\s+["'][^"']*\/board-notices["']/.test(
                 board
-            ) && /<ErrorToast[\s/>]/.test(board)
+            ) &&
+                /<BoardNotices[\s/>]/.test(board) &&
+                /<NoticeColumn[\s/>]/.test(notices)
         ).toBe(true);
     });
 });

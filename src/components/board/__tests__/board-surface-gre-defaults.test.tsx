@@ -70,7 +70,7 @@ vi.mock("@convex/cards", () => ({
 vi.mock("../controller", () => ({ default: () => null }));
 vi.mock("../auto-pass-controller", () => ({ default: () => null }));
 vi.mock("../pause-menu-dialog", () => ({ default: () => null }));
-vi.mock("../error-toast", () => ({ default: () => null }));
+vi.mock("../board-notices", () => ({ default: () => null }));
 vi.mock("../board-background", () => ({ default: () => null }));
 vi.mock("../vs-ai-driver", () => ({ default: () => null }));
 vi.mock("../verdict-proposal-capture", () => ({ default: () => null }));
