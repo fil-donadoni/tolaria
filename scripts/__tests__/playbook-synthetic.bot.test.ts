@@ -13,9 +13,13 @@ import {
     approvedGuidance,
     assertNoExamSide,
     classWeights,
+    byDeckInTurn,
+    decidedByDeck,
+    decksOfGameId,
     judgeRows,
     ownerSample,
     planGames,
+    planTopUp,
     selectPositions,
     spreadOverPlans,
     textsFor,
@@ -30,6 +34,7 @@ import {
 } from "../lib/playbook-synthetic-decks";
 import { parsePlaybookSyntheticArgs } from "../lib/playbook-synthetic-args";
 import { parseReviewFile } from "../../convex/playbookReviewFile";
+import { syntheticGameIdOf } from "../../src/lib/ai/selfplay/syntheticPositions";
 import type { JudgeCall, JudgeModel } from "../lib/verdict-judge-model";
 
 function gameOn(side: "playbook" | "exam", from = 0): string {
@@ -43,7 +48,8 @@ function row(
     gameId: string,
     stratumClass: string,
     plan: string,
-    seq = 0
+    seq = 0,
+    deck = "d"
 ): SampledRow {
     const position = {
         positionId: `${gameId}#${seq}`,
@@ -51,7 +57,7 @@ function row(
         seq,
         gameSource: "bot-vs-bot",
         pool: "classic",
-        deck: "d",
+        deck,
         plan,
         opponentDeck: "o",
         stratumClass,
@@ -381,6 +387,120 @@ describe("the owner sample (issue #11779)", () => {
             verdictIndexes: [1],
             textsRead: ["guidelines/land-drop"],
         });
+    });
+});
+
+describe("every deck covered (issue #11346)", () => {
+    const d = (id: string, pool: string): SeatedDeck => ({
+        id,
+        name: id,
+        pool,
+        format: "freeform",
+        plan: "aggro",
+        cards: [],
+    });
+
+    it("draws a plan's positions with the decks taking turns", () => {
+        const rows = [
+            ...[0, 1, 2, 3, 4].map((i) =>
+                row(gameOn("playbook", i * 40), "pass", "aggro", i, "big")
+            ),
+            row(gameOn("playbook", 900), "pass", "aggro", 0, "small"),
+        ];
+        expect(
+            byDeckInTurn(rows)
+                .map((r) => r.position.deck)
+                .slice(0, 2)
+                .sort()
+        ).toEqual(["big", "small"]);
+        const plan = selectPositions(rows, {
+            total: 2,
+            weights: { pass: 1 },
+            perGameCap: 2,
+            seed: 5,
+        });
+        expect(plan.selected.map((r) => r.position.deck).sort()).toEqual([
+            "big",
+            "small",
+        ]);
+    });
+
+    it("counts decided games per deck from the game id", () => {
+        expect(decksOfGameId("bvb:modern:a:b:7:100")).toEqual(["a", "b"]);
+        expect(decksOfGameId("other")).toBeNull();
+        expect(
+            decidedByDeck([
+                { gameId: "bvb:p:a:b:1:100", decided: true },
+                { gameId: "bvb:p:a:c:2:100", decided: false },
+                { gameId: "bvb:p:c:a:3:100", decided: true },
+            ])
+        ).toEqual(
+            new Map([
+                ["a", 2],
+                ["b", 1],
+                ["c", 1],
+            ])
+        );
+    });
+
+    it("tops up every short deck within its pool, never on the exam side", () => {
+        const decks = [
+            d("a", "p"),
+            d("b", "p"),
+            d("c", "p"),
+            d("x", "q"),
+            d("y", "q"),
+        ];
+        const decided = new Map([
+            ["a", 3],
+            ["b", 3],
+            ["c", 0],
+            ["x", 3],
+            ["y", 2],
+        ]);
+        const options = {
+            minDecided: 3,
+            decidedRate: 1,
+            seed: 9,
+            iterations: 100,
+            takenIds: new Set<string>(),
+        };
+        const games = planTopUp(decks, decided, options);
+        const plays = (id: string) =>
+            games.filter((g) => g.deckA.id === id || g.deckB.id === id).length;
+        expect(plays("c")).toBe(3);
+        expect(plays("y")).toBe(1);
+        expect(games).toHaveLength(4);
+        for (const g of games) {
+            expect(g.deckA.pool).toBe(g.deckB.pool);
+            expect(playbookSideOfGame(syntheticGameIdOf(g))).toBe("playbook");
+        }
+        expect(planTopUp(decks, decided, options)).toEqual(games);
+        // A game id already written is never planned again.
+        const again = planTopUp(decks, decided, {
+            ...options,
+            takenIds: new Set(games.map(syntheticGameIdOf)),
+        });
+        for (const g of again) {
+            expect(games.map(syntheticGameIdOf)).not.toContain(
+                syntheticGameIdOf(g)
+            );
+        }
+    });
+
+    it("plays two short decks against each other first", () => {
+        const decks = [d("a", "p"), d("b", "p"), d("c", "p")];
+        const games = planTopUp(decks, new Map([["c", 5]]), {
+            minDecided: 2,
+            decidedRate: 1,
+            seed: 1,
+            iterations: 100,
+            takenIds: new Set(),
+        });
+        expect(games).toHaveLength(2);
+        for (const g of games) {
+            expect([g.deckA.id, g.deckB.id].sort()).toEqual(["a", "b"]);
+        }
     });
 });
 

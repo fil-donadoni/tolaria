@@ -41,6 +41,7 @@ import {
 } from "./verdict-judge-model";
 import type { SeatedDeck } from "./playbook-synthetic-decks";
 import { reviewPositionBlock } from "../../convex/playbookReviewFile";
+import { syntheticGameIdOf } from "../../src/lib/ai/selfplay/syntheticPositions";
 
 // ── Admission and weighting ──────────────────────────────────────────────────
 
@@ -188,6 +189,25 @@ function shuffled<T>(items: readonly T[], next: () => number): T[] {
     return out;
 }
 
+/** `rows` reordered so the decks take turns — first each deck's first row,
+ *  then each deck's second, … (decks in order of first appearance, rows
+ *  within a deck in their given order) — so a quota smaller than the supply
+ *  still reaches every deck. */
+export function byDeckInTurn<
+    R extends { position: Pick<SyntheticPosition, "deck"> },
+>(rows: readonly R[]): R[] {
+    const decks = new Map<string, R[]>();
+    for (const r of rows) {
+        decks.set(r.position.deck, [...(decks.get(r.position.deck) ?? []), r]);
+    }
+    const out: R[] = [];
+    for (let i = 0; out.length < rows.length; i++) {
+        for (const list of decks.values())
+            if (i < list.length) out.push(list[i]);
+    }
+    return out;
+}
+
 /** Throws when any row's game is on the exam side of the split. */
 export function assertNoExamSide(
     rows: readonly { position: Pick<SyntheticPosition, "gameId"> }[]
@@ -216,7 +236,8 @@ export type SelectionPlan<R> = {
  * classes by weight (a class short of positions passing the rest of its
  * quota to the others), each class's quota spread over plans, positions drawn
  * at random (seeded) with at most `perGameCap` of one class from one game —
- * two decisions of a game are near-copies.
+ * two decisions of a game are near-copies — and the decks of a plan taking
+ * turns, so every deck that supplied a position is drawn from.
  */
 export function selectPositions<R extends { position: SyntheticPosition }>(
     rows: readonly R[],
@@ -275,7 +296,7 @@ export function selectPositions<R extends { position: SyntheticPosition }>(
         const split = spreadOverPlans(quotas[cls], planSupply, planWeights);
         byClass[cls] = split;
         for (const [plan, n] of Object.entries(split)) {
-            selected.push(...(byPlan.get(plan) ?? []).slice(0, n));
+            selected.push(...byDeckInTurn(byPlan.get(plan) ?? []).slice(0, n));
         }
     }
     return { byClass, supply, selected };
@@ -678,4 +699,102 @@ export function ownerSample(
         );
     });
     return out.join("\n");
+}
+
+/** The two deck ids a Bot-against-Bot game id names
+ *  (`bvb:<pool>:<deckA>:<deckB>:<seed>:<iterations>`). */
+export function decksOfGameId(gameId: string): [string, string] | null {
+    const parts = gameId.split(":");
+    return parts.length === 6 && parts[0] === "bvb"
+        ? [parts[2], parts[3]]
+        : null;
+}
+
+/** Decided games per deck id, from the written games. */
+export function decidedByDeck(
+    games: readonly { gameId: string; decided: boolean }[]
+): Map<string, number> {
+    const out = new Map<string, number>();
+    for (const g of games) {
+        if (!g.decided) continue;
+        for (const id of decksOfGameId(g.gameId) ?? []) {
+            out.set(id, (out.get(id) ?? 0) + 1);
+        }
+    }
+    return out;
+}
+
+/**
+ * Games that bring every deck up to `minDecided` decided games: a deck short
+ * of it gets `ceil(shortfall / decidedRate)` games (a share of games ends
+ * undecided), against the pool-mate most short itself — one game serves two
+ * short decks where it can — else a pool-mate drawn at random. Seeds are
+ * drawn until the game id is new and on the Playbook side: an exam-side game
+ * would never be played. Seat order by coin. Deterministic in `seed`.
+ */
+export function planTopUp(
+    decks: readonly SeatedDeck[],
+    decided: ReadonlyMap<string, number>,
+    options: {
+        minDecided: number;
+        decidedRate: number;
+        seed: number;
+        iterations: number;
+        takenIds: ReadonlySet<string>;
+    }
+): PlannedGame[] {
+    const rate = Math.min(1, Math.max(0.25, options.decidedRate));
+    const need = new Map<string, number>();
+    for (const d of decks) {
+        const short = options.minDecided - (decided.get(d.id) ?? 0);
+        if (short > 0) need.set(d.id, Math.ceil(short / rate));
+    }
+    const next = seededStream(options.seed);
+    const taken = new Set(options.takenIds);
+    const byId = new Map(decks.map((d) => [d.id, d]));
+    const out: PlannedGame[] = [];
+    const mostShort = (ids: string[]): string | undefined =>
+        ids
+            .filter((id) => (need.get(id) ?? 0) > 0)
+            .sort(
+                (a, b) =>
+                    (need.get(b) ?? 0) - (need.get(a) ?? 0) || (a < b ? -1 : 1)
+            )[0];
+    for (;;) {
+        const x = mostShort([...need.keys()]);
+        if (x === undefined) break;
+        const deck = byId.get(x) as SeatedDeck;
+        const mates = decks
+            .filter((d) => d.pool === deck.pool && d.id !== x)
+            .map((d) => d.id);
+        if (mates.length === 0) {
+            need.delete(x);
+            continue;
+        }
+        const y = mostShort(mates) ?? mates[Math.floor(next() * mates.length)];
+        const flip = next() < 0.5;
+        const [a, b] = flip
+            ? [byId.get(y) as SeatedDeck, deck]
+            : [deck, byId.get(y) as SeatedDeck];
+        let game: PlannedGame;
+        do {
+            game = {
+                pool: deck.pool,
+                deckA: a,
+                deckB: b,
+                seed: 1 + Math.floor(next() * 2 ** 31),
+                iterations: options.iterations,
+            };
+        } while (
+            taken.has(syntheticGameIdOf(game)) ||
+            playbookSideOfGame(syntheticGameIdOf(game)) !== "playbook"
+        );
+        taken.add(syntheticGameIdOf(game));
+        out.push(game);
+        for (const id of [x, y]) {
+            const n = need.get(id) ?? 0;
+            if (n > 0) need.set(id, n - 1);
+        }
+    }
+    return out;
 }
