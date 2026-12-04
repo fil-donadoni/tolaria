@@ -94,7 +94,7 @@ export function storeShelfFormat(format: FormatId) {
 }
 
 /** The deck list's second-level Limited Origin filter (issue #2818): `"all"`
- *  or a Limited Origin key. Persisted like the Format filter above; a stale
+ *  or a Limited Origin key. Persisted like the shelf Format above; a stale
  *  key is resolved against the live deck list by the caller. */
 export function getStoredDeckOriginFilter(): string {
     return localStorage.getItem(DECK_ORIGIN_FILTER_KEY) ?? "all";

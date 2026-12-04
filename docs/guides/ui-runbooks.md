@@ -87,7 +87,7 @@ and each prints its own line on every receipt at every viewport:
 | `play: Constructed`        | `[data-home-play="constructed"]`, reachable                                          |
 | `play: Limited`            | `[data-home-play="limited"]`, reachable                                              |
 | `Your Tables`              | `[data-home-section="tables"]`, visible                                              |
-| `decks: Format filter`     | the `Filter decks by format` select, reachable                                       |
+| `decks: Format rail`       | the `Format` radiogroup (left rail; a strip on a phone), reachable                   |
 | `decks: search`            | the `Search decks or cards` field, reachable                                         |
 | `decks: New Deck`          | `+ New Deck`, reachable                                                              |
 | `decks: New Deck contrast` | the same button, axe `color-contrast`                                                |
@@ -823,7 +823,7 @@ numbers mean, are in [Browser verification](browser-verification.md#the-probe).
 | `tolaria:matchSetup`       | the Constructed setup flow's last setup (Last Match replays it) |
 | `tolaria:selectedDeckId`   | deck-detail's `Play` selection (a DB id)                        |
 | `tolaria:aiDifficulty`     | expert (a stored medium / hard reads as expert, issue #10113)   |
-| `tolaria:deckFormatFilter` | deck-list Format filter, `all` or a FormatId                    |
+| `tolaria:deckFormatFilter` | deck shelf Format (rail), a FormatId                            |
 
 There is no player-name key: the nickname comes from the authenticated user.
 

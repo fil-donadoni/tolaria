@@ -111,7 +111,7 @@ describe("check:ui surface table — Named Assertions", () => {
             '[data-home-play="constructed"]',
             '[data-home-play="limited"]',
             '[data-home-section="tables"]',
-            "role=combobox name=Filter decks by format",
+            "role=radiogroup name=Format",
             "role=searchbox name=Search decks or cards",
             "role=button name=+ New Deck",
             "[data-home-deck]",
