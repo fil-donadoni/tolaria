@@ -10491,6 +10491,16 @@ interface StaticActivatedGrantBase {
         source: PermanentView,
         ctx: StaticEffectContext
     ) => boolean;
+    /** Optional source-level gate (CR 611.3a — "as long as ..."), the same
+     *  shape and read as `StaticPTBuff.condition`: evaluated once per source
+     *  against the whole board; false means the grant contributes nothing.
+     *  Metalcraft — "Equipment you control have equip {0} as long as you
+     *  control three or more artifacts". */
+    condition?: (
+        source: PermanentView,
+        state: StaticEffectStateView,
+        ctx: StaticEffectContext
+    ) => boolean;
 }
 
 /** The ability-SOURCE half of an `activated-grant`, as a real XOR rather than
