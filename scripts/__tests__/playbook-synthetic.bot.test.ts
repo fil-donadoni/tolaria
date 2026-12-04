@@ -16,6 +16,7 @@ import {
     byDeckInTurn,
     decidedByDeck,
     decksOfGameId,
+    stratifiedOwnerSample,
     judgeRows,
     ownerSample,
     planGames,
@@ -501,6 +502,78 @@ describe("every deck covered (issue #11346)", () => {
         for (const g of games) {
             expect([g.deckA.id, g.deckB.id].sort()).toEqual(["a", "b"]);
         }
+    });
+});
+
+describe("the owner's stratified sample (issue #11346)", () => {
+    const sampled = (
+        stratumClass: string,
+        pick: number,
+        bot: number,
+        i: number
+    ) => {
+        const r = row(gameOn("playbook", i * 20), stratumClass, "aggro", i);
+        r.position.botPickIndex = bot;
+        r.position.candidates = [
+            { key: "p", description: "pass" },
+            { key: "a", description: "activate Prodigal Sorcerer" },
+        ];
+        return { ...r, judged: { answer: { verdictIndexes: [pick] } } };
+    };
+    const range = (from: number, to: number) =>
+        Array.from({ length: to - from }, (_, k) => from + k);
+    const count = (
+        picked: ReturnType<typeof stratifiedOwnerSample>,
+        label: string
+    ) => picked.filter((p) => p.stratum === label).length;
+
+    it("is mostly disagreements, half from the commonest shape, with a handful of agreements", () => {
+        const rows = [
+            ...range(0, 70).map((i) => sampled("activate", 0, 1, i)),
+            ...range(70, 85).map((i) => sampled("cast", 1, 0, i)),
+            ...range(85, 100).map((i) => sampled("land-drop", 1, 0, i)),
+            ...range(100, 1000).map((i) => sampled("pass", 0, 0, i)),
+        ];
+        const picked = stratifiedOwnerSample(rows, 30, 3);
+        expect(picked).toHaveLength(30);
+        const agreements = count(picked, "agreement with the Bot");
+        expect(agreements).toBeGreaterThanOrEqual(3);
+        expect(agreements).toBeLessThanOrEqual(5);
+        expect(count(picked, "disagreement activate → pass")).toBe(13);
+        // The other shapes are dealt in turn: neither fills the share alone.
+        const others = picked.filter((p) => p.stratum === "other disagreement");
+        expect(others).toHaveLength(13 - (agreements - 4));
+        const casts = others.filter(
+            (p) => p.row.position.stratumClass === "cast"
+        ).length;
+        expect(Math.abs(casts - (others.length - casts))).toBeLessThanOrEqual(
+            1
+        );
+        expect(stratifiedOwnerSample(rows, 30, 3)).toEqual(picked);
+    });
+
+    it("never tops up missing disagreements with agreements", () => {
+        const rows = [
+            ...range(0, 6).map((i) => sampled("activate", 0, 1, i)),
+            ...range(6, 10).map((i) => sampled("cast", 1, 0, i)),
+            ...range(10, 500).map((i) => sampled("pass", 0, 0, i)),
+        ];
+        const picked = stratifiedOwnerSample(rows, 30, 3);
+        expect(
+            picked.filter((p) => p.stratum !== "agreement with the Bot")
+        ).toHaveLength(10);
+        expect(count(picked, "agreement with the Bot")).toBeLessThanOrEqual(5);
+    });
+
+    it("takes the commonest shape's surplus when the other shapes run short", () => {
+        const rows = [
+            ...range(0, 40).map((i) => sampled("activate", 0, 1, i)),
+            ...range(40, 42).map((i) => sampled("cast", 1, 0, i)),
+            ...range(42, 60).map((i) => sampled("pass", 0, 0, i)),
+        ];
+        const picked = stratifiedOwnerSample(rows, 30, 3);
+        expect(count(picked, "other disagreement")).toBe(2);
+        expect(count(picked, "disagreement activate → pass")).toBe(24);
     });
 });
 

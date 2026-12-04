@@ -642,6 +642,116 @@ export function formatSyntheticReport(input: {
     return lines.join("\n");
 }
 
+/** A position of the owner's sample, with the stratum it was drawn from. */
+export type OwnerSampleRow<R> = { row: R; stratum: string };
+
+/** "<the Bot's Decision Class> → <the verb of the model's move>": the shape
+ *  of one disagreement, e.g. `activate → pass`. */
+export function disagreementShape(
+    position: Pick<SyntheticPosition, "stratumClass" | "candidates">,
+    modelIndexes: readonly number[]
+): string {
+    const move = position.candidates[modelIndexes[0]]?.description ?? "?";
+    return `${position.stratumClass} → ${move.split(" ", 1)[0]}`;
+}
+
+/** How many agreements a sample of `n` carries: a spot check that the model
+ *  does not err when it agrees with the Bot, never padding — 4 of 30, at
+ *  least 1, at most 5. */
+export function ownerSampleAgreements(n: number): number {
+    return Math.min(5, Math.max(1, Math.round(n / 8)));
+}
+
+/** `rows` grouped by `keyOf`, each group shuffled, then dealt one per group
+ *  in turn, the largest group first: no single group can fill a short take. */
+function dealtAcross<R>(
+    rows: readonly R[],
+    keyOf: (r: R) => string,
+    next: () => number
+): R[] {
+    const groups = new Map<string, R[]>();
+    for (const r of rows) {
+        const k = keyOf(r);
+        const g = groups.get(k);
+        if (g) g.push(r);
+        else groups.set(k, [r]);
+    }
+    const ordered = [...groups]
+        .sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1))
+        .map(([, g]) => shuffled(g, next));
+    const out: R[] = [];
+    for (let i = 0; out.length < rows.length; i++) {
+        for (const g of ordered) if (i < g.length) out.push(g[i]);
+    }
+    return out;
+}
+
+/**
+ * The owner's reading sample: disagreements with the Bot, which are what the
+ * owner's ruling teaches, and a handful of agreements. Of `n`, all but
+ * {@link ownerSampleAgreements} are disagreements — half from the most
+ * frequent shape (who is right there, the Bot or the model?), the rest dealt
+ * across the other shapes; a part short of positions leaves its share to the
+ * other. Agreements never stand in for missing disagreements: a batch with
+ * few disagreements gives a shorter sample (an unfilled agreement slot does
+ * go to a disagreement). Seeded.
+ */
+export function stratifiedOwnerSample<
+    R extends {
+        position: Pick<
+            SyntheticPosition,
+            "stratumClass" | "candidates" | "botPickIndex"
+        >;
+        judged: { answer: Pick<SyntheticAnswer, "verdictIndexes"> };
+    },
+>(rows: readonly R[], n: number, seed: number): OwnerSampleRow<R>[] {
+    const next = seededStream(seed);
+    const agrees = (r: R) =>
+        r.judged.answer.verdictIndexes.includes(r.position.botPickIndex);
+    const shapeOf = (r: R) =>
+        disagreementShape(r.position, r.judged.answer.verdictIndexes);
+    const counts = new Map<string, number>();
+    for (const r of rows) {
+        if (!agrees(r))
+            counts.set(shapeOf(r), (counts.get(shapeOf(r)) ?? 0) + 1);
+    }
+    const top = [...counts].sort(
+        (a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)
+    )[0]?.[0];
+    const topRows = shuffled(
+        rows.filter((r) => !agrees(r) && shapeOf(r) === top),
+        next
+    );
+    const otherRows = dealtAcross(
+        rows.filter((r) => !agrees(r) && shapeOf(r) !== top),
+        shapeOf,
+        next
+    );
+    const agreeRows = shuffled(rows.filter(agrees), next);
+    // An agreement slot no agreement fills goes to a disagreement; the
+    // reverse never happens.
+    const agreements = Math.min(ownerSampleAgreements(n), n, agreeRows.length);
+    const disagreements = n - agreements;
+    const half = Math.ceil(disagreements / 2);
+    const fromTop = Math.min(
+        topRows.length,
+        Math.max(half, disagreements - otherRows.length)
+    );
+    const fromOther = Math.min(otherRows.length, disagreements - fromTop);
+    return [
+        ...topRows.slice(0, fromTop).map((row) => ({
+            row,
+            stratum: `disagreement ${top}`,
+        })),
+        ...otherRows
+            .slice(0, fromOther)
+            .map((row) => ({ row, stratum: "other disagreement" })),
+        ...agreeRows
+            .slice(0, agreements)
+            .map((row) => ({ row, stratum: "agreement with the Bot" })),
+    ];
+}
+
 /** `n` entries, seeded, as a page the owner reads: board, candidates, the
  *  model's move, its reasoning and Factors. PRIVATE — it holds entries, so
  *  it is written outside the checkout and never crosses back. */
@@ -653,16 +763,16 @@ export function ownerSample(
     n: number,
     seed: number
 ): string {
-    const picked = shuffled(rows, seededStream(seed)).slice(0, n);
+    const picked = stratifiedOwnerSample(rows, n, seed);
     const out: string[] = [
         `# ${picked.length} Synthetic Verdicts to read`,
         "",
         "Upload this file to the Playbook review on /admin/verdicts to read each position on the board and rule on it; the file it hands back holds your rulings. Private: never committed.",
         "",
     ];
-    picked.forEach((r, i) => {
+    picked.forEach(({ row: r, stratum }, i) => {
         out.push(
-            `## ${i + 1}. ${r.position.plan} (${r.position.deck} vs ${r.position.opponentDeck}) — ${r.position.positionId}`,
+            `## ${i + 1}. ${stratum} — ${r.position.plan} (${r.position.deck} vs ${r.position.opponentDeck}) — ${r.position.positionId}`,
             "",
             "```",
             r.judge.board,
