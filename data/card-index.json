@@ -21386,6 +21386,16 @@
         "source": "compiled"
     },
     {
+        "name": "Cycle of Renewal",
+        "scryfallId": "233f4a05-057b-48f4-8f56-8d4a060a40e4",
+        "oracleId": "77eda626-5cef-496d-b291-cfa1ee6fc1fb",
+        "firstSet": "tla",
+        "firstPrintId": "233f4a05-057b-48f4-8f56-8d4a060a40e4",
+        "firstPrintSet": "tla",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Cyclone",
         "scryfallId": "f11684d6-5b74-47a7-a2d0-256c9e437aa6",
         "oracleId": "fc9e82b2-f148-431b-9312-97b7101cffe4",
@@ -50198,6 +50208,16 @@
         "source": "compiled"
     },
     {
+        "name": "Inspiration from Beyond",
+        "scryfallId": "b636fe95-664f-4fb1-aab9-28856edeccd6",
+        "oracleId": "be87e410-4302-43ee-b880-56eedf2b3648",
+        "firstSet": "fdn",
+        "firstPrintId": "b636fe95-664f-4fb1-aab9-28856edeccd6",
+        "firstPrintSet": "fdn",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Inspired Charge",
         "scryfallId": "98151986-90de-4f76-9abd-507039e7c9ad",
         "oracleId": "d465a3d6-5830-456c-8e7a-908b464db846",
@@ -72961,6 +72981,16 @@
         "source": "compiled"
     },
     {
+        "name": "Planar Engineering",
+        "scryfallId": "c83b96a3-ddfd-4d11-8a85-5bf62087cbb9",
+        "oracleId": "dc48079a-b1c4-4c43-a989-418c78a264ec",
+        "firstSet": "sos",
+        "firstPrintId": "c83b96a3-ddfd-4d11-8a85-5bf62087cbb9",
+        "firstPrintSet": "sos",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Planar Gate",
         "scryfallId": "dd27f0fe-c032-4f61-9f3d-98a6d2e2c426",
         "oracleId": "632f1034-d2ad-432a-a79a-4bd1307be24a",
@@ -73502,6 +73532,16 @@
         "firstPrintId": "ef25d969-68d9-4580-bb29-f72bd5646a3d",
         "firstPrintSet": "mmq",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Port of Karfell",
+        "scryfallId": "bb9465a6-d009-4ecd-9fd1-d046547de902",
+        "oracleId": "f500a8a4-6135-448c-9116-bd2695a72229",
+        "firstSet": "khm",
+        "firstPrintId": "bb9465a6-d009-4ecd-9fd1-d046547de902",
+        "firstPrintSet": "khm",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -80851,6 +80891,16 @@
         "firstSet": "fra",
         "firstPrintId": "db61361b-bd12-453e-abc2-bbe09b66e3d9",
         "firstPrintSet": "fra"
+    },
+    {
+        "name": "Roiling Regrowth",
+        "scryfallId": "fa259096-b24f-414c-af59-301bed4b4627",
+        "oracleId": "65d63518-3261-40b5-87b8-19c152b29ee3",
+        "firstSet": "znr",
+        "firstPrintId": "fa259096-b24f-414c-af59-301bed4b4627",
+        "firstPrintSet": "znr",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Roiling Vortex",

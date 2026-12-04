@@ -5895,6 +5895,141 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 110.5b — "Draw three cards. You may put a land card from your hand
+    // onto the battlefield tapped": a tapped hand-to-battlefield move of a pick
+    // the smoke generator cannot size beside the draw that fills the same hand,
+    // so the `moveZone` stays a card-dependent form.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "b9110be0-3f0c-449b-8baf-689e92fdb8f0",
+            name: "Embrace the Paradox",
+            manaCost: "{3}{G}{U}",
+            typeLine: "Instant",
+            oracleText:
+                "Draw three cards. You may put a land card from your hand onto the battlefield tapped.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Embrace the Paradox",
+            types: ["Instant"],
+            manaCost: {
+                X: 3,
+                U: 1,
+                G: 1,
+            },
+            oracleText:
+                "Draw three cards. You may put a land card from your hand onto the battlefield tapped.",
+            effects: [
+                {
+                    op: "draw",
+                    player: "controller",
+                    count: 3,
+                },
+                {
+                    op: "choice",
+                    kind: "choose-hand-card",
+                    player: "controller",
+                    zone: "hand",
+                    filter: {
+                        type: "Land",
+                    },
+                    count: {
+                        min: 0,
+                        max: 1,
+                    },
+                    prompt: "You may put a land card from your hand onto the battlefield tapped.",
+                    bind: "$picked",
+                },
+                {
+                    op: "moveZone",
+                    cards: {
+                        ref: "$picked",
+                    },
+                    player: "controller",
+                    from: "hand",
+                    to: "battlefield",
+                    tapped: true,
+                },
+            ],
+        },
+    },
+    // CR 701.23a + CR 110.5b + CR 701.24a — "Search your library for a card
+    // named Whisper Squad, put it onto the battlefield tapped, then shuffle": a
+    // tapped library-to-battlefield move of a pick whose name filter the smoke
+    // generator does not seed, so the `moveZone` stays a card-dependent form.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "e6b27729-fea5-46c9-8624-07ba291791df",
+            name: "Whisper Squad",
+            manaCost: "{B}",
+            typeLine: "Creature — Human Soldier",
+            oracleText:
+                "{1}{B}: Search your library for a card named Whisper Squad, put it onto the battlefield tapped, then shuffle.",
+            power: "1",
+            toughness: "1",
+            layout: "normal",
+        },
+        expected: {
+            name: "Whisper Squad",
+            types: ["Creature"],
+            subtypes: ["Human", "Soldier"],
+            manaCost: {
+                B: 1,
+            },
+            power: 1,
+            toughness: 1,
+            oracleText:
+                "{1}{B}: Search your library for a card named Whisper Squad, put it onto the battlefield tapped, then shuffle.",
+            activatedAbilities: [
+                {
+                    id: "whisper-squad-ability",
+                    oracleText:
+                        "{1}{B}: Search your library for a card named Whisper Squad, put it onto the battlefield tapped, then shuffle.",
+                    cost: {
+                        mana: {
+                            X: 1,
+                            B: 1,
+                        },
+                    },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "choice",
+                            kind: "search-library",
+                            player: "controller",
+                            zone: "library",
+                            filter: {
+                                name: "Whisper Squad",
+                            },
+                            count: {
+                                min: 0,
+                                max: 1,
+                            },
+                            prompt: "Search your library for a card named Whisper Squad.",
+                            bind: "$found1",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: {
+                                ref: "$found1",
+                            },
+                            player: "controller",
+                            from: "library",
+                            to: "battlefield",
+                            tapped: true,
+                        },
+                        {
+                            op: "libraryLook",
+                            action: "shuffle",
+                            player: "controller",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
     // CR 120.3 + CR 109.5 — "<self> deals N damage to each opponent and each
     // creature they control": the opponent-scoped recipient union, lowered to
     // the one no-target `dealDamageToEach` Op (both sets dealt the damage at
