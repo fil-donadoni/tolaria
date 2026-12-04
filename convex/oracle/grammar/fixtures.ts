@@ -19614,4 +19614,81 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 701.13a + CR 404.1 — the moveZone frame's two zone-pile classes:
+    // "<target player> exiles a card from their graveyard" (the named player
+    // picks from their OWN pile: `choice` then the `cards`-shape `moveZone`)
+    // and "Exile all graveyards" (the filter-driven sweep of each pile). Both
+    // move cards in a pile the canned smoke scenario does not stage, so the
+    // fixture is what clears the form.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "6a9c3401-570c-41cb-a605-75dfa57d6ab7",
+            name: "Relic of Progenitus",
+            manaCost: "{1}",
+            typeLine: "Artifact",
+            oracleText:
+                "{T}: Target player exiles a card from their graveyard.\n{1}, Exile this artifact: Exile all graveyards. Draw a card.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Relic of Progenitus",
+            types: ["Artifact"],
+            manaCost: { X: 1 },
+            oracleText:
+                "{T}: Target player exiles a card from their graveyard.\n{1}, Exile this artifact: Exile all graveyards. Draw a card.",
+            activatedAbilities: [
+                {
+                    id: "relic-of-progenitus-ability",
+                    oracleText:
+                        "{T}: Target player exiles a card from their graveyard.",
+                    cost: { tap: true },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "choice",
+                            kind: "choose-graveyard-card",
+                            player: { target: 0 },
+                            zone: "graveyard",
+                            count: 1,
+                            prompt: "Target player exiles a card from their graveyard.",
+                            bind: "$picked1",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$picked1" },
+                            player: { target: 0 },
+                            from: "graveyard",
+                            to: "exile",
+                        },
+                    ],
+                    targetRequirement: { type: "player", count: 1 },
+                },
+                {
+                    id: "relic-of-progenitus-ability-2",
+                    oracleText:
+                        "{1}, Exile this artifact: Exile all graveyards. Draw a card.",
+                    cost: { mana: { X: 1 }, exileThis: true },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "moveZone",
+                            player: "controller",
+                            fromZones: ["graveyard"],
+                            filter: {},
+                            to: "exile",
+                        },
+                        {
+                            op: "moveZone",
+                            player: "opponent",
+                            fromZones: ["graveyard"],
+                            filter: {},
+                            to: "exile",
+                        },
+                        { op: "draw", player: "controller", count: 1 },
+                    ],
+                },
+            ],
+        },
+    },
 ]);
