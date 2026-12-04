@@ -18,10 +18,7 @@ import {
 } from "@convex/limited/eventProjection";
 import LimitedDraftPool from "../limited-draft-pool";
 import { resolveDraftDragAction } from "../limitedDraftDrag";
-import {
-    zoneColumnDropId,
-    zonePaneDropId,
-} from "~/components/deckbuilder/deckZoneDrag";
+import { zonePaneDropId } from "~/components/deckbuilder/deckZoneDrag";
 
 const setPoolArrangementEntryMock = vi.fn().mockResolvedValue(null);
 const useMutationMock = vi.fn();
@@ -310,15 +307,12 @@ describe("LimitedDraftPool — mounts as a drop target from pick 1 (issue #2860)
 
         expect(queryByText(/No Pool has been generated/)).toBeNull();
 
-        // The Pool's own empty message renders INSIDE the mounted
-        // `dropModel: "columns"` surface, and the Catch-All Column — the
-        // guaranteed drop target (issue #1633) — is mounted at zero cards
-        // exactly as `DeckZoneSurface`'s own empty-deck case is.
+        // The Pool's own empty message renders as the centred empty zone
+        // (issue #11656): no Columns at all — the pane itself is the drop
+        // target (next test).
         expect(getByText("Every card you pick lands here.")).toBeTruthy();
-        const poolColumns = [
-            ...container.querySelectorAll("[data-column]"),
-        ].map((el) => el.getAttribute("data-column"));
-        expect(poolColumns).toContain("catch-all");
+        expect(container.querySelectorAll("[data-column]")).toHaveLength(0);
+        expect(container.querySelectorAll("[data-zone-empty]")).toHaveLength(2);
 
         // The Sideboard's own empty message renders inside its `"pane"`
         // surface — the pane div itself (not a Column) is that model's drop
@@ -328,12 +322,12 @@ describe("LimitedDraftPool — mounts as a drop target from pick 1 (issue #2860)
         ).toBeTruthy();
     });
 
-    it("the Catch-All Column mounted at zero cards is a drop target the SAME resolver already commits a Booster drop onto", () => {
-        // Closes the actual gap: it is not enough that a Column renders — its
-        // rendered Column id must be the one `resolveDraftDragAction`
+    it("the empty Pool pane is a drop target the SAME resolver already commits a Booster drop onto", () => {
+        // Closes the actual gap: it is not enough that a zone renders — its
+        // pane's drop id must be the one `resolveDraftDragAction`
         // (`../limitedDraftDrag.ts`, pure, unit-tested independently of Pool
-        // contents) turns into a `commitPick` action. Before this fix there
-        // was no id to resolve against at pick 1 because nothing mounted.
+        // contents) turns into a `commitPick` action. An empty zone draws no
+        // Catch-All Column any more (issue #11656): the pane is the target.
         const { container } = render(
             <LimitedDraftPool
                 eventId={"event-1" as never}
@@ -341,10 +335,7 @@ describe("LimitedDraftPool — mounts as a drop target from pick 1 (issue #2860)
                 arrangement={null}
             />
         );
-        const catchAllId = container
-            .querySelector('[data-column="catch-all"]')!
-            .getAttribute("data-column")!;
-        expect(catchAllId).toBe("catch-all");
+        expect(container.querySelectorAll("[data-column]")).toHaveLength(0);
         expect(
             resolveDraftDragAction(
                 {
@@ -353,13 +344,13 @@ describe("LimitedDraftPool — mounts as a drop target from pick 1 (issue #2860)
                     cardId: "bolt",
                     cardName: "Lightning Bolt",
                 },
-                zoneColumnDropId("maindeck", catchAllId)
+                zonePaneDropId("maindeck")
             )
         ).toEqual({
             type: "commitPick",
             pickId: "r0-p0-c1",
             sideboard: false,
-            columnId: catchAllId,
+            columnId: null,
         });
         expect(
             resolveDraftDragAction(
