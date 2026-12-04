@@ -60,7 +60,8 @@ export type PlayableFeedbackEvent = Exclude<FeedbackEvent, { kind: "summary" }>;
 
 export interface ScheduledFeedbackEvent {
     event: PlayableFeedbackEvent;
-    /** When it starts, from the moment the snapshot arrived. */
+    /** When it starts, from the moment the snapshot arrived, in whole ms
+     *  (what a timer can honour). */
     delayMs: number;
 }
 
@@ -80,5 +81,8 @@ export function scheduleFeedback(
         (e): e is PlayableFeedbackEvent => e.kind !== "summary"
     );
     const gap = feedbackGap(playable.length);
-    return playable.map((event, i) => ({ event, delayMs: i * gap }));
+    return playable.map((event, i) => ({
+        event,
+        delayMs: Math.round(i * gap),
+    }));
 }
