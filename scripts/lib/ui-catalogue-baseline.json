@@ -765,6 +765,7 @@
             "src/components/board/manual-peek-dialog.tsx": 1,
             "src/components/board/manual-verb-popover.tsx": 1,
             "src/components/board/pause-menu-dialog.tsx": 1,
+            "src/components/board/playbook-capture-notice.tsx": 1,
             "src/components/board/player-exile.tsx": 1,
             "src/components/board/player-graveyard.tsx": 1,
             "src/components/board/player-library.tsx": 1,
