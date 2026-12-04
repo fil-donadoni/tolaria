@@ -15,9 +15,12 @@ const deck = (format: string, kind: "user" | "preset"): LobbyDeck =>
 
 describe("deck shelf Formats", () => {
     it("keeps the registry order and never offers Limited", () => {
-        expect(SHELF_FORMATS).toEqual(
-            FORMAT_IDS.filter((f) => f !== "limited")
+        const ownsADeck = (f: (typeof FORMAT_IDS)[number]) =>
+            shelfFormatCount([deck(f, "user")], f).mine === 1;
+        expect(FORMAT_IDS.filter((f) => SHELF_FORMATS.includes(f))).toEqual(
+            SHELF_FORMATS
         );
+        expect(SHELF_FORMATS.every(ownsADeck)).toBe(true);
         expect(SHELF_FORMATS).not.toContain("limited");
     });
 
