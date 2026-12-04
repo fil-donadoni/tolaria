@@ -37,6 +37,17 @@ bun run playbook:synthetic lower  --run $RUN
 bun run playbook:synthetic report --run $RUN               # counts, spend, the owner's sample
 ```
 
+The owner reads the sample on the board: upload `$RUN/owner-sample.md` to
+the **Playbook review** section of `/admin/verdicts`. It draws each position
+with the disagreement review's board, takes a ruling per position (the model
+was right / another move is right / both stand, with an optional note) and
+hands back `owner-sample.ruled.md`, the same text with a `playbook-ruling`
+block beside each ruled position. Nothing is stored in Tolaria: the file is
+read in the browser, the board comes from a stateless admin query, the
+rulings live in the page until downloaded. A file ruled in part resumes when
+uploaded again. The ruled file goes back to the Playbook, never into this
+repository.
+
 Then load the entries from the private repository:
 `playbook-service load $RUN/entries.jsonl` (`docs/guides/playbook-repo.md`).
 

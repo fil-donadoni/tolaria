@@ -519,13 +519,16 @@ async function main(): Promise<void> {
     });
     writeFileSync(join(run, "report.txt"), report + "\n");
     console.log(report);
-    const entered = new Set(summary.entries.map((e) => e.positionId));
+    const classOf = new Map(
+        summary.entries.map((e) => [e.positionId, e.decisionClass])
+    );
     const byId = new Map(judged.map((j) => [j.position.positionId, j]));
     const readable = selection
-        .filter((r) => entered.has(r.position.positionId))
+        .filter((r) => classOf.has(r.position.positionId))
         .map((r) => ({
             ...r,
             judged: byId.get(r.position.positionId) as JudgedRow,
+            decisionClass: classOf.get(r.position.positionId) as string,
         }));
     const samplePath = join(run, "owner-sample.md");
     writeFileSync(samplePath, ownerSample(readable, args.sample, args.seed));
