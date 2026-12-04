@@ -7,6 +7,7 @@ import {
 import { copyExceptName } from "../cards/cardNames";
 import { hasCopiableSupertype } from "../cards/snowReads";
 import { findPermanent } from "./lookup";
+import { markLethalDamageDeparture } from "./feedbackEvents";
 import type { CardInstanceState, GameState } from "./state";
 import {
     auraEnchantsPlayers,
@@ -644,6 +645,7 @@ export function checkLethalDamageSBA(state: GameState): boolean {
             if (victim) {
                 attempted.add(victim.id);
                 if (destroyWithReplacements(state, victim.id)) {
+                    markLethalDamageDeparture(state, victim.id);
                     destroyedAny = true;
                 }
                 destroyed = true;
@@ -687,6 +689,7 @@ export function checkDeathtouchDestroySBA(state: GameState): boolean {
                 // Indestructible / regeneration survives (CR 702.12, 701.19a);
                 // the mark stays until CLEANUP.
                 if (destroyWithReplacements(state, victim.id)) {
+                    markLethalDamageDeparture(state, victim.id);
                     destroyedAny = true;
                 }
                 destroyed = true;

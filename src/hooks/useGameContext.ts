@@ -6,6 +6,7 @@ import type { ContinuousEffect } from "@convex/gre/continuousEffects";
 import type { TargetPreventionShield } from "@convex/gre/state/declarations";
 import type { PlayerRestriction } from "@convex/gre/state";
 import type { TickClock } from "@convex/matchClock";
+import type { FeedbackSnapshot } from "~/lib/feedback-sequence";
 import type {
     CardInstance,
     Combat,
@@ -199,6 +200,11 @@ type GameContext = {
      *  reaches everyone. Absent when none apply. Consumed by
      *  `RevealNotificationOverlay`, which shows each id once. */
     pendingReveals?: RevealNotification[];
+    /** The snapshot's save `seq` and the Feedback Events that save declared
+     *  (PRD #11621 § A), for `FeedbackEventPlayer` — which plays a list once
+     *  per `seq` and never the first snapshot it sees. Absent on providers
+     *  that don't animate (tests, static and manual boards). */
+    feedback?: FeedbackSnapshot;
     /** Instance ids of cards that changed zone in the last server push (or
      *  appeared from a hidden zone), kept for {@link ARRIVAL_GLOW_MS}. Drives
      *  the arrival glow on the destination slot and defers permanent-stack

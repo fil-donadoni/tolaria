@@ -13520,6 +13520,11 @@ export interface PermanentLeftEvent {
      *  wasn't sacrificed, ..."; Karmic Justice — "... a spell or ability an
      *  opponent controls DESTROYS a noncreature permanent you control ..."). */
     cause?: "sacrifice" | "destroy";
+    /** CR 704.5g / 704.5h — the destroy was the state-based action for lethal
+     *  or deathtouch damage, stamped by the SBA sweep beside `cause:
+     *  "destroy"`. Read only by the Feedback Events (`gre/feedbackEvents.ts`),
+     *  never by a trigger: to the rules it is an ordinary destroy. */
+    lethalDamage?: true;
     /** Controller of the spell or ability that directly caused this departure
      *  (issue #1054), when the departure was driven by a resolving spell/
      *  ability's `SpellContext.destroy` / `destroyAll` / `sacrifice` call.

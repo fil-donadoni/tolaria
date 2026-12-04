@@ -5467,6 +5467,10 @@ export const GAME_STATE_ALLOWLIST = new Set<string>([
     "lastPileChoice",
     // Issue #8956 — display-only, like `lastPileChoice`.
     "lastChoiceAnnouncement",
+    // PRD #11621 § A — display-only Feedback Events of the last save, and
+    // the engine's unsaved draft of them: no rule reads either.
+    "feedbackEvents",
+    "feedbackDraft",
     // CR 514.3a (issue #2472, issue #3453) — the within-cleanup resume marker,
     // meaningful only while it EQUALS `state.turn`, which only holds inside
     // that turn's CLEANUP step. A scenario places a position before its

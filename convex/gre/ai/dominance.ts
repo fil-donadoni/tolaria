@@ -1809,6 +1809,10 @@ export const IGNORED_STATE_KEYS = [
     "nextRevealSeq",
     "nextDelayedSeq",
     "nextEmblemSeq",
+    // Feedback Events (PRD #11621 § A): what an action looked like, never
+    // what it did to the position.
+    "feedbackEvents",
+    "feedbackDraft",
 ] as const;
 
 /** Per-card allocator/bookkeeping cursors, stripped on EVERY instance. */
