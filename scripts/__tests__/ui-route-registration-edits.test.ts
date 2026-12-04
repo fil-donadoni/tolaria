@@ -207,15 +207,15 @@ describe("isStaffOnlyRouteEdit", () => {
         ]);
     });
 
-    it("gives no path to a route whose chain runs through an unread block", () => {
-        expect(
-            staffOnlyRoutePatterns(
-                nested.replace(
-                    'getParentRoute: () => adminVerdictsRoute,\n    path: "$verdictId"',
-                    'getParentRoute: () => elsewhereRoute,\n    path: "$verdictId"'
-                )
-            )
-        ).toEqual(new Set(["/admin/verdicts"]));
+    it("gives no path to a staff-only route whose chain runs through an unread block", () => {
+        // The admin layout's block grows a key the pattern does not read: its
+        // pages are still staff-only, but their full path cannot be joined.
+        const unread = nested.replace(
+            'getParentRoute: () => rootRoute,\n    path: "/admin",',
+            'getParentRoute: () => rootRoute,\n    beforeLoad: guard,\n    path: "/admin",'
+        );
+        expect(unread).not.toBe(nested);
+        expect(staffOnlyRoutePatterns(unread)).toEqual(new Set());
     });
 
     describe("a dynamic shell row for a staff-only route", () => {
