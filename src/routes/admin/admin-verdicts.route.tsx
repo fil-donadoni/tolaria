@@ -2,7 +2,7 @@
 // contradiction resolved, and where any verdict is judged cold (issue #3582,
 // PRD #3574, ADR 0128 §6), and where each exam Verdict a language model answered
 // differently is ruled (PRD issue #11330, ADR 0187), and where a Playbook
-// owner sample is read on the board and ruled (issue #11779).
+// owner sample is read on the board and ruled.
 import AdminPageFrame from "@/components/admin/admin-page-frame";
 import PlaybookReviewPanel from "@/components/admin/playbook-review-panel";
 import VerdictColdOpenPanel from "@/components/admin/verdict-cold-open-panel";
