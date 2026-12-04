@@ -10,8 +10,8 @@ import { withSymbols } from "~/lib/oracle-text";
  * Colour lives in the `.btn-tone-*` plate classes (index.css, issue #594);
  * this cva adds sizes and the shared disabled recipe (`control-disabled`, a
  * utility, so it beats the component-layer tones). Focus is the ONE ring the
- * unlayered `:focus-visible` rule paints (`--focus-ring-*`, issue #11625) —
- * the button's own `focus-visible:outline-*` utilities were always outranked
+ * unlayered `:focus-visible` rule paints (`--focus-ring-*`) — the
+ * button's own `focus-visible:outline-*` utilities were always outranked
  * by it, so they were dropped rather than kept as a second recipe.
  * shadcn/base-ui supplies behaviour only, never colour (ADR 0007).
  *
