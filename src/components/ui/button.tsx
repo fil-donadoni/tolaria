@@ -8,9 +8,12 @@ import { withSymbols } from "~/lib/oracle-text";
  * THE button (phase-3 unification): one component, forged-plate tones.
  *
  * Colour lives in the `.btn-tone-*` plate classes (index.css, issue #594);
- * this cva adds sizes, the disabled plate (utility overrides beat the
- * component-layer tones), and a visible focus ring (accent — 8.2:1, was
- * 1.41:1). shadcn/base-ui supplies behaviour only, never colour (ADR 0007).
+ * this cva adds sizes and the shared disabled recipe (`control-disabled`, a
+ * utility, so it beats the component-layer tones). Focus is the ONE ring the
+ * unlayered `:focus-visible` rule paints (`--focus-ring-*`, issue #11625) —
+ * the button's own `focus-visible:outline-*` utilities were always outranked
+ * by it, so they were dropped rather than kept as a second recipe.
+ * shadcn/base-ui supplies behaviour only, never colour (ADR 0007).
  *
  * Variant map from the three retired systems:
  *   .btn-tone-primary/secondary/destructive/ghost  → same-named variant
@@ -25,7 +28,7 @@ import { withSymbols } from "~/lib/oracle-text";
  * danger edge, which is the hierarchy the ADR is after.
  */
 const buttonVariants = cva(
-    "btn-base inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap select-none focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:border-border-subtle disabled:bg-surface disabled:text-text-disabled disabled:shadow-none disabled:filter-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+    "btn-base inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap select-none control-disabled [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
     {
         variants: {
             variant: {

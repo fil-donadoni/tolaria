@@ -10,6 +10,13 @@ import { cn } from "@/lib/utils";
  * checkbox in a game dialog never reads as a bare browser default sitting
  * outside the rest of the chrome (hairline Panels, ivory focus rings,
  * forged-plate buttons — ADR 0103 §5).
+ *
+ * Focus and disabled are the button's recipes (issue #11625): the one
+ * `:focus-visible` ring and the shared `control-disabled` plate. The root is
+ * a `<span>` (base-ui `nativeButton: false`), so the old `disabled:`
+ * utilities never matched — `control-disabled` keys on `[data-disabled]` too.
+ * The check mark takes the root's colour (black on the ivory box, the muted
+ * mark of the recipe's "on" arm when disabled), never a colour of its own.
  */
 function Checkbox({
     className,
@@ -19,14 +26,14 @@ function Checkbox({
         <CheckboxPrimitive.Root
             data-slot="checkbox"
             className={cn(
-                "peer flex size-4 shrink-0 items-center justify-center rounded-[3px] border border-border-strong bg-surface-elevated/20 transition-colors outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/50 data-[checked]:border-accent data-[checked]:bg-accent disabled:cursor-not-allowed disabled:border-border-subtle disabled:bg-surface disabled:opacity-40",
+                "peer flex size-4 shrink-0 items-center justify-center rounded-[3px] border border-border-strong bg-surface-elevated/20 transition-colors outline-none data-[checked]:border-accent data-[checked]:bg-accent data-[checked]:text-black control-disabled",
                 className
             )}
             {...props}
         >
             <CheckboxPrimitive.Indicator
                 data-slot="checkbox-indicator"
-                className="flex items-center justify-center text-black"
+                className="flex items-center justify-center"
             >
                 <svg
                     viewBox="0 0 12 12"

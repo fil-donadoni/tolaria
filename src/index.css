@@ -381,6 +381,39 @@
     --radius-2xl: calc(var(--radius) * 1.8);
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
+
+    /* ── The catalogue scale (PRD #11621 §I, issue #11625) ──
+     * The named radii, shadow levels and uppercase tracking every component
+     * uses: `rounded-control` / `rounded-panel` / `rounded-round`,
+     * `shadow-resting` / `shadow-raised` / `shadow-floating`, `tracking-caps`.
+     * This is the EXPAND step: values are today's (a later migration swaps a
+     * call site's `rounded-sm` for `rounded-control` without a pixel moving),
+     * and changing them belongs to the style PRD. Mirrored in
+     * `src/lib/design-tokens.ts` (`RADIUS_TOKENS`, `SHADOW_TOKENS`,
+     * `CAPS_TRACKING_TOKEN`) and re-parsed from here by
+     * `src/__tests__/design-tokens.test.ts`; `cn()` knows the names
+     * (`src/lib/utils.ts`), or tailwind-merge would read `shadow-resting` as
+     * a shadow COLOUR and drop it beside `shadow-black/40`.
+     *
+     * Radius: control = today's chrome-control corner (`rounded-sm`, 6px —
+     * inputs, segments, chips); panel = the panel/dialog corner
+     * (`--panel-radius`); round = dots, avatars, counts only. The CARD corner
+     * is none of these: it stays the proportional `--card-radius`.
+     *
+     * Shadow: today's three elevation rungs in use — resting (`shadow-md`),
+     * raised (`shadow-lg`: popover, sheet, menu), floating (`shadow-2xl`:
+     * action sheet, card preview, pod). */
+    --radius-control: calc(var(--radius) * 0.6);
+    --radius-panel: var(--panel-radius);
+    --radius-round: calc(infinity * 1px);
+    --shadow-resting:
+        0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    --shadow-raised:
+        0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    --shadow-floating: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+    /* The ONE letter-spacing for uppercase text (today's `tracking-wide`,
+     * the most-used uppercase tracking and `.text-label`'s). */
+    --tracking-caps: 0.025em;
 }
 
 @layer base {
@@ -434,8 +467,102 @@
  * that wants a different-looking focus still gets one — its own
  * `focus-visible:ring-*` paints on top of, not instead of, this outline. */
 :focus-visible {
-    outline: 2px solid var(--color-accent-strong);
-    outline-offset: 2px;
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
+}
+
+/* ── The text scale (PRD #11621 §I, issue #11625) ──
+ * Seven named steps — the PRD's six plus the owner's "display" (issue
+ * #11664, row I: life, result, die). Nothing under 12px but the uppercase
+ * label at 11px, and that label is the one uppercase step, on the one
+ * uppercase tracking (`--tracking-caps`). Titles and display are set in the
+ * chrome DISPLAY register (ADR 0103 §4: the same four declarations
+ * `.text-display` / `.heading-panel` inline), body / secondary / label in
+ * the UI register. Colour is never part of a step: a step pairs with a
+ * palette role (`type-secondary text-text-muted`).
+ *
+ * Sizes and line heights are today's Tailwind rungs (5xl, 3xl, xl, base,
+ * sm, xs), so migrating a call site moves no pixel; the 11px label is the
+ * one new size (`.text-label`'s 10px is under the floor and retires with
+ * the migration, issue #11630). Mirrored in `src/lib/design-tokens.ts`
+ * (`TEXT_STEPS`) and re-parsed from here by `design-tokens.test.ts`. */
+@utility type-display {
+    font-size: 3rem;
+    line-height: 1;
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    letter-spacing: var(--display-tracking);
+    font-variant-numeric: var(--display-numerals);
+}
+@utility type-page-title {
+    font-size: 1.875rem;
+    line-height: calc(2.25 / 1.875);
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    letter-spacing: var(--display-tracking);
+    font-variant-numeric: var(--display-numerals);
+}
+@utility type-section-title {
+    font-size: 1.25rem;
+    line-height: calc(1.75 / 1.25);
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    letter-spacing: var(--display-tracking);
+    font-variant-numeric: var(--display-numerals);
+}
+@utility type-panel-title {
+    font-size: 1rem;
+    line-height: 1.5;
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    letter-spacing: var(--display-tracking);
+    font-variant-numeric: var(--display-numerals);
+}
+@utility type-body {
+    font-size: 0.875rem;
+    line-height: calc(1.25 / 0.875);
+}
+@utility type-secondary {
+    font-size: 0.75rem;
+    line-height: calc(1 / 0.75);
+}
+@utility type-label {
+    font-size: 0.6875rem;
+    line-height: calc(1 / 0.6875);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-caps);
+}
+
+/* ── The disabled recipe (PRD #11621 §I, issue #11625) ──
+ * THE button's disabled plate, now the one every control wears: opaque and
+ * low-contrast (surface plate, subtle edge, disabled label), no shadow, no
+ * filter, a not-allowed cursor — never faked transparency. Button, input,
+ * checkbox and segmented control carry `control-disabled` and nothing else
+ * for the state.
+ *
+ * Both `:disabled` and `[data-disabled]`: base-ui marks a disabled control
+ * with the data attribute, and its Checkbox root is a `<span>`, which
+ * `:disabled` never matches — the checkbox's old `disabled:` utilities were
+ * dead for exactly that reason. The `:hover` arm keeps a disabled control
+ * from answering a hover utility (a variant utility is emitted after this
+ * one and would otherwise win the tie). A disabled control that is ON (a
+ * checked checkbox, the selected segment) keeps a control edge and a muted
+ * mark, so its value still reads once every plate around it goes grey. */
+@utility control-disabled {
+    &:is(:disabled, [data-disabled]),
+    &:is(:disabled, [data-disabled]):hover {
+        cursor: not-allowed;
+        border-color: var(--color-border-subtle);
+        background-color: var(--color-surface);
+        color: var(--color-text-disabled);
+        box-shadow: none;
+        filter: none;
+    }
+    &:is(:disabled, [data-disabled]):is([data-checked], [aria-checked="true"]) {
+        background-color: var(--color-surface);
+        border-color: var(--color-border-strong);
+        color: var(--color-text-muted);
+    }
 }
 
 @layer components {
@@ -595,15 +722,9 @@
         filter: brightness(0.92);
     }
 
-    /* Disabled — opaque, low-contrast plate (no faked transparency). */
-    .btn-disabled {
-        background-color: var(--color-surface);
-        border-color: var(--color-border-subtle);
-        color: var(--color-text-disabled);
-        box-shadow: none;
-        cursor: not-allowed;
-        filter: none;
-    }
+    /* Disabled: the shared `control-disabled` recipe (top-level `@utility`,
+       issue #11625) — the plate this block used to spell out for buttons
+       only. */
 
     /* ── Chrome display type (ADR 0103 §4, issue #2722) ──
      * The one place the display TREATMENT is spelled out: Geist at weight
@@ -903,10 +1024,6 @@
         min-height: var(--control-h-sm);
         border-color: var(--color-border-strong);
         background-color: var(--color-surface-base);
-    }
-    .segment-pill:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 1px;
     }
     .segment-active {
         background-color: var(--color-accent);
@@ -1465,6 +1582,18 @@
          * (a wrapping two-line row still grows past it), never a fixed one. */
         --menu-row-h: 44px;
         --menu-row-gap: 4px;
+
+        /* ── 10. Focus recipe (PRD #11621 §I, issue #11625) ──
+         * THE one focus ring, read by the unlayered `:focus-visible` rule
+         * near the top of this file — which outranks every layered utility,
+         * so it is the ring every button, input, checkbox and segment
+         * actually paints. The primitives carry no focus styling of their
+         * own (the button's `focus-visible:outline-*` utilities and the
+         * segment pill's rule were already dead under it; the input's and
+         * checkbox's extra ring were a second, competing recipe). */
+        --focus-ring-width: 2px;
+        --focus-ring-color: var(--color-accent-strong);
+        --focus-ring-offset: 2px;
 
         /* Named z-index layers (phase-3 unification). Card-internal stacking
            (0/5/10/20/30) stays bare — it is scoped inside a card and never

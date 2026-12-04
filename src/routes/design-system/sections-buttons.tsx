@@ -48,7 +48,10 @@ export function ButtonsSection() {
                         <button className="btn-base btn-tone-ghost px-3 py-1.5 text-xs">
                             Ghost
                         </button>
-                        <button className="btn-base btn-disabled px-3 py-1.5 text-xs">
+                        <button
+                            disabled
+                            className="btn-base control-disabled px-3 py-1.5 text-xs"
+                        >
                             Disabled
                         </button>
                     </Row>
@@ -159,7 +162,10 @@ export function ButtonsSection() {
                             <button className="btn-base btn-tone-ghost px-3 py-2 text-sm">
                                 Skip
                             </button>
-                            <button className="btn-base btn-disabled px-4 py-2 text-sm">
+                            <button
+                                disabled
+                                className="btn-base control-disabled px-4 py-2 text-sm"
+                            >
                                 Disabled
                             </button>
                         </Row>

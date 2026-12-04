@@ -458,6 +458,10 @@ export const CHART_CATEGORICAL_TOKENS: readonly ColorTokenSpec[] = [
     { name: "chart-cat-8", hex: "#e66767", role: "chart series 8" },
 ] as const;
 
+// The catalogue scale (text steps, radii, shadows, caps tracking, focus ring;
+// issue #11625) is mirrored in `src/lib/catalogue-scale.ts` — a separate,
+// small module because `cn()` reads its names and so ships in every chunk.
+
 /** Parse a `<n>px` token value to a number. Throws on anything else, so a
  *  token that stops being a plain pixel length fails loudly instead of
  *  silently comparing as NaN. */

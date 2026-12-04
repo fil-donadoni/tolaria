@@ -104,7 +104,8 @@ const LOAD_BEARING_RECIPES = [
     ".btn-tone-secondary",
     ".btn-tone-destructive",
     ".btn-tone-ghost",
-    ".btn-disabled",
+    // `.btn-disabled` retired (issue #11625): the disabled plate is the
+    // shared `control-disabled` `@utility`, which every control wears.
     // Panel material.
     ".panel-physical",
     ".panel-header-band",
