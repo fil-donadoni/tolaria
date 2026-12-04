@@ -642,6 +642,10 @@ _Avoid_: Backend, server logic, game loop
 The transformation of a fat **GameState** into a client-safe view. Strips hidden information (opponent's **Hand** → null array, **Library** → count only). Two variants: public (for gameplay) and full (for debug). The **Battlefield** is otherwise public, with one exception: a **Face-Down Permanent**'s identity is shown only to its **Controller** (see ADR 0013).
 _Avoid_: View, snapshot, DTO
 
+**Feedback Event**:
+What an action did, declared by the **GRE** for the save it produced — damage (source → target, amount) and a permanent leaving the **Battlefield** with its cause (destroyed, sacrificed, exiled, bounced, lethal damage). Ephemeral: one list per save, overwritten by the next, never a log; projected to every seat with no card identity. The client plays each list once, keyed to the save's sequence number, and never on first load (PRD #11621 § A).
+_Avoid_: Game event (the GRE's internal trigger events), event log, animation diff
+
 **Solo Mode**:
 A single-user game where one human controls both **Players**. The UI auto-switches the viewer to whoever has **Priority**. Removes the need for two browser tabs during development and play.
 _Avoid_: Single player, practice mode
