@@ -10,6 +10,7 @@
 // No click test: the board is inert on three layers (a spectator projection,
 // the inert seams, `actingLocked`), each alone enough on this surface, so no
 // single break reds one — measured with `bun run proof` on each layer.
+import { phaseLabel } from "~/lib/phase-labels";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import type { ScenarioSpec } from "@convex/debugScenarioSpec";
@@ -63,7 +64,11 @@ beforeEach(() => {
 describe("VerdictRealBoard (issue #11452)", () => {
     it("draws both seats, the decider at the bottom with its hand face up", async () => {
         view = verdictPositionView(SPEC, undefined, "me");
-        render(<VerdictRealBoard judgement={{ spec: SPEC, seat: "me" }} />);
+        render(
+            <VerdictRealBoard
+                judgement={{ spec: SPEC, seat: "me", candidates: [] }}
+            />
+        );
         const board = await screen.findByTestId("static-board");
         const mine = within(board).getByTestId("zone-player-battlefield");
         const theirs = within(board).getByTestId("zone-opponent-battlefield");
@@ -85,9 +90,113 @@ describe("VerdictRealBoard (issue #11452)", () => {
         ).not.toContain("Giant Growth");
     });
 
+    it("says the turn, the step and whose turn it is", async () => {
+        const spec: ScenarioSpec = { ...SPEC, phase: "DECLARE_BLOCKERS" };
+        view = verdictPositionView(spec, undefined, "me");
+        render(
+            <VerdictRealBoard
+                judgement={{ spec, seat: "me", candidates: [] }}
+            />
+        );
+        const bar = await screen.findByTestId("static-board-phase");
+        expect(bar.textContent).toContain("Turn 5");
+        expect(bar.textContent).toContain(phaseLabel("DECLARE_BLOCKERS"));
+        expect(bar.textContent).toMatch(/Your turn|Opponent's turn/);
+    });
+
+    it("draws face up the other seat's hand cards the deciding seat is looking at (CR 723.4)", async () => {
+        // The Verdict v1-1415080f…: a Deep-Cavern Bat trigger at its choice
+        // step — the deciding seat looks at the other's hand to pick a card.
+        const spec = {
+            cards: [
+                { name: "Deep-Cavern Bat", owner: "me", summoningSick: true },
+                { name: "Wheel of Fortune", owner: "opp", zone: "hand" },
+                { name: "Chromatic Star", owner: "opp", zone: "hand" },
+            ],
+            turn: 7,
+            phase: "PRECOMBAT_MAIN",
+            priority: "me",
+            stack: [
+                {
+                    abilityId: "deep-cavern-bat-exile",
+                    controller: "me",
+                    event: {
+                        fields: {
+                            cardId: {
+                                kind: "scalar",
+                                value: "69c68c95-b788-43b1-9f22-1b22c5a00b25",
+                            },
+                            controllerId: { kind: "player", seat: "me" },
+                            instanceId: {
+                                kind: "object",
+                                ref: {
+                                    name: "Deep-Cavern Bat",
+                                    seat: "me",
+                                    zone: "battlefield",
+                                },
+                            },
+                            manaValue: { kind: "scalar", value: 2 },
+                            power: { kind: "scalar", value: 1 },
+                            toughness: { kind: "scalar", value: 1 },
+                            types: { kind: "scalar", value: ["Creature"] },
+                            wasCast: { kind: "scalar", value: true },
+                        },
+                        type: "PERMANENT_ENTERED",
+                    },
+                    kind: "trigger",
+                    name: "Deep-Cavern Bat",
+                    resolution: {
+                        collected: {
+                            "0:$source": [
+                                { kind: "scalar", value: "1" },
+                                { kind: "scalar", value: "1" },
+                                { kind: "player", seat: "me" },
+                                {
+                                    kind: "object",
+                                    ref: {
+                                        name: "Deep-Cavern Bat",
+                                        seat: "me",
+                                        zone: "battlefield",
+                                    },
+                                },
+                                { kind: "scalar", value: "2" },
+                                { kind: "player", seat: "me" },
+                                { kind: "scalar", value: "1" },
+                                { kind: "scalar", value: "Creature" },
+                                { kind: "scalar", value: "Bat" },
+                                { kind: "scalar", value: "Deep-Cavern Bat" },
+                            ],
+                        },
+                        step: 1,
+                    },
+                    targets: [{ kind: "player", seat: "opp" }],
+                },
+            ],
+        } as ScenarioSpec;
+        view = verdictPositionView(spec, undefined, "me");
+        render(
+            <VerdictRealBoard
+                judgement={{ spec, seat: "me", candidates: [] }}
+            />
+        );
+        const board = await screen.findByTestId("static-board");
+        const oppHand = within(board).getByTestId("zone-opponent-hand");
+        expect(
+            within(oppHand)
+                .queryAllByRole("img")
+                .map((img) => img.getAttribute("alt"))
+        ).toEqual(
+            expect.arrayContaining(["Wheel of Fortune", "Chromatic Star"])
+        );
+    });
+
     it("falls back to the text board with the builder's reason", () => {
         view = { ok: false, reason: "resolve-top on an empty stack" };
-        render(<VerdictRealBoard judgement={{ spec: SPEC, seat: "me" }} />);
+        render(
+            <VerdictRealBoard
+                judgement={{ spec: SPEC, seat: "me", candidates: [] }}
+            />
+        );
         expect(screen.getByText(/resolve-top on an empty stack/)).toBeTruthy();
         expect(screen.getByTestId("scenario-board")).toBeTruthy();
         expect(screen.queryByTestId("static-board")).toBeNull();

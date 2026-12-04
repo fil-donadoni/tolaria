@@ -1,14 +1,22 @@
+import type { ReviewVerdict } from "@convex/verdictReview";
 import type { JudgeRuling } from "@convex/verdictResolutions";
-import { rulingLabel, type JudgeDisagreement } from "./verdict-review-model";
+import {
+    disagreementTitle,
+    rulingLabel,
+    type JudgeDisagreement,
+} from "./verdict-review-model";
 
-/** One owner–model disagreement in the list: its Decision Class, the model's
- *  move, and whether it is ruled — enough to pick the one to open. */
+/** One owner–model disagreement in the list: a title saying when the
+ *  decision was owed and the two moves, its Decision Class and whether it is
+ *  ruled — enough to pick the one to open. */
 export default function VerdictDisagreementRow({
     disagreement,
+    verdict,
     ruling,
     onOpen,
 }: {
     disagreement: JudgeDisagreement;
+    verdict: ReviewVerdict | undefined;
     ruling: JudgeRuling | undefined;
     onOpen: () => void;
 }) {
@@ -20,6 +28,12 @@ export default function VerdictDisagreementRow({
                 onClick={onOpen}
                 className="flex w-full min-w-0 flex-col gap-1 rounded-sm border border-border-subtle/40 p-3 text-left transition-colors hover:border-border-accent"
             >
+                <span
+                    data-testid="verdict-disagreement-title"
+                    className="break-words text-sm font-semibold text-text"
+                >
+                    {disagreementTitle(disagreement, verdict)}
+                </span>
                 <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                     <span
                         className={`text-xs font-semibold ${
@@ -33,10 +47,6 @@ export default function VerdictDisagreementRow({
                     <span className="text-xs text-text-muted">
                         {disagreement.decisionClass}
                     </span>
-                </span>
-                <span className="break-words text-sm text-text">
-                    Model:{" "}
-                    {disagreement.modelMoves.map((m) => m.move).join(" / ")}
                 </span>
             </button>
         </li>

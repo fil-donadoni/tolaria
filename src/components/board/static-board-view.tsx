@@ -43,6 +43,7 @@ import {
 import type { Player } from "~/types/game";
 import BoardBackground from "./board-background";
 import BoardSurface from "./board-surface";
+import StaticBoardPhaseBar from "./static-board-phase-bar";
 
 /**
  * A GRE position drawn as the real board, to look at (issue #11452): the
@@ -53,7 +54,8 @@ import BoardSurface from "./board-surface";
  *
  * `deciderId` is the seat drawn at the bottom, the one whose hand the
  * projection shows. No priority pod and no controller: there is no turn to
- * take here. The caller sizes the box; the board fills it.
+ * take here — the phase bar on top says the turn, the step and whose turn
+ * it is instead. The caller sizes the box; the board fills what is left.
  */
 export default function StaticBoardView({
     state,
@@ -126,39 +128,51 @@ export default function StaticBoardView({
                                                 data-testid="static-board"
                                                 className="relative flex h-full w-full flex-col overflow-hidden select-none"
                                             >
-                                                <BoardBackground />
-                                                <BoardSurface
-                                                    opponent={opponent}
-                                                    me={me}
-                                                    orderedPlayers={
-                                                        orderedPlayers
+                                                <StaticBoardPhaseBar
+                                                    phase={gameContext.phase}
+                                                    turn={
+                                                        gameContext.engineTurn
                                                     }
-                                                    viewerId={deciderId}
-                                                    activePlayerId={
-                                                        state.activePlayerId
+                                                    ownTurn={
+                                                        state.activePlayerId ===
+                                                        deciderId
                                                     }
-                                                    stackItems={
-                                                        gameContext.stackItems
-                                                    }
-                                                    combat={state.combat}
-                                                    isPortrait={isPortrait}
-                                                    landscapeCompact={
-                                                        landscapeCompact
-                                                    }
-                                                    viewportHeight={
-                                                        viewportHeight
-                                                    }
-                                                    landscapeCards={
-                                                        landscapeCards
-                                                    }
-                                                    landscapeHandLayout={
-                                                        landscapeHandLayout
-                                                    }
-                                                    showPriorityIndicator={
-                                                        false
-                                                    }
-                                                    handInteractive={false}
                                                 />
+                                                <div className="relative min-h-0 flex-1">
+                                                    <BoardBackground />
+                                                    <BoardSurface
+                                                        opponent={opponent}
+                                                        me={me}
+                                                        orderedPlayers={
+                                                            orderedPlayers
+                                                        }
+                                                        viewerId={deciderId}
+                                                        activePlayerId={
+                                                            state.activePlayerId
+                                                        }
+                                                        stackItems={
+                                                            gameContext.stackItems
+                                                        }
+                                                        combat={state.combat}
+                                                        isPortrait={isPortrait}
+                                                        landscapeCompact={
+                                                            landscapeCompact
+                                                        }
+                                                        viewportHeight={
+                                                            viewportHeight
+                                                        }
+                                                        landscapeCards={
+                                                            landscapeCards
+                                                        }
+                                                        landscapeHandLayout={
+                                                            landscapeHandLayout
+                                                        }
+                                                        showPriorityIndicator={
+                                                            false
+                                                        }
+                                                        handInteractive={false}
+                                                    />
+                                                </div>
                                             </div>
                                         </PileActionsProvider>
                                     </PlayerInteractionProvider>

@@ -1,10 +1,9 @@
 import { useMemo } from "react";
-import { useQuery } from "convex/react";
-import { api } from "@convex/_generated/api";
 import type { VerdictJudgement } from "@convex/gre/ai/verdicts/identity";
 import ScenarioSpecBoard from "@/components/debug/scenario-spec-board";
 import StaticBoardView from "@/components/board/static-board-view";
 import { useDefinitionsResident } from "~/hooks/useDefinitionsResident";
+import { useVerdictPositionView } from "~/hooks/useVerdictPositionView";
 import { publicStateDefinitionIds } from "~/lib/publicStateDefinitionIds";
 import type { StaticBoardState } from "~/lib/static-game-context";
 import { decidingSeatLabels } from "./verdict-review-model";
@@ -22,13 +21,10 @@ import { decidingSeatLabels } from "./verdict-review-model";
 export default function VerdictRealBoard({
     judgement,
 }: {
-    judgement: Pick<VerdictJudgement, "spec" | "setup" | "seat">;
+    judgement: Pick<VerdictJudgement, "spec" | "setup" | "seat"> &
+        Partial<Pick<VerdictJudgement, "candidates">>;
 }) {
-    const view = useQuery(api.verdictPositionView.positionView, {
-        spec: judgement.spec,
-        ...(judgement.setup ? { setup: judgement.setup } : {}),
-        seat: judgement.seat,
-    });
+    const view = useVerdictPositionView(judgement);
     const built = view?.ok ? view : null;
     // The board must not draw a card whose definition is not resident
     // (`getDefinition` throws): the same hold the live board applies.

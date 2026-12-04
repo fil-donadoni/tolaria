@@ -335,11 +335,29 @@ const adminTestersRoute = createRoute({
 
 // Verdict review (issue #3582, PRD #3574, ADR 0128 §6): contested positions
 // rebuilt from their spec and resolved, and any verdict judged cold.
+// A layout: the disagreement review's loaded judge file is held above the
+// page and each disagreement it opens at `$verdictId` (PRD issue #11330).
 const adminVerdictsRoute = createRoute({
     getParentRoute: () => adminRoute,
     path: "verdicts",
     component: lazyRouteComponent(
+        () => import("./routes/admin/admin-verdicts-layout.route")
+    ),
+});
+
+const adminVerdictsIndexRoute = createRoute({
+    getParentRoute: () => adminVerdictsRoute,
+    path: "/",
+    component: lazyRouteComponent(
         () => import("./routes/admin/admin-verdicts.route")
+    ),
+});
+
+const adminVerdictDisagreementRoute = createRoute({
+    getParentRoute: () => adminVerdictsRoute,
+    path: "$verdictId",
+    component: lazyRouteComponent(
+        () => import("./routes/admin/admin-verdict-disagreement.route")
     ),
 });
 
@@ -414,7 +432,10 @@ const routeTree = rootRoute.addChildren([
         adminIndexRoute,
         adminScenariosRoute,
         adminTestersRoute,
-        adminVerdictsRoute,
+        adminVerdictsRoute.addChildren([
+            adminVerdictsIndexRoute,
+            adminVerdictDisagreementRoute,
+        ]),
         adminBanlistsRoute,
         adminPickRatingsRoute,
         adminCardProfilesRoute,

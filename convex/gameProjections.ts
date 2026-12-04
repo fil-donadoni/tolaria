@@ -1749,6 +1749,15 @@ export function projectPublicState(
     // search-library / reorder-library / draw-look-keep / reveal-hand
     // choice, expose the looked-at zone face-up so the UI can render its picker
     // pile.
+    // CR 723.4 — what an information seat's player would see is visible to
+    // the requester too, so a chooser among the information seats exposes
+    // its looked-at cards here as the viewer's own would. Information about
+    // cards OUTSIDE the game stays the chooser's alone: that exposure is
+    // taken only when the viewer itself is the chooser.
+    const exposureSeat =
+        knowers.find((id) => state.pendingChoices?.[0]?.playerId === id) ??
+        viewerId;
+    const exposure = computeChoiceExposure(state, exposureSeat);
     const {
         searchZoneOwner,
         peekZoneOwner,
@@ -1756,9 +1765,11 @@ export function projectPublicState(
         peekCandidateIds,
         revealZoneOwner,
         handPickZoneOwner,
-        outsideGamePeekOwner,
-        outsideGamePeekIds,
-    } = computeChoiceExposure(state, viewerId);
+    } = exposure;
+    const outsideGamePeekOwner =
+        exposureSeat === viewerId ? exposure.outsideGamePeekOwner : undefined;
+    const outsideGamePeekIds =
+        exposureSeat === viewerId ? exposure.outsideGamePeekIds : undefined;
     // Exiled-card → holding-permanent links (mechanism-agnostic), so the client
     // pins each exiled card to its permanent (Arena treatment).
     const exileAssoc = buildExileAssociation(state);
@@ -2090,8 +2101,8 @@ export function projectPublicState(
         // issue #1698 — a hand pick of ANY kind (`choose-hand-card`,
         // `discard-hand`, …) anchored on THIS player's hand exposes it
         // face-up to the chooser ALONE for exactly as long as the choice is
-        // head-of-queue (`handPickZoneOwner`, gated above on `viewerId`
-        // already being that choice's chooser). The gate keys on
+        // head-of-queue (`handPickZoneOwner`, gated above on the viewer or
+        // an information seat being that choice's chooser). The gate keys on
         // chooser≠owner, NOT on `kind` — keying on kind is what let Mind Warp
         // and Leshrac's Sigil (`discard-hand`) hang. `reveal-hand` is the one
         // deliberate exclusion: it has its own `revealedHand` path — independent of

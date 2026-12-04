@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Loader2 } from "lucide-react";
 import { useAction, useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
@@ -7,11 +8,15 @@ import type { ModelMove } from "./verdict-review-model";
 
 type Ruling = JudgeRuling["ruling"];
 
-const RECORDED_TEXT: Record<Ruling, string> = {
-    owner: "Recorded: your answer stands, kept as Guideline material.",
-    model: "Recorded: the corrected Verdict and its resolution. The next verdicts:exam puts it on the exam in the old one's place.",
-    both: "Recorded: both moves stand — graded Preferred with the model's move accepted, or Indifferent when your answer only ruled the model's move out. The next verdicts:exam reads the grade.",
-};
+const RULING_BUTTONS: readonly {
+    ruling: Ruling;
+    label: string;
+    variant: "primary" | "secondary";
+}[] = [
+    { ruling: "owner", label: "I was right", variant: "secondary" },
+    { ruling: "model", label: "The model was right", variant: "primary" },
+    { ruling: "both", label: "Both stand", variant: "secondary" },
+];
 
 /**
  * Rule one owner–model disagreement (PRD issue #11330, ADR 0187), three ways:
@@ -28,7 +33,9 @@ const RECORDED_TEXT: Record<Ruling, string> = {
  *   from the next promotion on. The note is optional.
  *
  * With several model moves (one per pass that disagreed), the one conceded
- * to (or accepted) is chosen. Disabled while a ruling is in flight, and after one lands.
+ * to (or accepted) is chosen. While a ruling is in flight the form is
+ * disabled and the pressed button spins; once it lands, `onRuled` hands the
+ * ruling back (the panel closes the detail and says what was recorded).
  */
 export default function VerdictDisagreementRuling({
     verdictId,
@@ -41,15 +48,14 @@ export default function VerdictDisagreementRuling({
     modelMoves: readonly ModelMove[];
     model: string;
     promptVersion: string;
-    onRuled: () => void;
+    onRuled: (ruling: Ruling) => void;
 }) {
     const recordOwner = useMutation(api.verdictResolutions.recordOwnerRuling);
     const concede = useAction(api.verdictReviewActions.concedeToModel);
     const bothStand = useAction(api.verdictReviewActions.bothStand);
     const [chosen, setChosen] = useState(0);
     const [note, setNote] = useState("");
-    const [saving, setSaving] = useState(false);
-    const [recorded, setRecorded] = useState<Ruling | null>(null);
+    const [saving, setSaving] = useState<Ruling | null>(null);
     const [error, setError] = useState<string | null>(null);
     const move = modelMoves[chosen] ?? modelMoves[0];
     const provenance = {
@@ -60,12 +66,12 @@ export default function VerdictDisagreementRuling({
     };
 
     async function rule(ruling: Ruling) {
-        if (saving || recorded !== null) return;
+        if (saving !== null) return;
         if (ruling === "model" && note.trim() === "") {
             setError("Say why the answer on record is wrong.");
             return;
         }
-        setSaving(true);
+        setSaving(ruling);
         setError(null);
         try {
             if (ruling === "owner") {
@@ -89,16 +95,14 @@ export default function VerdictDisagreementRuling({
                     ...provenance,
                 });
             }
-            setRecorded(ruling);
-            onRuled();
+            onRuled(ruling);
         } catch (cause) {
             setError(
                 cause instanceof Error
                     ? cause.message
                     : "The ruling was refused"
             );
-        } finally {
-            setSaving(false);
+            setSaving(null);
         }
     }
 
@@ -111,7 +115,7 @@ export default function VerdictDisagreementRuling({
             {modelMoves.length > 1 && (
                 <fieldset
                     className="flex flex-col gap-1"
-                    disabled={saving || recorded !== null}
+                    disabled={saving !== null}
                 >
                     <legend className="text-label">The model's move</legend>
                     {modelMoves.map((m, index) => (
@@ -134,7 +138,7 @@ export default function VerdictDisagreementRuling({
                 Note — the reason if the model was right, optional otherwise
                 <textarea
                     rows={2}
-                    disabled={saving || recorded !== null}
+                    disabled={saving !== null}
                     value={note}
                     onChange={(event) => setNote(event.target.value)}
                     className="input-field w-full px-2 py-1 text-sm"
@@ -145,40 +149,32 @@ export default function VerdictDisagreementRuling({
                     {error}
                 </p>
             )}
-            {recorded === null ? (
-                <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+                {RULING_BUTTONS.map((b) => (
                     <Button
+                        key={b.ruling}
                         type="button"
-                        variant="secondary"
+                        variant={b.variant}
                         size="sm"
-                        disabled={saving}
-                        onClick={() => void rule("owner")}
+                        disabled={saving !== null}
+                        aria-busy={saving === b.ruling}
+                        onClick={() => void rule(b.ruling)}
                     >
-                        I was right
+                        {saving === b.ruling && (
+                            <Loader2
+                                aria-hidden
+                                className="animate-spin motion-reduce:animate-none"
+                            />
+                        )}
+                        {b.label}
                     </Button>
-                    <Button
-                        type="button"
-                        size="sm"
-                        disabled={saving}
-                        onClick={() => void rule("model")}
-                    >
-                        The model was right
-                    </Button>
-                    <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        disabled={saving}
-                        onClick={() => void rule("both")}
-                    >
-                        Both stand
-                    </Button>
-                </div>
-            ) : (
-                <p className="text-sm text-text-muted">
-                    {RECORDED_TEXT[recorded]}
-                </p>
-            )}
+                ))}
+                {saving !== null && (
+                    <span role="status" className="text-xs text-text-muted">
+                        Recording the ruling…
+                    </span>
+                )}
+            </div>
         </form>
     );
 }

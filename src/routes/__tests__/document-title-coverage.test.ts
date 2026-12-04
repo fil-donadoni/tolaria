@@ -14,7 +14,10 @@ const ROUTES_DIR = path.resolve(__dirname, "..");
 
 // Layout routes render nothing but an `Outlet` — the page inside names the
 // tab. Adding a file here means asserting it is NOT a page.
-const LAYOUT_ROUTES = new Set(["admin/admin-layout.route.tsx"]);
+const LAYOUT_ROUTES = new Set([
+    "admin/admin-layout.route.tsx",
+    "admin/admin-verdicts-layout.route.tsx",
+]);
 
 // A route satisfies the guard by calling the hook itself, or by rendering a
 // frame that owns the title for a whole section (`AdminPageFrame` receives the

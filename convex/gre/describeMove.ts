@@ -30,7 +30,9 @@ function cardName(obj: Named): string {
     return (id ? tryGetDefinition(id)?.name : undefined) ?? obj.id;
 }
 
-function instanceName(state: GameState, id: string): string {
+/** The name of the card instance `id` wherever it sits in `state`, else the
+ *  id itself. */
+export function instanceName(state: GameState, id: string): string {
     const c = findCardInAnyZone(state, id);
     return c ? cardName(c) : id;
 }

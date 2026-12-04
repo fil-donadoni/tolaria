@@ -246,6 +246,11 @@ export const SHELL_ROUTE_RULES: readonly ShellRouteRule[] = [
         why: "Admin page — verdict review, reached and left through the admin nav.",
     },
     {
+        pattern: "/admin/verdicts/$verdictId",
+        mode: "browse",
+        why: "Admin page — one disagreement opened from verdict review, left back to its list.",
+    },
+    {
         pattern: "/admin/bot-findings",
         mode: "browse",
         why: "Admin page — Bot Findings, reached and left through the admin nav.",
