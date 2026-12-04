@@ -9,6 +9,7 @@ import {
     reviewPositionBlock,
     type ReviewPosition,
 } from "@convex/playbookReviewFile";
+import { movesLine } from "../playbook-review-model";
 import PlaybookReviewPanel from "../playbook-review-panel";
 
 const mutation = vi.fn();
@@ -95,7 +96,14 @@ describe("Playbook review (issue #11779)", () => {
         await waitFor(() =>
             expect(screen.getAllByTestId("playbook-review-row")).toHaveLength(2)
         );
+        // Both moves the owner rules between, in the list and the detail.
+        expect(
+            screen.getAllByTestId("playbook-review-row")[0].textContent
+        ).toContain("Model: play Plains · Bot: pass");
         fireEvent.click(screen.getAllByTestId("playbook-review-row")[0]);
+        expect(screen.getByTestId("playbook-review-moves").textContent).toBe(
+            "Model: play Plains · Bot: pass"
+        );
         expect(screen.getByTestId("playbook-review-detail")).toBeTruthy();
         // The board is the disagreement review's, asked for this spec.
         expect(queried).toContainEqual({
@@ -125,6 +133,19 @@ describe("Playbook review (issue #11779)", () => {
         });
         expect(back.rulings.has("g#2")).toBe(false);
         expect(mutation).not.toHaveBeenCalled();
+    });
+
+    it("says when the model and the Bot played the same move, never for a move in no candidate (issue #11795)", () => {
+        const agree = { ...position("g#1"), botPickIndex: 1 };
+        expect(movesLine(agree)).toBe("Model and Bot: play Plains");
+        const lost = {
+            ...position("g#1"),
+            botPickIndex: 9,
+            model: { ...position("g#1").model, verdictIndexes: [8] },
+        };
+        expect(movesLine(lost)).toBe(
+            "Model: (no candidate) · Bot: (no candidate)"
+        );
     });
 
     it("resumes a file ruled in part", async () => {

@@ -5,6 +5,7 @@ import PlaybookReviewRuling from "./playbook-review-ruling";
 import {
     reviewCandidateMarks,
     reviewRulingLabel,
+    movesLine,
 } from "./playbook-review-model";
 
 /**
@@ -48,6 +49,12 @@ export default function PlaybookReviewDetail({
             <VerdictRealBoard
                 judgement={{ spec: position.spec, seat: position.seat }}
             />
+            <p
+                data-testid="playbook-review-moves"
+                className="text-sm font-semibold text-text"
+            >
+                {movesLine(position)}
+            </p>
             <ol className="flex flex-col gap-1">
                 {marks.map((m, i) => (
                     <li
@@ -64,7 +71,9 @@ export default function PlaybookReviewDetail({
                             </span>
                         )}
                         {m.bot && (
-                            <span className="text-xs text-text-muted">Bot</span>
+                            <span className="text-xs font-semibold text-signal-opponent">
+                                Bot
+                            </span>
                         )}
                         {m.owner && (
                             <span className="text-xs font-semibold text-text">
