@@ -14,7 +14,8 @@ import { useMyCurrentLimitedEvents } from "~/hooks/useLimitedEvent";
 import { toPresetLobbyDeck, type LobbyDeck } from "~/lib/deckTypes";
 import { lastMatchView, yourTables, type TableRow } from "~/lib/lobbyHome";
 import { loadSetup, reconcileSetup, startRequest } from "~/lib/matchSetup";
-import { storeSession, type DeckFormatFilter } from "~/lib/session";
+import { storeSession } from "~/lib/session";
+import type { FormatId } from "@convex/formats";
 import { LOBBY_BG } from "~/components/ui/ambient-backgrounds";
 import { Banner } from "~/components/ui/banner";
 import LoadingScreen from "~/components/ui/loading-screen";
@@ -94,12 +95,8 @@ function Lobby() {
         );
         void navigate({ to: "/game" });
     };
-    const newDeck = (format: DeckFormatFilter) =>
-        void navigate({
-            to: "/decks/create",
-            // "All" seeds nothing: the builder falls back to its default.
-            search: format === "all" ? {} : { format },
-        });
+    const newDeck = (format: FormatId) =>
+        void navigate({ to: "/decks/create", search: { format } });
 
     // Constructed and Limited take the half Last Match leaves; with no Last
     // Match to show, they share the whole row.

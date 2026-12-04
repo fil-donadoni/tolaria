@@ -4,7 +4,7 @@ import {
     isOfferedDifficulty,
     type Difficulty,
 } from "@convex/gre/difficulty";
-import { isFormatId, type FormatId } from "@convex/formatAdmission";
+import type { FormatId } from "@convex/formatAdmission";
 
 const GAME_KEY = "tolaria:gameId";
 const PLAYER_KEY = "tolaria:playerId";
@@ -81,27 +81,16 @@ export function storeGamesFormat(format: GamesFormat) {
     localStorage.setItem(GAMES_FORMAT_KEY, String(format));
 }
 
-/** The deck-list Format filter (PRD #509, ADR 0036, issue #513). `"all"` shows
- *  every deck regardless of Format; a `FormatId` narrows the list to that
- *  Format. Navigation only — it never gates play. Distinct from the creation
- *  select (#510): this one has an `"all"` option and never sets a deck's
- *  Format. */
-export type DeckFormatFilter = "all" | FormatId;
-export const DEFAULT_DECK_FORMAT_FILTER: DeckFormatFilter = "all";
-
-/** The last-chosen deck-list Format filter, persisted client-side so it
- *  survives a reload (#513 acceptance). Falls back to `"all"` when unset or
- *  when the stored value is no longer a valid Format (e.g. a renamed id). */
-export function getStoredDeckFormatFilter(): DeckFormatFilter {
-    const stored = localStorage.getItem(DECK_FORMAT_FILTER_KEY);
-    if (stored === "all" || (stored !== null && isFormatId(stored))) {
-        return stored;
-    }
-    return DEFAULT_DECK_FORMAT_FILTER;
+/** The deck shelf's remembered Format (PRD #509, ADR 0036, issues #513 and
+ *  #11692): the raw stored string, `null` when unset. Resolved against the
+ *  shelf's Formats by `resolveShelfFormat` — a stale value (an old "all", a
+ *  retired id) falls back to the first Format there, not here. */
+export function getStoredShelfFormat(): string | null {
+    return localStorage.getItem(DECK_FORMAT_FILTER_KEY);
 }
 
-export function storeDeckFormatFilter(filter: DeckFormatFilter) {
-    localStorage.setItem(DECK_FORMAT_FILTER_KEY, filter);
+export function storeShelfFormat(format: FormatId) {
+    localStorage.setItem(DECK_FORMAT_FILTER_KEY, format);
 }
 
 /** The deck list's second-level Limited Origin filter (issue #2818): `"all"`
