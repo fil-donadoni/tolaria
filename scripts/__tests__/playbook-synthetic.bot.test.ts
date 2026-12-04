@@ -14,6 +14,7 @@ import {
     assertNoExamSide,
     classWeights,
     judgeRows,
+    ownerSample,
     planGames,
     selectPositions,
     spreadOverPlans,
@@ -28,6 +29,7 @@ import {
     type SeatedDeck,
 } from "../lib/playbook-synthetic-decks";
 import { parsePlaybookSyntheticArgs } from "../lib/playbook-synthetic-args";
+import { parseReviewFile } from "../../convex/playbookReviewFile";
 import type { JudgeCall, JudgeModel } from "../lib/verdict-judge-model";
 
 function gameOn(side: "playbook" | "exam", from = 0): string {
@@ -339,6 +341,46 @@ describe("the population (issue #11346)", () => {
         expect(
             planGames(decks, { games: 6, seed: 3, iterations: 400 })
         ).toEqual(games);
+    });
+});
+
+describe("the owner sample (issue #11779)", () => {
+    it("carries a block per position the review page reads back", () => {
+        const rows = [0, 1, 2].map((i) => {
+            const r = row(gameOn("playbook", i * 30), "land-drop", "aggro", i);
+            return {
+                ...r,
+                decisionClass: "land-drop",
+                judged: {
+                    position: r.position,
+                    answer: {
+                        model: "m",
+                        effort: "high",
+                        promptVersion: "judge-2",
+                        textsRead: [
+                            { name: "guidelines/land-drop", sha256: "x" },
+                        ],
+                        reasoning: "Play the land.",
+                        factors: ["mana"],
+                        verdictIndexes: [1],
+                    },
+                    move: "play Forest",
+                },
+            };
+        });
+        const file = parseReviewFile(ownerSample(rows, 2, 7));
+        expect(file.positions).toHaveLength(2);
+        const [first] = file.positions;
+        expect(first.decisionClass).toBe("land-drop");
+        expect(first.seat).toBe("me");
+        expect(first.candidates.map((c) => c.label)).toEqual([
+            "pass",
+            "play Forest",
+        ]);
+        expect(first.model).toMatchObject({
+            verdictIndexes: [1],
+            textsRead: ["guidelines/land-drop"],
+        });
     });
 });
 
