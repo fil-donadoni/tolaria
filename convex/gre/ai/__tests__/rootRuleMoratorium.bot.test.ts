@@ -29,7 +29,13 @@ import {
 } from "../searchVariant";
 import { selectRootMove, type Edge, type Node } from "../../search";
 import type { Move } from "../../moves";
-import { BLADE_SCENARIOS, runBladeScenario } from "../blade";
+import {
+    BLADE_SCENARIOS,
+    bladeScenarioAtSeed,
+    bladeScenarioSeeds,
+    runBladeScenario,
+    type BladeSeedResult,
+} from "../blade";
 
 // ---------------------------------------------------------------------------
 // 1. The frozen union
@@ -392,34 +398,64 @@ describe("a blade entry that depends on a rule flips when the rule is disabled",
     // proves the knob.)
     const LABEL =
         "activation timing: holds a sacrifice engine through its own main phase";
+    const entry = BLADE_SCENARIOS.find((s) => s.label === LABEL);
+    if (!entry) throw new Error(`blade entry "${LABEL}" not found`);
+    // The entry's own seeds, every one: the knob is read the way
+    // `BLADE_VARIANT=no-rule:<mechanism>` reads it, as the ENTRY turning
+    // red. One seed is a coin a refit of the fitted weights can flip
+    // while the rule stays load-bearing on the others (every new blade
+    // entry moves the fit, issue #10631). Fixed iterations, never
+    // wall-clock, so the verdict is byte-reproducible.
+    // Both arms run with the Saturation Prior off (issue #9095): with it
+    // the search holds the engine on its own on most seeds of the entry,
+    // so the rule would no longer be what the difference measures. The
+    // plumbing under test is the same either way.
+    const priorOff = LADDER_VARIANTS["no-saturation-prior"];
+    const ruleOff = {
+        ...noRuleVariant(`${NO_RULE_VARIANT_PREFIX}hold-trick`),
+        evalWeights: priorOff.evalWeights,
+    };
+    // Cost (issue #11773): the searches are the whole cost — one seed's
+    // costs ~2.5 s in either arm at 453a4b2b6, the scenario build ~2 ms —
+    // and ten of them in one case outran the 60 s ceiling under the health
+    // lane's load. So each arm pays only what its question needs, in cases
+    // a contended gate cannot time out (the issue #10619 split).
 
-    it("`hold-trick` is what holds the sacrifice engine in its own main phase", () => {
-        const entry = BLADE_SCENARIOS.find((s) => s.label === LABEL);
-        if (!entry) throw new Error(`blade entry "${LABEL}" not found`);
-        // The entry's own seeds, every one: the knob is read the way
-        // `BLADE_VARIANT=no-rule:<mechanism>` reads it, as the ENTRY turning
-        // red. One seed is a coin a refit of the fitted weights can flip
-        // while the rule stays load-bearing on the others (every new blade
-        // entry moves the fit, issue #10631). Fixed iterations, never
-        // wall-clock, so the verdict is byte-reproducible.
-        // Both arms run with the Saturation Prior off (issue #9095): with it
-        // the search holds the engine on its own on most seeds of the entry,
-        // so the rule would no longer be what the difference measures. The
-        // plumbing under test is the same either way.
-        const priorOff = LADDER_VARIANTS["no-saturation-prior"];
+    // Rule ON asks a UNIVERSAL question — `pass` on every seed — so every
+    // seed runs, one case each.
+    it.each(bladeScenarioSeeds(entry))(
+        "with `hold-trick` on, seed %i holds the engine (passes)",
+        (seed) => {
+            const baseline = runBladeScenario(
+                bladeScenarioAtSeed(entry, seed),
+                priorOff
+            );
+            expect(baseline.ok, baseline.failureMessage).toBe(true);
+            expect(baseline.seeds.map((s) => s.move?.kind)).toEqual(["pass"]);
+        }
+    );
 
-        const baseline = runBladeScenario(entry, priorOff);
-        expect(baseline.ok, baseline.failureMessage).toBe(true);
-        expect(baseline.seeds.map((s) => s.move?.kind)).toEqual(
-            baseline.seeds.map(() => "pass")
-        );
-
-        const withoutRule = runBladeScenario(entry, {
-            ...noRuleVariant(`${NO_RULE_VARIANT_PREFIX}hold-trick`),
-            evalWeights: priorOff.evalWeights,
-        });
-        expect(withoutRule.ok).toBe(false);
-        expect(withoutRule.seeds.map((s) => s.move?.kind)).toContain(
+    // Rule OFF asks an EXISTENTIAL one — is the entry red, and does some
+    // seed activate the engine? — so its seeds run in declared order and
+    // stop at the first point where both are answered. The verdict reads
+    // exactly as the whole-entry run did; it only stops paying for seeds
+    // that cannot change it.
+    it("`hold-trick` off: the entry turns red, a seed activates the engine", () => {
+        const withoutRule: BladeSeedResult[] = [];
+        for (const seed of bladeScenarioSeeds(entry)) {
+            withoutRule.push(
+                ...runBladeScenario(bladeScenarioAtSeed(entry, seed), ruleOff)
+                    .seeds
+            );
+            if (
+                withoutRule.some((s) => !s.ok) &&
+                withoutRule.some((s) => s.move?.kind === "activate-ability")
+            ) {
+                break;
+            }
+        }
+        expect(withoutRule.every((s) => s.ok)).toBe(false);
+        expect(withoutRule.map((s) => s.move?.kind)).toContain(
             "activate-ability"
         );
     });
