@@ -59,3 +59,20 @@ is a percentage and that it clears the `cardsSquare` floor in
 CSS ↔ typed mirror owns that) nor the `v/h ≈ 63/88` relation, which a single
 value cannot express. A test that pins a look the ADR does not own is a test
 that only ever blocks the next intentional change to it.
+
+## Amendment (issue #11659, PRD #11621 § H): the board ground is the Playmat at 1.5
+
+§2's cold graphite ground stays the page ground everywhere. The **in-game**
+ground changes: the shared ambient recipe (faint art at 8% opacity, warm/cool
+glows, arcane ring) gives way to the **Playmat** chosen in prototype
+(`prototype/board-ground`, verdict 2026-12-02): a lobby illustration fully
+present at the edges of the table, a calm near-flat `surface-base` ellipse
+under the battlefield rows that fades into the art over ~70% of its radius, grain
+and a vignette. **Intensity 1.5** scales the art's 0.6 base opacity to 0.9.
+
+The cards never sit on the picture: the ellipse is 96% opaque at the centre,
+so card contrast is unchanged; axe reports text over an image as
+"incomplete", so the `check:ui` walk is evidence for the cards, not a proof for
+text near the edges. The ambient page ground keeps serving the lobby and the other pages;
+only `BoardBackground` changes. Implemented in `board-playmat-ground.tsx`,
+constants in `board-playmat.ts`.
