@@ -3,8 +3,13 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 import { defineCard } from "../../../../convex/cards/types";
+import type {
+    PermanentView,
+    TriggerStateView,
+} from "../../../../convex/cards/types";
 import { equipAbility } from "../../../../convex/cards/abilities/equipment";
 import { diedTrigger } from "../../../../convex/cards/abilities/triggers/diedTrigger";
+import { enteredTrigger } from "../../../../convex/cards/abilities/triggers/enteredTrigger";
 
 // Fetchland family (issue #677) — "{T}, Pay 1 life, Sacrifice this land:
 // Search your library for a [Subtype] or [Subtype] card, put it onto the
@@ -323,6 +328,129 @@ export const bladeOfTheBloodchief = defineCard(() => ({
             id: "blade-of-the-bloodchief-equip",
             cost: { generic: 1 },
             oracleText: "Equip {1}",
+        }),
+    ],
+}));
+
+/** Permanents of `subtype` that `controllerId` controls, other than
+ *  `exceptInstanceId` (the permanent that just entered). Reads the trigger
+ *  state view, which carries each permanent's subtypes (CR 205.3i). */
+function otherSubtypeControlled(
+    state: TriggerStateView | undefined,
+    controllerId: string,
+    subtype: string,
+    exceptInstanceId: string
+): number {
+    if (!state) return 0;
+    let count = 0;
+    for (const player of state.players)
+        for (const card of player.battlefield)
+            if (
+                card.controllerId === controllerId &&
+                card.id !== exceptInstanceId &&
+                card.subtypes.includes(subtype)
+            )
+                count++;
+    return count;
+}
+
+/** Is the entering permanent a `subtype` controlled by the source's
+ *  controller (CR 603.6a, 109.2)? The event payload carries no subtypes, so it
+ *  is read off the battlefield view. */
+function enteredSubtypeYouControl(
+    state: TriggerStateView | undefined,
+    self: PermanentView,
+    subtype: string,
+    instanceId: string
+): boolean {
+    if (!state) return false;
+    for (const player of state.players)
+        for (const card of player.battlefield)
+            if (card.id === instanceId)
+                return (
+                    card.controllerId === self.controllerId &&
+                    card.subtypes.includes(subtype)
+                );
+    return false;
+}
+
+// Valakut, the Molten Pinnacle — Land (ZEN, issue #10606, modern-titan-shift).
+// "This land enters tapped. Whenever a Mountain you control enters, if you
+// control at least five other Mountains, you may have this land deal 3 damage
+// to any target. {T}: Add {R}."
+// One Oracle line = one trigger (CR 603.2). The "if" is an intervening-if
+// (CR 603.4): checked when the Mountain enters AND again on resolution,
+// counting Mountains other than the one that entered. The target is chosen as
+// the trigger goes on the stack (CR 603.3d); the "may" is a cost-free `mayPay`
+// decided on resolution.
+// hand-tail: Whenever a Mountain you control enters, if you control at least five other Mountains, you may have this land deal 3 damage to any target. (#10606)
+export const valakutTheMoltenPinnacle = defineCard(() => ({
+    id: "37bce60d-2cb0-4772-9f5c-122a7ed426a0",
+    name: "Valakut, the Molten Pinnacle",
+    rarity: "rare",
+    oracleText:
+        "This land enters tapped.\nWhenever a Mountain you control enters, if you control at least five other Mountains, you may have this land deal 3 damage to any target.\n{T}: Add {R}.",
+    manaCost: { X: 0 },
+    types: ["Land"],
+    entersTapped: true,
+    activatedAbilities: [
+        {
+            id: "valakut-the-molten-pinnacle-mana",
+            oracleText: "{T}: Add {R}.",
+            cost: { tap: true },
+            useStack: false,
+            manaProduced: { R: 1 },
+        },
+    ],
+    triggeredAbilities: [
+        enteredTrigger({
+            id: "valakut-the-molten-pinnacle-mountain-damage",
+            oracleText:
+                "Whenever a Mountain you control enters, if you control at least five other Mountains, you may have this land deal 3 damage to any target.",
+            scope: "yours",
+            // CR 603.4: the trigger only goes on the stack if the "if" holds, so
+            // the count gates `matches` too; `interveningIf` is the re-check on
+            // resolution.
+            condition: (event, self, state) =>
+                enteredSubtypeYouControl(
+                    state,
+                    self,
+                    "Mountain",
+                    event.instanceId
+                ) &&
+                otherSubtypeControlled(
+                    state,
+                    self.controllerId,
+                    "Mountain",
+                    event.instanceId
+                ) >= 5,
+            interveningIf: (event, self, state) =>
+                otherSubtypeControlled(
+                    state,
+                    self.controllerId,
+                    "Mountain",
+                    event.instanceId
+                ) >= 5,
+            targetRequirement: { type: "any", count: 1 },
+            effects: [
+                {
+                    op: "mayPay",
+                    player: "controller",
+                    prompt: "Have this land deal 3 damage to the target?",
+                    bind: "$damage",
+                },
+                {
+                    op: "if",
+                    predicate: { binding: "$damage" },
+                    then: [
+                        {
+                            op: "dealDamage",
+                            amount: 3,
+                            to: { target: 0 },
+                        },
+                    ],
+                },
+            ],
         }),
     ],
 }));
