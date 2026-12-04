@@ -17,7 +17,12 @@
  * only inside the admin gate, which no product surface passes through, and
  * its page module is placed by the scope's staff-only rule. The
  * design-system page sits under the same layout but renders a walked module,
- * so an edit to its row stays global.
+ * so an edit to its row stays global. Such a route's `SHELL_ROUTE_RULES` row
+ * may carry a `$param` (the same ruling: without it no new dynamic staff-only
+ * route could ever leave the full lane): a new plain `browse` row whose
+ * pattern is EXACTLY a staff-only route's path in the new router, and which
+ * overlaps no row already in the table, so the first-match lookup gives every
+ * other pathname the row it had.
  *
  * FAIL-CLOSED, by reconstruction. Removing the recognised new blocks from the
  * new source must give back the OLD source byte for byte, so an edited row, a
@@ -40,18 +45,44 @@ const STATIC_PATH = /^\/[a-z0-9/-]*$/;
 const SHELL_RULE =
     /^ {4}\{\n {8}pattern: "([^"\n]+)",\n {8}mode: "browse",\n {8}why: "[^"\n]*",\n {4}\},\n/gm;
 
+/** Every row's pattern, whatever its mode or keys. */
+const SHELL_RULE_PATTERN = /^ {8}pattern: "([^"\n]+)",$/gm;
+
 const ROUTE_BLOCK =
     /(?:^\/\/.*\n)*^const (\w+Route) = createRoute\(\{\n {4}getParentRoute: \(\) => rootRoute,\n {4}path: "([^"\n]+)",\n {4}component: lazyRouteComponent\(\s*\(\) => import\("\.\/routes\/[\w-]+\.route"\),?\s*\),\n\}\);\n\n/gm;
 
-/** Only new `SHELL_ROUTE_RULES` rows of a static path, `browse`, with no other
- *  key (a return target or chrome flag can reach beyond the row's own page). */
+/** Could one pathname match both patterns (same depth, every segment equal
+ *  or a `$param` on either side)? */
+function patternsOverlap(a: string, b: string): boolean {
+    const as = a.split("/");
+    const bs = b.split("/");
+    return (
+        as.length === bs.length &&
+        as.every(
+            (seg, i) =>
+                seg === bs[i] || seg.startsWith("$") || bs[i].startsWith("$")
+        )
+    );
+}
+
+/** Only new `SHELL_ROUTE_RULES` rows, `browse`, with no other key (a return
+ *  target or chrome flag can reach beyond the row's own page), each of a
+ *  static path — or the path of a staff-only route (`staffPatterns`, from
+ *  `staffOnlyRoutePatterns`) overlapping no row of the old table. */
 export function isAdditiveShellRule(
     oldSource: string,
-    newSource: string
+    newSource: string,
+    staffPatterns: ReadonlySet<string> = new Set()
 ): boolean {
     const open = newSource.indexOf("export const SHELL_ROUTE_RULES");
     const close = newSource.indexOf("\n]", open);
     if (open === -1 || close === -1) return false;
+    const oldPatterns = [...oldSource.matchAll(SHELL_RULE_PATTERN)].map(
+        (m) => m[1]
+    );
+    const isStaffRow = (pattern: string) =>
+        staffPatterns.has(pattern) &&
+        !oldPatterns.some((p) => patternsOverlap(p, pattern));
     let added = 0;
     const stripped = newSource.replace(
         SHELL_RULE,
@@ -59,7 +90,7 @@ export function isAdditiveShellRule(
             const isNew =
                 at > open &&
                 at < close &&
-                STATIC_PATH.test(pattern) &&
+                (STATIC_PATH.test(pattern) || isStaffRow(pattern)) &&
                 !oldSource.includes(`pattern: "${pattern}"`);
             if (!isNew) return row;
             added += 1;
@@ -128,6 +159,35 @@ function staffOnlyRoutes(source: string): Set<string> {
     );
 }
 
+/** The full paths of the staff-only routes of a router source — each
+ *  route's `path` joined down its parent chain from `rootRoute`. A chain
+ *  through a block the pattern does not read yields no path (fail-closed). */
+export function staffOnlyRoutePatterns(source: string): Set<string> {
+    const parentOf = new Map<string, string>();
+    const pathOf = new Map<string, string>();
+    for (const m of source.matchAll(ANY_ROUTE_BLOCK)) {
+        parentOf.set(m[1], m[2]);
+        pathOf.set(m[1], m[3]);
+    }
+    const fullPath = (name: string, depth = 0): string | null => {
+        const own = pathOf.get(name);
+        const parent = parentOf.get(name);
+        if (own === undefined || parent === undefined || depth > 32)
+            return null;
+        if (parent === "rootRoute") return own;
+        const base = fullPath(parent, depth + 1);
+        if (base === null) return null;
+        if (own === "/") return base;
+        return `${base.replace(/\/$/, "")}/${own.replace(/^\//, "")}`;
+    };
+    const patterns = new Set<string>();
+    for (const name of staffOnlyRoutes(source)) {
+        const full = fullPath(name);
+        if (full !== null) patterns.add(full);
+    }
+    return patterns;
+}
+
 /** `source` without the named routes: their blocks, their lines in the route
  *  tree, and the `addChildren([…])` wrappers they open, children included. */
 function withoutRoutes(source: string, names: ReadonlySet<string>): string {
@@ -180,7 +240,8 @@ export function isStaffOnlyRouteEdit(
 }
 
 /** The changed paths whose diff against the merge-base only registers a new
- *  static route, or (the router) only touches staff-only routes. Anything that cannot be read stays out of the set: the scope
+ *  static route, or only touches staff-only routes (the router) or adds
+ *  their rows (the shell table). Anything that cannot be read stays out of the set: the scope
  *  walks MORE, never less. */
 export function additiveRegistrationsSinceBase(
     changed: readonly string[],
@@ -194,7 +255,17 @@ export function additiveRegistrationsSinceBase(
                 isAdditiveRouteRegistration(before, after) ||
                 isStaffOnlyRouteEdit(before, after),
         ],
-        [SHELL_CHROME_FILE, isAdditiveShellRule],
+        [
+            SHELL_CHROME_FILE,
+            (before: string, after: string) =>
+                isAdditiveShellRule(
+                    before,
+                    after,
+                    staffOnlyRoutePatterns(
+                        fs.readFileSync(path.join(root, ROUTER_FILE), "utf8")
+                    )
+                ),
+        ],
     ] as const;
     for (const [file, rule] of rules) {
         if (!changed.includes(file)) continue;

@@ -5,6 +5,7 @@ import {
     isAdditiveRouteRegistration,
     isAdditiveShellRule,
     isStaffOnlyRouteEdit,
+    staffOnlyRoutePatterns,
 } from "../lib/ui-route-registration-edits";
 
 const row = (pattern: string, extra = "") =>
@@ -175,6 +176,105 @@ describe("isStaffOnlyRouteEdit", () => {
             "        adminVerdictsRoute.addChildren([\n            adminVerdictsIndexRoute,\n            adminVerdictRoute,\n        ]),\n"
         );
         expect(isStaffOnlyRouteEdit(old, next)).toBe(true);
+    });
+
+    const nested = router(
+        route(
+            "adminVerdictsRoute",
+            "adminRoute",
+            "verdicts",
+            "admin/admin-verdicts-layout"
+        ) +
+            route(
+                "adminVerdictsIndexRoute",
+                "adminVerdictsRoute",
+                "/",
+                "admin/admin-verdicts"
+            ) +
+            route(
+                "adminVerdictRoute",
+                "adminVerdictsRoute",
+                "$verdictId",
+                "admin/admin-verdict"
+            ),
+        "        adminVerdictsRoute.addChildren([\n            adminVerdictsIndexRoute,\n            adminVerdictRoute,\n        ]),\n"
+    );
+
+    it("joins each staff-only route's path down its parent chain", () => {
+        expect([...staffOnlyRoutePatterns(nested)].sort()).toEqual([
+            "/admin/verdicts",
+            "/admin/verdicts/$verdictId",
+        ]);
+    });
+
+    it("gives no path to a route whose chain runs through an unread block", () => {
+        expect(
+            staffOnlyRoutePatterns(
+                nested.replace(
+                    'getParentRoute: () => adminVerdictsRoute,\n    path: "$verdictId"',
+                    'getParentRoute: () => elsewhereRoute,\n    path: "$verdictId"'
+                )
+            )
+        ).toEqual(new Set(["/admin/verdicts"]));
+    });
+
+    describe("a dynamic shell row for a staff-only route", () => {
+        const staff = staffOnlyRoutePatterns(nested);
+        const shell = table(row("/"), row("/admin/verdicts"));
+
+        it("is additive when it is a staff-only route's path", () => {
+            expect(
+                isAdditiveShellRule(
+                    shell,
+                    table(
+                        row("/"),
+                        row("/admin/verdicts"),
+                        row("/admin/verdicts/$verdictId")
+                    ),
+                    staff
+                )
+            ).toBe(true);
+        });
+
+        it.each([
+            ["with no staff-only route behind it", new Set<string>()],
+            [
+                "for a path that is not a staff-only route's",
+                new Set(["/admin/verdicts/$other"]),
+            ],
+        ])("is refused %s", (_label, patterns) => {
+            expect(
+                isAdditiveShellRule(
+                    shell,
+                    table(
+                        row("/"),
+                        row("/admin/verdicts"),
+                        row("/admin/verdicts/$verdictId")
+                    ),
+                    patterns
+                )
+            ).toBe(false);
+        });
+
+        it("is refused when it overlaps a row already in the table", () => {
+            const withSibling = table(
+                row("/"),
+                row("/admin/verdicts"),
+                row("/admin/verdicts/export")
+            );
+            expect(
+                isAdditiveShellRule(
+                    withSibling,
+                    table(
+                        row("/"),
+                        row("/admin/verdicts"),
+                        row("/admin/verdicts/$verdictId"),
+                        row("/admin/verdicts/export")
+                    ),
+                    staff
+                )
+            ).toBe(false);
+        });
     });
 
     it("accepts removing a staff-only route", () => {
