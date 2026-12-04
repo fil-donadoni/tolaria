@@ -3703,9 +3703,10 @@ export const SURFACES: readonly Surface[] = [
         // "measured where it exists".
         //
         // Walked over the lane's OWN deck (issue #11778): an empty Zone
-        // renders no zone controls at all (issue #11656), so `/decks/create`
-        // has no `Columns` trigger and no `Add Maindeck column` to press. Its
-        // Maindeck's tiles print card faces, hence `cards`.
+        // renders no zone controls at all (`deck-zone-surface.tsx`'s
+        // `isEmpty` branch), so `/decks/create` has no `Columns` trigger and
+        // no `Add Maindeck column` to press. Its Maindeck's tiles print card
+        // faces, hence `cards`.
         cards: true,
         mounts: ["src/components/deckbuilder/zone-columns-sheet.tsx"],
         entries: ["src/routes/deck-builder.route.tsx"],
