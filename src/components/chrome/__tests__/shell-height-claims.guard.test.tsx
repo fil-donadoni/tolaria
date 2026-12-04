@@ -728,6 +728,31 @@ const ROUTE_ROOTS: Record<
         routePath: "/admin/verdicts",
         files: [{ rel: "components/admin/admin-page-frame.tsx" }],
     },
+    AdminVerdictsLayoutRoute: {
+        // PRD issue #11330: the layout holds the loaded judge file in a
+        // context and renders the matched child — no box of its own, so the
+        // root `<main>` lays out is the child page's frame.
+        routePath: "/admin/verdicts",
+        files: [
+            {
+                rel: "components/admin/admin-page-frame.tsx",
+                renderedThrough: [
+                    {
+                        rel: "routes/admin/admin-verdicts-layout.route.tsx",
+                        component: "DisagreementReviewProvider",
+                    },
+                    {
+                        rel: "components/admin/disagreement-review-provider.tsx",
+                        component: "DisagreementReviewContext",
+                    },
+                ],
+            },
+        ],
+    },
+    AdminVerdictDisagreementRoute: {
+        routePath: "/admin/verdicts/v1-abc123",
+        files: [{ rel: "components/admin/admin-page-frame.tsx" }],
+    },
     AdminBugReportsRoute: {
         routePath: "/admin/bug-reports",
         files: [{ rel: "components/admin/admin-page-frame.tsx" }],
