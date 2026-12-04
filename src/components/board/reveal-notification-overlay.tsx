@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useGameContext } from "~/hooks/useGameContext";
 import { Panel } from "~/components/ui/panel";
+import { X } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import RevealDrainBar from "./reveal-drain-bar";
 import CardImage from "~/components/cards/card-image";
@@ -102,9 +103,9 @@ export default function RevealNotificationOverlay() {
                         size="xs"
                         onClick={() => dismiss(active.id)}
                         aria-label="Dismiss reveal"
-                        className="min-h-[max(var(--touch-min),1.5rem)] min-w-[max(var(--touch-min),1.5rem)] px-1 text-sm leading-none"
+                        className="min-h-[max(var(--touch-min),1.5rem)] min-w-[max(var(--touch-min),1.5rem)] px-1"
                     >
-                        ×
+                        <X aria-hidden className="size-4" />
                     </Button>
                 </div>
                 {active.kind === "fail-to-find" ? (

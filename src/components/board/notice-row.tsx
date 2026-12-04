@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { X } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { withSymbols } from "~/lib/oracle-text";
 import { NOTICE_NEWS_MS, type NoticeItem } from "~/lib/notice-queue";
@@ -44,9 +45,9 @@ export default function NoticeRow({ item }: { item: NoticeItem }) {
                 size="xs"
                 onClick={item.onDismiss}
                 aria-label={alarm ? "Dismiss error" : "Dismiss notice"}
-                className="min-h-[max(var(--touch-min),1.5rem)] min-w-[max(var(--touch-min),1.5rem)] px-1 text-sm leading-none"
+                className="min-h-[max(var(--touch-min),1.5rem)] min-w-[max(var(--touch-min),1.5rem)] px-1"
             >
-                ×
+                <X aria-hidden className="size-4" />
             </Button>
         </li>
     );

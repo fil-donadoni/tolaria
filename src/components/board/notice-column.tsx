@@ -4,6 +4,7 @@ import {
     orderNotices,
     type NoticeItem,
 } from "~/lib/notice-queue";
+import { Panel } from "~/components/ui/panel";
 import NoticeRow from "./notice-row";
 
 /** The ONE home of every in-game notice (issue #11644, PRD #11621 § C): a
@@ -62,11 +63,16 @@ export default function NoticeColumn({
             data-testid="notice-column"
             className="pointer-events-none fixed left-1/2 top-12 z-modal flex -translate-x-1/2 justify-center max-sm:w-[calc(100vw-2rem)] max-sm:max-w-sm sm:top-14"
         >
-            <ul className="pointer-events-auto flex w-full min-w-0 max-w-md flex-col divide-y divide-[var(--hairline)] rounded-md border border-[var(--hairline-strong)] bg-surface shadow-lg">
-                {ordered.map((item) => (
-                    <NoticeRow key={item.key} item={item} />
-                ))}
-            </ul>
+            <Panel
+                density="compact"
+                className="pointer-events-auto w-full min-w-0 max-w-md p-0"
+            >
+                <ul className="flex flex-col divide-y divide-[var(--hairline)]">
+                    {ordered.map((item) => (
+                        <NoticeRow key={item.key} item={item} />
+                    ))}
+                </ul>
+            </Panel>
         </div>
     );
 }
