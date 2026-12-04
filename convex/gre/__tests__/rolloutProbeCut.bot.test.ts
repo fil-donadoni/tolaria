@@ -279,4 +279,105 @@ describe("rolloutProbeCandidates (ADR 0184, issue #10473)", () => {
         const at = once.map((m) => moves.indexOf(m));
         expect([...at].sort((a, b) => a - b)).toEqual(at);
     });
+
+    // Issue #11503 — the target-sign tie-break (off by default). Bolt's
+    // target variants are one kind and target slots enumerate seat by seat,
+    // p1 first, so enumeration order alone keeps a Bolt aimed at p1's side
+    // whoever casts it. With the tie-break, the kept Bolt is the one aimed
+    // away from the mover's Acting Player.
+    describe("target-sign tie-break (issue #11503)", () => {
+        const other = (id: string) => (id === "p1" ? "p2" : "p1");
+
+        /** `caster`'s precombat main: a land drop, a Bolt and one Mountain
+         *  to cast it, a Grizzly Bears on each side. */
+        function boltBoard(caster: string): GameState {
+            return makeState({
+                players: ["p1", "p2"].map((id) =>
+                    makePlayer(id, {
+                        hand:
+                            id === caster
+                                ? [
+                                      card(
+                                          MOUNTAIN,
+                                          "mountain-hand",
+                                          "hand",
+                                          id
+                                      ),
+                                      card(BOLT, "bolt", "hand", id),
+                                  ]
+                                : [],
+                        battlefield: [
+                            card(BEARS, `${id}-bears`, "battlefield", id),
+                            ...(id === caster
+                                ? [card(MOUNTAIN, "m1", "battlefield", id)]
+                                : []),
+                        ],
+                    })
+                ),
+                activePlayerId: caster,
+                priorityPlayerId: caster,
+                phase: "PRECOMBAT_MAIN",
+            });
+        }
+
+        /** p2's turn, controlled by p1 (CR 723.5). */
+        function controlledBoltBoard(): GameState {
+            const state = boltBoard("p2");
+            state.turnControls = [
+                { controlledId: "p2", controllerId: "p1", active: true },
+            ];
+            return state;
+        }
+
+        /** The side (the player, or the permanent's controller) of each kept
+         *  Bolt's target. */
+        function boltSides(state: GameState, moves: readonly Move[]) {
+            return moves.flatMap((m) => {
+                if (m.kind !== "cast-spell") return [];
+                const t = m.targets[0];
+                if (t.type === "player") return [t.id];
+                return state.players
+                    .filter((p) => p.battlefield.some((c) => c.id === t.id))
+                    .map((p) => p.id);
+            });
+        }
+
+        function keptSides(state: GameState, targetSign: boolean) {
+            const mover = state.activePlayerId;
+            const moves = enumerateMoves(state, mover);
+            expect(moves.length).toBeGreaterThan(ROLLOUT_PROBE_CAP);
+            const kept = rolloutProbeCandidates(
+                moves,
+                state,
+                ROLLOUT_PROBE_CAP,
+                targetSign ? { moverId: mover } : undefined
+            );
+            expect(kept.map((m) => m.kind).sort()).toEqual([
+                "cast-spell",
+                "pass",
+                "play-land",
+            ]);
+            return boltSides(state, kept);
+        }
+
+        it("keeps the first-enumerated Bolt without it, aimed at p1's side", () => {
+            expect(keptSides(boltBoard("p1"), false)).toEqual(["p1"]);
+            expect(keptSides(controlledBoltBoard(), false)).toEqual(["p1"]);
+        });
+
+        it("keeps a Bolt aimed away from the caster with it", () => {
+            for (const caster of ["p1", "p2"]) {
+                expect(keptSides(boltBoard(caster), true)).toEqual([
+                    other(caster),
+                ]);
+            }
+        });
+
+        // CR 723.5 — the controller decides what the controlled player's
+        // spells target: on p2's turn controlled by p1, the kept Bolt is the
+        // one aimed at p2's own side, p1's interest.
+        it("reads the mover's Acting Player on a controlled turn (CR 723.5)", () => {
+            expect(keptSides(controlledBoltBoard(), true)).toEqual(["p2"]);
+        });
+    });
 });

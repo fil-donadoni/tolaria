@@ -1,6 +1,8 @@
+import { misdirectedTargetCount } from "./ai/beneficence";
 import { getEffectivePower } from "./layers";
 import type { Move } from "./moves";
 import type { GameState } from "./state";
+import { actingPlayerFor } from "./turnControl";
 
 /** How many candidates the rollout's greedy pick probes on one ply (ADR 0184,
  *  amending ADR 0021; issue #10473): the ply's decline and the best
@@ -103,7 +105,15 @@ function loneAttackerPower(state: GameState, move: Move): number {
  *     the pumped creature's attack on its own leaves the playouts (a sorcery
  *     pump's race, the Bot-play sweep), and between nobody and everybody the
  *     pick declines. Read off the attacker's power, once per lone attacker.
- *  3. Enumeration order.
+ *  3. **Under `targetSign` only (issue #11503), fewer misdirected targets.**
+ *     The target variants of one announcement are one kind, and target
+ *     slots enumerate seat by seat: in enumeration order alone a ply wider
+ *     than `cap` keeps the removal aimed at the first seat and drops the one
+ *     aimed at the second. Read off `misdirectedTargetCount` for the mover's
+ *     Acting Player (CR 723.5): on a controlled turn the controller's
+ *     interest decides, never the controlled seat's. Off by default (the
+ *     `rollout-probe-target-sign` variant); the production cut is ADR 0184's.
+ *  4. Enumeration order.
  *
  *  No draw, no table: the rollout's random stream is consumed as before the
  *  cut. Ranking a copy of a kept play last (`collapseInterchangeableMoves`)
@@ -114,18 +124,31 @@ function loneAttackerPower(state: GameState, move: Move): number {
 export function rolloutProbeCandidates(
     moves: readonly Move[],
     state: GameState,
-    cap: number = ROLLOUT_PROBE_CAP
+    cap: number = ROLLOUT_PROBE_CAP,
+    targetSign?: { moverId: string }
 ): Move[] {
     if (moves.length <= cap) return moves.slice();
     const declineAt = moves.findIndex(isRolloutDecline);
     const widestAt = widestDeclarationAt(moves);
-    const ranked: { at: number; rank: number; lone: number }[] = [];
+    const actorId = targetSign
+        ? actingPlayerFor(state, targetSign.moverId)
+        : undefined;
+    const ranked: {
+        at: number;
+        rank: number;
+        lone: number;
+        misdirected: number;
+    }[] = [];
     for (let i = 0; i < moves.length; i++) {
         if (i === declineAt) continue;
         ranked.push({
             at: i,
             rank: rolloutMoveKindRank(moves[i]),
             lone: loneAttackerPower(state, moves[i]),
+            misdirected:
+                actorId === undefined
+                    ? 0
+                    : misdirectedTargetCount(state, moves[i], actorId),
         });
     }
     ranked.sort(
@@ -133,6 +156,7 @@ export function rolloutProbeCandidates(
             b.rank - a.rank ||
             Number(b.at === widestAt) - Number(a.at === widestAt) ||
             b.lone - a.lone ||
+            a.misdirected - b.misdirected ||
             a.at - b.at
     );
     const keep = new Set<number>();

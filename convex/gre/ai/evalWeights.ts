@@ -323,6 +323,14 @@ export type EvalWeights = {
     /** Soft penalty subtracted from a discouraged move's reward in the
      *  rollout default policy (`ROLLOUT_GUARDRAIL_PENALTY`). */
     rolloutGuardrailPenalty: number;
+    /** The rollout probe cut's TARGET-SIGN tie-break (issue #11503,
+     *  `rolloutProbeCandidates`): `1` ranks, between candidates of one move
+     *  kind, the one announcing fewer misdirected targets first — a harmful
+     *  slot at, or a beneficial slot away from, the mover's Acting Player
+     *  (`actingPlayerFor`, CR 723.5) — before enumeration order. `0` is
+     *  production: enumeration order alone, ADR 0184. An off-by-default
+     *  measurement arm (`rollout-probe-target-sign`), never fitted. */
+    rolloutProbeTargetSign: number;
     /** Width of the reward band reserved, at each terminal extreme, for the
      *  surviving material margin (`TERMINAL_BAND`). */
     terminalBand: number;
@@ -585,6 +593,7 @@ export const FIT_BASE_EVAL_WEIGHTS: Readonly<EvalWeights> = Object.freeze({
     rolloutEpsilon: 0.25,
     rolloutEpsilonReactive: 0.05,
     rolloutGuardrailPenalty: 0.05,
+    rolloutProbeTargetSign: 0,
     terminalBand: 0.25,
     materialFull: 500,
     materialLinearShare: 1,
