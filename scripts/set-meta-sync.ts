@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * `bun run sets:sync` — regenerate `data/set-meta.json` and the vendored Set
+ * `bun scripts/set-meta-sync.ts` — regenerate `data/set-meta.json` and the vendored Set
  * icons under `public/set-icons/` from Scryfall's `/sets` (issue #11858).
  *
  * Run it when a new Set enters the catalogue (a corpus re-pin, a new Set
@@ -76,7 +76,7 @@ async function main(): Promise<void> {
         `${JSON.stringify(file, null, 4)}\n`
     );
     console.log(
-        `sets:sync — ${Object.keys(file.names).length} Set names, ${icons.length} vendored icon(s): ${file.vendoredIcons.join(", ") || "none"}`
+        `set-meta-sync — ${Object.keys(file.names).length} Set names, ${icons.length} vendored icon(s): ${file.vendoredIcons.join(", ") || "none"}`
     );
 }
 

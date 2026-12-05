@@ -1,4 +1,4 @@
-// `sets:sync`'s pure core (issue #11858): names for every Scryfall Set, an
+// `set-meta-sync`'s pure core (issue #11858): names for every Scryfall Set, an
 // icon vendored only for a catalogue Set Keyrune has no glyph for, and the
 // gaps the guard reads.
 import { describe, expect, it } from "vitest";

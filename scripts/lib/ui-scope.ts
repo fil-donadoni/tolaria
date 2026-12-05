@@ -292,6 +292,47 @@ export const SHELL_DEFERRED_OVERLAYS: readonly string[] = [
     "src/components/bug-report/bug-report-dialog.tsx",
 ];
 
+/**
+ * Display tables the shell reaches whose shell rendering a Set-table edit
+ * cannot move (issue #11858, owner ruling 2026-12-05). The shell reads them
+ * only through `app-return-banner` → `limitedEventName` → `limitedOrigin`,
+ * which prints the name of a Limited event's own Sets — names `set-meta-sync`
+ * regenerates verbatim from Scryfall. Their closures place them instead
+ * (the deck builder's Set filter, the Limited surfaces), so a `set-meta-sync`
+ * diff walks those, not all 84 surfaces.
+ *
+ * Criterion for a new row, reviewed like any scoper rule: (1) data, no
+ * component; (2) the shell renders only text it looks up for a key the shell
+ * already holds; (3) a surface's closure contains it.
+ */
+export const SHELL_DISPLAY_TABLES: readonly string[] = [
+    "convex/cards/setMeta.ts",
+    "data/set-meta.json",
+];
+
+/**
+ * Public assets placed by the module that builds their URL (issue #11858):
+ * a vendored Set icon is served by URL, so no import edge reaches it, but
+ * only `set-symbol.tsx` names `/set-icons/` — the surfaces whose closure
+ * contains it are the ones an icon can move. Any other `public/` path stays
+ * global.
+ */
+export const PUBLIC_ASSET_OWNERS: readonly { prefix: string; owner: string }[] =
+    [
+        {
+            prefix: "public/set-icons/",
+            owner: "src/components/lobby/deck-builder/set-symbol.tsx",
+        },
+    ];
+
+/** The module that places a public asset, or `null` for a global one. */
+export function publicAssetOwner(path: string): string | null {
+    return (
+        PUBLIC_ASSET_OWNERS.find((r) => path.startsWith(r.prefix))?.owner ??
+        null
+    );
+}
+
 /** What renders around every surface: the shell entry's runtime closure, not
  *  descending into route modules, the lazily-loaded catalogue gate (which
  *  `computeUiScope` places on its own) nor a closed-by-default shell overlay
@@ -599,9 +640,19 @@ export function computeUiScope({
             }
             continue;
         }
+        const assetOwner = publicAssetOwner(path);
+        if (assetOwner !== null) {
+            const ownerHits = closures.filter((c) => c.files.has(assetOwner));
+            for (const hit of ownerHits) selected.add(hit.id);
+            if (ownerHits.length === 0)
+                doubts.push(
+                    `${path} is placed by ${assetOwner}, which is in no surface's closure`
+                );
+            continue;
+        }
         const global = globalReason(path);
         if (global) return { kind: "full", reason: `${path} is ${global}` };
-        if (shell.has(path)) {
+        if (shell.has(path) && !SHELL_DISPLAY_TABLES.includes(path)) {
             return {
                 kind: "full",
                 reason: `${path} is imported by the app shell (${SHELL_ENTRY}) outside any route module`,
