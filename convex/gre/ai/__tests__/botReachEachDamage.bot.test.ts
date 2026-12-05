@@ -35,3 +35,17 @@ describe("playBotReach on dealDamageToEach", () => {
         });
     });
 });
+
+// CR 120.3a — damage dealt to a player is that much life lost, so a sorcery
+// that only damages the opponent is valued in hand at the life it takes, never
+// at the removal price that kept it there for good.
+describe("playBotReach on player-directed dealDamage", () => {
+    it("plays a sorcery dealing 3 damage to each opponent", () => {
+        const def = sorcery([
+            { op: "dealDamage", amount: 3, to: { player: "opponent" } },
+        ]);
+        withTemporaryDefinition(def, () => {
+            expect(playBotReach(def).outcome).toBe("played");
+        });
+    });
+});
