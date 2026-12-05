@@ -44,7 +44,7 @@ export function leaveCause(event: PermanentLeft): FeedbackLeaveCause {
 }
 
 /** The Feedback Event an internal event declares, or `null` for an event no
- *  feedback kind covers (taps, triggers, draws — later slices). */
+ *  feedback kind covers (taps, triggers). */
 export function feedbackEventOf(event: GameEvent): FeedbackEvent | null {
     switch (event.type) {
         case "DAMAGE_DEALT": {
@@ -67,9 +67,51 @@ export function feedbackEventOf(event: GameEvent): FeedbackEvent | null {
                 to: event.toZone,
                 cause: leaveCause(event),
             };
+        case "COUNTER_ADDED":
+            return {
+                kind: "counter",
+                permanentId: event.instanceId,
+                counterType: event.counterType,
+                delta: event.added,
+                total: event.total,
+            };
+        case "COUNTER_REMOVED":
+            return {
+                kind: "counter",
+                permanentId: event.instanceId,
+                counterType: event.counterType,
+                delta: -event.removed,
+                total: event.remaining,
+            };
+        case "CARD_DRAWN":
+            return event.count > 0
+                ? { kind: "draw", playerId: event.playerId, count: event.count }
+                : null;
+        case "DAMAGE_PREVENTED": {
+            const t = event.target.type;
+            if (event.amount <= 0) return null;
+            if (t !== "player" && t !== "permanent") return null;
+            return {
+                kind: "damage-prevented",
+                target: { type: t, id: event.target.id },
+                amount: event.amount,
+            };
+        }
         default:
             return null;
     }
+}
+
+/** Declares a Feedback Event the engine performs without an internal event of
+ *  its own (a token created, a spell countered, a regeneration). Same draft,
+ *  same cap as {@link recordFeedbackEvents}. */
+export function declareFeedbackEvent(
+    state: GameState,
+    event: FeedbackEvent
+): void {
+    const draft = (state.feedbackDraft ?? []).slice();
+    appendCapped(draft, event);
+    state.feedbackDraft = draft;
 }
 
 /** Appends the Feedback Events a drained batch declares to the draft. Called
@@ -96,19 +138,24 @@ function summaryOf(
     a: FeedbackEvent,
     b: FeedbackEvent
 ): Extract<FeedbackEvent, { kind: "summary" }> {
-    const count = (e: FeedbackEvent, kind: "damage" | "left-battlefield") =>
+    const tally = (e: FeedbackEvent) =>
         e.kind === "summary"
-            ? kind === "damage"
-                ? e.damage
-                : e.leftBattlefield
-            : e.kind === kind
-              ? 1
-              : 0;
+            ? e
+            : {
+                  damage: e.kind === "damage" ? 1 : 0,
+                  leftBattlefield: e.kind === "left-battlefield" ? 1 : 0,
+                  other:
+                      e.kind === "damage" || e.kind === "left-battlefield"
+                          ? 0
+                          : 1,
+              };
+    const x = tally(a);
+    const y = tally(b);
     return {
         kind: "summary",
-        damage: count(a, "damage") + count(b, "damage"),
-        leftBattlefield:
-            count(a, "left-battlefield") + count(b, "left-battlefield"),
+        damage: x.damage + y.damage,
+        leftBattlefield: x.leftBattlefield + y.leftBattlefield,
+        other: x.other + y.other,
     };
 }
 
@@ -183,11 +230,38 @@ export function projectFeedbackEvents(
                     to: e.to,
                     cause: e.cause,
                 };
+            case "counter":
+                return {
+                    kind: "counter",
+                    permanentId: e.permanentId,
+                    counterType: e.counterType,
+                    delta: e.delta,
+                    total: e.total,
+                };
+            case "token-created":
+                return { kind: "token-created", permanentId: e.permanentId };
+            case "draw":
+                return { kind: "draw", playerId: e.playerId, count: e.count };
+            case "spell-countered":
+                return {
+                    kind: "spell-countered",
+                    spellId: e.spellId,
+                    ownerId: e.ownerId,
+                };
+            case "damage-prevented":
+                return {
+                    kind: "damage-prevented",
+                    target: { type: e.target.type, id: e.target.id },
+                    amount: e.amount,
+                };
+            case "regenerated":
+                return { kind: "regenerated", permanentId: e.permanentId };
             case "summary":
                 return {
                     kind: "summary",
                     damage: e.damage,
                     leftBattlefield: e.leftBattlefield,
+                    other: e.other,
                 };
         }
     });

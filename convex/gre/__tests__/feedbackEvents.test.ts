@@ -211,6 +211,7 @@ describe("Feedback Events — lifetime", () => {
             kind: "summary",
             damage: 70 - (FEEDBACK_EVENT_CAP - 1),
             leftBattlefield: 0,
+            other: 0,
         });
     });
 

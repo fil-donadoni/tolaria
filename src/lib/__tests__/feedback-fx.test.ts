@@ -120,3 +120,147 @@ describe("left-battlefield — the mark, then the journey", () => {
         expect(animations).toEqual([]);
     });
 });
+
+describe("combat damage — the attacker lunges at what it damages (CR 510.2)", () => {
+    const combatHit: FeedbackEvent = {
+        kind: "damage",
+        sourceId: "attacker",
+        target: { type: "permanent", id: "blocker" },
+        amount: 2,
+        combat: true,
+    };
+
+    it("animates the source's translate toward the target, then flashes the target", () => {
+        const attacker = placed(
+            { "data-arrow-anchor-permanent": "attacker" },
+            new DOMRect(100, 400, 60, 84)
+        );
+        placed(
+            { "data-arrow-anchor-permanent": "blocker" },
+            new DOMRect(100, 100, 60, 84)
+        );
+        playFeedbackEvent(combatHit, new Map());
+        const lunged = animations.find((a) => a.el === attacker);
+        const frames = lunged!.frames as Keyframe[];
+        expect(String(frames[1]!.translate)).toMatch(/^0px -\d/);
+        expect(marks("damage-flash")).toHaveLength(1);
+    });
+
+    it("a non-combat hit never moves its source", () => {
+        const source = placed(
+            { "data-arrow-anchor-permanent": "attacker" },
+            new DOMRect(100, 400, 60, 84)
+        );
+        placed(
+            { "data-arrow-anchor-permanent": "blocker" },
+            new DOMRect(100, 100, 60, 84)
+        );
+        playFeedbackEvent({ ...combatHit, combat: false }, new Map());
+        expect(animations.some((a) => a.el === source)).toBe(false);
+    });
+
+    it("reduced motion: no lunge", () => {
+        document.documentElement.dataset.motion = "reduced";
+        const source = placed(
+            { "data-arrow-anchor-permanent": "attacker" },
+            new DOMRect(100, 400, 60, 84)
+        );
+        placed(
+            { "data-arrow-anchor-permanent": "blocker" },
+            new DOMRect(100, 100, 60, 84)
+        );
+        playFeedbackEvent(combatHit, new Map());
+        expect(animations.some((a) => a.el === source)).toBe(false);
+    });
+});
+
+describe("the remaining kinds", () => {
+    const label = () => marks("label")[0]?.textContent;
+
+    it("counter: the signed delta and the counter's name at the permanent", () => {
+        placed(
+            { "data-arrow-anchor-permanent": "bear" },
+            new DOMRect(10, 10, 60, 84)
+        );
+        playFeedbackEvent(
+            {
+                kind: "counter",
+                permanentId: "bear",
+                counterType: "+1/+1",
+                delta: 2,
+                total: 2,
+            },
+            new Map()
+        );
+        expect(label()).toBe("+2 +1/+1");
+        playFeedbackEvent(
+            {
+                kind: "counter",
+                permanentId: "bear",
+                counterType: "charge",
+                delta: -1,
+                total: 0,
+            },
+            new Map()
+        );
+        expect(marks("label")[1]?.textContent).toBe("−1 charge");
+    });
+
+    it("token-created: a ring on the new permanent", () => {
+        placed(
+            { "data-arrow-anchor-permanent": "tok" },
+            new DOMRect(10, 10, 60, 84)
+        );
+        playFeedbackEvent(
+            { kind: "token-created", permanentId: "tok" },
+            new Map()
+        );
+        expect(marks("token-ring")).toHaveLength(1);
+    });
+
+    it("draw: a label at the drawing seat that names no card", () => {
+        placed({ "data-arrow-anchor-player": "p2" }, new DOMRect(0, 0, 80, 40));
+        playFeedbackEvent(
+            { kind: "draw", playerId: "p2", count: 3 },
+            new Map()
+        );
+        expect(label()).toBe("Draw 3");
+    });
+
+    it("spell-countered: the spell's last stack row, struck Countered", () => {
+        const row = placed(
+            { "data-arrow-anchor-stack": "spell-1" },
+            new DOMRect(400, 200, 120, 40)
+        );
+        const cache = snapshotPermanents();
+        row.remove();
+        playFeedbackEvent(
+            { kind: "spell-countered", spellId: "spell-1", ownerId: "p2" },
+            cache
+        );
+        expect(marks("leave")).toHaveLength(1);
+        expect(label()).toBe("Countered");
+    });
+
+    it("damage-prevented and regenerated: shield labels at the recipient", () => {
+        placed({ "data-arrow-anchor-player": "p2" }, new DOMRect(0, 0, 80, 40));
+        placed(
+            { "data-arrow-anchor-permanent": "bear" },
+            new DOMRect(10, 10, 60, 84)
+        );
+        playFeedbackEvent(
+            {
+                kind: "damage-prevented",
+                target: { type: "player", id: "p2" },
+                amount: 3,
+            },
+            new Map()
+        );
+        playFeedbackEvent(
+            { kind: "regenerated", permanentId: "bear" },
+            new Map()
+        );
+        expect(marks("label")[0]?.textContent).toBe("Prevented 3");
+        expect(marks("label")[1]?.textContent).toBe("Regenerated");
+    });
+});
