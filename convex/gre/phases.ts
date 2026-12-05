@@ -3985,6 +3985,9 @@ function advanceTurn(state: GameState): void {
     for (let j = 0; j < pList5.length; j++) {
         const p = pList5[j];
         p.spellsWarpedThisTurn = 0;
+        // CR 702.6a — "the first equip ability you activate each turn": the
+        // per-player Equip tally starts every turn from zero.
+        p.equipActivationsThisTurn = 0;
         // CR 700.14 — "the amount of mana that player spent THIS TURN to cast
         // spells": the expend tally starts each turn from zero.
         p.manaSpentOnSpellsThisTurn = 0;

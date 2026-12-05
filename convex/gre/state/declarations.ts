@@ -2299,6 +2299,12 @@ export type PlayerState = {
      *  only observable at the cast: once the spell has resolved there is
      *  nothing on the board that records which cost paid for it. */
     spellsWarpedThisTurn?: number;
+    /** CR 702.6a — how many Equip abilities THIS PLAYER has activated this
+     *  turn ("the first equip ability you activate each turn"). Bumped by
+     *  `recordActivation` for an ability `isEquipAbility` names; reset to 0 at
+     *  the start of every turn (`advanceTurn`, beside `spellsCastThisTurn`).
+     *  Absent reads as 0. */
+    equipActivationsThisTurn?: number;
     /** CR 700.14 — the total mana THIS PLAYER has spent to cast spells during
      *  the current turn: the tally "whenever you expend N" compares against.
      *  Advanced at the cast choke point (`emitSpellCastEvent`) by the mana the

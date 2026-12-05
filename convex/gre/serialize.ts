@@ -798,6 +798,7 @@ type CompactPlayer = {
     spellsCastThisTurn?: number;
     spellTypesCastThisTurn?: PlayerState["spellTypesCastThisTurn"];
     spellsWarpedThisTurn?: number;
+    equipActivationsThisTurn?: number;
     manaSpentOnSpellsThisTurn?: number;
     spellColorsCastThisTurn?: PlayerState["spellColorsCastThisTurn"];
     keywordsUntilEndOfTurn?: string[];
@@ -878,6 +879,11 @@ function compactPlayer(player: PlayerState, ctx: CompactCtx): CompactPlayer {
     // turn must not erase.
     if (player.spellsWarpedThisTurn) {
         out.spellsWarpedThisTurn = player.spellsWarpedThisTurn;
+    }
+    // CR 702.6a — the per-turn Equip activation tally ("first equip ability
+    // you activate each turn"): a save inside the turn must not erase it.
+    if (player.equipActivationsThisTurn) {
+        out.equipActivationsThisTurn = player.equipActivationsThisTurn;
     }
     // CR 700.14 — the mana spent on spells this turn, which a later cast's
     // expend threshold is measured from: a save inside the turn keeps it.
@@ -1026,6 +1032,9 @@ function expandPlayer(
     }
     if (player.spellsWarpedThisTurn !== undefined) {
         result.spellsWarpedThisTurn = player.spellsWarpedThisTurn;
+    }
+    if (player.equipActivationsThisTurn !== undefined) {
+        result.equipActivationsThisTurn = player.equipActivationsThisTurn;
     }
     if (player.manaSpentOnSpellsThisTurn !== undefined) {
         result.manaSpentOnSpellsThisTurn = player.manaSpentOnSpellsThisTurn;

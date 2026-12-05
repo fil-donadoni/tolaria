@@ -46,6 +46,7 @@ export type LayerPlayersInput = ReadonlyArray<{
     hand: ReadonlyArray<unknown>;
     speed?: number;
     enduringStory?: boolean;
+    equipActivationsThisTurn?: number;
 }>;
 
 export function toLayerState(
@@ -96,6 +97,12 @@ export function toLayerState(
             // reads the designation; dropped here, the client would draw the
             // permanent without the buff the server applies.
             ...(p.enduringStory ? { enduringStory: true } : {}),
+            // CR 702.6a — a "first equip ability you activate each turn"
+            // grant reads the tally; dropped here, the client would keep
+            // offering (or hiding) the granted {0} Equip the server decided.
+            ...(p.equipActivationsThisTurn
+                ? { equipActivationsThisTurn: p.equipActivationsThisTurn }
+                : {}),
         })),
         // CR 114 (issue #1221) — command-zone emblems contribute source-less,
         // owner-scoped continuous statics (Sorin, Lord of Innistrad's +1/+0

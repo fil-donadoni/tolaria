@@ -10055,6 +10055,12 @@ export interface StaticEffectStateView {
          *  is the `GameState` itself; the client's `toLayerState` copies the
          *  projected `Player.enduringStory`. Absent reads as none. */
         readonly enduringStory?: boolean;
+        /** CR 702.6a — how many Equip abilities this player has activated
+         *  this turn, read by a `condition` gating "the first equip ability
+         *  you activate each turn" (`equipActivatedThisTurn`). The server view
+         *  is the `GameState` itself; the client's `toLayerState` copies the
+         *  projected `Player.equipActivationsThisTurn`. Absent reads as 0. */
+        readonly equipActivationsThisTurn?: number;
         /** This player's hand, exposed ONLY as a count (mirrors
          *  `TriggerStateView.hand`, issue #1379) for a "you have N or fewer
          *  cards in hand" board-state gate — e.g. a `pt-buff`/`keyword-grant`
