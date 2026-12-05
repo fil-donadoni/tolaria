@@ -6,7 +6,7 @@
 // gating on `entry.available` alone made the whole manual pool (~26k cards)
 // pointer-events-none, i.e. a manual deck could not be built at all.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, fireEvent } from "@testing-library/react";
+import { render, fireEvent, screen } from "@testing-library/react";
 import type { CardIndexEntry } from "../useCardSearch";
 import ResultCard from "../result-card";
 
@@ -22,28 +22,15 @@ vi.mock("convex/react", () => ({
     }),
 }));
 
-// Leaf presentational children — irrelevant to the availability branch, and
-// `DraggableCard` needs a dnd-kit provider we do not want in this test.
+// Leaf presentational child — irrelevant to the availability branch.
 vi.mock("~/components/cards/card-image", () => ({
     default: ({ card }: { card: { id: string } }) => (
         <div data-testid="card-image" data-print-id={card.id} />
     ),
 }));
-vi.mock("../draggable-card", () => ({
-    default: ({
-        children,
-        onClick,
-        title,
-    }: {
-        children: React.ReactNode;
-        onClick: () => void;
-        title: string;
-    }) => (
-        <button data-testid="draggable" title={title} onClick={onClick}>
-            {children}
-        </button>
-    ),
-}));
+
+/** The search tile: its title is the "this click adds it" handle. */
+const ADD_TILE = /^Add /;
 
 function entry(available: boolean): CardIndexEntry {
     return {
@@ -73,7 +60,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe("ResultCard availability gating", () => {
     it("dims and blocks an Unavailable Card when availability is enforced", () => {
         const onAdd = vi.fn();
-        const { queryByTestId, getByText } = render(
+        const { getByText } = render(
             <ResultCard
                 entry={entry(false)}
                 activeSets={[]}
@@ -84,12 +71,12 @@ describe("ResultCard availability gating", () => {
             />
         );
         expect(getByText("Unavailable")).toBeDefined();
-        expect(queryByTestId("draggable")).toBeNull();
+        expect(screen.queryByTitle(ADD_TILE)).toBeNull();
     });
 
     it("keeps an Unavailable Card selectable when availability is not enforced (manual mode)", () => {
         const onAdd = vi.fn();
-        const { queryByText, getByTestId } = render(
+        const { queryByText } = render(
             <ResultCard
                 entry={entry(false)}
                 activeSets={[]}
@@ -100,7 +87,7 @@ describe("ResultCard availability gating", () => {
             />
         );
         expect(queryByText("Not yet available")).toBeNull();
-        fireEvent.click(getByTestId("draggable"));
+        fireEvent.click(screen.getByTitle(ADD_TILE));
         expect(onAdd).toHaveBeenCalledWith(
             "print-1",
             "Sliver Queen",
@@ -111,7 +98,7 @@ describe("ResultCard availability gating", () => {
     it("an available card is selectable either way", () => {
         for (const enforce of [true, false]) {
             const onAdd = vi.fn();
-            const { getByTestId, unmount } = render(
+            const { unmount } = render(
                 <ResultCard
                     entry={entry(true)}
                     activeSets={[]}
@@ -121,7 +108,7 @@ describe("ResultCard availability gating", () => {
                     onPrefer={() => {}}
                 />
             );
-            fireEvent.click(getByTestId("draggable"));
+            fireEvent.click(screen.getByTitle(ADD_TILE));
             expect(onAdd).toHaveBeenCalledWith(
                 "print-1",
                 "Sliver Queen",
@@ -147,7 +134,7 @@ describe("ResultCard definitionId hand-off", () => {
             oracleText: "All Sliver creatures have this ability.",
             oracleFold: "all sliver creatures have this ability.",
         };
-        const { getByTestId } = render(
+        render(
             <ResultCard
                 entry={indexed}
                 activeSets={[]}
@@ -157,7 +144,7 @@ describe("ResultCard definitionId hand-off", () => {
                 onPrefer={() => {}}
             />
         );
-        fireEvent.click(getByTestId("draggable"));
+        fireEvent.click(screen.getByTitle(ADD_TILE));
         expect(onAdd).toHaveBeenCalledWith(
             "print-1",
             "Sliver Queen",
@@ -167,7 +154,7 @@ describe("ResultCard definitionId hand-off", () => {
 
     it("sends nothing for a Full Catalogue entry, whose cardId is a print id", () => {
         const onAdd = vi.fn();
-        const { getByTestId } = render(
+        render(
             <ResultCard
                 entry={entry(true)}
                 activeSets={[]}
@@ -177,7 +164,7 @@ describe("ResultCard definitionId hand-off", () => {
                 onPrefer={() => {}}
             />
         );
-        fireEvent.click(getByTestId("draggable"));
+        fireEvent.click(screen.getByTitle(ADD_TILE));
         expect(onAdd).toHaveBeenCalledWith(
             "print-1",
             "Sliver Queen",
@@ -242,7 +229,7 @@ describe("ResultCard printing picker and preferred printing", () => {
             />
         );
         expect(getByTestId("card-image").dataset.printId).toBe("print-2");
-        fireEvent.click(getByTestId("draggable"));
+        fireEvent.click(screen.getByTitle(ADD_TILE));
         expect(onAdd).toHaveBeenCalledWith(
             "print-2",
             "Sliver Queen",
@@ -268,7 +255,7 @@ describe("ResultCard printing picker and preferred printing", () => {
                 />
             );
             expect(getByTestId("card-image").dataset.printId).toBe("print-1");
-            fireEvent.click(getByTestId("draggable"));
+            fireEvent.click(screen.getByTitle(ADD_TILE));
             expect(onAdd).toHaveBeenCalledWith(
                 "print-1",
                 "Sliver Queen",

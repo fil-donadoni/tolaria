@@ -3,7 +3,7 @@
 // survives the cell unmounting (windowed scroll), a new search and a reload
 // (the server row), for a Search Index and a Full Catalogue entry alike.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, fireEvent } from "@testing-library/react";
+import { render, fireEvent, screen } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import type { CardIndexEntry } from "../useCardSearch";
 import ResultsGrid from "../results-grid";
@@ -36,21 +36,9 @@ vi.mock("~/components/cards/card-image", () => ({
         <div data-testid="card-image" data-print-id={card.id} />
     ),
 }));
-vi.mock("../draggable-card", () => ({
-    default: ({
-        children,
-        onClick,
-        title,
-    }: {
-        children: React.ReactNode;
-        onClick: () => void;
-        title: string;
-    }) => (
-        <button data-testid="draggable" title={title} onClick={onClick}>
-            {children}
-        </button>
-    ),
-}));
+
+/** The search tile: its title is the "this click adds it" handle. */
+const ADD_TILE = /^Add /;
 
 function indexEntry(): CardIndexEntry {
     return {
@@ -130,10 +118,8 @@ describe("ResultsGrid preferred printing (issue #8755)", () => {
             },
         ];
         const onAdd = vi.fn();
-        const { getAllByTestId } = render(
-            grid([indexEntry(), catalogueEntry()], onAdd)
-        );
-        const [queen, efreet] = getAllByTestId("draggable");
+        render(grid([indexEntry(), catalogueEntry()], onAdd));
+        const [queen, efreet] = screen.getAllByTitle(ADD_TILE);
         expect(imageOf(queen)).toBe("sq-plst");
         expect(imageOf(efreet)).toBe("efreet-print-9");
         fireEvent.click(queen);
@@ -173,7 +159,7 @@ describe("ResultsGrid preferred printing (issue #8755)", () => {
         // A failed save must not undo the visible choice for the session.
         state.save = vi.fn(() => Promise.reject(new Error("offline")));
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-        const { getByLabelText, getAllByRole, getByTestId, rerender } = render(
+        const { getByLabelText, getAllByRole, rerender } = render(
             grid([indexEntry()])
         );
         fireEvent.click(getByLabelText("Choose printing of Sliver Queen"));
@@ -186,12 +172,12 @@ describe("ResultsGrid preferred printing (issue #8755)", () => {
             printId: "sq-plst",
             setCode: "plst",
         });
-        expect(imageOf(getByTestId("draggable"))).toBe("sq-plst");
+        expect(imageOf(screen.getByTitle(ADD_TILE))).toBe("sq-plst");
 
         // A new search unmounts the cell; coming back remounts it.
         rerender(grid([catalogueEntry()]));
         rerender(grid([indexEntry()]));
-        expect(imageOf(getByTestId("draggable"))).toBe("sq-plst");
+        expect(imageOf(screen.getByTitle(ADD_TILE))).toBe("sq-plst");
         warn.mockRestore();
     });
 });

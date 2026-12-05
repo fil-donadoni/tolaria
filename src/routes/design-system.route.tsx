@@ -16,6 +16,7 @@ import { IdentityV4Sections } from "./design-system/sections-identity-v4";
 import { BoardDialogsSection } from "./design-system/sections-board-dialogs";
 import { OverlaysSection } from "./design-system/sections-overlays";
 import { CastPickersSection } from "./design-system/sections-cast-pickers";
+import { CardTilesSection } from "./design-system/sections-card-tiles";
 import { DeckTileSection } from "./design-system/sections-deck-tile";
 import { FormControlsSection } from "./design-system/sections-form-controls";
 import { MenusLoadingSection } from "./design-system/sections-menus-loading";
@@ -45,6 +46,7 @@ const TOC: Array<[string, string]> = [
     ["form-controls", "20 Form controls"],
     ["menus-loading", "21 Menus, confirm, badge, loading"],
     ["page-model", "22 Page model"],
+    ["card-tiles", "23 Card tiles"],
 ];
 
 export default function DesignSystemRoute() {
@@ -104,6 +106,7 @@ export default function DesignSystemRoute() {
                     <FormControlsSection />
                     <MenusLoadingSection />
                     <PageModelSection />
+                    <CardTilesSection />
                 </main>
             </div>
         </div>
