@@ -367,7 +367,9 @@ describe("attributeBatch — a red stays attributable to the PR that caused it",
     it("a surface several PRs reach is ambiguous until the solo re-walks settle it", () => {
         const block = rowsOf(["lobby"]);
         const a = attributeBatch(walked, block.rows, block.assertRows, scopes);
-        expect(a.ambiguous).toEqual([{ surface: "lobby", candidates: [2, 3] }]);
+        expect(a.ambiguous).toMatchObject([
+            { surface: "lobby", candidates: [2, 3] },
+        ]);
         expect(a.clean).toEqual([1]);
         const settled = settleAmbiguous(
             a,

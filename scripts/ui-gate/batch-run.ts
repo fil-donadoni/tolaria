@@ -27,6 +27,10 @@
  *      by no PR (an orphan) is walked on merge-order prefixes — the base,
  *      base + head₁, … — and the first prefix measuring `FAIL` blames its
  *      last head (`settleOrphans`, issue #9265);
+ *      Before any of those reds is charged to a PR, its red cells are walked
+ *      on the base alone ONCE (`settleBaseOwned`, issue #11848): the same
+ *      readings there mean the base broke it — reported `base-owned`, the PR
+ *      UNPROVEN on it, never RED; a base walk cut short charges as before;
  *   6. every clean PR gets the BATCH receipt for the surfaces that passed —
  *      printed, and written into its body between the batch-receipt markers
  *      with `--write-receipts`; every red PR is named with its red lines.
@@ -46,12 +50,15 @@ import {
     attributeBatch,
     domDigest,
     settleOrphans,
+    settleBaseOwned,
+    chargedCells,
     formatBatchHead,
     parseBatchBanner,
     settleAmbiguous,
     settleUnmeasured,
     unmeasuredCellsText,
     withBatchReceipt,
+    type BaseOwnedSurface,
     type BatchAttribution,
     type BatchHead,
     type CombinationBreak,
@@ -173,6 +180,9 @@ export interface BatchOutcome {
     /** Surfaces still unmeasured after the solo re-walk: their owner is
      *  UNPROVEN, never red (issue #9549). */
     unmeasured?: UnmeasuredSurface[];
+    /** Surfaces the base alone already reads red, never charged to a PR
+     *  (issue #11848). */
+    baseOwned?: BaseOwnedSurface[];
 }
 
 /** A PR the batch could not carry, and why (issue #9210). */
@@ -573,6 +583,51 @@ async function unmeasuredRewalks(
     return probes;
 }
 
+/**
+ * Walk the base alone over the red cells about to be charged to a PR (issue
+ * #11848): ONE `--surface=` + `--viewport=` DIAGNOSTIC walk for all of them,
+ * so the batch pays one walk, and only when something would be charged. A
+ * walk that could not run or was cut short returns no probe: the charge
+ * stands as before — a base that measured nothing absolves nobody, and
+ * blames nobody new.
+ */
+async function baseAloneRewalk(
+    cells: readonly { surface: string; viewports: string[] | null }[],
+    baseSha: string,
+    passthrough: readonly string[],
+    root: string,
+    log: Log
+): Promise<Map<string, PrefixProbe>> {
+    const dir = newTreeDir("base");
+    try {
+        buildTree(dir, baseSha, [], root, log);
+        initTree(dir, log);
+        log(
+            `batch: re-walking ${cells.map((c) => c.surface).join(", ")} on the base alone @ ${baseSha} (DIAGNOSTIC — is a red the base's own?)`
+        );
+        const everyViewport = cells.some((c) => c.viewports === null);
+        const { code, output } = await walk(
+            dir,
+            [
+                `--surface=${cells.map((c) => c.surface).join(",")}`,
+                ...(everyViewport
+                    ? []
+                    : [
+                          `--viewport=${[...new Set(cells.flatMap((c) => c.viewports ?? []))].join(",")}`,
+                      ]),
+                "--no-publish",
+                ...passthrough,
+            ],
+            log
+        );
+        if (code === 0 || code === 1) return cellProbesOf(output, cells);
+        log(`batch: base walk exited ${code} — it settles nothing`);
+        return new Map();
+    } finally {
+        removeTree(dir, root);
+    }
+}
+
 /** Settle each ambiguous surface by walking its candidates alone. */
 async function soloRewalks(
     attribution: BatchAttribution,
@@ -800,6 +855,18 @@ export async function runBatch(
                 probes
             ));
         }
+        let baseOwned: BaseOwnedSurface[] = [];
+        const charged = chargedCells(attribution);
+        if (charged.length > 0) {
+            const probes = await baseAloneRewalk(
+                charged,
+                baseSha,
+                passthrough,
+                root,
+                log
+            );
+            ({ attribution, baseOwned } = settleBaseOwned(attribution, probes));
+        }
         let combination: CombinationBreak[] = [];
         let nonReproducible: string[] = [];
         let baseRed: string[] = [];
@@ -859,6 +926,10 @@ export async function runBatch(
                 `combination: ${c.surface} — #${c.culprit} completes the break${c.partners.length ? ` with ${c.partners.map((p) => `#${p}`).join(", ")}` : ""}${c.after.length ? `; ${c.after.map((p) => `#${p}`).join(", ")} ride the next batch` : ""}`
             );
         }
+        for (const b of baseOwned)
+            log(
+                `base-owned: ${b.surface} is red on the base alone (${baseSha}) — no head owns it; ${b.owners.map((p) => `#${p}`).join(", ")} stay unproven on it, file the base defect`
+            );
         for (const surface of baseRed)
             log(
                 `orphan: ${surface} is red on the base alone — no head owns it`
@@ -896,6 +967,7 @@ export async function runBatch(
                 [...rewalked].filter(([pr]) => clean.includes(pr))
             ),
             unmeasured: attribution.unmeasured.map((u) => ({ ...u })),
+            baseOwned: baseOwned.map((b) => ({ ...b })),
         });
         return clean.length === prs.length ? 0 : 1;
     }
