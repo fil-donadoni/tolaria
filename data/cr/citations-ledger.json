@@ -5092,7 +5092,6 @@
         {"id":"603.3c","line":"// is removed from the stack and does nothing (CR 603.3c).","sites":1,"status":"baseline"},
         {"id":"107.1b","line":"// `{ difference: { from, minus } }` value (CR 107.1b — the grammar's ONE","sites":1,"status":"baseline"},
         {"id":"601.2h","line":"* mana payment leaves the permanent on the battlefield (CR 601.2h via","sites":1,"status":"confirmed","ruleHash":"1f64adef4e78920e"},
-        {"id":"305.6","line":"// an intrinsic ability of the land type (CR 305.6), not a definition","sites":1,"status":"baseline"},
         {"id":"105.1","line":"* colour; colourless is not coloured (CR 105.1) and passes through; the","sites":1,"status":"confirmed","ruleHash":"a0773a550784c5c5"},
         {"id":"305.9","line":"// CR 305.9 (issue #1689) — oracle says \"you may look at and","sites":1,"status":"baseline"},
         {"id":"613.1f","line":"describe(\"Tishana's Tidebinder (CR 613.1f layer 6, CR 611.2b duration, CR 603.3d ETB-targeted trigger, issue #1562)\", () => {","sites":1,"status":"baseline"},
