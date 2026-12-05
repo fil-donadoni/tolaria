@@ -264,3 +264,93 @@ describe("the remaining kinds", () => {
         expect(marks("label")[1]?.textContent).toBe("Regenerated");
     });
 });
+
+describe("attachments and linked exile (issue #11643)", () => {
+    it("an equip draws a tether from the Equipment to the host and rings the host", () => {
+        placed(
+            { "data-arrow-anchor-permanent": "sword" },
+            new DOMRect(0, 0, 40, 60)
+        );
+        placed(
+            { "data-arrow-anchor-permanent": "bear" },
+            new DOMRect(200, 0, 40, 60)
+        );
+        playFeedbackEvent(
+            {
+                kind: "equipped",
+                attachmentId: "sword",
+                host: { type: "permanent", id: "bear" },
+            },
+            snapshotPermanents()
+        );
+        expect(marks("tether")).toHaveLength(1);
+        expect(marks("attach-ring")).toHaveLength(1);
+    });
+
+    it("an Aura with no box of its own still rings its host", () => {
+        placed(
+            { "data-arrow-anchor-permanent": "bear" },
+            new DOMRect(200, 0, 40, 60)
+        );
+        playFeedbackEvent(
+            {
+                kind: "aura-attached",
+                attachmentId: "aura",
+                host: { type: "permanent", id: "bear" },
+            },
+            snapshotPermanents()
+        );
+        expect(marks("tether")).toHaveLength(0);
+        expect(marks("attach-ring")).toHaveLength(1);
+    });
+
+    it("the linked exile tethers the source to where the host stood", () => {
+        placed(
+            { "data-arrow-anchor-permanent": "ring" },
+            new DOMRect(0, 0, 40, 60)
+        );
+        placed(
+            { "data-arrow-anchor-permanent": "bear" },
+            new DOMRect(200, 0, 40, 60)
+        );
+        const cache = snapshotPermanents();
+        document
+            .querySelector('[data-arrow-anchor-permanent="bear"]')!
+            .remove();
+        playFeedbackEvent(
+            {
+                kind: "linked-exile",
+                phase: "exiled",
+                sourceId: "ring",
+                hostId: "bear",
+                ownerId: "p2",
+            },
+            cache
+        );
+        expect(marks("tether")).toHaveLength(1);
+        expect(marks("label")[0]?.textContent).toBe("Exiled");
+    });
+
+    it("the return flies a frame from the exile pile to the host", () => {
+        placed(
+            { "data-arrow-anchor-exile": "p2" },
+            new DOMRect(500, 0, 40, 60)
+        );
+        placed(
+            { "data-arrow-anchor-permanent": "bear" },
+            new DOMRect(200, 0, 40, 60)
+        );
+        playFeedbackEvent(
+            {
+                kind: "linked-exile",
+                phase: "returned",
+                sourceId: "ring",
+                hostId: "bear",
+                ownerId: "p2",
+            },
+            snapshotPermanents()
+        );
+        expect(marks("return-frame")).toHaveLength(1);
+        expect(marks("label")[0]?.textContent).toBe("Returns");
+    });
+});

@@ -26,6 +26,11 @@ import { atSpeed, type PlayableFeedbackEvent } from "./feedback-sequence";
  *   struck "Countered" and fades.
  * - **damage-prevented** / **regenerated** — a blue "Prevented N" /
  *   "Regenerated" label at the recipient (blue is the shield, never red).
+ * - **equipped** / **aura-attached** — a tether draws from the attachment to
+ *   its host and the host rings.
+ * - **linked-exile** — the exile draws a tether from the source to where the
+ *   host stood ("Exiled"); the return flies a frame from the owner's exile
+ *   pile to the host's place ("Returns").
  * - **reduced motion** — the same information without movement: the number
  *   stands still, the copy darkens and fades in place.
  */
@@ -551,6 +556,134 @@ function playRegenerated(
     playLabel(doc, rect, "Regenerated", "shield", reduced);
 }
 
+/** A tether between two boxes: a thin bar grows from `from`'s centre to
+ *  `to`'s, then fades. Reduced motion: the bar stands still and fades. */
+function playTether(
+    doc: Document,
+    from: DOMRect,
+    to: DOMRect,
+    reduced: boolean
+): void {
+    const a = centre(from);
+    const b = centre(to);
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    if (length === 0) return;
+    const el = doc.createElement("div");
+    el.setAttribute(FEEDBACK_FX_ATTR, "tether");
+    Object.assign(el.style, {
+        position: "absolute",
+        left: `${a.x}px`,
+        top: `${a.y}px`,
+        width: `${length}px`,
+        height: "3px",
+        borderRadius: "2px",
+        background: "var(--color-text)",
+        boxShadow: "0 0 8px var(--color-text)",
+        transformOrigin: "0 50%",
+        rotate: `${Math.atan2(b.y - a.y, b.x - a.x)}rad`,
+        opacity: "0",
+    });
+    layer(doc).appendChild(el);
+    animateThenRemove(
+        el,
+        reduced
+            ? [{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
+            : [
+                  { opacity: 0, scale: "0 1" },
+                  { opacity: 1, scale: "1 1", offset: 0.4 },
+                  { opacity: 1, scale: "1 1", offset: 0.75 },
+                  { opacity: 0, scale: "1 1" },
+              ],
+        { duration: reduced ? REDUCED_MS : atSpeed(MARK_TRAVEL_MS) }
+    );
+}
+
+function ringAround(doc: Document, rect: DOMRect, reduced: boolean): void {
+    const ring = box(doc, rect, "attach-ring");
+    Object.assign(ring.style, {
+        borderRadius: "8px",
+        boxShadow: "0 0 0 2px var(--color-text), 0 0 14px var(--color-text)",
+        opacity: "0",
+    });
+    animateThenRemove(
+        ring,
+        reduced
+            ? [{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
+            : [
+                  { opacity: 0, transform: "scale(1.12)" },
+                  { opacity: 1, transform: "scale(1)", offset: 0.4 },
+                  { opacity: 0, transform: "scale(1)" },
+              ],
+        { duration: reduced ? REDUCED_MS : atSpeed(500), easing: "ease-out" }
+    );
+}
+
+function playAttached(
+    event: Extract<
+        PlayableFeedbackEvent,
+        { kind: "equipped" | "aura-attached" }
+    >,
+    cache: PermanentCache,
+    doc: Document,
+    reduced: boolean
+): void {
+    const host = rectOfTarget(event.host, cache, doc);
+    if (!host) return;
+    const from = rectOfPermanent(event.attachmentId, cache, doc);
+    // An Aura spell resolving has no battlefield box to leave from: the host
+    // alone rings.
+    if (from) playTether(doc, from, host, reduced);
+    ringAround(doc, host, reduced);
+}
+
+function playLinkedExile(
+    event: Extract<PlayableFeedbackEvent, { kind: "linked-exile" }>,
+    cache: PermanentCache,
+    doc: Document,
+    reduced: boolean
+): void {
+    if (event.phase === "exiled") {
+        const host = rectOfPermanent(event.hostId, cache, doc);
+        if (!host) return;
+        const source = rectOfPermanent(event.sourceId, cache, doc);
+        if (source) playTether(doc, source, host, reduced);
+        playLabel(doc, host, "Exiled", "neutral", reduced);
+        return;
+    }
+    const host = byAttr(doc, PERMANENT_ANCHOR, event.hostId);
+    if (!host) return;
+    const to = host.getBoundingClientRect();
+    playLabel(doc, to, "Returns", "good", reduced);
+    const pile = reduced
+        ? null
+        : byAttr(doc, "data-arrow-anchor-exile", event.ownerId);
+    if (!pile) {
+        ringAround(doc, to, reduced);
+        return;
+    }
+    const from = pile.getBoundingClientRect();
+    const a = centre(from);
+    const b = centre(to);
+    const frame = box(doc, to, "return-frame");
+    Object.assign(frame.style, {
+        borderRadius: "8px",
+        boxShadow: "0 0 0 2px var(--color-text), 0 0 14px var(--color-text)",
+        opacity: "0",
+    });
+    animateThenRemove(
+        frame,
+        [
+            {
+                opacity: 1,
+                transform: `translate(${a.x - b.x}px, ${a.y - b.y}px) scale(${Math.min(1, from.width / to.width)})`,
+            },
+            { opacity: 1, transform: "none", offset: 0.85 },
+            { opacity: 0, transform: "none" },
+        ],
+        { duration: leaveTravelMs(), easing: "cubic-bezier(0.45, 0, 0.3, 1)" }
+    );
+}
+
 /** Draws one event. `cache` is the board as the previous commit left it. */
 export function playFeedbackEvent(
     event: PlayableFeedbackEvent,
@@ -575,5 +708,10 @@ export function playFeedbackEvent(
             return playPrevented(event, cache, doc, reduced);
         case "regenerated":
             return playRegenerated(event, cache, doc, reduced);
+        case "equipped":
+        case "aura-attached":
+            return playAttached(event, cache, doc, reduced);
+        case "linked-exile":
+            return playLinkedExile(event, cache, doc, reduced);
     }
 }
