@@ -30,6 +30,7 @@ import { cardBase } from "~/lib/cardSizing";
 import { useDraftKeyboardPicks } from "~/hooks/useDraftKeyboardPicks";
 import { HOTKEYS } from "~/lib/hotkeys";
 import LimitedDraftPack from "./limited-draft-pack";
+import DraftPickConfirm from "./draft-room/draft-pick-confirm";
 import { autopickTargetId } from "./draft-room/autopickTarget";
 import { useAutopickCountdown } from "./draft-room/useAutopickCountdown";
 import LimitedDraftTimer from "./limited-draft-timer";
@@ -119,7 +120,6 @@ const CARD_BASE = cardBase("7.5rem", "17vw", "9dvh");
 export default function LimitedDraftTable({
     eventId,
     seat,
-    round,
     manager,
     layout = "stacked",
     showPool = true,
@@ -129,7 +129,8 @@ export default function LimitedDraftTable({
     /** 0-based booster round — the Peek Panel's subtitle names it. The
      *  n-of-N counters live in the Draft Room's thin bar (issue #2587), which
      *  is why this component no longer takes a `totalRounds`. */
-    round: number;
+    /** Kept for the caller's contract; the pack menu that read it is retired (issue #11658). */
+    round?: number;
     /** dnd-kit manager, forwarded to this screen's own `DragDropProvider`.
      *  Omitted in the app (the provider makes its own); the mounted drag tests
      *  inject one so they can drive REAL drag operations against the REAL
@@ -322,6 +323,7 @@ export default function LimitedDraftTable({
         // Mutual exclusivity (issue #2667): a fresh Booster selection clears
         // whatever Pool/Sideboard selection was showing, LOCALLY — this side
         // owns no server field, so there is nothing to await or catch.
+        cancelPendingPoolMenu();
         setPoolSelection(null);
         setPoolInspecting(null);
         void selectDraftPick({ eventId, pickId }).catch(() => {});
@@ -506,57 +508,6 @@ export default function LimitedDraftTable({
             },
         },
     ];
-
-    // The desktop Booster menu's own action set (issue #2861) — "Pick" / "→
-    // Side" / "Inspect", the SAME three the phone strip's CTA row offers
-    // (`peekActions` below), just opened by a click on the card instead of by
-    // the Selected Card's own row.
-    const boosterMenuActionsFor = (
-        card: (typeof pack)[number]
-    ): EditingSurfaceAction[] => [
-        {
-            label: "Pick",
-            primary: true,
-            disabled: pending,
-            onSelect: () => void handlePick(card.pickId),
-        },
-        {
-            label: "→ Side",
-            disabled: pending,
-            onSelect: () => void handlePickToSideboard(card.pickId),
-        },
-        {
-            label: "Inspect",
-            onSelect: () =>
-                setInspecting({
-                    cardId: card.cardId,
-                    actions: boosterInspectActionsFor(card),
-                }),
-        },
-    ];
-
-    // Left click on a Booster card, desktop regime (issue #2861): opens the
-    // menu right there, no delay. Unlike the Pool/Sideboard tile below, this
-    // stays undelayed even after issue #2894 restored the Booster's
-    // double-click: the first click of a double-click still opens the menu,
-    // but `handlePick` is idempotent-safe against that (the card leaves
-    // `pack` once the pick lands, same as a menu-driven "Pick") — no
-    // arbitration needed (see `LimitedDraftPackCard`'s own doc comment).
-    const openBoosterMenu = (pickId: string, x: number, y: number) => {
-        cancelPendingPoolMenu();
-        const card = pack.find((c) => c.pickId === pickId);
-        if (!card) return;
-        setMenu({
-            x,
-            y,
-            // The round number the Peek Panel's own subtitle used to carry
-            // (`Booster ${round + 1} · ${pack.length} left`) — retired along
-            // with the panel (issue #2861), folded into the menu's own
-            // `aria-label` instead so it isn't lost entirely.
-            label: `Booster ${round + 1} pick actions`,
-            actions: boosterMenuActionsFor(card),
-        });
-    };
 
     // Real right-click on a Booster card, PHONE regime (unchanged, ADR 0060):
     // the original "Pick" / "Pick to sideboard" menu.
@@ -838,7 +789,6 @@ export default function LimitedDraftTable({
             }
             onSelect={handleSelect}
             onPick={(pickId) => void handlePick(pickId)}
-            onOpenMenu={phoneOrientation === null ? openBoosterMenu : undefined}
             onOpenContextMenu={
                 phoneOrientation === null ? undefined : openBoosterContextMenu
             }
@@ -882,9 +832,22 @@ export default function LimitedDraftTable({
     // decides whether the menu offers "Move to…" at all.
     const poolPane = (
         <>
-            <h3 className="mb-2 text-sm font-semibold tracking-caps text-text-muted uppercase">
-                Your Pool ({pool.length})
-            </h3>
+            <div className="mb-2 flex items-center justify-between gap-3">
+                <h3 className="min-w-0 truncate text-sm font-semibold tracking-caps text-text-muted uppercase">
+                    Your Pool ({pool.length})
+                </h3>
+                <DraftPickConfirm
+                    cardName={selectedCard?.cardName ?? null}
+                    disabled={pending}
+                    onPick={() =>
+                        selectedCard && void handlePick(selectedCard.pickId)
+                    }
+                    onPickToSideboard={() =>
+                        selectedCard &&
+                        void handlePickToSideboard(selectedCard.pickId)
+                    }
+                />
+            </div>
             <LimitedDraftPool
                 eventId={eventId}
                 pool={pool}

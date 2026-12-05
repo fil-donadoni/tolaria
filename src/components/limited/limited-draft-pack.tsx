@@ -17,7 +17,7 @@ const CARD_BASE = cardBase("7.5rem", "17vw", "9dvh");
  *  issue #1112): one card per tile, with a zoom slider (ADR 0060, issue
  *  #1247, PRD #1107 story 21) driving each card's rendered size the same way
  *  the deckbuilder's `CardZoomSlider` does. Sorted rarest-first, then by name, for
- *  display — `pickId` (not array position) is what `onPick`/`onSelect`/`onOpenMenu`
+ *  display — `pickId` (not array position) is what `onPick`/`onSelect`
  *  send, so re-sorting never changes which physical card is targeted.
  *
  *  Gesture wiring (ADR 0060, issue #1248) — see `LimitedDraftPackCard`'s doc
@@ -32,7 +32,6 @@ export default function LimitedDraftPack({
     autopickSeconds = null,
     onSelect,
     onPick,
-    onOpenMenu,
     onOpenContextMenu,
     pending,
     zoom,
@@ -55,9 +54,6 @@ export default function LimitedDraftPack({
     /** See `LimitedDraftPackCard`'s own doc comment (issue #2861): absent on
      *  desktop, retiring double-click-to-pick there. */
     onPick?: (pickId: string) => void;
-    /** Desktop: left click also opens the pack menu (issue #2861). Absent on
-     *  phone. */
-    onOpenMenu?: (pickId: string, x: number, y: number) => void;
     /** Phone: real right-click opens the old "Pick" / "Pick to sideboard"
      *  menu, unchanged. Absent on desktop (issue #2889) — there, right-click
      *  falls through to the ordinary `CardPreview` pin. */
@@ -141,7 +137,6 @@ export default function LimitedDraftPack({
                         }
                         onSelect={onSelect}
                         onPick={onPick}
-                        onOpenMenu={onOpenMenu}
                         onOpenContextMenu={onOpenContextMenu}
                         pending={pending}
                     />
