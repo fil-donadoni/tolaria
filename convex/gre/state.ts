@@ -512,6 +512,7 @@ import { combatDeclarationCap } from "../cards/attackRestrictions";
 import {
     applyCopy,
     applyTimedCopy,
+    applyConditionalCopy,
     findTriggeredAbility,
     presentedDefId,
     revertCopy,
@@ -569,6 +570,8 @@ export type {
     ExtraPhase,
     PassUntilActionIntent,
     TimedCopyLayer,
+    TimedCopyCondition,
+    TimedCopyEntry,
     LastKnownCopiable,
     GameState,
     ExpectedInput,
@@ -15363,17 +15366,26 @@ export function buildSpellContext(
             placement?: {
                 permanentId: string;
                 duration?: DurationSpec;
-                sourceZone?: "graveyard";
+                whileAttached?: true;
+                sourceZone?: "graveyard" | "exile";
             }
         ): void {
-            // CR 707.2 — a graveyard card contributes its printed values; the
-            // departure funnel already reverted whatever it presented before.
+            // CR 707.2 — a graveyard or exile card contributes its printed
+            // values; the departure funnel already reverted whatever it
+            // presented before. A face-down exiled card shows no values to
+            // copy, so it is not a source.
             const source =
                 placement?.sourceZone === "graveyard"
                     ? state.players
                           .flatMap((p) => p.graveyard)
                           .find((c) => c.id === sourceCreatureId)
-                    : findOnBattlefield(state, sourceCreatureId)?.card;
+                    : placement?.sourceZone === "exile"
+                      ? state.players
+                            .flatMap((p) => p.exile)
+                            .find(
+                                (c) => c.id === sourceCreatureId && !c.faceDown
+                            )
+                      : findOnBattlefield(state, sourceCreatureId)?.card;
             if (!source) return;
             if (placement) {
                 // CR 707.2 / 611.2a (issue #3236) — an explicitly named
@@ -15386,6 +15398,22 @@ export function buildSpellContext(
                     placement.permanentId
                 )?.card;
                 if (!named) return;
+                if (placement.whileAttached) {
+                    // CR 611.2b — the resolving ability's source must be
+                    // attached to the recipient as the effect begins; else
+                    // the duration never starts and the effect does nothing.
+                    const sourceId = item.triggerSourceId ?? item.id;
+                    if (
+                        findOnBattlefield(state, sourceId)?.card.attachedTo !==
+                        named.id
+                    )
+                        return;
+                    applyConditionalCopy(state, named, source, opts ?? {}, {
+                        kind: "source-attached",
+                        sourceId,
+                    });
+                    return;
+                }
                 if (placement.duration) {
                     applyTimedCopy(
                         state,

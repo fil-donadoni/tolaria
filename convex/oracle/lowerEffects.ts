@@ -7530,7 +7530,15 @@ function lowerFrameChain(
                     site
                 );
                 if (!target.ok) return target;
-                const source = objectSelector(frame.source, walk.targets, site);
+                // CR 607.2a — the linked exile pile, narrowed to the printed
+                // card type, is read at resolution: no slot.
+                const source =
+                    frame.source.kind === "linked-exile"
+                        ? lowered({
+                              exiledWithSource: true as const,
+                              types: [...frame.source.types],
+                          })
+                        : objectSelector(frame.source, walk.targets, site);
                 if (!source.ok) return source;
                 ops.push({
                     op: "becomeCopy",
@@ -7539,6 +7547,10 @@ function lowerFrameChain(
                     ...(frame.duration === undefined
                         ? {}
                         : { duration: durationSpec(frame.duration) }),
+                    // CR 611.2b — while the source stays attached to it.
+                    ...(frame.whileAttached
+                        ? { forAsLongAs: "source-remains-attached" as const }
+                        : {}),
                 });
                 break;
             }

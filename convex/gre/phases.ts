@@ -3504,6 +3504,12 @@ function tickAllDurations(state: GameState): void {
             const entryList = ledger.effects;
             for (let k = 0; k < entryList.length; k++) {
                 const entry = entryList[k];
+                // CR 611.2b — a "for as long as" entry has no boundary; its
+                // condition is re-checked by `checkTimedCopyConditions`.
+                if (entry.duration === undefined) {
+                    survivors.push(entry);
+                    continue;
+                }
                 const next = tickDuration(entry.duration, view);
                 if (next === null) expired.push(entry);
                 else survivors.push({ ...entry, duration: next });

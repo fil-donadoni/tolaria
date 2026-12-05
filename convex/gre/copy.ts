@@ -35,6 +35,8 @@ import type {
     CardInstanceState,
     Duration,
     LastKnownCopiable,
+    TimedCopyCondition,
+    TimedCopyEntry,
     TimedCopyLayer,
 } from "./state/declarations";
 import type { LayerStateView } from "./layers";
@@ -108,6 +110,38 @@ export function applyTimedCopy(
     opts: CopyOptions,
     duration: Duration
 ): void {
+    appendTimedCopy(state, recipient, source, opts, {
+        duration: { ...duration },
+    });
+}
+
+/** CR 611.2b — a copy effect that lasts "for as long as" `condition` holds
+ *  ("for as long as this Equipment remains attached to it, that creature
+ *  becomes a copy of …"). The same ledger entry {@link applyTimedCopy}
+ *  writes, ended by `checkTimedCopyConditions` (`gre/sba.ts`) instead of a
+ *  phase boundary. Whether the duration has begun (CR 611.2b — never started,
+ *  the effect does nothing) is the caller's question. */
+export function applyConditionalCopy(
+    state: LayerStateView,
+    recipient: CardInstanceState,
+    source: CopySource,
+    opts: CopyOptions,
+    condition: TimedCopyCondition
+): void {
+    appendTimedCopy(state, recipient, source, opts, {
+        condition: { ...condition },
+    });
+}
+
+function appendTimedCopy(
+    state: LayerStateView,
+    recipient: CardInstanceState,
+    source: CopySource,
+    opts: CopyOptions,
+    expiry:
+        | { duration: Duration; condition?: never }
+        | { condition: TimedCopyCondition; duration?: never }
+): void {
     // A ledger ALREADY answers what these timed effects cover — including the
     // answer "nothing" (`null`), which is why this is a presence test and not
     // a `??` fallback: recomputing it here would record the FIRST timed copy
@@ -140,7 +174,7 @@ export function applyTimedCopy(
     applyCopyEffect(state, recipient, source, opts);
     recipient.timedCopyEffects = {
         underlying,
-        effects: effects.concat([{ ...layer, duration: { ...duration } }]),
+        effects: effects.concat([{ ...layer, ...expiry }]),
     };
 }
 
@@ -162,7 +196,7 @@ export function applyTimedCopy(
 export function rematerialiseTimedCopies(
     state: LayerStateView,
     card: CardInstanceState,
-    survivors: ReadonlyArray<TimedCopyLayer & { duration: Duration }>,
+    survivors: ReadonlyArray<TimedCopyEntry>,
     expired: ReadonlyArray<TimedCopyLayer>
 ): void {
     const ledger = card.timedCopyEffects;

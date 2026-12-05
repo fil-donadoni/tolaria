@@ -5410,6 +5410,16 @@
         "source": "compiled"
     },
     {
+        "name": "Assimilation Aegis",
+        "scryfallId": "014bf3c6-e46f-48f8-902f-82deeba260b2",
+        "oracleId": "6d39d218-254a-4886-907a-89df605d7ce4",
+        "firstSet": "otj",
+        "firstPrintId": "014bf3c6-e46f-48f8-902f-82deeba260b2",
+        "firstPrintSet": "otj",
+        "rarity": "mythic",
+        "source": "compiled"
+    },
+    {
         "name": "Assure // Assemble",
         "scryfallId": "ad454e7a-06c9-4694-ae68-7b1431e00077",
         "oracleId": "087018b6-6355-4534-9a35-9336b4b7fccc",

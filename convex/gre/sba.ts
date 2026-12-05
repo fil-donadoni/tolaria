@@ -7,6 +7,7 @@ import {
 import { copyExceptName } from "../cards/cardNames";
 import { hasCopiableSupertype } from "../cards/snowReads";
 import { findPermanent } from "./lookup";
+import { rematerialiseTimedCopies } from "./copy";
 import { markLethalDamageDeparture } from "./feedbackEvents";
 import type { CardInstanceState, GameState } from "./state";
 import {
@@ -765,6 +766,41 @@ export function checkConditionalControlChanges(state: GameState): boolean {
     return revertedAny;
 }
 
+/** CR 611.2b / 701.3d — ends every "for as long as" copy effect whose
+ *  condition stopped holding: the Equipment (or Aura, Fortification) it lasts
+ *  while is no longer attached to the copy — moved to another object,
+ *  unattached, or gone from the battlefield. The permanent stays where it is
+ *  and is re-materialised from the copy effects still running (CR 707.4 — a
+ *  copy-to-copy change of one object, triggering nothing). Checked here, at
+ *  the same point as the conditional control changes above, because every
+ *  game action that can unattach something is followed by this pass before a
+ *  player receives priority. Returns true when any copy effect ended. */
+export function checkTimedCopyConditions(state: GameState): boolean {
+    let endedAny = false;
+    const playerList = state.players;
+    for (let i = 0; i < playerList.length; i++) {
+        const cardList = playerList[i].battlefield;
+        for (let j = 0; j < cardList.length; j++) {
+            const card = cardList[j];
+            const ledger = card.timedCopyEffects;
+            if (!ledger) continue;
+            const survivors = ledger.effects.filter(
+                (e) =>
+                    e.condition === undefined ||
+                    findPermanent(state, e.condition.sourceId)?.attachedTo ===
+                        card.id
+            );
+            if (survivors.length === ledger.effects.length) continue;
+            const expired = ledger.effects.filter(
+                (e) => !survivors.includes(e)
+            );
+            rematerialiseTimedCopies(state, card, survivors, expired);
+            endedAny = true;
+        }
+    }
+    return endedAny;
+}
+
 /** SBA for "for as long as [the source] remains tapped" effects (CR 611.2;
  *  ATQ cluster E). Strips `sourceTappedPTMods` entries and `untapLockedBy`
  *  ids whose source has left the battlefield or untapped, so the buff /
@@ -1158,6 +1194,11 @@ export function checkStateBasedActions(state: GameState): void {
                 // graveyard-bound.
                 zoneActed = checkAttachmentSBA(state) || zoneActed;
                 zoneActed = checkConditionalControlChanges(state) || zoneActed;
+                // CR 611.2b — a "for as long as <it> remains attached" copy
+                // ends once the attachment SBA above (or any earlier action)
+                // has moved it; the revert can change toughness, so it asks
+                // for another pass.
+                zoneActed = checkTimedCopyConditions(state) || zoneActed;
                 // Idempotent bookkeeping (strips stale source-tapped buffs / untap
                 // locks); no zone change or event, so it never gates the fixpoint. A
                 // buff it strips that drops a creature to 0 toughness is caught by the

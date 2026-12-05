@@ -844,8 +844,16 @@ export type FrameIR =
            */
           readonly frame: "becomeCopy";
           readonly recipient: SubjectIR;
-          readonly source: SubjectIR;
+          /** CR 607.2a — `linked-exile`: "a creature card exiled with this
+           *  Equipment", a card of the source's own linked exile pile. */
+          readonly source:
+              | SubjectIR
+              | { readonly kind: "linked-exile"; readonly types: CardType[] };
           readonly duration?: DurationIR;
+          /** CR 611.2b — "for as long as this Equipment remains attached to
+           *  it": the copy lasts while the source stays attached to the
+           *  recipient, the creature the head says it became attached to. */
+          readonly whileAttached?: true;
       }
     | {
           /**
@@ -1306,7 +1314,7 @@ export const VERB_FRAMES: readonly {
     },
     {
         name: "becomeCopy",
-        opens: /^(?:this|target|another target) .+? becomes a copy of /i,
+        opens: /^(?:(?:this|target|another target) .+?|for as long as this equipment remains attached to it, that creature) becomes a copy of /i,
     },
     {
         name: "grantCastFromGraveyard",
@@ -1448,6 +1456,10 @@ const COPY_TOKEN_OPENER = "create a token that's a copy of ";
 /** CR 707.2 — "<recipient> becomes a copy of <source>[ <duration>]". */
 const BECOME_COPY =
     /^(.+?) becomes a copy of (.+?)(?: (until end of turn|until your next turn))?$/;
+/** CR 611.2b + CR 607.2a — an Equipment's attach trigger body: the copy lasts
+ *  while it stays attached, and copies a card of its linked exile pile. */
+const BECOME_COPY_WHILE_ATTACHED =
+    /^for as long as this equipment remains attached to it, that creature becomes a copy of a creature card exiled with this equipment$/i;
 const CAST_FROM_GRAVEYARD_THIS_TURN =
     /^you may cast target (.+?) from your graveyard this turn$/;
 /** CR 608.2g + CR 118.9 — the windowless grant, its mana cost waived. */
@@ -3369,6 +3381,31 @@ function readMember(
         };
     }
     if (opensFrame("becomeCopy", lower)) {
+        // CR 611.2b + CR 607.2a — the whole attached form, fixed words only:
+        // "that creature" is the host the becomes-attached head names (CR
+        // 608.2h), the copied card the one this Equipment's linked exile
+        // exiled. Another recipient, copied object or duration beside the
+        // "for as long as" is another sentence, refused.
+        if (/^for as long as /i.test(lower)) {
+            if (!BECOME_COPY_WHILE_ATTACHED.test(lower))
+                return {
+                    refused: `"${member}" — only "that creature becomes a copy of a creature card exiled with this Equipment" is read for as long as it remains attached`,
+                };
+            const recipient = subjectRule.run("that creature", ctx);
+            if (!recipient.ok)
+                return { refused: recipient.reason, failure: recipient };
+            return {
+                frames: [
+                    {
+                        frame: "becomeCopy",
+                        recipient: recipient.value,
+                        source: { kind: "linked-exile", types: ["Creature"] },
+                        whileAttached: true,
+                    },
+                ],
+                referent,
+            };
+        }
         const copy = lower.match(BECOME_COPY);
         if (copy === null)
             return { refused: `"${member}" is not a copy-becoming clause` };
