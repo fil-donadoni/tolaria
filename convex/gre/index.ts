@@ -129,6 +129,7 @@ export {
     applyMayPaySubmit,
     applyLandEntrySubmit,
     applyNameCardSubmit,
+    applyReplacementOrderSubmit,
     // issue #2497 — the ONE name-legality authority, shared with the
     // client-side Brain so its rung-2 submission is legal by construction.
     asEntersNameFilter,

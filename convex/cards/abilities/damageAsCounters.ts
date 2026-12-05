@@ -9,9 +9,10 @@
 // replacement's controller.
 //
 // divergence: CR 616.1 lets the damaged creature's controller apply a
-// prevention (protection, a prevention shield) BEFORE this replacement, so no
-// counters land; the engine runs every CR 614 damage replacement first, before
-// the CR 615 / 702.16e gates (`runDamageReplacement`). tracked-by: #2054.
+// prevention (protection, a target-keyed prevention shield) BEFORE this
+// replacement, so no counters land; the engine runs every CR 614 damage
+// replacement first, before the target-keyed CR 615 / 702.16e gates
+// (`runDamageReplacement`). tracked-by: #11835.
 import type {
     CardDefinition,
     DamageAsCounters,

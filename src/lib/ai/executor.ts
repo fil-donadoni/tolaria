@@ -256,6 +256,7 @@ export type MoveMutations = {
     ) => Promise<unknown>;
     submitLandEntryChoice: (a: GP & { accept: boolean }) => Promise<unknown>;
     submitDrawReplacementPay: (a: GP & { accept: boolean }) => Promise<unknown>;
+    submitReplacementOrder: (a: GP & { optionId: string }) => Promise<unknown>;
     submitMiracleReveal: (a: GP & { reveal: boolean }) => Promise<unknown>;
     submitMadnessDecline: (a: GP) => Promise<unknown>;
     submitReboundDecline: (a: GP) => Promise<unknown>;
@@ -423,6 +424,16 @@ export async function executeMove(
             await mutations.submitDrawReplacementPay({
                 ...base,
                 accept: move.accept,
+            });
+            return;
+
+        case "replacement-order":
+            // CR 616.1 (ADR 0190) — the replacement-order pick, its own entry
+            // point (`submitReplacementOrder`); the choice has no stack item.
+            // Only the option id travels.
+            await mutations.submitReplacementOrder({
+                ...base,
+                optionId: move.optionId,
             });
             return;
 

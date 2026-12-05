@@ -431,6 +431,7 @@ export type BotAction =
       }
     | { kind: "land-entry"; accept: boolean }
     | { kind: "draw-replacement"; accept: boolean }
+    | { kind: "replacement-order"; optionId: string }
     | { kind: "miracle-reveal"; reveal: boolean }
     | { kind: "name-card"; cardName: string }
     | { kind: "number-choice"; amount: number }
@@ -664,6 +665,7 @@ export function botActionRealisation(
         case "may-pay":
         case "land-entry":
         case "draw-replacement":
+        case "replacement-order":
         case "miracle-reveal":
         case "name-card":
         case "number-choice":
@@ -1347,6 +1349,7 @@ export function chooseResolution(choice: OwedChoice): string[] {
         case "may-pay":
         case "land-entry-tapped":
         case "draw-replacement":
+        case "replacement-order":
         case "miracle-reveal":
         case "mulligan-bottom":
         case "random-reveal":
@@ -1625,6 +1628,15 @@ export function chooseOwedChoiceAction(choice: OwedChoice): BotAction {
         // unknown card is a value decision deferred to a later slice.
         // Declining is always legal and never stalls.
         return { kind: "draw-replacement", accept: false };
+    }
+    if (choice.kind === "replacement-order") {
+        // CR 616.1 (ADR 0190) — the replacement-order fallback, reached only
+        // when the search produced nothing: the first offered effect, which
+        // is the engine's default order. Every offered effect is a legal
+        // first pick, so this never stalls.
+        const first = choice.candidates[0];
+        if (first !== undefined)
+            return { kind: "replacement-order", optionId: first.id };
     }
     if (choice.kind === "miracle-reveal") {
         // CR 702.94a — the Miracle reveal fallback, reached only when no

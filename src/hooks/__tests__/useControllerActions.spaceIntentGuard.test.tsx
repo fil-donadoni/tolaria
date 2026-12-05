@@ -47,6 +47,7 @@ vi.mock("@convex/_generated/api", () => {
         "submitMayPay",
         "submitLandEntryChoice",
         "submitDrawReplacementPay",
+        "submitReplacementOrder",
         "submitMiracleReveal",
     ];
     const game: Record<string, string> = {};

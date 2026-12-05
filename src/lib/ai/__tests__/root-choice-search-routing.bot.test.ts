@@ -654,6 +654,22 @@ const FIXTURES: Partial<Record<PendingChoiceKind, () => GameState>> = {
         ),
     "draw-replacement": () =>
         stateWithBotChoice({ kind: "draw-replacement", cost: { life: 2 } }),
+    // CR 616.1 (ADR 0190, issue #3350) — which replacement/prevention effect
+    // applies first: one candidate per offered effect, valued by search.
+    "replacement-order": () =>
+        stateWithBotChoice({
+            kind: "replacement-order",
+            stackItemId: "",
+            options: [
+                { id: "source-prevention|0", label: "Prevention shield" },
+                { id: "damageRedirections|0", label: "Reverse Damage" },
+            ],
+            replacementOrder: {
+                eventKey: "src>player:human#3@0",
+                round: 0,
+                resume: "stack",
+            },
+        }),
     "option-pick": () =>
         stateWithBotChoice({
             kind: "option-pick",

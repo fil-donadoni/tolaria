@@ -167,6 +167,7 @@ export function mapMoveCardRefs(
         case "mulligan":
         case "land-entry":
         case "draw-replacement":
+        case "replacement-order":
         case "miracle-reveal":
         case "madness-decline":
         case "rebound-decline":

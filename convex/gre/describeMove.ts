@@ -110,6 +110,12 @@ export function describeMove(move: Move, state: GameState): string {
             return move.accept
                 ? "pay life to bin revealed card"
                 : "let them draw (decline)";
+        case "replacement-order": {
+            const option = state.pendingChoices?.[0]?.options?.find(
+                (o) => o.id === move.optionId
+            );
+            return `apply first: ${option?.label ?? move.optionId}`;
+        }
         case "miracle-reveal":
             return move.reveal
                 ? "reveal for miracle"

@@ -232,9 +232,13 @@ export function matchesMove(
     // `instanceIdsForName` resolution: an option-pick's ids are
     // author-supplied semantic strings like "protection-blue"), checked
     // against a `resolution-choice` move's submitted `cardInstanceIds`.
+    // CR 616.1 (ADR 0190) — on a `replacement-order` answer the option is the
+    // offered effect's candidate id (`replacementCandidateId`).
     if (matcher.option !== undefined) {
-        if (move.kind !== "resolution-choice") return false;
-        if (!move.cardInstanceIds.includes(matcher.option)) return false;
+        if (move.kind === "replacement-order") {
+            if (move.optionId !== matcher.option) return false;
+        } else if (move.kind !== "resolution-choice") return false;
+        else if (!move.cardInstanceIds.includes(matcher.option)) return false;
     }
 
     // issue #2996 — the BINNED half of an ordered-top answer (scry bottom /

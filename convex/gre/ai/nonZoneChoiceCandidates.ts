@@ -137,6 +137,10 @@ export const NON_ZONE_CANDIDATE_SOURCE: Record<
     "land-entry-tapped": "none",
     "miracle-reveal": "none",
     "draw-replacement": "none",
+    // CR 616.1 — the offered effects, so the default policy's fallback can
+    // name one (`chooseOwedChoiceAction`); the answer travels as a
+    // `replacement-order` move through its own mutation.
+    "replacement-order": "options",
     "random-reveal": "none",
     "name-card": "none",
     "madness-cast": "none",

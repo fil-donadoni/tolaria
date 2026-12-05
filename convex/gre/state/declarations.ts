@@ -3941,6 +3941,14 @@ export type PlayLandSourceZone = "hand" | "exile" | "graveyard" | "library-top";
  *  tapped, with its ETB deferred — `stageReanimatedOnBattlefield`). */
 export type LandEntrySourceZone = PlayLandSourceZone | "battlefield";
 
+/** One damage event's committed CR 616.1e picks (ADR 0190) — see
+ *  `GameState.replacementOrderDecisions`. `picks[r]` is the candidate id
+ *  chosen at CR 616.1f round `r`. */
+export type ReplacementOrderDecision = {
+    eventKey: string;
+    picks: string[];
+};
+
 /** Mid-resolution player choice requested by a spell/ability's resolve step
  *  (CR 608.2, 101.4). Enqueued by `SpellContext.requestChoice`; consumed by
  *  the `selectResolutionChoice` mutation. While one or more entries are
@@ -4128,6 +4136,17 @@ export type PendingChoice = {
      *  else. Because the entry never reaches that viewer, its `prompt` and
      *  `subjectCardId` may name the card. */
     privateToChooser?: true;
+    /** For `kind: "replacement-order"` only (CR 616.1, ADR 0190) — the ledger
+     *  key of the damage event the choice is about, the CR 616.1f round within
+     *  it, and the unit of work the answer resumes once the queue is empty:
+     *  the top stack item's resolution, or the combat damage step. The answer
+     *  is committed into `GameState.replacementOrderDecisions` under
+     *  `eventKey`. */
+    replacementOrder?: {
+        eventKey: string;
+        round: number;
+        resume: "stack" | "combat-damage";
+    };
     /** For `kind: "may-pay"` only — a spend restriction the mana leg may draw
      *  on in addition to the fungible pool (CR 106.6, ADR 0022 / 0042). Set to
      *  `"cumulative-upkeep"` by the cumulative-upkeep trigger so Adarkar Unicorn
@@ -5790,6 +5809,14 @@ export type GameState = {
      *  Each shield is consumed by a matching damage event. The unconsumed
      *  remainder is purged when `duration` expires. */
     damageRedirections?: DamageRedirection[];
+    /** CR 616.1 (ADR 0190) — the affected players' committed answers to the
+     *  `replacement-order` choices of the unit of work in progress (a stack
+     *  resolution or a combat damage step), keyed by damage-event identity
+     *  (`nextDamageEventKey`, `gre/replacementOrder.ts`): one pick per owed
+     *  CR 616.1f round, in round order. Written by `submitReplacementOrder`,
+     *  read back by the damage apply loop when the unit re-runs, and cleared
+     *  when the unit has run for real. Absent between units. */
+    replacementOrderDecisions?: ReplacementOrderDecision[];
     /** Combat-scoped block restrictions not sourced from a card definition
      *  (Raging River pile combat — ADR 0012). Each entry restricts one
      *  attacker: it can be blocked only by flying creatures or creatures whose
@@ -6598,6 +6625,10 @@ export type DamageRedirection =
           sourceInstanceId: string;
           playerId: string;
           duration: Duration;
+          /** The name of the card that created the shield (Reverse Damage),
+           *  for the CR 616.1 replacement-order prompt's option label. Absent
+           *  on a shield created before the field existed. */
+          origin?: string;
       }
     | {
           kind: "to-self-redirect-to-owner";

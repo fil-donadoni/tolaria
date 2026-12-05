@@ -765,6 +765,17 @@ const drawReplacementCandidates: ChoiceCandidateGenerator = (state, choice) => {
     return out;
 };
 
+/** `replacement-order` (CR 616.1, ADR 0190): one candidate per offered effect,
+ *  in the offered order. Search values them — each resumes the suspended
+ *  resolution or combat damage step with that effect applied first, so the
+ *  life gained, the damage dealt or the shield spent is what decides — and the
+ *  choice is never left unanswered: every option is legal by construction. */
+const replacementOrderCandidates: ChoiceCandidateGenerator = (_state, choice) =>
+    (choice.options ?? []).map((o) => ({
+        key: `replacement-order:${o.id}`,
+        move: { kind: "replacement-order", optionId: o.id },
+    }));
+
 /** `miracle-reveal` (CR 702.94a): reveal the just-drawn card for its miracle
  *  ability, or keep it hidden. The policy is the brief's, and it is ONE
  *  candidate, never a searched pair: reveal IFF the Bot intends to cast —
@@ -3549,6 +3560,7 @@ export const CHOICE_CANDIDATE_GENERATORS: Partial<
     "number-pick": numberPickCandidates,
     "land-entry-tapped": landEntryCandidates,
     "draw-replacement": drawReplacementCandidates,
+    "replacement-order": replacementOrderCandidates,
     // CR 702.94a — the miracle reveal: one policy candidate (see the
     // generator), so the kind is a node that never returns `[]`.
     "miracle-reveal": miracleRevealCandidates,

@@ -1691,6 +1691,23 @@ export function choiceVisibleTo(
     return !choice.privateToChooser || viewerMayActForChooser(choice, viewerId);
 }
 
+/** CR 616.1 (ADR 0190) — a `replacement-order` choice reaches the
+ *  non-chooser as the pause and the event (`prompt`) only: the option list
+ *  is the chooser's to act on, and the ledger key names the unit's events by
+ *  instance id. The producer already never names a face-down permanent in
+ *  either (CR 708.2), so the chooser's copy hides nothing from them. */
+export function redactReplacementOrderFor<C extends PendingChoice>(
+    choice: C,
+    viewerId: string
+): C {
+    if (
+        choice.kind !== "replacement-order" ||
+        viewerMayActForChooser(choice, viewerId)
+    )
+        return choice;
+    return { ...choice, options: undefined, replacementOrder: undefined };
+}
+
 /** An emptied list as `undefined`, so a field the projection filtered to
  *  nothing stays absent on the wire. */
 function nonEmpty<T>(list: T[] | undefined): T[] | undefined {
@@ -2227,6 +2244,7 @@ export function projectPublicState(
                           ? { ...c, distinctKeys: undefined }
                           : c
                 )
+                .map((c) => redactReplacementOrderFor(c, viewerId))
         ),
         // CR 613 (ADR 0082, PRD #2064 S5) — the Continuous Effects Registry
         // crosses the wire. It is PUBLIC by construction: every entry describes
