@@ -602,8 +602,8 @@ describe("CR 616.1e — every subject family asks only when the order can change
 });
 
 // Token creation and counter placement rewrite a count: two multipliers
-// commute, a `+1` beside a multiplier does not (CR 614.5's own example
-// counts tokens).
+// commute (each applies once, as the two doublers of CR 614.5's example do),
+// a `+1` beside a multiplier does not.
 const countId = (kind: string, name: string) =>
     `test-616-count-${kind}-${name}`;
 

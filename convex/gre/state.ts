@@ -7864,7 +7864,7 @@ export function tapPermanent(
     return true;
 }
 
-/** CR 701.19a / 614.8 — applies regeneration to `card`: "instead remove all
+/** CR 701.19a / 701.19b / 614.8 — applies regeneration to `card`: "instead remove all
  *  damage marked on it and its controller taps it. If it's an attacking or
  *  blocking creature, remove it from combat." `spendShield` spends one of its
  *  regeneration shields; a continuous "regenerate it" replacement
@@ -7936,7 +7936,7 @@ export function applyUmbraArmor(
  *  replacement is one candidate set (CR 616.1) — permanent-bound
  *  `replacementEffects[]` with `eventKind: "destroy"`, Pyramids' transient
  *  `destroyReplacementShields`, regeneration shields and the continuous
- *  `auto-regenerate` (CR 614.8 / 701.19a), and umbra armor (CR 702.89a). The
+ *  `auto-regenerate` (CR 614.8 / 701.19b), and umbra armor (CR 702.89a). The
  *  affected permanent's controller chooses among them inside a decision
  *  session (ADR 0190); outside one, that order is the conservative one.
  *
