@@ -3988,12 +3988,14 @@ export type PendingChoice = {
     /** Optional battlefield filter (card types / subtypes / keywords). Ignored
      *  for hand choices. */
     filter?: PermanentFilter;
-    /** When true, the choosable set spans EVERY player's battlefield or
-     *  graveyard rather than a single owner's (CR 707 — Clone / Copy Artifact "a
-     *  copy of any creature/artifact on the battlefield", a copy of "any
-     *  creature card in a graveyard"). Only meaningful for `zone: "battlefield"`
-     *  (the UI routes clicks to all battlefields) and `zone: "graveyard"` (the
-     *  chooser's pile shows every graveyard). */
+    /** When true, the choosable set spans EVERY player's battlefield,
+     *  graveyard or exile rather than a single owner's (CR 707 — Clone / Copy
+     *  Artifact "a copy of any creature/artifact on the battlefield", a copy of
+     *  "any creature card in a graveyard"; CR 607.2a — "a creature card exiled
+     *  with this", a linked pile spanning owners). Only meaningful for
+     *  `zone: "battlefield"` (the UI routes clicks to all battlefields) and
+     *  `zone: "graveyard"` / `"exile"` (the chooser's pile shows every
+     *  player's). */
     allControllers?: boolean;
     /** Number of items to pick. Two shapes:
      *  - `number` (fixed N) — the chooser must select exactly N.

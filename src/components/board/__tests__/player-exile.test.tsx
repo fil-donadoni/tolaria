@@ -80,6 +80,7 @@ function renderWithContext(
             React.ContextType<typeof GameContext>
         >["pendingChoices"];
         buffer?: PendingChoiceBuffer;
+        allPlayers?: Player[];
     } = {}
 ) {
     const value = {
@@ -92,7 +93,7 @@ function renderWithContext(
         engineTurn: 1,
         stackCount: 0,
         stackItems: [],
-        allPlayers: [],
+        allPlayers: extra.allPlayers ?? [],
         showAllCards: false,
         debugAllActions: false,
         onSwitchGame: () => {},
@@ -209,5 +210,61 @@ describe("PlayerExile — choose-exile-card choice (QA: Dauthi Voidwalker)", () 
         );
         const pile = container.querySelector('[data-testid="cards-pile"]')!;
         expect(pile.getAttribute("data-count")).toBe("1");
+    });
+});
+
+describe("PlayerExile — a linked exile pick spanning two owners (CR 607.2a, issue #11828)", () => {
+    const linkedChoice = {
+        stackItemId: "stk",
+        step: 0,
+        choiceId: "linked-exile-card",
+        playerId: "me",
+        kind: "choose-exile-card" as const,
+        zone: "exile" as const,
+        zoneOwnerId: "me",
+        allControllers: true,
+        count: 1,
+        candidateIds: ["their-angel", "my-lions"],
+        prompt: "Choose a creature card exiled with this.",
+    };
+    const me = makePlayer("me", [
+        makeCard("my-lions", { ownerId: "me", controllerId: "me" }),
+        makeCard("my-other", { ownerId: "me", controllerId: "me" }),
+    ]);
+    const opp = makePlayer("opp", [makeCard("their-angel")]);
+
+    it("the chooser's one grid lists both piles, and each pile's candidate is clickable", () => {
+        cardsPileSpy.mockClear();
+        const toggle = vi.fn();
+        renderWithContext(<PlayerExile player={me} />, "me", {
+            pendingChoices: [linkedChoice],
+            buffer: { ...noopBuffer, toggle },
+            allPlayers: [me, opp],
+        });
+        const pileProps = cardsPileSpy.mock.calls.at(-1)?.[0];
+        expect(pileProps.forceOpen).toBe(true);
+        expect(pileProps.cards.map((c: CardInstance) => c.id).sort()).toEqual([
+            "my-lions",
+            "my-other",
+            "their-angel",
+        ]);
+        expect(pileProps.eligibleIds.has("their-angel")).toBe(true);
+        expect(pileProps.eligibleIds.has("my-lions")).toBe(true);
+        expect(pileProps.eligibleIds.has("my-other")).toBe(false);
+        pileProps.onCardClick({ id: "their-angel" });
+        expect(toggle).toHaveBeenCalledWith("their-angel");
+        pileProps.onCardClick({ id: "my-other" }); // ineligible — no-op
+        expect(toggle).toHaveBeenCalledTimes(1);
+    });
+
+    it("the opponent's pile stays inert, so two modals never fight", () => {
+        cardsPileSpy.mockClear();
+        renderWithContext(<PlayerExile player={opp} />, "me", {
+            pendingChoices: [linkedChoice],
+            allPlayers: [me, opp],
+        });
+        const pileProps = cardsPileSpy.mock.calls.at(-1)?.[0];
+        expect(pileProps.forceOpen).toBeFalsy();
+        expect(pileProps.onCardClick).toBeUndefined();
     });
 });

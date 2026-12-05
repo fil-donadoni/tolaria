@@ -7975,9 +7975,10 @@ export interface SpellContext {
          *  differs from `playerId`. Defaults to `playerId` (normal choices). */
         actingPlayerId?: string;
         /** When true, candidates are drawn from EVERY player's battlefield,
-         *  not just one owner's (CR 707 — "a copy of any creature on the
-         *  battlefield", Clone / Copy Artifact). Only meaningful for
-         *  `zone: "battlefield"`. */
+         *  graveyard or exile, not just one owner's (CR 707 — "a copy of any
+         *  creature on the battlefield", Clone / Copy Artifact; CR 607.2a — a
+         *  linked exile pile spanning owners). Meaningful for
+         *  `zone: "battlefield"`, `"graveyard"` and `"exile"`. */
         allControllers?: boolean;
         /** Precomputed allow-list: the chooser may pick only these instance
          *  ids. Use when eligibility isn't a `PermanentFilter` (e.g. a

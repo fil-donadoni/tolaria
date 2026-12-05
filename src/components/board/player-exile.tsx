@@ -13,7 +13,7 @@ import { usePileActions, NO_PILE_ACTIONS } from "~/hooks/usePileActionsContext";
 import { usePileBrowseMenu } from "~/hooks/usePileBrowseMenu";
 import { usePendingChoiceBuffer } from "~/hooks/usePendingChoiceBuffer";
 import { useMinimizedChoice } from "~/hooks/useMinimizedChoice";
-import { isExileChoiceActive } from "~/lib/exile-choice";
+import { exileChoiceCards, isExileChoiceActive } from "~/lib/exile-choice";
 import { orderLibrarySearchCards } from "~/lib/library-search-order";
 import CardsPile from "./cards-pile";
 import { useZoneTargetCaption } from "~/hooks/useZoneTargetCaption";
@@ -32,7 +32,7 @@ export default function PlayerExile({
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
 }) {
-    const { playerId, pendingChoices } = useGameContext();
+    const { playerId, pendingChoices, allPlayers } = useGameContext();
     // Issue #9326 — position numbers while the stack targets this exile
     // (no exile-card target type exists yet: designed for, never empty-built).
     const targetCaption = useZoneTargetCaption(player, "exile");
@@ -102,7 +102,11 @@ export default function PlayerExile({
           // pick use — the ring alone leaves the chooser hunting the legal
           // picks in a large pile. Exile is an unordered zone, so reordering
           // its display costs nothing.
-          orderLibrarySearchCards(player.exile, eligibleIds)
+          // A pick spanning every exile (CR 607.2a) lists them all here.
+          orderLibrarySearchCards(
+              exileChoiceCards(head, player, allPlayers),
+              eligibleIds
+          )
         : player.exile.filter((c) => !c.exiledByPermanentId);
 
     // Issue #6917 — ring the cards the Cast / Play button below would enable
