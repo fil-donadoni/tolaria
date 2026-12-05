@@ -42,6 +42,7 @@ import {
 } from "./abilities/static/untapRestriction";
 import { getCardsExiledWith } from "../gre/exileLinks";
 import { hasMaxSpeed } from "../gre/speed";
+import { hasEnduringStory } from "../gre/enduringStory";
 import { opponentsCantCastDuringYourTurn } from "./tokenStaticEffects";
 import { matchesPermanentFilter } from "./filters";
 import type { PermanentFilter } from "./filters";
@@ -271,7 +272,10 @@ export type CompiledStaticCondition =
       }
     /** CR 702.178a — "Max speed — <static ability>": the object has the
      *  ability only as long as its controller's speed is 4 (CR 702.179e). */
-    | { readonly kind: "you-have-max-speed" };
+    | { readonly kind: "you-have-max-speed" }
+    /** CR 702.195b — "As long as you have an enduring story, …": the SOURCE's
+     *  controller has the Storied designation (`gre/enduringStory.ts`). */
+    | { readonly kind: "you-have-an-enduring-story" };
 
 /**
  * CR 604.3 — what a compiled characteristic-defining P/T counts. Each member
@@ -724,6 +728,9 @@ function staticConditionHolds(
             (p) => p.id === source.controllerId
         );
         return controller !== undefined && hasMaxSpeed(controller);
+    }
+    if (condition.kind === "you-have-an-enduring-story") {
+        return hasEnduringStory(state, source.controllerId);
     }
     if (condition.kind === "opponent-controls") {
         let matched = 0;

@@ -45,6 +45,7 @@ export type LayerPlayersInput = ReadonlyArray<{
     exile?: ReadonlyArray<CardInstance>;
     hand: ReadonlyArray<unknown>;
     speed?: number;
+    enduringStory?: boolean;
 }>;
 
 export function toLayerState(
@@ -91,6 +92,10 @@ export function toLayerState(
             // (CR 702.179b); dropped here, the client would draw the
             // creature without the buff the server applies.
             ...(p.speed !== undefined ? { speed: p.speed } : {}),
+            // CR 702.195b — an "as long as you have an enduring story" static
+            // reads the designation; dropped here, the client would draw the
+            // permanent without the buff the server applies.
+            ...(p.enduringStory ? { enduringStory: true } : {}),
         })),
         // CR 114 (issue #1221) — command-zone emblems contribute source-less,
         // owner-scoped continuous statics (Sorin, Lord of Innistrad's +1/+0

@@ -19,12 +19,12 @@
 //     the rest of the game" (CR 702.131b). A static ability is simply true at
 //     all times (CR 604.1) — it is NOT a state-based action, so it must NOT be
 //     evaluated only in the SBA sweep, which by CR 704.3 runs solely when a
-//     player would receive priority. `checkAscendCityBlessing` therefore runs
+//     player would receive priority. `checkStaticDesignationGrants` therefore runs
 //     BOTH in the SBA sweep (`sba.ts`, the stable-point backstop) AND eagerly
 //     at every site where a player's permanent count can RISE: a permanent
 //     spell resolving, a token created, a permanent put onto the battlefield by
 //     an effect, a land played, a control change, a phase-in (`state.ts` /
-//     `playLand.ts` — grep `checkAscendCityBlessing`). Without the eager calls
+//     `playLand.ts` — grep `checkStaticDesignationGrants`, `gre/designationGrants.ts`). Without the eager calls
 //     the blessing arrives one priority-check too late, and an effect creating a
 //     permanent and then reads the designation in the same resolution reads a
 //     stale `false`:
@@ -51,7 +51,8 @@
 // `controllerId` across every battlefield, not by whose battlefield array the
 // card sits in.
 
-import type { CardInstanceState, GameState } from "./state/declarations";
+import type { GameState } from "./state/declarations";
+import type { StaticDesignationGrant } from "./designationGrants";
 
 /** The `staticAbilities[]` keyword string that carries Ascend (Mechanics
  *  Registry id `ascend`, CR 702.131). */
@@ -109,53 +110,13 @@ export function grantCityBlessingIfThreshold(
     return grantCityBlessing(state, playerId);
 }
 
-/** True iff this permanent carries the Ascend keyword (CR 702.131b) — read off
- *  the live instance `staticAbilities` array (so a dynamically granted Ascend
- *  would count too), matching how every other keyword check reads. */
-function permanentHasAscend(card: CardInstanceState): boolean {
-    return card.staticAbilities.includes(ASCEND_KEYWORD);
-}
-
-/** CR 702.131b — the PERMANENT form of Ascend, evaluated continuously ("any
- *  time you control ten or more permanents"). For every player who controls at
- *  least one Ascend permanent AND controls ten or more permanents, grants the
- *  city's blessing (idempotent, never revoked). Pure state-mutation, no events;
- *  the grant is a silent designation change, so it never gates the SBA
- *  fixpoint.
- *
- *  Called from TWO kinds of site (see the header note):
- *    - the SBA sweep (`checkStateBasedActions`) — the stable-point backstop;
- *    - every battlefield-ENTRY site in `state.ts`, eagerly, because a static
- *      ability is not an SBA (CR 604.1 / 704.3) and the count can only RISE
- *      when a permanent enters.
- *
- *  One O(battlefield) pass: tallies per-controller permanent counts and the set
- *  of controllers holding an Ascend permanent together, so calling it on every
- *  permanent entry stays cheap. */
-export function checkAscendCityBlessing(state: GameState): void {
-    // Scan by controllerId across ALL battlefields — an Ascend permanent stolen
-    // from an opponent grants ITS controller, per "you get the city's blessing"
-    // (CR 702.131), and a control-changed permanent counts for its current
-    // controller.
-    const counts = new Map<string, number>();
-    const ascendControllers = new Set<string>();
-    const pList = state.players;
-    for (let i = 0; i < pList.length; i++) {
-        const p = pList[i];
-        const cardList = p.battlefield;
-        for (let j = 0; j < cardList.length; j++) {
-            const card = cardList[j];
-            counts.set(
-                card.controllerId,
-                (counts.get(card.controllerId) ?? 0) + 1
-            );
-            if (permanentHasAscend(card))
-                ascendControllers.add(card.controllerId);
-        }
-    }
-    ascendControllers.forEach((playerId) => {
-        if (hasCityBlessing(state, playerId)) return;
-        if ((counts.get(playerId) ?? 0) < CITY_BLESSING_THRESHOLD) return;
-        grantCityBlessing(state, playerId);
-    });
-}
+/** Ascend's row in the static designation grants (`gre/designationGrants.ts`):
+ *  every permanent counts toward the ten, and the keyword's controller gets the
+ *  city's blessing. */
+export const ASCEND_DESIGNATION_GRANT: StaticDesignationGrant = {
+    keyword: ASCEND_KEYWORD,
+    threshold: CITY_BLESSING_THRESHOLD,
+    counts: () => true,
+    has: hasCityBlessing,
+    grant: grantCityBlessing,
+};

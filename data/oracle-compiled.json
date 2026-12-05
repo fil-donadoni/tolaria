@@ -12450,7 +12450,6 @@
         {"key":"e3b6847d4c97","text":"State-based actions don't apply to you or other permanents you control.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"State-based actions don't apply to you or other permanents you control"}},
         {"key":"7a7a6efb7904","text":"Steal — {1}, {T}: Move a counter from target creature an opponent controls onto target creature you control. Activate only as a sorcery.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"activated","path":["activation cost"],"span":"Steal — {1}"}},
         {"key":"7800673dd12a","text":"Stickers","reason":"unknown type-line word \"Stickers\"","cards":49},
-        {"key":"2a0e7e87fc67","text":"Storied","reason":"no slot consumed the line","cards":9},
         {"key":"1205c021c962","text":"Strange new worlds — All creatures get -X/-X until end of turn, where X is the number of differently named lands you control. If X is 6 or more, create two 2/1 red Klingon Warrior creature tokens with haste.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause"],"span":"Strange new worlds — All creatures get -X/-X until end of turn"}},
         {"key":"407e3c6a155e","text":"Strange new worlds — Captain Pike's power and toughness are each equal to the number of differently named lands you control.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"static","path":["static clause"],"span":"Strange new worlds — Captain Pike's power and toughness are each equal to the number of differently named lands you control"}},
         {"key":"46b57a613173","text":"Strange new worlds — Draw X cards, where X is the number of differently named lands you control. You have no maximum hand size until your next turn.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"spell","path":["effect clause"],"span":"Strange new worlds — Draw X cards"}},
@@ -31298,7 +31297,7 @@
 
         {"oracleId":"0d40bc98-28e7-4fa5-b848-1cbac5345c12","name":"Deathcurse Ogre","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["forEach","loseLife"],"definition":{"name":"Deathcurse Ogre","types":["Creature"],"subtypes":["Ogre","Warrior"],"manaCost":{"X":5,"B":1},"power":3,"toughness":3,"oracleText":"When this creature dies, each player loses 3 life.","triggerDescriptors":[{"id":"deathcurse-ogre-trigger","oracleText":"When this creature dies, each player loses 3 life.","head":{"kind":"died","scope":"self"},"effects":[{"op":"forEach","select":{"set":"players"},"effects":[{"op":"loseLife","player":{"ref":"$each"},"amount":3}]}]}]},"botReach":"played"},
 
-        {"oracleId":"0d420e41-43e9-41d6-832c-5a9f410c994e","name":"Balin, Loremaster","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["2a0e7e87fc67","6f7aeb9abd4f"]},
+        {"oracleId":"0d420e41-43e9-41d6-832c-5a9f410c994e","name":"Balin, Loremaster","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["6f7aeb9abd4f"]},
 
         {"oracleId":"0d44bd43-77da-449e-b771-8a14da88b677","name":"Hero of Iroas","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["3a874423f1b0","d18737de1d42"]},
 
@@ -52756,7 +52755,7 @@
 
         {"oracleId":"5b7515f2-7a5a-4e2a-9784-6cbacd768172","name":"Lich","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["34764755b677","5de985700736","b51c44d8c452","d819059df270"]},
 
-        {"oracleId":"5b79b68a-db71-4638-824e-ab89b1716c86","name":"Dáin, Lord of the Iron Hills","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["2a0e7e87fc67","f35464d98be0"]},
+        {"oracleId":"5b79b68a-db71-4638-824e-ab89b1716c86","name":"Dáin, Lord of the Iron Hills","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["f35464d98be0"]},
 
         {"oracleId":"5b7abe71-0be3-4dd4-880e-88b65b47ea4d","name":"Pack's Betrayal","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["0e5ca6082fcd"]},
 
@@ -56780,7 +56779,7 @@
 
         {"oracleId":"69cc006d-172f-4e4c-bb75-10d772b061b1","name":"Mitotic Manipulation","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["920dab86f5d7"]},
 
-        {"oracleId":"69cc089a-abd3-4edb-bc79-f02daac70837","name":"Ori, Keeper of Songs","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["2a0e7e87fc67","4506f50bc138"]},
+        {"oracleId":"69cc089a-abd3-4edb-bc79-f02daac70837","name":"Ori, Keeper of Songs","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["4506f50bc138"]},
 
         {"oracleId":"69cd25d2-206c-4572-95e7-d66973c94358","name":"Dust Stalker","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["b1dacd2facf6"]},
 
@@ -63940,7 +63939,7 @@
 
         {"oracleId":"840d1002-abf4-4d05-945a-05c3fe9a2ebd","name":"Geyser Glider","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["e00e79af7e6a"]},
 
-        {"oracleId":"840de40b-590e-4bf0-8d16-22b0eff61202","name":"Kíli the Resourceful","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["16374cc81168","2a0e7e87fc67"]},
+        {"oracleId":"840de40b-590e-4bf0-8d16-22b0eff61202","name":"Kíli the Resourceful","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["16374cc81168"]},
 
         {"oracleId":"84100106-1f97-4859-aadd-a35796ee000f","name":"Aura Extraction","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["draw","moveZone"],"definition":{"name":"Aura Extraction","types":["Instant"],"manaCost":{"X":1,"W":1},"oracleText":"Put target enchantment on top of its owner's library.\nCycling {2} ({2}, Discard this card: Draw a card.)","activatedAbilities":[{"id":"cycling","oracleText":"Cycling {2} ({2}, Discard this card: Draw a card.)","cost":{"mana":{"generic":2},"discardThis":true,"cyclingCost":true},"activateFromHand":true,"useStack":true,"effects":[{"op":"draw","player":"controller","count":1}]}],"effects":[{"op":"moveZone","target":{"target":0},"to":"library","position":1}],"targetRequirement":{"type":"Enchantment","count":1}},"botReach":"played"},
 
@@ -68044,7 +68043,7 @@
 
         {"oracleId":"925cacdc-6d09-4fbd-9258-9f0539da180c","name":"Thrór's Map","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["activated","triggered"],"opsUsed":["choice","discard","draw","libraryLook","moveZone","reveal"],"definition":{"name":"Thrór's Map","types":["Artifact"],"supertypes":["Legendary"],"manaCost":{"X":2},"oracleText":"When Thrór's Map enters, search your library for a basic land card, reveal it, put it into your hand, then shuffle.\n{2}, {T}: Draw a card, then discard a card.","activatedAbilities":[{"id":"thr-r-s-map-ability","oracleText":"{2}, {T}: Draw a card, then discard a card.","cost":{"mana":{"X":2},"tap":true},"useStack":true,"effects":[{"op":"draw","player":"controller","count":1},{"op":"choice","kind":"choose-hand-card","player":"controller","zone":"hand","count":1,"prompt":"Discard a card.","bind":"$discard1"},{"op":"discard","player":"controller","cards":{"ref":"$discard1"}}]}],"triggerDescriptors":[{"id":"thr-r-s-map-trigger","oracleText":"When Thrór's Map enters, search your library for a basic land card, reveal it, put it into your hand, then shuffle.","head":{"kind":"entered","scope":"self"},"effects":[{"op":"choice","kind":"search-library","player":"controller","zone":"library","filter":{"type":"Land","supertype":"Basic"},"count":{"min":0,"max":1},"prompt":"Search your library for a basic land card.","bind":"$found1"},{"op":"reveal","player":"controller","cards":{"ref":"$found1"}},{"op":"moveZone","cards":{"ref":"$found1"},"player":"controller","from":"library","to":"hand"},{"op":"libraryLook","action":"shuffle","player":"controller"}]}]},"botReach":"played"},
 
-        {"oracleId":"925ce68e-9323-4985-8fef-0d3f36e0d74c","name":"Bombur, Gentle Dreamer","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["2a0e7e87fc67","4d806f8ce398"]},
+        {"oracleId":"925ce68e-9323-4985-8fef-0d3f36e0d74c","name":"Bombur, Gentle Dreamer","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["4d806f8ce398"]},
 
         {"oracleId":"925f11c3-fd32-4aa7-a130-6554b81ad3eb","name":"Necrologia","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["002b6f82e9f9","b3ab0a9fc85c"]},
 
@@ -72418,7 +72417,7 @@
 
         {"oracleId":"a257426d-70c9-4d58-bd8b-97ec38f6e133","name":"Volcanic Villain","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["f57d80f116eb"]},
 
-        {"oracleId":"a25ba5cc-6ff8-4215-b70d-7e86e15e3c1a","name":"Óin the Brave","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["2a0e7e87fc67","e1ad3c80e4dc"]},
+        {"oracleId":"a25ba5cc-6ff8-4215-b70d-7e86e15e3c1a","name":"Óin the Brave","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["e1ad3c80e4dc"]},
 
         {"oracleId":"a25bcf65-4417-45e9-a4b1-94e0ea78af63","name":"Morningtide's Light","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["225c7ae685de","c474da3edf0e"]},
 
@@ -78502,7 +78501,7 @@
 
         {"oracleId":"b8d395a3-0bfe-45c3-bb3a-820d4f235b88","name":"Nomads en-Kor","state":"unparsed","poolIn":["premodern","pauper","legacy","vintage","commander"],"gaps":["99c460f2caa6"]},
 
-        {"oracleId":"b8d563e4-e2bc-4e8b-8841-6655beff9138","name":"Bifur, Melodic Rider","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["2a0e7e87fc67","3b8ac1c67dd9"]},
+        {"oracleId":"b8d563e4-e2bc-4e8b-8841-6655beff9138","name":"Bifur, Melodic Rider","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["3b8ac1c67dd9"]},
 
         {"oracleId":"b8d66cd6-15db-41ff-bae3-60f1aad3ea23","name":"Seedling Charm","state":"unparsed","poolIn":["premodern","pauper","legacy","vintage","commander"],"gaps":["e05ed631ee66"]},
 
@@ -79894,7 +79893,7 @@
 
         {"oracleId":"bdd0d01d-b9f2-4c3f-9b3b-04e122013de5","name":"Ghastbark Twins","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["837f0be122a4"]},
 
-        {"oracleId":"bdd41af0-bbd1-4ecd-a699-99f006f5e5ce","name":"Thorin Oakenshield","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["050ea574c5d4","2a0e7e87fc67"]},
+        {"oracleId":"bdd41af0-bbd1-4ecd-a699-99f006f5e5ce","name":"Thorin Oakenshield","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["050ea574c5d4"]},
 
         {"oracleId":"bddb2064-afdb-4184-ae4a-633745e64a3c","name":"At Knifepoint","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["5dfa2ae2ac05","7a3c34b52192"]},
 
@@ -83028,7 +83027,7 @@
 
         {"oracleId":"c91b0dd5-4c63-49a5-95bf-c342b6ff2076","name":"Vraska Joins Up","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["04cc228b99ed","4e3426bb712b"]},
 
-        {"oracleId":"c91c7d6b-a502-4b66-9509-3c1eda00e763","name":"Fíli the Pathfinder","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["04fdf609c61a","2820b91c61f0","2a0e7e87fc67"]},
+        {"oracleId":"c91c7d6b-a502-4b66-9509-3c1eda00e763","name":"Fíli the Pathfinder","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["04fdf609c61a","2820b91c61f0"]},
 
         {"oracleId":"c91e64d4-e687-4ccd-a56e-796cff6e052c","name":"Baron Strucker, HYDRA Overlord","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["e9e1f70b4d01"]},
 

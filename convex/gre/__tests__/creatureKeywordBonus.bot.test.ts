@@ -161,6 +161,10 @@ const NOT_A_BODY_KEYWORD = new Set([
     "boast",
     "exhaust",
     "ascend",
+    // CR 702.195a — grants the player an enduring story, never a quality of
+    // the body; its worth is what an "as long as you have an enduring story"
+    // ability grants, read at that ability.
+    "storied",
     // CR 702.179a — sets a number on the player, never a quality of the body;
     // its worth is what a max speed ability grants, read at that ability.
     "start-your-engines",

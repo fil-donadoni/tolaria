@@ -872,6 +872,13 @@ function evalPredicate(ctx: SpellContext, pred: EffectPredicate): boolean {
         if (!playerId) return false;
         return ctx.hasCityBlessing(playerId);
     }
+    // hasEnduringStory (Storied, CR 702.195b) — true iff the resolved player
+    // has an enduring story; `false` for an unresolvable player ref.
+    if ("hasEnduringStory" in pred) {
+        const playerId = resolvePlayerRef(ctx, pred.hasEnduringStory);
+        if (!playerId) return false;
+        return ctx.hasEnduringStory(playerId);
+    }
     // landEnteredThisTurn — Landfall, an ability word (CR 207.2c): true iff a
     // land entered the battlefield under the resolved player's control this
     // turn, even one that has since left it. A pure per-turn player-state read;

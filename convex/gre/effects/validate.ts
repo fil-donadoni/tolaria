@@ -3942,6 +3942,11 @@ function isPredicate(value: unknown): boolean {
     if (keys.length === 1 && keys[0] === "hasCityBlessing") {
         return isPlayerRef(obj.hasCityBlessing);
     }
+    // hasEnduringStory form (Storied, CR 702.195b) — a single key holding the
+    // player whose enduring-story designation to read.
+    if (keys.length === 1 && keys[0] === "hasEnduringStory") {
+        return isPlayerRef(obj.hasEnduringStory);
+    }
     // landEnteredThisTurn form — Landfall, an ability word (CR 207.2c): a
     // single key holding the player whose per-turn land-entry flag to read
     // (normally "controller"). A pure player-state predicate like the one
