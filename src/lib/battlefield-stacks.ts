@@ -319,3 +319,57 @@ export function attackGroupingKey(
     if (!combat?.attackerIds.includes(cardId)) return undefined;
     return `atk:${combat.attackTargets?.[cardId] ?? "player"}`;
 }
+
+/** Issue #11665 — view-only arrangement of a creature row while blocks stand
+ *  (CR 509 declare blockers through CR 510 combat damage): each blocker is
+ *  pulled to the slot of the attacker it blocks in the OPPOSING row, so a
+ *  block reads as facing pairs instead of crossed arrows. Several blockers on
+ *  one attacker sit side by side; a creature blocking several attackers sits
+ *  in front of the FIRST one it was assigned to. Non-blockers keep their
+ *  relative order, and every card stays in the row (no size or height change).
+ *  Pure: the input arrays are never mutated; nothing here is sent anywhere.
+ *
+ *  @param row         this seat's creature cards, in their usual order
+ *  @param opposingRow the other seat's creature cards, in their usual order
+ *  @param blockerAssignments `combat.blockerAssignments` (blockerId → attackerIds)
+ *  @returns `row` reordered; `row` itself (same reference) when nothing moves
+ */
+export function arrangeBlockersFacingAttackers(
+    row: ReadonlyArray<CardInstance>,
+    opposingRow: ReadonlyArray<CardInstance>,
+    blockerAssignments: Readonly<Record<string, string[]>> | undefined
+): CardInstance[] {
+    if (!blockerAssignments) return row as CardInstance[];
+    const attackerPos = new Map<string, number>();
+    opposingRow.forEach((c, i) => attackerPos.set(c.id, i));
+    // blocker → slot of the first of its attackers still on the opposing row
+    // (an attacker removed mid-combat, or a blocker no longer in this row,
+    // simply drops out — the creature returns to its usual place).
+    const targets: { card: CardInstance; slot: number; at: number }[] = [];
+    const movers = new Set<string>();
+    row.forEach((card, at) => {
+        const slots = (blockerAssignments[card.id] ?? [])
+            .map((a) => attackerPos.get(a))
+            .filter((p): p is number => p !== undefined);
+        if (slots.length === 0) return;
+        targets.push({ card, slot: slots[0], at });
+        movers.add(card.id);
+    });
+    if (targets.length === 0) return row as CardInstance[];
+    // Facing order: by attacker slot, ties (same attacker) by usual position.
+    targets.sort((a, b) => a.slot - b.slot || a.at - b.at);
+    const n = row.length;
+    const result: (CardInstance | undefined)[] = new Array(n).fill(undefined);
+    // Place greedily at the attacker's slot, shifting right past taken slots
+    // (side by side), clamped so everything still fits.
+    let floor = 0;
+    targets.forEach((t, i) => {
+        const left = targets.length - i - 1;
+        const pos = Math.min(Math.max(t.slot, floor), n - 1 - left);
+        result[pos] = t.card;
+        floor = pos + 1;
+    });
+    const rest = row.filter((c) => !movers.has(c.id));
+    let r = 0;
+    return result.map((c) => c ?? rest[r++]);
+}
