@@ -3041,13 +3041,14 @@ export type StackItem = Omit<CardInstanceState, "chosenModeId"> & {
      *  destination once), but not enforced — the finalization path checks
      *  this flag first. */
     shuffleIntoLibraryOnResolve?: boolean;
-    /** True iff the resolving spell instructs itself to be returned to its
-     *  owner's hand (CR 608.2n — "Return <this spell> to its owner's hand",
-     *  View from Above). When set, `finalizeSpellResolution` routes the
-     *  non-permanent card to its owner's hand instead of the graveyard,
-     *  unless flashback's `exileAnyTimeLeavesStack` exiles it (CR 702.34a).
+    /** True once the resolving spell's own instruction has already moved its
+     *  card off the stack mid-resolution (CR 608.2c — "Return <this spell> to
+     *  its owner's hand" is followed where it is printed, so Hanabi Blast's
+     *  "then discard a card at random" can pick it). The stack item stays
+     *  until resolution finishes; `finalizeSpellResolution` then moves
+     *  nothing (CR 608.2n's graveyard step finds no card left on the stack).
      *  Set via `SpellContext.returnSelfToHand()`. */
-    returnToHandOnResolve?: boolean;
+    leftStackDuringResolution?: boolean;
     /** CR 601.2a — Cast Provenance: the zone this spell was cast from, stamped
      *  at every cast commit for every zone (hand included), so "if this spell
      *  was cast from a graveyard / from exile" reads one fact rather than a

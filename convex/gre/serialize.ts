@@ -1329,10 +1329,11 @@ function compactStackItem(item: StackItem, ctx: CompactCtx): CompactCard {
     if (item.shuffleIntoLibraryOnResolve) {
         base.shuffleIntoLibraryOnResolve = item.shuffleIntoLibraryOnResolve;
     }
-    // CR 608.2n — the return-to-hand redirect survives a mid-resolution save
-    // (a later Op suspended on a choice) like the other self-redirect flags.
-    if (item.returnToHandOnResolve) {
-        base.returnToHandOnResolve = item.returnToHandOnResolve;
+    // CR 608.2c — the mark that the spell's card already left the stack
+    // survives a mid-resolution save (a later Op suspended on a choice), so
+    // the resumed resolution does not move the card a second time.
+    if (item.leftStackDuringResolution) {
+        base.leftStackDuringResolution = item.leftStackDuringResolution;
     }
     // CR 601.2a — persist the Cast Provenance so an "if this spell was cast
     // from a graveyard" resolution (Sevinne's Reclamation) survives a DB
@@ -1602,8 +1603,9 @@ function expandStackItem(compact: CompactCard, ctx?: ExpandCtx): StackItem {
         item.shuffleIntoLibraryOnResolve =
             compact.shuffleIntoLibraryOnResolve as boolean;
     }
-    if (compact.returnToHandOnResolve) {
-        item.returnToHandOnResolve = compact.returnToHandOnResolve as boolean;
+    if (compact.leftStackDuringResolution) {
+        item.leftStackDuringResolution =
+            compact.leftStackDuringResolution as boolean;
     }
     if (compact.castFromZone) {
         item.castFromZone = compact.castFromZone as CastFromZone;
