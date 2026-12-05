@@ -10,6 +10,7 @@ import {
 import { cn } from "@/lib/utils";
 import useNestedBackdropDismiss from "@/hooks/useNestedBackdropDismiss";
 import { Panel, SunburstIcon, type PanelDensity } from "@/components/ui/panel";
+import { CloseButton } from "@/components/ui/close-button";
 import { withSymbols } from "~/lib/oracle-text";
 
 /** `sheet` (issue #9820): the play area minus a margin, at a FIXED size — for
@@ -237,8 +238,12 @@ export default function GameDialog({
                                         ? "text-center"
                                         : "panel-title-clear flex-1 text-left",
                                     // keep the title clear of the absolute
-                                    // close/minimize controls (top-right)
-                                    (showCloseButton || onMinimize) && "pr-8"
+                                    // close/minimize controls (top-right):
+                                    // 2rem on a fine pointer, the close
+                                    // button's 44px touch floor on a coarse
+                                    // one (issue #11624)
+                                    (showCloseButton || onMinimize) &&
+                                        "pr-[calc(0.5rem+max(1.5rem,var(--touch-min)))]"
                                 )}
                             >
                                 {withSymbols(title)}
@@ -327,7 +332,11 @@ export default function GameDialog({
                             title="Minimize"
                             className={cn(
                                 "absolute top-3 flex h-6 w-6 cursor-pointer items-center justify-center text-text-disabled transition-colors hover:text-text-muted",
-                                showCloseButton ? "right-10" : "right-3"
+                                // beside the close button, which grows to
+                                // its touch floor on a coarse pointer
+                                showCloseButton
+                                    ? "right-[calc(1rem+max(1.5rem,var(--touch-min)))]"
+                                    : "right-3"
                             )}
                         >
                             <Minus className="h-4 w-4" />
@@ -335,16 +344,13 @@ export default function GameDialog({
                     )}
 
                     {showCloseButton && (
-                        <button
-                            type="button"
+                        <CloseButton
                             // The seam `check:ui`'s dialog surface promises
-                            // (issue #3651): the glyph is the only text here.
+                            // (issue #3651): the icon has no text to find.
                             data-game-dialog-close
                             onClick={() => onOpenChange?.(false)}
-                            className="absolute top-3 right-3 flex h-6 w-6 cursor-pointer items-center justify-center text-text-disabled transition-colors hover:text-text-muted"
-                        >
-                            ✕
-                        </button>
+                            className="absolute top-3 right-3"
+                        />
                     )}
                 </Panel>
             </DialogContent>

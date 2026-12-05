@@ -52,7 +52,6 @@ export default function HarmonizeCreatureDialog({
                 <Button
                     type="button"
                     variant="primary"
-                    size="sm"
                     onClick={() => onPick(undefined)}
                 >
                     Don&apos;t tap a creature

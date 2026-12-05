@@ -184,7 +184,7 @@ export default function DebugSaveScenario({
                     />
                     <DebugButton
                         variant="primary"
-                        size="sm"
+                        size="regular"
                         onClick={() => void handleSave()}
                         disabled={saving}
                     >
@@ -193,7 +193,7 @@ export default function DebugSaveScenario({
                     {editing && (
                         <DebugButton
                             variant="danger"
-                            size="sm"
+                            size="regular"
                             onClick={() => onDone?.()}
                             disabled={saving}
                         >

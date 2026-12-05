@@ -74,6 +74,7 @@ export default function LimitedHubEventTile({
                 </h3>
                 <div className="flex flex-wrap items-center gap-2">
                     <Button
+                        size="large"
                         type="button"
                         variant="primary"
                         data-hub-cta={cta.kind}
@@ -83,6 +84,7 @@ export default function LimitedHubEventTile({
                         {cta.label}
                     </Button>
                     <Button
+                        size="large"
                         type="button"
                         variant="ghost"
                         onClick={() =>

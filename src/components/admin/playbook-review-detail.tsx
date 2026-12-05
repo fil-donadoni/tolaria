@@ -33,12 +33,7 @@ export default function PlaybookReviewDetail({
             className="flex min-w-0 flex-col gap-4"
         >
             <div>
-                <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={onBack}
-                >
+                <Button type="button" variant="secondary" onClick={onBack}>
                     Back to the list
                 </Button>
             </div>

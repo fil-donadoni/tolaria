@@ -70,7 +70,6 @@ export default function TesterRoleRow({ row }: { row: UserRoleRow }) {
             <Button
                 type="button"
                 variant={row.testerFlag ? "ghost" : "secondary"}
-                size="sm"
                 onClick={() => void toggle()}
                 disabled={saving}
             >

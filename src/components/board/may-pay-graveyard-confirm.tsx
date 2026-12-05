@@ -32,7 +32,6 @@ export default function MayPayGraveyardConfirm({
             <Button
                 type="button"
                 variant="ghost"
-                size="sm"
                 disabled={busy}
                 onClick={async () => {
                     setIsDeclining(true);
@@ -48,7 +47,6 @@ export default function MayPayGraveyardConfirm({
             <Button
                 type="button"
                 variant="primary"
-                size="sm"
                 disabled={busy || !(primary?.canConfirm ?? false)}
                 onClick={() => primary?.confirm()}
                 aria-keyshortcuts={ariaKeyShortcuts(HOTKEYS.passPriority)}

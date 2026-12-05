@@ -39,7 +39,6 @@ export default function VerdictProposalOffer({
             <Button
                 type="button"
                 variant="secondary"
-                size="sm"
                 disabled
                 aria-busy
                 className="mt-3 w-full"
@@ -52,7 +51,6 @@ export default function VerdictProposalOffer({
         <Button
             type="button"
             variant="secondary"
-            size="sm"
             onClick={onOpen}
             className="mt-3 w-full"
         >

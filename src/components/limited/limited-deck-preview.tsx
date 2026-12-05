@@ -4,7 +4,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { useLimitedSeatDeck } from "~/hooks/useLimitedSeatDeck";
 import { groupDeckCards } from "~/lib/limited/limitedReviewGroups";
 import { cn } from "~/lib/utils";
-import ActionButton from "~/components/board/action-button";
+import { Button } from "~/components/ui/button";
 import LimitedReviewCardGrid from "./limited-review-card-grid";
 
 const PREVIEW_CARD_WIDTH = 64;
@@ -54,16 +54,18 @@ export default function LimitedDeckPreview({
                               : "Legal"}
                     </span>
                 </div>
-                <ActionButton
+                <Button
+                    size="large"
+                    variant="primary"
                     onClick={() =>
                         void navigate({
                             to: "/limited/$eventId/build",
                             params: { eventId },
                         })
                     }
-                    label={deck === undefined ? "Build Deck" : "Edit Deck"}
-                    tone="primary"
-                />
+                >
+                    {deck === undefined ? "Build Deck" : "Edit Deck"}
+                </Button>
             </div>
             {groups.map((group) => (
                 <div key={group.id} className="flex flex-col gap-1">

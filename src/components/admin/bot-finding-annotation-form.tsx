@@ -56,11 +56,7 @@ export default function BotFindingAnnotationForm({
                 className="w-48 rounded-sm border border-border-subtle bg-surface px-2 py-1 text-xs text-text"
             />
             <div className="flex items-center gap-2">
-                <Button
-                    type="submit"
-                    size="sm"
-                    disabled={pending || !issueValid}
-                >
+                <Button type="submit" disabled={pending || !issueValid}>
                     Save note and issue
                 </Button>
                 {error !== null && (

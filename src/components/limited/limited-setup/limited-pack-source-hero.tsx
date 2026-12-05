@@ -47,7 +47,6 @@ export default function LimitedPackSourceHero({
             />
             <Button
                 variant="ghost"
-                size="sm"
                 aria-label="Previous Pack Source"
                 onClick={onPrevious}
                 className="absolute top-2 left-2 z-10 md:top-1/2 md:-translate-y-1/2"
@@ -56,7 +55,6 @@ export default function LimitedPackSourceHero({
             </Button>
             <Button
                 variant="ghost"
-                size="sm"
                 aria-label="Next Pack Source"
                 onClick={onNext}
                 className="absolute top-2 right-2 z-10 md:top-1/2 md:-translate-y-1/2"

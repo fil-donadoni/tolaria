@@ -48,11 +48,7 @@ export default function HomeDecksSection({
                 >
                     Decks
                 </h2>
-                <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => onNew(format)}
-                >
+                <Button variant="primary" onClick={() => onNew(format)}>
                     + New Deck
                 </Button>
             </div>

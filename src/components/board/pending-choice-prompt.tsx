@@ -440,7 +440,6 @@ export default function PendingChoicePrompt({
                                     <Button
                                         type="button"
                                         variant="primary"
-                                        size="sm"
                                         disabled={isBusy}
                                         onClick={async () => {
                                             if (
@@ -477,7 +476,6 @@ export default function PendingChoicePrompt({
                                     <Button
                                         type="button"
                                         variant="ghost"
-                                        size="sm"
                                         disabled={isBusy}
                                         onClick={async () => {
                                             if (isBusy) return;
@@ -579,7 +577,6 @@ export default function PendingChoicePrompt({
                                 <Button
                                     type="button"
                                     variant="primary"
-                                    size="sm"
                                     disabled={isBusy}
                                     onClick={async () => {
                                         if (isBusy) return;
@@ -678,7 +675,6 @@ export default function PendingChoicePrompt({
                                         <Button
                                             type="button"
                                             variant="primary"
-                                            size="sm"
                                             disabled={
                                                 !canConfirm ||
                                                 optionalAnswer.answering !==
@@ -715,7 +711,6 @@ export default function PendingChoicePrompt({
                                         <Button
                                             type="button"
                                             variant="ghost"
-                                            size="sm"
                                             disabled={
                                                 isBusy ||
                                                 optionalAnswer.answering !==
@@ -778,7 +773,6 @@ export default function PendingChoicePrompt({
                                     <Button
                                         type="button"
                                         variant="primary"
-                                        size="sm"
                                         disabled={!canConfirm}
                                         className="mt-1"
                                         onClick={() => primary?.confirm()}

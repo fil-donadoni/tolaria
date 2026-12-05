@@ -69,7 +69,6 @@ import {
 import type { ParsedDecklist } from "~/lib/deckImport";
 import { Button } from "~/components/ui/button";
 import GameDialog from "~/components/ui/game-dialog";
-import ActionButton from "~/components/board/action-button";
 import AppliedFilterTags from "./applied-filter-tags";
 import CardZoomSlider from "./card-zoom-slider";
 import ColorFilter from "./color-filter";
@@ -1062,7 +1061,6 @@ export default function DeckBuilder({
                     <Button
                         type="button"
                         variant="ghost"
-                        size="sm"
                         onClick={() => setImportOpen(true)}
                     >
                         Import
@@ -1289,19 +1287,23 @@ export default function DeckBuilder({
                         subtitle="This action cannot be undone."
                     >
                         <div className="flex justify-end gap-2 mt-4">
-                            <ActionButton
+                            <Button
+                                size="large"
+                                variant="secondary"
                                 onClick={() => setConfirmDelete(false)}
-                                label="Cancel"
-                                tone="secondary"
-                            />
-                            <ActionButton
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                size="large"
+                                variant="destructive"
                                 onClick={() => {
                                     setConfirmDelete(false);
                                     void onDelete?.();
                                 }}
-                                label="Delete"
-                                tone="destructive"
-                            />
+                            >
+                                Delete
+                            </Button>
                         </div>
                     </GameDialog>
                 </>

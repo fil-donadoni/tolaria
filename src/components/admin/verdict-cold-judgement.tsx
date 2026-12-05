@@ -92,7 +92,6 @@ export default function VerdictColdJudgement({
                     <Button
                         type="button"
                         variant="secondary"
-                        size="sm"
                         onClick={() => void submit(judgement.answer, "agreed")}
                         disabled={saving || recorded !== null}
                     >
@@ -105,7 +104,6 @@ export default function VerdictColdJudgement({
                             <Button
                                 type="button"
                                 variant="secondary"
-                                size="sm"
                                 onClick={() =>
                                     void send(
                                         halfDisagreementSubmission(judgement),
@@ -137,7 +135,6 @@ export default function VerdictColdJudgement({
                     <div>
                         <Button
                             type="button"
-                            size="sm"
                             onClick={() =>
                                 selected !== null &&
                                 void submit(

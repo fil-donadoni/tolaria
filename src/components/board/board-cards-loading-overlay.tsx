@@ -28,7 +28,9 @@ export default function BoardCardsLoadingOverlay({
                         Could not load the card catalogue.
                     </p>
                     <p className="text-xs text-text-muted">{error.message}</p>
-                    <Button onClick={onRetry}>Retry</Button>
+                    <Button size="large" onClick={onRetry}>
+                        Retry
+                    </Button>
                 </>
             ) : (
                 "Loading cards..."

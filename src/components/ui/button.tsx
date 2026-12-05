@@ -2,30 +2,30 @@ import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
+import { Keycap } from "@/components/ui/keycap";
+import { ariaKeyShortcuts, type Hotkey } from "~/lib/hotkeys";
 import { withSymbols } from "~/lib/oracle-text";
 
 /**
- * THE button (phase-3 unification): one component, forged-plate tones.
+ * THE button: one form, declared variants (issue #11624).
  *
- * Colour lives in the `.btn-tone-*` plate classes (index.css, issue #594);
- * this cva adds sizes and the shared disabled recipe (`control-disabled`, a
- * utility, so it beats the component-layer tones). Focus is the ONE ring the
- * unlayered `:focus-visible` rule paints (`--focus-ring-*`) — the
- * button's own `focus-visible:outline-*` utilities were always outranked
- * by it, so they were dropped rather than kept as a second recipe.
- * shadcn/base-ui supplies behaviour only, never colour (ADR 0007).
+ * Colour lives in the `.btn-tone-*` plate classes (index.css); this cva adds
+ * sizes and the shared disabled recipe (`control-disabled`, a utility, so it
+ * beats the component-layer tones). Focus is the ONE ring the unlayered
+ * `:focus-visible` rule paints (`--focus-ring-*`) — the button's own
+ * `focus-visible:outline-*` utilities were always outranked by it, so they
+ * were dropped rather than kept as a second recipe. shadcn/base-ui supplies
+ * behaviour only, never colour (ADR 0007).
  *
- * Variant map from the three retired systems:
- *   .btn-tone-primary/secondary/destructive/ghost  → same-named variant
- *   shadcn default → primary · outline → secondary
- *   ad-hoc "Beleren plates" → primary/destructive sm · text-links → link
+ * The form: four tones (primary / secondary / ghost / destructive), three
+ * sizes (small / regular / large), an icon-only square in the same three
+ * sizes, an optional keycap, one radius (`.btn-base`, no pill). A text link
+ * is a real `<a>` / router `<Link>` wearing `.text-link`, never a button
+ * tone. The one close button is `close-button.tsx`, built on this.
  *
- * v4 (ADR 0103 §3, issue #2723) changes the MATERIAL behind these names, not
- * the names: `primary` is the one opaque ivory plate with a resting glow;
- * `secondary` and `destructive` become hairline edges (no fill), `ghost` stays
- * text. The unions are unchanged, so no consumer moves — a screen that had a
- * garnet Concede plate beside an ivory Confirm plate now has one plate and one
- * danger edge, which is the hierarchy the ADR is after.
+ * The tones' material (ADR 0103 §3): `primary` is the one opaque ivory plate
+ * with a resting glow; `secondary` and `destructive` are hairline edges (no
+ * fill), `ghost` stays text.
  */
 const buttonVariants = cva(
     "btn-base inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap select-none control-disabled [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -36,61 +36,84 @@ const buttonVariants = cva(
                 secondary: "btn-tone-secondary",
                 destructive: "btn-tone-destructive",
                 ghost: "btn-tone-ghost",
-                link: "border-transparent bg-transparent font-sans tracking-normal text-text-muted underline-offset-4 shadow-none hover:bg-transparent hover:text-parchment hover:underline",
             },
+            // The size names say what each rung is FOR (issue #11624):
+            // `regular` is the rung most of the app uses and the default;
+            // the values are today's (the rename moved no pixel —
+            // `regular` was `sm`, `small` was `xs`, `large` was `default`).
+            //
             // Height comes from the pointer token (ADR 0101 §2): `--control-h`
             // is 44px on a coarse pointer and 32px on a fine one,
             // `--control-h-sm` the dense rung 4px under it. `min-h`, not `h`,
             // so a wrapping label still grows the plate instead of
             // overflowing it.
             //
-            // The dense rungs (`xs`, `icon*`) keep their fixed-px plate on a
-            // fine pointer and add a `--touch-min` floor (0px fine, 44px
+            // The dense rungs (`small`, `icon-*`) keep their fixed-px plate on
+            // a fine pointer and add a `--touch-min` floor (0px fine, 44px
             // coarse): the plate grows under touch, glyph/text size stays. A
             // consumer `min-h-*` / `h-*` / `size-*` would win through
             // tailwind-merge, so it must reference `--touch-min` (guarded by
             // button-touch-floor.guard.test.ts, issue #2792).
             //
-            // v4 rungs 40 / 48 (ADR 0103). `max(--control-h,40px)` rather
-            // than a flat 40px, so the COARSE pointer keeps its 44px WCAG
-            // 2.5.8 target and only the fine-pointer rung moves (32 → 40). A
-            // flat 40 would have SHRUNK every touch button by 4px, which is
-            // the one direction this rung must never go.
+            // `large` is `max(--control-h,40px)` rather than a flat 40px, so
+            // the COARSE pointer keeps its 44px WCAG 2.5.8 target and only the
+            // fine-pointer rung moves (32 → 40, ADR 0103).
             size: {
-                default: "min-h-[max(var(--control-h),40px)] px-4 py-2 text-sm",
-                sm: "min-h-[var(--control-h-sm)] px-3 py-1.5 text-xs",
-                xs: "min-h-[var(--touch-min)] min-w-[var(--touch-min)] px-2 py-0.5 text-xs",
-                lg: "min-h-12 px-5 py-2.5 text-base",
-                icon: "size-8 min-h-[var(--touch-min)] min-w-[var(--touch-min)] p-0",
-                "icon-sm":
-                    "size-7 min-h-[var(--touch-min)] min-w-[var(--touch-min)] p-0 [&_svg:not([class*='size-'])]:size-3.5",
-                "icon-xs":
+                small: "min-h-[var(--touch-min)] min-w-[var(--touch-min)] px-2 py-0.5 text-xs",
+                regular: "min-h-[var(--control-h-sm)] px-3 py-1.5 text-xs",
+                large: "min-h-[max(var(--control-h),40px)] px-4 py-2 text-sm",
+                "icon-small":
                     "size-6 min-h-[var(--touch-min)] min-w-[var(--touch-min)] p-0 [&_svg:not([class*='size-'])]:size-3",
+                "icon-regular":
+                    "size-7 min-h-[var(--touch-min)] min-w-[var(--touch-min)] p-0 [&_svg:not([class*='size-'])]:size-3.5",
+                "icon-large":
+                    "size-8 min-h-[var(--touch-min)] min-w-[var(--touch-min)] p-0",
             },
         },
         defaultVariants: {
             variant: "primary",
-            size: "default",
+            size: "regular",
         },
     }
 );
 
+type ButtonProps = ButtonPrimitive.Props &
+    VariantProps<typeof buttonVariants> & {
+        /** The hotkey that fires this button (issue #11624, the retired
+         *  action-button wrapper's one job). Draws its keycap after the
+         *  label and declares it as `aria-keyshortcuts`; the cap itself is
+         *  `aria-hidden` (issue #9088: "Pass Turn [P]" broke every
+         *  exact-name lookup) and hidden below `md` and under a coarse
+         *  pointer, where no keyboard presses it. */
+        keycap?: Hotkey;
+    };
+
 function Button({
     className,
     variant = "primary",
-    size = "default",
+    size = "regular",
+    keycap,
     children,
     ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonProps) {
     // String labels render through the symbol parser (issue #9834): a
     // "Pay {2}{R}" button draws the mana symbols, never the braces.
+    const label = withSymbols(children);
     return (
         <ButtonPrimitive
             data-slot="button"
             className={cn(buttonVariants({ variant, size, className }))}
+            aria-keyshortcuts={keycap ? ariaKeyShortcuts(keycap) : undefined}
             {...props}
         >
-            {withSymbols(children)}
+            {keycap ? (
+                <span className="inline-flex items-center gap-2">
+                    {label}
+                    <Keycap hotkey={keycap} className="hidden md:inline-flex" />
+                </span>
+            ) : (
+                label
+            )}
         </ButtonPrimitive>
     );
 }

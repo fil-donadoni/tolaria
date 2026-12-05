@@ -213,13 +213,13 @@ export default function ImportDeckDialog({
                     <Button
                         type="button"
                         variant="ghost"
-                        size="sm"
                         onClick={() => onOpenChange(false)}
                         disabled={busy}
                     >
                         Cancel
                     </Button>
                     <Button
+                        size="large"
                         type="button"
                         variant="primary"
                         onClick={() => void submit()}

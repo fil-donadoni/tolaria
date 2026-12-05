@@ -99,7 +99,7 @@ export default function BasicLandTile({
                 <Button
                     type="button"
                     variant="ghost"
-                    size="icon-xs"
+                    size="icon-small"
                     aria-label={`Remove one ${subtype}`}
                     title={`Remove one ${subtype}`}
                     disabled={removeDisabled}
@@ -112,7 +112,7 @@ export default function BasicLandTile({
                 <Button
                     type="button"
                     variant="ghost"
-                    size="icon-xs"
+                    size="icon-small"
                     aria-label={`Add one ${subtype}`}
                     title={`Add one ${subtype}`}
                     disabled={addDisabled}

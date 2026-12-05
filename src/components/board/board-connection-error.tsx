@@ -34,7 +34,7 @@ export default function BoardConnectionError({
                     <Button
                         type="button"
                         variant="secondary"
-                        size="xs"
+                        size="small"
                         onClick={onRetry}
                     >
                         Retry

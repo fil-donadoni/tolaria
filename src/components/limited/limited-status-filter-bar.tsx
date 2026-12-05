@@ -50,7 +50,7 @@ export default function LimitedStatusFilterBar({
                         key={chip}
                         type="button"
                         variant={active ? "secondary" : "ghost"}
-                        size="xs"
+                        size="small"
                         aria-pressed={active}
                         onClick={() => onChange(active ? undefined : chip)}
                     >

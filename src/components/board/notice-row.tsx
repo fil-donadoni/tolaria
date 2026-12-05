@@ -1,6 +1,5 @@
 import { useEffect } from "react";
-import { X } from "lucide-react";
-import { Button } from "~/components/ui/button";
+import { CloseButton } from "~/components/ui/close-button";
 import { withSymbols } from "~/lib/oracle-text";
 import { NOTICE_NEWS_MS, type NoticeItem } from "~/lib/notice-queue";
 
@@ -38,16 +37,10 @@ export default function NoticeRow({ item }: { item: NoticeItem }) {
                     {withSymbols(item.message)}
                 </p>
                 {item.trailing}
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
+                <CloseButton
                     onClick={item.onDismiss}
                     aria-label={alarm ? "Dismiss error" : "Dismiss notice"}
-                    className="min-h-[max(var(--touch-min),1.5rem)] min-w-[max(var(--touch-min),1.5rem)] px-1"
-                >
-                    <X aria-hidden className="size-4" />
-                </Button>
+                />
             </div>
         </li>
     );

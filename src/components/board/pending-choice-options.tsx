@@ -46,7 +46,6 @@ export default function PendingChoiceOptions({
                     key={opt.id}
                     type="button"
                     variant="primary"
-                    size="sm"
                     disabled={disabled}
                     onClick={() => onPick(opt.id)}
                 >

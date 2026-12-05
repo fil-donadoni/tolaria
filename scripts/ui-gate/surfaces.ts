@@ -3907,7 +3907,7 @@ export const SURFACES: readonly Surface[] = [
         asserts: [
             {
                 label: "back to lobby",
-                locator: { role: "button", name: "← Back" },
+                locator: { role: "button", name: "Back" },
                 check: "reachable",
             },
             {
@@ -3917,7 +3917,7 @@ export const SURFACES: readonly Surface[] = [
             },
             {
                 label: "back control contrast",
-                locator: { role: "button", name: "← Back" },
+                locator: { role: "button", name: "Back" },
                 check: "contrast",
             },
         ],
@@ -4669,7 +4669,7 @@ export const SURFACES: readonly Surface[] = [
         asserts: [
             {
                 label: "back to Limited Events",
-                locator: { role: "button", name: "← Back to Limited Events" },
+                locator: { role: "link", name: "← Back to Limited Events" },
                 check: "reachable",
             },
             {

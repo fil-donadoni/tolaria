@@ -1,4 +1,4 @@
-import ActionButton from "~/components/board/action-button";
+import { Button } from "~/components/ui/button";
 import ManaSymbol from "~/components/cards/mana-symbol";
 
 /** One playable opponent in the event's match lobby — a bot seat's Auto-Built
@@ -32,12 +32,14 @@ export default function LimitedOpponentTile({
                     ))}
                 </span>
             )}
-            <ActionButton
-                onClick={onAction}
-                label={actionLabel}
-                tone="primary"
+            <Button
+                size="large"
+                variant="primary"
                 disabled={disabled}
-            />
+                onClick={onAction}
+            >
+                {actionLabel}
+            </Button>
         </div>
     );
 }

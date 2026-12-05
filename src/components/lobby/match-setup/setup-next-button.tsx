@@ -3,7 +3,7 @@
 // Shared by the Constructed and Limited flows. Disabled until the step holds a
 // valid answer.
 import { PanelFooter } from "~/components/ui/panel";
-import ActionButton from "~/components/board/action-button";
+import { Button } from "~/components/ui/button";
 
 export default function SetupNextButton({
     disabled,
@@ -14,7 +14,9 @@ export default function SetupNextButton({
 }) {
     return (
         <PanelFooter>
-            <ActionButton label="Next" disabled={disabled} onClick={onNext} />
+            <Button size="large" disabled={disabled} onClick={onNext}>
+                Next
+            </Button>
         </PanelFooter>
     );
 }

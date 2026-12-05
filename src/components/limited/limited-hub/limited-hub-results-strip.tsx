@@ -22,7 +22,7 @@ export default function LimitedHubResultsStrip({
             <Button
                 type="button"
                 variant="ghost"
-                size="xs"
+                size="small"
                 onClick={onOpenHistory}
             >
                 View history

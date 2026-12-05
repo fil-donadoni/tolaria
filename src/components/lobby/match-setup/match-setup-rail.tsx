@@ -58,6 +58,7 @@ export default function MatchSetupRail<Key extends string>({
             </nav>
             <div className="mt-2 flex flex-col gap-2 border-t border-[var(--hairline)] pt-2">
                 <Button
+                    size="large"
                     disabled={!canStart || busy}
                     onClick={onStart}
                     className="w-full"

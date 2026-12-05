@@ -171,12 +171,8 @@ export function CatalogueScaleSection() {
                     note="drawn at rest on the first control; Tab through the rest to see it live"
                 >
                     <div className="flex flex-wrap items-center gap-4">
-                        <Button size="sm" style={STATIC_FOCUS_RING}>
-                            Button
-                        </Button>
-                        <Button size="sm" variant="secondary">
-                            Secondary
-                        </Button>
+                        <Button style={STATIC_FOCUS_RING}>Button</Button>
+                        <Button variant="secondary">Secondary</Button>
                         <Input
                             aria-label="Focus specimen input"
                             placeholder="Input"
@@ -200,10 +196,8 @@ export function CatalogueScaleSection() {
                     note="opaque surface plate, subtle edge, disabled label; a control that is on keeps a control edge"
                 >
                     <div className="flex flex-wrap items-center gap-4">
-                        <Button size="sm" disabled>
-                            Primary
-                        </Button>
-                        <Button size="sm" variant="secondary" disabled>
+                        <Button disabled>Primary</Button>
+                        <Button variant="secondary" disabled>
                             Secondary
                         </Button>
                         <Input

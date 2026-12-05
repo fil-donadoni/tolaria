@@ -54,7 +54,6 @@ export default function LimitedDraftIntro({
                     </span>
                     {canStartNow && (
                         <Button
-                            size="sm"
                             onClick={onStartNow}
                             aria-keyshortcuts={ariaKeyShortcuts(
                                 HOTKEYS.draftStartNow

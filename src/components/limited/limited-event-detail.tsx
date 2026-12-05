@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import type { Id } from "@convex/_generated/dataModel";
 import { useCurrentUser } from "~/hooks/useCurrentUser";
 import {
@@ -14,7 +14,6 @@ import GameDialog from "~/components/ui/game-dialog";
 import LoadingScreen from "~/components/ui/loading-screen";
 import SurfaceReadyMarker from "~/components/ui/surface-ready-marker";
 import ErrorState from "~/components/ui/error-state";
-import ActionButton from "~/components/board/action-button";
 import LimitedTablePanel from "./limited-table-panel";
 import LimitedYourDeckPanel from "./limited-your-deck-panel";
 import LimitedDeckPreview from "./limited-deck-preview";
@@ -69,7 +68,6 @@ export default function LimitedEventDetail({
 }: {
     eventId: Id<"limitedEvents">;
 }) {
-    const navigate = useNavigate();
     const user = useCurrentUser();
     const event = useLimitedEvent(eventId);
     const packSources = usePackSources();
@@ -111,8 +109,6 @@ export default function LimitedEventDetail({
         return <LoadingScreen />;
     }
 
-    const handleBack = () => void navigate({ to: "/limited" });
-
     // The creator cancelling out from under a live viewer (issue #1579) —
     // `getLimitedEvent` returns `null` rather than throwing precisely so this
     // page can offer a graceful way back instead of crashing (no app-wide
@@ -129,14 +125,12 @@ export default function LimitedEventDetail({
                     <ErrorState
                         message="This event no longer exists — it may have been cancelled."
                         action={
-                            <Button
-                                variant="link"
-                                size="sm"
-                                onClick={handleBack}
-                                className="self-start"
+                            <Link
+                                to="/limited"
+                                className="text-link self-start text-xs"
                             >
                                 ← Back to Limited Events
-                            </Button>
+                            </Link>
                         }
                     />
                 </PanelBody>
@@ -270,7 +264,7 @@ export default function LimitedEventDetail({
         <LimitedEventPageFrame>
             <SurfaceReadyMarker />
             <PanelBody>
-                <LimitedEventToolbar onBack={handleBack} />
+                <LimitedEventToolbar />
 
                 <LimitedEventHeader
                     event={event}
@@ -477,17 +471,21 @@ export default function LimitedEventDetail({
                 }
             >
                 <div className="mt-4 flex justify-end gap-2">
-                    <ActionButton
+                    <Button
+                        size="large"
+                        variant="secondary"
                         onClick={() => setConfirmLeave(false)}
-                        label="Cancel"
-                        tone="secondary"
-                    />
-                    <ActionButton
-                        onClick={handleLeave}
-                        label="Leave Event"
-                        tone="destructive"
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        size="large"
+                        variant="destructive"
                         disabled={pending}
-                    />
+                        onClick={handleLeave}
+                    >
+                        Leave Event
+                    </Button>
                 </div>
             </GameDialog>
 
@@ -502,17 +500,21 @@ export default function LimitedEventDetail({
                 }
             >
                 <div className="mt-4 flex justify-end gap-2">
-                    <ActionButton
+                    <Button
+                        size="large"
+                        variant="secondary"
                         onClick={() => setConfirmCancel(false)}
-                        label="Keep Event"
-                        tone="secondary"
-                    />
-                    <ActionButton
-                        onClick={handleCancel}
-                        label={seatingOpen ? "Cancel Event" : "Close Event"}
-                        tone="destructive"
+                    >
+                        Keep Event
+                    </Button>
+                    <Button
+                        size="large"
+                        variant="destructive"
                         disabled={pending}
-                    />
+                        onClick={handleCancel}
+                    >
+                        {seatingOpen ? "Cancel Event" : "Close Event"}
+                    </Button>
                 </div>
             </GameDialog>
         </LimitedEventPageFrame>

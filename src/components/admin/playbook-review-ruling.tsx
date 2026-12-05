@@ -72,7 +72,6 @@ export default function PlaybookReviewRuling({
                             <Button
                                 key={c.i}
                                 type="button"
-                                size="sm"
                                 variant={
                                     picked === c.i ? "primary" : "secondary"
                                 }
@@ -95,12 +94,11 @@ export default function PlaybookReviewRuling({
                 />
             </label>
             <div className="flex flex-wrap gap-2">
-                <Button type="button" size="sm" onClick={() => rule("model")}>
+                <Button type="button" onClick={() => rule("model")}>
                     The model was right
                 </Button>
                 <Button
                     type="button"
-                    size="sm"
                     variant="secondary"
                     disabled={picked < 0}
                     onClick={() => rule("other")}
@@ -109,7 +107,6 @@ export default function PlaybookReviewRuling({
                 </Button>
                 <Button
                     type="button"
-                    size="sm"
                     variant="secondary"
                     disabled={picked < 0}
                     onClick={() => rule("both")}

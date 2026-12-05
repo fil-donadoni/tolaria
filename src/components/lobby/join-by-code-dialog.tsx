@@ -20,7 +20,7 @@ import { JOIN_CODE_LENGTH, normalizeJoinCode } from "@convex/joinCodes";
 import GameDialog from "~/components/ui/game-dialog";
 import { Input } from "~/components/ui/input";
 import { Banner } from "~/components/ui/banner";
-import ActionButton from "~/components/board/action-button";
+import { Button } from "~/components/ui/button";
 import { extractMutationErrorMessage } from "~/lib/mutation-error";
 
 interface JoinByCodeDialogProps {
@@ -87,20 +87,22 @@ export default function JoinByCodeDialog({
             subtitle="Type the code the host of the table shared with you."
             footer={
                 <>
-                    <ActionButton
-                        onClick={close}
-                        label="Cancel"
-                        tone="secondary"
+                    <Button
+                        size="large"
+                        variant="secondary"
                         disabled={pending}
-                    />
-                    <ActionButton
-                        onClick={() => void handleSubmit()}
-                        label={pending ? "Joining…" : submitLabel}
-                        tone="primary"
-                        // Project rule: a button firing a mutation is inert
-                        // while that mutation is in flight.
+                        onClick={close}
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        size="large"
+                        variant="primary"
                         disabled={pending || !code}
-                    />
+                        onClick={() => void handleSubmit()}
+                    >
+                        {pending ? "Joining…" : submitLabel}
+                    </Button>
                 </>
             }
         >

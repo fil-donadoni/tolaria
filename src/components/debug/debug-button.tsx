@@ -12,15 +12,15 @@ const DEBUG_TONE = {
  * Debug-panel button: a thin adapter over the shared `Button` (ADR 0007 — one
  * button system, forged-plate tones from the semantic palette). Keeps the
  * `default` / `danger` API the debug call sites already use, mapping them onto
- * the design-system `secondary` / `destructive` tones at the compact `xs` size
+ * the design-system `secondary` / `destructive` tones at the compact `small` size
  * the dev overlays need.
  *
  * `primary` is the third tone (issue #3494): the scenario surface's real CTAs
  * — Load a scenario, Save/Update one — read exactly like the one-glyph ★/✎/×
  * toggles beside them while every control was `secondary`, so nothing on the
  * surface told an admin which button was the verb of the row. `size` is its
- * companion: `sm` is the rung that gives a CTA a real 32/44px touch target
- * (`--control-h-sm`) while the glyph toggles stay at `xs`.
+ * companion: `regular` is the rung that gives a CTA a real 32/44px touch target
+ * (`--control-h-sm`) while the glyph toggles stay at `small`.
  *
  * `className` exists for ONE thing (issue #3403): letting a label-bearing row
  * button shrink and truncate. `btn-base` is `shrink-0 whitespace-nowrap`, which
@@ -33,7 +33,7 @@ export default function DebugButton({
     onClick,
     children,
     variant = "default",
-    size = "xs",
+    size = "small",
     disabled = false,
     className,
     title,
@@ -42,8 +42,8 @@ export default function DebugButton({
     onClick: () => void;
     children: React.ReactNode;
     variant?: "default" | "primary" | "danger";
-    /** `sm` for a real CTA, `xs` (the default) for a glyph toggle. */
-    size?: "xs" | "sm";
+    /** `regular` for a real CTA, `small` (the default) for a glyph toggle. */
+    size?: "small" | "regular";
     disabled?: boolean;
     className?: string;
     title?: string;

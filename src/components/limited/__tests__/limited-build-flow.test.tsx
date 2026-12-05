@@ -14,6 +14,15 @@ const navigate = vi.fn();
 
 vi.mock("@tanstack/react-router", () => ({
     useNavigate: () => navigate,
+    Link: ({
+        children,
+        to,
+        ...rest
+    }: { children: React.ReactNode; to: string } & Record<string, unknown>) => (
+        <a href={to} {...rest}>
+            {children}
+        </a>
+    ),
 }));
 
 vi.mock("~/hooks/useCurrentUser", () => ({

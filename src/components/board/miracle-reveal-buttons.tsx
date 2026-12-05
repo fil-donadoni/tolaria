@@ -18,7 +18,6 @@ export default function MiracleRevealButtons({
             <Button
                 type="button"
                 variant="primary"
-                size="sm"
                 disabled={disabled}
                 onClick={() => onAnswer(true)}
             >
@@ -27,7 +26,6 @@ export default function MiracleRevealButtons({
             <Button
                 type="button"
                 variant="ghost"
-                size="sm"
                 disabled={disabled}
                 onClick={() => onAnswer(false)}
             >

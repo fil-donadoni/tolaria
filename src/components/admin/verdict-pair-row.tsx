@@ -27,12 +27,7 @@ export default function VerdictPairRow({
                 >
                     {pairEntryLabel(entry)}
                 </span>
-                <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={onOpen}
-                >
+                <Button type="button" variant="secondary" onClick={onOpen}>
                     Open
                 </Button>
             </span>

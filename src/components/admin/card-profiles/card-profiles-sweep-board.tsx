@@ -83,7 +83,7 @@ export default function CardProfilesSweepBoard({
                 <Button
                     type="button"
                     variant="ghost"
-                    size="xs"
+                    size="small"
                     onClick={onClose}
                 >
                     <ArrowLeft className="size-4" aria-hidden="true" />
@@ -128,7 +128,7 @@ export default function CardProfilesSweepBoard({
                             <Button
                                 type="button"
                                 variant="secondary"
-                                size="xs"
+                                size="small"
                                 className="self-start"
                                 disabled={pending}
                                 onClick={confirmAll}

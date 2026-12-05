@@ -44,7 +44,7 @@ export default function CardProfilesExportButton({
             <Button
                 type="button"
                 variant="secondary"
-                size="xs"
+                size="small"
                 disabled={pending || (layer === "archetypes" && !scope)}
                 onClick={() => void run()}
                 title="Download this layer in seed-file format for bun run profiles:promote"

@@ -107,7 +107,6 @@ export default function ManualGameOverDialog({
                     <Button
                         type="button"
                         variant="primary"
-                        size="sm"
                         disabled={busy}
                         onClick={() => void handleNextGame()}
                         className="mt-3 w-full"
@@ -116,6 +115,7 @@ export default function ManualGameOverDialog({
                     </Button>
                 )}
                 <Button
+                    size="large"
                     type="button"
                     variant={interstitial ? "secondary" : "primary"}
                     onClick={handleLeave}

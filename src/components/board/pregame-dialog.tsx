@@ -149,7 +149,7 @@ export default function PregameDialog({
                     <Button
                         type="button"
                         variant="primary"
-                        size="lg"
+                        size="large"
                         disabled={submitting}
                         onClick={() => void submit("play")}
                     >
@@ -158,7 +158,7 @@ export default function PregameDialog({
                     <Button
                         type="button"
                         variant="secondary"
-                        size="lg"
+                        size="large"
                         disabled={submitting}
                         onClick={() => void submit("draw")}
                     >

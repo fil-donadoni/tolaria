@@ -88,6 +88,7 @@ export default function MultiModeRow({
             {text}
             <span className="flex shrink-0 items-center gap-1.5">
                 <Button
+                    size="large"
                     type="button"
                     variant="secondary"
                     // Pointer-token height (ADR 0101 §2): 44px on touch.
@@ -102,6 +103,7 @@ export default function MultiModeRow({
                     {count}
                 </span>
                 <Button
+                    size="large"
                     type="button"
                     variant="secondary"
                     // Pointer-token height (ADR 0101 §2): 44px on touch.

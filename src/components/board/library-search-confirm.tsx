@@ -32,7 +32,6 @@ export default function LibrarySearchConfirm({
         <Button
             type="button"
             variant="primary"
-            size="sm"
             disabled={!canSubmit || isPending}
             onClick={() => submit()}
         >

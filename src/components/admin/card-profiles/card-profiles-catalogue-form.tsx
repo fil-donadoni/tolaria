@@ -121,12 +121,11 @@ export default function CardProfilesCatalogueForm({
                 </ul>
             )}
             <div className="flex gap-2">
-                <Button type="submit" size="sm" disabled={pending}>
+                <Button type="submit" disabled={pending}>
                     {mode === "create" ? "Add row" : "Save row"}
                 </Button>
                 <Button
                     type="button"
-                    size="sm"
                     variant="ghost"
                     disabled={pending}
                     onClick={onCancel}

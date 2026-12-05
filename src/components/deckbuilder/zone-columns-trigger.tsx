@@ -31,7 +31,6 @@ export default function ZoneColumnsTrigger({
             <Button
                 type="button"
                 variant="secondary"
-                size="sm"
                 style={{ minHeight: "var(--control-h)" }}
                 aria-haspopup="dialog"
                 aria-label={`Manage ${zoneLabel} columns`}

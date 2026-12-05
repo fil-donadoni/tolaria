@@ -205,7 +205,7 @@ export function AuthForm() {
                             <Button
                                 type="submit"
                                 variant="primary"
-                                size="lg"
+                                size="large"
                                 disabled={submitting}
                                 className="w-full"
                             >

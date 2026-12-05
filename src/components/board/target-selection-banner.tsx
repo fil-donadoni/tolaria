@@ -262,7 +262,6 @@ export default function TargetSelectionBanner({
                             <Button
                                 type="button"
                                 variant="primary"
-                                size="sm"
                                 disabled={
                                     isBusy ||
                                     divide.isPending ||
@@ -277,7 +276,6 @@ export default function TargetSelectionBanner({
                                 <Button
                                     type="button"
                                     variant="primary"
-                                    size="sm"
                                     disabled={isBusy || !minReached}
                                     onClick={async () => {
                                         if (isBusy) return;
@@ -299,7 +297,6 @@ export default function TargetSelectionBanner({
                         <Button
                             type="button"
                             variant="destructive"
-                            size="sm"
                             disabled={isBusy}
                             onClick={async () => {
                                 if (isBusy) return;

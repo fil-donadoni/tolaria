@@ -24,7 +24,6 @@ export default function AutoBuildButton({
         <Button
             type="button"
             variant="ghost"
-            size="sm"
             className={className}
             disabled={pending}
             title={error ?? undefined}

@@ -110,6 +110,7 @@ export default function DeckFiltersButton({
                     footer={
                         <div className="border-t border-[var(--hairline)] px-3 pt-2 pb-2">
                             <Button
+                                size="large"
                                 type="button"
                                 variant="primary"
                                 onClick={() => setSheetOpen(false)}

@@ -13,6 +13,15 @@ import LimitedEventDetail from "../limited-event-detail";
 
 vi.mock("@tanstack/react-router", () => ({
     useNavigate: () => vi.fn(),
+    Link: ({
+        children,
+        to,
+        ...rest
+    }: { children: React.ReactNode; to: string } & Record<string, unknown>) => (
+        <a href={to} {...rest}>
+            {children}
+        </a>
+    ),
 }));
 
 vi.mock("~/hooks/useCurrentUser", () => ({

@@ -566,6 +566,7 @@ export default function DeckBuilderShell({
                         dockAction={
                             basicsBar && isSourceDock ? (
                                 <Button
+                                    size="large"
                                     type="button"
                                     variant="ghost"
                                     onClick={() => setBasicsOpen(true)}

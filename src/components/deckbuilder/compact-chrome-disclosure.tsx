@@ -74,7 +74,7 @@ export default function CompactChromeDisclosure({
             <Button
                 type="button"
                 variant="ghost"
-                size="xs"
+                size="small"
                 aria-expanded={open}
                 onClick={() => setOpen((o) => !o)}
             >

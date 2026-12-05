@@ -40,7 +40,6 @@ export default function DeckStatsButton({
             <Button
                 type="button"
                 variant="ghost"
-                size="sm"
                 className={className}
                 onClick={() => setOpen(true)}
             >

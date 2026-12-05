@@ -20,7 +20,9 @@ export default function CatalogueLoadError({
             <Panel className="relative z-10 flex max-w-md flex-col items-center gap-4 text-center">
                 <p className="text-sm">Could not load the card catalogue.</p>
                 <p className="text-xs text-text-muted">{error.message}</p>
-                <Button onClick={onRetry}>Retry</Button>
+                <Button size="large" onClick={onRetry}>
+                    Retry
+                </Button>
             </Panel>
         </div>
     );

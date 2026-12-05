@@ -478,7 +478,7 @@ describe("PauseMenuDialog after the Game ended (issue #9310)", () => {
         expect(clearSession).not.toHaveBeenCalled();
         expect(navigate).not.toHaveBeenCalled();
 
-        fireEvent.click(getByRole("button", { name: "✕" }));
+        fireEvent.click(getByRole("button", { name: "Close" }));
         expect(onOpenChange).toHaveBeenCalledWith(false);
         rerender(
             <PauseMenuDialog

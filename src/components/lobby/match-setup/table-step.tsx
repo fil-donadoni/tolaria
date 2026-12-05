@@ -10,7 +10,7 @@ import {
     type MatchSetup,
     type OpenTable,
 } from "~/lib/matchSetup";
-import ActionButton from "~/components/board/action-button";
+import { Button } from "~/components/ui/button";
 import JoinByCodeDialog from "../join-by-code-dialog";
 import SetupChoice from "./setup-choice";
 
@@ -57,11 +57,13 @@ export default function TableStep({
             )}
             {joinByCodeAvailable(setup.mode) && (
                 <div className="flex items-center gap-3">
-                    <ActionButton
-                        label="Join by code"
-                        tone="secondary"
+                    <Button
+                        size="large"
+                        variant="secondary"
                         onClick={() => setCodeOpen(true)}
-                    />
+                    >
+                        Join by code
+                    </Button>
                     {setup.joinCode !== null && (
                         <span className="font-mono text-sm text-parchment">
                             {setup.joinCode}

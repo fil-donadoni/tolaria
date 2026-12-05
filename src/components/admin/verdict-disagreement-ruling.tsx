@@ -155,7 +155,6 @@ export default function VerdictDisagreementRuling({
                         key={b.ruling}
                         type="button"
                         variant={b.variant}
-                        size="sm"
                         disabled={saving !== null}
                         aria-busy={saving === b.ruling}
                         onClick={() => void rule(b.ruling)}

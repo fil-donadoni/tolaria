@@ -128,7 +128,7 @@ type ButtonLook = Pick<React.ComponentProps<typeof Button>, "variant" | "size">;
  *  an irreversible loss. Closes the dialog after its own `onClick`. */
 function AlertDialogAction({
     variant = "primary",
-    size = "sm",
+    size = "regular",
     ...props
 }: AlertDialogPrimitive.Close.Props & ButtonLook) {
     return (
@@ -142,7 +142,7 @@ function AlertDialogAction({
 
 function AlertDialogCancel({
     variant = "secondary",
-    size = "sm",
+    size = "regular",
     children = "Cancel",
     ...props
 }: AlertDialogPrimitive.Close.Props & ButtonLook) {

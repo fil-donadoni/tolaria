@@ -121,7 +121,7 @@ export default function AppReturnBanner({
             <Button
                 type="button"
                 variant="primary"
-                size="xs"
+                size="small"
                 disabled={disabled}
                 onClick={onClick}
             >
