@@ -26,7 +26,6 @@ import { librarySearchedTrigger } from "../../cards/abilities/triggers/librarySe
 import { pathToExile } from "../../cards/sets/con/white.cards";
 import { diabolicVision } from "../../cards/sets/ice/multicolor.cards";
 import { expressiveIteration } from "../../cards/sets/stx/multicolor.cards";
-import { grizzlyBears, forest } from "../../cards/sets/lea/index.cards";
 import {
     makeInstance,
     makePlayer,
@@ -34,6 +33,12 @@ import {
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
 import type { CardDefinition } from "../../cards/types";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 
 const WATCHER_YOU_ID = "test-library-searched-watcher-you";
 const WATCHER_OPPONENTS_ID = "test-library-searched-watcher-opponents";

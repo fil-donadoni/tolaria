@@ -14,8 +14,12 @@ import {
 import { resolveTopOfStack } from "../../../convex/gre/state";
 import { projectPublicState } from "../../../convex/gameProjections";
 import { memoryLapse } from "../../../convex/cards/sets/hml/blue.cards";
-import { grizzlyBears } from "../../../convex/cards/sets/lea/index.cards";
-import { mountain } from "../../../convex/cards/sets/lea/colorless.cards";
+import { getDefinition } from "../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 
 // ADR 0026 / PRD #338 — pure render-model helpers map the projected (sparse)
 // library to face-up positions. No game logic; identity is gated server-side.

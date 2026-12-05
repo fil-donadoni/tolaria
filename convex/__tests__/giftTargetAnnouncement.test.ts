@@ -15,8 +15,7 @@ import {
     makePlayer,
     makeState,
 } from "../cards/__tests__/setup.helper";
-import { ankhOfMishra, plains } from "../cards/sets/lea/colorless.cards";
-import { grizzlyBears } from "../cards/sets/lea/green.cards";
+import { ankhOfMishra } from "../cards/sets/lea/colorless.cards";
 import { lightningBolt } from "../cards/sets/lea/red.cards";
 import { withTemporaryDefinitionAsync } from "../cards";
 import { giftCost, giftSpellOps } from "../cards/abilities/gift";
@@ -38,6 +37,12 @@ import {
     type Handler,
 } from "./gameMutationHarness.fixture";
 import type { Id } from "../_generated/dataModel";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const BASE = { gameId: "game-1" as Id<"games">, playerId: "p1" };
 const SPELL = "gift-spell";

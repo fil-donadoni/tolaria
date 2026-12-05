@@ -13,11 +13,14 @@ import {
     makeState,
 } from "../../../convex/cards/__tests__/setup.helper";
 import { projectPublicState } from "../../../convex/gameProjections";
-import { mountain } from "../../../convex/cards/sets/lea/index.cards";
 import { registerTokenDefinition } from "../../../convex/cards";
 import type { CardDefinition } from "../../../convex/cards/types";
 import { canAffordManaAbilityCost } from "../card-utils";
 import type { CardInstance, ManaPool } from "../../types/game";
+import { getDefinition } from "../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 
 const EMPTY_POOL: ManaPool = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
 

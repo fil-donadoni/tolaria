@@ -34,8 +34,13 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import { vanilla, snowLand } from "../../cards/sets/ice/__tests__/set.helper";
-import { snowDevil, snowCoveredIsland } from "../../cards/sets/ice/index.cards";
-import { island } from "../../cards/sets/lea/index.cards";
+import { snowDevil } from "../../cards/sets/ice/index.cards";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const snowCoveredIsland = () =>
+    getDefinition("ad8b77cf-b53e-4da3-9c27-3851b7b25a98");
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
 
 function libraryFor(playerId: string): CardInstanceState[] {
     return [1, 2].map((n) =>

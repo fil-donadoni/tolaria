@@ -36,21 +36,6 @@ import { tappedTrigger } from "../../abilities/triggers/tappedTrigger";
 // Active tracer
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Balduvian Bears — {1}{G} 2/2 vanilla Bear (CR 302). The walking-
-// skeleton tracer: a complete, castable CardDefinition proving the set
-// file, registry entry, pool availability, projection and id-guard all
-// work before the colour batches (PRD #628) build on top.
-export const balduvianBears = defineCard(() => ({
-    id: "ef5297cb-e763-4871-9cd3-0e2dbcc52095",
-    name: "Balduvian Bears",
-    rarity: "common",
-    oracleText: "",
-    manaCost: { X: 1, G: 1 },
-    types: ["Creature"],
-    subtypes: ["Bear"],
-    power: 2,
-    toughness: 2,
-}));
 // Aurochs — {3}{G} 2/3 Aurochs with trample. "Whenever this creature attacks, it
 // gets +1/+0 until end of turn for each OTHER attacking Aurochs" (CR 603.6 attack
 // trigger + CR 611.1 self pump). The resolve counts attacking creatures with the
@@ -1029,18 +1014,6 @@ export const rimeDryad = defineCard(() => ({
     power: 1,
     toughness: 2,
     staticAbilities: ["snow forestwalk"],
-}));
-// Scaled Wurm — {7}{G} 7/6 vanilla Wurm (CR 302).
-export const scaledWurm = defineCard(() => ({
-    id: "499cd7fa-c86c-4a5f-b36d-8160e8a6af1f",
-    name: "Scaled Wurm",
-    rarity: "common",
-    oracleText: "",
-    manaCost: { X: 7, G: 1 },
-    types: ["Creature"],
-    subtypes: ["Wurm"],
-    power: 7,
-    toughness: 6,
 }));
 // Snowblind — Aura: enchanted creature gets -X/-Y (CR 613 layer 7c, a `pt-buff`
 // `computeFor` since X/Y are derived from board state). X = number

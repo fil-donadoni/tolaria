@@ -21,10 +21,13 @@ import { enumerateMoves } from "../moves";
 import { describeMove } from "../describeMove";
 import { decidingPlayer } from "../search";
 import { lowerDecision } from "../ai/verdicts/lowering";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import type { GameState } from "../state";
 import type { ScenarioSpec } from "../../debugScenarioSpec";
 import { getDefinition } from "../../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 const shivanDragon = () =>
     getDefinition("fefbf149-f988-4f8b-9f53-56f5878116a6");
 

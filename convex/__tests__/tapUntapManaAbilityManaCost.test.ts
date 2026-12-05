@@ -25,7 +25,6 @@ import {
     makeState,
 } from "../cards/__tests__/setup.helper";
 
-import { mountain } from "../cards/sets/lea/index.cards";
 import type { GameState } from "../gre/state";
 import type { Id } from "../_generated/dataModel";
 import {
@@ -35,6 +34,9 @@ import {
     type Handler,
 } from "./gameMutationHarness.fixture";
 import { getDefinition } from "../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 // Fire Sprites lives on the registry seam (oracle-compiled), no export.
 const FIRE_SPRITES_ID = "d26fa79a-ede8-4c80-98d5-f49696f8104d";
 const manaCylix = getDefinition("c6f95767-afda-4d74-bbd4-1b702eeae54b");

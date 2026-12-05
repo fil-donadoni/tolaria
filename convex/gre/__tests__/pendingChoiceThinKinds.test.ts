@@ -20,20 +20,22 @@ import { checkStateBasedActions } from "../sba";
 import { applyPendingChoiceSubmit } from "../pendingChoiceSubmit";
 import { withTemporaryDefinition } from "../../cards/registry";
 import type { CardDefinition } from "../../cards/types";
-import {
-    balance,
-    grizzlyBears,
-    plains,
-    unholyStrength,
-} from "../../cards/sets/lea/index.cards";
+import { balance, unholyStrength } from "../../cards/sets/lea/index.cards";
 import { aladdinsLamp } from "../../cards/sets/arn/index.cards";
-import { jasmineBoreal } from "../../cards/sets/leg/index.cards";
 import {
     makeInstance,
     makePlayer,
     makeState,
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
+const jasmineBoreal = () =>
+    getDefinition("db6ef678-4ce9-48d6-aa4f-2afd9a1ad724");
 
 /** Answers the queue head through the REAL submit seam — the one
  *  `submitResolutionChoice` and the bot driver take — echoing the head's own

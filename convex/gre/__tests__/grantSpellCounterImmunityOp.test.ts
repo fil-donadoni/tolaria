@@ -28,7 +28,6 @@ import {
     counterspell,
     unsummon,
 } from "../../cards/sets/lea/blue.cards";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import {
     emitSpellCastEvent,
     resolveTopOfStack,
@@ -37,6 +36,11 @@ import {
 import { getLegalTargets, targetingSourceFromCard } from "../rules";
 import { projectPublicState } from "../../gameProjections";
 import { validateEffectScript } from "../effects/validate";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 function freshState(): GameState {
     return makeState({

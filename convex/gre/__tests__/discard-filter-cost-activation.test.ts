@@ -26,13 +26,16 @@ import {
     tryAutoCommitPendingActivation,
 } from "../../game";
 import { survivalOfTheFittest } from "../../cards/sets/exo/green.cards";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
-import { forest } from "../../cards/sets/lea/colorless.cards";
 import {
     makeInstance,
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 
 const ABILITY_ID = "survival-of-the-fittest-tutor";
 

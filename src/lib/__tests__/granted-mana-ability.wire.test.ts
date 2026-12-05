@@ -29,7 +29,10 @@ import {
     makeState,
 } from "@convex/cards/__tests__/setup.helper";
 import type { GameState } from "@convex/gre/state";
-import { forest } from "@convex/cards/sets/lea/colorless.cards";
+import { getDefinition } from "../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 
 // Distinct ids from the GRE-side suite: the two files register into the same
 // process-wide registry when vitest reuses a worker.

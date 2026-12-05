@@ -24,13 +24,16 @@ import {
 } from "../../../../game";
 import { handCardMatchesFilter } from "../../../../gre/alternativeCost";
 import { projectPublicState } from "../../../../gameProjections";
-import { grizzlyBears } from "../../../sets/lea/green.cards";
 import {
     makeInstance,
     makePlayer,
     makeState,
     pushSpell,
 } from "../../../__tests__/setup.helper";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const ABILITY_ID = "sacrifice-discard-draw";
 

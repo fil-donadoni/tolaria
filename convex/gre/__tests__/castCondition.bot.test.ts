@@ -13,14 +13,19 @@
 
 import { describe, it, expect } from "vitest";
 import { enumerateMoves } from "../moves";
-import { blizzard, snowCoveredForest } from "../../cards/sets/ice/index.cards";
-import { mountain } from "../../cards/sets/lea/index.cards";
+import { blizzard } from "../../cards/sets/ice/index.cards";
 import {
     makeInstance,
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import type { CardInstanceState } from "../state";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const snowCoveredForest = () =>
+    getDefinition("4c0ad95c-d62c-4138-ada0-fa39a63a449e");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 
 function land(cardId: string, id: string): CardInstanceState {
     return makeInstance(cardId, {

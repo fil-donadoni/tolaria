@@ -19,12 +19,17 @@ import {
     resolveActivated,
 } from "../../cards/__tests__/setup.helper";
 import { withTemporaryDefinition } from "../../cards/registry";
-import { crawWurm, grizzlyBears } from "../../cards/sets/lea/green.cards";
 import type { CardDefinition, EffectOp } from "../../cards/types";
 import { projectPublicState } from "../../gameProjections";
 import type { CardInstanceState, GameState } from "../state";
 import { checkStateBasedActions } from "../sba";
 import { validateAbilityEffectScript } from "../effects/validate";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const crawWurm = () => getDefinition("bfed1a95-bd67-4e16-a781-81866028af2f");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const SOURCE_ID = "fight-op-test-source";
 const ABILITY_ID = "fight-op-test-ability";

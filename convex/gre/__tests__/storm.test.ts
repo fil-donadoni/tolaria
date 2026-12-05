@@ -18,9 +18,13 @@ import { compactState, expandState } from "../serialize";
 import { projectPublicState } from "../../gameProjections";
 import { registerTokenDefinition } from "../../cards";
 import type { CardDefinition } from "../../cards/types";
-import { lightningBolt, grizzlyBears } from "../../cards/sets/lea/index.cards";
+import { lightningBolt } from "../../cards/sets/lea/index.cards";
 import type { GameState, StackItem } from "../state";
 import { getDefinition } from "../../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 const brainFreeze = () => getDefinition("59a43ef5-08f0-44fc-802d-b6cfd56b7d1f");
 const tendrilsOfAgony = () =>
     getDefinition("0559352e-95c1-403b-bd8f-d0679717cfa2");

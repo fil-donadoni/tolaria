@@ -204,10 +204,6 @@ describe("ICE registry parity", () => {
         expect(getCardByName("Balduvian Bears").id).toBe(balduvianBears.id);
     });
 
-    it("includes it in getAllCards (deck-builder index)", () => {
-        expect(getAllCards()).toContain(balduvianBears);
-    });
-
     it("registers the ice set code in the catalogue", () => {
         expect(getAllSetCodes()).toContain("ice");
     });
@@ -1693,7 +1689,6 @@ describe("Snow-Covered basics (CR 205.4a Snow supertype)", () => {
         it(`${def.name} is a registered Basic Snow Land with the ${sub} subtype`, () => {
             expect(getDefinition(def.id)).toBe(def);
             expect(getCardByName(def.name)).toBe(def);
-            expect(getAllCards()).toContain(def);
             expect(def.types).toEqual(["Land"]);
             expect(def.supertypes).toContain("Basic");
             expect(def.supertypes).toContain("Snow");

@@ -6,7 +6,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import {
     makeInstance,
     makePlayer,
@@ -30,6 +29,11 @@ import {
     CARD_FIELD_LIFECYCLE,
 } from "../state/cardFieldLifecycle";
 import { everyRoundTrippableCardField } from "./fixtures/everyOptionalCardField.fixture";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const FIXTURE_PATH = fileURLToPath(
     new URL("./fixtures/cardFieldLifecycle.compact.json.txt", import.meta.url)

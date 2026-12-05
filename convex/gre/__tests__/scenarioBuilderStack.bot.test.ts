@@ -23,7 +23,6 @@ import {
     STACK_DROPPED_PREFIX,
 } from "../scenarioBuilder";
 import { counterspell } from "../../cards/sets/lea/blue.cards";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import { lightningBolt } from "../../cards/sets/lea/red.cards";
 import { getCardByName, getDefinition } from "../../cards";
 import { gristTheHungerTide } from "../../cards/sets/mh2/multicolor.cards";
@@ -40,6 +39,10 @@ const prodigalSorcerer = getDefinition("e4dc1103-7bf1-47f6-9006-d3ed9ccd7a6a");
 import type { BladeSetupStep } from "../ai/blade/types";
 import type { GameState, StackItem } from "../state";
 import type { ScenarioSpec } from "../../debugScenarioSpec";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 /** The fingerprint a rebuilt stack is compared on — every fact the spec claims
  *  to carry: order, seat, object identity, targets and `x`. Names and seats,

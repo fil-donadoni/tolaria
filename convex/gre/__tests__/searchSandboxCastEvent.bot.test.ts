@@ -25,10 +25,13 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
-import { lightningBolt, mountain } from "../../cards/sets/lea/index.cards";
+import { lightningBolt } from "../../cards/sets/lea/index.cards";
 import { registerTokenDefinition } from "../../cards";
 import type { CardDefinition } from "../../cards/types";
 import { getDefinition } from "../../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 const grapeshot = () => getDefinition("4ee33cb6-768e-44a0-b6f4-b8638aa84330");
 
 /** A storm COUNTERSPELL — no such card ships, and none needs to: this fixture

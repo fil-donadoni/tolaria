@@ -17,8 +17,6 @@
 import { describe, expect, it } from "vitest";
 import { announceCast, selectCastAlternativeHandCost } from "../game";
 import { solitude } from "../cards/sets/mh2/white.cards";
-import { savannahLions } from "../cards/sets/lea/white.cards";
-import { grizzlyBears } from "../cards/sets/lea/green.cards";
 import {
     makeInstance,
     makePlayer,
@@ -38,6 +36,12 @@ import {
 } from "./gameMutationHarness.fixture";
 
 import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const savannahLions = () =>
+    getDefinition("d05b92bd-797e-413f-a8b0-32e0937a1ee0");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const serraAngel = () => getDefinition("f8ac5006-91bd-4803-93da-f87cf196dd2f");

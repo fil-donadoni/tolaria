@@ -10,12 +10,16 @@ import {
     makeState,
     pushSpell,
 } from "../../../cards/__tests__/setup.helper";
-import { grizzlyBears } from "../../../cards/sets/lea/green.cards";
 import { lightningBolt } from "../../../cards/sets/lea/red.cards";
-import { island, mountain } from "../../../cards/sets/lea/colorless.cards";
 
 import { observedOpponentColors } from "../observedColors";
 import { getDefinition } from "../../../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 const lotusPetal = getDefinition("6c877da3-68fa-41d0-8a24-8c79fcd8ecc1");
 
 describe("observedOpponentColors — evidence weighting (issue #2306)", () => {

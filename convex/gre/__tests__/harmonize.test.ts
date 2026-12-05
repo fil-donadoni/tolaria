@@ -43,13 +43,14 @@ import {
     type Handler,
 } from "../../__tests__/gameMutationHarness.fixture";
 import type { Id } from "../../_generated/dataModel";
-import {
-    crawWurm,
-    grizzlyBears,
-    hillGiant,
-    lightningBolt,
-    wrathOfGod,
-} from "../../cards/sets/lea/index.cards";
+import { lightningBolt, wrathOfGod } from "../../cards/sets/lea/index.cards";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const crawWurm = () => getDefinition("bfed1a95-bd67-4e16-a781-81866028af2f");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const hillGiant = () => getDefinition("0ddb98e8-13fe-4786-83f7-b72c56db135a");
 
 /** A targeted instant: Lightning Bolt with "Harmonize {3}{R}". */
 const HZ_INSTANT: CardDefinition = {

@@ -109,10 +109,12 @@ describe("CardPreviewEngineTree (issue #2704)", () => {
     });
 
     it("a card with nothing to interpret says so instead of rendering an empty well", () => {
-        // A basic land: no keywords, no abilities, no body. `Forest`'s mana is
-        // an intrinsic ability of the land type (CR 305.6), not a definition
-        // field, so there is genuinely nothing for the tree to read.
-        const { getByText, container } = renderTree(realDefinition("Forest"));
+        // A vanilla creature: no keywords, no abilities, no body, so there is
+        // genuinely nothing for the tree to read. (A compiled basic land
+        // carries a `setCode` node, so it is no longer the empty case.)
+        const { getByText, container } = renderTree(
+            realDefinition("Grizzly Bears")
+        );
         getByText(/Nothing to interpret/);
         expect(container.querySelector("[data-engine-view-nodes]")).toBeNull();
         // No bar either — a vacuous 100% would claim a coverage it has not

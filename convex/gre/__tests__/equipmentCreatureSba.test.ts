@@ -7,8 +7,12 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import { checkStateBasedActions } from "../sba";
 import { projectPublicState } from "../../gameProjections";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import { ironManArmor } from "../../cards/sets/msh/colorless.cards";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 /**
  * CR 301.5c (issue #7237) — an Equipment that is also a creature (and has no

@@ -11,13 +11,17 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import { getDefinition } from "../../cards/index";
-import { grizzlyBears, controlMagic } from "../../cards/sets/lea/index.cards";
+import { controlMagic } from "../../cards/sets/lea/index.cards";
 import {
     applyControlChange,
     createTokenPermanents,
     putHandCardOntoBattlefield,
     removePermanentTo,
 } from "../state";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const GOBLIN_PATROL = getDefinition("d0fcd8d3-f159-49a1-8dd9-582ae4a0adc3");
 

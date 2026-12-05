@@ -17,7 +17,6 @@ import {
     selectActivationCostOnState,
 } from "../../game";
 import { projectPublicState } from "../../gameProjections";
-import { grizzlyBears, savannahLions } from "../../cards/sets/lea/index.cards";
 import { causticBronco } from "../../cards/sets/otj/index.cards";
 import { getCardByName } from "../../cards";
 import {
@@ -36,6 +35,13 @@ import type {
     EffectOp,
 } from "../../cards/types";
 import { withTemporaryDefinition } from "../../cards/registry";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const savannahLions = () =>
+    getDefinition("d05b92bd-797e-413f-a8b0-32e0937a1ee0");
 
 const SADDLE_ABILITY_ID = "caustic-bronco-saddle";
 const BRONCO_TRIGGER_ID = "caustic-bronco-attacks";

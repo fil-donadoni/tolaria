@@ -18,7 +18,6 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import { withTemporaryDefinition } from "../../cards/registry";
-import { forest, island } from "../../cards/sets/lea/colorless.cards";
 import type { CardDefinition } from "../../cards/types";
 import { flashSurchargeRequired } from "../../gre/rules";
 import { getCostModifiers } from "../../gre/state";
@@ -26,6 +25,11 @@ import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
 import type { CompiledDefinition, OracleCard } from "../types";
 import { oracleCard } from "./oracle.fixture";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
 
 const ROUT: OracleCard = {
     name: "Rout",

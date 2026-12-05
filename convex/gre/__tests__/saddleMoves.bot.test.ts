@@ -5,13 +5,17 @@
 
 import { describe, it, expect } from "vitest";
 import { enumerateMoves } from "../moves";
-import { grizzlyBears } from "../../cards/sets/lea/index.cards";
 import { causticBronco } from "../../cards/sets/otj/index.cards";
 import {
     makeInstance,
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const SADDLE_ABILITY_ID = "caustic-bronco-saddle";
 

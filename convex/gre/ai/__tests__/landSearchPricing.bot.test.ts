@@ -20,8 +20,12 @@ import { libraryTargetWorth, prospectiveCardWorth } from "../candidateValue";
 import { sengirVampire } from "../../../cards/sets/lea/black.cards";
 import { scaldingTarn } from "../../../cards/sets/zen/colorless.cards";
 import { mishrasFactory } from "../../../cards/sets/atq/colorless.cards";
-import { island, plains, swamp } from "../../../cards/sets/lea/index.cards";
 import { getDefinition } from "../../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
+const swamp = () => getDefinition("6176936d-72e2-4205-8871-4c5a4f1cb2d8");
 
 const hallowedFountain = () =>
     getDefinition("c28aea19-2a39-4934-afda-909e234fa3ba");

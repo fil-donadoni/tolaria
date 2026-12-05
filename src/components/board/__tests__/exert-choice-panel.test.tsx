@@ -7,7 +7,11 @@ import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import type { CardInstance, Combat } from "~/types/game";
 import type { Id } from "@convex/_generated/dataModel";
 import { glorybringer } from "@convex/cards/sets/akh/red.cards";
-import { grizzlyBears } from "@convex/cards/sets/lea/green.cards";
+import { getDefinition } from "../../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const toggleExert = vi.fn(async () => {});
 vi.mock("convex/react", () => ({

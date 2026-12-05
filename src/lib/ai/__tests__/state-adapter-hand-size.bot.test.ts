@@ -37,10 +37,14 @@ import {
     makeState,
     pushSpell,
 } from "@convex/cards/__tests__/setup.helper";
-import { grizzlyBears } from "@convex/cards/sets/lea/index.cards";
 import { darkSuspicions } from "@convex/cards/sets/pls/black.cards";
 import { stormSeeker } from "@convex/cards/sets/leg/green.cards";
 import { projectedToGameState } from "../state-adapter";
+import { getDefinition } from "../../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 /** `n` filler cards in `owner`'s hand. */
 function handCards(owner: string, n: number): CardInstanceState[] {

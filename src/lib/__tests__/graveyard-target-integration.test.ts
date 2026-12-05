@@ -25,10 +25,14 @@ import {
 import { resolveTopOfStack } from "@convex/gre/state";
 import { getLegalTargets, NO_TARGETING_SOURCE } from "@convex/gre/rules";
 import { resurrection, animateDead } from "@convex/cards/sets/lea/index.cards";
-import { grizzlyBears } from "@convex/cards/sets/lea/index.cards";
 import type { GameState } from "@convex/gre/state";
 import type { PendingTarget, Player } from "~/types/game";
 import { getEligibleGraveyards } from "~/lib/graveyard-targets";
+import { getDefinition } from "../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 // The frontend Player type and the engine PlayerState differ only in zones the
 // dialog never reads (hand/library shapes); `getEligibleGraveyards` touches

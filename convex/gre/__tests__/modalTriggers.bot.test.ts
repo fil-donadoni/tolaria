@@ -15,13 +15,17 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import { deceiverExarch } from "../../cards/sets/nph/blue.cards";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import type { GameState, StackItem } from "../state";
 import { raiseTriggerTargetSelection } from "../rules";
 import { enumerateMoves } from "../moves";
 import { decidingPlayer } from "../search";
 import { choiceCandidates } from "../ai/choiceCandidates";
 import { dslAbilityScriptValue } from "../ai/cardScriptValue";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 function boardWithExarchTrigger(): { state: GameState; trig: StackItem } {
     const state = makeState({

@@ -17,8 +17,6 @@
 import { describe, expect, it } from "vitest";
 import { announceCast, selectTarget, tapForPayment } from "../game";
 import { standDeliver } from "../cards/sets/inv/multicolor.cards";
-import { hillGiant } from "../cards/sets/lea/red.cards";
-import { plains, island } from "../cards/sets/lea/colorless.cards";
 import {
     makeInstance,
     makePlayer,
@@ -35,6 +33,12 @@ import {
     runMutation,
     type Handler,
 } from "./gameMutationHarness.fixture";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const hillGiant = () => getDefinition("0ddb98e8-13fe-4786-83f7-b72c56db135a");
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
 
 const GAME_ID = "game-1" as Id<"games">;
 const LEFT_ALT = splitCastAltCostId(standDeliver(), "left");

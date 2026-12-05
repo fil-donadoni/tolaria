@@ -68,12 +68,14 @@ import { WRENN_AND_SIX_EMBLEM_ID } from "../../cards/emblems";
 import { six } from "../../cards/sets/mh3/green.cards";
 import { lightningBolt } from "../../cards/sets/lea/red.cards";
 import { firebolt } from "../../cards/sets/ody/red.cards";
-import {
-    grizzlyBears,
-    mountain,
-    plains,
-    wrathOfGod,
-} from "../../cards/sets/lea/index.cards";
+import { wrathOfGod } from "../../cards/sets/lea/index.cards";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
 
 /** The Wrenn and Six emblem as it lives in `GameState.emblems` (CR 114) — the
  *  ONLY producer of a retrace grant in the pool. */

@@ -73,13 +73,16 @@ import {
     makeState,
 } from "@convex/cards/__tests__/setup.helper";
 import { standDeliver } from "@convex/cards/sets/inv/multicolor.cards";
-import { hillGiant } from "@convex/cards/sets/lea/red.cards";
-import { plains, island } from "@convex/cards/sets/lea/colorless.cards";
 import { splitCastAltCostId } from "@convex/gre/splitCast";
 import { getDefinition } from "@convex/cards";
 import { withTemporaryDefinition } from "@convex/cards/registry";
 import type { CardDefinition } from "@convex/cards/types";
 import { composeCastPermissionAltCostId } from "@convex/gre/castPermissionAltCostId";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const hillGiant = () => getDefinition("0ddb98e8-13fe-4786-83f7-b72c56db135a");
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
 
 const aluren = () => getDefinition("268403bc-733d-446e-a7c1-abc957c42bc2");
 

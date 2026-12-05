@@ -12,7 +12,6 @@ import {
     makeState,
 } from "../cards/__tests__/setup.helper";
 import { withTemporaryDefinitionAsync } from "../cards/registry";
-import { grizzlyBears } from "../cards/sets/lea/green.cards";
 import type { CardDefinition } from "../cards/types";
 import { projectPublicState } from "../gameProjections";
 import { applyMayPaySubmit } from "../gre/pendingChoiceSubmit";
@@ -25,6 +24,11 @@ import {
     gameStateSeed,
     type Handler,
 } from "./gameMutationHarness.fixture";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const GAME_ID = "game-1" as Id<"games">;
 

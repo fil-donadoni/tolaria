@@ -25,12 +25,16 @@ import { untapStep, untapStepHoldsTapped } from "../../phases";
 import { getAllCards } from "../../../cards";
 import { howlingMine } from "../../../cards/sets/lea/colorless.cards";
 import { stasis } from "../../../cards/sets/lea/blue.cards";
-import { grizzlyBears } from "../../../cards/sets/lea/green.cards";
 import type {
     PermanentView,
     PhaseBeginEvent,
     TriggerStateView,
 } from "../../../cards/types";
+import { getDefinition } from "../../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const MINE = howlingMine().id;
 const BEAR = grizzlyBears().id;

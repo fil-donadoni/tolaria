@@ -13,10 +13,13 @@ import {
     pushSpell,
 } from "../../../cards/__tests__/setup.helper";
 import type { CardDefinition, EffectOp } from "../../../cards/types";
-import { forest } from "../../../cards/sets/lea/colorless.cards";
 import { applyPendingChoiceSubmit } from "../../pendingChoiceSubmit";
 import { getPlayer, resolveTopOfStack } from "../../state";
 import { validateEffectScript } from "../validate";
+import { getDefinition } from "../../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 
 const EXCESS_LANDS = {
     difference: {

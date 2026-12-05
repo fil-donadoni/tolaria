@@ -17,13 +17,11 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import {
-    grizzlyBears,
     hypnoticSpecter,
     invisibility,
     ironclawOrcs,
     jadeStatue,
     juggernaut,
-    savannahLions,
 } from "../../cards/sets/lea/index.cards";
 import { duelingGrounds as duelingGroundsDef } from "../../cards/sets/inv/multicolor.cards";
 import { cavernsOfDespair as cavernsOfDespairDef } from "../../cards/sets/leg/red.cards";
@@ -36,6 +34,12 @@ import { pushSpell } from "../../cards/__tests__/setup.helper";
 import { getEffectivePower } from "../layers";
 import { getLegalTargets, NO_TARGETING_SOURCE } from "../rules";
 import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const savannahLions = () =>
+    getDefinition("d05b92bd-797e-413f-a8b0-32e0937a1ee0");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const wallOfSwords = () =>

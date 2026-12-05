@@ -5,13 +5,17 @@
 // GRE / game.ts test, the Bot enumerator test and the client full-path test.
 
 import type { CardDefinition } from "../cards/types";
-import { grizzlyBears } from "../cards/sets/lea/green.cards";
 import {
     makeInstance,
     makePlayer,
     makeState,
 } from "../cards/__tests__/setup.helper";
 import type { GameState } from "../gre/state";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 /** Sorin, Lord of Innistrad — any planeswalker serves. */
 export const SORIN = "27bb371f-d49f-41bd-bbe0-d5e1e2067e36";

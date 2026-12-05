@@ -23,7 +23,6 @@ import {
     makeState,
     pushSpell,
 } from "../cards/__tests__/setup.helper";
-import { mountain } from "../cards/sets/lea/index.cards";
 import type { GameState, PendingTarget, StackItem } from "../gre/state";
 import type { Id } from "../_generated/dataModel";
 import {
@@ -32,6 +31,10 @@ import {
     gameStateSeed,
     type Handler,
 } from "./gameMutationHarness.fixture";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 
 const GAME_ID = "game-1" as Id<"games">;
 

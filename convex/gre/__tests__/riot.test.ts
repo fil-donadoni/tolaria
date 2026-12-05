@@ -13,7 +13,6 @@ import { getDefinition, registerTokenDefinition } from "../../cards";
 import { expandRiot } from "../../cards/abilities/riot";
 import { withTemporaryDefinition } from "../../cards/registry";
 import { clone } from "../../cards/sets/lea/blue.cards";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import type { CardDefinition } from "../../cards/types";
 import { projectPublicState } from "../../gameProjections";
 import { validateAttackerEligibility } from "../combat";
@@ -27,6 +26,10 @@ import {
     type CardInstanceState,
     type GameState,
 } from "../state";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const humility = () => getDefinition("a2fb7128-806b-4148-80fe-eb967f248021");
 

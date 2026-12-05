@@ -864,18 +864,6 @@ export const lance = defineCard(() => ({
     ],
 }));
 
-export const pearledUnicorn = defineCard(() => ({
-    id: "6daf1aab-1e58-4a5a-bc66-cb3f7c86e0e8",
-    rarity: "common",
-    name: "Pearled Unicorn",
-    oracleText: "",
-    manaCost: { X: 2, W: 1 },
-    types: ["Creature"],
-    subtypes: ["Unicorn"],
-    power: 2,
-    toughness: 2,
-}));
-
 // Personal Incarnation — LEA original oracle: "All damage that would be
 // dealt to its owner is dealt to Personal Incarnation instead. When Personal
 // Incarnation dies, its owner loses half their life, rounded up." (CR 614
@@ -1156,18 +1144,6 @@ export const samiteHealer = defineCard(() => ({
             ],
         },
     ],
-}));
-
-export const savannahLions = defineCard(() => ({
-    id: "d05b92bd-797e-413f-a8b0-32e0937a1ee0",
-    rarity: "rare",
-    name: "Savannah Lions",
-    oracleText: "",
-    manaCost: { W: 1 },
-    types: ["Creature"],
-    subtypes: ["Cat"],
-    power: 2,
-    toughness: 1,
 }));
 
 // First DSL card exercising the bind + ref constructs (ADR 0045, issue #802).

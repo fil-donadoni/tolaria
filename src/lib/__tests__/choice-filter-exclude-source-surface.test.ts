@@ -21,7 +21,6 @@
 
 import { describe, it, expect } from "vitest";
 import { gutTrueSoulZealot } from "../../../convex/cards/sets/clb/red.cards";
-import { grizzlyBears } from "../../../convex/cards/sets/lea/green.cards";
 import {
     makeInstance,
     makePlayer,
@@ -33,6 +32,11 @@ import { projectPublicState } from "../../../convex/gameProjections";
 import { matchesPermanentFilter } from "../card-utils";
 import type { CardInstance } from "~/types/game";
 import type { CardType } from "../../../convex/cards/types";
+import { getDefinition } from "../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 /** Resolves Gut's attack trigger through the REAL production entry points and
  *  returns the public projection the human controller (`p1`) actually sees. */

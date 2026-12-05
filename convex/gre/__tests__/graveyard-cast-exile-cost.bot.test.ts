@@ -39,14 +39,15 @@ import { flashOfInsight } from "../../cards/sets/jud/blue.cards";
 import { nethergoyf } from "../../cards/sets/mh3/black.cards";
 import { countDistinctCardTypes } from "../escape";
 
-import {
-    grizzlyBears,
-    island,
-    mountain,
-    forest,
-    swamp,
-} from "../../cards/sets/lea/index.cards";
 import { getDefinition } from "../../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const swamp = () => getDefinition("6176936d-72e2-4205-8871-4c5a4f1cb2d8");
 const blackLotus = getDefinition("b0faa7f2-b547-42c4-a810-839da50dadfe");
 const treasureCruise = () =>
     getDefinition("7a59d4b1-6cf4-44ec-8a96-1bb7094fea21");

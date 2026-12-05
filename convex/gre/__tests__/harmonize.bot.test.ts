@@ -16,12 +16,14 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
-import {
-    crawWurm,
-    grizzlyBears,
-    lightningBolt,
-    mountain,
-} from "../../cards/sets/lea/index.cards";
+import { lightningBolt } from "../../cards/sets/lea/index.cards";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const crawWurm = () => getDefinition("bfed1a95-bd67-4e16-a781-81866028af2f");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 
 /** Lightning Bolt with "Harmonize {3}{R}". */
 const HZ_INSTANT: CardDefinition = {

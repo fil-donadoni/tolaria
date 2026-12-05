@@ -35,12 +35,7 @@ import {
     makeState,
 } from "../cards/__tests__/setup.helper";
 import { northStar } from "../cards/sets/leg/index.cards";
-import {
-    darkRitual,
-    forest,
-    mountain,
-    savannahLions,
-} from "../cards/sets/lea/index.cards";
+import { darkRitual } from "../cards/sets/lea/index.cards";
 import { earthquake } from "../cards/sets/lea/red.cards";
 import { howlFromBeyond } from "../cards/sets/lea/black.cards";
 import { faerieSquadron } from "../cards/sets/inv/index.cards";
@@ -54,6 +49,13 @@ import {
     gameStateSeed,
     type Handler,
 } from "./gameMutationHarness.fixture";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
+const savannahLions = () =>
+    getDefinition("d05b92bd-797e-413f-a8b0-32e0937a1ee0");
 
 const NORTH_STAR_ABILITY = "north-star-any-type-mana";
 const ROBBER_TRIGGER = "robber-of-the-rich-attack";

@@ -10,7 +10,6 @@ import { describe, it, expect } from "vitest";
 import { getStackModeLines } from "../card-utils";
 import { visionCharm } from "@convex/cards/sets/vis/blue.cards";
 import { deceiverExarch } from "@convex/cards/sets/nph/blue.cards";
-import { grizzlyBears } from "@convex/cards/sets/lea/green.cards";
 import { raiseTriggerTargetSelection } from "@convex/gre/rules";
 import { applyPendingChoiceSubmit } from "@convex/gre/pendingChoiceSubmit";
 
@@ -22,6 +21,10 @@ import {
     pushSpell,
 } from "@convex/cards/__tests__/setup.helper";
 import { getDefinition } from "@convex/cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 const blackLotus = getDefinition("b0faa7f2-b547-42c4-a810-839da50dadfe");
 
 /** Vision Charm on the stack with mode "mill" locked in at cast, as

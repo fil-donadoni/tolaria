@@ -52,12 +52,16 @@ import { underworldBreach } from "../../cards/sets/thb/red.cards";
 import { phlageTitanOfFiresFury } from "../../cards/sets/mh3/multicolor.cards";
 import { nethergoyf } from "../../cards/sets/mh3/black.cards";
 import {
-    grizzlyBears,
-    mountain,
     ancestralRecall,
     disenchant,
     lightningBolt,
 } from "../../cards/sets/lea/index.cards";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 
 /** Five filler cards to pay a "exile five other cards" escape cost. */
 function fiveFiller(owner: string): CardInstanceState[] {

@@ -25,19 +25,21 @@ import {
     makeState,
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
-import { grizzlyBears } from "../../cards/sets/lea/index.cards";
 import { terror } from "../../cards/sets/lea/black.cards";
-import {
-    forest,
-    island,
-    mountain,
-    plains,
-    swamp,
-} from "../../cards/sets/lea/colorless.cards";
 import type { CardDefinition } from "../../cards/types";
 import { compileCard } from "../../oracle/compile";
 import { GOLDEN_FIXTURES } from "../../oracle/grammar/fixtures";
 import type { OracleCard } from "../../oracle/types";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
+const swamp = () => getDefinition("6176936d-72e2-4205-8871-4c5a4f1cb2d8");
 
 /** The compiled definition of a REAL Oracle row. */
 function compiledRow(card: OracleCard): CardDefinition {

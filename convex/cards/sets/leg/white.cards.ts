@@ -100,19 +100,6 @@ export const greatWall = defineCard(() => ({
     ],
 }));
 
-// Keepers of the Faith — vanilla 2/3 (CR 208 — stats only).
-export const keepersOfTheFaith = defineCard(() => ({
-    id: "b63a69ae-99ce-4d26-88b7-784793c43cd4",
-    rarity: "common",
-    name: "Keepers of the Faith",
-    oracleText: "",
-    manaCost: { X: 1, W: 2 },
-    types: ["Creature"],
-    subtypes: ["Human", "Cleric"],
-    power: 2,
-    toughness: 3,
-}));
-
 // D'Avenant Archer — {T}: deal 1 damage to target attacking or blocking
 // creature (CR 508.1 / 509.1 combat-role-restricted target). "Attacking or
 // blocking" is the array form of `combatRoleFilter` (a single role can't

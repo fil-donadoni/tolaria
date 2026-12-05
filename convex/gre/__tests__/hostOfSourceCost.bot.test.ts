@@ -11,8 +11,12 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import { bloodfireInfusion } from "../../cards/sets/apc/red.cards";
-import { grizzlyBears } from "../../cards/sets/lea/index.cards";
 import { enumerateMoves } from "../moves";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 function offered(attachedTo: string | undefined): boolean {
     const aura = makeInstance(bloodfireInfusion().id, {

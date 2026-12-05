@@ -10,7 +10,6 @@
 
 import { describe, expect, it } from "vitest";
 import { registerTokenDefinition } from "../../cards";
-import { forest } from "../../cards/sets/lea/colorless.cards";
 import type { CardDefinition } from "../../cards/types";
 import {
     makeInstance,
@@ -23,6 +22,9 @@ import { oracleCard } from "../../oracle/__tests__/oracle.fixture";
 import { compactState, expandState } from "../serialize";
 import { resolveTopOfStack, type GameState } from "../state";
 import { getDefinition } from "../../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 const solRing = getDefinition("c4300d24-1cae-4dd5-be7e-38cc677cf5bd");
 
 /** Grizzly Bears — a registered vanilla creature, an inert target. */

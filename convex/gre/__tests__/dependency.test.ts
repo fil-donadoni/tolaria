@@ -49,10 +49,14 @@ import { magusOfTheMoon } from "../../cards/sets/fut/red.cards";
 import { urborgTombOfYawgmoth } from "../../cards/sets/plc/colorless.cards";
 import { conspiracy } from "../../cards/sets/mmq/black.cards";
 import { lifeAndLimb } from "../../cards/sets/plc/green.cards";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import { flight, lordOfAtlantis } from "../../cards/sets/lea/blue.cards";
-import { tropicalIsland } from "../../cards/sets/lea/colorless.cards";
 import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const tropicalIsland = () =>
+    getDefinition("a9c6c759-aabf-44e7-ba8c-33c5df232b56");
 
 const prismaticOmen = () =>
     getDefinition("e75594cc-de47-49f2-9a8b-ba76c576368e");

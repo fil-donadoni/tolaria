@@ -33,11 +33,15 @@ import { creatureValueRaw, nonCreatureBodyRaw } from "../../creatureBody";
 import { isCreature } from "../../constants";
 import { syncLayers2to5 } from "../../layers2to5";
 import { withTemporaryDefinition } from "../../../cards/registry";
-import { forest, howlingMine } from "../../../cards/sets/lea/colorless.cards";
+import { howlingMine } from "../../../cards/sets/lea/colorless.cards";
 import { animateArtifact } from "../../../cards/sets/lea/blue.cards";
 import { keldonTwilight } from "../../../cards/sets/pls/multicolor.cards";
-import { grizzlyBears } from "../../../cards/sets/lea/green.cards";
 import { getDefinition } from "../../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 const shivanDragon = () =>
     getDefinition("fefbf149-f988-4f8b-9f53-56f5878116a6");
 

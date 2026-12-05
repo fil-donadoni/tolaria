@@ -36,11 +36,7 @@ import {
     makeState,
     pushSpell,
 } from "@convex/cards/__tests__/setup.helper";
-import {
-    grizzlyBears,
-    island,
-    lightningBolt,
-} from "@convex/cards/sets/lea/index.cards";
+import { lightningBolt } from "@convex/cards/sets/lea/index.cards";
 import { stoneRain } from "@convex/cards/sets/lea/red.cards";
 import { confound } from "@convex/cards/sets/pls/blue.cards";
 import { teferisResponse } from "@convex/cards/sets/inv/blue.cards";
@@ -50,6 +46,12 @@ import type { TargetRequirement } from "@convex/cards/types";
 import type { GameState } from "@convex/gre/state";
 import type { CardInstance, PendingTarget } from "~/types/game";
 import { matchesSpellPendingTarget, wantsSpellTarget } from "~/lib/card-utils";
+import { getDefinition } from "../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
 
 /** Minimal `PendingTarget` carrying only the SPELL filter dimensions under
  *  test (issue #1734) — `matchesSpellPendingTarget`'s single-filter twin of

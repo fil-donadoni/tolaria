@@ -1950,56 +1950,6 @@ export const veldt = defineCard(() =>
         c2: "W",
     })
 );
-// Snow-Covered Plains — basic land carrying the Snow supertype (CR 205.4a).
-// The intrinsic basic mana ability comes from the Plains subtype
-// (`LAND_SUBTYPE_MANA`); ICE snow is a TYPE reference only — there is no {S}
-// snow mana (that is a later Coldsnap addition; see GLOSSARY.md "Snow").
-export const snowCoveredPlains = defineCard(() => ({
-    id: "cb3ac778-fb45-4fd3-a9af-8a0791f833e8",
-    name: "Snow-Covered Plains",
-    rarity: "common",
-    oracleText: "({T}: Add {W}.)",
-    types: ["Land"],
-    supertypes: ["Basic", "Snow"],
-    subtypes: ["Plains"],
-}));
-export const snowCoveredIsland = defineCard(() => ({
-    id: "ad8b77cf-b53e-4da3-9c27-3851b7b25a98",
-    name: "Snow-Covered Island",
-    rarity: "common",
-    oracleText: "({T}: Add {U}.)",
-    types: ["Land"],
-    supertypes: ["Basic", "Snow"],
-    subtypes: ["Island"],
-}));
-export const snowCoveredSwamp = defineCard(() => ({
-    id: "65a3c27f-6b15-49b6-ac89-36cfb79b3b54",
-    name: "Snow-Covered Swamp",
-    rarity: "common",
-    oracleText: "({T}: Add {B}.)",
-    types: ["Land"],
-    supertypes: ["Basic", "Snow"],
-    subtypes: ["Swamp"],
-}));
-// Mountain — ICE reprint of the LEA basic land (CardPrint onto LEA, ADR 0014).
-export const snowCoveredMountain = defineCard(() => ({
-    id: "ccd3afb3-5574-4f2d-adbe-969a428f1c63",
-    name: "Snow-Covered Mountain",
-    rarity: "common",
-    oracleText: "({T}: Add {R}.)",
-    types: ["Land"],
-    supertypes: ["Basic", "Snow"],
-    subtypes: ["Mountain"],
-}));
-export const snowCoveredForest = defineCard(() => ({
-    id: "4c0ad95c-d62c-4138-ada0-fa39a63a449e",
-    name: "Snow-Covered Forest",
-    rarity: "common",
-    oracleText: "({T}: Add {G}.)",
-    types: ["Land"],
-    supertypes: ["Basic", "Snow"],
-    subtypes: ["Forest"],
-}));
 // Urza's Bauble — {0} Artifact (Vintage Cube card-advantage tranche, issue
 // #674). "{T}, Sacrifice this artifact: Look at a card at random in target
 // player's hand. You draw a card at the beginning of the next turn's upkeep."

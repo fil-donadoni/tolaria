@@ -16,8 +16,12 @@ import { registerTokenDefinition } from "../../../cards";
 import { resolveTopOfStack, type GameState } from "../../state";
 import { applyPendingChoiceSubmit } from "../../pendingChoiceSubmit";
 import { choiceCandidates, isSearchableChoiceNode } from "../choiceCandidates";
-import { grizzlyBears } from "../../../cards/sets/lea/green.cards";
 import { wrennAndSix } from "../../../cards/sets/mh1/multicolor.cards";
+import { getDefinition } from "../../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const SCRIPT = "test-1865-bot-attacking-token";
 registerTokenDefinition({

@@ -26,7 +26,6 @@ import {
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
 import { getPlayer, resolveTopOfStack, type GameState } from "../state";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import { terror } from "../../cards/sets/lea/black.cards";
 import { lightningBolt } from "../../cards/sets/lea/red.cards";
 import { ancestralRecall, unsummon } from "../../cards/sets/lea/blue.cards";
@@ -34,6 +33,11 @@ import { swordsToPlowshares } from "../../cards/sets/lea/white.cards";
 import { ashesToAshes } from "../../cards/sets/drk/black.cards";
 import { antiMagicAura } from "../../cards/sets/leg/blue.cards";
 import { solitaryConfinement } from "../../cards/sets/jud/white.cards";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 /** p2 controls one Grizzly Bears (`bear`); p1 controls nothing. */
 function boardWithBear(

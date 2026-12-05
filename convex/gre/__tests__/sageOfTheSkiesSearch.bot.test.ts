@@ -14,8 +14,11 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import { preloadDefinitions } from "../../cards";
-import { plains } from "../../cards/sets/lea/index.cards";
 import { sageOfTheSkies } from "../../cards/sets/tdm/white.cards";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
 
 // Base-owned `data/catalogue` (ADR 0157) lacks a card this PR ships.
 preloadDefinitions([sageOfTheSkies()]);

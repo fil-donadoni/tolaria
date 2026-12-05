@@ -15,11 +15,7 @@ import {
     type SpellContext,
     type TargetSelection,
 } from "../../types";
-import {
-    makeDualLand,
-    makeTapForMana,
-    pickDamageSource,
-} from "../../abilities";
+import { makeTapForMana, pickDamageSource } from "../../abilities";
 import { leftTrigger } from "../../abilities/triggers/leftTrigger";
 import { tappedTrigger } from "../../abilities/triggers/tappedTrigger";
 import { spellCastTrigger } from "../../abilities/triggers/spellCastTrigger";
@@ -1008,18 +1004,6 @@ export const nevinyrralsDisk = defineCard(() => ({
     ],
 }));
 
-export const obsianusGolem = defineCard(() => ({
-    id: "4c8e9f5c-deba-4443-bf9d-fb2be75c5418",
-    rarity: "uncommon",
-    name: "Obsianus Golem",
-    oracleText: "",
-    manaCost: { X: 6 },
-    types: ["Artifact", "Creature"],
-    subtypes: ["Golem"],
-    power: 4,
-    toughness: 6,
-}));
-
 // Sunglasses of Urza — "You may spend white mana as though it were red mana."
 // (CR 609.4b mana substitution.) Declared as a `mana-substitution` static
 // effect; `getManaSubstitutions` scans the controller's battlefield live at
@@ -1142,146 +1126,6 @@ export const woodenSphere = defineCard(() =>
 // the picker, `tapSourceIntoPayment`'s `manaChoiceIndex` and the Bot's
 // `getProducibleManaOptions` all resolve against. The subtypes also carry
 // the rules interactions (Armageddon, landwalk, Blood Moon).
-
-export const badlands = defineCard(() =>
-    makeDualLand({
-        id: "717f6d10-9144-4ade-9ac6-a481cc66b875",
-        rarity: "rare",
-        name: "Badlands",
-        oracleText: "({T}: Add {B} or {R}.)",
-        colors: ["B", "R"],
-    })
-);
-
-export const bayou = defineCard(() =>
-    makeDualLand({
-        id: "412ceddd-2b9a-4551-a6bf-ae2830a2010a",
-        rarity: "rare",
-        name: "Bayou",
-        oracleText: "({T}: Add {B} or {G}.)",
-        colors: ["B", "G"],
-    })
-);
-
-export const plateau = defineCard(() =>
-    makeDualLand({
-        id: "6eafa00b-c628-40f6-86eb-88e1361fc7a0",
-        rarity: "rare",
-        name: "Plateau",
-        oracleText: "({T}: Add {R} or {W}.)",
-        colors: ["R", "W"],
-    })
-);
-
-export const savannah = defineCard(() =>
-    makeDualLand({
-        id: "94f7e24c-2546-41b6-81ad-5e920b07e64e",
-        rarity: "rare",
-        name: "Savannah",
-        oracleText: "({T}: Add {G} or {W}.)",
-        colors: ["G", "W"],
-    })
-);
-
-export const scrubland = defineCard(() =>
-    makeDualLand({
-        id: "bebe39d4-21fb-46a4-a1ec-b97102e46c15",
-        rarity: "rare",
-        name: "Scrubland",
-        oracleText: "({T}: Add {W} or {B}.)",
-        colors: ["W", "B"],
-    })
-);
-
-export const taiga = defineCard(() =>
-    makeDualLand({
-        id: "60df6592-0b3b-4b87-aeb2-8fa94b4fb7be",
-        rarity: "rare",
-        name: "Taiga",
-        oracleText: "({T}: Add {R} or {G}.)",
-        colors: ["R", "G"],
-    })
-);
-
-export const tropicalIsland = defineCard(() =>
-    makeDualLand({
-        id: "a9c6c759-aabf-44e7-ba8c-33c5df232b56",
-        rarity: "rare",
-        name: "Tropical Island",
-        oracleText: "({T}: Add {G} or {U}.)",
-        colors: ["G", "U"],
-    })
-);
-
-export const tundra = defineCard(() =>
-    makeDualLand({
-        id: "a03e8c5b-f4ed-4fd7-ba05-db813ccc05eb",
-        rarity: "rare",
-        name: "Tundra",
-        oracleText: "({T}: Add {W} or {U}.)",
-        colors: ["W", "U"],
-    })
-);
-
-export const undergroundSea = defineCard(() =>
-    makeDualLand({
-        id: "ff76ac86-8a8a-47fe-9388-8950ca3e26c3",
-        rarity: "rare",
-        name: "Underground Sea",
-        oracleText: "({T}: Add {U} or {B}.)",
-        colors: ["U", "B"],
-    })
-);
-
-export const plains = defineCard(() => ({
-    id: "b1623d57-4729-4796-b3f7-f1837a05c6ed",
-    rarity: "common",
-    name: "Plains",
-    oracleText: "({T}: Add {W}.)",
-    types: ["Land"],
-    supertypes: ["Basic"],
-    subtypes: ["Plains"],
-}));
-
-export const island = defineCard(() => ({
-    id: "90a57c0e-fa61-45ef-955d-d296403967d5",
-    rarity: "common",
-    name: "Island",
-    oracleText: "({T}: Add {U}.)",
-    types: ["Land"],
-    supertypes: ["Basic"],
-    subtypes: ["Island"],
-}));
-
-export const swamp = defineCard(() => ({
-    id: "6176936d-72e2-4205-8871-4c5a4f1cb2d8",
-    rarity: "common",
-    name: "Swamp",
-    oracleText: "({T}: Add {B}.)",
-    types: ["Land"],
-    supertypes: ["Basic"],
-    subtypes: ["Swamp"],
-}));
-
-export const mountain = defineCard(() => ({
-    id: "eace2c85-976c-425e-9800-5a6ccbd91b56",
-    rarity: "common",
-    name: "Mountain",
-    oracleText: "({T}: Add {R}.)",
-    types: ["Land"],
-    supertypes: ["Basic"],
-    subtypes: ["Mountain"],
-}));
-
-export const forest = defineCard(() => ({
-    id: "6f1c8cb0-38eb-408b-94e8-16db83999b3b",
-    rarity: "common",
-    name: "Forest",
-    oracleText: "({T}: Add {G}.)",
-    types: ["Land"],
-    supertypes: ["Basic"],
-    subtypes: ["Forest"],
-}));
 
 // Disrupting Scepter — {3} Artifact. "{3}, {T}: Target player discards a
 // card. Activate only during your turn." (CR 701.8, 602.5b)

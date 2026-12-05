@@ -20,10 +20,7 @@ import {
     makePlayer,
     makeState,
 } from "../../../../cards/__tests__/setup.helper";
-import {
-    grizzlyBears,
-    lightningBolt,
-} from "../../../../cards/sets/lea/index.cards";
+import { lightningBolt } from "../../../../cards/sets/lea/index.cards";
 import {
     evaluate,
     evaluateBreakdown,
@@ -56,6 +53,11 @@ import {
     generatedVector,
     type GeneratedWeights,
 } from "..";
+import { getDefinition } from "../../../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const VARIANT = LADDER_VARIANTS["generated-vector"];
 

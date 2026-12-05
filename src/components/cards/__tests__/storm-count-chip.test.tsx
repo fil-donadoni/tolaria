@@ -5,9 +5,12 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { render, cleanup } from "@testing-library/react";
 import CardPreviewFace from "../card-preview-face";
 import { buildPreviewBody } from "~/lib/preview-body";
-import { grizzlyBears } from "@convex/cards/sets/lea/index.cards";
 import type { CardInstance, Player } from "~/types/game";
 import { getDefinition } from "@convex/cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 const grapeshot = () => getDefinition("4ee33cb6-768e-44a0-b6f4-b8638aa84330");
 
 const STORM = grapeshot();

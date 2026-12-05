@@ -31,8 +31,6 @@ import {
     disenchant,
     swordsToPlowshares,
 } from "../../../cards/sets/lea/white.cards";
-import { crawWurm, grizzlyBears } from "../../../cards/sets/lea/green.cards";
-import { forest, plains } from "../../../cards/sets/lea/colorless.cards";
 
 import { flashfires } from "../../../cards/sets/lea/red.cards";
 import { pyroclasm } from "../../../cards/sets/ice/red.cards";
@@ -40,7 +38,15 @@ import { hibernation } from "../../../cards/sets/usg/blue.cards";
 import { forceOfVigor } from "../../../cards/sets/mh1/green.cards";
 import { getDefinition } from "../../../cards";
 import { breakTheIce } from "../../../cards/sets/mh2/black.cards";
-import { snowCoveredForest } from "../../../cards/sets/ice/colorless.cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const crawWurm = () => getDefinition("bfed1a95-bd67-4e16-a781-81866028af2f");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
+const snowCoveredForest = () =>
+    getDefinition("4c0ad95c-d62c-4138-ada0-fa39a63a449e");
 const shivanDragon = () =>
     getDefinition("fefbf149-f988-4f8b-9f53-56f5878116a6");
 const llanowarElves = getDefinition("d4f1cc9e-4f99-4c26-ac1b-8ef069fa8ceb");

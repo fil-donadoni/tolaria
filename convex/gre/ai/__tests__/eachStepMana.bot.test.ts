@@ -33,8 +33,13 @@ import { isEachStepEngineScript } from "../opValuers";
 import { dslStandingAbilityScriptValue } from "../cardScriptValue";
 import { contextFreeGrounding } from "../grounding";
 import { PLACEHOLDER_CARD_ID } from "../../constants";
-import { forest } from "../../../cards/sets/lea/colorless.cards";
-import { crawWurm, grizzlyBears } from "../../../cards/sets/lea/green.cards";
+import { getDefinition } from "../../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const crawWurm = () => getDefinition("bfed1a95-bd67-4e16-a781-81866028af2f");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 function byName(name: string): CardDefinition {
     for (const def of catalogueDefinitions()) {

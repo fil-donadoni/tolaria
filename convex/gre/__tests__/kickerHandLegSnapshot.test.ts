@@ -12,7 +12,6 @@ import { describe, expect, it } from "vitest";
 import { tryAutoCommitPendingCast } from "../../game";
 import { projectPublicState } from "../../gameProjections";
 import { dralnusPet } from "../../cards/sets/pls/blue.cards";
-import { grizzlyBears } from "../../cards/sets/lea/index.cards";
 import {
     makeInstance,
     makePlayer,
@@ -21,6 +20,10 @@ import {
 import { resolveTopOfStack, type GameState } from "../state";
 
 import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const serraAngel = () => getDefinition("f8ac5006-91bd-4803-93da-f87cf196dd2f");

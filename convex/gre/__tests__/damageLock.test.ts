@@ -23,7 +23,6 @@ import {
     makeState,
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
-import { crawWurm } from "../../cards/sets/lea/green.cards";
 import { lightningBolt } from "../../cards/sets/lea/red.cards";
 import { lavaBurst, pyroclasm } from "../../cards/sets/ice/red.cards";
 import { whippoorwill } from "../../cards/sets/drk/green.cards";
@@ -40,6 +39,10 @@ import type { GameState } from "../state";
 import type { TargetSelection } from "../../cards/types";
 import { compactState, expandState } from "../serialize";
 import { checkStateBasedActions } from "../sba";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const crawWurm = () => getDefinition("bfed1a95-bd67-4e16-a781-81866028af2f");
 
 /** Casts Lava Burst at `target` with X = `x` and resolves it. */
 function castLavaBurst(

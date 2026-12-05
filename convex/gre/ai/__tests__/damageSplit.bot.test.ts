@@ -17,12 +17,6 @@ import {
     makePlayer,
     makeState,
 } from "../../../cards/__tests__/setup.helper";
-import {
-    hillGiant,
-    monssGoblinRaiders,
-} from "../../../cards/sets/lea/red.cards";
-import { crawWurm, grizzlyBears } from "../../../cards/sets/lea/green.cards";
-import { savannahLions } from "../../../cards/sets/lea/white.cards";
 import { questingBeast } from "../../../cards/sets/eld/green.cards";
 import type { CardInstanceState, GameState } from "../../state";
 import { buildDefaultDamageAssignments } from "../../phases";
@@ -36,6 +30,16 @@ import { evaluateCreature } from "../../evaluate";
 import { findPermanent } from "../../lookup";
 
 import { getDefinition } from "../../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const hillGiant = () => getDefinition("0ddb98e8-13fe-4786-83f7-b72c56db135a");
+const monssGoblinRaiders = () =>
+    getDefinition("b4eb3db3-6a7c-488a-9433-d5d1d3133816");
+const crawWurm = () => getDefinition("bfed1a95-bd67-4e16-a781-81866028af2f");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const savannahLions = () =>
+    getDefinition("d05b92bd-797e-413f-a8b0-32e0937a1ee0");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const warMammoth = () => getDefinition("c8d6081e-f686-4263-a0a2-21c0d9af5fdb");

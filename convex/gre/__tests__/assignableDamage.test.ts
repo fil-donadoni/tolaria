@@ -8,8 +8,6 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
-import { earthElemental, hillGiant } from "../../cards/sets/lea/red.cards";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import { getEffectiveBlockGraph } from "../banding";
 import {
     assignableDamageTargetsForSource,
@@ -25,6 +23,14 @@ import {
     type CardInstanceState,
     type GameState,
 } from "../state";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const earthElemental = () =>
+    getDefinition("b24b5864-44c0-4bc8-8705-9504f83b2c03");
+const hillGiant = () => getDefinition("0ddb98e8-13fe-4786-83f7-b72c56db135a");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 function permanent(
     defId: string,

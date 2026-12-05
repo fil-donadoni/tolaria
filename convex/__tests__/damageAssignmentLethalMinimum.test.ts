@@ -39,8 +39,7 @@ import {
     makePlayer,
     makeState,
 } from "../cards/__tests__/setup.helper";
-import { twoHeadedGiantOfForiys, hillGiant } from "../cards/sets/lea/red.cards";
-import { grizzlyBears } from "../cards/sets/lea/green.cards";
+import { twoHeadedGiantOfForiys } from "../cards/sets/lea/red.cards";
 import { lilianaOfTheVeil } from "../cards/sets/isd/black.cards";
 import type { GameState, CardInstanceState } from "../gre/state";
 import type { Id } from "../_generated/dataModel";
@@ -50,6 +49,12 @@ import {
     gameStateSeed,
     type Handler,
 } from "./gameMutationHarness.fixture";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const hillGiant = () => getDefinition("0ddb98e8-13fe-4786-83f7-b72c56db135a");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const GAME_ID = "game-1" as Id<"games">;
 

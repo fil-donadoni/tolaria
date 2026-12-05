@@ -22,7 +22,6 @@ import { buildAutoTapSources, solveAutoTap } from "../gre/autoTap";
 import { getColorsFromCost } from "../cards/colors";
 import { drainLife } from "../cards/sets/lea/black.cards";
 import { soulBurn } from "../cards/sets/ice/black.cards";
-import { swamp, mountain } from "../cards/sets/lea/colorless.cards";
 import { announceCast, selectTargets } from "../game";
 import {
     makeInstance,
@@ -36,6 +35,11 @@ import {
     gameStateSeed,
     type Handler,
 } from "./gameMutationHarness.fixture";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const swamp = () => getDefinition("6176936d-72e2-4205-8871-4c5a4f1cb2d8");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 
 const POOL0 = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
 

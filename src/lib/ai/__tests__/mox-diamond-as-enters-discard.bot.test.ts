@@ -35,7 +35,6 @@
 
 import { describe, expect, it } from "vitest";
 import { getDefinition } from "@convex/cards/registry";
-import { forest, grizzlyBears } from "@convex/cards/sets/lea/index.cards";
 import {
     makeInstance,
     makePlayer,
@@ -49,6 +48,11 @@ import { refreshExpectedInput } from "@convex/gre/expectedInput";
 import { buildBotView } from "../bot-view";
 import { escalationLadder } from "../owed-input";
 import type { BotAction } from "../brain";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 // Compiled from Oracle text (ADR 0114): the registry is the seam.
 const moxDiamond = getDefinition("28028830-83ed-45e2-b495-3b9ad9d3e988");

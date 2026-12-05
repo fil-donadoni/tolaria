@@ -10,7 +10,11 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import { preloadDefinitions } from "../../cards/registry";
 import type { CardDefinition } from "../../cards/types";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const RIDER: CardDefinition = {
     id: "test-horsemanship-bot-rider",

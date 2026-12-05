@@ -23,20 +23,18 @@ import {
     makeState,
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
-import { giantGrowth, grizzlyBears } from "../../cards/sets/lea/green.cards";
+import { giantGrowth } from "../../cards/sets/lea/green.cards";
 import { gaeasTouch } from "../../cards/sets/drk/green.cards";
-import { hillGiant, lightningBolt } from "../../cards/sets/lea/red.cards";
+import { lightningBolt } from "../../cards/sets/lea/red.cards";
 const prodigalSorcerer = getDefinition("e4dc1103-7bf1-47f6-9006-d3ed9ccd7a6a");
 import { arboria } from "../../cards/sets/leg/green.cards";
 import { rasputinDreamweaver } from "../../cards/sets/leg/multicolor.cards";
 import { fatalPush } from "../../cards/sets/aer/black.cards";
 import { getCardByName } from "../../cards";
 import { startingTown } from "../../cards/sets/fin/colorless.cards";
-import { forest } from "../../cards/sets/lea/colorless.cards";
 import {
     animateDead,
     fear,
-    scatheZombies,
     simulacrum,
     zombieMaster,
 } from "../../cards/sets/lea/black.cards";
@@ -89,6 +87,14 @@ import {
 } from "../../debugScenarioSpec";
 import { removedKeywordRows } from "../../cards/__tests__/setup.helper";
 import { checkStateBasedActions } from "../sba";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const hillGiant = () => getDefinition("0ddb98e8-13fe-4786-83f7-b72c56db135a");
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const scatheZombies = () =>
+    getDefinition("e9be6dcf-5e25-4b8c-9cd0-badf3771f81e");
 const shivanDragon = () =>
     getDefinition("fefbf149-f988-4f8b-9f53-56f5878116a6");
 const grapeshot = () => getDefinition("4ee33cb6-768e-44a0-b6f4-b8638aa84330");

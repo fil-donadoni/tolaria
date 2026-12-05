@@ -67,14 +67,18 @@ import {
     makePlayer,
     makeState,
 } from "@convex/cards/__tests__/setup.helper";
-import { hillGiant } from "@convex/cards/sets/lea/red.cards";
-import { mountain } from "@convex/cards/sets/lea/colorless.cards";
-import { grizzlyBears } from "@convex/cards/sets/lea/green.cards";
 import {
     FUSED_SPLIT_PROBE_ID,
     fusedSplitProbe,
 } from "@convex/gre/__tests__/fixtures/fusedSplitProbe.fixture";
 import { splitCastAltCostId } from "@convex/gre/splitCast";
+import { getDefinition } from "../../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const hillGiant = () => getDefinition("0ddb98e8-13fe-4786-83f7-b72c56db135a");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const FUSED_ALT = splitCastAltCostId(fusedSplitProbe, "fused");
 const LEFT_ALT = splitCastAltCostId(fusedSplitProbe, "left");

@@ -14,12 +14,6 @@ import {
     makePlayer,
     makeState,
 } from "../../../cards/__tests__/setup.helper";
-import { hillGiant } from "../../../cards/sets/lea/red.cards";
-import {
-    crawWurm,
-    grizzlyBears,
-    ironrootTreefolk,
-} from "../../../cards/sets/lea/green.cards";
 import { hypnoticSpecter } from "../../../cards/sets/lea/black.cards";
 import { suChi } from "../../../cards/sets/atq/colorless.cards";
 import type { CardInstanceState, GameState } from "../../state";
@@ -30,6 +24,14 @@ import { searchCombatDamageAssignments } from "../damageSplit";
 import { pruneDominatedBlocks } from "../blockDominance";
 
 import { getDefinition } from "../../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const hillGiant = () => getDefinition("0ddb98e8-13fe-4786-83f7-b72c56db135a");
+const crawWurm = () => getDefinition("bfed1a95-bd67-4e16-a781-81866028af2f");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const ironrootTreefolk = () =>
+    getDefinition("b93c5869-7777-44bb-967a-e9439b25ced4");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const giantSpider = () => getDefinition("77636b4c-faea-4bf5-b88c-dd5bb88dc930");

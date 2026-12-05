@@ -40,7 +40,11 @@ import {
 import { getCardByName, withTemporaryDefinition } from "../../cards";
 import type { CardDefinition } from "../../cards/types";
 import { lavaSpike, throughTheBreach } from "../../cards/sets/chk/red.cards";
-import { grizzlyBears } from "../../cards/sets/lea/index.cards";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const MOUNTAIN = getCardByName("Mountain").id;
 const SPIKE = "spike";

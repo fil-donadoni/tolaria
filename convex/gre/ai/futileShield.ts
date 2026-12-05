@@ -560,12 +560,13 @@ function anyLandTypeReader(state: GameState, moverId: string): boolean {
 }
 
 /** Does the card's Oracle text, less its own land-type-change abilities, name
- *  a land type? An unknown definition reads as a reader. */
+ *  a land type? An unknown definition reads as a reader; an absent text reads as empty. */
 function readsLandTypes(card: CardInstanceState): boolean {
     const def = tryGetDefinition(card.card.id as string);
     if (!def) return true;
-    if (def.oracleText === undefined) return true;
-    let text = def.oracleText;
+    // A compiled vanilla definition omits `oracleText` (printed text is empty);
+    // no hand-written card may omit it (gold.test.ts), so absent = no text.
+    let text = def.oracleText ?? "";
     const abilityList = def.activatedAbilities ?? [];
     for (let i = 0; i < abilityList.length; i++) {
         const ability = abilityList[i];

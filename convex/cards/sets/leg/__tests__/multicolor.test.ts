@@ -48,7 +48,7 @@ import {
     pushSpell,
     resolveActivated,
 } from "../../../__tests__/setup.helper";
-import { getAllCards, getDefinition, getCardByName } from "../../../index";
+import { getDefinition, getCardByName } from "../../../index";
 
 const adunOakenshield = getDefinition("60252226-a102-4d88-9b80-42d021b5184d");
 const angusMackenzie = getDefinition("57264bd9-94f6-4d4d-baff-2b2900585635");
@@ -93,12 +93,6 @@ describe("LEG registry parity", () => {
         // must make the cards reachable.
         expect(getCardByName("Jasmine Boreal").id).toBe(jasmineBoreal.id);
         expect(getCardByName("Lady Orca").id).toBe(ladyOrca.id);
-    });
-
-    it("includes them in getAllCards (deck-builder index)", () => {
-        const all = getAllCards();
-        expect(all).toContain(jasmineBoreal);
-        expect(all).toContain(ladyOrca);
     });
 });
 

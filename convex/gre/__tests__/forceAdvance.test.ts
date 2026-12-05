@@ -12,7 +12,6 @@ import {
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
 import { getCardByName, getDefinition } from "../../cards";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import {
     computeExpectedInput,
     EXPECTED_INPUT_KINDS,
@@ -33,6 +32,10 @@ import {
     type SacrificeSelection,
 } from "../sacrificeChoice";
 import { resolveTopOfStack, type GameState, type StackItem } from "../state";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const LIONS = "d05b92bd-797e-413f-a8b0-32e0937a1ee0"; // Savannah Lions — {W}
 const PLAINS = "b1623d57-4729-4796-b3f7-f1837a05c6ed"; // Plains — {T}: add {W}

@@ -30,7 +30,6 @@ import {
 import type { PendingTarget } from "../state";
 import { projectPublicState } from "../../gameProjections";
 import { smugglersCopter } from "../../cards/sets/kld/index.cards";
-import { grizzlyBears, savannahLions } from "../../cards/sets/lea/index.cards";
 import {
     makeInstance,
     makePlayer,
@@ -42,6 +41,13 @@ import { makeVehicle } from "../../cards/abilities/vehicle";
 import { shorikaiGenesisEngine } from "../../cards/sets/nec/index.cards";
 import type { EffectOp } from "../../cards/types";
 import { pushSpell } from "../../cards/__tests__/setup.helper";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const savannahLions = () =>
+    getDefinition("d05b92bd-797e-413f-a8b0-32e0937a1ee0");
 
 /** Hands priority back to p1 after a resolution (the engine passes it to the
  *  non-active player once an item resolves) so a second activation is legal. */

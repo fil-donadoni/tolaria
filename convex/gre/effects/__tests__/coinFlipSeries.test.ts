@@ -12,7 +12,6 @@
 import { describe, it, expect } from "vitest";
 import type { EffectOp } from "../../../cards/types";
 import { registerTokenDefinition } from "../../../cards";
-import { grizzlyBears } from "../../../cards/sets/lea/green.cards";
 import { squeesRevenge } from "../../../cards/sets/apc/multicolor.cards";
 import {
     makeInstance,
@@ -29,6 +28,11 @@ import {
 import { compactState, expandState } from "../../serialize";
 import { projectPublicState } from "../../../gameProjections";
 import { validateEffectScript } from "../validate";
+import { getDefinition } from "../../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 function registerScript(id: string, effects: EffectOp[]): string {
     registerTokenDefinition({
