@@ -7,27 +7,25 @@ import { ariaKeyShortcuts, type Hotkey } from "~/lib/hotkeys";
 import { withSymbols } from "~/lib/oracle-text";
 
 /**
- * THE button (phase-3 unification; one definitive form, issue #11624).
+ * THE button: one form, declared variants (issue #11624).
  *
- * Colour lives in the `.btn-tone-*` plate classes (index.css, issue #594);
- * this cva adds sizes and the shared disabled recipe (`control-disabled`, a
- * utility, so it beats the component-layer tones). Focus is the ONE ring the
- * unlayered `:focus-visible` rule paints (`--focus-ring-*`) — the
- * button's own `focus-visible:outline-*` utilities were always outranked
- * by it, so they were dropped rather than kept as a second recipe.
- * shadcn/base-ui supplies behaviour only, never colour (ADR 0007).
+ * Colour lives in the `.btn-tone-*` plate classes (index.css); this cva adds
+ * sizes and the shared disabled recipe (`control-disabled`, a utility, so it
+ * beats the component-layer tones). Focus is the ONE ring the unlayered
+ * `:focus-visible` rule paints (`--focus-ring-*`) — the button's own
+ * `focus-visible:outline-*` utilities were always outranked by it, so they
+ * were dropped rather than kept as a second recipe. shadcn/base-ui supplies
+ * behaviour only, never colour (ADR 0007).
  *
- * The form (PRD #11621 § I, ruled in the component gallery, issue #11664):
- * four tones (primary / secondary / ghost / destructive), three sizes
- * (small / regular / large), an icon-only square in the same three sizes,
- * an optional keycap, one radius (`.btn-base`, no pill). A text link is a
- * real `<a>` / router `<Link>`, never a button tone — the `link` tone and
- * the board's action-button wrapper were retired here. The one close
- * button is `close-button.tsx`, built on this.
+ * The form: four tones (primary / secondary / ghost / destructive), three
+ * sizes (small / regular / large), an icon-only square in the same three
+ * sizes, an optional keycap, one radius (`.btn-base`, no pill). A text link
+ * is a real `<a>` / router `<Link>` wearing `.text-link`, never a button
+ * tone. The one close button is `close-button.tsx`, built on this.
  *
- * v4 (ADR 0103 §3, issue #2723) changed the MATERIAL behind the tones:
- * `primary` is the one opaque ivory plate with a resting glow; `secondary`
- * and `destructive` are hairline edges (no fill), `ghost` stays text.
+ * The tones' material (ADR 0103 §3): `primary` is the one opaque ivory plate
+ * with a resting glow; `secondary` and `destructive` are hairline edges (no
+ * fill), `ghost` stays text.
  */
 const buttonVariants = cva(
     "btn-base inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap select-none control-disabled [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
