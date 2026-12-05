@@ -50,13 +50,16 @@ export default function PlaybookReviewPanel() {
 
     // Every change is kept in this browser as it is made: a ruling is never
     // only in page state.
-    function keep(upload: ReviewUpload, next: Map<string, ReviewRuling>) {
-        setSaveFailed(
-            !saveReview({
-                name: upload.name,
-                text: reviewFileWithRulings(upload.text, next),
-            })
-        );
+    function keep(
+        upload: ReviewUpload,
+        next: Map<string, ReviewRuling>
+    ): boolean {
+        const saved = saveReview({
+            name: upload.name,
+            text: reviewFileWithRulings(upload.text, next),
+        });
+        setSaveFailed(!saved);
+        return saved;
     }
 
     async function load(file: File) {
@@ -73,7 +76,8 @@ export default function PlaybookReviewPanel() {
             };
             setLoaded(upload);
             setRulings(parsed.rulings);
-            keep(upload, parsed.rulings);
+            // A copy of another file must not resume in this one's place.
+            if (!keep(upload, parsed.rulings)) clearSavedReview();
         } catch (cause) {
             setLoaded(null);
             setRulings(new Map());

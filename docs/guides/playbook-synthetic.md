@@ -46,7 +46,9 @@ block beside each ruled position. Nothing is stored in Tolaria's backend:
 the file is read in the browser and the board comes from a stateless admin
 query. The review is also kept in the browser's `localStorage` after every
 ruling, so a reload or a laptop gone to sleep resumes it ("Clear saved
-review" forgets it; loading another file replaces it). A file ruled in part
+review" forgets it; loading another file replaces it, a file that fails to
+load leaves it; one copy per browser, so two tabs share it and the last
+ruling wins). A file ruled in part
 also resumes when uploaded again. The ruled file goes back to the Playbook,
 never into this repository.
 
