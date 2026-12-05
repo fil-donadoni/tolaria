@@ -370,6 +370,13 @@ Safety is per-site instead:
   its chooser (`viewerMayActForChooser`). Such an entry may name or pin a
   hidden card — `gre/miracle.ts` is the audited producer — because no other
   viewer receives it. It is a per-site opt-in, never the blanket scrub above.
+- **The one kind-specific scrub: `replacement-order`** (CR 616.1, ADR 0190).
+  The non-chooser receives the entry without its `options` and its ledger key
+  (`replacementOrder`): the pause and the event (`prompt`) are all its board
+  shows (`redactReplacementOrderFor`, `convex/gameProjections.ts`). The
+  producer (`buildReplacementOrderRequest`, `gre/replacements.ts`) never
+  names a face-down permanent in a label or the prompt, so the chooser's copy
+  hides nothing either.
 
 **What this does NOT close.** Issue #1982 also names the PRESENCE channel — a
 hidden LAND raises no prompt at all on the opponent's turn (CR 305.3 silent

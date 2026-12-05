@@ -8,7 +8,7 @@ import { combatDamageAssignmentCompleteness } from "./damageAssignment";
 import { assertExpectedInput } from "./expectedInput";
 import type { DeclineOutcome } from "./owedInputDeclines";
 import {
-    applyAllCombatDamage,
+    dealCombatDamageStep,
     buildDefaultDamageAssignments,
     drainAutoPasses,
 } from "./phases";
@@ -94,10 +94,17 @@ export function confirmDamageOnState(
 
     const kind =
         state.phase === "FIRST_STRIKE_DAMAGE" ? "first-strike" : "regular";
-    applyAllCombatDamage(state, combat.damageAssignments ?? {}, kind);
-    combat.damageConfirmed = true;
+    const dealt = dealCombatDamageStep(
+        state,
+        combat.damageAssignments ?? {},
+        kind
+    );
     combat.damageAssignerIds = undefined;
     combat.damageAssignmentConfirmedBy = undefined;
+    // CR 616.1 — suspended on a replacement-order choice: the step is dealt
+    // when it is answered (`resumeCombatDamageStep`).
+    if (!dealt) return { changed: true };
+    combat.damageConfirmed = true;
 
     // Check SBA after combat damage (CR 704.5)
     checkStateBasedActions(state);

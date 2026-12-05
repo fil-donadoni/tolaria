@@ -196,6 +196,12 @@ export const PENDING_CHOICE_HANDLERS: Record<
         // enumerator it used to fall into yielded nothing; that is kept.
         legalActions: noChoiceActions,
     },
+    "replacement-order": {
+        submit: answeredBy("submitReplacementOrder"),
+        // CR 616.1 (ADR 0190) — answered by `submitReplacementOrder` with one
+        // option id; no `ChoiceAction` variant carries that answer.
+        legalActions: noChoiceActions,
+    },
 };
 
 /** The kind's row. A kind outside the union (a persisted choice from a newer

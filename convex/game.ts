@@ -614,6 +614,7 @@ import {
     applyMayPaySubmit,
     applyLandEntrySubmit,
     applyMiracleRevealSubmit,
+    applyReplacementOrderSubmit,
     applyNameCardSubmit,
     applyNumberChoiceSubmit,
     applyRandomRevealAck,
@@ -13111,6 +13112,44 @@ export const submitMiracleReveal = mutation({
         applyMiracleRevealSubmit(state, {
             playerId: args.playerId,
             reveal: args.reveal,
+        });
+
+        const nextSeq = gameState.seq + 1;
+        await saveGameState(ctx, args.gameId, nextSeq, state, gameState);
+        await finalizeGameOver(ctx, args.gameId, nextSeq, state);
+    },
+});
+
+/** Answers a `replacement-order` choice (CR 616.1, ADR 0190): the affected
+ *  player picks which replacement or prevention effect applies first to the
+ *  damage event the choice names. `optionId` is one of the head choice's
+ *  `options`, re-validated server-side; the pick is committed and the unit of
+ *  work it suspended (a resolution or a combat damage step) resumes
+ *  (`applyReplacementOrderSubmit`). Its own entry point because the choice
+ *  has no stack item to commit into. */
+export const submitReplacementOrder = mutation({
+    args: {
+        gameId: v.id("games"),
+        playerId: v.string(),
+        optionId: v.string(),
+    },
+    handler: async (ctx, args) => {
+        // SECURITY (issue #1645 review): seat-addressed mutation — the
+        // caller must own the handle they name. See `assertCallerActsForSeat`.
+        await assertCallerActsForSeat(ctx, args.gameId, args.playerId);
+        const gameState = await getLatestGameState(ctx, args.gameId);
+        if (!gameState) throw new Error("Game not found");
+
+        const state = structuredClone(gameState.state) as GameState;
+        assertGameNotOver(state);
+        assertExpectedInput(state, {
+            playerId: args.playerId,
+            expect: "choice",
+        });
+
+        applyReplacementOrderSubmit(state, {
+            playerId: args.playerId,
+            optionId: args.optionId,
         });
 
         const nextSeq = gameState.seq + 1;

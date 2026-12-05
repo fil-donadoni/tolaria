@@ -36608,4 +36608,58 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: { moves: [{ kind: "cast-spell", card: "Chronatog" }] },
         note: "Issue #7485. Chronatog's `{0}` ability pumps it and skips its controller's next turn; the standing reading summed that script (about -246) into the creature, so a 1/2 on the battlefield read below an empty one and the Bot never cast it. CR 602.2: only the controller activates it, so a net-negative script is an option they decline and reads nothing (`abilityScriptOpValue`, `cardScriptValue.ts`). The land drop is spent and the hand is full, so holding the card costs a cleanup discard and casting it is the only use of the turn. Proof of failure: dropping the `controllerOption` skip turns this entry red.",
     },
+    {
+        // CR 616.1 (ADR 0190, issue #3350) — the opponent's Fireball for 5 at
+        // the Bot, which holds Divine Presence ("4 or more damage … deals 3
+        // instead", CR 614) and a Reverse Damage shield on that Fireball
+        // ("prevent that damage. You gain life equal to the damage
+        // prevented"). Both apply, and the order changes the outcome: Reverse
+        // Damage first prevents all 5 and gains 5; Divine Presence first
+        // clamps the damage to 3, which Reverse Damage then prevents for 3
+        // life. The Bot is the affected player, so the choice is its own.
+        label: "replacement order: applies Reverse Damage before Divine Presence's clamp to gain 5 life, not 3",
+        spec: {
+            cards: [
+                { name: "Fireball", owner: "opp", zone: "hand" },
+                {
+                    name: "Mountain",
+                    owner: "opp",
+                    zone: "battlefield",
+                    count: 6,
+                },
+                { name: "Divine Presence", owner: "me", zone: "battlefield" },
+                { name: "Reverse Damage", owner: "me", zone: "hand" },
+                { name: "Plains", owner: "me", zone: "battlefield", count: 3 },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 3,
+            landCount: 0,
+            libraryCount: 20,
+            activePlayer: "opp",
+            priority: "opp",
+        },
+        setup: [
+            { kind: "cast", card: "Fireball", by: "opp", target: "me", x: 5 },
+            { kind: "cast", card: "Reverse Damage", by: "me" },
+            { kind: "pass", seat: "opp" },
+            { kind: "choose", cards: ["Fireball"] },
+            { kind: "pass", seat: "opp" },
+            { kind: "pass", seat: "me" },
+        ],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3],
+        tier: "must",
+        expect: {
+            predicate: (move, state) =>
+                matchesMove(state, move, {
+                    kind: "replacement-order",
+                    option: "damageRedirections|0",
+                }),
+            describe:
+                "applies the Reverse Damage shield (option damageRedirections|0) before Divine Presence",
+        },
+        classification: { kind: "absolute" },
+        note: "Issue #3350. The `replacement-order` choice is an in-tree search decision (`replacementOrderCandidates`): each option resumes the Fireball's resolution with that effect applied first, so the life gained decides — 25 against 23. A predicate, kept out of the weight fit: it pins the answer without moving a fitted weight. Proof of failure: a generator offering only the first option turns it red (0/4).",
+    },
 ];

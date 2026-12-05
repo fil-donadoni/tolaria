@@ -426,6 +426,14 @@ export type Move =
           accept: boolean;
       }
     | {
+          /** Answer to a `replacement-order` pending choice (CR 616.1, ADR
+           *  0190), realised through the dedicated `submitReplacementOrder`
+           *  mutation: the id of the offered effect to apply first. The
+           *  choice identity is read from the active pending choice. */
+          kind: "replacement-order";
+          optionId: string;
+      }
+    | {
           /** Yes/no answer to a `miracle-reveal` pending choice (CR 702.94a),
            *  realised through the dedicated `submitMiracleReveal` mutation.
            *  Only the boolean travels; the choice identity is read from the

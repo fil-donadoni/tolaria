@@ -96,7 +96,13 @@ import {
 import {
     beginSimultaneousDamageBatch,
     describeDamageSource,
+    damageReplacementChoicePossible,
 } from "./replacements";
+import {
+    enqueueReplacementOrderChoices,
+    probeReplacementOrderChoices,
+    withReplacementChoiceSession,
+} from "./replacementOrder";
 import {
     beginLayer7Pass,
     getEffectivePT,
@@ -1348,6 +1354,58 @@ export function buildDefaultDamageAssignments(
     return result;
 }
 
+/** CR 510.2 / 616.1 (ADR 0190) — deals one combat damage step through the
+ *  replacement-order decision seam. When a damage event of the step may owe
+ *  its affected player a replacement-order choice, the whole step is probed
+ *  on a clone first; an open choice suspends the step BEFORE any of its
+ *  damage is dealt — the assignments are kept on `state.combat` and the step
+ *  is left unconfirmed — so the simultaneity CR 510.2 requires survives the
+ *  prompt. Returns false when the step suspended; the answer resumes it
+ *  through `resumeCombatDamageStep`, its only continuation. */
+export function dealCombatDamageStep(
+    state: GameState,
+    damageAssignments: Record<string, Record<string, number>>,
+    kind: DamageKind
+): boolean {
+    if (damageReplacementChoicePossible(state)) {
+        const requests = probeReplacementOrderChoices(state, (probe) =>
+            applyAllCombatDamage(probe, damageAssignments, kind)
+        );
+        if (requests.length > 0) {
+            if (state.combat) {
+                state.combat.damageAssignments = damageAssignments;
+                state.combat.damageConfirmed = false;
+            }
+            enqueueReplacementOrderChoices(state, requests, "combat-damage");
+            return false;
+        }
+    }
+    withReplacementChoiceSession(state, false, () =>
+        applyAllCombatDamage(state, damageAssignments, kind)
+    );
+    return true;
+}
+
+/** Resumes a combat damage step suspended on a replacement-order choice
+ *  (`dealCombatDamageStep`), once every choice of the step is answered: the
+ *  step is dealt in full from its kept assignments — or suspends again on a
+ *  CR 616.1f round its answers opened — and the step's priority window
+ *  opens (CR 510.3). */
+export function resumeCombatDamageStep(state: GameState): void {
+    const combat = state.combat;
+    if (!combat) return;
+    const kind: DamageKind =
+        state.phase === "FIRST_STRIKE_DAMAGE" ? "first-strike" : "regular";
+    if (!dealCombatDamageStep(state, combat.damageAssignments ?? {}, kind))
+        return;
+    if (state.combat) state.combat.damageConfirmed = true;
+    checkStateBasedActions(state);
+    if (state.gameOver) return;
+    state.priorityPlayerId = state.activePlayerId;
+    state.passCount = 0;
+    drainAutoPasses(state);
+}
+
 /**
  * Apply combat damage for a single damage step and move dead creatures to
  * the graveyard. When `kind` is "first-strike" only creatures with first
@@ -2525,7 +2583,7 @@ function performPhaseEntry(state: GameState): void {
                     // state left from a prior (first-strike) damage step.
                     state.combat.damageAssignerIds = undefined;
                     state.combat.damageAssignmentConfirmedBy = undefined;
-                    applyAllCombatDamage(
+                    dealCombatDamageStep(
                         state,
                         buildAutoDamageAssignments(state, kind),
                         kind
@@ -4755,11 +4813,16 @@ export function drainAutoPasses(state: GameState): void {
                 state.phase === "FIRST_STRIKE_DAMAGE"
                     ? "first-strike"
                     : "regular";
-            applyAllCombatDamage(
-                state,
-                state.combat.damageAssignments ?? {},
-                kind
-            );
+            // CR 616.1 — a step suspended on a replacement-order choice
+            // stops the drain; the answer resumes it.
+            if (
+                !dealCombatDamageStep(
+                    state,
+                    state.combat.damageAssignments ?? {},
+                    kind
+                )
+            )
+                return;
             state.combat.damageConfirmed = true;
         }
 

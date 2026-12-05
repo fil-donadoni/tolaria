@@ -51,6 +51,8 @@ import {
     type ResumeOptions,
 } from "./pendingChoiceResume";
 import { pendingChoiceHandlerFor } from "./pendingChoiceHandlers";
+import { commitReplacementOrderPick } from "./replacementOrder";
+import { resumeCombatDamageStep } from "./phases";
 
 /** The epilogue the dedicated-mutation kinds return into: a resumed
  *  resolution may raise a copy-retarget, and SBAs are swept after it. */
@@ -322,6 +324,52 @@ export function applyMiracleRevealSubmit(
     processPendingActionTriggers(state);
     handPriorityOn(state, false);
     checkStateBasedActions(state);
+}
+
+export type SubmitReplacementOrderArgs = {
+    playerId: string;
+    /** The id of the offered effect to apply first. */
+    optionId: string;
+};
+
+/** Validates and applies a `replacement-order` answer (CR 616.1, ADR 0190):
+ *  the affected player's pick of which replacement or prevention effect
+ *  applies first to the damage event the head choice names. The pick is
+ *  committed into the ledger under the event's key and round; the head is
+ *  dropped; while another choice of the unit is queued (APNAP, CR 101.4) the
+ *  unit stays suspended on it, else the unit resumes — the top stack item's
+ *  resolution or the combat damage step — re-running from where it stood and
+ *  reading every pick back, or suspending again on a CR 616.1f round the pick
+ *  opened. Shared by the `submitReplacementOrder` mutation and the Bot's
+ *  search applier, so both drive the same primitive. */
+export function applyReplacementOrderSubmit(
+    state: GameState,
+    args: SubmitReplacementOrderArgs
+): void {
+    const queue = state.pendingChoices ?? [];
+    const head = queue[0];
+    if (
+        head === undefined ||
+        head.kind !== "replacement-order" ||
+        head.replacementOrder === undefined
+    )
+        throw new Error("No replacement-order choice to answer");
+    if (head.playerId !== args.playerId)
+        throw new Error("Not your pending choice");
+    if (!(head.options ?? []).some((o) => o.id === args.optionId))
+        throw new Error("That effect is not one of the offered options");
+    const { eventKey, round, resume } = head.replacementOrder;
+    commitReplacementOrderPick(state, eventKey, round, args.optionId);
+    dequeueHead(state, queue);
+    if ((state.pendingChoices?.length ?? 0) > 0) {
+        state.priorityPlayerId = state.pendingChoices![0].playerId;
+        return;
+    }
+    if (resume === "combat-damage") {
+        resumeCombatDamageStep(state);
+        return;
+    }
+    resumeAfterChoice(state, RESUME_WITH_RETARGET);
 }
 
 export type SubmitLandEntryArgs = {

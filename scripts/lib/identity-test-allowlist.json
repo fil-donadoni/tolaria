@@ -966,7 +966,7 @@
     },
     {
         "file": "convex/gre/ai/__tests__/nonZoneChoiceCandidates.bot.test.ts",
-        "test": "NON_ZONE_CANDIDATE_SOURCE > names exactly the eight kinds whose candidates are not (only) cards",
+        "test": "NON_ZONE_CANDIDATE_SOURCE > names exactly the nine kinds whose candidates are not (only) cards",
         "reason": "Partition check over a Record tsc keeps total but cannot keep right: pins which kinds are non-card (the pick-pile bug)."
     },
     {

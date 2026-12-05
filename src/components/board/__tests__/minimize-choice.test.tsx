@@ -41,6 +41,7 @@ vi.mock("@convex/_generated/api", () => {
         "submitMayPay",
         "submitLandEntryChoice",
         "submitDrawReplacementPay",
+        "submitReplacementOrder",
         "submitMiracleReveal",
         "submitMadnessDecline",
         "submitReboundDecline",

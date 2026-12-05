@@ -11,22 +11,32 @@
 // while the card sits in hand/library/on the stack. See that flag's doc
 // comment and `collectReplacementCandidates` below.
 //
-// CR 616.1 — which effect applies first is ONE question with ONE answer:
-// `orderReplacementCandidates`. Every class of effect that can modify an event
-// is a member of one candidate set (`ReplacementCandidate`), ranked by class
-// and then by an explicit seat/slot key:
+// CR 616.1 — which effect applies first is ONE question: the candidate set
+// `collectReplacementCandidates` builds, ordered by `orderReplacementCandidates`.
+// Every class of effect that can modify an event is a member of one candidate
+// set (`ReplacementCandidate`), ranked by class and then by an explicit
+// seat/slot key:
 //   1. `source-prevention` — CR 615 source-scoped shields (damage only);
 //   2. `replacement` — CR 614 continuous replacements, APNAP from the active
 //      player, then battlefield-declaration order;
 //   3. `one-shot-replacement` — CR 614 transient shields
 //      (`state.damageRedirections`, destroy shields, graveyard grants);
 //   4. `target-prevention` — CR 615 shields keyed to the FINAL recipient.
-// The apply loop below applies classes 1–2 and stops at the first candidate of
-// a later class: classes 3–4 are applied by their own appliers once the loop
-// has settled the event (`applyTransientDamageRedirections`, the sinks'
-// `consumePreventionIfAny` / `applyTargetPrevention`), in exactly that rank.
-// The order is the engine's fixed stand-in for the affected player's choice
-// (CR 616.1e), which is not modelled. tracked-by: #2054
+// The apply loop below applies classes 1–2 and leaves classes 3–4 to their
+// own appliers once the loop has settled the event
+// (`applyTransientDamageRedirections`, the sinks' `consumePreventionIfAny` /
+// `applyTargetPrevention`), in exactly that rank.
+//
+// For a DAMAGE event inside a decision session (ADR 0190,
+// `gre/replacementOrder.ts`), the affected player answers: when
+// `isReplacementChoiceOwed` says the order among the applicable effects can
+// change the outcome, the loop reads their pick from the ledger (a probe
+// records the open choice instead). The prevent-and-gain-life shield
+// (Reverse Damage) joins that choice and is applied in the loop when picked;
+// the other class 3–4 damage stores keep their rank (tracked-by: #11835).
+// Every other event family, and a damage event outside a session, takes the
+// order above as the engine's fixed stand-in for the affected player's
+// choice (CR 616.1e). tracked-by: #2054
 //
 // CR 616.1a–d ladder: before the order above is consulted,
 // `narrowByPrecedenceLadder` forces the pick onto the highest rung any
@@ -80,6 +90,14 @@ import { tryGetDefinition } from "../cards";
 import { getCardColors } from "../cards/colors";
 import { isDamageablePermanent, liveStaticDefinition } from "./constants";
 import { turnFaceUpOnBattlefield } from "./faceDown";
+import {
+    cardNameOf,
+    nextDamageEventKey,
+    readReplacementOrderPick,
+    recordReplacementOrderRequest,
+    replacementChoiceSession,
+    type ReplacementOrderRequest,
+} from "./replacementOrder";
 import { STATIC_EFFECT_CTX } from "./layers";
 import type { CardInstanceState, DamageRedirection, GameState } from "./state";
 import {
@@ -202,11 +220,6 @@ export type ReplacementCandidate =
           candidateClass: "target-prevention";
           store: TargetPreventionStore;
       });
-
-type ContinuousCandidate = Extract<
-    ReplacementCandidate,
-    { candidateClass: "replacement" }
->;
 
 /** The comparator: class rank, then seat, then slot. Total over the keys the
  *  collector assigns, so the order never depends on the input array's. */
@@ -871,26 +884,109 @@ function damageLockSuppresses(
     return true;
 }
 
-/** One CR 614.5 bookkeeping key per candidate the loop applies. */
-function candidateKey(
-    c: Extract<
-        ReplacementCandidate,
-        { candidateClass: "source-prevention" | "replacement" }
-    >
-): string {
-    return c.candidateClass === "replacement"
-        ? `${c.source.id}|${c.effect.id}`
-        : `source-prevention|${c.slot}`;
+/** CR 616.1e — could a damage event owe its affected player a choice now?
+ *  True when at least two effects that can join the free choice are up: a
+ *  source-scoped shield, a CR 614 damage replacement, or a one-shot
+ *  prevention. A cheap over-approximation; the decision probes
+ *  (`gre/replacementOrder.ts`) run only when it holds, so the common board
+ *  pays one candidate scan per unit of work and no clone. */
+export function damageReplacementChoicePossible(state: GameState): boolean {
+    const candidates = collectReplacementCandidates(state, "damage");
+    let joinable = 0;
+    for (let i = 0; i < candidates.length; i++) {
+        const c = candidates[i];
+        if (
+            c.candidateClass === "source-prevention" ||
+            c.candidateClass === "replacement" ||
+            oneShotPreventionOf(state, c) !== undefined
+        )
+            joinable++;
+        if (joinable >= 2) return true;
+    }
+    return false;
 }
 
-/** What one walk over a candidate list found: the CR 614 replacement to
- *  apply, a source-scoped shield preventing the whole event, or nothing. */
-type CandidateWalk = ContinuousCandidate | "prevented" | null;
+/** CR 616.1 — the id of a candidate: its CR 614.5 bookkeeping key within an
+ *  event and the option id of a replacement-order choice. Stable across a
+ *  re-derivation of the same candidate set (a resumed unit of work re-collects
+ *  from the same state). */
+export function replacementCandidateId(c: ReplacementCandidate): string {
+    switch (c.candidateClass) {
+        case "source-prevention":
+            return `source-prevention|${c.slot}`;
+        case "replacement":
+            return `${c.source.id}|${c.effect.id}`;
+        case "one-shot-replacement":
+        case "target-prevention":
+            return `${c.store}|${c.slot}`;
+    }
+}
 
-/** Walks `candidates` in order and returns the first one that applies to
- *  `event`. Marks every source-scoped shield it reads as used (read once per
- *  event); the caller marks the replacement it applies. */
-function walkCandidates(
+/** The candidate classes the apply loop itself can apply. */
+type LoopCandidate = Exclude<
+    ReplacementCandidate,
+    { candidateClass: "target-prevention" }
+>;
+
+type OneShotPrevention = Extract<
+    DamageRedirection,
+    { kind: "prevent-from-source-gain-life" }
+>;
+
+/** CR 616.1e — the one-shot candidate that joins the free choice: a
+ *  `damageRedirections` entry of the prevent-and-gain-life shape (Reverse
+ *  Damage). Whether it applies reads only the event's recipient and source,
+ *  so it can be offered beside the source-scoped shields and the CR 614
+ *  replacements, and applied ahead of its store's downstream rank when the
+ *  affected player picks it. The store's other kinds, and every
+ *  `target-prevention` store, keep their downstream rank. */
+function oneShotPreventionOf(
+    state: GameState,
+    c: ReplacementCandidate
+): OneShotPrevention | undefined {
+    if (
+        c.candidateClass !== "one-shot-replacement" ||
+        c.store !== "damageRedirections"
+    )
+        return undefined;
+    const sh = state.damageRedirections?.[c.slot];
+    return sh?.kind === "prevent-from-source-gain-life" ? sh : undefined;
+}
+
+function oneShotPreventionApplies(
+    sh: OneShotPrevention,
+    event: ReplacementEvent
+): boolean {
+    return (
+        event.kind === "damage" &&
+        event.target.type === "player" &&
+        event.target.id === sh.playerId &&
+        event.sourceInstanceId === sh.sourceInstanceId
+    );
+}
+
+/** Applies the one-shot prevention at `slot` to `event`, as
+ *  `applyTransientDamageRedirections` would: the shield is spent, the damage
+ *  prevented, and its player gains life equal to the damage prevented
+ *  (the life-gain choke runs after the store is written back). */
+function applyOneShotPrevention(
+    state: GameState,
+    slot: number,
+    event: DamageReplacementEvent
+): void {
+    const shields = state.damageRedirections ?? [];
+    const sh = shields[slot] as OneShotPrevention;
+    const kept = shields.slice(0, slot).concat(shields.slice(slot + 1));
+    state.damageRedirections = kept.length > 0 ? kept : undefined;
+    gainLifeEmitting(state, sh.playerId, event.amount);
+}
+
+/** Every candidate of `candidates` (ordered) that applies to `event` now, in
+ *  order — or, with `firstOnly`, the first of them alone. The one-shot
+ *  prevention is a member only with `offerOneShot` (a session is open);
+ *  otherwise the walk ends at the first candidate of a downstream class, as
+ *  the set is ordered by class. */
+function applicableCandidates(
     state: GameState,
     kind: ReplacementEventKind,
     event: ReplacementEvent,
@@ -900,19 +996,16 @@ function walkCandidates(
     replacementsSpent: boolean,
     /** Built at the first `appliesTo` it serves: it maps every permanent of
      *  every player, the only expensive step of an iteration. */
-    view: { stateView?: ReplacementStateView }
-): CandidateWalk {
+    view: { stateView?: ReplacementStateView },
+    firstOnly: boolean,
+    offerOneShot: boolean
+): LoopCandidate[] {
+    const out: LoopCandidate[] = [];
     for (let j = 0; j < candidates.length; j++) {
         const c = candidates[j];
-        // Classes 3–4 are applied downstream, after the event settles; the
-        // set is ordered, so the first of them ends this walk.
-        if (
-            c.candidateClass === "one-shot-replacement" ||
-            c.candidateClass === "target-prevention"
-        )
-            break;
-        const key = candidateKey(c);
-        if (used.has(key)) continue;
+        if (c.candidateClass === "target-prevention") break;
+        if (c.candidateClass === "one-shot-replacement" && !offerOneShot) break;
+        if (used.has(replacementCandidateId(c))) continue;
         // CR 615.12 / 614.9 (issue #2231) — a locked damage event skips the
         // suppressed CLASS of replacement and nothing else. It is skipped
         // ENTIRELY rather than applied-and-discarded: CR 615.12's "any
@@ -927,29 +1020,111 @@ function walkCandidates(
             damageLockSuppresses(locks, c.damageEffectKind)
         )
             continue;
-        if (c.candidateClass === "source-prevention") {
-            // CR 615 — read once, against the event as it reached the
-            // funnel; covering it prevents the whole event.
-            used.add(key);
-            if (
+        let applies: boolean;
+        if (c.candidateClass === "one-shot-replacement") {
+            const sh = oneShotPreventionOf(state, c);
+            applies = sh !== undefined && oneShotPreventionApplies(sh, event);
+        } else if (c.candidateClass === "source-prevention") {
+            // CR 615 — covering the event prevents the whole event.
+            applies =
                 event.kind === "damage" &&
                 sourceShieldCoversEvent(
                     state,
                     c.shield,
                     event.sourceInstanceId,
                     event.isCombat
-                )
-            )
-                return "prevented";
-            continue;
+                );
+        } else {
+            if (replacementsSpent) continue;
+            view.stateView ??= buildStateView(state);
+            applies = c.effect.appliesTo(
+                event,
+                buildPermanentView(c.source),
+                view.stateView
+            );
         }
-        if (replacementsSpent) continue;
-        view.stateView ??= buildStateView(state);
-        const permanentView = buildPermanentView(c.source);
-        if (!c.effect.appliesTo(event, permanentView, view.stateView)) continue;
-        return c;
+        if (!applies) continue;
+        out.push(c);
+        if (firstOnly) break;
     }
-    return null;
+    return out;
+}
+
+/** The affected player of a damage event (CR 616.1): the player dealt the
+ *  damage, or the controller of the permanent dealt it (its owner if it has
+ *  no controller). */
+function damageEventChooser(
+    state: GameState,
+    event: DamageReplacementEvent
+): string {
+    if (event.target.type === "player") return event.target.id;
+    const card = findPermanent(state, event.target.id);
+    return card?.controllerId ?? card?.ownerId ?? state.activePlayerId;
+}
+
+/** A damage source or recipient as the chooser reads it. A face-down
+ *  permanent is never named: its identity is hidden from the opponent, and
+ *  the choice crosses the wire to both seats. */
+function publicCardName(state: GameState, instanceId: string): string {
+    const card =
+        findPermanent(state, instanceId) ??
+        (state.stack.find((s) => s.id === instanceId) as
+            | CardInstanceState
+            | undefined);
+    if (card?.faceDownBy !== undefined) return "a face-down permanent";
+    return cardNameOf(card);
+}
+
+function damageRecipientName(
+    state: GameState,
+    event: DamageReplacementEvent,
+    chooserId: string
+): string {
+    if (event.target.type === "permanent")
+        return publicCardName(state, event.target.id);
+    if (event.target.id === chooserId) return "you";
+    return getPlayer(state, event.target.id).name;
+}
+
+/** The option label of a candidate: the card and the clause it comes from. */
+function replacementCandidateLabel(
+    state: GameState,
+    c: LoopCandidate,
+    event: DamageReplacementEvent
+): string {
+    const sourceName = publicCardName(state, event.sourceInstanceId);
+    if (c.candidateClass === "source-prevention") {
+        if (c.shield.assignsNone)
+            return `${sourceName} assigns no combat damage this turn`;
+        return `Prevention shield: prevent all ${c.shield.combatOnly ? "combat " : ""}damage ${sourceName} would deal this turn`;
+    }
+    if (c.candidateClass === "one-shot-replacement") {
+        const origin = oneShotPreventionOf(state, c)?.origin ?? "Shield";
+        return `${origin}: prevent this damage and gain ${event.amount} life`;
+    }
+    return `${publicCardName(state, c.source.id)}: ${c.effect.oracleText}`;
+}
+
+function buildReplacementOrderRequest(
+    state: GameState,
+    event: DamageReplacementEvent,
+    choices: readonly LoopCandidate[],
+    eventKey: string,
+    round: number
+): ReplacementOrderRequest {
+    const chooserId = damageEventChooser(state, event);
+    const sourceName = publicCardName(state, event.sourceInstanceId);
+    const recipient = damageRecipientName(state, event, chooserId);
+    return {
+        eventKey,
+        round,
+        chooserId,
+        options: choices.map((c) => ({
+            id: replacementCandidateId(c),
+            label: replacementCandidateLabel(state, c, event),
+        })),
+        prompt: `${sourceName} would deal ${event.amount} ${event.isCombat ? "combat " : ""}damage to ${recipient}. Choose which effect applies first.`,
+    };
 }
 
 function applyReplacementsLoop(
@@ -965,6 +1140,19 @@ function applyReplacementsLoop(
 ): ReplacementEvent | null {
     let event = initial;
     const used = new Set<string>();
+    // CR 616.1e — the affected player's choice is asked only for a damage
+    // event inside a decision session (`gre/replacementOrder.ts`); a split
+    // remainder has no CR 614 candidate left to order.
+    const session =
+        kind === "damage" && !replacementsSpent
+            ? replacementChoiceSession(state)
+            : undefined;
+    let eventKey: string | undefined;
+    let round = 0;
+    // A probe asks only the FIRST open round of an event: the rounds after it
+    // depend on the answer (CR 616.1f), and are asked when the unit re-runs
+    // with it.
+    let asked = false;
     for (let i = 0; i < 64; i++) {
         const candidates = orderReplacementCandidates(
             collectReplacementCandidates(state, kind, event, departing)
@@ -981,10 +1169,10 @@ function applyReplacementsLoop(
         // is one walk over the whole ordered set. The narrowed set is a
         // subset, so an unchanged size means nothing was forced.
         let pool: readonly ReplacementCandidate[] = candidates;
-        let walk: CandidateWalk;
+        let applicable: LoopCandidate[];
         for (;;) {
             const forced = narrowByPrecedenceLadder(pool, event);
-            walk = walkCandidates(
+            applicable = applicableCandidates(
                 state,
                 kind,
                 event,
@@ -992,16 +1180,67 @@ function applyReplacementsLoop(
                 used,
                 locks,
                 replacementsSpent,
-                view
+                view,
+                session === undefined,
+                session !== undefined
             );
-            if (walk !== null || forced.length === pool.length) break;
+            if (applicable.length > 0 || forced.length === pool.length) break;
             pool = pool.filter((c) => !forced.includes(c));
         }
-        if (walk === "prevented") return null;
-        if (!walk) return event;
-        used.add(candidateKey(walk));
-        const ctx = buildApplyCtx(state, walk.source);
-        const result = walk.effect.replace(event, ctx);
+        // The conservative order's pick: the first applicable effect. A
+        // one-shot prevention is left to its own store's applier downstream
+        // unless the affected player picks it here.
+        let pick: LoopCandidate | undefined = applicable.find(
+            (c) => c.candidateClass !== "one-shot-replacement"
+        );
+        const offered: readonly ReplacementCandidate[] = applicable;
+        if (
+            session !== undefined &&
+            isReplacementChoiceOwed(
+                applicable,
+                candidates.filter((c) => !offered.includes(c))
+            )
+        ) {
+            // CR 616.1e — the affected player picks; CR 616.1f — each round
+            // of one event is its own pick.
+            eventKey ??= nextDamageEventKey(
+                session,
+                initial as DamageReplacementEvent
+            );
+            const chosenId = readReplacementOrderPick(state, eventKey, round);
+            const chosen = applicable.find(
+                (c) => replacementCandidateId(c) === chosenId
+            );
+            if (chosen !== undefined) pick = chosen;
+            else if (session.probe && !asked) {
+                asked = true;
+                recordReplacementOrderRequest(
+                    session,
+                    buildReplacementOrderRequest(
+                        state,
+                        event as DamageReplacementEvent,
+                        applicable,
+                        eventKey,
+                        round
+                    )
+                );
+            }
+            round++;
+        }
+        if (pick === undefined) return event;
+        // CR 614.5 — each effect gets one opportunity per event.
+        used.add(replacementCandidateId(pick));
+        if (pick.candidateClass === "source-prevention") return null;
+        if (pick.candidateClass === "one-shot-replacement") {
+            applyOneShotPrevention(
+                state,
+                pick.slot,
+                event as DamageReplacementEvent
+            );
+            return null;
+        }
+        const ctx = buildApplyCtx(state, pick.source);
+        const result = pick.effect.replace(event, ctx);
         if (result.kind === "consumed") return null;
         // CR 616.1f — the next iteration re-collects and re-narrows over
         // what is applicable to the modified event.

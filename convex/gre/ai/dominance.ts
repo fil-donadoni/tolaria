@@ -1753,6 +1753,7 @@ function applyProbeChoice(
         case "mulligan-bottom":
         case "land-entry":
         case "draw-replacement":
+        case "replacement-order":
         case "miracle-reveal":
         case "madness-decline":
         case "rebound-decline":
@@ -2505,6 +2506,7 @@ function probeEligible(
         case "may-pay":
         case "land-entry":
         case "draw-replacement":
+        case "replacement-order":
         case "miracle-reveal":
         case "madness-decline":
         case "rebound-decline":
