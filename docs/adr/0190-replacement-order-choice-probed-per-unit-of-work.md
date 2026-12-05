@@ -71,3 +71,31 @@ step, a single known site.
   real. The gate keeps the common board at one candidate scan per unit.
 - `tracked-by: #2054` leaves the damage funnel. The orders not yet on the
   seam keep their markers, re-pointed at the slices that will move them.
+
+## Amendment I — the draw family joins (2026-12-05, issue #3351)
+
+Draw replacements (`CardDefinition.drawReplacement`, ADR 0061) are members of
+the shared candidate set as a `draw-replacement` class, ranked with the CR 614
+replacements: the drawing player's own permanents first, then everyone
+else's, each in battlefield order. Their private ordering rule is gone.
+
+- **One round per application.** `resolveDrawReplacements` applies one per CR
+  616.1f round through the ladder and `isReplacementChoiceOwed`. A count
+  outcome resizes the draw and the process repeats. The first terminal outcome
+  applied ends the draw.
+- **When the drawing player is asked.** Two terminals that end the draw
+  differently, or a `+N` beside a factor (`+1` then `x2` reads 4, `x2` then
+  `+1` reads 3), owe the choice. Counts of one kind commute, and terminals
+  with the same result are equivalent (`isDrawReplacementChoiceOwed`).
+- **Units.** A draw inside a stack resolution belongs to that unit. The draw
+  step's turn-based draw is a unit of its own: it is probed on a clone,
+  suspends before the draw, and resumes through `resumeDrawStepDraw`
+  (`resume: "draw-step"`).
+- **The pay choice comes after.** A picked Zur's Weirding raises its
+  `draw-replacement` (draw step) or `may-pay` (DSL `draw` Op) pay choice from
+  the re-run, after the order is settled. The DSL `draw` Op keeps that pay
+  plan across its own suspension, so the resumed resolution does not ask the
+  order again.
+- **Known gap.** A count applied before a terminal still yields one replaced
+  draw. CR 121.2 would split the resized draw into individual draws,
+  each of which the terminal could replace (issue #3669).

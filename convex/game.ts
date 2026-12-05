@@ -13122,9 +13122,10 @@ export const submitMiracleReveal = mutation({
 
 /** Answers a `replacement-order` choice (CR 616.1, ADR 0190): the affected
  *  player picks which replacement or prevention effect applies first to the
- *  damage event the choice names. `optionId` is one of the head choice's
- *  `options`, re-validated server-side; the pick is committed and the unit of
- *  work it suspended (a resolution or a combat damage step) resumes
+ *  damage or draw event the choice names. `optionId` is one of the head
+ *  choice's `options`, re-validated server-side; the pick is committed and the
+ *  unit of work it suspended (a resolution, a combat damage step or the draw
+ *  step's draw) resumes
  *  (`applyReplacementOrderSubmit`). Its own entry point because the choice
  *  has no stack item to commit into. */
 export const submitReplacementOrder = mutation({
