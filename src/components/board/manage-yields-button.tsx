@@ -1,3 +1,4 @@
+import { Button } from "~/components/ui/button";
 import { useState } from "react";
 import { useSeatYields } from "~/hooks/useYieldPreferences";
 import ManageYieldsDialog from "./manage-yields-dialog";
@@ -22,18 +23,16 @@ export default function ManageYieldsButton({
     return (
         <>
             {seat.resetCount > 0 && (
-                <button
+                <Button
                     type="button"
                     data-manage-yields={variant}
                     onClick={() => setOpen(true)}
-                    className={
-                        variant === "menu"
-                            ? "w-full rounded-[var(--panel-radius)] border border-border-strong px-3 py-2 text-sm text-text hover:bg-accent-soft/20"
-                            : "w-full rounded-sm border border-border-subtle px-2 py-1 text-center text-[10px] text-accent-strong hover:bg-accent-soft/20"
-                    }
+                    variant="secondary"
+                    size={variant === "menu" ? "large" : "small"}
+                    className="w-full"
                 >
                     Manage yields ({seat.resetCount})
-                </button>
+                </Button>
             )}
             <ManageYieldsDialog open={open} onOpenChange={setOpen} />
         </>

@@ -1,3 +1,4 @@
+import { Button } from "~/components/ui/button";
 import { Menu } from "lucide-react";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
 import { HOTKEYS } from "~/lib/hotkeys";
@@ -10,13 +11,14 @@ export default function PauseMenuButton({ onOpen }: { onOpen: () => void }) {
             label="Game menu"
             hotkey={HOTKEYS.pauseMenu}
             trigger={
-                <button
+                <Button
+                    variant="secondary"
+                    size="icon-regular"
                     onClick={onOpen}
                     aria-label="Open game menu"
-                    className="bg-surface-elevated hover:bg-surface-elevated border border-border-accent/40 text-text-muted hover:text-text p-2 rounded-sm transition-colors shadow-md cursor-pointer"
                 >
                     <Menu className="w-4 h-4" />
-                </button>
+                </Button>
             }
         />
     );

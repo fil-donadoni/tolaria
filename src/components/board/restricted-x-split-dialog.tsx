@@ -1,3 +1,4 @@
+import { Button } from "~/components/ui/button";
 import { useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
@@ -48,7 +49,8 @@ export default function RestrictedXSplitDialog({
         >
             <div className="flex flex-wrap justify-center gap-2 mt-2 p-1">
                 {choice.options.map((pointsOnX) => (
-                    <button
+                    <Button
+                        variant="secondary"
                         key={pointsOnX}
                         type="button"
                         disabled={isPending}
@@ -61,12 +63,11 @@ export default function RestrictedXSplitDialog({
                                 })
                             )
                         }
-                        className="rounded-full bg-white/5 px-4 py-2 cursor-pointer ring-1 ring-white/15 transition-colors hover:bg-white/15 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                         {pointsOnX === 0
                             ? "Reduce X first"
                             : `Move ${pointsOnX} to the fixed cost`}
-                    </button>
+                    </Button>
                 ))}
             </div>
         </GameDialog>

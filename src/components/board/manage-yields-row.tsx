@@ -1,3 +1,4 @@
+import { Button } from "~/components/ui/button";
 import type { ReactNode } from "react";
 import { XIcon } from "lucide-react";
 
@@ -29,16 +30,17 @@ export default function ManageYieldsRow({
                     </div>
                 )}
             </div>
-            <button
+            <Button
+                variant="ghost"
+                size="icon-large"
                 type="button"
                 data-manage-yields-remove
                 aria-label={removeLabel}
                 title={removeLabel}
                 onClick={onRemove}
-                className="flex h-[var(--control-h)] w-[var(--control-h)] shrink-0 items-center justify-center rounded-sm text-text-muted hover:bg-accent-soft/20 hover:text-text"
             >
                 <XIcon aria-hidden className="h-4 w-4" />
-            </button>
+            </Button>
         </li>
     );
 }

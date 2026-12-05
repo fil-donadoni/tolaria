@@ -1,3 +1,4 @@
+import { Button } from "~/components/ui/button";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation } from "convex/react";
 import { Minus } from "lucide-react";
@@ -407,15 +408,16 @@ export default function TriggerOrderPrompt({
                     audit): was `h-8 w-8` (32px). This row is the button's own
                     — nothing else shares it — so growing it costs no layout. */}
                 <div className="flex items-center justify-end">
-                    <button
+                    <Button
                         type="button"
                         onClick={minimize}
                         aria-label="Minimize choice dialog"
                         title="Minimize — inspect the battlefield"
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-accent bg-accent/10 text-accent hover:bg-accent/20 transition-colors cursor-pointer"
+                        variant="ghost"
+                        size="icon-large"
                     >
                         <Minus className="h-4 w-4" />
-                    </button>
+                    </Button>
                 </div>
                 <p className="text-center text-sm text-muted-foreground">
                     {withSymbols(choice.prompt)}
@@ -518,14 +520,15 @@ export default function TriggerOrderPrompt({
                         />
                         Auto-order
                     </label>
-                    <button
+                    <Button
                         type="button"
                         disabled={submitting}
                         onClick={handleConfirm}
-                        className="rounded-full border border-accent bg-accent/10 px-10 py-2 text-display text-base tracking-wide text-accent hover:bg-accent/20 disabled:cursor-not-allowed disabled:opacity-50"
+                        variant="primary"
+                        size="large"
                     >
                         Done
-                    </button>
+                    </Button>
                 </div>
             </div>
         </div>
