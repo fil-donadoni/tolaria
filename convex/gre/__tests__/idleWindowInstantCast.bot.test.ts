@@ -8,6 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../cards";
+import type { TargetSelection } from "../../cards/types";
 import {
     makeInstance,
     makePlayer,
@@ -75,7 +76,7 @@ const BOLT_FACE: Move = {
 const PRIEST_CAST: Move = {
     kind: "cast-spell",
     cardInstanceId: "priest",
-    targets: [],
+    targets: [] as TargetSelection[],
 } as Move;
 
 describe("isIdleWindowInstantCast — the rollout's idle-window guard (issue #10371)", () => {
