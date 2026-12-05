@@ -290,14 +290,15 @@ describe("editing-surface census closure (issue #2583)", () => {
         "components/admin/card-profiles/card-profile-related-card.tsx",
         "components/admin/pick-ratings/pick-ratings-pack-card.tsx",
         "components/admin/pick-ratings/pick-ratings-thumb.tsx",
-        "components/deckbuilder/deck-card-tile.tsx",
+        // Issue #11638: the one card tile's context table — `search`, `zone`
+        // and `pack` (deck tile, draft pack card, search result) switch it
+        // off there; the callers no longer name it.
+        "components/cards/card-tile.tsx",
         "components/deckbuilder/deck-builder-shell.tsx",
         // Issue #9166: the hover-enlarged copy of a pack card — a
         // `pointer-events: none` overlay, mouse only; it can never be held.
         "components/limited/draft-room/draft-hover-enlarge.tsx",
-        "components/limited/limited-draft-pack-card.tsx",
         "components/limited/limited-draft-table.tsx",
-        "components/lobby/deck-builder/result-card.tsx",
     ];
 
     it("only the censused editing surfaces switch the hold-preview off", () => {

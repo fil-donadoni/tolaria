@@ -1,6 +1,4 @@
-import CardImage from "~/components/cards/card-image";
-import { cn } from "~/lib/utils";
-import { pickerRingClass } from "~/lib/picker-ring";
+import CardTile from "~/components/cards/card-tile";
 import { printingKind, type PickerPrinting } from "~/lib/printingPicker";
 
 interface PrintingTileProps {
@@ -12,11 +10,12 @@ interface PrintingTileProps {
     onSelect: (printing: PickerPrinting) => void;
 }
 
-/** One printing in the picker grid (issue #4122): its image (lazy — a basic
+/** One printing in the picker grid (issue #4122), the printing picker's
+ *  caller of the one `CardTile` (issue #11638): its image (lazy — a basic
  *  land's grid runs to hundreds), its Set code under it, a Promo / Digital
- *  badge, the full Set name on hover. A long press keeps the ADR 0009 card
- *  preview — the zoom a phone needs to compare two printings' art. The chosen one carries the zone
- *  pickers' `selected` ring (`pickerRingClass`), every other one `candidate`. */
+ *  tag, the full Set name on hover. The `preview` context keeps the ADR 0009
+ *  long press — the zoom a phone needs to compare two printings' art. The
+ *  chosen one is `selected`, every other one a persistent `candidate`. */
 export default function PrintingTile({
     printing,
     label,
@@ -26,40 +25,24 @@ export default function PrintingTile({
 }: PrintingTileProps) {
     const kind = printingKind(printing);
     return (
-        <button
-            type="button"
+        <CardTile
+            cardId={printing.printId}
+            size="small"
+            context="preview"
+            fill
+            label={label.toUpperCase()}
+            selected={selected}
+            candidate={!selected}
+            tag={kind === "paper" ? undefined : { label: kind, tone: "muted" }}
             onClick={() => onSelect(printing)}
-            aria-pressed={selected}
-            aria-label={
+            ariaPressed={selected}
+            ariaLabel={
                 kind === "paper"
                     ? `${setName} (${label})`
                     : `${setName} (${label}), ${kind}`
             }
             title={setName}
-            data-print-id={printing.printId}
-            className="flex min-w-0 flex-col items-center gap-1"
-        >
-            <div
-                className={cn(
-                    "relative aspect-5/7 w-full overflow-hidden transition",
-                    pickerRingClass(selected)
-                )}
-            >
-                <CardImage card={{ id: printing.printId }} lazy />
-                {kind !== "paper" && (
-                    <span className="absolute right-1 bottom-1 rounded-sm bg-surface-base/85 px-1 type-label font-semibold text-text-muted">
-                        {kind}
-                    </span>
-                )}
-            </div>
-            <span
-                className={cn(
-                    "max-w-full truncate type-label",
-                    selected ? "text-parchment" : "text-text-muted"
-                )}
-            >
-                {label}
-            </span>
-        </button>
+            attrs={{ "data-print-id": printing.printId }}
+        />
     );
 }

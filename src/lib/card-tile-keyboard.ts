@@ -30,10 +30,10 @@ import type { KeyboardEvent } from "react";
  * `<button>` would have done for free.
  *
  * Shared because the repo grew TWO tiles carrying `role="button" tabIndex={0}`
- * with no `onKeyDown` — `deckbuilder/deck-card-tile.tsx` (every zone surface)
- * and `lobby/deck-builder/draggable-card.tsx` (the Constructed search results)
- * — and a second hand-written copy is how they would start disagreeing about
- * modifier chords or about events arriving from a descendant.
+ * with no `onKeyDown` (the zone tile and the Constructed search result), and a
+ * second hand-written copy is how they would start disagreeing about modifier
+ * chords or about events arriving from a descendant. Both are now the one
+ * `components/cards/card-tile.tsx` (issue #11638), which calls this.
  *
  * Returns true when it activated, so a caller with further keys of its own
  * knows the event is spent.
@@ -50,7 +50,7 @@ export function activateTileOnKey(
     return true;
 }
 
-/** Marks a focusable card tile. Set by `DeckCardTile`; the navigation reads
+/** Marks a focusable card tile. Set by `CardTile` in its `zone` context; the navigation reads
  *  nothing else, so any surface rendering that tile gets arrow keys for free. */
 export const CARD_TILE_ATTR = "data-card-tile";
 

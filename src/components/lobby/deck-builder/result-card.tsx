@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 import type { CardPrinting } from "@convex/cards/catalogue";
-import CardImage from "~/components/cards/card-image";
+import CardTile from "~/components/cards/card-tile";
 import { defaultEdition, preferredEdition } from "~/lib/editions";
 import { useScryfallEditions } from "~/lib/scryfallApi";
 import type { CardIndexEntry } from "./useCardSearch";
-import DraggableCard from "./draggable-card";
+import type { CardDragData } from "./dnd-types";
 import PrintingPicker from "./printing-picker";
 
 interface ResultCardProps {
@@ -106,36 +106,21 @@ export default function ResultCard({
         />
     );
 
-    if (unavailable) {
-        return (
-            <div className="flex w-(--card-w) shrink-0 flex-col gap-1 opacity-40 pointer-events-none">
-                <div className="aspect-5/7 w-full">
-                    <CardImage
-                        card={{ id: selected }}
-                        lazy
-                        holdPreview={false}
-                    />
-                </div>
-                {renderFooter(
-                    // One line, so it fits the shared footer height. The cell
-                    // is already dimmed and click-through — this names the
-                    // reason, it does not carry it alone.
-                    <span className="type-secondary text-text-disabled leading-none">
-                        Unavailable
-                    </span>
-                )}
-            </div>
-        );
-    }
-
     return (
         <div className="flex w-(--card-w) shrink-0 flex-col gap-1">
-            <DraggableCard
-                id={`result:${selected}`}
-                data={{
-                    kind: "result",
-                    cardId: selected,
-                    cardName: entry.name,
+            <CardTile
+                cardId={selected}
+                size="medium"
+                context="search"
+                fill
+                unavailable={unavailable}
+                drag={{
+                    id: `result:${selected}`,
+                    data: {
+                        kind: "result",
+                        cardId: selected,
+                        cardName: entry.name,
+                    } satisfies CardDragData,
                 }}
                 onClick={() =>
                     onAdd(
@@ -144,25 +129,24 @@ export default function ResultCard({
                         isCatalogue ? undefined : entry.cardId
                     )
                 }
-                title={`Add ${entry.name} (drag to a zone)`}
-                className="group relative w-full hover:scale-[1.03]"
-            >
-                <div className="aspect-5/7 w-full">
-                    <CardImage
-                        card={{ id: selected }}
-                        lazy
-                        holdPreview={false}
-                    />
-                </div>
-                {/* The "this click adds it" hover cue — the twin of
-                    `deck-card-tile.tsx`'s hover-REMOVE overlay, and the same
-                    shape: not one of the `card-ring` ROLES (ADR 0103 §8), so
-                    it borrows `.card-ring`'s inset geometry and proportional
-                    corner and supplies its own colour. Transparent until
-                    hovered (issue #2724). */}
-                <div className="card-ring pointer-events-none absolute inset-0 group-hover:[--card-ring-color:color-mix(in_oklab,var(--color-accent)_60%,transparent)]" />
-            </DraggableCard>
-            {renderFooter(picker)}
+                title={
+                    unavailable
+                        ? undefined
+                        : `Add ${entry.name} (drag to a zone)`
+                }
+            />
+            {renderFooter(
+                unavailable ? (
+                    // One line, so it fits the shared footer height. The tile
+                    // is already dimmed and click-through — this names the
+                    // reason, it does not carry it alone.
+                    <span className="text-[10px] text-text-disabled leading-none">
+                        Unavailable
+                    </span>
+                ) : (
+                    picker
+                )
+            )}
         </div>
     );
 }
