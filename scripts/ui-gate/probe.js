@@ -45,6 +45,48 @@ window.__tolariaProbe = () => {
         e.scrollHeight > e.clientHeight + 2 ||
         e.scrollWidth > e.clientWidth + 2;
     /**
+     * The nearest ancestor of the fixed box `e` that is its containing block
+     * instead of the viewport, or `null` when `e` really is viewport-anchored.
+     *
+     * Every property the CSS specs name as establishing a containing block
+     * for fixed descendants: `transform` and the individual `translate` /
+     * `rotate` / `scale` (CSS Transforms 2 — matching `transform` alone misses
+     * base-ui's Slider thumb, issue #11846), `perspective`,
+     * `transform-style: preserve-3d`, `offset-path`, `filter`, `backdrop-filter`, a
+     * `will-change` naming any of those, and layout or paint containment —
+     * `contain: layout|paint|strict|content`, a size container
+     * (`container-type: size|inline-size` applies layout containment, so a
+     * Tailwind `@container` counts) and `content-visibility: auto`. An unset
+     * value reads `""` in happy-dom and its initial keyword in Chrome; both
+     * mean no containing block.
+     */
+    const fixedContainingBlock = (e) => {
+        const set = (v) => v !== "" && v !== "none";
+        for (let p = e.parentElement; p; p = p.parentElement) {
+            const cs = getComputedStyle(p);
+            const v = (k) => cs.getPropertyValue(k).trim();
+            if (
+                set(v("transform")) ||
+                set(v("translate")) ||
+                set(v("rotate")) ||
+                set(v("scale")) ||
+                set(v("perspective")) ||
+                set(v("filter")) ||
+                set(v("backdrop-filter")) ||
+                set(v("offset-path")) ||
+                v("transform-style") === "preserve-3d" ||
+                /\b(transform|translate|rotate|scale|perspective|filter|backdrop-filter|offset-path|transform-style|contain)\b/.test(
+                    v("will-change")
+                ) ||
+                /layout|paint|strict|content/.test(v("contain")) ||
+                /size/.test(v("container-type")) ||
+                v("content-visibility") === "auto"
+            )
+                return p;
+        }
+        return null;
+    };
+    /**
      * The nearest ancestor that can actually scroll `e` into view, or `null`.
      *
      * Returns the ELEMENT rather than a boolean because its box is also the
@@ -52,9 +94,11 @@ window.__tolariaProbe = () => {
      * only, never `hidden`/`clip`: a clipped-hidden element is not reachable
      * by any gesture, which is the `stranded` case.
      *
-     * The walk STOPS at a `position: fixed` box and reports no port, whether
-     * that box is the element itself or an ancestor of it. A fixed subtree is
-     * laid out against the viewport: nothing above it clips it and no gesture
+     * The walk STOPS at a viewport-anchored `position: fixed` box and reports
+     * no port, whether that box is the element itself or an ancestor of it
+     * (the exception — a fixed box with a containing-block ancestor — is at
+     * the end of this comment). A viewport-anchored fixed subtree is laid out
+     * against the viewport: nothing above it clips it and no gesture
      * on anything above it moves it. Handing back a scroller from higher up
      * would clip the hit test below to a rectangle the element does not live
      * in, so a fixed control (or anything inside a fixed overlay) painted
@@ -67,20 +111,33 @@ window.__tolariaProbe = () => {
      * overflow-auto>…`) is returned before the walk ever reaches the fixed
      * box, which is correct — that scroller does clip its own descendants.
      *
-     * (One exception the CSS spec allows and this app does not currently
-     * produce: a transformed / filtered / `will-change` ancestor becomes a
-     * fixed descendant's containing block and does clip it.)
+     * The exception the CSS spec allows, and this app does produce (issue
+     * #11846): an ancestor that establishes a containing block for fixed
+     * descendants (`fixedContainingBlock` below) takes the viewport's place,
+     * so the fixed box is laid out in — and scrolls and clips with — that
+     * ancestor. The walk then resumes AT that ancestor, exactly as it would
+     * for any non-fixed element. The live case is the shared Slider (issue
+     * #11623): base-ui positions each thumb with `translate: -50% -50%`, and
+     * the thumb holds the real, focusable `<input type="range">`, visually
+     * hidden with `position: fixed`. Stopping at that input scored every
+     * below-the-fold slider `stranded` although scrolling the page brings it
+     * into view.
      */
     const scrollPort = (e) => {
-        for (let p = e; p; p = p.parentElement) {
+        let p = e;
+        while (p) {
             const cs = getComputedStyle(p);
-            if (cs.position === "fixed") return null;
+            if (cs.position === "fixed") {
+                p = fixedContainingBlock(p);
+                continue;
+            }
             if (
                 p !== e &&
                 /auto|scroll/.test(cs.overflowY + cs.overflowX) &&
                 canScroll(p)
             )
                 return p;
+            p = p.parentElement;
         }
         return null;
     };

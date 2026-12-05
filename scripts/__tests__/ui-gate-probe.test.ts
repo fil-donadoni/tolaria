@@ -123,6 +123,9 @@ describe("check:ui probe — card selector excludes decorative art", () => {
  *   5. covered from within its own scroller           -> occluded
  *   6. `position: fixed`, no port, under the overlay  -> occluded      (#2619 r3)
  *   7. off-screen with nothing able to scroll it      -> stranded
+ *   8. `position: fixed` in a `translate`-ed ancestor  -> reachable     (#11846)
+ *      inside the page scroller, below the fold
+ *   9. viewport-anchored `position: fixed`, off-screen -> stranded      (#11846)
  */
 interface StubRect {
     left: number;
@@ -485,6 +488,141 @@ describe("check:ui probe — occ vs reachable across a scroll port's edge", () =
         expect(ctrls.stranded).toBe(1);
         expect(ctrls.reachable).toBe(0);
         expect(ctrls.occ).toBe(0);
+    });
+});
+
+/** The shared Slider's shape (issue #11846): `<main>` scrolls, a base-ui
+ *  thumb is positioned with `translate: -50% -50%`, and inside it sits the
+ *  real `role="slider"` input, visually hidden with `position: fixed`. The
+ *  thumb is the input's containing block, so the input scrolls with the page.
+ *  Placed below the 844px fold. */
+function sliderThumbCtrls(thumbStyle: string) {
+    return probeCtrls({
+        vw: 390,
+        vh: 844,
+        html: `
+            <div id="root">
+                <main id="port" style="overflow-y:auto">
+                    <div id="page">
+                        <div id="thumb" style="position:absolute;${thumbStyle}">
+                            <input id="btn" type="range" style="position:fixed" />
+                        </div>
+                    </div>
+                </main>
+            </div>
+        `,
+        rects: {
+            port: { left: 0, top: 0, width: 390, height: 844 },
+            thumb: { left: 180, top: 1500, width: 16, height: 16 },
+            btn: { left: 180, top: 1500, width: 16, height: 16 },
+        },
+        scrollers: { port: [844, 2400] },
+        hit: () => null,
+    });
+}
+
+describe("check:ui probe — a fixed box's containing block is not always the viewport (issue #11846)", () => {
+    it("scores a fixed input inside a translate-ed Slider thumb, below the fold, as reachable", () => {
+        const ctrls = sliderThumbCtrls("translate:-50% -50%");
+        expect(ctrls.reachable).toBe(1);
+        expect(ctrls.stranded).toBe(0);
+        expect(ctrls.occ).toBe(0);
+    });
+
+    it.each([
+        "transform:translateX(1px)",
+        "rotate:10deg",
+        "scale:2",
+        "perspective:100px",
+        "transform-style:preserve-3d",
+        "offset-path:path('M0 0 H10')",
+        "filter:blur(1px)",
+        "backdrop-filter:blur(2px)",
+        "will-change:transform",
+        "will-change:opacity, translate",
+        "will-change:filter",
+        "will-change:offset-path",
+        "contain:paint",
+        "contain:layout",
+        "contain:strict",
+        "contain:content",
+        "container-type:inline-size",
+        "content-visibility:auto",
+    ])(
+        "treats an ancestor with %s as the fixed box's containing block",
+        (style) => {
+            const ctrls = sliderThumbCtrls(style);
+            expect(ctrls.reachable).toBe(1);
+            expect(ctrls.stranded).toBe(0);
+        }
+    );
+
+    it.each([
+        "",
+        "transform:none",
+        "will-change:opacity",
+        "contain:style",
+        "container-type:normal",
+    ])(
+        "keeps a fixed box viewport-anchored under an ancestor with '%s'",
+        (style) => {
+            const ctrls = sliderThumbCtrls(style);
+            expect(ctrls.stranded).toBe(1);
+            expect(ctrls.reachable).toBe(0);
+        }
+    );
+
+    it("still scores a viewport-anchored fixed control off-screen as stranded, scroller or not", () => {
+        // No ancestor establishes a containing block: the control is laid out
+        // against the viewport, and scrolling `<main>` never moves it back.
+        const ctrls = probeCtrls({
+            vw: 390,
+            vh: 844,
+            html: `
+                <div id="root">
+                    <main id="port" style="overflow-y:auto">
+                        <div id="page">
+                            <button id="btn" style="position:fixed">Ghost</button>
+                        </div>
+                    </main>
+                </div>
+            `,
+            rects: {
+                port: { left: 0, top: 0, width: 390, height: 844 },
+                btn: { left: 49, top: 1200, width: 148, height: 44 },
+            },
+            scrollers: { port: [844, 2400] },
+            hit: () => null,
+        });
+        expect(ctrls.stranded).toBe(1);
+        expect(ctrls.reachable).toBe(0);
+        expect(ctrls.occ).toBe(0);
+    });
+
+    it("resumes the walk AT the containing block, so a scroller there clips and moves the fixed box", () => {
+        // The containing block itself is the scroller: the walk must test it,
+        // not skip to its parent (which here cannot scroll at all).
+        const ctrls = probeCtrls({
+            vw: 390,
+            vh: 844,
+            html: `
+                <div id="root">
+                    <div id="pane" style="overflow-y:auto;transform:translateZ(0)">
+                        <button id="btn" style="position:fixed">Row 40</button>
+                    </div>
+                </div>
+            `,
+            rects: {
+                pane: { left: 0, top: 100, width: 390, height: 300 },
+                // On the viewport, but below the pane's own box.
+                btn: { left: 49, top: 460, width: 148, height: 44 },
+            },
+            scrollers: { pane: [300, 1200] },
+            hit: () => "pane",
+        });
+        expect(ctrls.reachable).toBe(1);
+        expect(ctrls.occ).toBe(0);
+        expect(ctrls.stranded).toBe(0);
     });
 });
 
