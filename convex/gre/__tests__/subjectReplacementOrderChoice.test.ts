@@ -28,11 +28,13 @@ import { sulfuricVortex } from "../../cards/sets/scg/red.cards";
 import { applyReplacementOrderSubmit } from "../pendingChoiceSubmit";
 import { buildAutoDamageAssignments, dealCombatDamageStep } from "../phases";
 import {
+    applyCounterPlacedReplacements,
     applyDestroyReplacements,
     applyDiscardReplacements,
     applyLifeChangeReplacements,
     applyLoseGameReplacements,
     applyTapReplacements,
+    applyTokenCreatedReplacements,
     subjectReplacementChoicePossible,
 } from "../replacements";
 import { withReplacementChoiceSession } from "../replacementOrder";
@@ -97,6 +99,10 @@ beforeAll(() => {
     for (const kind of SUBJECT_KINDS) {
         registerTokenDefinition(pairDef(kind, "CONSUME", "consume"));
         registerTokenDefinition(pairDef(kind, "MARK", "mark"));
+    }
+    for (const kind of ["token-created", "counter-placed"] as const) {
+        registerTokenDefinition(countDef(kind, "DOUBLE", (n) => n * 2));
+        registerTokenDefinition(countDef(kind, "PLUS", (n) => n + 1));
     }
 });
 
@@ -591,6 +597,121 @@ describe("CR 616.1e — every subject family asks only when the order can change
                 `${kind}-a|subject-${kind}-CONSUME`,
                 `${kind}-b|subject-${kind}-MARK`,
             ]);
+        });
+    }
+});
+
+// Token creation and counter placement rewrite a count: two multipliers
+// commute, a `+1` beside a multiplier does not (CR 614.5's own example
+// counts tokens).
+const countId = (kind: string, name: string) =>
+    `test-616-count-${kind}-${name}`;
+
+function countDef(
+    kind: "token-created" | "counter-placed",
+    name: string,
+    rewrite: (n: number) => number
+): CardDefinition {
+    return {
+        id: countId(kind, name),
+        name: `Count ${kind} ${name}`,
+        rarity: "common",
+        types: ["Enchantment"],
+        replacementEffects: [
+            {
+                id: `count-${kind}-${name}`,
+                oracleText: `Count ${name}.`,
+                eventKind: kind,
+                appliesTo: () => true,
+                replace: (event) =>
+                    event.kind === kind
+                        ? {
+                              kind: "modified",
+                              event: { ...event, count: rewrite(event.count) },
+                          }
+                        : { kind: "modified", event },
+            },
+        ],
+    };
+}
+
+function countBoard(
+    kind: "token-created" | "counter-placed",
+    names: [string, string]
+): GameState {
+    return makeState({
+        players: [
+            makePlayer("p1", {
+                battlefield: [
+                    permanent(countId(kind, names[0]), "p1", "first"),
+                    permanent(countId(kind, names[1]), "p1", "second"),
+                    permanent(BEARS, "p1", "subject"),
+                ],
+            }),
+            makePlayer("p2", {}),
+        ],
+        activePlayerId: "p2",
+        priorityPlayerId: "p2",
+    });
+}
+
+function runCount(
+    state: GameState,
+    kind: "token-created" | "counter-placed"
+): number {
+    if (kind === "token-created")
+        return applyTokenCreatedReplacements(state, {
+            kind,
+            controllerId: "p1",
+            tokenName: "Soldier",
+            types: ["Creature"],
+            subtypes: ["Soldier"],
+            isCopy: false,
+            count: 1,
+        }).count;
+    return applyCounterPlacedReplacements(state, {
+        kind,
+        cardInstanceId: "subject",
+        controllerId: "p1",
+        types: ["Creature"],
+        subtypes: ["Bear"],
+        counterType: "+1/+1",
+        count: 1,
+    }).count;
+}
+
+describe("CR 616.1e — token and counter counts: the order is asked only when it changes the count", () => {
+    for (const kind of ["token-created", "counter-placed"] as const) {
+        it(`${kind}: two doublers commute — nobody is asked`, () => {
+            const state = countBoard(kind, ["DOUBLE", "DOUBLE"]);
+            const requests = withReplacementChoiceSession(state, true, () => {
+                expect(runCount(state, kind)).toBe(4);
+            });
+            expect(requests).toHaveLength(0);
+        });
+
+        it(`${kind}: a +1 beside a doubler is asked of p1, and the answer decides the count`, () => {
+            const state = countBoard(kind, ["DOUBLE", "PLUS"]);
+            const requests = withReplacementChoiceSession(state, true, () => {
+                runCount(state, kind);
+            });
+            expect(requests).toHaveLength(1);
+            expect(requests[0].chooserId).toBe("p1");
+            expect(requests[0].options.map((o) => o.id)).toEqual([
+                `first|count-${kind}-DOUBLE`,
+                `second|count-${kind}-PLUS`,
+            ]);
+            // The answer, committed for the event's first round, is read back
+            // by the live run: +1 first gives (1 + 1) × 2.
+            state.replacementOrderDecisions = [
+                {
+                    eventKey: requests[0].eventKey,
+                    picks: [`second|count-${kind}-PLUS`],
+                },
+            ];
+            withReplacementChoiceSession(state, false, () => {
+                expect(runCount(state, kind)).toBe(4);
+            });
         });
     }
 });
