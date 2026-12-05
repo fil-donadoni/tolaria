@@ -2,7 +2,7 @@
 // symbol. The deck builder's Set filter searches the name — a code with none
 // falls back to its upper-cased code, so "star" never found Star Trek — and
 // draws the Keyrune glyph or, where Keyrune has none, the vendored Scryfall
-// SVG. Both come from `bun run sets:sync`; this test names it when they drift.
+// SVG. Both come from `bun scripts/set-meta-sync.ts`; this test names it when they drift.
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -21,7 +21,7 @@ describe("Set metadata covers the catalogue (issue #11858)", () => {
         const gaps = setMetaGaps(setMeta, keyrune, getAllSetCodes());
         expect(
             gaps,
-            "a catalogue Set has no name or no symbol — run `bun run sets:sync` and commit data/set-meta.json and public/set-icons/"
+            "a catalogue Set has no name or no symbol — run `bun scripts/set-meta-sync.ts` and commit data/set-meta.json and public/set-icons/"
         ).toEqual({ unnamed: [], noSymbol: [] });
     });
 
@@ -30,7 +30,7 @@ describe("Set metadata covers the catalogue (issue #11858)", () => {
             (code) =>
                 !existsSync(join(ROOT, "public", "set-icons", `${code}.svg`))
         );
-        expect(missing, "run `bun run sets:sync`").toEqual([]);
+        expect(missing, "run `bun scripts/set-meta-sync.ts`").toEqual([]);
     });
 
     it("names Star Trek and points its symbol at the vendored SVG", () => {

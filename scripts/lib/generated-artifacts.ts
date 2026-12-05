@@ -454,7 +454,7 @@ export const UNREGENERATED_DATA: readonly UnregeneratedData[] = [
     {
         pattern: "data/set-meta.json",
         kind: "not-offline",
-        why: "`sets:sync` fetches Scryfall's /sets; moves only when a new Set enters the catalogue (issue #11858)",
+        why: "`set-meta-sync` fetches Scryfall's /sets; moves only when a new Set enters the catalogue (issue #11858)",
     },
     {
         pattern: "data/oracle-corpus.pin.json",
