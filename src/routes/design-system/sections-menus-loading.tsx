@@ -183,7 +183,7 @@ export function MenusLoadingSection() {
                     <Badge variant="count" tone="danger">
                         3
                     </Badge>
-                    <Badge variant="icon" aria-label="Selected">
+                    <Badge variant="icon" role="img" aria-label="Selected">
                         <Check />
                     </Badge>
                 </div>

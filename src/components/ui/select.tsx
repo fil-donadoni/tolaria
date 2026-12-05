@@ -37,11 +37,14 @@ function SelectGroup({ ...props }: SelectPrimitive.Group.Props) {
     return <SelectPrimitive.Group data-slot="select-group" {...props} />;
 }
 
-function SelectValue({ ...props }: SelectPrimitive.Value.Props) {
+function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
     return (
         <SelectPrimitive.Value
             data-slot="select-value"
-            className="min-w-0 flex-1 truncate text-left data-placeholder:text-text-disabled"
+            className={cn(
+                "min-w-0 flex-1 truncate text-left data-placeholder:text-text-disabled",
+                className
+            )}
             {...props}
         />
     );
