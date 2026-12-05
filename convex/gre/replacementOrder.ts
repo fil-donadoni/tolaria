@@ -1,7 +1,8 @@
 // CR 616.1 — the affected player's choice of which replacement or prevention
 // effect applies first (ADR 0190). This module is the decision SESSION the
-// damage funnel's apply loop (`gre/replacements.ts`) consults when the free
-// choice at CR 616.1e is owed (`isReplacementChoiceOwed`).
+// CR 614 apply loop (`gre/replacements.ts`) consults, for a damage, a
+// graveyard-bound or an entry event, when the free choice at CR 616.1e is
+// owed.
 //
 // The draw seam (`resolveDrawReplacements`) consults the same session for a
 // draw event; the draw step is its own unit of work (`performDrawStepDraw`).
@@ -29,6 +30,8 @@ import { cloneGameState } from "./clone";
 import type {
     DamageReplacementEvent,
     DrawReplacementEvent,
+    EntersBattlefieldReplacementEvent,
+    GraveyardBoundReplacementEvent,
 } from "../cards/types";
 import type {
     CardInstanceState,
@@ -160,6 +163,28 @@ export function nextDrawEventKey(
     return nextEventKey(
         session,
         `draw:${event.drawingPlayer}#${event.drawIndexThisTurn}${event.isTurnBasedDrawStepDraw ? "t" : ""}`
+    );
+}
+
+/** A graveyard-bound event's key: the object and the zone it leaves. */
+export function nextGraveyardBoundEventKey(
+    session: ReplacementChoiceSession,
+    event: GraveyardBoundReplacementEvent
+): string {
+    return nextEventKey(
+        session,
+        `graveyard:${event.cardInstanceId}<${event.fromZone}`
+    );
+}
+
+/** An entry event's key: the object and the player it enters under. */
+export function nextEntryEventKey(
+    session: ReplacementChoiceSession,
+    event: EntersBattlefieldReplacementEvent
+): string {
+    return nextEventKey(
+        session,
+        `enter:${event.cardInstanceId}>${event.controllerId}`
     );
 }
 
