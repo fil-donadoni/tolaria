@@ -32,7 +32,10 @@ import {
     type StackItem,
 } from "../../../../gre/state";
 import { tapSourceIntoPayment } from "../../../../game";
-import { applyPendingChoiceSubmit } from "../../../../gre/pendingChoiceSubmit";
+import {
+    applyPendingChoiceSubmit,
+    applyReplacementOrderSubmit,
+} from "../../../../gre/pendingChoiceSubmit";
 import {
     getEffectivePower,
     getEffectiveToughness,
@@ -2268,6 +2271,7 @@ describe("Library of Leng — no maximum hand size (CR 402.2 / 514.1)", () => {
         pushSpell(state, mindTwist.id, "p1", [{ type: "player", id: "p1" }]);
         state.stack[state.stack.length - 1].chosenX = 1;
         resolveTopOfStack(state);
+        applyLengRedirect(state);
         expect(state.players[0].library[0].id).toBe("bear");
         expect(state.players[0].graveyard.map((c) => c.id)).not.toContain(
             "bear"
@@ -2330,6 +2334,19 @@ describe("Library of Leng — no maximum hand size (CR 402.2 / 514.1)", () => {
     });
 });
 
+/** CR 616.1e — inside a resolution Leng's "may" is asked of the discarding
+ *  player even alone (`ReplacementEffect.optional`): accept it. */
+function applyLengRedirect(state: GameState): void {
+    const head = state.pendingChoices?.[0];
+    expect(head?.kind).toBe("replacement-order");
+    expect(head?.playerId).toBe("p1");
+    applyReplacementOrderSubmit(state, {
+        playerId: "p1",
+        optionId: "leng|leng-discard",
+    });
+    expect(state.pendingChoices ?? []).toHaveLength(0);
+}
+
 describe("Library of Leng (CR 614 discard → library top)", () => {
     it("opt-out via state.playerPreferences routes the discard to the graveyard normally", () => {
         const leng = makeInstance(libraryOfLeng.id, { id: "leng" });
@@ -2378,18 +2395,10 @@ describe("Library of Leng (CR 614 discard → library top)", () => {
                 makePlayer("p2"),
             ],
         });
-        // Drive a discard via mindTwist-style channel: use ctx.discardCard
-        // via a temporary scenario. The easiest path: cast Mind Twist with
-        // X=1 on the same player. But Mind Twist uses discardAtRandom which
-        // ALSO honors the replacement. Simpler: directly assert through a
-        // fixture spell — we use mindTwist below.
-        // For now, use moveCard fixture via mindTwist with X=1.
-        // (See discardAtRandom branch test for the random pick.)
-        // Manual invocation through SpellContext is not exposed; use
-        // mindTwist as the canonical discard-source.
         pushSpell(state, mindTwist.id, "p1", [{ type: "player", id: "p1" }]);
         state.stack[state.stack.length - 1].chosenX = 1;
         resolveTopOfStack(state);
+        applyLengRedirect(state);
         // The bear should have been redirected to library top, not grave.
         expect(state.players[0].graveyard.map((c) => c.id)).not.toContain(
             "bear"

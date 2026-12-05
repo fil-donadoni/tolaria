@@ -1343,6 +1343,9 @@ export function damageReplacementChoicePossible(state: GameState): boolean {
     let joinable = 0;
     for (let i = 0; i < candidates.length; i++) {
         const c = candidates[i];
+        // An optional effect is asked even alone (`declinableAlone`).
+        if (c.candidateClass === "replacement" && c.effect.optional)
+            return true;
         if (
             c.candidateClass === "source-prevention" ||
             c.candidateClass === "replacement" ||
@@ -1378,6 +1381,9 @@ export function rewriteReplacementChoicePossible(state: GameState): boolean {
                 const kind = effects[k].eventKind;
                 if (kind === "graveyard-bound") graveyard++;
                 else if (kind === "enters-battlefield") entry++;
+                else continue;
+                // An optional effect is asked even alone (`declinableAlone`).
+                if (effects[k].optional) return true;
             }
         }
     }
@@ -1401,8 +1407,9 @@ export function rewriteReplacementChoicePossible(state: GameState): boolean {
  *  two CR 614 replacements of the kind on the battlefield; a discard replacement beside a card in hand that
  *  carries its own (Dodecapod); or, for one permanent, two among the
  *  battlefield's destroy replacements, the Pyramids shields keyed to it, its
- *  regeneration and the umbra armor Auras on it. A cheap
- *  over-approximation, like `damageReplacementChoicePossible`. */
+ *  regeneration and the umbra armor Auras on it. One optional effect of
+ *  those kinds is enough (`declinableAlone`). A cheap over-approximation,
+ *  like `damageReplacementChoicePossible`. */
 export function subjectReplacementChoicePossible(state: GameState): boolean {
     const counts = new Map<ReplacementEventKind, number>();
     const playerList = state.players;
@@ -1416,6 +1423,8 @@ export function subjectReplacementChoicePossible(state: GameState): boolean {
             for (let k = 0; k < effects.length; k++) {
                 const kind = effects[k].eventKind;
                 if (!SUBJECT_KIND_SET.has(kind)) continue;
+                // An optional effect is asked even alone (`declinableAlone`).
+                if (effects[k].optional) return true;
                 const n = (counts.get(kind) ?? 0) + 1;
                 if (n >= 2) return true;
                 counts.set(kind, n);
@@ -1963,6 +1972,40 @@ function outcomeFingerprint(
     )}`;
 }
 
+/** CR 614.1a / 616.1e — the optional effect (`ReplacementEffect.optional`)
+ *  left alone in its round, when the affected player controls it. That
+ *  player is asked whether it applies, through the same `replacement-order`
+ *  choice as an order between two effects. So every event an optional effect
+ *  meets pauses inside a unit of work, and the other seat cannot tell the
+ *  card's own clause (Dodecapod beside Library of Leng) from no clause at
+ *  all (CR 701.9c: the card may end up hidden). */
+function declinableAlone(
+    state: GameState,
+    event: ReplacementEvent,
+    applicable: readonly LoopCandidate[]
+): Extract<LoopCandidate, { candidateClass: "replacement" }> | undefined {
+    if (applicable.length !== 1) return undefined;
+    const only = applicable[0];
+    if (only.candidateClass !== "replacement" || only.effect.optional !== true)
+        return undefined;
+    return only.source.controllerId === loopEventChooser(state, event)
+        ? only
+        : undefined;
+}
+
+/** The option id that declines the optional effect `c`. */
+function declineOptionId(c: LoopCandidate): string {
+    return `decline|${replacementCandidateId(c)}`;
+}
+
+/** The affected player of an event the apply loop serves (CR 616.1). */
+function loopEventChooser(state: GameState, event: ReplacementEvent): string {
+    if (event.kind === "graveyard-bound" || event.kind === "enters-battlefield")
+        return event.controllerId;
+    if (isSubjectEvent(event)) return subjectEventChooser(state, event);
+    return damageEventChooser(state, event as DamageReplacementEvent);
+}
+
 /** CR 616.1e — a simulation's forced first choice (`isLoopChoiceOwed`): the
  *  candidate applied at the current round, and the candidates the event
  *  already used (CR 614.5). Every later round takes the conservative order. */
@@ -2095,8 +2138,9 @@ function subjectEventChooser(
 
 /** What is about to happen, as both seats read it. A discarded card is not
  *  named: the prompt reaches the other seat before the discard happens. The
- *  pause itself can still tell that seat a hidden card carries its own
- *  clause (tracked-by: #11896). */
+ *  pause itself names nothing either: an optional effect that can hide the
+ *  card (Library of Leng) asks on every discard it meets
+ *  (`declinableAlone`). */
 function subjectEventHappening(
     state: GameState,
     event: SubjectReplacementEvent
@@ -2246,39 +2290,57 @@ function applyReplacementsLoop(
             forcedPick = undefined;
         }
         const offered: readonly ReplacementCandidate[] = applicable;
+        const declinable =
+            session !== undefined
+                ? declinableAlone(state, event, applicable)
+                : undefined;
         if (
             session !== undefined &&
-            isLoopChoiceOwed(
-                state,
-                kind,
-                event,
-                applicable,
-                candidates.filter((c) => !offered.includes(c)),
-                used,
-                departing
-            )
+            (declinable !== undefined ||
+                isLoopChoiceOwed(
+                    state,
+                    kind,
+                    event,
+                    applicable,
+                    candidates.filter((c) => !offered.includes(c)),
+                    used,
+                    departing
+                ))
         ) {
             // CR 616.1e — the affected player picks; CR 616.1f — each round
             // of one event is its own pick.
             eventKey ??= nextLoopEventKey(session, initial);
             const chosenId = readReplacementOrderPick(state, eventKey, round);
+            if (
+                declinable !== undefined &&
+                chosenId === declineOptionId(declinable)
+            ) {
+                // A declined optional effect has had its one opportunity
+                // (CR 614.5); the next round re-collects without it.
+                used.add(replacementCandidateId(declinable));
+                round++;
+                continue;
+            }
             const chosen = applicable.find(
                 (c) => replacementCandidateId(c) === chosenId
             );
             if (chosen !== undefined) pick = chosen;
             else if (session.probe && !asked) {
                 asked = true;
-                recordReplacementOrderRequest(
-                    session,
-                    buildReplacementOrderRequest(
-                        state,
-                        event,
-                        applicable,
-                        eventKey,
-                        round,
-                        departing
-                    )
+                const request = buildReplacementOrderRequest(
+                    state,
+                    event,
+                    applicable,
+                    eventKey,
+                    round,
+                    departing
                 );
+                if (declinable !== undefined)
+                    request.options.push({
+                        id: declineOptionId(declinable),
+                        label: `Don't apply ${candidateSourceName(declinable.source)}'s effect`,
+                    });
+                recordReplacementOrderRequest(session, request);
             }
             round++;
         }

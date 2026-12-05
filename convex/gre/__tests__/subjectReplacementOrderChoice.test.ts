@@ -22,9 +22,10 @@ import {
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
 import { dodecapod } from "../../cards/sets/apc/colorless.cards";
-import { lich } from "../../cards/sets/lea/black.cards";
+import { lich, mindTwist } from "../../cards/sets/lea/black.cards";
 import { libraryOfLeng } from "../../cards/sets/lea/colorless.cards";
 import { sulfuricVortex } from "../../cards/sets/scg/red.cards";
+import { projectPublicState } from "../../gameProjections";
 import { applyReplacementOrderSubmit } from "../pendingChoiceSubmit";
 import { buildAutoDamageAssignments, dealCombatDamageStep } from "../phases";
 import {
@@ -473,6 +474,79 @@ describe("CR 616.1e — Library of Leng beside Dodecapod: the discarding player 
         expect(requests[0].prompt).toBe(
             "p1 would discard a card. Choose which effect applies first."
         );
+    });
+});
+
+describe("CR 701.9c — Library of Leng asks on every discard, so the pause names no hidden card", () => {
+    const LENG = `leng|${libraryOfLeng().replacementEffects![0].id}`;
+    const DECLINE = `decline|${LENG}`;
+
+    /** p1 controls Library of Leng and holds one card, `held`; p2's Mind
+     *  Twist for one makes p1 discard it. Resolved up to the first pause. */
+    function twistBoard(heldDefId: string): GameState {
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    battlefield: [permanent(libraryOfLeng().id, "p1", "leng")],
+                    hand: [
+                        makeInstance(heldDefId, {
+                            id: "held",
+                            controllerId: "p1",
+                            ownerId: "p1",
+                            zone: "hand",
+                        }),
+                    ],
+                    library: libraryOf("p1", 3),
+                }),
+                makePlayer("p2", {}),
+            ],
+            activePlayerId: "p2",
+            priorityPlayerId: "p2",
+        });
+        const twist = pushSpell(state, mindTwist().id, "p2", [
+            { type: "player", id: "p1" },
+        ]);
+        twist.id = "twist";
+        twist.chosenX = 1;
+        resolveTopOfStack(state);
+        return state;
+    }
+
+    it("p2 sees the same window for a discarded Dodecapod as for a discarded Grizzly Bears", () => {
+        const pod = twistBoard(dodecapod().id);
+        const bears = twistBoard(BEARS);
+        const podView = projectPublicState(pod, 1, "p2");
+        const bearsView = projectPublicState(bears, 1, "p2");
+        // Both games wait on p1, the card still in hand.
+        expect(bearsView.pendingChoices?.[0]?.kind).toBe("replacement-order");
+        expect(bearsView.pendingChoices?.[0]?.playerId).toBe("p1");
+        expect(bearsView.players[0].hand).toHaveLength(1);
+        expect(podView).toEqual(bearsView);
+    });
+
+    it("alone, Leng is offered beside its decline: declining sends the card to the graveyard", () => {
+        const state = twistBoard(BEARS);
+        expect(
+            projectPublicState(
+                state,
+                1,
+                "p1"
+            ).pendingChoices?.[0]?.options?.map((o) => o.id)
+        ).toEqual([LENG, DECLINE]);
+        answer(state, DECLINE);
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(player(state, "p1").graveyard.map((c) => c.id)).toEqual([
+            "held",
+        ]);
+        expect(player(state, "p1").library).toHaveLength(3);
+    });
+
+    it("alone, applying Leng puts the card on top of the library", () => {
+        const state = twistBoard(BEARS);
+        answer(state, LENG);
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(player(state, "p1").graveyard).toHaveLength(0);
+        expect(player(state, "p1").library[0]?.id).toBe("held");
     });
 });
 

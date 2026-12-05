@@ -806,13 +806,14 @@ export const kormusBell = defineCard(() => ({
 // inline from the battlefield (mirror of the `untap-restriction` pattern),
 // so multiple copies / mid-turn enter/leave events need no bookkeeping.
 //
-// The "may" clause is resolved via `state.playerPreferences[playerId]
-// .discardRouting`, which the UI can toggle through a dedicated
-// mutation. The default is "library" (Library of Leng activates) — set to
-// "graveyard" to opt OUT and route the discard normally. Modeling player
-// choice this way (state-level preference) avoids the mid-event suspension
-// that would be needed for a true requestMayPay flow inside a replacement
-// effect; the preference is replay-stable and toggleable at any time.
+// The "may" clause is an optional replacement (`optional: true`, CR 616.1e):
+// inside a unit of work the discarding player is asked on every
+// effect-caused discard, the same `replacement-order` choice whether Leng is
+// alone (apply it or decline it) or beside the card's own clause (Dodecapod).
+// The other seat sees the same pause for every discarded card, so it learns
+// nothing about a card that ends up hidden on top of the library (CR 701.9c).
+// Outside a unit, `state.playerPreferences[playerId].discardRouting` stands
+// in: default "library", "graveyard" opts out.
 export const libraryOfLeng = defineCard(() => ({
     id: "2340edcb-8cd5-4ccd-99e2-b9a29f72c495",
     rarity: "uncommon",
@@ -833,6 +834,7 @@ export const libraryOfLeng = defineCard(() => ({
             oracleText:
                 "If an effect causes you to discard a card, you may put that card on top of your library instead of into your graveyard.",
             eventKind: "discard",
+            optional: true,
             appliesTo: (event, self, state) => {
                 if (event.kind !== "discard") return false;
                 if (event.playerId !== self.controllerId) return false;

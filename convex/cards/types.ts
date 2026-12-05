@@ -16435,6 +16435,15 @@ export interface ReplacementEffect {
      *  applicable effect may be chosen (CR 616.1e), every shipped effect's
      *  case. Read only by `narrowByPrecedenceLadder` (`gre/replacements.ts`). */
     precedenceRung?: ReplacementPrecedenceRung;
+    /** An optional replacement ("you may … instead", CR 614.1a): its
+     *  controller, who must be the event's affected player, decides whether
+     *  it applies. Inside a unit of work, when it is the only effect left in
+     *  its CR 616.1f round, the affected player is still asked, with a
+     *  decline option beside it. That pause happens for every such event,
+     *  so it reveals nothing about the card the event moves. Outside a unit
+     *  it applies as `appliesTo` says. Read by the apply loop
+     *  (`gre/replacements.ts`) and the choice gates. */
+    optional?: true;
     /** Whether this replacement intercepts the given event. `self` is the
      *  permanent carrying the effect; `state` is a read-only view. */
     appliesTo: (

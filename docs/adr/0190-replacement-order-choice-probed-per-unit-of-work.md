@@ -182,3 +182,38 @@ unit of work.
   (a creature with lethal damage, a player at 0 life), a cost, and the
   cleanup discard are not inside a unit, and keep the conservative order,
   like the graveyard-bound events in Amendment II (issue #11884).
+
+## Amendment IV — the pause must not reveal a hidden card (2026-12-05, issue #11896)
+
+A `replacement-order` pause reaches both seats. The options go only to the
+chooser (`redactReplacementOrderFor`), but the pause itself is public. Library
+of Leng beside a discarded Dodecapod opened a pause that no other discarded
+card opened. If p1 picked Leng, the card went on top of the library
+unrevealed (CR 701.9c), and p2 still knew it was a Dodecapod.
+
+Of the two fixes issue #11896 offered, this amendment takes the first: the
+other seat cannot tell this pause from one that happens anyway. The second,
+showing that the case cannot arise, would have meant letting Leng's standing
+preference (`discardRouting`) answer the order. That preference only stands
+in for a player decision: no mutation sets it, so it is always "library", and
+Dodecapod could never reach the battlefield. That outcome is legal under CR
+616.1e, so the second fix would have removed it.
+
+- **An optional replacement is asked even alone.** A replacement that says
+  "you may … instead" (CR 614.1a) declares `optional: true`. Inside a unit of
+  work, when it is the only effect left in its CR 616.1f round and the
+  affected player controls it, the affected player is asked through the same
+  `replacement-order` choice, with a decline option beside it
+  (`declinableAlone`). The decline spends the effect's one opportunity (CR
+  614.5), and the next round goes on without it.
+- **So Leng pauses on every effect-caused discard.** A discarded Grizzly
+  Bears offers Leng or its decline. A discarded Dodecapod offers Dodecapod or
+  Leng. Picking Leng applies it, and declining Leng would give the same game
+  as picking Dodecapod. Both pauses have the same kind, chooser, prompt ("p1
+  would discard a card. Choose which effect applies first.") and wire shape,
+  so p2's view of the window is the same. A test compares the two projections
+  in full.
+- **The gates.** One optional effect on the battlefield is enough for the
+  subject, rewrite and damage gates to probe the unit.
+- **Outside a unit** the preference still stands in for the answer, as
+  before.
