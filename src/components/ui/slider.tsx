@@ -2,6 +2,16 @@ import { Slider as SliderPrimitive } from "@base-ui/react/slider";
 
 import { cn } from "@/lib/utils";
 
+function thumbLabel(
+    label: string | undefined,
+    index: number,
+    count: number
+): string | undefined {
+    if (label === undefined || count === 1) return label;
+    if (count === 2) return `${label}, ${index === 0 ? "minimum" : "maximum"}`;
+    return `${label}, ${index + 1} of ${count}`;
+}
+
 /**
  * THE slider (PRD #11621 §I, issue #11623; owner ruling H on issue #11664):
  * a value on a range. base-ui owns the behaviour — `role="slider"` on the
@@ -14,23 +24,13 @@ import { cn } from "@/lib/utils";
  * Pass `defaultValue` / `value` as a number for one thumb, an array for a
  * range; one thumb is rendered per value.
  *
- * Two corrections to base-ui's hidden range input (issue #11841), the thumb's
+ * Two corrections to base-ui's hidden range input, the thumb's
  * real keyboard target: (1) it is `position: fixed` inline, which the
  * `check:ui` probe reads as stranded off-screen — `!absolute` pins it to the
  * thumb it overlays, still clipped invisible; (2) `aria-label` on the root
  * names only the group, so each thumb's input gets the label too (a range's
  * two knobs say which end they set).
  */
-function thumbLabel(
-    label: string | undefined,
-    index: number,
-    count: number
-): string | undefined {
-    if (label === undefined || count === 1) return label;
-    if (count === 2) return `${label}, ${index === 0 ? "minimum" : "maximum"}`;
-    return `${label}, ${index + 1} of ${count}`;
-}
-
 function Slider({
     className,
     defaultValue,
