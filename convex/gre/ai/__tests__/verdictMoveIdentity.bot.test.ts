@@ -22,8 +22,6 @@ import {
     candidateMoves,
 } from "../verdicts/candidates";
 import { sealOfFire } from "../../../cards/sets/nem/red.cards";
-import { grizzlyBears } from "../../../cards/sets/lea/green.cards";
-import { hillGiant } from "../../../cards/sets/lea/red.cards";
 import { wrennAndSix } from "../../../cards/sets/mh1/multicolor.cards";
 import {
     makeInstance,
@@ -33,6 +31,12 @@ import {
 import type { Move } from "../../moves";
 import type { GameState } from "../../state";
 import type { ScenarioSpec } from "../../../debugScenarioSpec";
+import { getDefinition } from "../../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const hillGiant = () => getDefinition("0ddb98e8-13fe-4786-83f7-b72c56db135a");
 
 /** A board whose only decision targets a PLAYER: Seal of Fire's
  *  "Sacrifice this enchantment: It deals 2 damage to any target" costs no mana

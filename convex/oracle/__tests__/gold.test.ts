@@ -164,7 +164,10 @@ describe("gold round-trip — precision", () => {
 
 describe("gold round-trip — the harness is not vacuous", () => {
     it("accepts a meaningful number of cards in each grammar-v0 bucket", () => {
-        expect(REPORT.buckets.vanilla.accepted).toBeGreaterThan(10);
+        // Floor lowered from 10 (issue #4039): the vanilla retirement wave
+        // leaves Grizzly Bears as the lone hand-written vanilla card — kept on
+        // purpose as the gold fixture, so the bucket is never empty.
+        expect(REPORT.buckets.vanilla.accepted).toBeGreaterThan(0);
         // Floor lowered from 30 (issue #4037): the keyword-line retirement wave
         // leaves Scryb Sprites as the lone hand-written keyword-only card —
         // kept on purpose as the gold fixture, so the bucket is never empty.

@@ -44,12 +44,13 @@ import {
 } from "../../__tests__/gameMutationHarness.fixture";
 import type { Id } from "../../_generated/dataModel";
 import { WRENN_AND_SIX_EMBLEM_ID } from "../../cards/emblems";
-import {
-    grizzlyBears,
-    lightningBolt,
-    wrathOfGod,
-} from "../../cards/sets/lea/index.cards";
+import { lightningBolt, wrathOfGod } from "../../cards/sets/lea/index.cards";
 import { firebolt } from "../../cards/sets/ody/red.cards";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const KEYWORD = { staticAbilities: ["jump-start"] };
 const JS_INSTANT: CardDefinition = {

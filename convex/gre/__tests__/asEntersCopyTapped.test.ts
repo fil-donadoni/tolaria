@@ -15,7 +15,12 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import { echoingDeeps } from "../../cards/sets/lci/colorless.cards";
-import { forest, grizzlyBears } from "../../cards/sets/lea/index.cards";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 function enter(): { state: GameState; deeps: CardInstanceState } {
     const yard = makeInstance(forest().id, {

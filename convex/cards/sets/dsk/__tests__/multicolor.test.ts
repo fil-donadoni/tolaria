@@ -39,8 +39,12 @@ import { projectPublicState } from "../../../../gameProjections";
 import type { PermanentView } from "../../../types";
 import { kaitoBaneOfNightmares } from "../multicolor.cards";
 import { lightningBolt } from "../../lea/red.cards";
-import { grizzlyBears } from "../../lea/green.cards";
 import { wrennAndSix } from "../../mh1/multicolor.cards";
+import { getDefinition } from "../../../index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const KAITO = kaitoBaneOfNightmares().id;
 

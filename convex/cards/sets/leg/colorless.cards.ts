@@ -19,51 +19,6 @@ import { chooseColorEffects } from "../../abilities/chooseColor";
 
 // --- Vanilla / keyword creatures (CR 110.1 — pure data) -------------------
 
-// Crimson Kobolds — vanilla 0/1 Kobold (CR 110.1; cost {0}, CR 202.1).
-export const crimsonKobolds = defineCard(() => ({
-    id: "13696657-aeef-4add-9a3b-8137fce01fe3",
-    rarity: "common",
-    name: "Crimson Kobolds",
-    oracleText: "",
-    manaCost: {},
-    // CR 202.2e — its red colour indicator makes it red despite the {0} cost.
-    colorIndicator: ["R"],
-    types: ["Creature"],
-    subtypes: ["Kobold"],
-    power: 0,
-    toughness: 1,
-}));
-
-// Crookshank Kobolds — vanilla 0/1 Kobold (CR 110.1).
-export const crookshankKobolds = defineCard(() => ({
-    id: "7af6b119-7db4-49dd-aaa4-044b8c133f13",
-    rarity: "common",
-    name: "Crookshank Kobolds",
-    oracleText: "",
-    manaCost: {},
-    // CR 202.2e — its red colour indicator makes it red despite the {0} cost.
-    colorIndicator: ["R"],
-    types: ["Creature"],
-    subtypes: ["Kobold"],
-    power: 0,
-    toughness: 1,
-}));
-
-// Kobolds of Kher Keep — vanilla 0/1 Kobold (CR 110.1).
-export const koboldsOfKherKeep = defineCard(() => ({
-    id: "df0320d9-7c2a-456a-9159-1b4fae67bfb5",
-    rarity: "common",
-    name: "Kobolds of Kher Keep",
-    oracleText: "",
-    manaCost: {},
-    // CR 202.2e — its red colour indicator makes it red despite the {0} cost.
-    colorIndicator: ["R"],
-    types: ["Creature"],
-    subtypes: ["Kobold"],
-    power: 0,
-    toughness: 1,
-}));
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Artifacts, lands & colorless free tranche (#377) — every artifact, land, and
 // colorless Legends card expressible TODAY with existing primitives (keywords,

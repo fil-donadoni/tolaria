@@ -510,18 +510,6 @@ export const magicalHack = defineCard(() => ({
     modes: BASIC_LAND_SUBTYPES.map(magicalHackMode),
 }));
 
-export const merfolkOfThePearlTrident = defineCard(() => ({
-    id: "2b871039-6a66-4ac3-95e7-24759c1f2f92",
-    rarity: "common",
-    name: "Merfolk of the Pearl Trident",
-    oracleText: "",
-    manaCost: { U: 1 },
-    types: ["Creature"],
-    subtypes: ["Merfolk"],
-    power: 1,
-    toughness: 1,
-}));
-
 // Phantasmal Forces — "Flying. At the beginning of your upkeep, sacrifice
 // this creature unless you pay {U}." (CR 702.9 flying, CR 603.6a phase
 // trigger, CR 117.3a may-pay with hard sacrifice on decline.)
@@ -1436,18 +1424,6 @@ export const volcanicEruption = defineCard(() => ({
             players: true,
         });
     },
-}));
-
-export const waterElemental = defineCard(() => ({
-    id: "8de940d6-98c0-46a9-b5fd-e2b0899ea19e",
-    rarity: "uncommon",
-    name: "Water Elemental",
-    oracleText: "",
-    manaCost: { X: 3, U: 2 },
-    types: ["Creature"],
-    subtypes: ["Elemental"],
-    power: 5,
-    toughness: 4,
 }));
 
 // Camouflage — pile combat (CR 509 variant, the RANDOM twin of Raging River,

@@ -57,10 +57,13 @@ import {
 import { voiceOfAll } from "../../cards/sets/pls/white.cards";
 import { primalClay } from "../../cards/sets/atq/colorless.cards";
 import { illusionaryTerrain } from "../../cards/sets/ice/blue.cards";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import { sinSpirasPunishment } from "../../cards/sets/fin/multicolor.cards";
 import type { EffectOp, GameEvent } from "../../cards/types";
 import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const meddlingMage = () =>
     getDefinition("176f84c6-aa5e-449c-bd2b-cc91a898f0c7");

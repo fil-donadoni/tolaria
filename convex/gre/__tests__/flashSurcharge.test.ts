@@ -42,9 +42,12 @@ import { twilightsCall } from "../../cards/sets/inv/black.cards";
 import { saprolingSymbiosis } from "../../cards/sets/inv/green.cards";
 import { braingeyser } from "../../cards/sets/lea/blue.cards";
 import { lightningBolt } from "../../cards/sets/lea/red.cards";
-import { plains } from "../../cards/sets/lea/colorless.cards";
 import { teferiTimeRaveler } from "../../cards/sets/war/multicolor.cards";
 import type { GameState } from "../state";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
 
 function handCard(cardId: string, id: string, controllerId = "p1") {
     return makeInstance(cardId, {

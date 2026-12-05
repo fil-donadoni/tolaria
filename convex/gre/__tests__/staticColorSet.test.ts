@@ -16,13 +16,17 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
-import { forest } from "../../cards/sets/lea/colorless.cards";
 import { shiftingSky } from "../../cards/sets/pls/blue.cards";
 import { projectPublicState } from "../../gameProjections";
 import { syncLayers2to5 } from "../layers2to5";
 import type { GameState } from "../state";
 import type { CardInstanceState } from "../state/declarations";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 
 const GRANTER_ID = "test-2009-black-granter";
 

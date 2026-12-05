@@ -6,11 +6,7 @@
 import { describe, it, expect } from "vitest";
 import type { GameState, StackItem } from "../state";
 import { resolveTopOfStack } from "../state";
-import {
-    balance,
-    grizzlyBears,
-    plains,
-} from "../../cards/sets/lea/index.cards";
+import { balance } from "../../cards/sets/lea/index.cards";
 import {
     makeInstance,
     makePlayer,
@@ -18,6 +14,12 @@ import {
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
 import { projectPublicState } from "../../gameProjections";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
 
 /** Seeds a game with Balance on the stack (cast by p1) and given
  *  battlefields / hands for each player. Active player = p1. */

@@ -46,7 +46,6 @@ import {
     makeState,
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import { flight } from "../../cards/sets/lea/blue.cards";
 import { gravitySphere } from "../../cards/sets/leg/red.cards";
 import { NO_BOARD_LAYER_VIEW } from "../layers";
@@ -56,6 +55,10 @@ import {
 } from "../../cards/__tests__/setup.helper";
 
 import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const airElemental = () =>

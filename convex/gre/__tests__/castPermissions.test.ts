@@ -10,9 +10,7 @@
 // permission ceasing the instant its source leaves the battlefield.
 
 import { describe, expect, it } from "vitest";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import { lightningBolt } from "../../cards/sets/lea/red.cards";
-import { forest } from "../../cards/sets/lea/colorless.cards";
 import {
     makeInstance,
     makePlayer,
@@ -37,6 +35,11 @@ import {
 import { getPlayer } from "../state";
 import type { CardInstanceState, GameState } from "../state";
 import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 const shivanDragon = () =>
     getDefinition("fefbf149-f988-4f8b-9f53-56f5878116a6");
 

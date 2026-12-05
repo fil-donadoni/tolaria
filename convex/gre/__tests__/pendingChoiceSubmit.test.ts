@@ -20,16 +20,12 @@ import {
     demonicTutor,
     disruptingScepter,
     fireball,
-    grizzlyBears,
     lightningBolt,
-    mountain,
-    plains,
     sacrifice,
-    swamp,
     winterOrb,
     wordOfCommand,
 } from "../../cards/sets/lea/index.cards";
-import { jasmineBoreal, petraSphinx } from "../../cards/sets/leg/index.cards";
+import { petraSphinx } from "../../cards/sets/leg/index.cards";
 import {
     bottleOfSuleiman,
     cuombajjWitches,
@@ -43,6 +39,15 @@ import {
 } from "../../cards/__tests__/setup.helper";
 
 import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
+const swamp = () => getDefinition("6176936d-72e2-4205-8871-4c5a4f1cb2d8");
+const jasmineBoreal = () =>
+    getDefinition("db6ef678-4ce9-48d6-aa4f-2afd9a1ad724");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const juzamDjinn = () => getDefinition("31bf3f14-b5df-498b-a1bb-965885c82401");

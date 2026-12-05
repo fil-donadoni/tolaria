@@ -8,9 +8,7 @@ import {
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
 import { breakTheIce } from "../../cards/sets/mh2/index.cards";
-import { forest } from "../../cards/sets/lea/index.cards";
 import { getDefinition } from "../../cards";
-import { snowCoveredForest } from "../../cards/sets/ice/index.cards";
 import {
     getLegalTargets,
     NO_TARGETING_SOURCE,
@@ -19,6 +17,11 @@ import {
 import { permanentFilterValuesFromCarrier } from "../targetFilters";
 import { resolveTopOfStack } from "../state";
 import type { PendingTarget } from "../state";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const snowCoveredForest = () =>
+    getDefinition("4c0ad95c-d62c-4138-ada0-fa39a63a449e");
 
 const stripMine = () => getDefinition("e7880157-7f27-4f1b-9cdc-ab36a6252376");
 

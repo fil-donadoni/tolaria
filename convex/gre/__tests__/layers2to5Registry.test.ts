@@ -53,8 +53,11 @@ import {
     withTemporaryDefinition,
 } from "../../cards/registry";
 import { getDefinition } from "../../cards";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
-import { mountain } from "../../cards/sets/lea/colorless.cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 
 const blackLotus = getDefinition("b0faa7f2-b547-42c4-a810-839da50dadfe");
 

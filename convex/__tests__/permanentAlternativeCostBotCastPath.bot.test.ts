@@ -15,7 +15,6 @@
 import { describe, expect, it } from "vitest";
 import { announceCast, selectSacrifice, selectTargets } from "../game";
 import { thaliaGuardianOfThraben } from "../cards/sets/dka/white.cards";
-import { island, mountain } from "../cards/sets/lea/colorless.cards";
 import {
     makeInstance,
     makePlayer,
@@ -33,6 +32,10 @@ import {
     type Handler,
 } from "./gameMutationHarness.fixture";
 import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 
 // Retired hand-written twin (ADR 0114): resolved through the registry seam.
 const fireblast = () => getDefinition("b1eb5b2c-1f02-48a6-a287-88eb189d6780");

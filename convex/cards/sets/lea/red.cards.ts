@@ -173,18 +173,6 @@ export const dwarvenWarriors = defineCard(() => ({
     ],
 }));
 
-export const earthElemental = defineCard(() => ({
-    id: "b24b5864-44c0-4bc8-8705-9504f83b2c03",
-    rarity: "uncommon",
-    name: "Earth Elemental",
-    oracleText: "",
-    manaCost: { X: 3, R: 2 },
-    types: ["Creature"],
-    subtypes: ["Elemental"],
-    power: 4,
-    toughness: 5,
-}));
-
 // Earthbind — "Enchant creature. Enchanted creature loses flying. When
 // Earthbind enters, if enchanted creature has flying, Earthbind deals 2
 // damage to that creature." (CR 613.1a keyword removal, layer 6). The
@@ -320,18 +308,6 @@ export const falseOrders = defineCard(() => ({
             ctx.becomeUnblocked(attackerId);
         }
     },
-}));
-
-export const fireElemental = defineCard(() => ({
-    id: "da237992-2919-4e37-8f56-2164095f59b5",
-    rarity: "uncommon",
-    name: "Fire Elemental",
-    oracleText: "",
-    manaCost: { X: 3, R: 2 },
-    types: ["Creature"],
-    subtypes: ["Elemental"],
-    power: 5,
-    toughness: 4,
 }));
 
 // CR 601.2f: costs {1} more per extra target. CR 120.1: damage divided
@@ -491,42 +467,6 @@ export const goblinKing = defineCard(() => ({
             keyword: "mountainwalk",
         },
     ],
-}));
-
-export const grayOgre = defineCard(() => ({
-    id: "73ae5276-b607-4f23-a9d2-e8cc7b8e3693",
-    rarity: "common",
-    name: "Gray Ogre",
-    oracleText: "",
-    manaCost: { X: 2, R: 1 },
-    types: ["Creature"],
-    subtypes: ["Ogre"],
-    power: 2,
-    toughness: 2,
-}));
-
-export const hillGiant = defineCard(() => ({
-    id: "0ddb98e8-13fe-4786-83f7-b72c56db135a",
-    rarity: "common",
-    name: "Hill Giant",
-    oracleText: "",
-    manaCost: { X: 3, R: 1 },
-    types: ["Creature"],
-    subtypes: ["Giant"],
-    power: 3,
-    toughness: 3,
-}));
-
-export const hurloonMinotaur = defineCard(() => ({
-    id: "78a9088f-8755-47cb-aa93-51d992ccab90",
-    rarity: "common",
-    name: "Hurloon Minotaur",
-    oracleText: "",
-    manaCost: { X: 1, R: 2 },
-    types: ["Creature"],
-    subtypes: ["Minotaur"],
-    power: 2,
-    toughness: 3,
 }));
 
 // Ironclaw Orcs — "Ironclaw Orcs can't block creatures with power 2 or
@@ -701,18 +641,6 @@ export const manabarbs = defineCard(() => ({
             ],
         }),
     ],
-}));
-
-export const monssGoblinRaiders = defineCard(() => ({
-    id: "b4eb3db3-6a7c-488a-9433-d5d1d3133816",
-    rarity: "common",
-    name: "Mons's Goblin Raiders",
-    oracleText: "",
-    manaCost: { R: 1 },
-    types: ["Creature"],
-    subtypes: ["Goblin"],
-    power: 1,
-    toughness: 1,
 }));
 
 // Orcish Artillery — "{T}: Orcish Artillery deals 2 damage to any target and

@@ -26,14 +26,15 @@ import { getLegalActions, mvFilterUsesX } from "../../gre/rules";
 import { manaValue } from "../../gre/constants";
 import type { CardDefinition, TargetRequirement } from "../types";
 import type { CardInstanceState, GameState } from "../../gre/state";
-import {
-    plains,
-    island,
-    swamp,
-    mountain,
-    forest,
-} from "../sets/lea/colorless.cards";
 import { makeInstance, makePlayer, makeState, pushSpell } from "./setup.helper";
+import { getDefinition } from "../index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
+const swamp = () => getDefinition("6176936d-72e2-4205-8871-4c5a4f1cb2d8");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 
 const BASIC_BY_COLOR: Record<string, CardDefinition> = {
     W: plains(),

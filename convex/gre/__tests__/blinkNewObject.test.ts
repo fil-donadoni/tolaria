@@ -46,11 +46,14 @@ import type { CardDefinition } from "../../cards/types";
 import { getDefinition } from "../../cards";
 import { withTemporaryDefinition } from "../../cards/registry";
 import { lightningBolt } from "../../cards/sets/lea/red.cards";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import { holyStrength } from "../../cards/sets/lea/white.cards";
 import { ironManArmor } from "../../cards/sets/msh/colorless.cards";
 import { getEffectivePower, getEffectiveToughness } from "../layers";
 import { projectPublicState } from "../../gameProjections";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 function build(spec: ScenarioSpec): GameState {
     return buildStateFromScenario(

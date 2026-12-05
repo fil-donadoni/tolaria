@@ -52,7 +52,10 @@ import {
 } from "./fixtures/manaSubstitutionScopeProbe.fixture";
 import { makeInstance, makeState } from "../../cards/__tests__/setup.helper";
 import { sunglassesOfUrza } from "../../cards/sets/lea/index.cards";
-import { forest } from "../../cards/sets/lea/index.cards";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 
 describe("CR 609.4b — an UNSCOPED mana-substitution static is untouched", () => {
     it("Sunglasses of Urza still reaches every cost, named activation or not", () => {

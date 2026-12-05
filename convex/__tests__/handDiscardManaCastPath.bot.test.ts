@@ -14,8 +14,6 @@
 import { describe, expect, it } from "vitest";
 import { announceCast, tapForPayment } from "../game";
 
-import { plains } from "../cards/sets/lea/colorless.cards";
-import { grizzlyBears } from "../cards/sets/lea/green.cards";
 import {
     makeInstance,
     makePlayer,
@@ -35,6 +33,11 @@ import {
     type Handler,
 } from "./gameMutationHarness.fixture";
 import { getDefinition } from "../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const serraAngel = () => getDefinition("f8ac5006-91bd-4803-93da-f87cf196dd2f");

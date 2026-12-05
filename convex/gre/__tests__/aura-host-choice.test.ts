@@ -21,9 +21,6 @@ import {
 import {
     unholyStrength,
     controlMagic,
-    grizzlyBears,
-    savannahLions,
-    mountain,
     warpArtifact,
 } from "../../cards/sets/lea/index.cards";
 import { guardianBeast } from "../../cards/sets/arn/index.cards";
@@ -31,6 +28,13 @@ import { registerTokenDefinition } from "../../cards";
 import type { CardDefinition } from "../../cards/types";
 
 import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const savannahLions = () =>
+    getDefinition("d05b92bd-797e-413f-a8b0-32e0937a1ee0");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const whiteKnight = () => getDefinition("50abfba8-c9f9-4ebf-965a-4b425fe83129");

@@ -32,7 +32,10 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import { naturalOrder } from "../../cards/sets/vis/index.cards";
 import { soulExchange } from "../../cards/sets/fem/index.cards";
-import { grizzlyBears } from "../../cards/sets/lea/index.cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 describe("announceCast — unpayable additional-cost sacrifice (issue #944)", () => {
     it("Natural Order: assertLegalAction rejects cleanly with no green creature (no crash)", () => {

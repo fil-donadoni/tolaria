@@ -13,8 +13,12 @@ import { withTemporaryDefinition } from "../../cards";
 import { giftCost, giftSpellOps } from "../../cards/abilities/gift";
 import type { CardDefinition } from "../../cards/types";
 import { ankhOfMishra } from "../../cards/sets/lea/colorless.cards";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import { enumerateMoves, type Move } from "../moves";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const BOUNCE: CardDefinition = {
     id: "3a0e1b52-7a66-4f2b-9d57-10348a000011",

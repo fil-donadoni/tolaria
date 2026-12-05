@@ -33,13 +33,6 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import { pulseOfLlanowar } from "../../cards/sets/inv/green.cards";
 import { infernalDarkness } from "../../cards/sets/ice/black.cards";
-import { monssGoblinRaiders } from "../../cards/sets/lea/red.cards";
-import {
-    forest,
-    island,
-    mountain,
-    taiga,
-} from "../../cards/sets/lea/colorless.cards";
 import type { Id } from "../../_generated/dataModel";
 import {
     makeMutationCtx,
@@ -47,6 +40,15 @@ import {
     gameStateSeed,
     type Handler,
 } from "../../__tests__/gameMutationHarness.fixture";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const monssGoblinRaiders = () =>
+    getDefinition("b4eb3db3-6a7c-488a-9433-d5d1d3133816");
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
+const taiga = () => getDefinition("60df6592-0b3b-4b87-aeb2-8fa94b4fb7be");
 
 const POOL0 = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
 const FIVE = [{ W: 1 }, { U: 1 }, { B: 1 }, { R: 1 }, { G: 1 }];

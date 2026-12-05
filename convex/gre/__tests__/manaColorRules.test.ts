@@ -19,7 +19,6 @@ import { oracleCard } from "../../oracle/__tests__/oracle.fixture";
 import { falseDawn } from "../../cards/sets/apc/white.cards";
 import { darkRitual } from "../../cards/sets/lea/black.cards";
 import { lightningBolt } from "../../cards/sets/lea/red.cards";
-import { island, mountain } from "../../cards/sets/lea/colorless.cards";
 
 import {
     getManaSubstitutions,
@@ -54,6 +53,10 @@ import {
     type Handler,
 } from "../../__tests__/gameMutationHarness.fixture";
 import { getDefinition } from "../../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 const solRing = getDefinition("c4300d24-1cae-4dd5-be7e-38cc677cf5bd");
 const coalGolem = getDefinition("1ad7692d-5a51-493f-a322-7b615446ea8e");
 

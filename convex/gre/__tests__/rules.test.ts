@@ -19,16 +19,20 @@ import {
     armageddon,
     fireball,
     giantGrowth,
-    grizzlyBears,
     lightningBolt,
-    mountain,
-    plains,
-    savannahLions,
 } from "../../cards/sets/lea/index.cards";
 import { naturalOrder } from "../../cards/sets/vis/index.cards";
 import { soulExchange } from "../../cards/sets/fem/index.cards";
 import { subtlety } from "../../cards/sets/mh2/blue.cards";
 import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
+const savannahLions = () =>
+    getDefinition("d05b92bd-797e-413f-a8b0-32e0937a1ee0");
 
 const crusade = () => getDefinition("057986c7-20c0-4157-b4df-beae4ef5c66d");
 

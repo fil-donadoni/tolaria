@@ -19,7 +19,6 @@ import {
     makePlayer,
     makeState,
 } from "../cards/__tests__/setup.helper";
-import { mountain, grizzlyBears } from "../cards/sets/lea/index.cards";
 
 import type { GameState, PendingCast } from "../gre/state";
 import type { Id } from "../_generated/dataModel";
@@ -30,6 +29,11 @@ import {
     type Handler,
 } from "./gameMutationHarness.fixture";
 import { getDefinition } from "../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 const ancientTomb = getDefinition("30e401e3-282b-4524-87e1-c6cd50cd6d00");
 
 const GAME_ID = "game-1" as Id<"games">;

@@ -18,18 +18,6 @@ import {
 import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 import { stateTrigger } from "../../abilities/triggers/stateTrigger";
 
-export const vodalianSoldiers = defineCard(() => ({
-    id: "7eb50256-9113-4b03-bcef-9aea24be8493", // FEM 31a (canonical art)
-    rarity: "common",
-    name: "Vodalian Soldiers",
-    oracleText: "",
-    manaCost: { X: 1, U: 1 },
-    types: ["Creature"],
-    subtypes: ["Merfolk", "Soldier"],
-    power: 1,
-    toughness: 2,
-}));
-
 // No `imagePrintId` — Scryfall has no printed Camarid token for Homarid
 // Spawning Bed (`all_parts` is empty), so this stays a placeholder-rendered
 // token by design (issue #941 documented exception).

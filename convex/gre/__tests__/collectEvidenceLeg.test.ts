@@ -13,9 +13,13 @@ import { makeInstance } from "../../cards/__tests__/setup.helper";
 import {
     ancestralRecall,
     disenchant,
-    grizzlyBears,
     lightningBolt,
 } from "../../cards/sets/lea/index.cards";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 // Bears 2 + Disenchant 2 + Bolt 1 + Recall 1 = 6.
 const pile = [

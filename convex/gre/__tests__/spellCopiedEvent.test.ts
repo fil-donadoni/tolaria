@@ -49,7 +49,6 @@ import type { CardDefinition, SpellCopiedEvent } from "../../cards/types";
 import {
     fork,
     giantGrowth,
-    grizzlyBears,
     lightningBolt,
 } from "../../cards/sets/lea/index.cards";
 import { chainLightning } from "../../cards/sets/leg/red.cards";
@@ -58,6 +57,10 @@ import { witherbloomApprentice } from "../../cards/sets/stx/multicolor.cards";
 import { sedgemoorWitch } from "../../cards/sets/stx/black.cards";
 import { applyMayPaySubmit } from "../pendingChoiceSubmit";
 import { getDefinition } from "../../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 const emptyTheWarrens = () =>
     getDefinition("952bb27c-c58a-478a-b637-eb4f7e1e0ab4");
 const grapeshot = () => getDefinition("4ee33cb6-768e-44a0-b6f4-b8638aa84330");

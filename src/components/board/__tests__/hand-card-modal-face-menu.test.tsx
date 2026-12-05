@@ -80,8 +80,11 @@ import {
     makeState,
 } from "@convex/cards/__tests__/setup.helper";
 import { sinkIntoStupor } from "@convex/cards/sets/neo/blue.cards";
-import { island } from "@convex/cards/sets/lea/colorless.cards";
-import { hillGiant } from "@convex/cards/sets/lea/red.cards";
+import { getDefinition } from "../../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
+const hillGiant = () => getDefinition("0ddb98e8-13fe-4786-83f7-b72c56db135a");
 
 /** `me` holds Sink into Stupor // Soporific Springs with three Islands, in
  *  their own main phase with an empty stack and a land drop left — so BOTH

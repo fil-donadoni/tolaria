@@ -28,7 +28,6 @@ import {
     makeState,
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import { mishrasFactory } from "../../cards/sets/atq/colorless.cards";
 import { getBasicLandManaColors } from "../../gre/constants";
 import { projectPublicState } from "../../gameProjections";
@@ -42,6 +41,11 @@ import { checkStateBasedActions } from "../../gre/sba";
 import { resolveTopOfStack } from "../../gre/state";
 import { compileCard } from "../compile";
 import type { CompiledDefinition, OracleCard } from "../types";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const AURA = "Enchantment — Aura";
 

@@ -22,7 +22,7 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import { preloadDefinitions, registerTokenDefinition } from "../../cards";
 import type { CardDefinition } from "../../cards/types";
-import { counterspell, grizzlyBears } from "../../cards/sets/lea/index.cards";
+import { counterspell } from "../../cards/sets/lea/index.cards";
 import { containmentPriest } from "../../cards/sets/c14/white.cards";
 import { wormsOfTheEarth } from "../../cards/sets/drk/black.cards";
 import { voiceOfAll } from "../../cards/sets/pls/white.cards";
@@ -30,6 +30,11 @@ import {
     elspethStormSlayer,
     sageOfTheSkies,
 } from "../../cards/sets/tdm/white.cards";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 // Base-owned `data/catalogue` (ADR 0157) lacks a card this PR ships.
 preloadDefinitions([sageOfTheSkies()]);

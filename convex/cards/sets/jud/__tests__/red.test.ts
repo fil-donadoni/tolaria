@@ -23,9 +23,13 @@ import {
 import { checkStateBasedActions } from "../../../../gre/sba";
 import { projectPublicState } from "../../../../gameProjections";
 import { anger } from "../red.cards";
-import { grizzlyBears } from "../../lea/green.cards";
-import { mountain, taiga } from "../../lea/colorless.cards";
 import { getDefinition } from "../../../index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
+const taiga = () => getDefinition("60df6592-0b3b-4b87-aeb2-8fa94b4fb7be");
 
 const humility = () => getDefinition("a2fb7128-806b-4148-80fe-eb967f248021");
 

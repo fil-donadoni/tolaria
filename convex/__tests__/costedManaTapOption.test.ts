@@ -28,10 +28,8 @@ import {
 } from "../cards/__tests__/setup.helper";
 import { arenaOfGlory } from "../cards/sets/mh3/colorless.cards";
 import { springheartNantuko } from "../cards/sets/mh3/green.cards";
-import { mountain, forest as forestCard } from "../cards/sets/lea/index.cards";
 import { getCardByName } from "../cards";
 import { buildAutoTapSources, solveSmartAutoTap } from "../gre/autoTap";
-import { grizzlyBears } from "../cards/sets/lea/green.cards";
 import { lightningBolt } from "../cards/sets/lea/red.cards";
 import { resolveTopOfStack } from "../gre/state";
 import type { GameState, ManaSubstitution, PendingCast } from "../gre/state";
@@ -42,6 +40,13 @@ import {
     gameStateSeed,
     type Handler,
 } from "./gameMutationHarness.fixture";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
+const forestCard = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const GAME_ID = "game-1" as Id<"games">;
 

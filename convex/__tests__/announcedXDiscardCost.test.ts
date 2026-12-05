@@ -36,8 +36,7 @@ import {
 } from "../game";
 import { getPlayer, resolveTopOfStack } from "../gre/state";
 import { sickeningDreams } from "../cards/sets/tor/index.cards";
-import { grizzlyBears, lightningBolt } from "../cards/sets/lea/index.cards";
-import { swamp } from "../cards/sets/lea/colorless.cards";
+import { lightningBolt } from "../cards/sets/lea/index.cards";
 import {
     makeInstance,
     makePlayer,
@@ -51,6 +50,12 @@ import {
     type Handler,
 } from "./gameMutationHarness.fixture";
 import { checkStateBasedActions } from "../gre/sba";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const swamp = () => getDefinition("6176936d-72e2-4205-8871-4c5a4f1cb2d8");
 
 type AnnounceCastArgs = {
     gameId: Id<"games">;

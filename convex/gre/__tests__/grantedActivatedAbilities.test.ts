@@ -27,13 +27,15 @@ import {
 import { getProducibleManaOptions, getLegalActions } from "../rules";
 import { validateEffectScript } from "../effects/validate";
 import { projectPublicState } from "../../gameProjections";
-import { forest } from "../../cards/sets/lea/colorless.cards";
 import type { Id } from "../../_generated/dataModel";
 import {
     gameStateSeed,
     makeMutationCtx,
     runMutation,
 } from "../../__tests__/gameMutationHarness.fixture";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 
 // ── Fixtures ────────────────────────────────────────────────────────────────
 //

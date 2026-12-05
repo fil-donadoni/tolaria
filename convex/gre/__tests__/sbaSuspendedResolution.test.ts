@@ -25,7 +25,10 @@ import { sweepUnlessResolutionSuspended } from "../pendingChoiceResume";
 import { refreshExpectedInput } from "../expectedInput";
 import { checkStateBasedActions } from "../sba";
 import { resolveTopOfStack, type GameState } from "../state";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const GAME_ID = "game-1" as Id<"games">;
 const traumaticCritique = getDefinition("2a812fa7-4599-4e25-97db-20ffc6bc0b26");

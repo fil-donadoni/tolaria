@@ -18,7 +18,6 @@
 import { describe, it, expect } from "vitest";
 import { upkeepDiscardOrElseTrigger } from "../upkeepDiscardOrElse";
 import { registerTokenDefinition, getDefinition } from "../..";
-import { grizzlyBears } from "../../sets/lea/index.cards";
 import { necropotence } from "../../sets/ice/index.cards";
 import { resolveTopOfStack } from "../../../gre/state";
 import type {
@@ -35,6 +34,10 @@ import {
     makePlayer,
     makeState,
 } from "../../__tests__/setup.helper";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const FIXTURE_ID = "test-fixture:upkeep-discard-ward-1129";
 

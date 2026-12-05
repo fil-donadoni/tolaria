@@ -11,7 +11,6 @@ import {
 import type { CardDefinition } from "../cards/types";
 import { soulBurn } from "../cards/sets/ice/black.cards";
 import { drainLife } from "../cards/sets/lea/black.cards";
-import { swamp } from "../cards/sets/lea/colorless.cards";
 import {
     makeInstance,
     makePlayer,
@@ -36,6 +35,9 @@ import {
     type Handler,
 } from "./gameMutationHarness.fixture";
 import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const swamp = () => getDefinition("6176936d-72e2-4205-8871-4c5a4f1cb2d8");
 
 const stoneCalendar = () =>
     getDefinition("a49ba1a5-33b1-40f2-9780-26139ed829d7");

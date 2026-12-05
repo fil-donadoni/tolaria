@@ -3,8 +3,12 @@
 // reading them positionally ({ target: 0 }, { target: 1 }).
 import type { CardDefinition, TargetRequirement } from "../../cards/types";
 import { enteredTrigger } from "../../cards/abilities/triggers/enteredTrigger";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import type { StackItem } from "../state";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 export const GROUPS_CARD_ID = "test-trigger-target-groups";
 export const GROUPS_ABILITY_ID = "test-trigger-target-groups-etb";

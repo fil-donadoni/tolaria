@@ -14,8 +14,7 @@ import {
     makeState,
 } from "../cards/__tests__/setup.helper";
 import { hullBreach } from "../cards/sets/pls/multicolor.cards";
-import { grizzlyBears, plains } from "../cards/sets/lea/index.cards";
-import { fork, hillGiant } from "../cards/sets/lea/red.cards";
+import { fork } from "../cards/sets/lea/red.cards";
 import {
     withTemporaryDefinition,
     withTemporaryDefinitionAsync,
@@ -38,6 +37,13 @@ import {
 import { applyPendingChoiceSubmit } from "../gre/pendingChoiceSubmit";
 import { compactState, expandState } from "../gre/serialize";
 import { GOLDEN_FIXTURES } from "../oracle/grammar/fixtures";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
+const hillGiant = () => getDefinition("0ddb98e8-13fe-4786-83f7-b72c56db135a");
 
 const PING: SpellMode = {
     id: "ping",

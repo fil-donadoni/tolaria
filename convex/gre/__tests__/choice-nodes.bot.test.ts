@@ -64,14 +64,18 @@ import {
     makeInstance,
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
-import { crawWurm, grizzlyBears } from "../../cards/sets/lea/green.cards";
 import { illusionaryTerrain } from "../../cards/sets/ice/blue.cards";
-import { forest } from "../../cards/sets/lea/colorless.cards";
 import { lightningBolt } from "../../cards/sets/lea/red.cards";
 
 import { kavuChameleon } from "../../cards/sets/inv/green.cards";
 import { motherOfRunes } from "../../cards/sets/ulg/white.cards";
 import { getDefinition } from "../../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const crawWurm = () => getDefinition("bfed1a95-bd67-4e16-a781-81866028af2f");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 const mindStone = () => getDefinition("162e81d3-6cd4-4cb8-8ed8-cfbd8d34ca71");
 const blackLotus = getDefinition("b0faa7f2-b547-42c4-a810-839da50dadfe");
 

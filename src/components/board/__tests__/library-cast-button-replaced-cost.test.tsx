@@ -26,7 +26,6 @@ import {
 } from "~/hooks/usePendingChoiceBuffer";
 import { getDefinition } from "@convex/cards";
 import { fireball } from "@convex/cards/sets/lea/red.cards";
-import { island } from "@convex/cards/sets/lea/colorless.cards";
 import { getCardByName } from "@convex/cards";
 import { withTemporaryDefinition } from "@convex/cards/registry";
 import {
@@ -71,6 +70,9 @@ vi.mock("@convex/_generated/api", () => ({
 }));
 
 import LibraryCastButton from "../library-cast-button";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
 
 // Retired hand-written twin (ADR 0114): resolved through the registry seam.
 const gush = () => getDefinition("e755bbef-bf34-49c0-ae72-d70e3599de52");

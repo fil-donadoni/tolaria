@@ -7,7 +7,6 @@ import { describe, it, expect } from "vitest";
 import { announceCast, activateAbilityOnState } from "../game";
 import { toxicDeluge } from "../cards/sets/c13/index.cards";
 import { darkRitual } from "../cards/sets/lea/black.cards";
-import { swamp } from "../cards/sets/lea/colorless.cards";
 import { aladdinsLamp } from "../cards/sets/arn/colorless.cards";
 import {
     makeInstance,
@@ -23,6 +22,10 @@ import {
     gameStateSeed,
     type Handler,
 } from "./gameMutationHarness.fixture";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const swamp = () => getDefinition("6176936d-72e2-4205-8871-4c5a4f1cb2d8");
 
 type AnnounceCastArgs = {
     gameId: Id<"games">;

@@ -6,7 +6,6 @@ import { wardAbility } from "../../cards/abilities/ward";
 import { walkHandWrittenDefinitions } from "../../cards/catalogue";
 import { MECHANICS_REGISTRY } from "../../cards/mechanicsRegistry";
 import { withTemporaryDefinition } from "../../cards/registry";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import type { CardDefinition } from "../../cards/types";
 import { dslRealizedAbilityValueById } from "../cardValue";
 import {
@@ -14,6 +13,11 @@ import {
     creatureValueRaw,
     keywordBonusFor,
 } from "../creatureBody";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 /** A concrete declared string per registry row whose `staticAbilities` form is
  *  parametrized — the table prices the family, the census feeds it an example. */

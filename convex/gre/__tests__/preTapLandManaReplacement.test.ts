@@ -35,7 +35,6 @@ import { nakedSingularity } from "../../cards/sets/ice/colorless.cards";
 import { darkRitual } from "../../cards/sets/lea/black.cards";
 
 import { ancestralRecall } from "../../cards/sets/lea/blue.cards";
-import { forest, island, mountain } from "../../cards/sets/lea/colorless.cards";
 import type { Id } from "../../_generated/dataModel";
 import {
     makeMutationCtx,
@@ -44,6 +43,11 @@ import {
     type Handler,
 } from "../../__tests__/gameMutationHarness.fixture";
 import { getDefinition } from "../../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 const llanowarElves = getDefinition("d4f1cc9e-4f99-4c26-ac1b-8ef069fa8ceb");
 
 const POOL0 = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };

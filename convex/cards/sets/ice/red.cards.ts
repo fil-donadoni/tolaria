@@ -167,18 +167,6 @@ export const avalanche = defineCard(() => ({
         },
     ],
 }));
-// Balduvian Barbarians — {1}{R}{R} 3/2 vanilla Human Barbarian (CR 302).
-export const balduvianBarbarians = defineCard(() => ({
-    id: "efeabe8e-8107-4d19-8a43-362aa79cdd92",
-    name: "Balduvian Barbarians",
-    rarity: "common",
-    oracleText: "",
-    manaCost: { X: 1, R: 2 },
-    types: ["Creature"],
-    subtypes: ["Human", "Barbarian"],
-    power: 3,
-    toughness: 2,
-}));
 // Balduvian Hydra — {X}{R}{R} 0/1 Hydra. Enters with X +1/+0 counters (CR 122.1 /
 // 614.1c `entersWith` with `count: "X"`, the Iceberg pattern). "Remove a +1/+0
 // counter: Prevent the next 1 damage to it this turn" is a counter-removal-cost
@@ -2188,18 +2176,6 @@ export const stonehands = defineCard(() => ({
             },
         },
     ],
-}));
-// Tor Giant — {3}{R} 3/3 vanilla Giant (CR 302).
-export const torGiant = defineCard(() => ({
-    id: "7ef8f279-1a10-4685-99d6-bc971a7f922b",
-    name: "Tor Giant",
-    rarity: "common",
-    oracleText: "",
-    manaCost: { X: 3, R: 1 },
-    types: ["Creature"],
-    subtypes: ["Giant"],
-    power: 3,
-    toughness: 3,
 }));
 // Total War — {3}{R} Enchantment. "Whenever a player attacks with one or more
 // creatures, destroy all untapped non-Wall creatures that player controls that

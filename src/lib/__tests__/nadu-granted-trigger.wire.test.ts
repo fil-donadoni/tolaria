@@ -13,7 +13,6 @@
 import { describe, it, expect } from "vitest";
 import { getTriggeredAbilityOracleText } from "../card-utils";
 import { naduWingedWisdom } from "../../../convex/cards/sets/mh3/multicolor.cards";
-import { grizzlyBears } from "../../../convex/cards/sets/lea/green.cards";
 import {
     makeInstance,
     makePlayer,
@@ -24,6 +23,11 @@ import {
     type StackItem,
 } from "../../../convex/gre/state";
 import { projectPublicState } from "../../../convex/gameProjections";
+import { getDefinition } from "../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 describe("Nadu's granted trigger renders on the stack (frontend wiring)", () => {
     it("resolves the granted ability's oracle text off a PROJECTED stack item", () => {

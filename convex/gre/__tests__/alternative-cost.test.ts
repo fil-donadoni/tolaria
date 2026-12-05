@@ -45,13 +45,6 @@ import {
     type PendingTarget,
 } from "../state";
 import { registerTokenDefinition } from "../../cards";
-import {
-    island,
-    mountain,
-    forest,
-    swamp,
-    grizzlyBears,
-} from "../../cards/sets/lea/index.cards";
 import { snuffOut } from "../../cards/sets/mmq/black.cards";
 import { thaliaGuardianOfThraben } from "../../cards/sets/dka/white.cards";
 import { ragavanNimblePilferer } from "../../cards/sets/mh2/red.cards";
@@ -73,6 +66,14 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const swamp = () => getDefinition("6176936d-72e2-4205-8871-4c5a4f1cb2d8");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const planarGate = () => getDefinition("dd27f0fe-c032-4f61-9f3d-98a6d2e2c426");
 const gloom = () => getDefinition("a8d10bc7-daeb-4c0d-9e4a-8eae8d11699f");

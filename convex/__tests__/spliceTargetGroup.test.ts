@@ -24,7 +24,6 @@ import {
     makePlayer,
     makeState,
 } from "../cards/__tests__/setup.helper";
-import { grizzlyBears } from "../cards/sets/lea/green.cards";
 import { lavaSpike } from "../cards/sets/chk/red.cards";
 import { withTemporaryDefinitionAsync } from "../cards";
 import type { CardDefinition } from "../cards/types";
@@ -44,6 +43,11 @@ import {
 } from "../gre/state";
 import { projectPublicState } from "../gameProjections";
 import { spliceCostId } from "../gre/splice";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 /** Glacial Ray's compiled definition, as `oracle:compile` writes it. */
 const GLACIAL_RAY: CardDefinition = {

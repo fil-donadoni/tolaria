@@ -16,11 +16,7 @@ import {
     makeState,
 } from "../cards/__tests__/setup.helper";
 import { collectiveBrutality } from "../cards/sets/emn/black.cards";
-import {
-    grizzlyBears,
-    lightningBolt,
-    plains,
-} from "../cards/sets/lea/index.cards";
+import { lightningBolt } from "../cards/sets/lea/index.cards";
 import { withTemporaryDefinitionAsync } from "../cards";
 import {
     announceCast,
@@ -39,6 +35,12 @@ import { getPlayer, resolveTopOfStack, type GameState } from "../gre/state";
 import { projectPublicState } from "../gameProjections";
 import { applyPendingChoiceSubmit } from "../gre/pendingChoiceSubmit";
 import { compactState, expandState } from "../gre/serialize";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
 
 const SPELL = "brutality";
 const BASE = { gameId: "game-1" as Id<"games">, playerId: "p1" };

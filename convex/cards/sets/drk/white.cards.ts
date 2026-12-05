@@ -17,18 +17,6 @@ import { drawTrigger } from "../../abilities/triggers/drawTrigger";
 // via the generic permanent-resolution path, CR 608.3).
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const squire = defineCard(() => ({
-    id: "374df061-ebd2-4f1f-9a6e-7940a49197a9",
-    rarity: "common",
-    name: "Squire",
-    oracleText: "",
-    manaCost: { X: 1, W: 1 },
-    types: ["Creature"],
-    subtypes: ["Human", "Soldier"],
-    power: 1,
-    toughness: 2,
-}));
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Keyword creatures (CR 702 — keywords map to `staticAbilities[]`; combat /
 // rules tests exercise them generically, so a definition snapshot suffices).

@@ -13,8 +13,6 @@ import type {
 } from "@convex/cards/types";
 import { withTemporaryDefinitionAsync } from "@convex/cards";
 import { hullBreach } from "@convex/cards/sets/pls/multicolor.cards";
-import { grizzlyBears } from "@convex/cards/sets/lea/green.cards";
-import { hillGiant } from "@convex/cards/sets/lea/red.cards";
 import { announceCast, selectTargets } from "@convex/game";
 import { projectPublicState } from "@convex/gameProjections";
 import type { GameState } from "@convex/gre/state";
@@ -34,6 +32,12 @@ import {
     formatModeTargetProvenance,
     modeTargetProvenance,
 } from "../mode-target-provenance";
+import { getDefinition } from "../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const hillGiant = () => getDefinition("0ddb98e8-13fe-4786-83f7-b72c56db135a");
 
 const PING: SpellMode = {
     id: "ping",

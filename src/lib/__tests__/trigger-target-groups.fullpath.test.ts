@@ -15,7 +15,6 @@ import {
     makePlayer,
     makeState,
 } from "@convex/cards/__tests__/setup.helper";
-import { grizzlyBears } from "@convex/cards/sets/lea/green.cards";
 import { withTemporaryDefinition } from "@convex/cards/registry";
 import { applyOneTargetSelection } from "@convex/game";
 import { raiseTriggerTargetSelection } from "@convex/gre/rules";
@@ -24,6 +23,11 @@ import {
     groupsCard,
     groupsTrigger,
 } from "@convex/gre/__tests__/triggerTargetGroups.helper";
+import { getDefinition } from "../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 function bear(id: string, controllerId: string) {
     return makeInstance(grizzlyBears().id, {

@@ -18,10 +18,10 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import { removePermanentTo, resolveTopOfStack, type GameState } from "../state";
 import { checkStateBasedActions } from "../sba";
-import { getAllCards } from "../../cards/index";
+import { getAllCatalogueCards } from "../../cards/catalogue";
 
 function cardId(name: string): string {
-    const def = getAllCards().find((c) => c.name === name);
+    const def = getAllCatalogueCards().find((c) => c.name === name);
     if (!def) throw new Error(`card not registered: ${name}`);
     return def.id;
 }

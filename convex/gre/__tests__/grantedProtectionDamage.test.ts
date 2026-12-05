@@ -19,11 +19,16 @@ import {
     resolveActivated,
 } from "../../cards/__tests__/setup.helper";
 import { withTemporaryDefinition } from "../../cards/registry";
-import { crawWurm, grizzlyBears } from "../../cards/sets/lea/green.cards";
 import type { CardDefinition } from "../../cards/types";
 import { checkStateBasedActions } from "../sba";
 import { resolveTopOfStack } from "../state";
 import type { CardInstanceState, GameState } from "../state";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const crawWurm = () => getDefinition("bfed1a95-bd67-4e16-a781-81866028af2f");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const PYROCLASM = "88040748-ad76-4b9a-bd4e-87e5980e9816"; // red Sorcery, untargeted sweep
 const SOURCE_ID = "granted-protection-fight-source";

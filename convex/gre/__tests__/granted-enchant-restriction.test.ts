@@ -32,14 +32,16 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
-import {
-    grizzlyBears,
-    mountain,
-    controlMagic,
-} from "../../cards/sets/lea/index.cards";
+import { controlMagic } from "../../cards/sets/lea/index.cards";
 import { registerTokenDefinition } from "../../cards";
 import { enteredTrigger } from "../../cards/abilities/triggers/enteredTrigger";
 import type { CardDefinition } from "../../cards/types";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 
 // The Necromancy shape (PRD #1975), as a test-only definition: an enchantment
 // that is NOT printed as an Aura and has NO cast-time `targetRequirement`, and

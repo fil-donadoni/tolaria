@@ -8,13 +8,15 @@
 
 import { describe, it, expect } from "vitest";
 import { castProhibitionReason } from "@convex/cards/castRestrictions";
-import {
-    brandOfIllOmen,
-    balduvianBears,
-    blizzard,
-    snowCoveredForest,
-} from "@convex/cards/sets/ice/index.cards";
+import { brandOfIllOmen, blizzard } from "@convex/cards/sets/ice/index.cards";
 import type { CardInstance, Player } from "~/types/game";
+import { getDefinition } from "../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const balduvianBears = () =>
+    getDefinition("ef5297cb-e763-4871-9cd3-0e2dbcc52095");
+const snowCoveredForest = () =>
+    getDefinition("4c0ad95c-d62c-4138-ada0-fa39a63a449e");
 
 function inst(
     cardId: string,

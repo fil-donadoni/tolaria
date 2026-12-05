@@ -237,18 +237,6 @@ export const cockatrice = defineCard(() => ({
     delayedTriggers: [cockatriceCombatKill.delayed],
 }));
 
-export const crawWurm = defineCard(() => ({
-    id: "bfed1a95-bd67-4e16-a781-81866028af2f",
-    rarity: "common",
-    name: "Craw Wurm",
-    oracleText: "",
-    manaCost: { X: 4, G: 2 },
-    types: ["Creature"],
-    subtypes: ["Wurm"],
-    power: 6,
-    toughness: 4,
-}));
-
 // Force of Nature — "Trample. At the beginning of your upkeep, this
 // creature deals 8 damage to you unless you pay {G}{G}{G}{G}." (CR 702.19
 // trample, CR 603.6a phase trigger, CR 117.3a may-pay; on decline the
@@ -534,18 +522,6 @@ export const instillEnergy = defineCard(() => ({
             },
         },
     ],
-}));
-
-export const ironrootTreefolk = defineCard(() => ({
-    id: "b93c5869-7777-44bb-967a-e9439b25ced4",
-    rarity: "common",
-    name: "Ironroot Treefolk",
-    oracleText: "",
-    manaCost: { X: 4, G: 1 },
-    types: ["Creature"],
-    subtypes: ["Treefolk"],
-    power: 3,
-    toughness: 5,
 }));
 
 // Kudzu — "Enchant land. When enchanted land becomes tapped, destroy it. That

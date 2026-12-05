@@ -17,7 +17,12 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
-import { grizzlyBears, controlMagic } from "../../cards/sets/lea/index.cards";
+import { controlMagic } from "../../cards/sets/lea/index.cards";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 describe("hasControlledSinceTurnStart (CR 400.7 entry stamp + control ledger)", () => {
     it("is true for a permanent that was already there when the turn began", () => {

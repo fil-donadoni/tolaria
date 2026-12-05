@@ -30,8 +30,11 @@ import {
     makeState,
 } from "../../convex/cards/__tests__/setup.helper";
 import { grizzlyBears } from "../../convex/cards/sets/lea/green.cards";
-import { hillGiant } from "../../convex/cards/sets/lea/red.cards";
+import { getDefinition } from "../../convex/cards/index";
 import type { GameState } from "../../convex/gre/state";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const hillGiant = () => getDefinition("0ddb98e8-13fe-4786-83f7-b72c56db135a");
 
 const HUMAN = "user123-p1";
 const BOT = "user123-p2";

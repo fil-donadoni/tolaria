@@ -10,7 +10,6 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import { preloadDefinitions } from "../../cards";
 import { withTemporaryDefinition } from "../../cards/registry";
-import { mountain, plains } from "../../cards/sets/lea/colorless.cards";
 import type { CardDefinition } from "../../cards/types";
 import { choiceCandidates } from "../ai/choiceCandidates";
 import { dslRealizedAbilityValueById } from "../cardValue";
@@ -23,6 +22,11 @@ import {
     type GameState,
 } from "../state";
 import { darkRitual } from "../../cards/sets/lea/black.cards";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
 
 preloadDefinitions([plains(), mountain()]);
 

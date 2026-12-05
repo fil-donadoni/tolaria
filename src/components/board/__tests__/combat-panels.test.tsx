@@ -12,9 +12,12 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
 import type { CardInstance, Combat, Player } from "~/types/game";
-import { grizzlyBears } from "@convex/cards/sets/lea/green.cards";
 import { GameContext } from "~/hooks/useGameContext";
 import { getDefinition } from "@convex/cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 const llanowarElves = getDefinition("d4f1cc9e-4f99-4c26-ac1b-8ef069fa8ceb");
 
 // The dock's own BandFormationPanel calls useMutation (createBand/removeBand)

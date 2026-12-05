@@ -44,8 +44,11 @@ import {
     openMadnessWindowCard,
 } from "../madness";
 import { anjesRavager } from "../../cards/sets/c19/red.cards";
-import { grizzlyBears } from "../../cards/sets/lea/index.cards";
 import { getDefinition } from "../../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 const baskingRootwalla = () =>
     getDefinition("1a67768a-6cd9-4163-b941-752f29c87a8d");
 

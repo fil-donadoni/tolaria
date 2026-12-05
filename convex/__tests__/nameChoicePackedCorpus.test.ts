@@ -59,7 +59,7 @@ describe("name-a-card validation over the packed corpus (issue #4166)", () => {
         // adventure's spell half is a name of its own.
         const expected: [string, boolean][] = [
             [COMPILED, true],
-            ["Forest", true],
+            ["Mountain Stronghold", true],
             ["Wax // Wane", false],
             ["Wax", true],
             ["Wane", true],
@@ -77,7 +77,11 @@ describe("name-a-card validation over the packed corpus (issue #4166)", () => {
     it("still applies a characteristic restriction, building only the named card", () => {
         const before = packedCards.packedCorpusInflations();
         expect(
-            packedSubmit.isLegalNamedCard(STATE, head("no-land"), "Forest")
+            packedSubmit.isLegalNamedCard(
+                STATE,
+                head("no-land"),
+                "Mountain Stronghold"
+            )
         ).toBe(false);
         expect(
             packedSubmit.isLegalNamedCard(STATE, head("no-land"), COMPILED)

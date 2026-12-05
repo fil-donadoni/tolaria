@@ -13,7 +13,6 @@ import {
     makeState,
     pushSpell,
 } from "../cards/__tests__/setup.helper";
-import { plains } from "../cards/sets/lea/colorless.cards";
 import { submitMayPay } from "../game";
 import { projectFullState, projectPublicState } from "../gameProjections";
 import { mayPayAutoTapInputs } from "../gre/mayPayAutoTap";
@@ -31,6 +30,10 @@ import {
     runMutation,
     type Handler,
 } from "./gameMutationHarness.fixture";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
 
 const GAME_ID = "game-1" as Id<"games">;
 

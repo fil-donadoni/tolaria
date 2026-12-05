@@ -27,7 +27,11 @@ import {
     makePlayer,
     makeState,
 } from "../../../__tests__/setup.helper";
-import { grizzlyBears } from "../../../sets/lea/index.cards";
+import { getDefinition } from "../../../index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 // Conspiracy (MMQ) — "Creatures you control are the chosen type." (layer 4).
 const CONSPIRACY_ID = "411c9f22-2df0-4a63-b2be-fa02612a6ef8";

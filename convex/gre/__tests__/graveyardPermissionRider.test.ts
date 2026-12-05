@@ -43,13 +43,14 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import { serraParagon } from "../../cards/sets/dmu/white.cards";
 import { lurrus } from "../../cards/sets/iko/multicolor.cards";
-import {
-    counterspell,
-    grayOgre,
-    hillGiant,
-    mountain,
-    savannahLions,
-} from "../../cards/sets/lea/index.cards";
+import { counterspell } from "../../cards/sets/lea/index.cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grayOgre = () => getDefinition("73ae5276-b607-4f23-a9d2-e8cc7b8e3693");
+const hillGiant = () => getDefinition("0ddb98e8-13fe-4786-83f7-b72c56db135a");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
+const savannahLions = () =>
+    getDefinition("d05b92bd-797e-413f-a8b0-32e0937a1ee0");
 
 const wateryGrave = () => getDefinition("139b90cd-8272-457a-be32-1298145345be");
 const solRing = getDefinition("c4300d24-1cae-4dd5-be7e-38cc677cf5bd");

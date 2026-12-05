@@ -15,12 +15,14 @@ import {
 } from "../state";
 import type { CardType } from "../../cards/types";
 import { getInstanceManaCost, tryGetDefinition } from "../../cards";
-import {
-    armageddon,
-    mountain,
-    plains,
-    savannahLions,
-} from "../../cards/sets/lea/index.cards";
+import { armageddon } from "../../cards/sets/lea/index.cards";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
+const savannahLions = () =>
+    getDefinition("d05b92bd-797e-413f-a8b0-32e0937a1ee0");
 
 // ---------------------------------------------------------------------------
 // Helpers — simulate mutation logic as pure functions

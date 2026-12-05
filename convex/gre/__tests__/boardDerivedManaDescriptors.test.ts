@@ -46,15 +46,16 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 
-import {
-    badlands,
-    forest,
-    island,
-    swamp,
-} from "../../cards/sets/lea/colorless.cards";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import { cityOfShadows } from "../../cards/sets/drk/colorless.cards";
 import { getDefinition } from "../../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const badlands = () => getDefinition("717f6d10-9144-4ade-9ac6-a481cc66b875");
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
+const swamp = () => getDefinition("6176936d-72e2-4205-8871-4c5a4f1cb2d8");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 const gaeasCradle = getDefinition("25b0b816-0583-44aa-9dc5-f3ff48993a51");
 const llanowarElves = getDefinition("d4f1cc9e-4f99-4c26-ac1b-8ef069fa8ceb");
 const fellwarStone = getDefinition("dc47e322-f8b8-4685-b035-fda0cc433e6b");

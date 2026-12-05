@@ -24,7 +24,10 @@ import {
     makePlayer,
     makeState,
 } from "../../../cards/__tests__/setup.helper";
-import { island } from "../../../cards/sets/lea/colorless.cards";
+import { getDefinition } from "../../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
 
 describe("DEFAULT_EVAL_WEIGHTS (issue #2683)", () => {
     it("a TAPPED source is worth strictly less than an untapped one (issue #3377)", () => {

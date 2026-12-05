@@ -28,7 +28,6 @@ import {
 import { raugrinTriome } from "../../cards/sets/iko/colorless.cards";
 import { cyclingAbility } from "../../cards/abilities/cycling";
 import { streetWraith } from "../../cards/sets/fut/black.cards";
-import { grizzlyBears } from "../../cards/sets/lea/index.cards";
 import { trollOfKhazadDum } from "../../cards/sets/ltr/black.cards";
 import { lorienRevealed } from "../../cards/sets/ltr/blue.cards";
 import { applyPendingChoiceSubmit } from "../pendingChoiceSubmit";
@@ -38,6 +37,10 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const CYCLING_ID = "cycling";
 

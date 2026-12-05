@@ -14,7 +14,6 @@ import type {
 import { pendingTargetFiltersFromRequirement } from "@convex/gre/rules";
 import { lordOfTheUndead } from "@convex/cards/sets/pls/black.cards";
 import { dreamsOfTheDead } from "@convex/cards/sets/ice/blue.cards";
-import { balduvianBears } from "@convex/cards/sets/ice/green.cards";
 import {
     checkCardTargetFilters,
     type CardFilterValues,
@@ -22,6 +21,10 @@ import {
 } from "@convex/gre/targetFilters";
 
 import { getDefinition } from "@convex/cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const balduvianBears = () =>
+    getDefinition("ef5297cb-e763-4871-9cd3-0e2dbcc52095");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const kjeldoranWarrior = () =>

@@ -25,8 +25,12 @@ import type {
     StaticEffectStateView,
 } from "../../../types";
 import type { CardInstanceState } from "../../../../gre/state";
-import { grizzlyBears } from "../../lea/index.cards";
 import { jenniferWaltersTheSensationalSheHulk } from "../multicolor.cards";
+import { getDefinition } from "../../../index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const SHE_HULK_TRIGGER = "the-sensational-she-hulk-redirect";
 

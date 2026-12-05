@@ -51,12 +51,16 @@ import {
     hasChoiceCandidateGenerator,
     isSearchableChoiceNode,
 } from "../choiceCandidates";
-import { crawWurm, grizzlyBears } from "../../../cards/sets/lea/green.cards";
-import { island } from "../../../cards/sets/lea/colorless.cards";
 import { preordain } from "../../../cards/sets/m11/blue.cards";
 import { consider } from "../../../cards/sets/mid/blue.cards";
 
 import { getDefinition } from "../../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const crawWurm = () => getDefinition("bfed1a95-bd67-4e16-a781-81866028af2f");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const ornithopter = () => getDefinition("59cc9bdb-7cf2-4795-bac7-ffff605c9eb0");

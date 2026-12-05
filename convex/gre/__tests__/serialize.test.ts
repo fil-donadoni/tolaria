@@ -21,13 +21,8 @@ import {
     animateArtifact,
     cyclopeanTomb,
     lightningBolt,
-    mountain,
-    plains,
-    savannahLions,
-    tundra,
 } from "../../cards/sets/lea/index.cards";
 import { bloodMoon } from "../../cards/sets/drk/red.cards";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import { syncLayer6 } from "../layer6";
 import { tokenDefinitionId, tryGetDefinition } from "../../cards";
 import type { TokenSpec } from "../../cards/types";
@@ -36,6 +31,15 @@ import { checkStateBasedActions } from "../sba";
 import { turnFaceDown } from "../faceDown";
 import { getDefinition } from "../../cards/index";
 import { createInitialGameState } from "../setup";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
+const savannahLions = () =>
+    getDefinition("d05b92bd-797e-413f-a8b0-32e0937a1ee0");
+const tundra = () => getDefinition("a03e8c5b-f4ed-4fd7-ba05-db813ccc05eb");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const crusade = () => getDefinition("057986c7-20c0-4157-b4df-beae4ef5c66d");
 

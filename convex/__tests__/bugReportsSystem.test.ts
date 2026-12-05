@@ -35,13 +35,18 @@ import {
     makePlayer,
     makeState,
 } from "../cards/__tests__/setup.helper";
-import { grizzlyBears, plains } from "../cards/sets/lea/index.cards";
 import { compactState } from "../gre/serialize";
 import type { GameState } from "../gre/state";
 import type { EffectOp } from "../cards/types";
 import type { Id } from "../_generated/dataModel";
 import { unescapeReservedFieldNames } from "../gre/reservedFieldNames";
 import { gameStateSeed, makeMutationCtx } from "./gameMutationHarness.fixture";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
 
 const HIDDEN_HAND = "Secret Hand Spell";
 const HIDDEN_LIBRARY = "Buried Library Card";

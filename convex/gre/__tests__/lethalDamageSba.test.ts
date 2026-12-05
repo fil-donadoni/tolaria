@@ -10,8 +10,14 @@ import { checkStateBasedActions } from "../sba";
 import { drainAutoPasses } from "../phases";
 import { scorchingLava } from "../../cards/sets/inv/red.cards";
 import { incinerate } from "../../cards/sets/ice/red.cards";
-import { giantGrowth, grizzlyBears } from "../../cards/sets/lea/green.cards";
-import { hillGiant, lightningBolt } from "../../cards/sets/lea/red.cards";
+import { giantGrowth } from "../../cards/sets/lea/green.cards";
+import { lightningBolt } from "../../cards/sets/lea/red.cards";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const hillGiant = () => getDefinition("0ddb98e8-13fe-4786-83f7-b72c56db135a");
 
 /**
  * CR 704.3 / 704.5g (issue #5784) — a resolving spell only MARKS lethal damage;

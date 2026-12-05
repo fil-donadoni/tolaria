@@ -24,7 +24,6 @@ import {
     makeState,
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
-import { crawWurm } from "../../cards/sets/lea/green.cards";
 import { lightningBolt } from "../../cards/sets/lea/red.cards";
 import { divineLight } from "../../cards/sets/apc/white.cards";
 import { preloadDefinitions } from "../../cards";
@@ -41,6 +40,10 @@ import {
 import { applyAllCombatDamage, finalizeCleanup } from "../phases";
 import { compactState, expandState } from "../serialize";
 import { checkStateBasedActions } from "../sba";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const crawWurm = () => getDefinition("bfed1a95-bd67-4e16-a781-81866028af2f");
 
 /** p1 holds `mine`, p2 holds `theirs`; both are 6/4 Craw Wurms so a lethal
  *  scan never fires mid-test and the marked damage stays readable. */

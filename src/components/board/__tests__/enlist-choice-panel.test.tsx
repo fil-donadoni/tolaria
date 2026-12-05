@@ -4,8 +4,11 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import type { CardInstance, Combat } from "~/types/game";
 import type { Id } from "@convex/_generated/dataModel";
-import { grizzlyBears } from "@convex/cards/sets/lea/green.cards";
 import { getDefinition } from "@convex/cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 const llanowarElves = getDefinition("d4f1cc9e-4f99-4c26-ac1b-8ef069fa8ceb");
 
 const toggleEnlist = vi.fn(async () => {});

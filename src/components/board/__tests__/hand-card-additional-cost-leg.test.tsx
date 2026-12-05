@@ -79,10 +79,12 @@ import {
     makeState,
 } from "@convex/cards/__tests__/setup.helper";
 import { bitterTriumph } from "@convex/cards/sets/lci/black.cards";
-import {
-    lightningBolt,
-    grizzlyBears,
-} from "@convex/cards/sets/lea/index.cards";
+import { lightningBolt } from "@convex/cards/sets/lea/index.cards";
+import { getDefinition } from "../../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 /** `cardId` in `me`'s hand with mana to spare and `spares` other hand cards,
  *  at `life`, in `me`'s own main phase, with a creature on the opponent's

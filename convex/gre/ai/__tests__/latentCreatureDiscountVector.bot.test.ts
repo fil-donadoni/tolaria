@@ -5,7 +5,6 @@
 // "as though it had flash" takes the flash discount (CR 601.3b / 702.8a).
 import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../../cards";
-import { grizzlyBears } from "../../../cards/sets/lea/green.cards";
 import {
     makeInstance,
     makePlayer,
@@ -16,6 +15,10 @@ import { cardValue, evaluateBreakdown } from "../../evaluate";
 import { latentGraveyardValue } from "../graveyardReach";
 import { DEFAULT_EVAL_WEIGHTS, type EvalWeights } from "../evalWeights";
 import { getDefinition } from "../../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const aluren = () => getDefinition("268403bc-733d-446e-a7c1-abc957c42bc2");
 

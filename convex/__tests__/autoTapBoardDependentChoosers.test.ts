@@ -37,10 +37,6 @@ import {
 import { thornspireVerge } from "../cards/sets/dsk/index.cards";
 
 import { blackManaBattery } from "../cards/sets/leg/index.cards";
-import {
-    grizzlyBears,
-    mountain as leaMountain,
-} from "../cards/sets/lea/index.cards";
 import { getCardByName } from "../cards";
 import type { GameState, PendingCast } from "../gre/state";
 import type { Id } from "../_generated/dataModel";
@@ -51,6 +47,11 @@ import {
     type Handler,
 } from "./gameMutationHarness.fixture";
 import { getDefinition } from "../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const leaMountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 const fellwarStone = getDefinition("dc47e322-f8b8-4685-b035-fda0cc433e6b");
 
 const GAME_ID = "game-1" as Id<"games">;

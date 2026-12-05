@@ -28,12 +28,15 @@ import {
 import { getDefinition } from "../../cards";
 import type { CardType } from "../../cards/types";
 import { nightSoil } from "../../cards/sets/fem/index.cards";
-import { grizzlyBears } from "../../cards/sets/lea/index.cards";
 import {
     makeInstance,
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 // --- mirror of game.ts canPayExileFromGraveyard ----------------------------
 function canPayExileFromGraveyard(

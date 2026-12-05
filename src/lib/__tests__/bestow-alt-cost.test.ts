@@ -24,9 +24,13 @@ import {
 } from "@convex/cards/__tests__/setup.helper";
 import { projectPublicState } from "@convex/gameProjections";
 import { springheartNantuko } from "@convex/cards/sets/mh3/green.cards";
-import { grizzlyBears } from "@convex/cards/sets/lea/index.cards";
 import { affordableAltCostsForCard } from "../card-utils";
 import type { CardInstance, Player } from "~/types/game";
+import { getDefinition } from "../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 /** p1 holds Springheart Nantuko; `hosts` decides whether any creature is on
  *  the battlefield to enchant. Returns the ids the picker would offer. */

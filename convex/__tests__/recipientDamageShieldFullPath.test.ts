@@ -19,8 +19,6 @@ import {
     makePlayer,
     makeState,
 } from "../cards/__tests__/setup.helper";
-import { plains } from "../cards/sets/lea/colorless.cards";
-import { crawWurm } from "../cards/sets/lea/green.cards";
 import { lightningBolt } from "../cards/sets/lea/red.cards";
 import { captainsManeuver } from "../cards/sets/apc/multicolor.cards";
 import { announceCast, selectTargets } from "../game";
@@ -34,6 +32,11 @@ import type { Id } from "../_generated/dataModel";
 import { pushSpell } from "../cards/__tests__/setup.helper";
 import { resolveTopOfStack, type GameState } from "../gre/state";
 import { projectPublicState } from "../gameProjections";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
+const crawWurm = () => getDefinition("bfed1a95-bd67-4e16-a781-81866028af2f");
 
 const SPELL = "maneuver-1";
 const BASE = { gameId: "game-1" as Id<"games">, playerId: "p1" };

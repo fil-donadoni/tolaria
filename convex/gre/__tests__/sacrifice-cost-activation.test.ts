@@ -42,7 +42,6 @@ import {
     priestOfYawgmoth,
     gateToPhyrexia,
 } from "../../cards/sets/atq/index.cards";
-import { grizzlyBears } from "../../cards/sets/lea/index.cards";
 import { legionExtruder } from "../../cards/sets/big/red.cards";
 import { orcGeneral } from "../../cards/sets/drk/red.cards";
 import {
@@ -50,6 +49,10 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const ornithopter = () => getDefinition("59cc9bdb-7cf2-4795-bac7-ffff605c9eb0");

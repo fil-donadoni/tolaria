@@ -11,7 +11,6 @@ import { describe, it, expect } from "vitest";
 import { announceCast, selectTarget } from "../game";
 import { resolveTopOfStack, getPlayer } from "../gre/state";
 import { fieryJustice } from "../cards/sets/ice/multicolor.cards";
-import { grizzlyBears } from "../cards/sets/lea/green.cards";
 import { withTemporaryDefinitionAsync } from "../cards/registry";
 import type { CardDefinition } from "../cards/types";
 import {
@@ -27,6 +26,11 @@ import {
     runMutation,
     type Handler,
 } from "./gameMutationHarness.fixture";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const GAME_ID = "game-1" as Id<"games">;
 

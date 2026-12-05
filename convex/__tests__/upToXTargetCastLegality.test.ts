@@ -26,7 +26,7 @@ import { describe, it, expect } from "vitest";
 import { announceCast } from "../game";
 import { pestInfestation } from "../cards/sets/c21/green.cards";
 import { forceOfVigor } from "../cards/sets/mh1/green.cards";
-import { forest, ankhOfMishra } from "../cards/sets/lea/colorless.cards";
+import { ankhOfMishra } from "../cards/sets/lea/colorless.cards";
 import {
     makeInstance,
     makePlayer,
@@ -39,6 +39,10 @@ import {
     gameStateSeed,
     type Handler,
 } from "./gameMutationHarness.fixture";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 
 const GAME_ID = "game-1" as Id<"games">;
 
