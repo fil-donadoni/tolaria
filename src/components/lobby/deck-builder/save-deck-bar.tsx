@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Reason } from "@convex/formats";
 import { Button } from "~/components/ui/button";
 import { FLOATING_TRIGGER_CLEARANCE } from "~/lib/floating-trigger-clearance";
+import type { DeckUndoSpec } from "~/components/deckbuilder/deckBuilderVariant";
 import DeckLegalityChip from "./deck-legality-chip";
 
 interface SaveDeckBarProps {
@@ -10,6 +11,8 @@ interface SaveDeckBarProps {
     onDone: () => void;
     onDelete?: () => void;
     cardCount: number;
+    /** Issue #11657: the Undo button, beside the save status. */
+    undo?: DeckUndoSpec;
     /** Issue #2056 defect 3 amplification: a caller whose OWN header band
      *  hides itself under `short-viewport:` (e.g. `PoolDeckBuilderForm`'s
      *  "← Back to Event") passes this to fold that affordance into
@@ -51,6 +54,7 @@ export default function SaveDeckBar({
     onDone,
     onDelete,
     cardCount,
+    undo,
     onBack,
     backLabel = "← Back",
     legality,
@@ -132,6 +136,18 @@ export default function SaveDeckBar({
             <span className="text-label text-accent/85 hidden md:inline short-viewport:hidden">
                 Auto-saved
             </span>
+            {undo && (
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="small"
+                    onClick={undo.onUndo}
+                    disabled={!undo.canUndo}
+                    className="md:px-4 md:py-2 md:text-sm short-viewport:px-2 short-viewport:py-1 short-viewport:text-xs"
+                >
+                    Undo
+                </Button>
+            )}
             <div className="flex items-center gap-2 ml-auto">
                 {dockAction}
                 {onDelete && (
