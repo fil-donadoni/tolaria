@@ -435,6 +435,11 @@ export const CENSUS_TESTS: readonly CensusTest[] = [
         test: "src/__tests__/card-ring-replaced-elements.test.ts",
         admits: /^src\//,
     },
+    // src/ (`git ls-files`) — the info hue is banner-only (issue #11675)
+    {
+        test: "src/__tests__/banner-only-hue.test.ts",
+        admits: /^src\//,
+    },
     // src/ (`git ls-files`) — control-edge usage
     {
         test: "src/__tests__/control-edge-usage.test.ts",

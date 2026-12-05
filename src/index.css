@@ -263,6 +263,12 @@
     --color-success: #6fa05a;
     --color-success-strong: #a8d292;
     --color-success-soft: #274a1f;
+    /* Information blue (issue #11675, PRD #11670): the one hue of the info
+       Banner's left bar and dot, so a heads-up is not read as a warning
+       (`signal-pending`) or a success. BANNERS ONLY — `banner-only-hue.test.ts`
+       fails on any other consumer; the banner TEXT stays ivory. */
+    --color-info: #5b9bd5;
+    --color-info-strong: #8dbbe6;
     --color-parchment: #f6f2e6;
     --color-text: #e8e2d2;
     --color-text-muted: #b0aba0;
