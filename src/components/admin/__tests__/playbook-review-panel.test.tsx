@@ -3,7 +3,13 @@
 // with a button, and the file handed back with the ruling written in —
 // nothing sent to the server but the stateless board query.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from "@testing-library/react";
 import {
     parseReviewFile,
     reviewPositionBlock,
@@ -72,6 +78,7 @@ const TEXT = [
 let downloaded: Blob | null = null;
 
 beforeEach(() => {
+    window.localStorage.clear();
     mutation.mockClear();
     queried.length = 0;
     downloaded = null;
@@ -146,6 +153,33 @@ describe("Playbook review (issue #11779)", () => {
         expect(movesLine(lost)).toBe(
             "Model: (no candidate) · Bot: (no candidate)"
         );
+    });
+
+    it("keeps the review in this browser: a reload resumes it with its rulings (issue #11837)", async () => {
+        await upload(TEXT);
+        await waitFor(() =>
+            expect(screen.getAllByTestId("playbook-review-row")).toHaveLength(2)
+        );
+        fireEvent.click(screen.getAllByTestId("playbook-review-row")[0]);
+        fireEvent.click(
+            screen.getByRole("button", { name: "The model was right" })
+        );
+        cleanup();
+        // The page opened again — a reload, or a laptop back from sleep.
+        render(<PlaybookReviewPanel />);
+        expect(
+            screen.getByText(
+                /Resumed from this browser: owner-sample.md, 1 of 2 ruled/
+            )
+        ).toBeTruthy();
+        expect(screen.getAllByTestId("playbook-review-row")).toHaveLength(2);
+        fireEvent.click(
+            screen.getByRole("button", { name: "Clear saved review" })
+        );
+        expect(screen.queryAllByTestId("playbook-review-row")).toHaveLength(0);
+        cleanup();
+        render(<PlaybookReviewPanel />);
+        expect(screen.queryAllByTestId("playbook-review-row")).toHaveLength(0);
     });
 
     it("resumes a file ruled in part", async () => {

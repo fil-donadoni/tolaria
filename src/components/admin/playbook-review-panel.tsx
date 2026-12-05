@@ -11,6 +11,11 @@ import PlaybookReviewDetail from "./playbook-review-detail";
 import PlaybookReviewRow from "./playbook-review-row";
 import { downloadTextFile } from "@/lib/downloadTextFile";
 import {
+    clearSavedReview,
+    readSavedReview,
+    saveReview,
+} from "@/lib/playbookReviewStore";
+import {
     nextUnruledId,
     ruledFileName,
     type ReviewUpload,
@@ -25,26 +30,50 @@ import {
  *
  * Tolaria is only the means: the file is read in the browser, the board is
  * built by the stateless admin query the disagreement review uses, and the
- * rulings live in this page until downloaded. Nothing is stored. A file
- * ruled in part resumes when uploaded again; loading another file drops the
- * rulings not yet downloaded.
+ * rulings live in this page — and in this browser's `localStorage`, so a
+ * reload or a laptop gone to sleep resumes the review (issue #11837). Nothing
+ * is stored in Convex. A file ruled in part also resumes when uploaded again;
+ * loading another file replaces the review this browser kept.
  */
 export default function PlaybookReviewPanel() {
-    const [loaded, setLoaded] = useState<ReviewUpload | null>(null);
-    const [rulings, setRulings] = useState<Map<string, ReviewRuling>>(
-        new Map()
+    const [restored] = useState(restoreSavedReview);
+    const [loaded, setLoaded] = useState<ReviewUpload | null>(
+        restored?.upload ?? null
     );
+    const [rulings, setRulings] = useState<Map<string, ReviewRuling>>(
+        restored?.rulings ?? new Map()
+    );
+    const [resumed, setResumed] = useState(restored !== null);
+    const [saveFailed, setSaveFailed] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [openId, setOpenId] = useState<string | null>(null);
+
+    // Every change is kept in this browser as it is made: a ruling is never
+    // only in page state.
+    function keep(upload: ReviewUpload, next: Map<string, ReviewRuling>) {
+        setSaveFailed(
+            !saveReview({
+                name: upload.name,
+                text: reviewFileWithRulings(upload.text, next),
+            })
+        );
+    }
 
     async function load(file: File) {
         setError(null);
         setOpenId(null);
+        setResumed(false);
         try {
             const text = (await file.text()).replace(/\r\n/g, "\n");
             const parsed = parseReviewFile(text);
-            setLoaded({ name: file.name, text, positions: parsed.positions });
+            const upload = {
+                name: file.name,
+                text,
+                positions: parsed.positions,
+            };
+            setLoaded(upload);
             setRulings(parsed.rulings);
+            keep(upload, parsed.rulings);
         } catch (cause) {
             setLoaded(null);
             setRulings(new Map());
@@ -54,8 +83,19 @@ export default function PlaybookReviewPanel() {
         }
     }
 
+    function forget() {
+        clearSavedReview();
+        setLoaded(null);
+        setRulings(new Map());
+        setResumed(false);
+        setSaveFailed(false);
+        setOpenId(null);
+    }
+
     function rule(ruling: ReviewRuling) {
-        setRulings((prev) => new Map(prev).set(ruling.positionId, ruling));
+        const next = new Map(rulings).set(ruling.positionId, ruling);
+        setRulings(next);
+        if (loaded !== null) keep(loaded, next);
     }
 
     function download() {
@@ -108,6 +148,28 @@ export default function PlaybookReviewPanel() {
                         </Button>
                     )}
                 </div>
+                {resumed && loaded !== null && (
+                    <div className="flex flex-wrap items-center gap-2 text-sm text-text">
+                        <span>
+                            Resumed from this browser: {loaded.name},{" "}
+                            {rulings.size} of {positions.length} ruled.
+                        </span>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={forget}
+                        >
+                            Clear saved review
+                        </Button>
+                    </div>
+                )}
+                {saveFailed && (
+                    <p className="text-sm text-danger-strong">
+                        This browser could not keep the review: download it to
+                        keep your rulings.
+                    </p>
+                )}
                 {error && (
                     <p className="break-words text-sm text-danger-strong">
                         {error}
@@ -149,4 +211,28 @@ export default function PlaybookReviewPanel() {
             </PanelBody>
         </Panel>
     );
+}
+
+/** The review this browser kept, parsed as an upload would be; a copy that
+ *  no longer parses is forgotten. */
+function restoreSavedReview(): {
+    upload: ReviewUpload;
+    rulings: Map<string, ReviewRuling>;
+} | null {
+    const saved = readSavedReview();
+    if (saved === null) return null;
+    try {
+        const parsed = parseReviewFile(saved.text);
+        return {
+            upload: {
+                name: saved.name,
+                text: saved.text,
+                positions: parsed.positions,
+            },
+            rulings: parsed.rulings,
+        };
+    } catch {
+        clearSavedReview();
+        return null;
+    }
 }
