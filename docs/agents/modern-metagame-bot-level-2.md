@@ -20,10 +20,15 @@ issue #N fixes the class. `blocked (issue #N)` marks a row no Test Position
 can express yet: issue #N makes it one. Everything else is new.
 
 A card in several lists sits under the deck it defines most. Every card here is
-playable today (`bun run oracle:report --targets modern-metagame`, 123/210), or
+playable today (`bun run oracle:report --targets modern-metagame`), or
 is listed in [Not playable yet](#not-playable-yet) with the issue making it so.
 
 ## Eldrazi Ramp
+
+Eldrazi Ramp left the modern metagame on 2026-12-05, after the Malevolent
+Rumble and Basking Broodscale bans (issue #11853). Its rows stay: each `must`
+entry pins how the Bot plays a card class, not the deck, and every card here
+is still in the catalogue.
 
 | Card                      | Right                                                                    | Wrong: must not                                                   | Has                                                                                                                                                                                                          |
 | ------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

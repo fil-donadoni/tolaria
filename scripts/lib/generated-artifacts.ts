@@ -519,7 +519,7 @@ export const UNREGENERATED_DATA: readonly UnregeneratedData[] = [
     {
         pattern: "data/modern-metagame-decks.json",
         kind: "human-input",
-        why: "the owner's ten Modern archetype lists (issue #8276)",
+        why: "the owner's Modern archetype lists (issue #8276)",
     },
     {
         pattern: "data/modern-preset-decks.json",

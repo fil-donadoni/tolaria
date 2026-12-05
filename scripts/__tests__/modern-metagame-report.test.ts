@@ -26,10 +26,10 @@ const lock = parseLockfile(
 describe("modern metagame report rows", () => {
     const file = readModernMetagameDecks(ROOT);
 
-    it("prints one row per archetype, ten in all", () => {
+    it("prints one row per archetype, nine in all (Eldrazi Ramp left with issue #11853)", () => {
         const reports = tier1Reports(file, lock, new Set());
         const lines = file.decks.map((d, i) => modernDeckLine(d, reports[i]));
-        expect(lines).toHaveLength(10);
+        expect(lines).toHaveLength(9);
         for (const [i, line] of lines.entries())
             expect(line).toMatch(
                 new RegExp(
