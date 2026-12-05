@@ -136,6 +136,27 @@ describe("Feedback Events — linked exile (CR 610.3, 603.7a)", () => {
         ]);
     });
 
+    it("crosses the wire to the opponent with the phase and ids", () => {
+        const state = board([], "source");
+        exileWithAttachments(state, "bear", {
+            sourceId: "source",
+            returnTapped: false,
+            includeAttachments: false,
+        });
+        sealed(state);
+        returnExiledForSource(state, "source");
+        sealed(state);
+        expect(projectPublicState(state, 1, "p2").feedbackEvents).toEqual([
+            {
+                kind: "linked-exile",
+                phase: "returned",
+                sourceId: "source",
+                hostId: "bear",
+                ownerId: "p1",
+            },
+        ]);
+    });
+
     it("nothing is declared when the exile did not happen (CR 610.3a)", () => {
         const state = board([], "source");
         exileWithAttachments(state, "missing", {
