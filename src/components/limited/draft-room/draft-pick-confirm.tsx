@@ -39,7 +39,6 @@ export default function DraftPickConfirm({
                 disabled={idle}
                 onClick={onPick}
                 aria-keyshortcuts={ariaKeyShortcuts(HOTKEYS.draftPick)}
-                title={cardName ? `Pick ${cardName}` : undefined}
             >
                 <span className="truncate">
                     {cardName ? `Pick ${cardName}` : "Pick"}
