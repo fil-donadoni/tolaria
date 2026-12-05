@@ -20,7 +20,7 @@ export default function MatchClockField({
 }) {
     return (
         <div className="flex flex-col gap-1">
-            <span className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+            <span className="type-label font-semibold text-text-muted">
                 Match Clock
             </span>
             <div className="flex flex-wrap items-center gap-3">

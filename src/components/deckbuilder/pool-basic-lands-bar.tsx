@@ -72,7 +72,7 @@ export default function PoolBasicLandsBar({
     return (
         <div className="flex flex-wrap items-center gap-2 short-viewport:gap-1 border-b border-border-subtle/30 bg-surface/60 px-4 py-2 short-viewport:py-0.5 md:px-6">
             {!compactChrome && (
-                <span className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                <span className="type-label font-semibold text-text-muted">
                     Add Basic
                 </span>
             )}

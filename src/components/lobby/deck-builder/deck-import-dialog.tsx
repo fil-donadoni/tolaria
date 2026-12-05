@@ -155,7 +155,7 @@ export default function DeckImportDialog({
                         {parsed.unresolved.length > 0 && (
                             <Banner tone="danger">
                                 <div className="flex items-start justify-between gap-2">
-                                    <p className="text-label">
+                                    <p className="type-label text-text-disabled">
                                         {parsed.unresolved.length} line
                                         {parsed.unresolved.length === 1
                                             ? ""

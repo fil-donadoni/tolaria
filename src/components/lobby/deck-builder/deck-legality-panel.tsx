@@ -40,15 +40,15 @@ export default function DeckLegalityPanel({
             className="flex flex-col gap-1 border-t border-border-subtle/30 bg-surface/60 px-4 py-2 short-viewport:py-1 md:px-6"
         >
             <div className="flex items-center gap-2">
-                <span className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                <span className="type-label font-semibold text-text-muted">
                     {formatLabel} legality
                 </span>
                 {isLegal ? (
-                    <span className="rounded-sm bg-success/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-success-strong">
+                    <span className="rounded-sm bg-success/20 px-2 py-0.5 type-label font-semibold text-success-strong">
                         Legal
                     </span>
                 ) : (
-                    <span className="rounded-sm bg-danger/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-danger-strong">
+                    <span className="rounded-sm bg-danger/20 px-2 py-0.5 type-label font-semibold text-danger-strong">
                         Illegal
                     </span>
                 )}
@@ -70,7 +70,7 @@ export default function DeckLegalityPanel({
                             <button
                                 type="button"
                                 onClick={() => setExpanded((v) => !v)}
-                                className="self-start text-[10px] font-semibold uppercase tracking-wide text-accent hover:underline"
+                                className="self-start type-label font-semibold text-accent hover:underline"
                             >
                                 {expanded
                                     ? "Show fewer"

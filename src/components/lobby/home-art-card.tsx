@@ -39,7 +39,7 @@ export default function HomeArtCard({
     chip,
     meta,
     line,
-    titleClass = "text-2xl",
+    titleClass = "type-section-title",
     className,
     onClick,
     children,
@@ -60,20 +60,20 @@ export default function HomeArtCard({
             />
             <span className="flex w-full flex-col items-start gap-1.5 p-4">
                 {chip && (
-                    <span className="rounded-sm border border-[var(--hairline-strong)] bg-surface-base/70 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-parchment">
+                    <span className="rounded-sm border border-[var(--hairline-strong)] bg-surface-base/70 px-1.5 py-0.5 type-label font-semibold text-parchment">
                         {chip}
                     </span>
                 )}
                 <span
                     className={cn(
-                        "text-display leading-none text-parchment drop-shadow-[0_2px_10px_rgba(0,0,0,0.7)]",
+                        "leading-none text-parchment drop-shadow-[0_2px_10px_rgba(0,0,0,0.7)]",
                         titleClass
                     )}
                 >
                     {title}
                 </span>
                 {meta && (
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-parchment/85">
+                    <span className="type-label font-semibold text-parchment/85">
                         {meta}
                     </span>
                 )}
@@ -88,7 +88,7 @@ export default function HomeArtCard({
     // over the dark foot the art supplies no boundary, so the border is the
     // tile's only bound (`deck-tile-shelf.tsx`).
     const frame = cn(
-        "group relative isolate flex flex-col justify-end overflow-hidden rounded-[var(--panel-radius)] border border-border-strong text-left transition",
+        "group relative isolate flex flex-col justify-end overflow-hidden rounded-panel border border-border-strong text-left transition",
         className
     );
     if (onClick) {

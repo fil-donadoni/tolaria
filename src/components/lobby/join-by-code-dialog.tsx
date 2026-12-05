@@ -108,7 +108,7 @@ export default function JoinByCodeDialog({
         >
             <div className="flex flex-col gap-3">
                 <label
-                    className="flex flex-col gap-1.5 text-xs font-semibold uppercase tracking-wide text-text-muted"
+                    className="flex flex-col gap-1.5 text-xs font-semibold uppercase tracking-caps text-text-muted"
                     htmlFor="join-code-input"
                 >
                     Join code

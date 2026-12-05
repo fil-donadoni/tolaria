@@ -143,7 +143,7 @@ function Lobby() {
                             chip="Play"
                             title="Constructed"
                             line="vs Bot · Solo · Human"
-                            titleClass="text-2xl md:text-3xl"
+                            titleClass="type-section-title md:type-page-title"
                             className={playTile}
                             onClick={openFlow}
                             seam={{ "data-home-play": "constructed" }}
@@ -153,7 +153,7 @@ function Lobby() {
                             chip="Play"
                             title="Limited"
                             line="Sealed · Draft events"
-                            titleClass="text-2xl md:text-3xl"
+                            titleClass="type-section-title md:type-page-title"
                             className={playTile}
                             onClick={() => void navigate({ to: "/limited" })}
                             seam={{ "data-home-play": "limited" }}

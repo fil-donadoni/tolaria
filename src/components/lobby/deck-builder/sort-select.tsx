@@ -25,9 +25,7 @@ export default function SortSelect({
 }: SortSelectProps) {
     return (
         <label className="flex items-center gap-2 text-sm">
-            <span className="text-label tracking-wide text-text-muted">
-                Sort
-            </span>
+            <span className="type-label text-text-muted">Sort</span>
             <select
                 value={value}
                 onChange={(e) => onChange(e.target.value as SortKey)}

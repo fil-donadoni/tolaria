@@ -44,7 +44,7 @@ export default function LimitedTableRingSeat({
             <span
                 aria-hidden="true"
                 className={cn(
-                    "relative flex h-9 w-9 items-center justify-center rounded-full border text-xs font-semibold tracking-wide uppercase",
+                    "relative flex h-9 w-9 items-center justify-center rounded-full border text-xs font-semibold tracking-caps uppercase",
                     kind === "open"
                         ? "border-dashed border-border-subtle/50 text-text-disabled"
                         : kind === "bot"
@@ -82,7 +82,7 @@ export default function LimitedTableRingSeat({
             {facts.showQueued && seat.poolCount !== null && (
                 <span
                     data-slot="picked"
-                    className="text-[10px] tabular-nums text-text-muted"
+                    className="type-secondary tabular-nums text-text-muted"
                 >
                     {seat.poolCount} picked
                 </span>
@@ -90,7 +90,7 @@ export default function LimitedTableRingSeat({
             {facts.hint === "deckbuilding" && kind !== "open" && (
                 <span
                     data-slot="deck-ready"
-                    className="text-[10px] text-text-muted"
+                    className="type-secondary text-text-muted"
                 >
                     {seat.hasDeck ? "Deck ready" : "Building"}
                 </span>
@@ -98,7 +98,7 @@ export default function LimitedTableRingSeat({
             {facts.showQueued && seat.packQueueCount !== null && (
                 <span
                     data-slot="queued-packs"
-                    className="rounded-full border border-border-subtle/50 px-1.5 text-[10px] tabular-nums text-text-muted"
+                    className="rounded-full border border-border-subtle/50 px-1.5 type-secondary tabular-nums text-text-muted"
                 >
                     {seat.packQueueCount} queued
                 </span>
@@ -120,7 +120,7 @@ export default function LimitedTableRingSeat({
             {facts.showRecord && record !== null && (
                 <span
                     data-slot="seat-record"
-                    className="text-[10px] tabular-nums text-text-muted"
+                    className="type-secondary tabular-nums text-text-muted"
                 >
                     {record}
                 </span>

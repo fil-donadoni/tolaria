@@ -33,9 +33,7 @@ export default function AppBottomNavItem({
             }}
         >
             <Icon className="h-5 w-5" aria-hidden="true" />
-            <span className="text-[0.625rem] tracking-[0.14em] uppercase">
-                {label}
-            </span>
+            <span className="type-label">{label}</span>
             {badge && (
                 <>
                     <span

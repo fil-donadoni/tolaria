@@ -47,7 +47,7 @@ export default function DraftSneakPeekColumn({
                 onSelect={onOpenPool}
                 className="min-h-0 flex-1 justify-start gap-1 py-1"
             >
-                <span className="flex items-center gap-1 text-[11px] tracking-widest text-text-muted uppercase">
+                <span className="flex items-center gap-1 type-label text-text-muted">
                     <DraftSwipeChevron direction="left" />
                     <span data-slot="draft-pool-count">Pool · {mainCount}</span>
                 </span>
@@ -66,7 +66,7 @@ export default function DraftSneakPeekColumn({
             >
                 <span
                     data-slot="draft-sideboard-count"
-                    className="text-[11px] tracking-widest text-text-muted uppercase"
+                    className="type-label text-text-muted"
                 >
                     SB · {sideCount}
                 </span>

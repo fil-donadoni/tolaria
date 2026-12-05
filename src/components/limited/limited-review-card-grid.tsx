@@ -43,7 +43,7 @@ export default function LimitedReviewCardGrid({
                     {card.caption && (
                         <span
                             data-slot="card-caption"
-                            className="pointer-events-none absolute top-0.5 left-0.5 rounded-sm border border-border-accent/70 bg-surface-base/90 px-1 text-[0.625rem] leading-4 font-semibold text-parchment"
+                            className="pointer-events-none absolute top-0.5 left-0.5 rounded-sm border border-border-accent/70 bg-surface-base/90 px-1 type-secondary leading-4 font-semibold text-parchment"
                         >
                             {card.caption}
                         </span>

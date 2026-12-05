@@ -129,7 +129,7 @@ export default function LimitedEventsPage({
             <SurfaceReadyMarker />
             <header className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-3">
-                    <h1 className="font-display text-2xl text-parchment">
+                    <h1 className="type-page-title text-parchment">
                         Limited Events
                     </h1>
                     <Link

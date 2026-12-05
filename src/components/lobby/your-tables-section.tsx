@@ -31,7 +31,7 @@ export default function YourTablesSection({
             <div className="flex items-center justify-between">
                 <h2
                     id="home-tables-heading"
-                    className="text-[10px] font-semibold uppercase tracking-[0.16em] text-text-muted"
+                    className="type-label font-semibold text-text-muted"
                 >
                     Your Tables · {rows.length}
                 </h2>
@@ -70,7 +70,7 @@ export default function YourTablesSection({
                             art={{ image: LOBBY_BG[(i + 2) % LOBBY_BG.length] }}
                             chip={row.phase}
                             title={row.title}
-                            titleClass="text-base"
+                            titleClass="type-panel-title"
                             line={row.line}
                             onClick={() => onOpen(row)}
                             className="h-36"

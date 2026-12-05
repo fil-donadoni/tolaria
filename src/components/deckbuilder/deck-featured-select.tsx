@@ -58,7 +58,7 @@ export default function DeckFeaturedSelect({
 
     return (
         <label className="flex items-center gap-2 text-sm">
-            <span className="text-label tracking-wide text-text-muted">★</span>
+            <span className="type-label text-text-muted">★</span>
             {/* min-h-[var(--control-h)] (ADR 0101 §2, issue #2670): the native
                 select measured 135x30px, under the 44px coarse-pointer rung
                 (32px on a mouse — see `--control-h`'s pointer-aware

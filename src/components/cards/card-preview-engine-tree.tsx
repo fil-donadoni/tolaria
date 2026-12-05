@@ -39,7 +39,7 @@ export default function CardPreviewEngineTree({
                             }}
                         />
                     </div>
-                    <div className="text-[10px] text-text-muted">
+                    <div className="type-secondary text-text-muted">
                         {declarative}/{total} declarative
                     </div>
                 </div>
@@ -58,7 +58,7 @@ export default function CardPreviewEngineTree({
                 // A vanilla creature or a basic land: nothing the engine has to
                 // read. Said out loud, because an empty well next to an "Engine
                 // view" header reads as a component that failed to render.
-                <div className="text-[10px] text-text-muted">
+                <div className="type-secondary text-text-muted">
                     Nothing to interpret — this card has no abilities the engine
                     reads.
                 </div>

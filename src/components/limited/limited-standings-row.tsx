@@ -68,7 +68,7 @@ export default function LimitedStandingsRow({
             <span className="flex min-w-0 items-center gap-1.5">
                 <span
                     aria-hidden="true"
-                    className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border-subtle/60 bg-surface-base text-[10px] font-semibold uppercase text-text-muted"
+                    className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border-subtle/60 bg-surface-base type-label font-semibold text-text-muted"
                 >
                     {label.slice(0, 2)}
                 </span>
@@ -83,14 +83,14 @@ export default function LimitedStandingsRow({
                     {label}
                 </span>
                 {seat?.isBot && (
-                    <span className="shrink-0 rounded-sm border border-border-subtle/60 px-1 text-[10px] tracking-wide uppercase text-text-muted">
+                    <span className="shrink-0 rounded-sm border border-border-subtle/60 px-1 type-label text-text-muted">
                         Bot
                     </span>
                 )}
                 {seat?.isDropped && (
                     <span
                         data-slot="dropped-marker"
-                        className="shrink-0 rounded-sm border border-border-subtle/60 px-1 text-[10px] tracking-wide uppercase text-text-muted"
+                        className="shrink-0 rounded-sm border border-border-subtle/60 px-1 type-label text-text-muted"
                     >
                         Dropped
                     </span>
@@ -112,7 +112,7 @@ export default function LimitedStandingsRow({
             </span>
             <span className="text-right font-semibold tabular-nums text-text">
                 {row.points}
-                <span className="ml-0.5 text-[10px] font-normal text-text-muted sm:hidden">
+                <span className="ml-0.5 type-secondary font-normal text-text-muted sm:hidden">
                     pts
                 </span>
             </span>
@@ -123,7 +123,7 @@ export default function LimitedStandingsRow({
                 </span>
                 <span className="tabular-nums sm:text-right">
                     {formatPct(row.gameWinPct)}
-                    <span className="ml-0.5 text-[10px] sm:hidden">GW</span>
+                    <span className="ml-0.5 type-secondary sm:hidden">GW</span>
                 </span>
                 <span
                     data-slot="omw"

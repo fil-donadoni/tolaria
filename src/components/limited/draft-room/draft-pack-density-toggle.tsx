@@ -40,7 +40,7 @@ export default function DraftPackDensityToggle({
             aria-label={`Booster grid ${label} — switch to ${next}`}
             onClick={onToggle}
             style={{ minHeight: "var(--control-h)" }}
-            className="shrink-0 rounded-sm border border-border-accent/40 px-2 font-mono text-[11px] tracking-wide text-text-muted transition hover:text-parchment"
+            className="shrink-0 rounded-sm border border-border-accent/40 px-2 font-mono type-secondary tracking-wide text-text-muted transition hover:text-parchment"
         >
             {label}
         </button>

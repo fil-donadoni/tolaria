@@ -676,7 +676,7 @@ export default function CardPreview({
                             // one top-light gradient, soft elevation shadow)
                             // instead of the v3 opaque `bg-surface shadow-2xl`
                             // — no corner brackets, no glow.
-                            className="panel-physical hairline flex flex-col rounded-[var(--panel-radius)] overflow-hidden max-h-[100dvh] max-w-[90vw]"
+                            className="panel-physical hairline flex flex-col rounded-panel overflow-hidden max-h-[100dvh] max-w-[90vw]"
                             style={{ width: OVERLAY_WIDTH * overlayFactor }}
                             onTouchEnd={(e) => e.stopPropagation()}
                             onClick={(e) => e.stopPropagation()}

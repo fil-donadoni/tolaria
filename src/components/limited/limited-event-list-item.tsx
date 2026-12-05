@@ -46,7 +46,7 @@ export default function LimitedEventListItem({
                     {limitedEventName(event)}
                 </span>
                 <span className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
-                    <span className="rounded-sm border border-accent/40 bg-accent/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent">
+                    <span className="rounded-sm border border-accent/40 bg-accent/10 px-1.5 py-0.5 type-label font-semibold text-accent">
                         Waiting for players
                     </span>
                     <LimitedHubSeatDots seats={event.seats} />

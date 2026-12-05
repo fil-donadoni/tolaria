@@ -23,7 +23,7 @@ export default function CardPreviewRulings({ printId }: { printId: string }) {
                     <button
                         type="button"
                         onClick={retry}
-                        className="rounded-sm bg-accent-soft/50 px-2 py-0.5 text-[10px]"
+                        className="rounded-sm bg-accent-soft/50 px-2 py-0.5 type-secondary"
                     >
                         Retry
                     </button>
@@ -35,7 +35,7 @@ export default function CardPreviewRulings({ printId }: { printId: string }) {
             {state.status === "loaded" &&
                 state.rulings.map((r, i) => (
                     <div key={i} data-ruling-source={r.source}>
-                        <div className="flex gap-2 text-[10px] text-text-muted">
+                        <div className="flex gap-2 type-secondary text-text-muted">
                             <span
                                 className={
                                     r.source === "wotc"
@@ -56,7 +56,7 @@ export default function CardPreviewRulings({ printId }: { printId: string }) {
                 href={scryfallCardPageUrl(printId)}
                 target="_blank"
                 rel="noreferrer"
-                className="text-[10px] text-accent underline"
+                className="type-secondary text-accent underline"
             >
                 View on Scryfall
             </a>

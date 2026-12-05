@@ -19,9 +19,7 @@ export default function LimitedSetupToggle({
 }) {
     return (
         <div className="flex flex-col gap-1">
-            <span className="text-[11px] tracking-wide text-text-muted uppercase">
-                {label}
-            </span>
+            <span className="type-label text-text-muted">{label}</span>
             <SegmentedControl
                 ariaLabel={label}
                 value={value ? "on" : "off"}

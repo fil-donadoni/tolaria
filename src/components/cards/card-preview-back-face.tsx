@@ -34,7 +34,7 @@ export default function CardPreviewBackFace({
         >
             <div className="border border-border-subtle rounded-md p-2 space-y-1 bg-surface-raised/40">
                 <div
-                    className={`${sectionSize} font-semibold uppercase tracking-wide text-text-muted`}
+                    className={`${sectionSize} font-semibold uppercase tracking-caps text-text-muted`}
                 >
                     {half.label}
                 </div>

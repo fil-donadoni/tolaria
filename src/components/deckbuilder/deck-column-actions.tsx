@@ -64,12 +64,12 @@ export default function DeckColumnActions({
                             setRenaming(false);
                         }
                     }}
-                    className="input-field w-full min-w-0 px-1 py-0 text-[11px]"
+                    className="input-field w-full min-w-0 px-1 py-0 type-secondary"
                     aria-label={`Rename column ${label}`}
                 />
                 <button
                     type="submit"
-                    className="shrink-0 px-0.5 text-[11px] text-text-muted hover:text-parchment"
+                    className="shrink-0 px-0.5 type-secondary text-text-muted hover:text-parchment"
                     aria-label={`Save name for column ${label}`}
                 >
                     ✓
@@ -87,7 +87,7 @@ export default function DeckColumnActions({
                         setDraft(label);
                         setRenaming(true);
                     }}
-                    className="px-0.5 text-[11px] text-text-muted hover:text-parchment"
+                    className="px-0.5 type-secondary text-text-muted hover:text-parchment"
                     aria-label={`Rename column ${label}`}
                     title={`Rename column ${label}`}
                 >
@@ -99,7 +99,7 @@ export default function DeckColumnActions({
                     type="button"
                     disabled={!deletable}
                     onClick={() => onDelete(columnId)}
-                    className="px-0.5 text-[11px] text-text-muted enabled:hover:text-danger-strong disabled:cursor-not-allowed disabled:opacity-40"
+                    className="px-0.5 type-secondary text-text-muted enabled:hover:text-danger-strong disabled:cursor-not-allowed disabled:opacity-40"
                     aria-label={
                         deletable
                             ? `Delete column ${label}`

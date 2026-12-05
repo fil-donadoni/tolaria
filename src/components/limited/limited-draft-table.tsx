@@ -882,7 +882,7 @@ export default function LimitedDraftTable({
     // decides whether the menu offers "Move to…" at all.
     const poolPane = (
         <>
-            <h3 className="mb-2 text-sm font-semibold tracking-wide text-text-muted uppercase">
+            <h3 className="mb-2 text-sm font-semibold tracking-caps text-text-muted uppercase">
                 Your Pool ({pool.length})
             </h3>
             <LimitedDraftPool

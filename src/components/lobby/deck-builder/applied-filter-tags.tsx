@@ -33,7 +33,7 @@ export default function AppliedFilterTags({
             data-applied-filters=""
             className="flex basis-full flex-wrap items-center gap-1.5"
         >
-            <span className="text-label text-text-muted">Filters</span>
+            <span className="type-label text-text-muted">Filters</span>
             {tags.map((tag) => (
                 <span
                     key={tag.id}

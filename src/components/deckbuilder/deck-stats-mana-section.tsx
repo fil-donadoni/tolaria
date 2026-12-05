@@ -38,7 +38,7 @@ export default function DeckStatsManaSection({
     return (
         <section className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold uppercase tracking-wide text-text-muted">
+                <h3 className="text-sm font-semibold uppercase tracking-caps text-text-muted">
                     Pips vs. Sources
                 </h3>
                 <div className="flex items-center gap-4 text-xs text-text-muted">

@@ -23,7 +23,7 @@ export default function DeckGridSection({
         <section aria-labelledby={headingId} className="flex flex-col gap-1.5">
             <h3
                 id={headingId}
-                className="text-[11px] font-semibold tracking-wide text-text-muted uppercase"
+                className="type-label font-semibold text-text-muted"
             >
                 {title} · {entries.length}
             </h3>

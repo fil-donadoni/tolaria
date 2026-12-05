@@ -34,7 +34,7 @@ export default function MatchSetupRailStep({
                 active ? "bg-accent/15" : "hover:bg-surface-elevated/40"
             )}
         >
-            <span className="text-[11px] tracking-wide text-text-muted uppercase">
+            <span className="type-label text-text-muted">
                 {index + 1}. {step.title}
             </span>
             <span className="truncate text-sm text-parchment">

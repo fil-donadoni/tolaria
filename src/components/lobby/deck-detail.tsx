@@ -73,7 +73,7 @@ export default function DeckDetail({
                         <ArrowLeft aria-hidden />
                         Back
                     </Button>
-                    <h1 className="text-xl font-bold text-display text-parchment">
+                    <h1 className="type-section-title text-parchment">
                         {deck.name}
                     </h1>
                     <div className="flex items-center gap-1 text-xl">
@@ -164,7 +164,7 @@ export default function DeckDetail({
             )}
 
             <div className="flex flex-col gap-1">
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                <h2 className="text-xs font-semibold uppercase tracking-caps text-text-muted">
                     Mana Curve
                 </h2>
                 <DeckStatsCurveChart curve={curve} />

@@ -27,12 +27,12 @@ export default function LimitedStandingsTable({
 
     return (
         <div className="flex flex-col gap-1.5">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+            <h3 className="text-xs font-semibold uppercase tracking-caps text-text-muted">
                 Standings
             </h3>
             <div className="overflow-x-auto rounded-sm border border-border-subtle/40">
                 <div
-                    className="hidden min-w-[34rem] items-center gap-x-2 border-b border-border-subtle/40 bg-surface-elevated px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-text-muted sm:grid"
+                    className="hidden min-w-[34rem] items-center gap-x-2 border-b border-border-subtle/40 bg-surface-elevated px-2 py-1.5 type-label font-semibold text-text-muted sm:grid"
                     style={{ gridTemplateColumns: STANDINGS_COLUMNS }}
                 >
                     <span className="text-center">#</span>

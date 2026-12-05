@@ -75,7 +75,7 @@ export default function DraftSelectionActions({
                         className="w-7 shrink-0 card-corner"
                     />
                 )}
-                <span className="truncate text-display text-[13px] text-parchment">
+                <span className="truncate type-body font-medium text-parchment">
                     {cardName}
                 </span>
             </div>

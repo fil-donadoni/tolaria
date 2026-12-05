@@ -29,7 +29,7 @@ export default function DeckStatsTypeList({
 
     return (
         <section className="flex flex-col gap-2">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-text-muted">
+            <h3 className="text-sm font-semibold uppercase tracking-caps text-text-muted">
                 {title}
             </h3>
             {note && <p className="text-xs text-text-muted">{note}</p>}

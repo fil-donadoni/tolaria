@@ -129,7 +129,7 @@ export default function PrintingPicker({
                     aria-label={`Choose printing of ${cardName}`}
                     aria-haspopup="dialog"
                     title={`Printing: ${nameOf(selected.setCode)}`}
-                    className="flex w-full items-center justify-center gap-1 rounded-sm border border-border-subtle/40 bg-surface-elevated/40 py-0.5 text-[10px] uppercase tracking-wide text-text-muted transition hover:text-parchment"
+                    className="flex w-full items-center justify-center gap-1 rounded-sm border border-border-subtle/40 bg-surface-elevated/40 py-0.5 type-label text-text-muted transition hover:text-parchment"
                 >
                     <span className="truncate">{selected.setCode}</span>
                     <ImagesIcon className="size-3 shrink-0 opacity-60" />
@@ -192,7 +192,7 @@ export default function PrintingPicker({
                     <button
                         type="button"
                         onClick={table.loadMore}
-                        className="mt-3 w-full text-[11px] text-text-muted underline"
+                        className="mt-3 w-full type-secondary text-text-muted underline"
                     >
                         Load more
                     </button>

@@ -28,14 +28,12 @@ export default function LimitedHubNewEventTile({
         <article
             data-hub-tile="new-event"
             className={cn(
-                "flex flex-col justify-between gap-3 rounded-[var(--panel-radius)] bg-parchment p-4 text-surface",
+                "flex flex-col justify-between gap-3 rounded-panel bg-parchment p-4 text-surface",
                 className
             )}
         >
             <div className="flex flex-col gap-1">
-                <h3 className="font-display text-xl leading-tight">
-                    New event
-                </h3>
+                <h3 className="type-section-title leading-tight">New event</h3>
                 {again && <p className="text-xs opacity-80">{summary}</p>}
                 {error && (
                     <p role="alert" className="text-xs font-semibold">

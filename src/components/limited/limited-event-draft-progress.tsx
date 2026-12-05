@@ -24,7 +24,7 @@ export default function LimitedEventDraftProgress({
             data-testid="draft-progress"
             className="flex flex-col gap-2 rounded-sm border border-border-subtle/40 bg-surface-elevated px-4 py-3"
         >
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+            <h3 className="text-xs font-semibold uppercase tracking-caps text-text-muted">
                 Draft progress
             </h3>
             <ol className="flex flex-col gap-1 text-sm">
@@ -41,7 +41,7 @@ export default function LimitedEventDraftProgress({
                             Pack {index + 1} ·{" "}
                             {packSourceName(event.packSlots[index])}
                         </span>
-                        <span className="text-xs uppercase tracking-wide text-text-muted">
+                        <span className="text-xs uppercase tracking-caps text-text-muted">
                             {STATE_LABEL[state]}
                         </span>
                     </li>

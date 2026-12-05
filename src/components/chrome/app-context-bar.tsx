@@ -57,7 +57,7 @@ export default function AppContextBar({
             {exitTo ? (
                 <Link
                     to={exitTo}
-                    className="flex min-h-[var(--control-h)] items-center gap-1 rounded-sm px-2 text-xs tracking-[0.14em] uppercase text-text-muted transition-colors hover:text-parchment short-viewport:min-h-[var(--control-h-xs)]"
+                    className="flex min-h-[var(--control-h)] items-center gap-1 rounded-sm px-2 text-xs tracking-caps uppercase text-text-muted transition-colors hover:text-parchment short-viewport:min-h-[var(--control-h-xs)]"
                 >
                     <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                     Exit
@@ -66,7 +66,7 @@ export default function AppContextBar({
                 <span />
             )}
             {title && (
-                <span className="min-w-0 truncate text-display text-sm tracking-[0.14em] text-accent-strong">
+                <span className="min-w-0 truncate type-body font-medium text-accent-strong">
                     {title}
                 </span>
             )}

@@ -24,7 +24,7 @@ export default function OpponentDeckStep({
     return (
         <div className="flex flex-col gap-4">
             {setup.opponent === "bot" && (
-                <span className="text-[11px] text-text-muted">
+                <span className="type-secondary text-text-muted">
                     {BOT_KNOWS_DECKLIST_LINE}
                 </span>
             )}

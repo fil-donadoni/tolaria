@@ -29,7 +29,7 @@ export default function DeckMiniPips({
             {shown.map((color) => (
                 <span key={color} className="flex items-center gap-0.5">
                     <ManaSymbol symbol={color} className="size-3.5" />
-                    <span className="text-[0.625rem] text-text-muted">
+                    <span className="type-secondary text-text-muted">
                         {pips[color]}
                     </span>
                 </span>

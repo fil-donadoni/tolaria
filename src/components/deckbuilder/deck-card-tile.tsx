@@ -292,7 +292,7 @@ export default function DeckCardTile({
             {count !== undefined && count > 1 && (
                 <span
                     data-card-count
-                    className="pointer-events-none absolute right-0.5 bottom-0.5 rounded-sm border border-border-accent/70 bg-surface-base/90 px-1 text-[0.625rem] font-semibold leading-4 text-parchment"
+                    className="pointer-events-none absolute right-0.5 bottom-0.5 rounded-sm border border-border-accent/70 bg-surface-base/90 px-1 type-secondary font-semibold leading-4 text-parchment"
                 >
                     x{count}
                 </span>
