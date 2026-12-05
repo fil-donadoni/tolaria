@@ -643,7 +643,7 @@ The transformation of a fat **GameState** into a client-safe view. Strips hidden
 _Avoid_: View, snapshot, DTO
 
 **Feedback Event**:
-What an action did, declared by the **GRE** for the save it produced — damage (source → target, amount; combat damage plays as a pair with the attacker's lunge), a permanent leaving the **Battlefield** with its cause (destroyed, sacrificed, exiled, bounced, lethal damage), counters put on or removed, a token created, a draw (the player and the count, never the card), a spell countered, damage prevented and a regeneration. Ephemeral: one list per save, overwritten by the next, never a log; projected to every seat with no card identity. The client plays each list once, keyed to the save's sequence number, and never on first load (PRD #11621 § A).
+What an action did, declared by the **GRE** for the save it produced — damage (source → target, amount; combat damage plays as a pair with the attacker's lunge), a permanent leaving the **Battlefield** with its cause (destroyed, sacrificed, exiled, bounced, lethal damage), counters put on or removed, a token created, a draw (the player and the count, never the card), a spell countered, damage prevented, a regeneration, an Equipment or Aura attaching, and an "until this leaves the battlefield" exile with its return. Ephemeral: one list per save, overwritten by the next, never a log; projected to every seat with no card identity. The client plays each list once, keyed to the save's sequence number, and never on first load (PRD #11621 § A).
 _Avoid_: Game event (the GRE's internal trigger events), event log, animation diff
 
 **Solo Mode**:

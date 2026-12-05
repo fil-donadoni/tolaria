@@ -5088,7 +5088,7 @@ export type FeedbackEvent =
           host: { type: "player" | "permanent"; id: string };
       }
     | {
-          /** CR 701.3a / 303.4f — an Aura became attached to `host`. */
+          /** CR 701.3a — an Aura became attached to `host`. */
           kind: "aura-attached";
           attachmentId: string;
           host: { type: "player" | "permanent"; id: string };
