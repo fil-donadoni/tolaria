@@ -99,3 +99,44 @@ else's, each in battlefield order. Their private ordering rule is gone.
 - **Known gap.** A count applied before a terminal still yields one replaced
   draw. CR 121.2 would split the resized draw into individual draws,
   each of which the terminal could replace (issue #3669).
+
+## Amendment II — the graveyard-bound and entry families join (2026-12-05, issue #3352)
+
+Graveyard-bound and enters-battlefield replacements ask the affected
+object's controller, or its owner when it has none (CR 616.1), through the
+same session as damage. The event's `controllerId` names that player: the
+controller of a permanent or spell, the owner of a card in any other zone,
+and the player an entering object enters under.
+
+- **The chosen redirect ends the event.** A graveyard-bound event rewritten
+  away from the graveyard, or an entry rewritten away from the battlefield,
+  has no replacement of its kind left to apply (`isDestinationRewritten`, CR
+  614.6 / 616.1f). Of Rest in Peace and Blightsteel Colossus's shuffle, the
+  one chosen applies and the other does nothing. Before this, both applied in
+  sequence, so the later one's destination won.
+- **When the player is asked.** Each such replacement only rewrites the event
+  (`destinationRewriteReplacements.catalogue.test.ts`), so the predicate asks
+  each applicable one what it would produce. Two that settle the event
+  identically are not owed (two Rest in Peace, or Rest in Peace beside
+  Yawgmoth's Will's grant). Two that differ are owed: exile against a
+  shuffle, or a plain exile against one stamping a counter or a link.
+  (`isDestinationRewriteChoiceOwed`.)
+- **One candidate set.** Yawgmoth's Will's turn-scoped grant is a member,
+  ranked after the continuous replacements and applied by the loop. Its
+  separate post-loop applier is gone. The object's own any-zone clause
+  (Blightsteel) ranks first in the conservative order, as a discarded card's
+  own clause already did. Its private "last place" rule is gone.
+- **The entry ladder.** Rungs 616.1a–d declared on CR 614 entry replacements
+  are applied first, unasked. An "as it enters" copy choice (616.1c) is not a
+  candidate, but a nontoken entry owing one now parks before the CR 614 entry
+  replacements run, and they run on the resume against the copy (CR 614.12).
+  A token's resume does not re-run them, so a token still meets them first.
+  A reanimated Phyrexian Metamorph copying an artifact is no longer exiled by
+  Containment Priest. CR 616.1g: a token's entry is asked after its creation,
+  once per created token.
+- **Units.** These events are asked inside a stack resolution
+  (`rewriteReplacementChoicePossible` gates the probe). A creature that dies
+  to a state-based action, a card discarded to hand size in cleanup, and a
+  permanent sacrificed as a cost are not inside a unit, and keep the
+  conservative order. So does the CR 614 loop an as-enters resume runs
+  outside a resolution (issue #11884).

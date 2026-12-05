@@ -4,8 +4,8 @@
 // `orderReplacementCandidates` (`gre/replacements.ts`) is that conservative
 // order: the fixed stand-in for the affected player's choice (CR 616.1e) in
 // every family not yet on the replacement-order seam, and the order the
-// damage and draw families keep when the order cannot change the outcome
-// (ADR 0190). These tests are what a family joining the seam must knowingly
+// damage, draw, graveyard-bound and entry families keep when the order cannot
+// change the outcome (ADR 0190). These tests are what a family joining the seam must knowingly
 // change. The CR 616.1a–d ladder status per family is the table in
 // `gre/replacements.ts`'s header.
 //
@@ -196,12 +196,23 @@ describe("replacement-order census — APNAP, then declaration order (CR 616.1)"
         expect(log).toEqual(["C", "A", "B"]);
     });
 
-    it("graveyard-bound (CR 616.1, graveyardDestinationFor): C, A, B, then the card's own clause LAST", () => {
+    it("graveyard-bound (CR 616.1, graveyardDestinationFor): the card's own clause FIRST, then C, A, B, then the turn's redirect grant", () => {
+        // The graveyard-bound family is on the seam: outside a decision
+        // session the object's own clause leads, as for a discard, and the
+        // turn-scoped grant (Yawgmoth's Will) is a member of the same set,
+        // ranked last — it exiles the card, ending the event.
         const state = censusBoard("graveyard-bound", [
             selfCard("graveyard-bound"),
         ]);
-        graveyardDestinationFor(state, "graveyard-bound-SELF", "p1", "hand");
-        expect(log).toEqual(["C", "A", "B", "SELF"]);
+        state.graveyardBoundRedirectThisTurn = [{ ownerId: "p1" }];
+        const out = graveyardDestinationFor(
+            state,
+            "graveyard-bound-SELF",
+            "p1",
+            "hand"
+        );
+        expect(log).toEqual(["SELF", "C", "A", "B"]);
+        expect(out.destination).toBe("exile");
     });
 
     it("life-change (CR 616.1, applyLifeChangeReplacements): C, A, B", () => {
