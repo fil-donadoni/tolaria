@@ -66,29 +66,30 @@ of scope by the PRD's own wording ("every non-admin page"); immersive routes
 One form per entity, variants declared. The shadcn component (base-ui flavour)
 wins for structure and behaviour, styled with the project's tokens.
 
-| Entity           | The one form                                                             | Declared variants                                                                    |
-| ---------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| Button           | `Button` (`src/components/ui/button.tsx`)                                | tones primary, secondary, ghost, destructive; sizes regular, small, large; icon-only |
-| Close            | one close button, X icon                                                 | —                                                                                    |
-| Dialog           | the shared modal                                                         | normal, wide; full size is the Focused Choice container                              |
-| Confirm          | alert dialog                                                             | —                                                                                    |
-| Sheet            | one sheet                                                                | side, bottom                                                                         |
-| Panel / frame    | `Panel` (`src/components/ui/panel.tsx`)                                  | tones neutral, accent; three densities                                               |
-| Banner           | `Banner` (`src/components/ui/banner.tsx`)                                | danger, info, prominent, success                                                     |
-| Tooltip          | `Tooltip` (`src/components/ui/tooltip.tsx`)                              | no delay on icon-only controls, a short delay elsewhere                              |
-| Menu             | one menu row for dropdown and context menu                               | the Card Menu is its own form                                                        |
-| Popover          | one popover, free content                                                | —                                                                                    |
-| Form controls    | input, textarea, select, checkbox, switch, slider, radio, number stepper | —                                                                                    |
-| Tabs / segmented | tabs; the segmented control for pill choices                             | —                                                                                    |
-| Badge            | one badge                                                                | on-card icon badge, count, status                                                    |
-| Text             | seven named steps, `type-*` (`src/index.css`)                            | display, page title, section title, panel title, body, secondary, label              |
-| Loading          | one spinner, skeleton, progress                                          | —                                                                                    |
-| Icons            | the icon library (lucide-react)                                          | three sizes, plus the pod's service-icon size                                        |
-| Radius           | three tokens, `rounded-*`                                                | control, panel, round                                                                |
-| Shadow           | three levels, `shadow-*`                                                 | resting, raised, floating                                                            |
-| Focus            | the one `:focus-visible` ring (`--focus-ring-*`)                         | —                                                                                    |
-| Disabled         | `control-disabled`, the button's opaque plate                            | —                                                                                    |
-| Card / deck tile | one each                                                                 | card: size and context; deck: row, shelf                                             |
+| Entity           | The one form                                                                                                        | Declared variants                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Button           | `Button` (`src/components/ui/button.tsx`)                                                                           | tones primary, secondary, ghost, destructive; sizes regular, small, large; icon-only |
+| Close            | one close button, X icon                                                                                            | —                                                                                    |
+| Dialog           | the shared modal                                                                                                    | normal, wide; full size is the Focused Choice container                              |
+| Confirm          | `AlertDialog` (`src/components/ui/alert-dialog.tsx`)                                                                | —                                                                                    |
+| Sheet            | one sheet                                                                                                           | side, bottom                                                                         |
+| Panel / frame    | `Panel` (`src/components/ui/panel.tsx`)                                                                             | tones neutral, accent; three densities                                               |
+| Banner           | `Banner` (`src/components/ui/banner.tsx`)                                                                           | danger, info, prominent, success                                                     |
+| Tooltip          | `Tooltip` (`src/components/ui/tooltip.tsx`)                                                                         | no delay on icon-only controls, a short delay elsewhere                              |
+| Menu             | one menu row (`src/components/ui/menu-recipes.ts`): `DropdownMenu`, `ContextMenu`, the `Select` list                | the Card Menu is its own form                                                        |
+| Popover          | one popover, free content                                                                                           | —                                                                                    |
+| Form controls    | `Input`, `Textarea`, `Select`, `Checkbox`, `Switch`, `Slider`, `RadioGroup`, `NumberStepper` (`src/components/ui/`) | —                                                                                    |
+| Tabs / segmented | `Tabs` for real tabs; `SegmentedControl` for pill choices                                                           | —                                                                                    |
+| Badge            | `Badge` (`src/components/ui/badge.tsx`)                                                                             | status (neutral, danger), count, on-card icon                                        |
+| Text             | seven named steps, `type-*` (`src/index.css`)                                                                       | display, page title, section title, panel title, body, secondary, label              |
+| Loading          | `Spinner`, `Skeleton`, `Progress` (`src/components/ui/`)                                                            | skeleton where the shape is known; spinner only for shapeless waits                  |
+| Divider          | `Separator` (`src/components/ui/separator.tsx`), on the hairline                                                    | the ornamental divider stays for panel titles                                        |
+| Icons            | the icon library (lucide-react)                                                                                     | three sizes, plus the pod's service-icon size                                        |
+| Radius           | three tokens, `rounded-*`                                                                                           | control, panel, round                                                                |
+| Shadow           | three levels, `shadow-*`                                                                                            | resting, raised, floating                                                            |
+| Focus            | the one `:focus-visible` ring (`--focus-ring-*`)                                                                    | —                                                                                    |
+| Disabled         | `control-disabled`, the button's opaque plate                                                                       | —                                                                                    |
+| Card / deck tile | one each                                                                                                            | card: size and context; deck: row, shelf                                             |
 
 The scale (issue #11625) — text steps, radii, shadows, `tracking-caps` (the one
 uppercase letter-spacing), focus ring, disabled recipe — keeps today's values;
@@ -97,9 +98,11 @@ mirror `src/lib/catalogue-scale.ts`. Nothing under 12 px but the uppercase
 label at 11 px; the card corner is not a radius token (it stays
 `--card-radius`).
 
-Missing primitives (select, switch, slider, radio, dropdown menu, tabs, alert
-dialog, spinner, …) arrive with issue #11623; until then the raw construct is
-counted in the [baseline](#g-baseline), never excused.
+The primitives the app lacked (select, switch, slider, radio, dropdown menu,
+tabs, alert dialog, separator, skeleton, progress, spinner) shipped with issue
+#11623, each with a specimen in the design-system page's sections 20 and 21;
+a raw construct a caller still hand-builds is counted in the
+[baseline](#g-baseline) until its migration slice moves it, never excused.
 
 ## What the guard counts
 

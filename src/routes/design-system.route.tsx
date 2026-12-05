@@ -17,6 +17,8 @@ import { BoardDialogsSection } from "./design-system/sections-board-dialogs";
 import { OverlaysSection } from "./design-system/sections-overlays";
 import { CastPickersSection } from "./design-system/sections-cast-pickers";
 import { DeckTileSection } from "./design-system/sections-deck-tile";
+import { FormControlsSection } from "./design-system/sections-form-controls";
+import { MenusLoadingSection } from "./design-system/sections-menus-loading";
 
 const TOC: Array<[string, string]> = [
     ["palette", "01 Palette & contrast"],
@@ -39,6 +41,8 @@ const TOC: Array<[string, string]> = [
     ["overlays", "17 Cross-cutting overlays"],
     ["cast-pickers", "18 Cast pickers"],
     ["deck-tile", "19 Deck tile"],
+    ["form-controls", "20 Form controls"],
+    ["menus-loading", "21 Menus, confirm, badge, loading"],
 ];
 
 export default function DesignSystemRoute() {
@@ -95,6 +99,8 @@ export default function DesignSystemRoute() {
                     <OverlaysSection />
                     <CastPickersSection />
                     <DeckTileSection />
+                    <FormControlsSection />
+                    <MenusLoadingSection />
                 </main>
             </div>
         </div>

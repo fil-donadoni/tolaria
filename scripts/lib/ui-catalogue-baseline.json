@@ -619,7 +619,6 @@
             "src/components/lobby/home-art-card.tsx": 1,
             "src/components/lobby/match-setup/setup-choice.tsx": 1,
             "src/components/ui/checkbox.tsx": 1,
-            "src/components/ui/context-menu.tsx": 1,
             "src/components/ui/game-dialog.tsx": 1,
             "src/components/ui/input-group.tsx": 3,
             "src/components/ui/panel.tsx": 3,
