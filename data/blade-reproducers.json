@@ -160,6 +160,7 @@
         "turn": 5,
         "libraryCount": 20
     },
+    "as-enters creature type: a restricted mana land names the tribe in its own hand on a creature-less board": null,
     "as-enters creature type: names the opponent's tribe, not its own and not the alphabet": null,
     "as-enters name: casts Meddling Mage on an empty board": {
         "cards": [
