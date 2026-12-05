@@ -1,6 +1,7 @@
 import { LEGAL_TAGLINE } from "@/lib/legal";
 import AmbientPageGround from "@/components/ui/ambient-page-ground";
 import { Panel } from "@/components/ui/panel";
+import { Spinner } from "@/components/ui/spinner";
 
 type LoadingScreenProps = {
     /** Primary status line. Defaults to a generic loading message. */
@@ -34,7 +35,7 @@ export default function LoadingScreen({
             <AmbientPageGround ring />
             <Panel className="relative z-10 flex max-w-md flex-col items-center gap-6 text-center">
                 <div className="flex items-center gap-3">
-                    <div className="h-5 w-5 animate-spin rounded-full border-2 border-border-accent/40 border-t-text" />
+                    <Spinner />
                     <span className="text-sm">{message}</span>
                 </div>
                 <p className="px-2 text-xs text-text-disabled">

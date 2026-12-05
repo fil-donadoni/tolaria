@@ -124,7 +124,9 @@ describe("modal scrim carries the heavy blur (#1891)", () => {
             "components/board/trigger-order-prompt.tsx",
             "components/board/random-reveal-overlay.tsx",
             "components/cards/card-preview.tsx",
-            "components/ui/dialog.tsx",
+            // The shadcn dialog and alert dialog share one scrim recipe
+            // (issue #11623): it lives once in `dialog-recipes.ts`.
+            "components/ui/dialog-recipes.ts",
             "components/ui/action-sheet.tsx",
             // Mode / alt-cost / Phyrexian / additional-cost cast-time pickers
             // (issue #2731), joined by the mana-choice picker (issue #2920),

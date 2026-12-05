@@ -4,6 +4,15 @@ import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu
 import { cn } from "@/lib/utils";
 import { withSymbols } from "~/lib/oracle-text";
 import { ChevronRightIcon, CheckIcon } from "lucide-react";
+import {
+    MENU_INDICATOR_ITEM_CLASS,
+    MENU_INDICATOR_SLOT_CLASS,
+    MENU_ITEM_CLASS,
+    MENU_LABEL_CLASS,
+    MENU_POPUP_CLASS,
+    MENU_SEPARATOR_CLASS,
+    MENU_SUB_TRIGGER_CLASS,
+} from "@/components/ui/menu-recipes";
 
 function ContextMenu({ ...props }: ContextMenuPrimitive.Root.Props) {
     return <ContextMenuPrimitive.Root data-slot="context-menu" {...props} />;
@@ -101,11 +110,10 @@ function ContextMenuContent({
                 <ContextMenuPrimitive.Popup
                     data-slot="context-menu-content"
                     className={cn(
-                        // v4 (ADR 0103 §5, issue #2731): a hairline frame at
-                        // the panel radius, not the legacy accent ring, and a
-                        // `--menu-row-gap` flex column so rows get REAL
-                        // spacing instead of touching edge-to-edge.
-                        "z-modal-peak flex w-fit max-h-(--available-height) min-w-36 origin-(--transform-origin) flex-col gap-[var(--menu-row-gap)] overflow-x-hidden overflow-y-auto rounded-[var(--panel-radius)] border border-[var(--hairline)] bg-popover p-1 text-popover-foreground shadow-md duration-100 outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+                        // The shared menu frame (`menu-recipes.ts`, ruling J
+                        // on issue #11664): one frame for every menu list.
+                        "z-modal-peak",
+                        MENU_POPUP_CLASS,
                         className
                     )}
                     {...props}
@@ -132,10 +140,7 @@ function ContextMenuLabel({
         <ContextMenuPrimitive.GroupLabel
             data-slot="context-menu-label"
             data-inset={inset}
-            className={cn(
-                "px-1.5 py-1 text-xs font-medium text-muted-foreground data-inset:pl-7",
-                className
-            )}
+            className={cn(MENU_LABEL_CLASS, className)}
             {...props}
         />
     );
@@ -157,10 +162,10 @@ function ContextMenuItem({
             data-inset={inset}
             data-variant={variant}
             className={cn(
-                // v4 (ADR 0103 §5, issue #2731): "Popovers and menus get 44px
-                // rows" — `min-h`, not `h`, so a wrapping label still grows
-                // the row instead of clipping.
-                "group/context-menu-item relative flex min-h-[var(--menu-row-h)] cursor-default items-center gap-1.5 rounded-md px-1.5 py-1 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-inset:pl-7 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 focus:*:[svg]:text-accent-foreground data-[variant=destructive]:*:[svg]:text-destructive",
+                // The shared menu row (`menu-recipes.ts`): 44px floor,
+                // destructive arm on `data-variant`.
+                "group/context-menu-item",
+                MENU_ITEM_CLASS,
                 className
             )}
             {...props}
@@ -192,10 +197,7 @@ function ContextMenuSubTrigger({
         <ContextMenuPrimitive.SubmenuTrigger
             data-slot="context-menu-sub-trigger"
             data-inset={inset}
-            className={cn(
-                "flex min-h-[var(--menu-row-h)] cursor-default items-center gap-1.5 rounded-md px-1.5 py-1 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-inset:pl-7 data-open:bg-accent data-open:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-                className
-            )}
+            className={cn(MENU_SUB_TRIGGER_CLASS, className)}
             {...props}
         >
             {withSymbols(children)}
@@ -230,14 +232,11 @@ function ContextMenuCheckboxItem({
         <ContextMenuPrimitive.CheckboxItem
             data-slot="context-menu-checkbox-item"
             data-inset={inset}
-            className={cn(
-                "relative flex min-h-[var(--menu-row-h)] cursor-default items-center gap-1.5 rounded-md py-1 pr-8 pl-1.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-                className
-            )}
+            className={cn(MENU_INDICATOR_ITEM_CLASS, className)}
             checked={checked}
             {...props}
         >
-            <span className="pointer-events-none absolute right-2">
+            <span className={MENU_INDICATOR_SLOT_CLASS}>
                 <ContextMenuPrimitive.CheckboxItemIndicator>
                     <CheckIcon />
                 </ContextMenuPrimitive.CheckboxItemIndicator>
@@ -270,13 +269,10 @@ function ContextMenuRadioItem({
         <ContextMenuPrimitive.RadioItem
             data-slot="context-menu-radio-item"
             data-inset={inset}
-            className={cn(
-                "relative flex min-h-[var(--menu-row-h)] cursor-default items-center gap-1.5 rounded-md py-1 pr-8 pl-1.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-                className
-            )}
+            className={cn(MENU_INDICATOR_ITEM_CLASS, className)}
             {...props}
         >
-            <span className="pointer-events-none absolute right-2">
+            <span className={MENU_INDICATOR_SLOT_CLASS}>
                 <ContextMenuPrimitive.RadioItemIndicator>
                     <CheckIcon />
                 </ContextMenuPrimitive.RadioItemIndicator>
@@ -293,7 +289,7 @@ function ContextMenuSeparator({
     return (
         <ContextMenuPrimitive.Separator
             data-slot="context-menu-separator"
-            className={cn("-mx-1 my-1 h-px bg-[var(--hairline)]", className)}
+            className={cn(MENU_SEPARATOR_CLASS, className)}
             {...props}
         />
     );
