@@ -187,7 +187,6 @@ describe("editing-surface hold-preview census (issue #2583)", () => {
                 isDefault={false}
                 onSelect={vi.fn()}
                 onPick={vi.fn()}
-                onOpenMenu={vi.fn()}
                 pending={false}
             />
         );

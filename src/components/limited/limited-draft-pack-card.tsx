@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import { useDraggable } from "@dnd-kit/react";
 import type { LimitedEventSeatView } from "~/hooks/useLimitedEvent";
 import { cn } from "~/lib/utils";
@@ -6,37 +5,24 @@ import CardImage from "~/components/cards/card-image";
 import { openedPrintId } from "@convex/limited/poolArrangement";
 import DraftAutopickBadge from "./draft-room/draft-autopick-badge";
 import type { BoosterDragData } from "./limitedDraftDrag";
-import {
-    DOUBLE_CLICK_INTERVAL_MS,
-    decideClick,
-    type DraftPointerKind,
-} from "./draft-room/draftClickIntent";
 
 type DraftPackCard = NonNullable<LimitedEventSeatView["currentPack"]>[number];
 
-/** One pickable card in the pack in front of the viewer (PRD #1107, issue
- *  #1112; gestures per ADR 0060, issue #1248 — re-worked by issue #2861 for
- *  desktop's card-context-menu regime, double-click restored on desktop by
- *  issue #2894 after #2861 retired it):
+/** One pickable card in the pack in front of the viewer (PRD #1107; gestures
+ *  per ADR 0060; the desktop pack menu was retired by issue #11658):
  *
  *  - single click → always SELECTS (`onSelect`) — never commits a Pick by
- *    itself. The Selected Card is what a timer expiry Auto-Picks (issue
- *    #1249). Desktop additionally opens the pack menu (`onOpenMenu`): on a
- *    fine pointer only after the double-click interval with no second click
- *    (issue #5396, `draftClickIntent.ts`), at once for touch / keyboard.
+ *    itself and opens no menu (issue #11658). The Selected Card is what a
+ *    timer expiry Auto-Picks (ADR 0095); on desktop the pool header's
+ *    "Pick <card>" button confirms it.
  *  - double click → commits the Pick (`onPick`) into the card's Mana-Value
- *    column by default, on BOTH phone and desktop (issue #2894) — desktop's
- *    menu ("Pick"/"→ Side"/"Inspect") and drag-and-drop stay available too,
- *    it is just one more way to reach the same `handlePick`.
+ *    column by default, on BOTH phone and desktop.
  *  - right click → phone opens the "Pick" / "Pick to sideboard" context menu
- *    (`onOpenContextMenu`). Desktop has NO handler at all (issue #2889,
- *    reverting part of #2861): a real right-click means the app's ordinary
+ *    (`onOpenContextMenu`). Desktop has NO handler at all (issue #2889): a real right-click means the app's ordinary
  *    anchored card preview everywhere else, and the Draft Room does not get
  *    to be a special case — this component neither intercepts the event nor
  *    calls `preventDefault`, so `CardImage`'s own `CardPreview` (its
- *    pointerdown-driven pin, unmodified here) is what the player sees. The
- *    Inspect Overlay stays reachable only through the desktop menu's own
- *    "Inspect" item — an explicit choice, never a right-click surprise.
+ *    pointerdown-driven pin, unmodified here) is what the player sees.
  *  - drag → also commits the Pick, to whichever Pool column or the
  *    Sideboard it's dropped on (handled by the shared `DragDropProvider` in
  *    `limited-draft-table.tsx`; this component only registers the
@@ -53,7 +39,6 @@ export default function LimitedDraftPackCard({
     isDefault,
     onSelect,
     onPick,
-    onOpenMenu,
     onOpenContextMenu,
     pending,
     autopickSeconds = null,
@@ -74,9 +59,6 @@ export default function LimitedDraftPackCard({
     /** Double-click commits the Pick, on both phone and desktop (issue
      *  #2894, reverting the desktop part of #2861). */
     onPick?: (pickId: string) => void;
-    /** Left click ALSO opens the pack menu, right there, no delay (desktop,
-     *  issue #2861). Absent ⇒ a click only selects (phone, unchanged). */
-    onOpenMenu?: (pickId: string, x: number, y: number) => void;
     /** Real right-click opens the phone's "Pick" / "Pick to sideboard" menu.
      *  Absent on desktop (issue #2889) — there, a right-click falls through
      *  to the ordinary `CardPreview` pin, same as everywhere else. */
@@ -102,34 +84,6 @@ export default function LimitedDraftPackCard({
         data,
         disabled: pending,
     });
-    // Issue #5396: the pointer that last went down on this tile, the previous
-    // click's timestamp, and the armed "open the menu" timer.
-    const pointerKind = useRef<DraftPointerKind>(undefined);
-    const lastClickAt = useRef<number | null>(null);
-    const lastPickAt = useRef<number | null>(null);
-    const menuTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const clearMenuTimer = () => {
-        if (menuTimer.current !== null) clearTimeout(menuTimer.current);
-        menuTimer.current = null;
-    };
-    useEffect(() => clearMenuTimer, []);
-    // A pending Pick or a drag start voids the armed menu.
-    useEffect(() => {
-        if (pending || isDragging) clearMenuTimer();
-    }, [pending, isDragging]);
-    const commitPick = () => {
-        clearMenuTimer();
-        const now = Date.now();
-        // The click-path pick and the native `dblclick` are the same gesture.
-        if (
-            lastPickAt.current !== null &&
-            now - lastPickAt.current <= DOUBLE_CLICK_INTERVAL_MS
-        )
-            return;
-        lastPickAt.current = now;
-        onPick?.(card.pickId);
-    };
-
     return (
         <div
             ref={ref}
@@ -150,43 +104,15 @@ export default function LimitedDraftPackCard({
             data-pick-id={card.pickId}
             title={card.cardName}
             aria-label={`Draft pick: ${card.cardName}${selected ? " (selected)" : ""}`}
-            onPointerDown={(e) => {
-                pointerKind.current = e.pointerType;
-            }}
-            onClick={(e) => {
+            onClick={() => {
                 if (pending) return;
                 onSelect(card.pickId);
-                if (!onOpenMenu) return;
-                const now = Date.now();
-                // A keyboard-synthesised click (`detail` 0) has no pointer,
-                // whatever the last pointerdown on this tile was.
-                const kind = e.detail === 0 ? undefined : pointerKind.current;
-                pointerKind.current = undefined;
-                const intent = decideClick(
-                    kind,
-                    lastClickAt.current === null
-                        ? null
-                        : now - lastClickAt.current
-                );
-                lastClickAt.current = now;
-                const { clientX, clientY } = e;
-                if (intent === "open-menu") {
-                    onOpenMenu(card.pickId, clientX, clientY);
-                } else if (intent === "pick" && onPick) {
-                    commitPick();
-                } else {
-                    clearMenuTimer();
-                    menuTimer.current = setTimeout(() => {
-                        menuTimer.current = null;
-                        onOpenMenu(card.pickId, clientX, clientY);
-                    }, DOUBLE_CLICK_INTERVAL_MS);
-                }
             }}
             onDoubleClick={
                 onPick
                     ? () => {
                           if (pending) return;
-                          commitPick();
+                          onPick(card.pickId);
                       }
                     : undefined
             }
