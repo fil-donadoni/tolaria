@@ -1,9 +1,8 @@
-import { useEffect, useId, useRef } from "react";
+import { useId } from "react";
 import type {
     CSSProperties,
     KeyboardEvent,
     MouseEvent,
-    PointerEvent,
     ReactNode,
 } from "react";
 import { useDraggable } from "@dnd-kit/react";
@@ -197,11 +196,7 @@ export interface CardTileProps {
     onClick?: (e: MouseEvent<HTMLElement>) => void;
     onDoubleClick?: () => void;
     onContextMenu?: (e: MouseEvent<HTMLElement>) => void;
-    onPointerDown?: (e: PointerEvent<HTMLElement>) => void;
     drag?: CardTileDrag;
-    /** Fired once when a drag of this tile starts (a caller voids a pending
-     *  delayed action, e.g. the pack's armed menu). */
-    onDragStart?: () => void;
     /** Position in an overlaid pile: `absolute` at the staggered `top`. */
     stackIndex?: number;
 
@@ -247,9 +242,7 @@ export default function CardTile({
     onClick,
     onDoubleClick,
     onContextMenu,
-    onPointerDown,
     drag,
-    onDragStart,
     stackIndex,
     title,
     ariaLabel,
@@ -266,13 +259,6 @@ export default function CardTile({
         data: drag?.data as Record<string, unknown> | undefined,
         disabled: !drag || pending || unavailable,
     });
-    const dragStartRef = useRef(onDragStart);
-    useEffect(() => {
-        dragStartRef.current = onDragStart;
-    });
-    useEffect(() => {
-        if (isDragging) dragStartRef.current?.();
-    }, [isDragging]);
     const inert = unavailable;
     const draggable = !!drag && !inert;
     const clickable = !!onClick && !inert;
@@ -437,7 +423,6 @@ export default function CardTile({
                 onClick={onClick}
                 onDoubleClick={onDoubleClick}
                 onContextMenu={onContextMenu}
-                onPointerDown={onPointerDown}
                 onKeyDown={handleKeyDown}
                 className={cn(rootClass, faceBoxClass)}
                 {...shared}
@@ -454,7 +439,6 @@ export default function CardTile({
                 onClick={onClick}
                 onDoubleClick={onDoubleClick}
                 onContextMenu={onContextMenu}
-                onPointerDown={onPointerDown}
                 className={cn(rootClass, faceBoxClass)}
                 {...shared}
             >
