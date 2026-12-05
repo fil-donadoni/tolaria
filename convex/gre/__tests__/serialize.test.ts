@@ -996,7 +996,7 @@ describe("gameStates serialize round-trip", () => {
         expect(expanded.stack[0].exileOnResolve).toBe(true);
     });
 
-    it("preserves a stack item's leftStackDuringResolution flag (View from Above, CR 608.2n)", () => {
+    it("preserves a stack item's leftStackDuringResolution flag (Hanabi Blast, CR 608.2c)", () => {
         const state = freshState();
         const spell = state.players[0].hand[0];
         state.stack = [
