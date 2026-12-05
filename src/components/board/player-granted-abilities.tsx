@@ -1,3 +1,4 @@
+import { Button } from "~/components/ui/button";
 import { useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
@@ -168,21 +169,19 @@ export default function PlayerGrantedAbilities({ player }: { player: Player }) {
                     !canActivateGrant(grant, timing) ||
                     !affordable(grant);
                 return (
-                    <button
+                    <Button
                         key={grant.id}
                         type="button"
                         data-granted-ability={grant.id}
                         onClick={() => void handleClick(grant)}
                         disabled={disabled}
                         title={symbolsToSpokenText(grant.oracleText)}
-                        className={`pointer-events-auto max-w-full truncate text-xs text-display tracking-wide px-3 py-1.5 rounded-sm shadow-md transition-colors border ${
-                            disabled
-                                ? "bg-surface-elevated border-border-subtle text-text-disabled cursor-not-allowed"
-                                : "bg-accent-soft/30 border-accent/45 text-accent-strong hover:bg-accent-soft/50 cursor-pointer"
-                        }`}
+                        variant="secondary"
+                        size="small"
+                        className="pointer-events-auto max-w-full"
                     >
                         {formatOracleText(grant.oracleText)}
-                    </button>
+                    </Button>
                 );
             })}
         </div>

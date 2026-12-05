@@ -1,3 +1,4 @@
+import { Button } from "~/components/ui/button";
 import { useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
@@ -69,20 +70,17 @@ export default function ExertChoicePanel({
                     {offers.map((c) => {
                         const on = exerted.has(c.id);
                         return (
-                            <button
+                            <Button
+                                size="small"
+                                variant={on ? "primary" : "secondary"}
                                 key={c.id}
                                 disabled={busy}
                                 aria-pressed={on}
                                 onClick={() => void handleToggle(c.id)}
-                                className={`px-2 py-1 rounded border disabled:opacity-40 disabled:cursor-not-allowed ${
-                                    on
-                                        ? "bg-signal-self/40 border-signal-self"
-                                        : "bg-surface-elevated border-border-subtle"
-                                }`}
                             >
                                 {on ? "✓ " : ""}
                                 {getDefinition(displayCardId(c)).name}
-                            </button>
+                            </Button>
                         );
                     })}
                 </div>

@@ -102,14 +102,16 @@ export default function CardNameInput({
                 <ul className="flex flex-col rounded-sm border border-border-subtle bg-surface divide-y divide-border-subtle overflow-hidden">
                     {suggestions.map((name) => (
                         <li key={name}>
-                            <button
+                            <Button
                                 type="button"
                                 disabled={disabled}
-                                className="w-full text-left px-2.5 py-1 text-xs text-text-muted hover:bg-accent-soft/40 disabled:opacity-40 cursor-pointer"
                                 onClick={() => setValue(name)}
+                                variant="ghost"
+                                size="small"
+                                className="w-full justify-start"
                             >
                                 {name}
-                            </button>
+                            </Button>
                         </li>
                     ))}
                 </ul>

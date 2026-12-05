@@ -20,6 +20,7 @@
 // ordered BOTTOM. Cards start in the BOTTOM zone; the player pulls exactly
 // `keep` up to the keep pile. On confirm the kept cards go out as
 // `cardInstanceIds`, the bottom cards (ordered) as `secondZoneIds`.
+import { Button } from "~/components/ui/button";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type {
@@ -786,15 +787,16 @@ export default function LibraryOrderPicker({
                     audit): was `h-8 w-8` (32px). This row is the button's own
                     — nothing else shares it — so growing it costs no layout. */}
                 <div className="flex items-center justify-end">
-                    <button
+                    <Button
                         type="button"
                         onClick={minimize}
                         aria-label="Minimize choice dialog"
                         title="Minimize — inspect the battlefield"
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-accent bg-accent/10 text-accent hover:bg-accent/20 transition-colors cursor-pointer"
+                        variant="ghost"
+                        size="icon-large"
                     >
                         <Minus className="h-4 w-4" />
-                    </button>
+                    </Button>
                 </div>
                 <p className="text-center text-sm text-muted-foreground">
                     {withSymbols(prompt)}
@@ -962,23 +964,25 @@ export default function LibraryOrderPicker({
                 </div>
 
                 <div className="flex flex-col items-center gap-2">
-                    <button
+                    <Button
                         type="button"
                         disabled={confirmDisabled}
                         onClick={handleConfirm}
-                        className="rounded-full border border-accent bg-accent/10 px-10 py-2 text-display text-base tracking-wide text-accent hover:bg-accent/20 disabled:cursor-not-allowed disabled:opacity-50"
+                        variant="primary"
+                        size="large"
                     >
                         Done
-                    </button>
+                    </Button>
                     {graveyardOrder && (
-                        <button
+                        <Button
                             type="button"
                             disabled={submitting}
                             onClick={graveyardOrder.onOrderRandomly}
-                            className="rounded-full border border-border-subtle bg-surface-elevated/40 px-6 py-1.5 text-sm text-text-muted hover:bg-surface-elevated/70 disabled:cursor-not-allowed disabled:opacity-50"
+                            variant="secondary"
+                            size="regular"
                         >
                             Order randomly
-                        </button>
+                        </Button>
                     )}
                 </div>
             </div>

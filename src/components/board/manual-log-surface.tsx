@@ -1,3 +1,4 @@
+import { Button } from "~/components/ui/button";
 import { useEffect } from "react";
 import type { Id } from "@convex/_generated/dataModel";
 import ManualLog from "./manual-log";
@@ -59,13 +60,15 @@ export default function ManualLogSurface({
                 className="absolute inset-0 bg-black/50"
             />
             <div className="relative flex h-full max-w-full flex-col items-end">
-                <button
+                <Button
+                    variant="secondary"
+                    size="small"
+                    className="m-2 self-end"
                     type="button"
                     onClick={onClose}
-                    className="m-2 self-end rounded-lg bg-black/60 p-2 text-xs text-text-muted shadow-lg transition-colors hover:bg-black/80"
                 >
                     Close
-                </button>
+                </Button>
                 <div className="min-h-0 flex-1">
                     <ManualLog gameId={gameId} />
                 </div>

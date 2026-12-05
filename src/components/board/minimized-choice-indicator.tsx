@@ -1,3 +1,4 @@
+import { Button } from "~/components/ui/button";
 import { Maximize2 } from "lucide-react";
 import type { PendingChoice } from "~/types/game";
 import { useMinimizedChoice } from "~/hooks/useMinimizedChoice";
@@ -5,7 +6,6 @@ import { usePromptBannerPosition } from "~/hooks/usePromptBannerPosition";
 import { pendingChoiceSourceLabel } from "~/lib/pending-choice-labels";
 import { Keycap } from "~/components/ui/keycap";
 import { HOTKEYS, ariaKeyShortcuts } from "~/lib/hotkeys";
-import { cn } from "~/lib/utils";
 
 /** Collapsed stand-in for a minimized blocking choice dialog (issue #315).
  *  Rendered on the board while the chooser has minimized the prompt to
@@ -60,17 +60,15 @@ export default function MinimizedChoiceIndicator({
                 fails any interactive element whose border is the hairline —
                 a control boundary needs the 3:1+ contrast `--hairline`/
                 `--hairline-strong` (1.34:1 / 2.37:1) do not clear. */}
-            <button
+            <Button
                 type="button"
                 onClick={restore}
                 aria-label={`Restore choice dialog: ${label}`}
                 aria-keyshortcuts={ariaKeyShortcuts(HOTKEYS.collapsePrompt)}
                 {...dragHandlers}
-                className={cn(
-                    "rounded-full border border-border-strong bg-surface/85 backdrop-blur-md",
-                    "inline-flex items-center justify-center gap-2 px-4 py-2 text-sm text-text transition-colors hover:bg-surface-elevated cursor-pointer",
-                    innerClassName
-                )}
+                variant="secondary"
+                size="large"
+                className={innerClassName}
             >
                 <span
                     aria-hidden
@@ -88,7 +86,7 @@ export default function MinimizedChoiceIndicator({
                     to expand
                 </span>
                 <Maximize2 className="h-3.5 w-3.5 opacity-80" />
-            </button>
+            </Button>
         </div>
     );
 }

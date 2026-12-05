@@ -270,7 +270,9 @@ describe("TriggerOrderPrompt", () => {
             [stackItem("a", "text a"), stackItem("b", "text b")]
         );
         const btn = getByLabelText("Minimize choice dialog");
-        expect(btn.className).toContain("h-11");
-        expect(btn.className).toContain("w-11");
+        // The shared icon button's `--touch-min` floor: 44px under a coarse
+        // pointer (issue #11627 replaced the hand-made `h-11 w-11`).
+        expect(btn.className).toContain("min-h-[var(--touch-min)]");
+        expect(btn.className).toContain("min-w-[var(--touch-min)]");
     });
 });

@@ -162,18 +162,20 @@ export default function ExileCostDialog({
             {needsOwnerChoice ? (
                 <div className="flex flex-col gap-2 mt-2">
                     {eligible.map((g) => (
-                        <button
+                        <Button
                             key={g.ownerId}
                             type="button"
                             disabled={isPending}
                             onClick={() => setChosenOwnerId(g.ownerId)}
-                            className="rounded-sm px-3 py-2 ring-1 ring-accent/40 hover:ring-2 hover:ring-accent disabled:opacity-40 cursor-pointer text-left"
+                            variant="secondary"
+                            size="large"
+                            className="justify-start"
                         >
                             {g.ownerId === playerId
                                 ? "Your graveyard"
                                 : `${g.name}'s graveyard`}{" "}
                             ({g.cards.length})
-                        </button>
+                        </Button>
                     ))}
                 </div>
             ) : activeGraveyard ? (
