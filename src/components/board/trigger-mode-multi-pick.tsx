@@ -58,7 +58,6 @@ export default function TriggerModeMultiPick({
             <Button
                 type="button"
                 variant="primary"
-                size="sm"
                 disabled={disabled || !canConfirmModePicks(constraint, counts)}
                 onClick={() =>
                     onConfirm(chosenModeIdsFromCounts(modes, counts))

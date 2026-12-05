@@ -9,7 +9,7 @@ import { HOTKEYS, matchesHotkey } from "~/lib/hotkeys";
  *  GRE-only context (`useGameContext`'s priority/attack-sequence reads) the
  *  manual board's inert context does not support (`manual-game-context.ts`).
  *  So `ControllerAction.shortcut` on the manual path is display-only (the
- *  `S` keycap `ActionButton` renders) unless something ELSE binds the key —
+ *  `S` keycap the pod's button draws) unless something ELSE binds the key —
  *  this hook is that binding, scoped to nothing but the seat switch.
  *
  *  Present only in solo: `onSwitchSeat` is `undefined` in a two-player

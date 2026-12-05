@@ -14,7 +14,6 @@ import {
 import { Banner } from "~/components/ui/banner";
 import { Button } from "~/components/ui/button";
 import GameDialog from "~/components/ui/game-dialog";
-import ActionButton from "~/components/board/action-button";
 
 export type ActiveGame = {
     gameId: Id<"games">;
@@ -143,7 +142,6 @@ export default function ActiveGameNotice({ activeGame, userId }: Props) {
                             <>
                                 <Button
                                     variant="primary"
-                                    size="sm"
                                     onClick={() => handleResume(p1Id)}
                                     disabled={isBusy}
                                 >
@@ -151,7 +149,6 @@ export default function ActiveGameNotice({ activeGame, userId }: Props) {
                                 </Button>
                                 <Button
                                     variant="primary"
-                                    size="sm"
                                     onClick={() => handleResume(p2Id)}
                                     disabled={isBusy}
                                 >
@@ -161,7 +158,6 @@ export default function ActiveGameNotice({ activeGame, userId }: Props) {
                         ) : (
                             <Button
                                 variant="primary"
-                                size="sm"
                                 onClick={() => handleResume(playerId)}
                                 disabled={isBusy}
                             >
@@ -171,7 +167,6 @@ export default function ActiveGameNotice({ activeGame, userId }: Props) {
                         {exit === "forfeit" ? (
                             <Button
                                 variant="destructive"
-                                size="sm"
                                 onClick={() => setConfirmForfeit(true)}
                                 disabled={isBusy}
                             >
@@ -180,7 +175,6 @@ export default function ActiveGameNotice({ activeGame, userId }: Props) {
                         ) : (
                             <Button
                                 variant="secondary"
-                                size="sm"
                                 onClick={() => void handleLeave()}
                                 disabled={isBusy}
                             >
@@ -205,18 +199,22 @@ export default function ActiveGameNotice({ activeGame, userId }: Props) {
                     </Banner>
                 )}
                 <div className="flex justify-end gap-2 mt-4">
-                    <ActionButton
+                    <Button
+                        size="large"
+                        variant="secondary"
+                        disabled={isBusy}
                         onClick={closeForfeitDialog}
-                        label="Cancel"
-                        tone="secondary"
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        size="large"
+                        variant="destructive"
                         disabled={isBusy}
-                    />
-                    <ActionButton
                         onClick={() => void handleForfeit()}
-                        label="Concede Match"
-                        tone="destructive"
-                        disabled={isBusy}
-                    />
+                    >
+                        Concede Match
+                    </Button>
                 </div>
             </GameDialog>
         </>

@@ -96,6 +96,10 @@ function InputGroupButton({
     return (
         <Button
             type={type}
+            // The shared button's `large` rung is the floor this group
+            // button has always worn (it was the implicit default before
+            // issue #11624 made `regular` the default).
+            size="large"
             data-size={size}
             variant={variant}
             className={cn(inputGroupButtonVariants({ size }), className)}

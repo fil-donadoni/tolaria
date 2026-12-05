@@ -66,7 +66,6 @@ export default function VerdictColdOpenPanel() {
                     <Button
                         type="submit"
                         variant="secondary"
-                        size="sm"
                         disabled={loading || verdictId.trim() === ""}
                     >
                         {loading ? "Opening…" : "Open"}

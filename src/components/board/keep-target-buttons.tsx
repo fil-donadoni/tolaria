@@ -34,7 +34,6 @@ export default function KeepTargetButtons({
                     key={row.key}
                     type="button"
                     variant="secondary"
-                    size="sm"
                     disabled={isBusy}
                     onClick={async () => {
                         if (isBusy) return;

@@ -89,7 +89,6 @@ export default function VerdictPairList() {
                     <Button
                         type="button"
                         variant="secondary"
-                        size="sm"
                         onClick={() => {
                             if (loading) return;
                             setLoading(true);

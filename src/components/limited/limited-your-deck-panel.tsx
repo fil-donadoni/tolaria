@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import type { Id } from "@convex/_generated/dataModel";
 import { useLimitedSeatDeck } from "~/hooks/useLimitedSeatDeck";
 import { cn } from "~/lib/utils";
-import ActionButton from "~/components/board/action-button";
+import { Button } from "~/components/ui/button";
 
 /** The viewer's own deck for this Seat, and the way into the builder — shown
  *  for EVERY state once the Pool is final, never hidden.
@@ -64,11 +64,9 @@ export default function LimitedYourDeckPanel({
                           : "Legal"}
                 </span>
             </div>
-            <ActionButton
-                onClick={openBuilder}
-                label={deck === undefined ? "Build Deck" : "Edit Deck"}
-                tone="primary"
-            />
+            <Button size="large" variant="primary" onClick={openBuilder}>
+                {deck === undefined ? "Build Deck" : "Edit Deck"}
+            </Button>
         </div>
     );
 }

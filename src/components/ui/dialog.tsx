@@ -6,7 +6,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { cn } from "@/lib/utils";
 import { withSymbols } from "~/lib/oracle-text";
 import { Button } from "@/components/ui/button";
-import { XIcon } from "lucide-react";
+import { CloseButton } from "@/components/ui/close-button";
 import {
     DIALOG_DESCRIPTION_CLASS,
     DIALOG_FOOTER_CLASS,
@@ -70,16 +70,9 @@ function DialogContent({
                     <DialogPrimitive.Close
                         data-slot="dialog-close"
                         render={
-                            <Button
-                                variant="ghost"
-                                className="absolute top-2 right-2"
-                                size="icon-sm"
-                            />
+                            <CloseButton className="absolute top-2 right-2" />
                         }
-                    >
-                        <XIcon />
-                        <span className="sr-only">Close</span>
-                    </DialogPrimitive.Close>
+                    />
                 )}
             </DialogPrimitive.Popup>
         </DialogPortal>
@@ -112,7 +105,9 @@ function DialogFooter({
         >
             {children}
             {showCloseButton && (
-                <DialogPrimitive.Close render={<Button variant="secondary" />}>
+                <DialogPrimitive.Close
+                    render={<Button size="large" variant="secondary" />}
+                >
                     Close
                 </DialogPrimitive.Close>
             )}

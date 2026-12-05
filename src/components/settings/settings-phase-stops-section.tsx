@@ -67,12 +67,7 @@ export default function SettingsPhaseStopsSection() {
                     ))}
                 </div>
                 <div>
-                    <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        onClick={reset}
-                    >
+                    <Button type="button" variant="secondary" onClick={reset}>
                         Reset to defaults
                     </Button>
                 </div>

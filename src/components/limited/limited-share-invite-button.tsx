@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Id } from "@convex/_generated/dataModel";
-import ActionButton from "~/components/board/action-button";
+import { Button } from "~/components/ui/button";
 import { copyText } from "~/lib/clipboard";
 
 /** Link-copy button for a Limited Event (issue #1245, PRD #1241 stories
@@ -36,16 +36,12 @@ export default function LimitedShareInviteButton({
     }
 
     return (
-        <ActionButton
-            onClick={handleShare}
-            label={
-                copied
-                    ? "Link copied!"
-                    : canInvite
-                      ? "Share invite link"
-                      : "Copy event link"
-            }
-            tone="secondary"
-        />
+        <Button size="large" variant="secondary" onClick={handleShare}>
+            {copied
+                ? "Link copied!"
+                : canInvite
+                  ? "Share invite link"
+                  : "Copy event link"}
+        </Button>
     );
 }

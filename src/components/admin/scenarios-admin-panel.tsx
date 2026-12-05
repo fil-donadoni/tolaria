@@ -147,7 +147,6 @@ export default function ScenariosAdminPanel() {
                         <Button
                             type="button"
                             variant="secondary"
-                            size="sm"
                             onClick={() => {
                                 setEditing(null);
                                 setCreating(true);
@@ -158,7 +157,6 @@ export default function ScenariosAdminPanel() {
                         <Button
                             type="button"
                             variant="secondary"
-                            size="sm"
                             onClick={() => void handleCleanup()}
                             disabled={cleaning || total === 0}
                         >
@@ -226,7 +224,6 @@ export default function ScenariosAdminPanel() {
                                 <Button
                                     type="button"
                                     variant="primary"
-                                    size="sm"
                                     onClick={() =>
                                         void runRegenerate(
                                             varyingRow,
@@ -242,7 +239,6 @@ export default function ScenariosAdminPanel() {
                                 <Button
                                     type="button"
                                     variant="secondary"
-                                    size="sm"
                                     onClick={() => {
                                         setVaryingId(null);
                                         setTweak("");

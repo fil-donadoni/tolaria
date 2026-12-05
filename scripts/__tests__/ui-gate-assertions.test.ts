@@ -195,9 +195,9 @@ describe("check:ui surface table — Named Assertions", () => {
                 "contrast role=button name=Done",
             ],
             "deck-detail": [
-                "reachable role=button name=← Back",
+                "reachable role=button name=Back",
                 "visible [data-deck-detail-play]",
-                "contrast role=button name=← Back",
+                "contrast role=button name=Back",
             ],
             "limited-list": [
                 "visible role=group name=Filter by status",
@@ -211,7 +211,7 @@ describe("check:ui surface table — Named Assertions", () => {
                 "reachable role=button name=View",
             ],
             "limited-antechamber": [
-                "reachable role=button name=← Back to Limited Events",
+                "reachable role=link name=← Back to Limited Events",
                 'visible [data-slot="event-table"]',
                 "reachable role=button name=Event actions",
                 'reachable [data-hero-cta="start"]',

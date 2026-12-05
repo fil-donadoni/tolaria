@@ -30,7 +30,6 @@ export default function DeckExportButton({ deck }: DeckExportButtonProps) {
         <Button
             type="button"
             variant="ghost"
-            size="sm"
             onClick={handleExport}
             disabled={isEmpty}
             title="Copy decklist to clipboard"

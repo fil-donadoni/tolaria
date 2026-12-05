@@ -18,6 +18,7 @@ export default function PlaybookReviewRow({
     return (
         <li>
             <Button
+                size="large"
                 type="button"
                 variant="ghost"
                 data-testid="playbook-review-row"

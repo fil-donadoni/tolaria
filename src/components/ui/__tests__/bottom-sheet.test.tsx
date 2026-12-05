@@ -49,7 +49,9 @@ describe("BottomSheet (ADR 0103 §5)", () => {
         expect(panel.className).toContain("border-[var(--hairline)]");
     });
 
-    it("sizes the close button to the shared control touch target", () => {
+    // Issue #11624: the one close button — its touch floor is the shared
+    // button's `--touch-min` rung (44px on a coarse pointer).
+    it("closes through the shared close button, on the touch floor", () => {
         render(
             <BottomSheet open onClose={vi.fn()} title="Sheet">
                 Body
@@ -58,8 +60,10 @@ describe("BottomSheet (ADR 0103 §5)", () => {
         const closeButton = screen.getByRole("button", {
             name: "Close sheet",
         });
-        expect(closeButton.style.minHeight).toBe("var(--control-h)");
-        expect(closeButton.style.minWidth).toBe("var(--control-h)");
+        const tokens = closeButton.className.split(/\s+/);
+        expect(tokens).toContain("btn-tone-ghost");
+        expect(tokens).toContain("min-h-[var(--touch-min)]");
+        expect(tokens).toContain("min-w-[var(--touch-min)]");
     });
 
     it("calls onClose on backdrop click and on Escape, but not on panel click", () => {

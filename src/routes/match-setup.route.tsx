@@ -22,7 +22,6 @@ export default function MatchSetupRoute() {
                     </h1>
                     <Button
                         variant="ghost"
-                        size="sm"
                         onClick={() => void navigate({ to: "/" })}
                     >
                         Back to lobby

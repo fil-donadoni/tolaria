@@ -169,7 +169,6 @@ export default function BugReportDetail({
                             <Button
                                 type="button"
                                 variant="secondary"
-                                size="sm"
                                 onClick={handleCopyState}
                             >
                                 {copied ? "Copied!" : "Copy state JSON"}

@@ -146,6 +146,7 @@ export default function PauseMenuDialog({
                     sideboard={ownDeck.sideboard}
                 />
                 <Button
+                    size="large"
                     variant="secondary"
                     className="w-full mt-3"
                     onClick={() => setStep("menu")}
@@ -171,6 +172,7 @@ export default function PauseMenuDialog({
             >
                 <div className="flex gap-3 mt-2">
                     <Button
+                        size="large"
                         variant="secondary"
                         className="flex-1"
                         onClick={() => setStep("menu")}
@@ -178,6 +180,7 @@ export default function PauseMenuDialog({
                         No
                     </Button>
                     <Button
+                        size="large"
                         variant="destructive"
                         className="flex-1"
                         onClick={handleConcede}
@@ -201,6 +204,7 @@ export default function PauseMenuDialog({
             >
                 <div className="flex gap-3 mt-2">
                     <Button
+                        size="large"
                         variant="secondary"
                         className="flex-1"
                         onClick={() => setStep("menu")}
@@ -208,6 +212,7 @@ export default function PauseMenuDialog({
                         No
                     </Button>
                     <Button
+                        size="large"
                         variant="destructive"
                         className="flex-1"
                         onClick={handleForfeit}
@@ -241,6 +246,7 @@ export default function PauseMenuDialog({
                 <ManageYieldsButton variant="menu" />
                 {ownDeck && (
                     <Button
+                        size="large"
                         variant="secondary"
                         className="w-full"
                         onClick={() => setStep("decklist")}
@@ -256,6 +262,7 @@ export default function PauseMenuDialog({
                     budget. The menu closes first: the dialog belongs to the
                     router-root host, not to this menu. */}
                 <Button
+                    size="large"
                     variant="secondary"
                     className="w-full"
                     onClick={() => {
@@ -267,6 +274,7 @@ export default function PauseMenuDialog({
                 </Button>
                 {!isGameOver && (
                     <Button
+                        size="large"
                         variant="destructive"
                         className="w-full"
                         onClick={() => setStep("confirm-concede")}
@@ -276,6 +284,7 @@ export default function PauseMenuDialog({
                 )}
                 {!isGameOver && isBo3 && match && (
                     <Button
+                        size="large"
                         variant="destructive"
                         className="w-full"
                         onClick={() => setStep("confirm-forfeit")}

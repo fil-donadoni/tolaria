@@ -110,7 +110,6 @@ export default function DiscardCostDialog({
                 <Button
                     type="button"
                     variant="primary"
-                    size="sm"
                     disabled={isPending || selected.length !== choice.count}
                     onClick={() => void handleConfirm()}
                 >

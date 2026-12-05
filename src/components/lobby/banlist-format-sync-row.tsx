@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useAction, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { type BanlistFormatId } from "@convex/formats";
-import ActionButton from "~/components/board/action-button";
 import { Button } from "~/components/ui/button";
 import BanlistCardsDialog from "./banlist-cards-dialog";
 
@@ -74,7 +73,7 @@ export default function BanlistFormatSyncRow({
                         <Button
                             type="button"
                             variant="ghost"
-                            size="xs"
+                            size="small"
                             onClick={() => setCardsOpen(true)}
                             disabled={bannedCount === null}
                         >
@@ -89,12 +88,14 @@ export default function BanlistFormatSyncRow({
                               : `Last synced ${new Date(meta.syncedAt).toLocaleString()}`}
                     </p>
                 </div>
-                <ActionButton
-                    onClick={() => void handleSync()}
-                    label={syncing ? "Syncing…" : "Sync from Scryfall"}
-                    tone="secondary"
+                <Button
+                    size="large"
+                    variant="secondary"
                     disabled={syncing}
-                />
+                    onClick={() => void handleSync()}
+                >
+                    {syncing ? "Syncing…" : "Sync from Scryfall"}
+                </Button>
             </div>
             {error && <p className="text-xs text-danger-strong">{error}</p>}
             {result && (

@@ -60,6 +60,7 @@ export default function ZoneColumnsSheetRow({
                         aria-label={`Rename column ${entry.label}`}
                     />
                     <Button
+                        size="large"
                         type="submit"
                         variant="secondary"
                         aria-label={`Save name for column ${entry.label}`}
@@ -67,6 +68,7 @@ export default function ZoneColumnsSheetRow({
                         Save
                     </Button>
                     <Button
+                        size="large"
                         type="button"
                         variant="ghost"
                         onClick={() => {
@@ -93,6 +95,7 @@ export default function ZoneColumnsSheetRow({
                 </span>
                 {entry.renameable && onRename && (
                     <Button
+                        size="large"
                         type="button"
                         variant="secondary"
                         style={TOUCH_SQUARE}
@@ -107,6 +110,7 @@ export default function ZoneColumnsSheetRow({
                 )}
                 {onDelete && (
                     <Button
+                        size="large"
                         type="button"
                         variant="destructive"
                         style={TOUCH_SQUARE}

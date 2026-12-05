@@ -129,7 +129,7 @@ export default function DebugBladeScenarios({
                             </span>
                             <DebugButton
                                 variant="primary"
-                                size="sm"
+                                size="regular"
                                 onClick={() => void handleLoad(s.label)}
                                 disabled={pendingLabel !== null}
                                 title={rowTitle(s)}

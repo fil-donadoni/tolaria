@@ -165,7 +165,7 @@ export default function DeckImportDialog({
                                     <Button
                                         type="button"
                                         variant="ghost"
-                                        size="xs"
+                                        size="small"
                                         onClick={handleCopyUnresolved}
                                         className="shrink-0"
                                     >
@@ -183,16 +183,12 @@ export default function DeckImportDialog({
                 )}
 
                 <div className="flex items-center justify-end gap-2">
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={close}
-                    >
+                    <Button type="button" variant="ghost" onClick={close}>
                         Cancel
                     </Button>
                     {parsed ? (
                         <Button
+                            size="large"
                             type="button"
                             variant="primary"
                             onClick={handleConfirm}
@@ -202,6 +198,7 @@ export default function DeckImportDialog({
                         </Button>
                     ) : (
                         <Button
+                            size="large"
                             type="button"
                             variant="primary"
                             onClick={() => void handleParse()}

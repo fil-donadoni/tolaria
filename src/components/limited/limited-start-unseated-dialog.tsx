@@ -1,5 +1,5 @@
 import GameDialog from "~/components/ui/game-dialog";
-import ActionButton from "~/components/board/action-button";
+import { Button } from "~/components/ui/button";
 
 /** Confirmation before a creator starts a Limited Event without a Seat
  *  (issue #5665): they will neither draft nor play, and bots fill every free
@@ -24,17 +24,21 @@ export default function LimitedStartUnseatedDialog({
             subtitle="You are NOT in this event, so you will not play or draft. Every free Seat, including yours, will be filled by bots."
         >
             <div className="mt-4 flex justify-end gap-2">
-                <ActionButton
+                <Button
+                    size="large"
+                    variant="secondary"
                     onClick={() => onOpenChange(false)}
-                    label="Join first"
-                    tone="secondary"
-                />
-                <ActionButton
-                    onClick={onConfirm}
-                    label="Start without playing"
-                    tone="primary"
+                >
+                    Join first
+                </Button>
+                <Button
+                    size="large"
+                    variant="primary"
                     disabled={pending}
-                />
+                    onClick={onConfirm}
+                >
+                    Start without playing
+                </Button>
             </div>
         </GameDialog>
     );

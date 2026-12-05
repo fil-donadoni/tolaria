@@ -22,7 +22,12 @@ export default function DeckSaveError({ error, onLeave }: DeckSaveErrorProps) {
                         "The server could not save them."}{" "}
                     Press Done to try again.
                 </span>
-                <Button type="button" variant="secondary" onClick={onLeave}>
+                <Button
+                    size="large"
+                    type="button"
+                    variant="secondary"
+                    onClick={onLeave}
+                >
                     Leave without saving
                 </Button>
             </span>

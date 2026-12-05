@@ -31,7 +31,6 @@ export default function DeckListItem({
                     {onSelect && (
                         <Button
                             variant="primary"
-                            size="sm"
                             onClick={(e) => {
                                 e.stopPropagation();
                                 onSelect(deck.presetId);

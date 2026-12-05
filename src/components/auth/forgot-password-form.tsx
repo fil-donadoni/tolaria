@@ -239,7 +239,7 @@ export function ForgotPasswordForm({ onCancel }: { onCancel: () => void }) {
                     <Button
                         type="submit"
                         variant="primary"
-                        size="lg"
+                        size="large"
                         disabled={submitting}
                         className="w-full"
                     >

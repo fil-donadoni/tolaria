@@ -43,7 +43,7 @@ export default function BotFindingReproducerForm({
                 onChange={(e) => setText(e.target.value)}
             />
             <div className="flex items-center gap-2">
-                <Button type="submit" size="sm" disabled={pending}>
+                <Button type="submit" disabled={pending}>
                     Save reproducers
                 </Button>
                 {error !== null && (

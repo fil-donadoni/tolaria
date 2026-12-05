@@ -13,16 +13,12 @@ export default function BugReportViewToggle({
     onChange: (view: BugReportView) => void;
 }) {
     return view === "open" ? (
-        <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => onChange("closed")}
-        >
+        <Button variant="secondary" onClick={() => onChange("closed")}>
             Show closed history
             {closedCount === undefined ? "" : ` (${closedCount})`}
         </Button>
     ) : (
-        <Button variant="secondary" size="sm" onClick={() => onChange("open")}>
+        <Button variant="secondary" onClick={() => onChange("open")}>
             Back to open reports
         </Button>
     );

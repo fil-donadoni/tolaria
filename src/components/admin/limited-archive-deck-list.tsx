@@ -55,6 +55,7 @@ export default function LimitedArchiveDeckList({
                 )}
                 {status === "CanLoadMore" && (
                     <Button
+                        size="large"
                         variant="secondary"
                         onClick={() => loadMore(PAGE_SIZE)}
                     >

@@ -135,7 +135,6 @@ export default function VerdictResolutionForm({
             <div>
                 <Button
                     type="submit"
-                    size="sm"
                     disabled={!state.ready || saving || recorded}
                 >
                     {saving

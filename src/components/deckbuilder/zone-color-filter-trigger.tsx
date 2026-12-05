@@ -30,7 +30,6 @@ export default function ZoneColorFilterTrigger({
             <Button
                 type="button"
                 variant="secondary"
-                size="sm"
                 style={{ minHeight: "var(--control-h)" }}
                 aria-haspopup="dialog"
                 aria-label={`${zoneLabel} colour filter: ${

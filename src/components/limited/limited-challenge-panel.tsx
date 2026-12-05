@@ -9,7 +9,7 @@ import { useUserDecks } from "~/hooks/useUserDecks";
 import type { LimitedEventView } from "~/hooks/useLimitedEvent";
 import { deckPayload } from "~/lib/deckTypes";
 import { storeSession } from "~/lib/session";
-import ActionButton from "~/components/board/action-button";
+import { Button } from "~/components/ui/button";
 import LimitedOpponentTile from "./limited-opponent-tile";
 import { extractMutationErrorMessage } from "~/lib/mutation-error";
 
@@ -135,12 +135,14 @@ export default function LimitedChallengePanel({
                                 {seatLabel(c.challengerSeatIndex)} challenged
                                 you
                             </span>
-                            <ActionButton
-                                onClick={() => handleAccept(c.gameId)}
-                                label="Accept"
-                                tone="primary"
+                            <Button
+                                size="large"
+                                variant="primary"
                                 disabled={pending || !myDeck}
-                            />
+                                onClick={() => handleAccept(c.gameId)}
+                            >
+                                Accept
+                            </Button>
                         </li>
                     ))}
                 </ul>

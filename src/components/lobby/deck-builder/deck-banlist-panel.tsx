@@ -37,12 +37,7 @@ export default function DeckBanlistPanel({ format }: DeckBanlistPanelProps) {
 
     return (
         <>
-            <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setOpen(true)}
-            >
+            <Button type="button" variant="ghost" onClick={() => setOpen(true)}>
                 Banlist
             </Button>
             <GameDialog

@@ -71,6 +71,7 @@ export default function PlaybookCaptureNotice({
                     data-testid="playbook-capture-notice-actions"
                 >
                     <Button
+                        size="large"
                         variant="secondary"
                         className="flex-1"
                         disabled={pending}
@@ -79,6 +80,7 @@ export default function PlaybookCaptureNotice({
                         Decline
                     </Button>
                     <Button
+                        size="large"
                         className="flex-1"
                         disabled={pending}
                         onClick={() => void answer("accepted")}

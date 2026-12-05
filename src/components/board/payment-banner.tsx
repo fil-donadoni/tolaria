@@ -306,7 +306,6 @@ export default function PaymentBanner(props: Props) {
                         <Button
                             type="button"
                             variant="primary"
-                            size="sm"
                             onClick={handleAutoTap}
                             aria-keyshortcuts={ariaKeyShortcuts(
                                 HOTKEYS.autoTap
@@ -326,7 +325,6 @@ export default function PaymentBanner(props: Props) {
                         <Button
                             type="button"
                             variant="primary"
-                            size="sm"
                             onClick={handleFinishAssistMana}
                             onPointerDown={(e) => e.stopPropagation()}
                             disabled={busy}
@@ -339,7 +337,6 @@ export default function PaymentBanner(props: Props) {
                         <Button
                             type="button"
                             variant="primary"
-                            size="sm"
                             onClick={handleDeclineSubstitution}
                             aria-keyshortcuts={ariaKeyShortcuts(
                                 HOTKEYS.passPriority

@@ -124,7 +124,6 @@ export default function AttackManaTaxBanner({
                         <Button
                             type="button"
                             variant="primary"
-                            size="sm"
                             onClick={() =>
                                 run(() => autoTap({ gameId, playerId }))
                             }
@@ -144,7 +143,6 @@ export default function AttackManaTaxBanner({
                         <Button
                             type="button"
                             variant="destructive"
-                            size="sm"
                             onClick={() =>
                                 run(() => cancel({ gameId, playerId }))
                             }

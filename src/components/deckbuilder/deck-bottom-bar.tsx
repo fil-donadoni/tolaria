@@ -114,7 +114,7 @@ export default function DeckBottomBar({
                     <Button
                         type="button"
                         variant="ghost"
-                        size="xs"
+                        size="small"
                         style={{ minHeight: "var(--control-h)" }}
                         onClick={onOpenLands}
                     >
@@ -129,7 +129,7 @@ export default function DeckBottomBar({
                     <Button
                         type="button"
                         variant="destructive"
-                        size="xs"
+                        size="small"
                         style={{ minHeight: "var(--control-h)" }}
                         onClick={saveBar.onDelete}
                     >
@@ -139,7 +139,7 @@ export default function DeckBottomBar({
                 <Button
                     type="submit"
                     variant="primary"
-                    size="xs"
+                    size="small"
                     style={{ minHeight: "var(--control-h)" }}
                 >
                     Done

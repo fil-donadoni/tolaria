@@ -25,8 +25,8 @@ export default function BugReportFloatingButton() {
     return (
         <BugReportButton
             className={cn(
-                buttonVariants({ variant: "secondary", size: "icon" }),
-                "fixed bottom-[8.5rem] right-3 z-dev-overlay rounded-full shadow-md md:bottom-4 md:right-4"
+                buttonVariants({ variant: "secondary", size: "icon-large" }),
+                "fixed bottom-[8.5rem] right-3 z-dev-overlay shadow-md md:bottom-4 md:right-4"
             )}
         />
     );

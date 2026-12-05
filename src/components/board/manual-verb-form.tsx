@@ -78,17 +78,11 @@ export default function ManualVerbForm({
                 />
             )}
             <div className="mt-1 flex items-center justify-end gap-2">
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={onClose}
-                >
+                <Button type="button" variant="ghost" onClick={onClose}>
                     Cancel
                 </Button>
                 <Button
                     type="submit"
-                    size="sm"
                     disabled={request.kind === "number" && !numberValid}
                 >
                     Confirm

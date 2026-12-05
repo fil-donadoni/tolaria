@@ -33,7 +33,7 @@ export default function BotConnectionNotice({
                 <Button
                     type="button"
                     variant="secondary"
-                    size="xs"
+                    size="small"
                     onClick={onRetry}
                 >
                     Reconnect

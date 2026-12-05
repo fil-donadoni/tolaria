@@ -204,7 +204,7 @@ export default function DebugDbScenarios({
                     <div className="flex gap-1.5">
                         <DebugButton
                             variant="primary"
-                            size="sm"
+                            size="regular"
                             onClick={() =>
                                 void runRegenerate(varyingRow, tweak.trim())
                             }
@@ -216,7 +216,7 @@ export default function DebugDbScenarios({
                         </DebugButton>
                         <DebugButton
                             variant="danger"
-                            size="sm"
+                            size="regular"
                             onClick={() => {
                                 setVaryingId(null);
                                 setTweak("");

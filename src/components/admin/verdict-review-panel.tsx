@@ -103,7 +103,6 @@ export default function VerdictReviewPanel() {
                             <Button
                                 type="button"
                                 variant="secondary"
-                                size="sm"
                                 onClick={reload}
                                 disabled={loading}
                             >

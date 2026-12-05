@@ -36,7 +36,7 @@ export default function CardProfilesCapabilityRail({
                         <Button
                             type="button"
                             variant="ghost"
-                            size="xs"
+                            size="small"
                             aria-label={`Sweep Provides ${id}`}
                             onClick={() => onSweep("provides", id)}
                         >
@@ -45,7 +45,7 @@ export default function CardProfilesCapabilityRail({
                         <Button
                             type="button"
                             variant="ghost"
-                            size="xs"
+                            size="small"
                             aria-label={`Sweep Requires ${id}`}
                             onClick={() => onSweep("requires", id)}
                         >

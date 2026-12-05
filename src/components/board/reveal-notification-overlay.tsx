@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useGameContext } from "~/hooks/useGameContext";
 import { Panel } from "~/components/ui/panel";
-import { X } from "lucide-react";
-import { Button } from "~/components/ui/button";
+import { CloseButton } from "~/components/ui/close-button";
 import RevealDrainBar from "./reveal-drain-bar";
 import CardImage from "~/components/cards/card-image";
 
@@ -97,16 +96,10 @@ export default function RevealNotificationOverlay() {
             >
                 <div className="flex items-center justify-between gap-3">
                     <p className="text-display text-sm text-text">{heading}</p>
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="xs"
+                    <CloseButton
                         onClick={() => dismiss(active.id)}
                         aria-label="Dismiss reveal"
-                        className="min-h-[max(var(--touch-min),1.5rem)] min-w-[max(var(--touch-min),1.5rem)] px-1"
-                    >
-                        <X aria-hidden className="size-4" />
-                    </Button>
+                    />
                 </div>
                 {active.kind === "fail-to-find" ? (
                     <p className="max-w-64 text-sm text-text-muted">

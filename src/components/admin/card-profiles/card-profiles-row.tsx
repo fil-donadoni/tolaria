@@ -108,7 +108,7 @@ export default function CardProfilesRow({
                 <Button
                     type="button"
                     variant="ghost"
-                    size="xs"
+                    size="small"
                     id={openId}
                     aria-haspopup="dialog"
                 >

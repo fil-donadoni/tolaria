@@ -8,7 +8,7 @@ import { useCurrentUser } from "~/hooks/useCurrentUser";
 import { useUserDecks } from "~/hooks/useUserDecks";
 import type { LimitedEventView } from "~/hooks/useLimitedEvent";
 import { Banner } from "~/components/ui/banner";
-import ActionButton from "~/components/board/action-button";
+import { Button } from "~/components/ui/button";
 import { deckPayload } from "~/lib/deckTypes";
 import { storeSession } from "~/lib/session";
 import { extractMutationErrorMessage } from "~/lib/mutation-error";
@@ -153,24 +153,28 @@ export default function LimitedRoundAction({
                     <span className="text-sm text-text-muted">
                         {opponentLabel} started your round Match.
                     </span>
-                    <ActionButton
-                        onClick={handleAccept}
-                        label="Accept Match"
-                        tone="primary"
+                    <Button
+                        size="large"
+                        variant="primary"
                         disabled={pending || !myDeck}
-                    />
+                        onClick={handleAccept}
+                    >
+                        Accept Match
+                    </Button>
                 </div>
             ) : resumable ? (
                 <div className="flex items-center justify-between gap-2">
                     <span className="text-sm text-text-muted">
                         Your round match is in progress.
                     </span>
-                    <ActionButton
-                        onClick={handleResume}
-                        label="Resume Match"
-                        tone="primary"
+                    <Button
+                        size="large"
+                        variant="primary"
                         disabled={pending}
-                    />
+                        onClick={handleResume}
+                    >
+                        Resume Match
+                    </Button>
                 </div>
             ) : pairing.matchId === null ? (
                 <div className="flex items-center justify-between gap-2">
@@ -179,12 +183,14 @@ export default function LimitedRoundAction({
                             ? "Play your pairing against this bot's drafted deck."
                             : "Start your pairing — your opponent accepts it from their own event page."}
                     </span>
-                    <ActionButton
-                        onClick={handleStart}
-                        label="Start Match"
-                        tone="primary"
+                    <Button
+                        size="large"
+                        variant="primary"
                         disabled={pending || !myDeck}
-                    />
+                        onClick={handleStart}
+                    >
+                        Start Match
+                    </Button>
                 </div>
             ) : (
                 <p

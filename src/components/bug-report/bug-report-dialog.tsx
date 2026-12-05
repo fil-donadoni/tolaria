@@ -173,6 +173,7 @@ export default function BugReportDialog({
             footer={
                 issueUrl ? (
                     <Button
+                        size="large"
                         variant="secondary"
                         onClick={() => handleOpenChange(false)}
                     >
@@ -181,6 +182,7 @@ export default function BugReportDialog({
                 ) : (
                     <>
                         <Button
+                            size="large"
                             variant="secondary"
                             type="button"
                             onClick={() => handleOpenChange(false)}
@@ -189,6 +191,7 @@ export default function BugReportDialog({
                             Cancel
                         </Button>
                         <Button
+                            size="large"
                             type="submit"
                             form="bug-report-form"
                             disabled={!canSubmit}

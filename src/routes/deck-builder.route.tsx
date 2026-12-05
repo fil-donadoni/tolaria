@@ -138,6 +138,7 @@ export default function DeckBuilderRoute({
                                 message="Preset not found."
                                 action={
                                     <Button
+                                        size="large"
                                         variant="secondary"
                                         onClick={() =>
                                             void navigate({ to: "/" })
@@ -181,6 +182,7 @@ export default function DeckBuilderRoute({
                             message="Deck not found."
                             action={
                                 <Button
+                                    size="large"
                                     variant="secondary"
                                     onClick={() => void navigate({ to: "/" })}
                                 >
