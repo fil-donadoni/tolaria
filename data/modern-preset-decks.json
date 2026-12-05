@@ -2,7 +2,7 @@
     "source": {
         "supplier": "owner",
         "format": "MO",
-        "note": "Modern Preset Deck lists the owner supplied on 2026-11-22, beyond the modern-metagame archetypes (PRDs issue #10493 and #10494 and their siblings). One list per deck (60 + 15, but Eldrazi Tron's main is a legal 61, issue #10608), card names normalised to the Oracle lockfile's names (the combined `Front // Back` for an MDFC, `Kíli the Resourceful` with its diacritic). Each deck is its own UNRANKED Target in data/targets.json: measured, never banded — the owner bands the work through each deck's PRD."
+        "note": "Modern Preset Deck lists the owner supplied on 2026-11-22, beyond the modern-metagame archetypes (PRDs issue #10493 and #10494 and their siblings). One list per deck (60 + 15, but Eldrazi Tron's main is a legal 61, issue #10608), Hardened Scales' 3 Malevolent Rumble became 3 Ancient Stirrings after the 2026-12 ban (owner ruling, issue #11853), card names normalised to the Oracle lockfile's names (the combined `Front // Back` for an MDFC, `Kíli the Resourceful` with its diacritic). Each deck is its own UNRANKED Target in data/targets.json: measured, never banded — the owner bands the work through each deck's PRD."
     },
     "decks": [
         {
@@ -1175,7 +1175,7 @@
                 },
                 {
                     "count": 3,
-                    "name": "Malevolent Rumble"
+                    "name": "Ancient Stirrings"
                 },
                 {
                     "count": 4,
