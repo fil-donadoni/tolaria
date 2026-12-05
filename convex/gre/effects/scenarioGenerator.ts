@@ -519,6 +519,10 @@ export const FILLER_CARD_DEFINITION: CardDefinition = {
  *  never clamped by an empty zone. */
 const LIBRARY_DEPTH = 8;
 const COUNT_SET_SIZE = 3;
+/** The opponent's count set size where a players sweep counts each player's
+ *  own zone (`controller: { ref: "$each" }`): distinct from `COUNT_SET_SIZE`
+ *  and non-zero, so a count read off the wrong player's zone mispredicts. */
+const EACH_OPPONENT_COUNT_SET_SIZE = 1;
 /** The value the canned scenario announces for {X} (CR 107.3a) when a script
  *  reads the chosen-cost X (issue #4022). Distinct from `COUNT_SET_SIZE` and
  *  from the small literals scripts print, so an assertion that read X off the
@@ -1209,7 +1213,14 @@ function analyseOpFully(op: EffectOp, req: Requirements): void {
     req.currentOp = undefined;
 }
 
-function analyseValue(value: EffectValue, req: Requirements): void {
+function analyseValue(
+    value: EffectValue,
+    req: Requirements,
+    /** The value is a players sweep's amount (`playerBodyOutcome`), so a count
+     *  set's `$each` controller names the iterated player, whose zone the
+     *  filler seeds on both sides (`isEachPlayerCount`). */
+    eachIsPlayer = false
+): void {
     if (typeof value === "number") return;
     if ("ref" in value) {
         // CR 120.3 — "that much" reads the magnitude the firing event carries.
@@ -1604,9 +1615,15 @@ function analyseValue(value: EffectValue, req: Requirements): void {
         return;
     }
     req.countSets.push(value.count);
-    // A count set's own controller may itself be a ref — unmodelable.
+    // A count set's own controller may itself be a ref — unmodelable, save the
+    // iterated player of a players sweep, whose zone is seeded on each side.
     const c = value.count.controller;
-    if (typeof c === "object" && c !== null && "ref" in c) {
+    if (
+        typeof c === "object" &&
+        c !== null &&
+        "ref" in c &&
+        !(eachIsPlayer && isEachPlayerCount(value))
+    ) {
         skipBecause(
             req,
             "runtime-amount",
@@ -5863,34 +5880,50 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     const specList = req.countSets;
     for (let i = 0; i < specList.length; i++) {
         const spec = specList[i];
-        const owner =
-            spec.controller === "controller" ? CASTER_ID : OPPONENT_ID;
         // Seed cards whose DEFINITION satisfies the filter, so the count is a
         // known non-zero size (an unfiltered set counts the generic filler).
         const fillerId = spec.filter
             ? countFillerId(spec.filter)
             : FILLER_CARD_ID;
-        const bank = spawnMatching(
-            fillerId,
-            owner,
-            spec.zone,
-            COUNT_SET_SIZE,
-            `gen-cnt-${spec.zone}`
-        );
-        // Bank the filler in the zone the spec actually names. The `else` that
-        // used to catch everything-but-battlefield pushed a `zone: "library"`
-        // spec's bank into the GRAVEYARD (issue #783 review), so the predicted
-        // count could never match the real one. `analyseValue` now
-        // skip-with-reasons a library count set outright, but the branch is
-        // explicit here too so this filler can never again seed the wrong zone.
-        if (spec.zone === "battlefield") {
-            (owner === CASTER_ID ? p1Bf : p2Bf).push(...bank);
-        } else if (spec.zone === "graveyard") {
-            (owner === CASTER_ID ? p1Gy : p2Gy).push(...bank);
-        } else if (spec.zone === "hand") {
-            (owner === CASTER_ID ? p1Hand : p2Hand).push(...bank);
-        } else {
-            (owner === CASTER_ID ? p1Library : p2Library).push(...bank);
+        // A players sweep's `$each` count reads each seat's own zone: both are
+        // seeded, at different sizes (`EACH_OPPONENT_COUNT_SET_SIZE`).
+        const seats: [string, number][] = isEachRef(spec.controller)
+            ? [
+                  [CASTER_ID, COUNT_SET_SIZE],
+                  [OPPONENT_ID, EACH_OPPONENT_COUNT_SET_SIZE],
+              ]
+            : [
+                  [
+                      spec.controller === "controller"
+                          ? CASTER_ID
+                          : OPPONENT_ID,
+                      COUNT_SET_SIZE,
+                  ],
+              ];
+        for (let k = 0; k < seats.length; k++) {
+            const [owner, size] = seats[k]!;
+            const bank = spawnMatching(
+                fillerId,
+                owner,
+                spec.zone,
+                size,
+                `gen-cnt-${spec.zone}`
+            );
+            // Bank the filler in the zone the spec actually names. The `else` that
+            // used to catch everything-but-battlefield pushed a `zone: "library"`
+            // spec's bank into the GRAVEYARD (issue #783 review), so the predicted
+            // count could never match the real one. `analyseValue` now
+            // skip-with-reasons a library count set outright, but the branch is
+            // explicit here too so this filler can never again seed the wrong zone.
+            if (spec.zone === "battlefield") {
+                (owner === CASTER_ID ? p1Bf : p2Bf).push(...bank);
+            } else if (spec.zone === "graveyard") {
+                (owner === CASTER_ID ? p1Gy : p2Gy).push(...bank);
+            } else if (spec.zone === "hand") {
+                (owner === CASTER_ID ? p1Hand : p2Hand).push(...bank);
+            } else {
+                (owner === CASTER_ID ? p1Library : p2Library).push(...bank);
+            }
         }
     }
 
@@ -6547,6 +6580,26 @@ function isLiteralOrX(value: EffectValue): boolean {
     return typeof value === "number" || "X" in value;
 }
 
+/** CR 608.2h — "equal to the number of … that player controls" inside a
+ *  players sweep: a count of the iterated player's own battlefield or
+ *  graveyard. The filler seeds both seats' zones at different sizes, so each
+ *  seat's amount is its own (`predictAmount`). A hand or library count stays
+ *  out: those zones are sized by other fillers. */
+function isEachPlayerCount(value: EffectValue): boolean {
+    return (
+        typeof value === "object" &&
+        "count" in value &&
+        isEachRef(value.count.controller) &&
+        (value.count.zone === "battlefield" || value.count.zone === "graveyard")
+    );
+}
+
+/** A players sweep's life amount: a literal, the announced X, or a count of
+ *  the iterated player's own zone. */
+function isPlayerSweepAmount(value: EffectValue): boolean {
+    return isLiteralOrX(value) || isEachPlayerCount(value);
+}
+
 function asList<T>(value: T | readonly T[] | undefined): readonly T[] {
     if (value === undefined) return [];
     return Array.isArray(value) ? (value as readonly T[]) : [value as T];
@@ -6612,7 +6665,8 @@ function permanentBodyOutcome(body: EffectOp): SweepOutcome | null {
 
 /** The body's effect on each player of a players sweep, or null for a body the
  *  seeded seats cannot predict: one Op on `$each` with a literal or announced
- *  amount (or none), and nothing else. */
+ *  amount (or none) — a life change may also count the player's own zone —
+ *  and nothing else. */
 function playerBodyOutcome(
     body: EffectOp
 ): Extract<SweepOutcome, { kind: "life" | "draw" | "lifeLock" }> | null {
@@ -6620,14 +6674,14 @@ function playerBodyOutcome(
         case "dealDamage":
             return "player" in body.to &&
                 isEachRef(body.to.player) &&
-                isLiteralOrX(body.amount) &&
+                isPlayerSweepAmount(body.amount) &&
                 holdsOnlyKeys(body, ["to", "amount"])
                 ? { kind: "life", amount: body.amount, sign: -1 }
                 : null;
         case "gainLife":
         case "loseLife":
             return isEachRef(body.player) &&
-                isLiteralOrX(body.amount) &&
+                isPlayerSweepAmount(body.amount) &&
                 holdsOnlyKeys(body, ["player", "amount"])
                 ? {
                       kind: "life",
@@ -6949,7 +7003,8 @@ function planSweep(
         if (destroyed !== null) return null;
         const outcome = playerBodyOutcome(body);
         if (outcome === null) return null;
-        if (outcome.kind !== "lifeLock") analyseValue(outcome.amount, req);
+        if (outcome.kind !== "lifeLock")
+            analyseValue(outcome.amount, req, true);
         // CR 121.1 — every seat draws, so every seat's library is stocked.
         if (outcome.kind === "draw") {
             req.drawingPlayers.add(CASTER_ID);
@@ -7370,8 +7425,16 @@ function analyseSweepCompanions(
 }
 
 /** Whether a nested `forEach` would plan at `host`: its body needs no reading of
- *  its own, which the nested walk would report as `$each` it cannot seed. */
-function isPlannedSweep(op: EffectOp, host: SmokeHost): boolean {
+ *  its own, which the nested walk would report as `$each` it cannot seed.
+ *  `ownSkipsRecorded` admits a sweep that planned beside skips of its own (an
+ *  amount the filler cannot size): only where the caller's walk already
+ *  analysed the op, so those skips are on record and its body's `$each` reads
+ *  are no reasons. */
+function isPlannedSweep(
+    op: EffectOp,
+    host: SmokeHost,
+    ownSkipsRecorded = false
+): boolean {
     if (op.op !== "forEach") return false;
     const req = emptyRequirements(host);
     try {
@@ -7379,7 +7442,9 @@ function isPlannedSweep(op: EffectOp, host: SmokeHost): boolean {
     } catch {
         return false;
     }
-    return req.skips.length === 0 && req.sweeps.length === 1;
+    return (
+        (ownSkipsRecorded || req.skips.length === 0) && req.sweeps.length === 1
+    );
 }
 
 /** Registers (idempotently) the definition a seeded card is hydrated from. Keyed
@@ -7843,16 +7908,29 @@ function sweepAssertion(
             ? predictAmount(outcome.amount, scenario)
             : null;
     if (outcome.kind === "life") {
-        if (amount === null) return null;
+        // CR 608.2h — a `$each` count is each seat's own; any other amount is
+        // one number for every seat.
         const ids = [CASTER_ID, OPPONENT_ID];
+        const amounts = ids.map((id) =>
+            isEachPlayerCount(outcome.amount)
+                ? predictAmount(outcome.amount, scenario, id)
+                : amount
+        );
+        if (amounts.some((a) => a === null)) return null;
+        const delta = new Map(
+            ids.map((id, i) => [id, outcome.sign * amounts[i]!])
+        );
         const before = new Map(ids.map((id) => [id, findPlayer(pre, id).life]));
-        const delta = outcome.sign * amount;
+        const verb = outcome.sign === 1 ? "gains" : "loses";
         return {
-            label: `forEach player ${outcome.sign === 1 ? "gains" : "loses"} ${amount} life`,
+            label: isEachPlayerCount(outcome.amount)
+                ? `forEach player ${verb} life by its own count (${ids.map((id, i) => `${id} ${amounts[i]}`).join(", ")})`
+                : `forEach player ${verb} ${amount} life`,
             check: (post) => {
                 const bad = ids.filter(
                     (id) =>
-                        findPlayer(post, id).life !== before.get(id)! + delta
+                        findPlayer(post, id).life !==
+                        before.get(id)! + delta.get(id)!
                 );
                 return {
                     ok: bad.length === 0,
@@ -7995,7 +8073,10 @@ function sourceContributesTo(
     spec: EffectCountSpec
 ): boolean | "undecidable" {
     if (spec.zone !== "battlefield") return false;
-    if (spec.controller !== "controller") return false;
+    // The source sits on the caster's battlefield, one of the seats a `$each`
+    // count reads (`predictAmount` adds it on the caster's seat only).
+    if (spec.controller !== "controller" && !isEachRef(spec.controller))
+        return false;
     const filter = spec.filter;
     if (filter === undefined) return true;
     const { type, subtype, ...rest } = filter;
@@ -8029,7 +8110,13 @@ function sourceContributesTo(
  *  `$source` permanent when the spec really counts it (issue #3879), times the
  *  spec's fixed `times` multiplier (CR 608.2h — "twice the number of …"), the
  *  factor the interpreter applies to the counted cardinality. */
-function predictAmount(value: EffectValue, scenario: Scenario): number | null {
+function predictAmount(
+    value: EffectValue,
+    scenario: Scenario,
+    /** The seat a players sweep is predicting for; a `$each` count reads that
+     *  seat's own zone, and without one it is unpredictable. */
+    eachPlayer?: string
+): number | null {
     if (typeof value === "number") return value;
     if ("ref" in value)
         // The magnitude the seeded firing event carries; any other ref was
@@ -8059,6 +8146,11 @@ function predictAmount(value: EffectValue, scenario: Scenario): number | null {
     if ("divide" in value) return null; // skipped earlier — defensive
     if (!("count" in value)) return null; // skipped earlier — defensive
     const times = value.count.times ?? 1;
+    if (isEachRef(value.count.controller)) {
+        if (eachPlayer === undefined) return null;
+        if (eachPlayer !== CASTER_ID)
+            return times * EACH_OPPONENT_COUNT_SET_SIZE;
+    }
     const source = scenario.sourceSpec;
     if (source === undefined) return times * COUNT_SET_SIZE;
     // "undecidable" never reaches here — `buildScenario` skipped the script.
@@ -10195,9 +10287,11 @@ function nestedOps(effects: readonly EffectOp[], host?: SmokeHost): EffectOp[] {
             walk(value);
         }
     };
+    // A top-level op was analysed by the caller's own walk, so a sweep planned
+    // there beside its own skips has them on record already.
     for (let i = 0; i < effects.length; i++) {
         const op = effects[i];
-        if (planned(op)) continue;
+        if (host !== undefined && isPlannedSweep(op, host, true)) continue;
         const valueList2 = Object.values(op);
         for (let j = 0; j < valueList2.length; j++) {
             const value = valueList2[j];
