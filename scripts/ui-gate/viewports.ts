@@ -145,10 +145,15 @@ export function requestedSurfaceCoverage(
     requested: readonly string[] | null,
     selected: readonly { readonly id: string; readonly cards?: boolean }[],
     matrix: readonly Viewport[],
+    unwalked: ReadonlySet<string> = new Set(),
     allViewports: readonly Viewport[] = VIEWPORTS
 ): SurfaceCoverage {
     if (requested === null) return { kind: "walk", skipped: [], warning: null };
-    const skipped = selected.filter(
+    // A declared-unwalked surface walks no cell whatever the matrix: counted
+    // as covered, it would let the rest measure 0/0 and pass. Only those
+    // named means nothing to walk — the receipt already says so.
+    const walkable = selected.filter((s) => !unwalked.has(s.id));
+    const skipped = walkable.filter(
         (s) => viewportIdsFor(s, matrix).length === 0
     );
     if (skipped.length === 0) {
@@ -161,7 +166,7 @@ export function requestedSurfaceCoverage(
                 `${s.id} is walked at ${viewportIdsFor(s, allViewports).join(", ")}`
         )
         .join("; ");
-    if (skipped.length === selected.length) {
+    if (skipped.length === walkable.length) {
         return {
             kind: "refuse",
             message: `--surface= × --viewport= holds no cell: --viewport=${matrixIds} walks none of the named surfaces (${walkedAt}) — the run would measure 0/0 and pass`,

@@ -1139,11 +1139,16 @@ async function main(): Promise<number> {
     // A `--surface=` subset the matrix holds no cell of refuses here, before
     // any bootstrap; a partly empty one warns and walks the rest (issue
     // #11849). Without `--surface=` nothing is decided (ADR 0131).
-    const coverage = requestedSurfaceCoverage(opts.surfaces, selected, matrix);
+    const unwalkedIds = new Set(UNWALKED_SURFACES.map((u) => u.surface));
+    const coverage = requestedSurfaceCoverage(
+        opts.surfaces,
+        selected,
+        matrix,
+        unwalkedIds
+    );
     if (coverage.kind === "refuse") throw new FatalError(coverage.message);
     if (coverage.warning !== null) log(coverage.warning);
     const knownIds = selected.map((s) => s.id);
-    const unwalkedIds = new Set(UNWALKED_SURFACES.map((u) => u.surface));
     const walkable = selected.filter((s) => !unwalkedIds.has(s.id));
 
     if (walkable.length === 0) {

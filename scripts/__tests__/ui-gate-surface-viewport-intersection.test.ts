@@ -47,6 +47,27 @@ describe("a --surface= subset meeting a --viewport= subset (issue #11849)", () =
         expect(c.warning).not.toContain(`${CARDS.id} is walked at`);
     });
 
+    it("a declared-unwalked surface holding a cell covers nothing: the rest still refuses", () => {
+        const unwalkedCards = { id: "zz-unwalked-cards", cards: true };
+        const c = requestedSurfaceCoverage(
+            ["design-system", unwalkedCards.id],
+            [PLAIN, unwalkedCards],
+            DPR1,
+            new Set([unwalkedCards.id])
+        );
+        expect(c.kind).toBe("refuse");
+    });
+
+    it("only declared-unwalked surfaces named: nothing to walk, the receipt says so", () => {
+        const c = requestedSurfaceCoverage(
+            ["design-system"],
+            [PLAIN],
+            DPR1,
+            new Set(["design-system"])
+        );
+        expect(c).toEqual({ kind: "walk", skipped: [], warning: null });
+    });
+
     it("decides nothing without --surface=: an empty SCOPED diff keeps its receipt (ADR 0131)", () => {
         expect(requestedSurfaceCoverage(null, [PLAIN], DPR1)).toEqual({
             kind: "walk",
