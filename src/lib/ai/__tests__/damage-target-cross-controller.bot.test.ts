@@ -14,7 +14,6 @@
 // `escalationLadder`), never a hand-built OwedChoice.
 
 import { describe, expect, it } from "vitest";
-import { grizzlyBears } from "@convex/cards/sets/lea/index.cards";
 import {
     makeInstance,
     makePlayer,
@@ -26,6 +25,11 @@ import { refreshExpectedInput } from "@convex/gre/expectedInput";
 import { buildBotView } from "../bot-view";
 import { escalationLadder } from "../owed-input";
 import { listCandidates } from "../selfplay/playGame";
+import { getDefinition } from "../../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const BOT = "p2";
 

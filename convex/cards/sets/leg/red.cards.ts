@@ -109,19 +109,6 @@ export const chainLightning = defineCard(() => ({
     ],
 }));
 
-// Raging Bull — vanilla 2/2 Ox (CR 110.1).
-export const ragingBull = defineCard(() => ({
-    id: "ec10a51c-d2c3-4d14-9a71-9e59155bf980",
-    rarity: "common",
-    name: "Raging Bull",
-    oracleText: "",
-    manaCost: { X: 2, R: 1 },
-    types: ["Creature"],
-    subtypes: ["Ox"],
-    power: 2,
-    toughness: 2,
-}));
-
 // --- Lord / anthem creatures (CR 611 layer 7c + keyword grant) ------------
 
 // Kobold Taskmaster — "Other Kobold creatures you control get +1/+0."

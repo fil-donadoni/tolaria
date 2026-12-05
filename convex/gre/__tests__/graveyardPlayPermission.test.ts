@@ -42,7 +42,11 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
-import { lightningBolt, mountain } from "../../cards/sets/lea/index.cards";
+import { lightningBolt } from "../../cards/sets/lea/index.cards";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 
 describe("Graveyard-cast/land-play permission (CR 305.1-analog / 601, issue #1149)", () => {
     describe("permission lookup (convex/gre/rules.ts)", () => {

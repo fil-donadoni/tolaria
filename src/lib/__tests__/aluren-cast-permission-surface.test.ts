@@ -22,10 +22,13 @@ import {
     makeState,
 } from "@convex/cards/__tests__/setup.helper";
 import { getDefinition } from "@convex/cards";
-import { grizzlyBears } from "@convex/cards/sets/lea/green.cards";
 import { projectPublicState } from "@convex/gameProjections";
 import { affordableAltCostsForCard } from "../card-utils";
 import type { CardInstance, Player } from "~/types/game";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 const shivanDragon = () =>
     getDefinition("fefbf149-f988-4f8b-9f53-56f5878116a6");
 

@@ -34,7 +34,11 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import { projectPublicState } from "../../gameProjections";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 function creature(
     id: string,

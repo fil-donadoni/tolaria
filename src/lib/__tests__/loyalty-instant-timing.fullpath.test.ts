@@ -25,10 +25,12 @@ import type { Phase } from "@convex/gre/types";
 import { activateAbilityOnState } from "@convex/game";
 import { theWanderingEmperor } from "@convex/cards/sets/neo/white.cards";
 import { lilianaOfTheVeil } from "@convex/cards/sets/isd/black.cards";
-import {
-    grizzlyBears,
-    lightningBolt,
-} from "@convex/cards/sets/lea/index.cards";
+import { lightningBolt } from "@convex/cards/sets/lea/index.cards";
+import { getDefinition } from "../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const EMPEROR = theWanderingEmperor();
 const PLUS_ONE = "the-wandering-emperor-plus1";

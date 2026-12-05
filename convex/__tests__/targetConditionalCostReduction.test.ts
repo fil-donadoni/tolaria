@@ -9,7 +9,6 @@ import { announceCast, selectTarget } from "../game";
 import { mysticalDispute } from "../cards/sets/eld/blue.cards";
 import { counterspell } from "../cards/sets/lea/blue.cards";
 import { lightningBolt } from "../cards/sets/lea/red.cards";
-import { island } from "../cards/sets/lea/colorless.cards";
 import {
     makeInstance,
     makePlayer,
@@ -30,6 +29,10 @@ import {
     gameStateSeed,
     type Handler,
 } from "./gameMutationHarness.fixture";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
 
 // A new hand-written card is absent from the clean-tree catalogue registry.
 preloadDefinitions([mysticalDispute()]);

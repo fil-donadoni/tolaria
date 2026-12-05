@@ -30,7 +30,6 @@ import {
     parseModular,
 } from "../../cards/abilities/modular";
 import { withTemporaryDefinition } from "../../cards/registry";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import { zabazTheGlimmerwasp } from "../../cards/sets/mh2/colorless.cards";
 import type { CardDefinition } from "../../cards/types";
 import { finalizeTargetSelection } from "../../game";
@@ -46,6 +45,10 @@ import {
     type CardInstanceState,
     type GameState,
 } from "../state";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const humility = () => getDefinition("a2fb7128-806b-4148-80fe-eb967f248021");
 

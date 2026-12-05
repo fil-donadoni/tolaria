@@ -27,10 +27,12 @@ import { computeExpectedInput, refreshExpectedInput } from "../expectedInput";
 import { advancePhase } from "../phases";
 import { drought } from "../../cards/sets/ice/white.cards";
 import { wrennAndSix } from "../../cards/sets/mh1/multicolor.cards";
-import { swamp } from "../../cards/sets/lea/colorless.cards";
 import { withTemporaryDefinition } from "../../cards/registry";
 import type { GameEvent } from "../../cards/types";
 import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const swamp = () => getDefinition("6176936d-72e2-4205-8871-4c5a4f1cb2d8");
 
 const mightstone = () => getDefinition("b28ba599-5299-4831-a118-1712ada10ef6");
 

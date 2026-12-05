@@ -8,7 +8,6 @@ import {
     makePlayer,
     makeState,
 } from "../cards/__tests__/setup.helper";
-import { grizzlyBears } from "../cards/sets/lea/green.cards";
 import {
     autoTapForAttackTax,
     cancelAttackTax,
@@ -28,6 +27,10 @@ import {
     type MutationStub,
 } from "./gameMutationHarness.fixture";
 import { getDefinition } from "../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 const llanowarElves = getDefinition("d4f1cc9e-4f99-4c26-ac1b-8ef069fa8ceb");
 
 const GAME_ID = "game-1" as Id<"games">;

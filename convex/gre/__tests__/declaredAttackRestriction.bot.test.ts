@@ -13,9 +13,13 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import { scarredPuma } from "../../cards/sets/inv/red.cards";
-import { grayOgre } from "../../cards/sets/lea/red.cards";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import type { GameState } from "../state";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grayOgre = () => getDefinition("73ae5276-b607-4f23-a9d2-e8cc7b8e3693");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 function declareAttackersState(companionCardId: string): GameState {
     const mine = (cardId: string, id: string) =>

@@ -13,7 +13,6 @@
 //      writes themselves are the Debug sheet's build (`lib/scenarioLoad.ts`,
 //      `debugSetupScenario.test.ts`) and `userDecks.create`'s insert.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { grizzlyBears } from "../cards/sets/lea/green.cards";
 import { lightningBolt } from "../cards/sets/lea/red.cards";
 import { laneAccountEmail } from "../lib/uiGateLaneAccount";
 import { UI_SEAM_NO_SOLO_GAME_IN_PLAY } from "../lib/uiSeamNamespace";
@@ -24,6 +23,11 @@ import {
 } from "../lib/uiSeamShortcuts";
 import * as uiSeam from "../uiSeam";
 import { makeInMemoryDb } from "./fixtures/inMemoryDb.fixture";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 type Handler = (ctx: unknown, args: unknown) => Promise<unknown>;
 const handlerOf = (fn: unknown): Handler =>

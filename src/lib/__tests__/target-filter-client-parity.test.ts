@@ -44,14 +44,14 @@ import { getEligibleGraveyards } from "~/lib/graveyard-targets";
 import { gainsay } from "@convex/cards/sets/pls/blue.cards";
 import { fireAndBrimstone } from "@convex/cards/sets/drk/white.cards";
 import { forgottenLore } from "@convex/cards/sets/ice/green.cards";
-import {
-    counterspell,
-    disenchant,
-    grizzlyBears,
-} from "@convex/cards/sets/lea/index.cards";
+import { counterspell, disenchant } from "@convex/cards/sets/lea/index.cards";
 import { thermokarst } from "@convex/cards/sets/ice/green.cards";
 
 import { getDefinition } from "@convex/cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const oathOfDruids = () =>

@@ -36,9 +36,11 @@ import {
 import { everflowingChalice } from "../../cards/sets/wwk/index.cards";
 import { icatianStore } from "../../cards/sets/fem/index.cards";
 
-import { mountain, forest } from "../../cards/sets/lea/index.cards";
-
 import { getDefinition } from "../../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 const fellwarStone = getDefinition("dc47e322-f8b8-4685-b035-fda0cc433e6b");
 const solRing = getDefinition("c4300d24-1cae-4dd5-be7e-38cc677cf5bd");
 

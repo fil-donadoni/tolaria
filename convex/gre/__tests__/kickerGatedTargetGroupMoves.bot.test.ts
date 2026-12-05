@@ -33,8 +33,7 @@ import {
     withTemporaryDefinitionAsync,
 } from "../../cards";
 import type { CardDefinition } from "../../cards/types";
-import { ankhOfMishra, plains } from "../../cards/sets/lea/colorless.cards";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
+import { ankhOfMishra } from "../../cards/sets/lea/colorless.cards";
 import { announceCast, selectTargets, tapForPayment } from "../../game";
 import {
     gameStateSeed,
@@ -44,6 +43,12 @@ import {
 } from "../../__tests__/gameMutationHarness.fixture";
 import type { Id } from "../../_generated/dataModel";
 import type { GameState } from "../state";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 /** Orim's Thunder's announcement — base group an artifact-or-enchantment, the
  *  KICKED half a creature — with the card's own out-of-scope back-reference

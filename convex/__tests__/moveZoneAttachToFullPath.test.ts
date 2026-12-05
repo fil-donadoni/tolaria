@@ -12,17 +12,20 @@ import {
     makeState,
     pushSpell,
 } from "../cards/__tests__/setup.helper";
-import {
-    grizzlyBears,
-    savannahLions,
-    unholyStrength,
-} from "../cards/sets/lea/index.cards";
+import { unholyStrength } from "../cards/sets/lea/index.cards";
 import type { Id } from "../_generated/dataModel";
 import {
     gameStateSeed,
     makeMutationCtx,
     runMutation,
 } from "./gameMutationHarness.fixture";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const savannahLions = () =>
+    getDefinition("d05b92bd-797e-413f-a8b0-32e0937a1ee0");
 
 const GAME = "game-1" as Id<"games">;
 const ME = "u-p1";

@@ -36,9 +36,13 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import { registerTokenDefinition } from "../../cards";
 import type { CardDefinition } from "../../cards/types";
-import { grizzlyBears } from "../../cards/sets/lea/index.cards";
 import { counterspell } from "../../cards/sets/lea/blue.cards";
 import { regrowth } from "../../cards/sets/lea/green.cards";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 // A synthetic probe card carrying a Buyback cost (CR 702.27a — an ADDITIONAL
 // mana cost) and an empty effect body — the resolution-routing tests only

@@ -7,16 +7,4 @@
 // classified by the colour identity of their mana cost (CR 202.2); lands and
 // artifacts (no coloured cost) live in colorless.ts.
 
-import { defineCard } from "../../types";
-
-export const scarwoodGoblins = defineCard(() => ({
-    id: "5542d236-af43-43b8-b30f-8980d74bbdd0",
-    rarity: "common",
-    name: "Scarwood Goblins",
-    oracleText: "",
-    manaCost: { R: 1, G: 1 },
-    types: ["Creature"],
-    subtypes: ["Goblin"],
-    power: 2,
-    toughness: 2,
-}));
+export {};

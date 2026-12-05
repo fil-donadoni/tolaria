@@ -65,15 +65,18 @@ import { getEffectiveActivatedAbilities } from "../activatedAbilities";
 import type { CardInstanceState, GameState } from "../state";
 import {
     ankhOfMishra,
-    grizzlyBears,
-    island,
     islandSanctuary,
     lordOfAtlantis,
-    plains,
 } from "../../cards/sets/lea/index.cards";
 import { farrelitePriest } from "../../cards/sets/fem/index.cards";
 import { urzaLordHighArtificer } from "../../cards/sets/mh1/index.cards";
 import { getDefinition } from "../../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const ornithopter = () => getDefinition("59cc9bdb-7cf2-4795-bac7-ffff605c9eb0");

@@ -18,15 +18,16 @@ import {
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
 import type { PlayerState } from "../state";
-import {
-    lightningBolt,
-    mountain,
-    plains,
-    savannahLions,
-} from "../../cards/sets/lea/index.cards";
+import { lightningBolt } from "../../cards/sets/lea/index.cards";
 import { lutri, lurrus, zirda } from "../../cards/sets/iko/multicolor.cards";
 
 import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
+const savannahLions = () =>
+    getDefinition("d05b92bd-797e-413f-a8b0-32e0937a1ee0");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const serraAngel = () => getDefinition("f8ac5006-91bd-4803-93da-f87cf196dd2f");

@@ -10,7 +10,6 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import { lionSash } from "../../cards/sets/neo/white.cards";
-import { grizzlyBears } from "../../cards/sets/lea/index.cards";
 import type { CardType, PermanentView, StaticEffect } from "../../cards/types";
 import { AURA_AFFECTS_HOST } from "../../cards/types";
 import { projectPublicState } from "../../gameProjections";
@@ -24,6 +23,11 @@ import {
     type CardInstanceState,
     type GameState,
 } from "../state";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const REMOVES_CREATURE = "test-correlation-removes-creature";
 const ADDS_CREATURE = "test-correlation-adds-creature";

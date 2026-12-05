@@ -24,9 +24,7 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import { coalitionFlag } from "../../cards/sets/apc/white.cards";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import { lightningBolt, stoneRain } from "../../cards/sets/lea/red.cards";
-import { mountain } from "../../cards/sets/lea/colorless.cards";
 import { activateAbility, announceCast, selectTarget } from "../../game";
 import {
     gameStateSeed,
@@ -45,6 +43,11 @@ import {
     satisfiesTargetChoiceRequirement,
 } from "../targetChoiceRequirements";
 import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 
 const standardBearer = () =>
     getDefinition("e0f8e16a-55f0-4147-a01a-dba7938f31c4");

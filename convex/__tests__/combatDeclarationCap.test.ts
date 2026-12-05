@@ -33,7 +33,6 @@ import {
     makeState,
 } from "../cards/__tests__/setup.helper";
 import { duelingGrounds } from "../cards/sets/inv/multicolor.cards";
-import { grizzlyBears } from "../cards/sets/lea/green.cards";
 import { twoHeadedGiantOfForiys } from "../cards/sets/lea/red.cards";
 import { juggernaut } from "../cards/sets/lea/colorless.cards";
 import { lure } from "../cards/sets/lea/green.cards";
@@ -45,6 +44,11 @@ import {
     gameStateSeed,
     type Handler,
 } from "./gameMutationHarness.fixture";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const GAME_ID = "game-1" as Id<"games">;
 

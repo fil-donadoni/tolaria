@@ -36,13 +36,6 @@ import { maxAffordableDistinctColorX } from "../gre/rules";
 import { greedyDistinctColorMatch } from "../gre/payWith";
 import { buildAutoTapSources, solveAutoTap } from "../gre/autoTap";
 import { emblazonedGolem } from "../cards/sets/apc/colorless.cards";
-import {
-    swamp,
-    mountain,
-    plains,
-    island,
-    forest,
-} from "../cards/sets/lea/colorless.cards";
 import { announceCast } from "../game";
 import { projectPublicState } from "../gameProjections";
 import {
@@ -57,6 +50,14 @@ import {
     gameStateSeed,
     type Handler,
 } from "./gameMutationHarness.fixture";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const swamp = () => getDefinition("6176936d-72e2-4205-8871-4c5a4f1cb2d8");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 
 const POOL0 = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
 const golemKicker = emblazonedGolem().kickers![0].mana!;

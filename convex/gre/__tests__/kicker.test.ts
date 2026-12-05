@@ -63,7 +63,12 @@ import {
 import type { Id } from "../../_generated/dataModel";
 import { tearAsunder } from "../../cards/sets/dmu/green.cards";
 import { burstLightning } from "../../cards/sets/zen/red.cards";
-import { grizzlyBears, forest, swamp } from "../../cards/sets/lea/index.cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const swamp = () => getDefinition("6176936d-72e2-4205-8871-4c5a4f1cb2d8");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const serraAngel = () => getDefinition("f8ac5006-91bd-4803-93da-f87cf196dd2f");

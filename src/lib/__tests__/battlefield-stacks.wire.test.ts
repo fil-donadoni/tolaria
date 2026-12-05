@@ -10,13 +10,16 @@ import type { CardInstance } from "~/types/game";
 import { getCardImageDefId } from "~/lib/card-image-signature";
 import { faceDownRealCardId } from "~/lib/face-down";
 import { syncLayers2to5 } from "@convex/gre/layers2to5";
-import { plains } from "@convex/cards/sets/lea/colorless.cards";
 import {
     makeInstance,
     makePlayer as makeHelperPlayer,
     makeState as makeHelperState,
 } from "@convex/cards/__tests__/setup.helper";
 import { groupBattlefield, type PermanentGroup } from "../battlefield-stacks";
+import { getDefinition } from "../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
 
 // ---------------------------------------------------------------------------
 // Wire-format test (PRD #621, issue #622 — mandatory). The projection reshapes

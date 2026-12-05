@@ -23,13 +23,15 @@ import type {
 import { SORIN_LORD_OF_INNISTRAD_EMBLEM_ID } from "@convex/cards/emblems";
 import { smugglersCopter } from "@convex/cards/sets/kld/index.cards";
 import { shorikaiGenesisEngine } from "@convex/cards/sets/nec/index.cards";
-import {
-    grizzlyBears,
-    savannahLions,
-} from "@convex/cards/sets/lea/index.cards";
 import { getDefinition } from "@convex/cards";
 import type { CardInstance } from "../../types/game";
 import { buildTriggerStateView, getStackAbilities } from "../card-utils";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const savannahLions = () =>
+    getDefinition("d05b92bd-797e-413f-a8b0-32e0937a1ee0");
 
 const crusade = () => getDefinition("057986c7-20c0-4157-b4df-beae4ef5c66d");
 

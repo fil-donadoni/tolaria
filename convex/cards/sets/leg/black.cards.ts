@@ -125,19 +125,6 @@ export const theAbyss = defineCard(() => ({
 
 // --- Vanilla / keyword creatures (CR 702 — pure data) ---------------------
 
-// Headless Horseman — vanilla 2/2 (CR 110.1 pure data).
-export const headlessHorseman = defineCard(() => ({
-    id: "d1aa37c8-98fa-4984-b09b-cf65ad84e97b",
-    rarity: "common",
-    name: "Headless Horseman",
-    oracleText: "",
-    manaCost: { X: 2, B: 1 },
-    types: ["Creature"],
-    subtypes: ["Zombie", "Knight"],
-    power: 2,
-    toughness: 2,
-}));
-
 // --- Activated-ability creatures (CR 605) ----------------------------------
 
 // Hell's Caretaker — "{T}, Sacrifice a creature: Return target creature card

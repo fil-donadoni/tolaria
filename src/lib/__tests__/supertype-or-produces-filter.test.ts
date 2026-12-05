@@ -8,13 +8,16 @@ import {
     makeState,
 } from "../../../convex/cards/__tests__/setup.helper";
 import { breakTheIce } from "../../../convex/cards/sets/mh2/index.cards";
-import { forest } from "../../../convex/cards/sets/lea/index.cards";
 import { getDefinition } from "../../../convex/cards";
-import { snowCoveredForest } from "../../../convex/cards/sets/ice/index.cards";
 import { pendingTargetFiltersFromRequirement } from "../../../convex/gre/rules";
 import { projectPublicState } from "../../../convex/gameProjections";
 import type { PendingTarget } from "../../../convex/gre/state";
 import { matchesPermanentTargetFilters } from "../card-utils";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const snowCoveredForest = () =>
+    getDefinition("4c0ad95c-d62c-4138-ada0-fa39a63a449e");
 
 const stripMine = () => getDefinition("e7880157-7f27-4f1b-9cdc-ab36a6252376");
 

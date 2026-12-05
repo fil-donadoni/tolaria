@@ -18,7 +18,6 @@
 
 import { describe, it, expect } from "vitest";
 import { broadsideBombardiers } from "@convex/cards/sets/lcc/red.cards";
-import { grizzlyBears } from "@convex/cards/sets/lea/green.cards";
 import {
     makeInstance,
     makePlayer,
@@ -28,6 +27,11 @@ import { projectPublicState } from "@convex/gameProjections";
 import { getStackAbilities } from "../card-utils";
 import type { CardInstance } from "~/types/game";
 import type { GameState } from "@convex/gre/state";
+import { getDefinition } from "../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const BOAST_ID = "broadside-bombardiers-boast-damage";
 

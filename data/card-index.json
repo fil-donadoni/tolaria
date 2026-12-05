@@ -6575,7 +6575,9 @@
         "oracleId": "13ff3222-91cb-4796-a34e-899ed817694c",
         "firstSet": "lea",
         "firstPrintId": "717f6d10-9144-4ade-9ac6-a481cc66b875",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Bag End Banquet",
@@ -6661,7 +6663,9 @@
         "oracleId": "23720758-f572-45e3-9bec-f6d3b974d7f5",
         "firstSet": "ice",
         "firstPrintId": "efeabe8e-8107-4d19-8a43-362aa79cdd92",
-        "firstPrintSet": "ice"
+        "firstPrintSet": "ice",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Balduvian Bears",
@@ -6669,7 +6673,9 @@
         "oracleId": "32c10a3e-85b0-49af-9b23-81d0b7e407df",
         "firstSet": "ice",
         "firstPrintId": "ef5297cb-e763-4871-9cd3-0e2dbcc52095",
-        "firstPrintSet": "ice"
+        "firstPrintSet": "ice",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Balduvian Conjurer",
@@ -7091,7 +7097,9 @@
         "oracleId": "39bfe194-1662-4c0e-a7c6-ea7764d29b65",
         "firstSet": "leg",
         "firstPrintId": "df25ffdd-995d-46ae-856b-f6368f9438ed",
-        "firstPrintSet": "leg"
+        "firstPrintSet": "leg",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Barbed Batterfist",
@@ -7227,7 +7235,9 @@
         "oracleId": "4a221518-c850-4e8a-a697-765c0a0e76e7",
         "firstSet": "leg",
         "firstPrintId": "0ea52228-f8ad-4623-9e05-f162473bfc03",
-        "firstPrintSet": "leg"
+        "firstPrintSet": "leg",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Barkweave Crusher",
@@ -7953,7 +7963,9 @@
         "oracleId": "b76d1ae6-ad1d-4bac-b4c3-2e03e0e84d9b",
         "firstSet": "lea",
         "firstPrintId": "412ceddd-2b9a-4551-a6bf-ae2830a2010a",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Bayou Dragonfly",
@@ -20047,7 +20059,9 @@
         "oracleId": "6a462a69-3e42-41de-a3aa-a488d9f38d69",
         "firstSet": "lea",
         "firstPrintId": "bfed1a95-bd67-4e16-a781-81866028af2f",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Crawl from the Cellar",
@@ -20265,7 +20279,9 @@
         "oracleId": "93fdcc49-e3c8-4f8c-a3bc-064c6392b4ca",
         "firstSet": "leg",
         "firstPrintId": "13696657-aeef-4add-9a3b-8137fce01fe3",
-        "firstPrintSet": "leg"
+        "firstPrintSet": "leg",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Crimson Mage",
@@ -20389,7 +20405,9 @@
         "oracleId": "61023b48-0433-4993-9534-308c08cef07e",
         "firstSet": "leg",
         "firstPrintId": "7af6b119-7db4-49dd-aaa4-044b8c133f13",
-        "firstPrintSet": "leg"
+        "firstPrintSet": "leg",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Crop Rotation",
@@ -28029,7 +28047,9 @@
         "oracleId": "8bb2ac6c-20aa-46dd-883f-b629855cabb0",
         "firstSet": "leg",
         "firstPrintId": "8d41f08b-68fb-45f2-bdc9-488baedc7d6f",
-        "firstPrintSet": "leg"
+        "firstPrintSet": "leg",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Dusk Imp",
@@ -28577,7 +28597,9 @@
         "oracleId": "3c97c311-7ad5-47ec-b421-f6c3bfbda9fb",
         "firstSet": "lea",
         "firstPrintId": "b24b5864-44c0-4bc8-8705-9504f83b2c03",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Earth Kingdom Jailer",
@@ -34657,7 +34679,9 @@
         "oracleId": "3912d21e-1ebc-4a81-9dc9-f404248d564a",
         "firstSet": "lea",
         "firstPrintId": "da237992-2919-4e37-8f56-2164095f59b5",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Fire Imp",
@@ -36747,7 +36771,9 @@
         "oracleId": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6",
         "firstSet": "lea",
         "firstPrintId": "6f1c8cb0-38eb-408b-94e8-16db83999b3b",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Forest Bear",
@@ -41443,7 +41469,9 @@
         "oracleId": "ee969637-a20e-4163-97c0-9fd5cb17b741",
         "firstSet": "drk",
         "firstPrintId": "7135a569-e5d3-4a1f-924b-bdb86926b4e1",
-        "firstPrintSet": "drk"
+        "firstPrintSet": "drk",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Goblin Instigator",
@@ -43077,7 +43105,9 @@
         "oracleId": "83c8a3a6-2e1a-4e26-8847-6d066f42d906",
         "firstSet": "lea",
         "firstPrintId": "73ae5276-b607-4f23-a9d2-e8cc7b8e3693",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Graypelt Hunter",
@@ -45649,7 +45679,9 @@
         "oracleId": "5bb4961f-0a24-40f8-bfba-8618a9375c93",
         "firstSet": "leg",
         "firstPrintId": "d1aa37c8-98fa-4984-b09b-cf65ad84e97b",
-        "firstPrintSet": "leg"
+        "firstPrintSet": "leg",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Headliner Scarlett",
@@ -46917,7 +46949,9 @@
         "oracleId": "342199e0-15b6-4824-83da-25caef2592b3",
         "firstSet": "lea",
         "firstPrintId": "0ddb98e8-13fe-4786-83f7-b72c56db135a",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Hill Giant Herdgorger",
@@ -48347,7 +48381,9 @@
         "oracleId": "8f1dae40-b307-446e-bbd2-86aa35813871",
         "firstSet": "lea",
         "firstPrintId": "78a9088f-8755-47cb-aa93-51d992ccab90",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Hurloon Shaman",
@@ -51013,7 +51049,9 @@
         "oracleId": "b7c0bb85-fb87-4c73-bc1b-7b4dc763c7e8",
         "firstSet": "lea",
         "firstPrintId": "b93c5869-7777-44bb-967a-e9439b25ced4",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Ironshell Beetle",
@@ -51101,7 +51139,9 @@
         "oracleId": "b2c6aa39-2d2a-459c-a555-fb48ba993373",
         "firstSet": "lea",
         "firstPrintId": "90a57c0e-fa61-45ef-955d-d296403967d5",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Island Fish Jasconius",
@@ -51621,7 +51661,9 @@
         "oracleId": "942407bf-862a-4a0b-b19d-b9f8ee833026",
         "firstSet": "leg",
         "firstPrintId": "db6ef678-4ce9-48d6-aa4f-2afd9a1ad724",
-        "firstPrintSet": "leg"
+        "firstPrintSet": "leg",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Jaspera Sentinel",
@@ -51689,7 +51731,9 @@
         "oracleId": "523cca7d-7d21-45de-b82d-58e777bf7f72",
         "firstSet": "leg",
         "firstPrintId": "97b80124-2b59-425c-93cc-9b032e631c6e",
-        "firstPrintSet": "leg"
+        "firstPrintSet": "leg",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Jedit's Dragoons",
@@ -51755,7 +51799,9 @@
         "oracleId": "fd20576d-4abe-4af8-ac53-ab9356593fe7",
         "firstSet": "leg",
         "firstPrintId": "7f841918-813b-4784-ab57-907185b0a355",
-        "firstPrintSet": "leg"
+        "firstPrintSet": "leg",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Jeska, Warrior Adept",
@@ -52891,7 +52937,9 @@
         "oracleId": "64b1a2a2-d3ff-41c6-8d92-987ef29bb776",
         "firstSet": "leg",
         "firstPrintId": "45b1e60d-54dd-41cd-b9a2-00890725a3df",
-        "firstPrintSet": "leg"
+        "firstPrintSet": "leg",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Kataki, War's Wage",
@@ -53231,7 +53279,9 @@
         "oracleId": "6ddc1256-a166-464f-8136-bd111cba6327",
         "firstSet": "leg",
         "firstPrintId": "b63a69ae-99ce-4d26-88b7-784793c43cd4",
-        "firstPrintSet": "leg"
+        "firstPrintSet": "leg",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Kefnet's Monument",
@@ -54495,7 +54545,9 @@
         "oracleId": "badf0669-9f65-44e3-bf91-6c57ac2fecff",
         "firstSet": "leg",
         "firstPrintId": "df0320d9-7c2a-456a-9159-1b4fae67bfb5",
-        "firstPrintSet": "leg"
+        "firstPrintSet": "leg",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Kodama of the North Tree",
@@ -55385,7 +55437,9 @@
         "oracleId": "fcae9e87-50af-46b4-ab48-42ed92985e10",
         "firstSet": "leg",
         "firstPrintId": "b2779553-74eb-42ba-97d0-96269f48c269",
-        "firstPrintSet": "leg"
+        "firstPrintSet": "leg",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Lady Zhurong, Warrior Queen",
@@ -61626,7 +61680,9 @@
         "oracleId": "218d9277-c179-4de3-9c7f-79b5a6d4fa38",
         "firstSet": "lea",
         "firstPrintId": "2b871039-6a66-4ac3-95e7-24759c1f2f92",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Merfolk Pupil",
@@ -64174,7 +64230,9 @@
         "oracleId": "a37159df-f6d7-4db6-85de-0ea77f425993",
         "firstSet": "lea",
         "firstPrintId": "b4eb3db3-6a7c-488a-9433-d5d1d3133816",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Monsoon",
@@ -64696,7 +64754,9 @@
         "oracleId": "60efa8a2-6903-4756-92fd-29f6ba6ef67a",
         "firstSet": "leg",
         "firstPrintId": "9903c043-9a7a-4994-b532-136d4c46edfd",
-        "firstPrintSet": "leg"
+        "firstPrintSet": "leg",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Moss Viper",
@@ -64802,7 +64862,9 @@
         "oracleId": "a3fb7228-e76b-4e96-a40e-20b5fed75685",
         "firstSet": "lea",
         "firstPrintId": "eace2c85-976c-425e-9800-5a6ccbd91b56",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Mountain Bandit",
@@ -68360,7 +68422,9 @@
         "oracleId": "ac41171e-c454-49e9-9004-c082ae099630",
         "firstSet": "lea",
         "firstPrintId": "4c8e9f5c-deba-4443-bf9d-fb2be75c5418",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Obsidian Acolyte",
@@ -71102,7 +71166,9 @@
         "oracleId": "c071be90-0531-40cc-af46-0cbe80c4ddd4",
         "firstSet": "lea",
         "firstPrintId": "6daf1aab-1e58-4a5a-bc66-cb3f7c86e0e8",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Peat Bog",
@@ -73014,7 +73080,9 @@
         "oracleId": "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
         "firstSet": "lea",
         "firstPrintId": "b1623d57-4729-4796-b3f7-f1837a05c6ed",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Planar Bridge",
@@ -73196,7 +73264,9 @@
         "oracleId": "c7a15ca4-085f-4d92-8387-c3711c04c8fa",
         "firstSet": "lea",
         "firstPrintId": "6eafa00b-c628-40f6-86eb-88e1361fc7a0",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Plated Crusher",
@@ -76240,7 +76310,9 @@
         "oracleId": "341680e2-12a8-484f-be09-24dae9dbfaea",
         "firstSet": "leg",
         "firstPrintId": "ec10a51c-d2c3-4d14-9a71-9e59155bf980",
-        "firstPrintSet": "leg"
+        "firstPrintSet": "leg",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Raging Cougar",
@@ -83786,7 +83858,9 @@
         "oracleId": "703243f0-8cb3-420f-958f-5fd4bde30293",
         "firstSet": "lea",
         "firstPrintId": "94f7e24c-2546-41b6-81ad-5e920b07e64e",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Savannah Lions",
@@ -83794,7 +83868,9 @@
         "oracleId": "60ba93eb-39e6-4af2-9c66-cd38f72daff2",
         "firstSet": "lea",
         "firstPrintId": "d05b92bd-797e-413f-a8b0-32e0937a1ee0",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Savannah Sage",
@@ -83990,7 +84066,9 @@
         "oracleId": "009a8e38-74d0-4b4a-b8ca-62c9f3183531",
         "firstSet": "ice",
         "firstPrintId": "499cd7fa-c86c-4a5f-b36d-8160e8a6af1f",
-        "firstPrintSet": "ice"
+        "firstPrintSet": "ice",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Scales of Shale",
@@ -84130,7 +84208,9 @@
         "oracleId": "5314e57b-107c-4478-9cdb-51d1732f9468",
         "firstSet": "drk",
         "firstPrintId": "5542d236-af43-43b8-b30f-8980d74bbdd0",
-        "firstPrintSet": "drk"
+        "firstPrintSet": "drk",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Scarwood Hag",
@@ -84156,7 +84236,9 @@
         "oracleId": "e0fefaf0-da20-4d58-8db7-019dba16c780",
         "firstSet": "lea",
         "firstPrintId": "e9be6dcf-5e25-4b8c-9cd0-badf3771f81e",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Scathing Shadelock // Venomous Words",
@@ -84996,7 +85078,9 @@
         "oracleId": "c8d95ca8-7d12-4072-aeaf-e20f248c7e39",
         "firstSet": "lea",
         "firstPrintId": "bebe39d4-21fb-46a4-a1ec-b97102e46c15",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Scryb Ranger",
@@ -89530,7 +89614,9 @@
         "oracleId": "7a9942cd-32ac-4cc9-8840-3fe6b092d0b8",
         "firstSet": "leg",
         "firstPrintId": "31570ded-f5e3-44c4-b95f-294ac10b2cd2",
-        "firstPrintSet": "leg"
+        "firstPrintSet": "leg",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Sire of Seven Deaths",
@@ -89604,7 +89690,9 @@
         "oracleId": "333cc91b-01ab-4491-a993-d8304fc382c6",
         "firstSet": "leg",
         "firstPrintId": "9c12ee9e-db13-4b4d-a061-b6566f538f09",
-        "firstPrintSet": "leg"
+        "firstPrintSet": "leg",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Six",
@@ -91720,7 +91808,9 @@
         "oracleId": "5f0d3be8-e63e-4ade-ae58-6b0c14f2ce6d",
         "firstSet": "ice",
         "firstPrintId": "4c0ad95c-d62c-4138-ada0-fa39a63a449e",
-        "firstPrintSet": "ice"
+        "firstPrintSet": "ice",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Snow-Covered Island",
@@ -91728,7 +91818,9 @@
         "oracleId": "5b2460a5-6ae5-4cad-ba94-1a9e98e6e4c0",
         "firstSet": "ice",
         "firstPrintId": "ad8b77cf-b53e-4da3-9c27-3851b7b25a98",
-        "firstPrintSet": "ice"
+        "firstPrintSet": "ice",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Snow-Covered Mountain",
@@ -91736,7 +91828,9 @@
         "oracleId": "ca9f660b-e07d-4f42-a46e-abd0ca72510c",
         "firstSet": "ice",
         "firstPrintId": "ccd3afb3-5574-4f2d-adbe-969a428f1c63",
-        "firstPrintSet": "ice"
+        "firstPrintSet": "ice",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Snow-Covered Plains",
@@ -91744,7 +91838,9 @@
         "oracleId": "ac8cc74d-e43b-4118-bba0-dfa8b9c04d45",
         "firstSet": "ice",
         "firstPrintId": "cb3ac778-fb45-4fd3-a9af-8a0791f833e8",
-        "firstPrintSet": "ice"
+        "firstPrintSet": "ice",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Snow-Covered Swamp",
@@ -91752,7 +91848,9 @@
         "oracleId": "d8239a86-7184-4005-ba1e-2dddcd756c47",
         "firstSet": "ice",
         "firstPrintId": "65a3c27f-6b15-49b6-ac89-36cfb79b3b54",
-        "firstPrintSet": "ice"
+        "firstPrintSet": "ice",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Snow-Covered Wastes",
@@ -94838,7 +94936,9 @@
         "oracleId": "aa6cdcc7-f5ea-47bf-9448-1c63e36b18d1",
         "firstSet": "drk",
         "firstPrintId": "374df061-ebd2-4f1f-9a6e-7940a49197a9",
-        "firstPrintSet": "drk"
+        "firstPrintSet": "drk",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Squire's Devotion",
@@ -98848,7 +98948,9 @@
         "oracleId": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68",
         "firstSet": "lea",
         "firstPrintId": "6176936d-72e2-4205-8871-4c5a4f1cb2d8",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Swamp Mosquito",
@@ -99490,7 +99592,9 @@
         "oracleId": "22e3cf1d-3559-4ce1-954c-8dc815342979",
         "firstSet": "lea",
         "firstPrintId": "60df6592-0b3b-4b87-aeb2-8fa94b4fb7be",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Taigam's Scheming",
@@ -101810,7 +101914,9 @@
         "oracleId": "3ef03975-0f46-43aa-b461-bd3b6f5d4613",
         "firstSet": "leg",
         "firstPrintId": "83717eb2-220e-4086-be09-dee9174798b8",
-        "firstPrintSet": "leg"
+        "firstPrintSet": "leg",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "The Legend of Roku",
@@ -104098,7 +104204,9 @@
         "oracleId": "55dfe722-7487-4d25-b90c-e6ad2c82a671",
         "firstSet": "leg",
         "firstPrintId": "cac56eda-5ed3-4abd-beec-f5063fbf930a",
-        "firstPrintSet": "leg"
+        "firstPrintSet": "leg",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Tocasia's Dig Site",
@@ -104384,7 +104492,9 @@
         "oracleId": "2457a9f7-8a46-4c7a-b35e-bcbf4a79c365",
         "firstSet": "ice",
         "firstPrintId": "7ef8f279-1a10-4685-99d6-bc971a7f922b",
-        "firstPrintSet": "ice"
+        "firstPrintSet": "ice",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Torch Courier",
@@ -104550,7 +104660,9 @@
         "oracleId": "633b8f22-0384-4f60-ba78-b52c2d82dfde",
         "firstSet": "leg",
         "firstPrintId": "5fd99522-4a91-4ccd-91bf-5f32a6ac3510",
-        "firstPrintSet": "leg"
+        "firstPrintSet": "leg",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Torsten, Founder of Benalia",
@@ -105882,7 +105994,9 @@
         "oracleId": "74b7fe23-5d3a-4092-8d78-7c0eba8f6f73",
         "firstSet": "lea",
         "firstPrintId": "a9c6c759-aabf-44e7-ba8c-33c5df232b56",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Trostani, Three Whispers",
@@ -106192,7 +106306,9 @@
         "oracleId": "02418479-9455-417f-a6a1-004356faff37",
         "firstSet": "lea",
         "firstPrintId": "a03e8c5b-f4ed-4fd7-ba05-db813ccc05eb",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Tundra Kavu",
@@ -107230,7 +107346,9 @@
         "oracleId": "4b22be3a-8ce1-47d1-b82e-6c3ccfb0548b",
         "firstSet": "lea",
         "firstPrintId": "ff76ac86-8a8a-47fe-9388-8950ca3e26c3",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Undergrowth Leopard",
@@ -111022,7 +111140,9 @@
         "oracleId": "0e3ac78c-8a98-4786-b86c-ecfe61e13c83",
         "firstSet": "fem",
         "firstPrintId": "7eb50256-9113-4b03-bcef-9aea24be8493",
-        "firstPrintSet": "fem"
+        "firstPrintSet": "fem",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Vodalian War Machine",
@@ -111344,7 +111464,9 @@
         "oracleId": "c718911c-c955-4eb9-9e16-be4bd49a4e4e",
         "firstSet": "leb",
         "firstPrintId": "0324641d-af55-4c53-b4dc-c8262e967da5",
-        "firstPrintSet": "leb"
+        "firstPrintSet": "leb",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Volcanic Rambler",
@@ -113142,7 +113264,9 @@
         "oracleId": "c470fbe1-0538-46ec-8741-3143f5e78af8",
         "firstSet": "lea",
         "firstPrintId": "8de940d6-98c0-46a9-b5fd-e2b0899ea19e",
-        "firstPrintSet": "lea"
+        "firstPrintSet": "lea",
+        "rarity": "uncommon",
+        "source": "compiled"
     },
     {
         "name": "Water Servant",

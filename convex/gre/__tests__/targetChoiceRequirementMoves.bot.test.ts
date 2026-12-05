@@ -29,8 +29,6 @@ import {
     withTemporaryDefinitionAsync,
 } from "../../cards";
 import type { CardDefinition } from "../../cards/types";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
-import { mountain } from "../../cards/sets/lea/colorless.cards";
 import { enumerateMoves, type Move } from "../moves";
 import { announceCast, confirmTargets, selectTargets } from "../../game";
 import {
@@ -42,6 +40,11 @@ import {
 import type { Id } from "../../_generated/dataModel";
 import type { GameState } from "../state";
 import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 
 const standardBearer = () =>
     getDefinition("e0f8e16a-55f0-4147-a01a-dba7938f31c4");

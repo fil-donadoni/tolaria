@@ -22,7 +22,6 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import { deceiverExarch } from "../../cards/sets/nph/blue.cards";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import type { GameState, StackItem } from "../state";
 import type { GameEvent } from "../../cards/types";
 import { resolveTopOfStack } from "../state";
@@ -33,6 +32,11 @@ import { legalActions } from "../legalActions";
 import { computeExpectedInput } from "../expectedInput";
 import { projectPublicState } from "../../gameProjections";
 import { compactState, expandState } from "../serialize";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const ETB_ID = "deceiver-exarch-etb";
 

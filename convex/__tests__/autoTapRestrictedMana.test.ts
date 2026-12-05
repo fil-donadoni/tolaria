@@ -19,7 +19,6 @@ import {
     makeState,
 } from "../cards/__tests__/setup.helper";
 import { preloadDefinitions, registerTokenDefinition } from "../cards";
-import { forest } from "../cards/sets/lea/colorless.cards";
 import { eldraziTemple } from "../cards/sets/roe/colorless.cards";
 import { mishrasWorkshop } from "../cards/sets/atq/colorless.cards";
 import type { CardDefinition } from "../cards/types";
@@ -34,6 +33,10 @@ import {
     runMutation,
     type Handler,
 } from "./gameMutationHarness.fixture";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 
 const GAME_ID = "game-1" as Id<"games">;
 

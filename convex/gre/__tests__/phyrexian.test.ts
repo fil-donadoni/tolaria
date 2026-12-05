@@ -24,8 +24,7 @@ import {
     gitaxianProbe,
     phyrexianMetamorph,
 } from "../../cards/sets/nph/blue.cards";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
-import { ankhOfMishra, mountain } from "../../cards/sets/lea/index.cards";
+import { ankhOfMishra } from "../../cards/sets/lea/index.cards";
 import { moxOpal } from "../../cards/sets/som/index.cards";
 import {
     makeInstance,
@@ -35,6 +34,12 @@ import {
 import { projectPublicState } from "../../gameProjections";
 import { finalizeTargetSelection } from "../../game";
 import type { PendingTarget } from "../state";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 
 describe("Phyrexian mana — representation (CR 107.4f / 202.3f)", () => {
     it("counts each Phyrexian pip as 1 toward mana value (CR 202.3f)", () => {

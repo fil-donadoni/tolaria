@@ -18,18 +18,6 @@ import { phaseTrigger } from "../../abilities/triggers/phaseTrigger";
 import { stateTrigger } from "../../abilities/triggers/stateTrigger";
 import { leftTrigger } from "../../abilities/triggers/leftTrigger";
 
-export const goblinHero = defineCard(() => ({
-    id: "7135a569-e5d3-4a1f-924b-bdb86926b4e1",
-    rarity: "common",
-    name: "Goblin Hero",
-    oracleText: "",
-    manaCost: { X: 2, R: 1 },
-    types: ["Creature"],
-    subtypes: ["Goblin"],
-    power: 2,
-    toughness: 2,
-}));
-
 // ─────────────────────────────────────────────────────────────────────────────
 // RED (#413 / #419)
 // ─────────────────────────────────────────────────────────────────────────────

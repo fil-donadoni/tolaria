@@ -94,7 +94,6 @@ const RULES_VOCABULARY_NAMES: ReadonlyArray<{
     readonly card: string;
     readonly vocabulary: string;
 }> = [
-    { card: "Island", vocabulary: "basic land type (CR 205.3i)" },
     {
         card: "Flash",
         vocabulary:

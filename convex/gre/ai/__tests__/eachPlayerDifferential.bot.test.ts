@@ -29,12 +29,16 @@ import { dslSpellScriptValue } from "../cardScriptValue";
 import { contextFreeLatentLens } from "../grounding";
 import { wheelOfFortune } from "../../../cards/sets/lea/red.cards";
 import { timetwister } from "../../../cards/sets/lea/blue.cards";
-import { grizzlyBears, regrowth } from "../../../cards/sets/lea/green.cards";
-import { forest } from "../../../cards/sets/lea/colorless.cards";
+import { regrowth } from "../../../cards/sets/lea/green.cards";
 import { innocentBlood } from "../../../cards/sets/ody/black.cards";
 import { balance } from "../../../cards/sets/lea/white.cards";
 import { DEFAULT_EVAL_WEIGHTS, type EvalWeights } from "../evalWeights";
 import { windsOfChange } from "../../../cards/sets/leg/red.cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 const shivanDragon = () =>
     getDefinition("fefbf149-f988-4f8b-9f53-56f5878116a6");
 

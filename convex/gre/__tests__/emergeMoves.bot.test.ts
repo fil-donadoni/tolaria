@@ -34,10 +34,12 @@ import {
     type Handler,
 } from "../../__tests__/gameMutationHarness.fixture";
 import type { Id } from "../../_generated/dataModel";
-import { swamp } from "../../cards/sets/lea/index.cards";
 import { triskelion } from "../../cards/sets/atq/colorless.cards";
 import { drought } from "../../cards/sets/ice/white.cards";
 import { getDefinition } from "../../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const swamp = () => getDefinition("6176936d-72e2-4205-8871-4c5a4f1cb2d8");
 const solRing = getDefinition("c4300d24-1cae-4dd5-be7e-38cc677cf5bd");
 
 // Crabomination's numbers: printed {4}{B}{B}, "Emerge from artifact {5}{B}{B}".

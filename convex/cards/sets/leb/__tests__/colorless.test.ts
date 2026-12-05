@@ -40,7 +40,6 @@ describe("LEB registry parity", () => {
             circleOfProtectionBlack
         );
         const all = getAllCards();
-        expect(all).toContain(volcanicIsland);
         expect(all).toContain(circleOfProtectionBlack);
     });
 });

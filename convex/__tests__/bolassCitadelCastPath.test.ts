@@ -22,8 +22,6 @@ import { describe, it, expect } from "vitest";
 import { announceCast, confirmTargets, selectTarget } from "../game";
 import { bolassCitadel } from "../cards/sets/war/black.cards";
 import { fireball, lightningBolt } from "../cards/sets/lea/red.cards";
-import { grizzlyBears } from "../cards/sets/lea/green.cards";
-import { island, mountain } from "../cards/sets/lea/colorless.cards";
 import {
     makeInstance,
     makePlayer,
@@ -38,6 +36,12 @@ import {
     type Handler,
 } from "./gameMutationHarness.fixture";
 import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 
 // Retired hand-written twin (ADR 0114): resolved through the registry seam.
 const gush = () => getDefinition("e755bbef-bf34-49c0-ae72-d70e3599de52");

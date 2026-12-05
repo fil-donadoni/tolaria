@@ -10,7 +10,6 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import { withTemporaryDefinition } from "../../cards/registry";
 import type { TargetRequirement } from "../../cards/types";
 import {
@@ -27,6 +26,11 @@ import {
     groupsCard,
     groupsTrigger,
 } from "./triggerTargetGroups.helper";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const OPPONENT = { type: "player", id: "p2" };
 const CREATURE: TargetRequirement = { type: "Creature", count: 1 };

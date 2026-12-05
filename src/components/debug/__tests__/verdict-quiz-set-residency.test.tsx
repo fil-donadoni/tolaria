@@ -5,7 +5,7 @@
 // every other quiz test runs in has them all, which is why none of them saw it.
 // The positions reach the panel as the wire projection, as they do in play.
 
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
 vi.mock(
@@ -40,7 +40,13 @@ import { buildStateFromScenario } from "@convex/gre/scenarioBuilder";
 import type { TokenSpec } from "@convex/cards/types";
 import type { ScenarioSpec } from "@convex/debugScenarioSpec";
 import type { CardInstanceState, GameState } from "@convex/gre/state";
-import { installShards, isSetResident } from "~/lib/catalogue/definitionShards";
+import {
+    COMPILED_INDEX_KEY,
+    compiledShardKey,
+    installShards,
+    isSetResident,
+} from "~/lib/catalogue/definitionShards";
+import { serveCompiledAssets } from "~/lib/catalogue/__tests__/compiledShardFixtures";
 import AiDecisionVerdictQuiz from "../ai-decision-verdict-quiz";
 
 /** The first `leb` row of the Definition Index, which follows all of `lea`. */
@@ -89,8 +95,18 @@ function renderQuiz(state: GameState) {
 
 describe("the verdict quiz with only the game's Sets resident (issue #8728)", () => {
     beforeAll(async () => {
-        await installShards(["lea"]);
+        // `lea`'s basic lands are compiled rows (ADR 0114): the quiz's rebuild
+        // seeds filler basics by name, which resolve only through the compiled
+        // shard, served here from the packed corpus on disk.
+        vi.stubGlobal("fetch", serveCompiledAssets());
+        await installShards([
+            "lea",
+            COMPILED_INDEX_KEY,
+            compiledShardKey("lea"),
+        ]);
     });
+
+    afterAll(() => vi.unstubAllGlobals());
 
     it("starts from the failure: the token catalogue stops at the first Set not resident", () => {
         expect(isSetResident("lea")).toBe(true);

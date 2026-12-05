@@ -10,7 +10,6 @@ import {
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
 import { preloadDefinitions } from "../../cards";
-import { grizzlyBears } from "../../cards/sets/lea/index.cards";
 import type { CardDefinition } from "../../cards/types";
 import { projectPublicState } from "../../gameProjections";
 import { oracleCard } from "../../oracle/__tests__/oracle.fixture";
@@ -25,6 +24,10 @@ import {
     type StackItem,
 } from "../state";
 import { getDefinition } from "../../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 const solRing = getDefinition("c4300d24-1cae-4dd5-be7e-38cc677cf5bd");
 const grapeshot = () => getDefinition("4ee33cb6-768e-44a0-b6f4-b8638aa84330");
 

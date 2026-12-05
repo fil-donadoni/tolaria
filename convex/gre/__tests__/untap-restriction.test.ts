@@ -26,8 +26,6 @@ import {
 } from "../phases";
 import {
     winterOrb,
-    plains,
-    grizzlyBears,
     stasis,
     meekstone,
     smoke,
@@ -38,6 +36,12 @@ import { matchesPermanentFilter } from "../state";
 import { projectPublicState } from "../../gameProjections";
 import { tryGetDefinition } from "../../cards";
 import type { CardType } from "../../cards/types";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 function makeInstance(
     cardId: string,

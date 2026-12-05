@@ -16,14 +16,15 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import { urborgTombOfYawgmoth } from "../../cards/sets/plc/index.cards";
-import {
-    mountain,
-    forest,
-    tropicalIsland,
-} from "../../cards/sets/lea/index.cards";
 import { cityOfTraitors } from "../../cards/sets/exo/index.cards";
 
 import { getDefinition } from "../../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const tropicalIsland = () =>
+    getDefinition("a9c6c759-aabf-44e7-ba8c-33c5df232b56");
 const ancientTomb = getDefinition("30e401e3-282b-4524-87e1-c6cd50cd6d00");
 
 /** Puts Urborg on p1's battlefield and applies its Swamp-granting static to

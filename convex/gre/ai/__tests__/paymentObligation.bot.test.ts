@@ -19,7 +19,6 @@ import {
     makeState,
 } from "../../../cards/__tests__/setup.helper";
 import type { GameState, DelayedTriggerInstance, StackItem } from "../../state";
-import { forest } from "../../../cards/sets/lea/index.cards";
 import { getCardByName, registerTokenDefinition } from "../../../cards";
 import type { CardDefinition, EffectOp } from "../../../cards/types";
 import { cloneGameState } from "../../clone";
@@ -28,6 +27,10 @@ import { evaluate } from "../../evaluate";
 import { DEFAULT_EVAL_WEIGHTS } from "../evalWeights";
 import { enumerateMoves, type Move } from "../../moves";
 import { holdsUnpayableLossObligation } from "../paymentObligation";
+import { getDefinition } from "../../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 
 const ME = "p1";
 const OPP = "p2";

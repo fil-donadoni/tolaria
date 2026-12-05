@@ -14,9 +14,6 @@
 // points at a not-yet-implemented LEA stub is uncommented once that LEA def
 // lands.
 
-import { defineCard } from "../../types";
-import { makeDualLand } from "../../abilities";
-
 // Out of scope — see ADR 0010 (physical-dexterity card, irrealizable).
 // export const chaosOrbLeb: CardPrint = {
 //     printId: "6bec436c-2869-432a-b3cf-633a58af6d4c",
@@ -24,15 +21,4 @@ import { makeDualLand } from "../../abilities";
 //     setCode: "leb",
 // };
 
-// Volcanic Island — Beta-original (no Alpha printing). The tenth ABUR dual;
-// taps for {U} or {R} (CR 305.6). Same factory as the LEA duals. Single
-// printing, so the def id is its own LEB Scryfall id.
-export const volcanicIsland = defineCard(() =>
-    makeDualLand({
-        id: "0324641d-af55-4c53-b4dc-c8262e967da5",
-        rarity: "rare", // matches the LEA ABUR dual cycle
-        name: "Volcanic Island",
-        oracleText: "({T}: Add {U} or {R}.)",
-        colors: ["U", "R"],
-    })
-);
+export {};

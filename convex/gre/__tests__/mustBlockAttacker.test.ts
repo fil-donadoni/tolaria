@@ -11,7 +11,6 @@ import {
     resolveActivated,
 } from "../../cards/__tests__/setup.helper";
 import { rampantElephant } from "../../cards/sets/inv/white.cards";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import {
     foldBlockRequirements,
     getRequiredBlockerAssignments,
@@ -20,6 +19,11 @@ import { finalizeCleanup } from "../phases";
 import { compactState, expandState } from "../serialize";
 import { resetBattlefieldTransientState } from "../state";
 import type { CardInstanceState, GameState } from "../state";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 function creature(
     id: string,

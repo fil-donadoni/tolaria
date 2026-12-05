@@ -41,11 +41,14 @@ import { advancePhase, fireDelayedTriggers } from "../phases";
 import { pushSpell } from "../../cards/__tests__/setup.helper";
 import { getDefinition } from "../../cards";
 import { ephemerate } from "../../cards/sets/mh1/white.cards";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import { pinnacleEmissary } from "../../cards/sets/eoe/multicolor.cards";
 import { normalizeScenarioSpec } from "../../debugScenarioSpec";
 import type { CardInstanceState, GameState, StackItem } from "../state";
 import type { ScenarioSpec } from "../../debugScenarioSpec";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const baskingRootwalla = getDefinition("1a67768a-6cd9-4163-b941-752f29c87a8d");
 

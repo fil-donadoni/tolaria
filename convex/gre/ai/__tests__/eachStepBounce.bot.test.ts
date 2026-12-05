@@ -27,9 +27,13 @@ import {
 import { DEFAULT_EVAL_WEIGHTS } from "../evalWeights";
 import { MAX_LATENT_SCRIPT_VALUE } from "../../cardValue";
 import { isEachStepEngineScript } from "../opValuers";
-import { island } from "../../../cards/sets/lea/colorless.cards";
-import { grizzlyBears } from "../../../cards/sets/lea/green.cards";
 import { sunkenHope } from "../../../cards/sets/pls/blue.cards";
+import { getDefinition } from "../../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const HOPE = sunkenHope().id;
 const BASIC = island().id;

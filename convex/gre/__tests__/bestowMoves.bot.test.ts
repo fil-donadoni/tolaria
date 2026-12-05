@@ -36,7 +36,11 @@ import { applyMoveForSearch } from "../applyMove";
 import { getEffectivePower } from "../layers";
 import type { GameState } from "../state";
 import { springheartNantuko } from "../../cards/sets/mh3/green.cards";
-import { grizzlyBears } from "../../cards/sets/lea/index.cards";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const FOREST = getCardByName("Forest").id;
 

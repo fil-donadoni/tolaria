@@ -46,7 +46,6 @@ import { announceCast } from "../game";
 import { toxicDeluge } from "../cards/sets/c13/index.cards";
 import { bitterTriumph } from "../cards/sets/lci/index.cards";
 import { lightningBolt } from "../cards/sets/lea/index.cards";
-import { swamp } from "../cards/sets/lea/colorless.cards";
 import {
     makeInstance,
     makePlayer,
@@ -59,6 +58,10 @@ import {
     gameStateSeed,
     type Handler,
 } from "./gameMutationHarness.fixture";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const swamp = () => getDefinition("6176936d-72e2-4205-8871-4c5a4f1cb2d8");
 
 const GAME_TS = path.resolve(__dirname, "..", "game.ts");
 

@@ -85,13 +85,6 @@ import {
     radiantKavu,
     rithsCharm,
 } from "@convex/cards/sets/pls/multicolor.cards";
-import {
-    forest as forestCard,
-    island as islandCard,
-    mountain as mountainCard,
-    swamp as swampCard,
-} from "@convex/cards/sets/lea/colorless.cards";
-import { crawWurm } from "@convex/cards/sets/lea/green.cards";
 import { skyshipWeatherlight } from "@convex/cards/sets/pls/colorless.cards";
 import {
     CHANDRA_TORCH_OF_DEFIANCE_EMBLEM_ID,
@@ -102,12 +95,11 @@ import { dismember } from "@convex/cards/sets/nph/black.cards";
 import { gitaxianProbe } from "@convex/cards/sets/nph/blue.cards";
 import { dominate } from "@convex/cards/sets/nem/index.cards";
 import { deepWater, gaeasTouch } from "@convex/cards/sets/drk/index.cards";
-import { disruptingScepter, forest } from "@convex/cards/sets/lea/index.cards";
+import { disruptingScepter } from "@convex/cards/sets/lea/index.cards";
 import { powerArmor } from "@convex/cards/sets/inv/index.cards";
 import { thopterFoundry } from "@convex/cards/sets/arb/multicolor.cards";
 import { legionExtruder } from "@convex/cards/sets/big/red.cards";
 import { bloodfireInfusion } from "@convex/cards/sets/apc/red.cards";
-import { grizzlyBears } from "@convex/cards/sets/lea/index.cards";
 import { caribouRange } from "@convex/cards/sets/ice/white.cards";
 import { norritt } from "@convex/cards/sets/ice/black.cards";
 import { whiteout } from "@convex/cards/sets/ice/green.cards";
@@ -146,6 +138,17 @@ import {
 import type { PendingTarget } from "~/types/game";
 import type { CardInstanceState } from "@convex/gre/state";
 import { NO_BOARD_LAYER_VIEW } from "../../../convex/gre/layers";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const forestCard = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const islandCard = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
+const mountainCard = () =>
+    getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
+const swampCard = () => getDefinition("6176936d-72e2-4205-8871-4c5a4f1cb2d8");
+const crawWurm = () => getDefinition("bfed1a95-bd67-4e16-a781-81866028af2f");
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const ornithopter = () => getDefinition("59cc9bdb-7cf2-4795-bac7-ffff605c9eb0");

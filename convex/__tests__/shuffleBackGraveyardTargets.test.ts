@@ -18,7 +18,6 @@ import {
     makePlayer,
     makeState,
 } from "../cards/__tests__/setup.helper";
-import { grizzlyBears } from "../cards/sets/lea/green.cards";
 import { announceCast, confirmTargets, selectTargets } from "../game";
 import {
     gameStateSeed,
@@ -29,6 +28,11 @@ import {
 import type { Id } from "../_generated/dataModel";
 import { resolveTopOfStack, type GameState } from "../gre/state";
 import { projectPublicState } from "../gameProjections";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const KROSAN_RECLAMATION = "5b3c5144-7e15-46c6-b819-d729ecb30bb1";
 const GAEAS_BLESSING = "ee83d511-57e0-40fb-a4db-62f6c2c39888";

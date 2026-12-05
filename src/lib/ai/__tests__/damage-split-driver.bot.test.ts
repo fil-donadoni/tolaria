@@ -16,12 +16,6 @@ import {
     makePlayer,
     makeState,
 } from "@convex/cards/__tests__/setup.helper";
-import {
-    hillGiant,
-    monssGoblinRaiders,
-} from "@convex/cards/sets/lea/red.cards";
-import { grizzlyBears } from "@convex/cards/sets/lea/green.cards";
-import { savannahLions } from "@convex/cards/sets/lea/white.cards";
 import { setDamageAssignment, confirmDamage } from "@convex/game";
 import { projectPublicState } from "@convex/gameProjections";
 import { buildDefaultDamageAssignments } from "@convex/gre/phases";
@@ -35,6 +29,15 @@ import type { Id } from "@convex/_generated/dataModel";
 import { realiseBotAction, type RealisationContext } from "../realise";
 
 import { getDefinition } from "@convex/cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const hillGiant = () => getDefinition("0ddb98e8-13fe-4786-83f7-b72c56db135a");
+const monssGoblinRaiders = () =>
+    getDefinition("b4eb3db3-6a7c-488a-9433-d5d1d3133816");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const savannahLions = () =>
+    getDefinition("d05b92bd-797e-413f-a8b0-32e0937a1ee0");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const warMammoth = () => getDefinition("c8d6081e-f686-4263-a0a2-21c0d9af5fdb");

@@ -22,7 +22,6 @@ import type { CardInstance, Player } from "~/types/game";
 import { GameContext } from "~/hooks/useGameContext";
 import { urzaLordHighArtificer } from "@convex/cards/sets/mh1/blue.cards";
 import { millstone } from "@convex/cards/sets/atq/colorless.cards";
-import { grizzlyBears } from "@convex/cards/sets/lea/index.cards";
 import { getCardByName, getDefinition } from "@convex/cards";
 
 type MutArgs = Record<string, unknown>;
@@ -84,6 +83,10 @@ vi.mock("~/hooks/usePendingChoiceBuffer", () => ({
 
 // Import AFTER mocks are registered.
 import { useBattlefieldInteraction } from "../useBattlefieldInteraction";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const ornithopter = () => getDefinition("59cc9bdb-7cf2-4795-bac7-ffff605c9eb0");

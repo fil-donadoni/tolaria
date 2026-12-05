@@ -27,10 +27,14 @@ import type { Move } from "../moves";
 import { applyMoveForSearch } from "../applyMove";
 import { applyMoveInSearch } from "../search";
 import { arenaOfGlory } from "../../cards/sets/mh3/colorless.cards";
-import { mountain, forest } from "../../cards/sets/lea/index.cards";
 import { getCardByName } from "../../cards";
 import type { CardDefinition } from "../../cards/types";
 import type { CardInstanceState, GameState } from "../state";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 
 /** {1}{R} creature — a cast the haste rider is worth reaching for. */
 const SKI_PATROL = getCardByName("Goblin Ski Patrol")!;

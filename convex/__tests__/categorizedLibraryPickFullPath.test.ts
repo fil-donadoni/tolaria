@@ -43,12 +43,6 @@ import {
 } from "../cards/__tests__/setup.helper";
 import { gaeasBalance } from "../cards/sets/apc/green.cards";
 import { guidedPassage } from "../cards/sets/apc/multicolor.cards";
-import {
-    forest,
-    island,
-    plains,
-    grizzlyBears,
-} from "../cards/sets/lea/index.cards";
 import type { Id } from "../_generated/dataModel";
 import {
     makeMutationCtx,
@@ -56,6 +50,14 @@ import {
     gameStateSeed,
     type Handler,
 } from "./gameMutationHarness.fixture";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const GAME_ID = "game-1" as Id<"games">;
 

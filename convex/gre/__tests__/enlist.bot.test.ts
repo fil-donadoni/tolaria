@@ -16,7 +16,6 @@ import {
 } from "../../cards/__tests__/setup.helper";
 import { ENLIST_TRIGGER_ID } from "../../cards/abilities/enlist";
 import { withTemporaryDefinition } from "../../cards/registry";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import type { CardDefinition } from "../../cards/types";
 import { mapMoveCardRefs, moveCardRefs } from "../ai/interchangeable";
 import { applyMoveForSearch } from "../applyMove";
@@ -24,6 +23,11 @@ import { describeMove } from "../describeMove";
 import { enumerateAttackerMoves, type Move } from "../moves";
 import { applyMoveInSearch } from "../search";
 import type { CardInstanceState, GameState } from "../state";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 type Declaration = Extract<Move, { kind: "declare-attackers" }>;
 

@@ -22,10 +22,7 @@ import {
     getDefinition,
     registerTokenDefinition,
 } from "../../../cards";
-import {
-    blizzard,
-    snowCoveredForest,
-} from "../../../cards/sets/ice/index.cards";
+import { blizzard } from "../../../cards/sets/ice/index.cards";
 import {
     makeInstance,
     makePlayer,
@@ -88,7 +85,6 @@ import {
     getLegalActions,
     raiseTriggerTargetSelection,
 } from "../../rules";
-import { forest } from "../../../cards/sets/lea/colorless.cards";
 import type { Color, TargetSelection } from "../../../cards/types";
 import {
     finalizeTargetSelection,
@@ -113,6 +109,11 @@ import { spellCastTrigger } from "../../../cards/abilities/triggers/spellCastTri
 import { flight } from "../../../cards/sets/lea/blue.cards";
 import { continuousEffectsInLayer } from "../../continuousEffects";
 import { grantedKeywordRows } from "../../../cards/__tests__/setup.helper";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const snowCoveredForest = () =>
+    getDefinition("4c0ad95c-d62c-4138-ada0-fa39a63a449e");
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 
 /** Registers a synthetic DSL-only sorcery under a stable test id. Uses the
  *  registry's injection seam (`registerTokenDefinition` — idempotent

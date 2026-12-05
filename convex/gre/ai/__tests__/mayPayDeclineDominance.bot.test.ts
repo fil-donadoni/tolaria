@@ -24,9 +24,12 @@ import {
 } from "../../state";
 import { choiceCandidates } from "../choiceCandidates";
 import { declineLosesGame } from "../searchDestination";
-import { forest } from "../../../cards/sets/lea/index.cards";
 import { registerTokenDefinition } from "../../../cards";
 import type { CardDefinition, EffectOp } from "../../../cards/types";
+import { getDefinition } from "../../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 
 const ME = "p1";
 const OPP = "p2";

@@ -18,10 +18,6 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
-import { scatheZombies } from "../../cards/sets/lea/black.cards";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
-import { plains, swamp } from "../../cards/sets/lea/colorless.cards";
-import { jasmineBoreal } from "../../cards/sets/leg/multicolor.cards";
 import {
     deckColorEvidence,
     deckColorsFor,
@@ -40,6 +36,17 @@ import { manaCensusFor } from "../manaAvailability";
 import { compactState, expandState } from "../serialize";
 import { projectFullState, projectPublicState } from "../../gameProjections";
 import type { GameState } from "../state";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const scatheZombies = () =>
+    getDefinition("e9be6dcf-5e25-4b8c-9cd0-badf3771f81e");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
+const swamp = () => getDefinition("6176936d-72e2-4205-8871-4c5a4f1cb2d8");
+const jasmineBoreal = () =>
+    getDefinition("db6ef678-4ce9-48d6-aa4f-2afd9a1ad724");
 
 /** The observer seat; `p2` is the seat being estimated throughout. */
 const OBSERVER = "p1";

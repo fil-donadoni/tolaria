@@ -42,11 +42,15 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
-import { grizzlyBears } from "../../cards/sets/lea/index.cards";
 import { rukhEgg } from "../../cards/sets/arn/red.cards";
 import { superShredder } from "../../cards/sets/tmt/black.cards";
 import { masterOfDeath } from "../../cards/sets/mh2/multicolor.cards";
 import type { CardDefinition, GameEvent } from "../../cards/types";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 /** A board with `battlefield` under p1. */
 function boardWith(battlefield: CardInstanceState[]): GameState {

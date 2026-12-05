@@ -35,45 +35,6 @@ import { rampageTrigger } from "../../abilities/triggers/rampageTrigger";
 
 // --- Vanilla / keyword creatures (CR 110.1 / 702 — pure data) -------------
 
-// Barbary Apes — vanilla 2/2 Ape (CR 110.1).
-export const barbaryApes = defineCard(() => ({
-    id: "df25ffdd-995d-46ae-856b-f6368f9438ed",
-    rarity: "common",
-    name: "Barbary Apes",
-    oracleText: "",
-    manaCost: { X: 1, G: 1 },
-    types: ["Creature"],
-    subtypes: ["Ape"],
-    power: 2,
-    toughness: 2,
-}));
-
-// Durkwood Boars — vanilla 4/4 Boar (CR 110.1).
-export const durkwoodBoars = defineCard(() => ({
-    id: "8d41f08b-68fb-45f2-bdc9-488baedc7d6f",
-    rarity: "common",
-    name: "Durkwood Boars",
-    oracleText: "",
-    manaCost: { X: 4, G: 1 },
-    types: ["Creature"],
-    subtypes: ["Boar"],
-    power: 4,
-    toughness: 4,
-}));
-
-// Moss Monster — vanilla 3/6 Elemental (CR 110.1).
-export const mossMonster = defineCard(() => ({
-    id: "9903c043-9a7a-4994-b532-136d4c46edfd",
-    rarity: "common",
-    name: "Moss Monster",
-    oracleText: "",
-    manaCost: { X: 3, G: 2 },
-    types: ["Creature"],
-    subtypes: ["Elemental"],
-    power: 3,
-    toughness: 6,
-}));
-
 // Elven Riders — "can't be blocked except by Walls and/or creatures with
 // flying" (CR 509.1b block restriction via a `block-restriction` static on the
 // attacker side; the combat validator scans the attacker's own statics).

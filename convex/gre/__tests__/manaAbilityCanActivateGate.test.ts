@@ -33,7 +33,11 @@ import {
     chromeMox,
     talismanOfProgress,
 } from "../../cards/sets/mrd/colorless.cards";
-import { balduvianBears } from "../../cards/sets/ice/green.cards";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const balduvianBears = () =>
+    getDefinition("ef5297cb-e763-4871-9cd3-0e2dbcc52095");
 
 function etbEvent(instanceId: string): StackItem["triggerEvent"] {
     return {

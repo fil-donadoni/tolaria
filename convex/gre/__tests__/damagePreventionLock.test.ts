@@ -21,7 +21,6 @@ import {
     makeState,
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
-import { crawWurm } from "../../cards/sets/lea/green.cards";
 import { lightningBolt } from "../../cards/sets/lea/red.cards";
 import { harshJudgment } from "../../cards/sets/inv/white.cards";
 import { projectPublicState } from "../../gameProjections";
@@ -32,6 +31,10 @@ import {
 } from "../state";
 import { applyAllCombatDamage, finalizeCleanup } from "../phases";
 import { compactState, expandState } from "../serialize";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const crawWurm = () => getDefinition("bfed1a95-bd67-4e16-a781-81866028af2f");
 
 /** A bear for p2 and a Bolt-caster for p1, with the game-scoped lock already
  *  up (Stomp resolved earlier this turn). `setup` seeds whatever prevention

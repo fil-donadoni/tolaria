@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { getAllCards, getDefinition } from "../index";
-import { volcanicIsland } from "../sets/leb/index.cards";
-import { badlands } from "../sets/lea/index.cards";
 import type { Rarity } from "../types";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const volcanicIsland = () =>
+    getDefinition("0324641d-af55-4c53-b4dc-c8262e967da5");
+const badlands = () => getDefinition("717f6d10-9144-4ade-9ac6-a481cc66b875");
 
 // Per-card Rarity (CR 206) was added to the card model in issue #511 and
 // backfilled across the catalogue from MTGJSON. These tests pin a few known

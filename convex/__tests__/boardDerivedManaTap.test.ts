@@ -29,7 +29,6 @@ import {
     makePlayer,
     makeState,
 } from "../cards/__tests__/setup.helper";
-import { forest, swamp } from "../cards/sets/lea/colorless.cards";
 
 import type { CardInstanceState, GameState } from "../gre/state";
 import type { Id } from "../_generated/dataModel";
@@ -40,6 +39,10 @@ import {
     type Handler,
 } from "./gameMutationHarness.fixture";
 import { getDefinition } from "../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const swamp = () => getDefinition("6176936d-72e2-4205-8871-4c5a4f1cb2d8");
 const gaeasCradle = getDefinition("25b0b816-0583-44aa-9dc5-f3ff48993a51");
 const llanowarElves = getDefinition("d4f1cc9e-4f99-4c26-ac1b-8ef069fa8ceb");
 

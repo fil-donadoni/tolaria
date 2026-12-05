@@ -22,12 +22,15 @@ import {
     type StackItem,
 } from "../state";
 import { getDefinition } from "../../cards";
-import { grizzlyBears } from "../../cards/sets/lea/index.cards";
 import {
     makeInstance,
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 /** Mirror of activateAbility's mana-covered immediate-commit path for an
  *  ability with `cost.discardAtRandom` and a target. Includes the up-front

@@ -5,7 +5,6 @@ import {
     pendingChoiceMax,
 } from "../pending-choice-confirm";
 import { planarOverlay } from "@convex/cards/sets/pls/blue.cards";
-import { plains, tundra } from "@convex/cards/sets/lea/index.cards";
 import {
     makeInstance,
     makePlayer,
@@ -14,6 +13,11 @@ import {
 } from "@convex/cards/__tests__/setup.helper";
 import { resolveTopOfStack } from "@convex/gre/state";
 import { projectPublicState } from "@convex/gameProjections";
+import { getDefinition } from "../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
+const tundra = () => getDefinition("a03e8c5b-f4ed-4fd7-ba05-db813ccc05eb");
 
 // The Sylvan Library redesign (#438) relies on the shared zone-pick confirm
 // gate enabling Done at the MINIMUM allowed selection of a ranged choice

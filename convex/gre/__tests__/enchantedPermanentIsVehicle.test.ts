@@ -13,7 +13,6 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
-import { grizzlyBears } from "../../cards/sets/lea/index.cards";
 import { validateAbilityEffectScript } from "../effects/validate";
 import {
     activateAbilityOnState,
@@ -32,6 +31,11 @@ import {
     type CardInstanceState,
     type GameState,
 } from "../state";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const AURA_ID = "test-vehicle-aura";
 const CREW_ID = "test-vehicle-aura-crew";

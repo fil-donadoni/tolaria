@@ -42,12 +42,6 @@ import {
     makeState,
 } from "@convex/cards/__tests__/setup.helper";
 import { getDefinition } from "@convex/cards";
-import { grizzlyBears } from "@convex/cards/sets/lea/green.cards";
-import {
-    mountain,
-    forest,
-    island,
-} from "@convex/cards/sets/lea/colorless.cards";
 import {
     makeMutationCtx,
     gameStateSeed,
@@ -55,6 +49,13 @@ import {
 } from "@convex/__tests__/gameMutationHarness.fixture";
 import { buildLibraryPileModel } from "~/lib/library-knowledge";
 import type { PublicLibrary } from "~/types/game";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
 
 const goblinSpy = () => getDefinition("2a89a099-8805-4b26-babd-5d9f48ee406a");
 

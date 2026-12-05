@@ -1111,18 +1111,6 @@ export const sacrifice = defineCard(() => ({
     },
 }));
 
-export const scatheZombies = defineCard(() => ({
-    id: "e9be6dcf-5e25-4b8c-9cd0-badf3771f81e",
-    rarity: "common",
-    name: "Scathe Zombies",
-    oracleText: "",
-    manaCost: { X: 2, B: 1 },
-    types: ["Creature"],
-    subtypes: ["Zombie"],
-    power: 2,
-    toughness: 2,
-}));
-
 // Scavenging Ghoul — "At the beginning of each end step, put a corpse counter
 // on this creature for each creature that died this turn. / Remove a corpse
 // counter from this creature: Regenerate this creature." (CR 603.6a end-step

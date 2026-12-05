@@ -21,7 +21,6 @@ import {
 } from "../state";
 import { withTemporaryDefinition } from "../../cards";
 import type { CardDefinition } from "../../cards/types";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import { getEffectivePower, getEffectiveToughness } from "../layers";
 import { finalizeCleanup } from "../phases";
 import { hasManaAbility } from "../constants";
@@ -32,6 +31,10 @@ import { titaniasSong } from "../../cards/sets/atq/green.cards";
 
 import { lionSash } from "../../cards/sets/neo/white.cards";
 import { getDefinition } from "../../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 const solRing = getDefinition("c4300d24-1cae-4dd5-be7e-38cc677cf5bd");
 
 /** The Song and one Sol Ring on p1's battlefield, animated. */

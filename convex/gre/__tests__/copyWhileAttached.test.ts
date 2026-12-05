@@ -22,7 +22,8 @@ import {
     resolveActivated,
     submitChoice,
 } from "../../cards/__tests__/setup.helper";
-import { grizzlyBears, savannahLions } from "../../cards/sets/lea/index.cards";
+import { grizzlyBears } from "../../cards/sets/lea/index.cards";
+import { getDefinition } from "../../cards/index";
 import { projectPublicState } from "../../gameProjections";
 import { compileCard } from "../../oracle/compile";
 import { oracleCard } from "../../oracle/__tests__/oracle.fixture";
@@ -46,7 +47,8 @@ const AEGIS_ID = "test-copy-while-attached-aegis";
 const EQUIP = "assimilation-aegis-equip";
 const SERRA = getCardByName("Serra Angel").id;
 const BEARS = grizzlyBears().id;
-const LIONS = savannahLions().id;
+// Registry seam (ADR 0114): the hand-written module is retired.
+const LIONS = getDefinition("d05b92bd-797e-413f-a8b0-32e0937a1ee0").id;
 
 const outcome = compileCard(
     oracleCard({

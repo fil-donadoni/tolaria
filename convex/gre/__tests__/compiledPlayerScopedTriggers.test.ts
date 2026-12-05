@@ -16,7 +16,6 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
-import { forest, mountain } from "../../cards/sets/lea/colorless.cards";
 import type { CardDefinition, CardType, GameEvent } from "../../cards/types";
 import { compileCard } from "../../oracle/compile";
 import { oracleCard } from "../../oracle/__tests__/oracle.fixture";
@@ -28,6 +27,11 @@ import {
     resolveTopOfStack,
     type GameState,
 } from "../state";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 
 function compiled(card: OracleCard): CardDefinition {
     const outcome = compileCard(card);

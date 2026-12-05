@@ -28,8 +28,11 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
-import { lightningBolt, mountain } from "../../cards/sets/lea/index.cards";
+import { lightningBolt } from "../../cards/sets/lea/index.cards";
 import { getDefinition } from "../../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const mountain = () => getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 const blackLotus = getDefinition("b0faa7f2-b547-42c4-a810-839da50dadfe");
 
 type CastMove = Extract<Move, { kind: "cast-spell" }>;

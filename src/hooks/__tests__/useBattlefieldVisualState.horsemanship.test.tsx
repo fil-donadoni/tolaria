@@ -20,7 +20,11 @@ import {
 } from "../../../convex/gre/state";
 import { preloadDefinitions } from "../../../convex/cards/registry";
 import type { CardDefinition } from "../../../convex/cards/types";
-import { grizzlyBears } from "../../../convex/cards/sets/lea/green.cards";
+import { getDefinition } from "../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 vi.mock("~/hooks/usePendingChoiceBuffer", () => ({
     usePendingChoiceBuffer: () => ({

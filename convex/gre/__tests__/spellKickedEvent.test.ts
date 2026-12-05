@@ -65,8 +65,11 @@ import { fork } from "../../cards/sets/lea/red.cards";
 import { regrowth } from "../../cards/sets/lea/green.cards";
 import { remand } from "../../cards/sets/rav/blue.cards";
 import { memoryLapse } from "../../cards/sets/hml/blue.cards";
-import { grizzlyBears } from "../../cards/sets/lea/index.cards";
 import { saprolingInfestation } from "../../cards/sets/inv/green.cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 /** A stack-item shaped probe for the pure emitter. Only the fields
  *  `buildSpellKickedEvents` reads. */

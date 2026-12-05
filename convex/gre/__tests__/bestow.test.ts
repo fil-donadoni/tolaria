@@ -52,13 +52,11 @@ import {
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import { springheartNantuko } from "../../cards/sets/mh3/green.cards";
-import { grizzlyBears } from "../../cards/sets/lea/index.cards";
 import { unstableMutation } from "../../cards/sets/arn/blue.cards";
 import { counterspell } from "../../cards/sets/lea/blue.cards";
 import { conversion } from "../../cards/sets/lea/white.cards";
 import { exclude } from "../../cards/sets/inv/blue.cards";
 import { getLegalTargets } from "../rules";
-import { mountain as mountainCard } from "../../cards/sets/lea/colorless.cards";
 import {
     applyBestowCharacteristics,
     hasLegalBestowHost,
@@ -70,6 +68,12 @@ import {
     grantedKeywordRows,
     wireCharacteristicsOf,
 } from "../../cards/__tests__/setup.helper";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const mountainCard = () =>
+    getDefinition("eace2c85-976c-425e-9800-5a6ccbd91b56");
 
 const opalescence = () => getDefinition("3c0071fb-afa5-47b5-b266-2b10a4f5a98a");
 

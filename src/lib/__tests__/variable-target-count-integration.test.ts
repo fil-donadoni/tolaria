@@ -35,11 +35,6 @@ import {
     makePlayer,
     makeState,
 } from "@convex/cards/__tests__/setup.helper";
-import {
-    grizzlyBears,
-    hillGiant,
-    savannahLions,
-} from "@convex/cards/sets/lea/index.cards";
 import { preloadDefinitions } from "@convex/cards";
 import type { CardDefinition } from "@convex/cards/types";
 import { selectTarget, confirmTargets } from "@convex/game";
@@ -58,6 +53,14 @@ import {
 } from "@convex/__tests__/gameMutationHarness.fixture";
 import type { Id } from "@convex/_generated/dataModel";
 import { describeTargetProgress } from "~/lib/target-progress";
+import { getDefinition } from "../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
+const hillGiant = () => getDefinition("0ddb98e8-13fe-4786-83f7-b72c56db135a");
+const savannahLions = () =>
+    getDefinition("d05b92bd-797e-413f-a8b0-32e0937a1ee0");
 
 // A synthetic card whose OWN targetRequirement is the "up to X" object form
 // (CR 601.2c) — nothing in the shipped catalogue uses this shape yet (see

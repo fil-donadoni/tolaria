@@ -27,16 +27,20 @@
 import { describe, expect, it } from "vitest";
 import { enumerateMoves } from "../moves";
 import { buildActivatedAbilityStackItem } from "../activationCommit";
-import { island } from "../../cards/sets/lea/colorless.cards";
-import { forest } from "../../cards/sets/lea/colorless.cards";
 import { teferisResponse } from "../../cards/sets/inv/blue.cards";
-import { grizzlyBears } from "../../cards/sets/lea/green.cards";
 import {
     makeInstance,
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
 import type { GameState } from "../state";
+import { getDefinition } from "../../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const island = () => getDefinition("90a57c0e-fa61-45ef-955d-d296403967d5");
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 /** p1 (the bot) holds Teferi's Response and priority; p2's Icy Manipulator
  *  activation is already on the stack, targeting the permanent named by

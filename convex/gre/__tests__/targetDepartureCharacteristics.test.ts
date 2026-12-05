@@ -22,11 +22,15 @@ import { getEffectiveColors } from "../../cards/effectiveColors";
 import { liveSupertypesOf } from "../../cards/snowReads";
 import { projectPublicState } from "../../gameProjections";
 import { syncLayers2to5 } from "../layers2to5";
-import { kormusBell, swamp } from "../../cards/sets/lea/colorless.cards";
+import { kormusBell } from "../../cards/sets/lea/colorless.cards";
 import { yavimayaCradleOfGrowth } from "../../cards/sets/mh2/colorless.cards";
 import { melting } from "../../cards/sets/ice/red.cards";
-import { snowCoveredSwamp } from "../../cards/sets/ice/colorless.cards";
 import { getDefinition } from "../../cards";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const swamp = () => getDefinition("6176936d-72e2-4205-8871-4c5a4f1cb2d8");
+const snowCoveredSwamp = () =>
+    getDefinition("65a3c27f-6b15-49b6-ac89-36cfb79b3b54");
 const blackLotus = getDefinition("b0faa7f2-b547-42c4-a810-839da50dadfe");
 
 type Departure = "hand" | "library" | "graveyard" | "exile";

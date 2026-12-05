@@ -67,12 +67,16 @@ import {
     makePlayer,
     makeState,
 } from "@convex/cards/__tests__/setup.helper";
-import { forest, plains } from "@convex/cards/sets/lea/colorless.cards";
 import { modalBackCastAltCostId } from "@convex/gre/modalBackCast";
 import {
     MODAL_CREATURE_BACK_PROBE_ID,
     modalCreatureBackProbe,
 } from "@convex/gre/__tests__/fixtures/modalBackProbe.fixture";
+import { getDefinition } from "../../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const forest = () => getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
+const plains = () => getDefinition("b1623d57-4729-4796-b3f7-f1837a05c6ed");
 
 /** `me` holds the creature-back probe ({W} 1/1 // {2}{G} 4/4) with a Plains
  *  and three Forests — enough for EITHER face, so the picker's rows are a

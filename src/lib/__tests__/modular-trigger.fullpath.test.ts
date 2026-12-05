@@ -11,7 +11,6 @@ import {
     makeState,
     resolveTriggerOrder,
 } from "../../../convex/cards/__tests__/setup.helper";
-import { grizzlyBears } from "../../../convex/cards/sets/lea/green.cards";
 import { finalizeTargetSelection } from "../../../convex/game";
 import { projectPublicState } from "../../../convex/gameProjections";
 import { applyMayPaySubmit } from "../../../convex/gre/pendingChoiceSubmit";
@@ -27,6 +26,11 @@ import {
     getTriggeredAbilityOracleText,
     matchesPermanentTargetFilters,
 } from "../card-utils";
+import { getDefinition } from "../../../convex/cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const ARCBOUND_WORKER = "75561093-8892-4b51-813a-c933a06d8cbd";
 const ARCBOUND_RAVAGER = "72c1a731-7854-42b1-8719-ac3c2a269c1f";

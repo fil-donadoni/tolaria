@@ -25,7 +25,6 @@ import {
     makePlayer,
     makeState,
 } from "../cards/__tests__/setup.helper";
-import { grizzlyBears } from "../cards/sets/lea/green.cards";
 import { withTemporaryDefinitionAsync } from "../cards";
 import type { CardDefinition } from "../cards/types";
 import { announceCast, confirmTargets, selectTargets } from "../game";
@@ -41,6 +40,11 @@ import { getEffectivePower, getEffectiveToughness } from "../gre/layers";
 import { projectPublicState } from "../gameProjections";
 import { compileCard } from "../oracle/compile";
 import { oracleCard } from "../oracle/__tests__/oracle.fixture";
+import { getDefinition } from "../cards/index";
+
+// Registry seam (ADR 0114): the hand-written module is retired.
+const grizzlyBears = () =>
+    getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
 const SPELL = "warp-1";
 const BASE = { gameId: "game-1" as Id<"games">, playerId: "p1" };

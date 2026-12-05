@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { getAllCards } from "../cards";
+import { getAllCatalogueCards } from "../cards/catalogue";
 import { makeInstance, makePlayer } from "../cards/__tests__/setup.helper";
 import { getPublicState } from "../game";
 import { projectPublicState } from "../gameProjections";
@@ -48,7 +49,7 @@ const BASE_KEYS = [
 /** Sixty distinct printed cards with no ability text, so the projection of
  *  the fixture exercises zones and identities, not card logic. */
 function plainCardIds(): string[] {
-    const plain = getAllCards()
+    const plain = getAllCatalogueCards()
         .filter(
             (d) =>
                 (d.types.includes("Creature") || d.types.includes("Land")) &&
