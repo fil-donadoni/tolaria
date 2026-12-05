@@ -443,6 +443,14 @@ export const LADDER_VARIANTS: Record<string, SearchVariant> = {
         evalWeights: { materialLinearShare: 0.6 },
     },
 
+    /** Issue #10371 — the idle-window instant guard off: the rollout's
+     *  greedy pick and random draw cast a held Instant wherever it reads
+     *  best, as before the guard. The A/B leg of its Held-out Agreement. */
+    "no-idle-cast-guard": {
+        name: "no-idle-cast-guard",
+        evalWeights: { rolloutIdleCastGuard: 0 },
+    },
+
     /** The control arm of the Saturation Prior (issue #9095,
      *  `saturationPriorTerms` in `search.ts`): in-tree selection back to
      *  UCB1/PUCT alone, visits spread evenly over a saturated node's

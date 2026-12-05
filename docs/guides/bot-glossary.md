@@ -210,7 +210,12 @@ with more than three candidates the "best" is read among three only
 (ADR 0184): the decline (`pass`, or the empty attack or block declaration)
 and two of the rest by move kind. On a block declaration one of the two is
 the widest block; on an attack declaration they are everybody attacking and
-the strongest creature attacking alone. A
+the strongest creature attacking alone. An Instant cast from hand in an
+**idle window** — nothing on the stack, no declared attack — is read as
+discouraged: a small penalty in the "best" pick and never the random move,
+so a held removal is kept for the threat that comes later instead of being
+spent at the next window (issue #10371, `isIdleWindowInstantCast`; the
+`no-idle-cast-guard` variant turns it off). A
 **truncated** rollout stops early and evaluates the position instead of
 playing to the end.
 
