@@ -27816,7 +27816,7 @@
 
         {"oracleId":"009a4073-5946-4131-928c-c5c373745344","name":"Mindlink Mech","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["84604395a502"]},
 
-        {"oracleId":"009a8e38-74d0-4b4a-b8ca-62c9f3183531","name":"Scaled Wurm","state":"ready","poolIn":["premodern","pauper","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Scaled Wurm","types":["Creature"],"subtypes":["Wurm"],"manaCost":{"X":7,"G":1},"power":7,"toughness":6},"botReach":"played"},
+        {"oracleId":"009a8e38-74d0-4b4a-b8ca-62c9f3183531","name":"Scaled Wurm","state":"ready","poolIn":["premodern","pauper","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Scaled Wurm","types":["Creature"],"subtypes":["Wurm"],"manaCost":{"X":7,"G":1},"power":7,"toughness":6},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"009e1638-9055-4872-93e1-85841bce4648","name":"Refurbished Familiar","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["4012fe505d82","ebe7ed7c8e15"]},
 
@@ -28336,7 +28336,7 @@
 
         {"oracleId":"023f9e20-51fc-493d-a7aa-c9fcbdc7cd04","name":"Unnerving Assault","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["832414ad17ec"]},
 
-        {"oracleId":"02418479-9455-417f-a6a1-004356faff37","name":"Tundra","state":"ready","poolIn":["legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Tundra","types":["Land"],"subtypes":["Plains","Island"],"oracleText":"({T}: Add {W} or {U}.)"},"botReach":"played"},
+        {"oracleId":"02418479-9455-417f-a6a1-004356faff37","name":"Tundra","state":"ready","poolIn":["legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Tundra","types":["Land"],"subtypes":["Plains","Island"],"oracleText":"({T}: Add {W} or {U}.)"},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"02457c7f-eced-4bf3-9b61-309b4ceab2d5","name":"Goring Warplow","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["ce4ed59b97c8"]},
 
@@ -31558,7 +31558,7 @@
 
         {"oracleId":"0e3ac581-3d78-4879-9afb-3db69c5c47a5","name":"Archon of Absolution","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["18a24d11c1bd"]},
 
-        {"oracleId":"0e3ac78c-8a98-4786-b86c-ecfe61e13c83","name":"Vodalian Soldiers","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Vodalian Soldiers","types":["Creature"],"subtypes":["Merfolk","Soldier"],"manaCost":{"X":1,"U":1},"power":1,"toughness":2},"botReach":"played"},
+        {"oracleId":"0e3ac78c-8a98-4786-b86c-ecfe61e13c83","name":"Vodalian Soldiers","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Vodalian Soldiers","types":["Creature"],"subtypes":["Merfolk","Soldier"],"manaCost":{"X":1,"U":1},"power":1,"toughness":2},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"0e3b7ec1-3760-4ac4-81ef-1ab389392f1b","name":"Mindbender Spores","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["565854d516ce"]},
 
@@ -33234,7 +33234,7 @@
 
         {"oracleId":"13fe5e46-77a6-45d8-ac0b-c3d740eccf86","name":"Splendid Reclamation","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["forEach","moveZone"],"definition":{"name":"Splendid Reclamation","types":["Sorcery"],"manaCost":{"X":3,"G":1},"oracleText":"Return all land cards from your graveyard to the battlefield tapped.","effects":[{"op":"forEach","select":{"set":"graveyard","controller":"controller","filter":{"type":"Land"}},"simultaneous":true,"effects":[{"op":"moveZone","target":{"ref":"$each"},"to":"battlefield","tapped":true}]}]},"botReach":"ignored","botGap":"never-chosen › Sorcery › forEach+moveZone"},
 
-        {"oracleId":"13ff3222-91cb-4796-a34e-899ed817694c","name":"Badlands","state":"ready","poolIn":["legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Badlands","types":["Land"],"subtypes":["Swamp","Mountain"],"oracleText":"({T}: Add {B} or {R}.)"},"botReach":"played"},
+        {"oracleId":"13ff3222-91cb-4796-a34e-899ed817694c","name":"Badlands","state":"ready","poolIn":["legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Badlands","types":["Land"],"subtypes":["Swamp","Mountain"],"oracleText":"({T}: Add {B} or {R}.)"},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"1402c116-194e-49ca-a8c1-09ca659c220c","name":"Stuffed Bear","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["6d1d1112ace9"]},
 
@@ -36888,7 +36888,7 @@
 
         {"oracleId":"2188c03f-11b6-4651-914a-b4fdd59127e3","name":"Arcane Adaptation","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["d9152c68cb52"]},
 
-        {"oracleId":"218d9277-c179-4de3-9c7f-79b5a6d4fa38","name":"Merfolk of the Pearl Trident","state":"ready","poolIn":["premodern","pauper","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Merfolk of the Pearl Trident","types":["Creature"],"subtypes":["Merfolk"],"manaCost":{"U":1},"power":1,"toughness":1},"botReach":"played"},
+        {"oracleId":"218d9277-c179-4de3-9c7f-79b5a6d4fa38","name":"Merfolk of the Pearl Trident","state":"ready","poolIn":["premodern","pauper","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Merfolk of the Pearl Trident","types":["Creature"],"subtypes":["Merfolk"],"manaCost":{"U":1},"power":1,"toughness":1},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"218f835b-4195-4ee8-a4ef-e5ba58fa5374","name":"Righteous Cause","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["25b94739ab4b"]},
 
@@ -37218,7 +37218,7 @@
 
         {"oracleId":"22e36922-a81a-4a0c-b698-51b48bd91ce6","name":"Viconia, Drow Apostate","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["76e69e827564","f89ef8769257"]},
 
-        {"oracleId":"22e3cf1d-3559-4ce1-954c-8dc815342979","name":"Taiga","state":"ready","poolIn":["legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Taiga","types":["Land"],"subtypes":["Mountain","Forest"],"oracleText":"({T}: Add {R} or {G}.)"},"botReach":"played"},
+        {"oracleId":"22e3cf1d-3559-4ce1-954c-8dc815342979","name":"Taiga","state":"ready","poolIn":["legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Taiga","types":["Land"],"subtypes":["Mountain","Forest"],"oracleText":"({T}: Add {R} or {G}.)"},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"22e70ad0-1a9c-4d9e-8cc1-ebea485282ca","name":"The Lost and the Damned","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["bd37e89afede"]},
 
@@ -37382,7 +37382,7 @@
 
         {"oracleId":"23714aed-0b26-4e21-b290-36c21815471c","name":"Team Transmitter","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["4357034fe0d6"]},
 
-        {"oracleId":"23720758-f572-45e3-9bec-f6d3b974d7f5","name":"Balduvian Barbarians","state":"ready","poolIn":["premodern","pauper","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Balduvian Barbarians","types":["Creature"],"subtypes":["Human","Barbarian"],"manaCost":{"X":1,"R":2},"power":3,"toughness":2},"botReach":"played"},
+        {"oracleId":"23720758-f572-45e3-9bec-f6d3b974d7f5","name":"Balduvian Barbarians","state":"ready","poolIn":["premodern","pauper","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Balduvian Barbarians","types":["Creature"],"subtypes":["Human","Barbarian"],"manaCost":{"X":1,"R":2},"power":3,"toughness":2},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"23732d20-aba6-46cc-89d0-0542629bc6b5","name":"Glittering Massif","state":"ready","poolIn":["legacy","vintage","commander"],"slots":["keyword-line","static"],"opsUsed":["draw"],"definition":{"name":"Glittering Massif","types":["Land"],"subtypes":["Mountain","Plains"],"oracleText":"({T}: Add {R} or {W}.)\nThis land enters tapped.\nCycling {2} ({2}, Discard this card: Draw a card.)","activatedAbilities":[{"id":"cycling","oracleText":"Cycling {2} ({2}, Discard this card: Draw a card.)","cost":{"mana":{"generic":2},"discardThis":true,"cyclingCost":true},"activateFromHand":true,"useStack":true,"effects":[{"op":"draw","player":"controller","count":1}]}],"entersTapped":true},"botReach":"played"},
 
@@ -37610,7 +37610,7 @@
 
         {"oracleId":"24547885-2e2c-4118-9d5e-4058471f289b","name":"Predatory Advantage","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["c8fb5e695420"]},
 
-        {"oracleId":"2457a9f7-8a46-4c7a-b35e-bcbf4a79c365","name":"Tor Giant","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Tor Giant","types":["Creature"],"subtypes":["Giant"],"manaCost":{"X":3,"R":1},"power":3,"toughness":3},"botReach":"played"},
+        {"oracleId":"2457a9f7-8a46-4c7a-b35e-bcbf4a79c365","name":"Tor Giant","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Tor Giant","types":["Creature"],"subtypes":["Giant"],"manaCost":{"X":3,"R":1},"power":3,"toughness":3},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"2458aa66-5b20-4811-a4a4-8375ad0a6498","name":"Jaya, Fiery Negotiator","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["82e71e763be8","849cf50bed11","a7a0aef45948"]},
 
@@ -41456,7 +41456,7 @@
 
         {"oracleId":"32bb6d53-3b9e-4f13-a17e-46b564afd366","name":"Bonethorn Valesk","state":"unparsed","poolIn":["premodern","pauper","legacy","vintage","commander"],"gaps":["cdd61658eeee"]},
 
-        {"oracleId":"32c10a3e-85b0-49af-9b23-81d0b7e407df","name":"Balduvian Bears","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Balduvian Bears","types":["Creature"],"subtypes":["Bear"],"manaCost":{"X":1,"G":1},"power":2,"toughness":2},"botReach":"played"},
+        {"oracleId":"32c10a3e-85b0-49af-9b23-81d0b7e407df","name":"Balduvian Bears","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Balduvian Bears","types":["Creature"],"subtypes":["Bear"],"manaCost":{"X":1,"G":1},"power":2,"toughness":2},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"32c14d7f-fdaa-4340-af94-1f10bf064f51","name":"Crystal, Inhuman Princess","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["95f84b697bb6"]},
 
@@ -41582,7 +41582,7 @@
 
         {"oracleId":"333c15c6-c8fd-4cdd-89d2-06b921edeb8b","name":"Rowan, Scion of War","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["e7e54b0f8697"]},
 
-        {"oracleId":"333cc91b-01ab-4491-a993-d8304fc382c6","name":"Sivitri Scarzam","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Sivitri Scarzam","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human"],"manaCost":{"X":5,"U":1,"B":1},"power":6,"toughness":4},"botReach":"played"},
+        {"oracleId":"333cc91b-01ab-4491-a993-d8304fc382c6","name":"Sivitri Scarzam","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Sivitri Scarzam","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human"],"manaCost":{"X":5,"U":1,"B":1},"power":6,"toughness":4},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"33416979-2a3b-4184-818c-6a4e9ccb4580","name":"Bramble Creeper","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["pump"],"definition":{"name":"Bramble Creeper","types":["Creature"],"subtypes":["Elemental"],"manaCost":{"X":4,"G":1},"power":0,"toughness":3,"oracleText":"Whenever this creature attacks, it gets +5/+0 until end of turn.","triggerDescriptors":[{"id":"bramble-creeper-trigger","oracleText":"Whenever this creature attacks, it gets +5/+0 until end of turn.","head":{"kind":"attacks"},"effects":[{"op":"pump","target":{"ref":"$source"},"power":5,"toughness":0,"duration":{"phase":"end-of-turn"}}]}]},"botReach":"played"},
 
@@ -41850,7 +41850,7 @@
 
         {"oracleId":"34161ec4-5d99-45e6-b43c-c8d28958660a","name":"Treasury Thrull","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["565538bcd4a7"]},
 
-        {"oracleId":"341680e2-12a8-484f-be09-24dae9dbfaea","name":"Raging Bull","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Raging Bull","types":["Creature"],"subtypes":["Ox"],"manaCost":{"X":2,"R":1},"power":2,"toughness":2},"botReach":"played"},
+        {"oracleId":"341680e2-12a8-484f-be09-24dae9dbfaea","name":"Raging Bull","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Raging Bull","types":["Creature"],"subtypes":["Ox"],"manaCost":{"X":2,"R":1},"power":2,"toughness":2},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"3416ac84-c5ef-44be-894f-ab3b89e592ce","name":"Undead Sprinter","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["a2c087854f42"]},
 
@@ -41870,7 +41870,7 @@
 
         {"oracleId":"3420da71-0af4-46b4-a994-91a82332d0fb","name":"Apothecary Geist","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["2ee449e5d3b2"]},
 
-        {"oracleId":"342199e0-15b6-4824-83da-25caef2592b3","name":"Hill Giant","state":"ready","poolIn":["premodern","pauper","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Hill Giant","types":["Creature"],"subtypes":["Giant"],"manaCost":{"X":3,"R":1},"power":3,"toughness":3},"botReach":"played"},
+        {"oracleId":"342199e0-15b6-4824-83da-25caef2592b3","name":"Hill Giant","state":"ready","poolIn":["premodern","pauper","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Hill Giant","types":["Creature"],"subtypes":["Giant"],"manaCost":{"X":3,"R":1},"power":3,"toughness":3},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"34237f39-1db3-4b3d-b87b-5fd1fbd5462a","name":"Wolf Strike","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["37a7182676f3"]},
 
@@ -43234,7 +43234,7 @@
 
         {"oracleId":"3910a155-89dc-45fe-98ec-762e8e42f052","name":"Venerable Kumo","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["d0fc0065e35a"]},
 
-        {"oracleId":"3912d21e-1ebc-4a81-9dc9-f404248d564a","name":"Fire Elemental","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Fire Elemental","types":["Creature"],"subtypes":["Elemental"],"manaCost":{"X":3,"R":2},"power":5,"toughness":4},"botReach":"played"},
+        {"oracleId":"3912d21e-1ebc-4a81-9dc9-f404248d564a","name":"Fire Elemental","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Fire Elemental","types":["Creature"],"subtypes":["Elemental"],"manaCost":{"X":3,"R":2},"power":5,"toughness":4},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"3913c7f2-86b7-4dd4-84a6-9bd4c1c66781","name":"Spiritmonger","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["activated","triggered"],"opsUsed":["counters","optionChoice","regenerate","setColor"],"definition":{"name":"Spiritmonger","types":["Creature"],"subtypes":["Beast"],"manaCost":{"X":3,"B":1,"G":1},"power":6,"toughness":6,"oracleText":"Whenever this creature deals damage to a creature, put a +1/+1 counter on this creature.\n{B}: Regenerate this creature.\n{G}: This creature becomes the color of your choice until end of turn.","activatedAbilities":[{"id":"spiritmonger-ability","oracleText":"{B}: Regenerate this creature.","cost":{"mana":{"B":1}},"useStack":true,"effects":[{"op":"regenerate","target":{"ref":"$source"}}]},{"id":"spiritmonger-ability-2","oracleText":"{G}: This creature becomes the color of your choice until end of turn.","cost":{"mana":{"G":1}},"useStack":true,"effects":[{"op":"optionChoice","prompt":"Choose a color (Spiritmonger).","modes":[{"id":"W","label":"White","color":"W","effects":[{"op":"setColor","target":{"ref":"$source"},"colors":["W"],"duration":{"phase":"end-of-turn"}}]},{"id":"U","label":"Blue","color":"U","effects":[{"op":"setColor","target":{"ref":"$source"},"colors":["U"],"duration":{"phase":"end-of-turn"}}]},{"id":"B","label":"Black","color":"B","effects":[{"op":"setColor","target":{"ref":"$source"},"colors":["B"],"duration":{"phase":"end-of-turn"}}]},{"id":"R","label":"Red","color":"R","effects":[{"op":"setColor","target":{"ref":"$source"},"colors":["R"],"duration":{"phase":"end-of-turn"}}]},{"id":"G","label":"Green","color":"G","effects":[{"op":"setColor","target":{"ref":"$source"},"colors":["G"],"duration":{"phase":"end-of-turn"}}]}]}]}],"triggerDescriptors":[{"id":"spiritmonger-trigger","oracleText":"Whenever this creature deals damage to a creature, put a +1/+1 counter on this creature.","head":{"kind":"damage-dealt","source":"self","recipient":"creature"},"effects":[{"op":"counters","action":"add","counter":"+1/+1","target":{"ref":"$source"},"count":1}]}]},"botReach":"played"},
 
@@ -43438,7 +43438,7 @@
 
         {"oracleId":"39bf633c-41a6-496d-8aef-1ab7befb503d","name":"Yuna's Whistle","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["3f0420d065c7"]},
 
-        {"oracleId":"39bfe194-1662-4c0e-a7c6-ea7764d29b65","name":"Barbary Apes","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Barbary Apes","types":["Creature"],"subtypes":["Ape"],"manaCost":{"X":1,"G":1},"power":2,"toughness":2},"botReach":"played"},
+        {"oracleId":"39bfe194-1662-4c0e-a7c6-ea7764d29b65","name":"Barbary Apes","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Barbary Apes","types":["Creature"],"subtypes":["Ape"],"manaCost":{"X":1,"G":1},"power":2,"toughness":2},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"39c10798-9dfc-47a2-9da3-b4038509aebe","name":"Underworld Connections","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","static"],"opsUsed":["draw"],"definition":{"name":"Underworld Connections","types":["Enchantment"],"subtypes":["Aura"],"manaCost":{"X":1,"B":2},"oracleText":"Enchant land\nEnchanted land has \"{T}, Pay 1 life: Draw a card.\"","compiledStaticEffects":[{"kind":"activated-grant","appliesTo":"host","abilityId":"underworld-connections-granted"}],"grantTemplates":[{"id":"underworld-connections-granted","oracleText":"{T}, Pay 1 life: Draw a card.","cost":{"tap":true,"life":1},"useStack":true,"effects":[{"op":"draw","player":"controller","count":1}]}],"targetRequirement":{"type":"Land","count":1}},"botReach":"played"},
 
@@ -44272,7 +44272,7 @@
 
         {"oracleId":"3c970f43-17da-4187-a084-efd53b579067","name":"Ral, Crackling Wit","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["440eaf0c921e"]},
 
-        {"oracleId":"3c97c311-7ad5-47ec-b421-f6c3bfbda9fb","name":"Earth Elemental","state":"ready","poolIn":["premodern","pauper","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Earth Elemental","types":["Creature"],"subtypes":["Elemental"],"manaCost":{"X":3,"R":2},"power":4,"toughness":5},"botReach":"played"},
+        {"oracleId":"3c97c311-7ad5-47ec-b421-f6c3bfbda9fb","name":"Earth Elemental","state":"ready","poolIn":["premodern","pauper","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Earth Elemental","types":["Creature"],"subtypes":["Elemental"],"manaCost":{"X":3,"R":2},"power":4,"toughness":5},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"3c98c925-f380-4520-970d-4c1abbebefe3","name":"Dominator Drone","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["d9f2d1eb6228"]},
 
@@ -44928,7 +44928,7 @@
 
         {"oracleId":"3ef03540-b538-466d-aa3c-da6750117ba4","name":"The Last Ride","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["7044bf8d5655"]},
 
-        {"oracleId":"3ef03975-0f46-43aa-b461-bd3b6f5d4613","name":"The Lady of the Mountain","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"The Lady of the Mountain","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Giant"],"manaCost":{"X":4,"R":1,"G":1},"power":5,"toughness":5},"botReach":"played"},
+        {"oracleId":"3ef03975-0f46-43aa-b461-bd3b6f5d4613","name":"The Lady of the Mountain","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"The Lady of the Mountain","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Giant"],"manaCost":{"X":4,"R":1,"G":1},"power":5,"toughness":5},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"3ef0fff2-6010-42de-a7ce-e4cac295a481","name":"Rubblebelt Recluse","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["static"],"opsUsed":[],"definition":{"name":"Rubblebelt Recluse","types":["Creature"],"subtypes":["Ogre","Berserker"],"manaCost":{"X":4,"R":1},"power":6,"toughness":5,"oracleText":"This creature attacks each combat if able.","compiledStaticEffects":[{"kind":"attack-requirement","id":"rubblebelt-recluse-attacks-if-able","oracleText":"This creature attacks each combat if able."}]},"botReach":"played"},
 
@@ -47996,7 +47996,7 @@
 
         {"oracleId":"4a220e0c-e463-4264-9a96-658cf842b82e","name":"Champion of the Clachan","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["2c6557c10429","6655da6993fb"]},
 
-        {"oracleId":"4a221518-c850-4e8a-a697-765c0a0e76e7","name":"Barktooth Warbeard","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Barktooth Warbeard","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human","Warrior"],"manaCost":{"X":4,"B":1,"R":2},"power":6,"toughness":5},"botReach":"played"},
+        {"oracleId":"4a221518-c850-4e8a-a697-765c0a0e76e7","name":"Barktooth Warbeard","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Barktooth Warbeard","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human","Warrior"],"manaCost":{"X":4,"B":1,"R":2},"power":6,"toughness":5},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"4a2233de-50bd-49be-ac49-4a3c0f02dd52","name":"Display of Dominance","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["d5cb87ed16cf"]},
 
@@ -48272,7 +48272,7 @@
 
         {"oracleId":"4b216b4d-f9cb-4ce2-af70-c91eef3db083","name":"Helbrute","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["1b264249c3b7"]},
 
-        {"oracleId":"4b22be3a-8ce1-47d1-b82e-6c3ccfb0548b","name":"Underground Sea","state":"ready","poolIn":["legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Underground Sea","types":["Land"],"subtypes":["Island","Swamp"],"oracleText":"({T}: Add {U} or {B}.)"},"botReach":"played"},
+        {"oracleId":"4b22be3a-8ce1-47d1-b82e-6c3ccfb0548b","name":"Underground Sea","state":"ready","poolIn":["legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Underground Sea","types":["Land"],"subtypes":["Island","Swamp"],"oracleText":"({T}: Add {U} or {B}.)"},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"4b23689b-7375-4ef6-8ba1-1d384b569c8b","name":"Fear of Change","state":"unparsed","gaps":["bee27fc2f11c"]},
 
@@ -50218,7 +50218,7 @@
 
         {"oracleId":"523c244b-7292-40c7-8b12-27106fffe63f","name":"Overflow Submatrix","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["0d475cfb3454"]},
 
-        {"oracleId":"523cca7d-7d21-45de-b82d-58e777bf7f72","name":"Jedit Ojanen","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Jedit Ojanen","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Cat","Warrior"],"manaCost":{"X":4,"W":2,"U":1},"power":5,"toughness":5},"botReach":"played"},
+        {"oracleId":"523cca7d-7d21-45de-b82d-58e777bf7f72","name":"Jedit Ojanen","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Jedit Ojanen","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Cat","Warrior"],"manaCost":{"X":4,"W":2,"U":1},"power":5,"toughness":5},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"523d075d-b577-4f24-8c14-9a76761a2eaf","name":"Flowerfoot Swordmaster","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["createTokenCopy","forEach","if","pump"],"definition":{"name":"Flowerfoot Swordmaster","types":["Creature"],"subtypes":["Mouse","Soldier"],"manaCost":{"W":1},"power":1,"toughness":2,"oracleText":"Offspring {2} (You may pay an additional {2} as you cast this spell. If you do, when this creature enters, create a 1/1 token copy of it.)\nValiant — Whenever this creature becomes the target of a spell or ability you control for the first time each turn, Mice you control get +1/+0 until end of turn.","triggerDescriptors":[{"id":"offspring-token-copy-offspring","oracleText":"When Flowerfoot Swordmaster enters, if its offspring cost was paid, create a token that's a copy of it, except it's 1/1.","head":{"kind":"entered","scope":"self"},"condition":{"kind":"kicker-paid","kickerId":"offspring"},"effects":[{"op":"if","predicate":{"left":{"additionalCostPaid":"offspring"},"op":"ge","right":1},"then":[{"op":"createTokenCopy","source":{"ref":"$source"},"controller":"controller","except":{"basePower":1,"baseToughness":1}}]}],"additionalCostTwin":{"keyword":"offspring","costId":"offspring"}},{"id":"flowerfoot-swordmaster-trigger-2","oracleText":"Valiant — Whenever this creature becomes the target of a spell or ability you control for the first time each turn, Mice you control get +1/+0 until end of turn.","head":{"kind":"became-target","by":"you"},"maxTriggersPerTurn":1,"effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"subtype":"Mouse"}},"effects":[{"op":"pump","target":{"ref":"$each"},"power":1,"toughness":0,"duration":{"phase":"end-of-turn"}}]}]}],"kickers":[{"id":"offspring","keyword":"offspring","description":"Offspring {2}","mana":{"X":2}}]},"botReach":"played"},
 
@@ -50476,7 +50476,7 @@
 
         {"oracleId":"53129de9-4809-4c8c-9d11-37369899e70a","name":"Fight for the Throne","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["65bf96be411f"]},
 
-        {"oracleId":"5314e57b-107c-4478-9cdb-51d1732f9468","name":"Scarwood Goblins","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Scarwood Goblins","types":["Creature"],"subtypes":["Goblin"],"manaCost":{"R":1,"G":1},"power":2,"toughness":2},"botReach":"played"},
+        {"oracleId":"5314e57b-107c-4478-9cdb-51d1732f9468","name":"Scarwood Goblins","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Scarwood Goblins","types":["Creature"],"subtypes":["Goblin"],"manaCost":{"R":1,"G":1},"power":2,"toughness":2},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"5315ba59-ca80-498e-b21a-ed87e6a4c955","name":"Restless Dead","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["regenerate"],"definition":{"name":"Restless Dead","types":["Creature"],"subtypes":["Skeleton"],"manaCost":{"X":1,"B":1},"power":1,"toughness":1,"oracleText":"{B}: Regenerate this creature.","activatedAbilities":[{"id":"restless-dead-ability","oracleText":"{B}: Regenerate this creature.","cost":{"mana":{"B":1}},"useStack":true,"effects":[{"op":"regenerate","target":{"ref":"$source"}}]}]},"botReach":"played"},
 
@@ -51218,7 +51218,7 @@
 
         {"oracleId":"55df6fa3-3d24-46d5-b325-099336c3f0fd","name":"Lavinia of the Tenth","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["7173ef8c0c45"]},
 
-        {"oracleId":"55dfe722-7487-4d25-b90c-e6ad2c82a671","name":"Tobias Andrion","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Tobias Andrion","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human","Advisor"],"manaCost":{"X":3,"W":1,"U":1},"power":4,"toughness":4},"botReach":"played"},
+        {"oracleId":"55dfe722-7487-4d25-b90c-e6ad2c82a671","name":"Tobias Andrion","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Tobias Andrion","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human","Advisor"],"manaCost":{"X":3,"W":1,"U":1},"power":4,"toughness":4},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"55e04860-f4f5-445b-81f2-b500fa9b456a","name":"Contaminated Ground","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["3ff54eacaff7"]},
 
@@ -51384,7 +51384,7 @@
 
         {"oracleId":"566eafea-c8c2-43d6-b491-f20de276cdb6","name":"Stupefying Touch","state":"unparsed","poolIn":["premodern","pauper","legacy","vintage","commander"],"gaps":["d98eb63de182"]},
 
-        {"oracleId":"56719f6a-1a6c-4c0a-8d21-18f7d7350b68","name":"Swamp","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Swamp","types":["Land"],"supertypes":["Basic"],"subtypes":["Swamp"],"oracleText":"({T}: Add {B}.)"},"botReach":"played"},
+        {"oracleId":"56719f6a-1a6c-4c0a-8d21-18f7d7350b68","name":"Swamp","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Swamp","types":["Land"],"supertypes":["Basic"],"subtypes":["Swamp"],"oracleText":"({T}: Add {B}.)"},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"5674f6ae-ed5d-441e-a534-b5dd415165fd","name":"Eerie Ultimatum","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["a8f353b02dd6"]},
 
@@ -52650,7 +52650,7 @@
 
         {"oracleId":"5b2364d7-a811-4595-a1b4-224c70555ffa","name":"Raise the Alarm","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["createToken"],"definition":{"name":"Raise the Alarm","types":["Instant"],"manaCost":{"X":1,"W":1},"oracleText":"Create two 1/1 white Soldier creature tokens.","effects":[{"op":"createToken","token":{"name":"Soldier","types":["Creature"],"subtypes":["Soldier"],"power":1,"toughness":1,"colors":["W"]},"controller":"controller","count":2}]},"botReach":"played"},
 
-        {"oracleId":"5b2460a5-6ae5-4cad-ba94-1a9e98e6e4c0","name":"Snow-Covered Island","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Snow-Covered Island","types":["Land"],"supertypes":["Basic","Snow"],"subtypes":["Island"],"oracleText":"({T}: Add {U}.)"},"botReach":"played"},
+        {"oracleId":"5b2460a5-6ae5-4cad-ba94-1a9e98e6e4c0","name":"Snow-Covered Island","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Snow-Covered Island","types":["Land"],"supertypes":["Basic","Snow"],"subtypes":["Island"],"oracleText":"({T}: Add {U}.)"},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"5b27b794-580c-472d-b63e-99b271eb115d","name":"Wicked Slumber","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["904dc576caaa"]},
 
@@ -52832,7 +52832,7 @@
 
         {"oracleId":"5bb38d08-582e-43aa-9507-7c20759978ec","name":"Follow the Lumarets","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["f4a677bd2565"]},
 
-        {"oracleId":"5bb4961f-0a24-40f8-bfba-8618a9375c93","name":"Headless Horseman","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Headless Horseman","types":["Creature"],"subtypes":["Zombie","Knight"],"manaCost":{"X":2,"B":1},"power":2,"toughness":2},"botReach":"played"},
+        {"oracleId":"5bb4961f-0a24-40f8-bfba-8618a9375c93","name":"Headless Horseman","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Headless Horseman","types":["Creature"],"subtypes":["Zombie","Knight"],"manaCost":{"X":2,"B":1},"power":2,"toughness":2},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"5bb4ee32-11c6-4ed4-a071-c3cf48070fff","name":"Embalmer's Tools","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["f18c3d386223"]},
 
@@ -53690,7 +53690,7 @@
 
         {"oracleId":"5f0c8c60-96f1-4b26-a9f6-386e1cec517d","name":"Cliffhaven Sell-Sword","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Cliffhaven Sell-Sword","types":["Creature"],"subtypes":["Kor","Warrior"],"manaCost":{"X":1,"W":1},"power":3,"toughness":1},"botReach":"played"},
 
-        {"oracleId":"5f0d3be8-e63e-4ade-ae58-6b0c14f2ce6d","name":"Snow-Covered Forest","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Snow-Covered Forest","types":["Land"],"supertypes":["Basic","Snow"],"subtypes":["Forest"],"oracleText":"({T}: Add {G}.)"},"botReach":"played"},
+        {"oracleId":"5f0d3be8-e63e-4ade-ae58-6b0c14f2ce6d","name":"Snow-Covered Forest","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Snow-Covered Forest","types":["Land"],"supertypes":["Basic","Snow"],"subtypes":["Forest"],"oracleText":"({T}: Add {G}.)"},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"5f0e8fd5-9db9-4507-a42f-cb99080b89e2","name":"Into the Maw of Hell","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["dealDamage","destroy"],"definition":{"name":"Into the Maw of Hell","types":["Sorcery"],"manaCost":{"X":4,"R":2},"oracleText":"Destroy target land. Into the Maw of Hell deals 13 damage to target creature.","effects":[{"op":"destroy","target":{"target":0}},{"op":"dealDamage","amount":13,"to":{"target":1}}],"targetRequirement":{"type":"Land","count":1},"additionalTargetRequirements":[{"type":"Creature","count":1}]},"botReach":"played"},
 
@@ -54182,7 +54182,7 @@
 
         {"oracleId":"60b6e96a-63e6-4520-b2dd-b20b7dfbcd57","name":"Inkfathom Witch","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["51d43d67b465"]},
 
-        {"oracleId":"60ba93eb-39e6-4af2-9c66-cd38f72daff2","name":"Savannah Lions","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Savannah Lions","types":["Creature"],"subtypes":["Cat"],"manaCost":{"W":1},"power":2,"toughness":1},"botReach":"played"},
+        {"oracleId":"60ba93eb-39e6-4af2-9c66-cd38f72daff2","name":"Savannah Lions","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Savannah Lions","types":["Creature"],"subtypes":["Cat"],"manaCost":{"W":1},"power":2,"toughness":1},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"60bac6e8-0c72-4665-9b01-d07c99dd1716","name":"Oakheart Dryads","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["d210c0151b23"]},
 
@@ -54234,7 +54234,7 @@
 
         {"oracleId":"60ec735d-c9be-4776-beb7-f603ae22edbf","name":"Silver-Fur Master","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["28a253b5498a","2a98f5e4f888"]},
 
-        {"oracleId":"60efa8a2-6903-4756-92fd-29f6ba6ef67a","name":"Moss Monster","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Moss Monster","types":["Creature"],"subtypes":["Elemental"],"manaCost":{"X":3,"G":2},"power":3,"toughness":6},"botReach":"played"},
+        {"oracleId":"60efa8a2-6903-4756-92fd-29f6ba6ef67a","name":"Moss Monster","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Moss Monster","types":["Creature"],"subtypes":["Elemental"],"manaCost":{"X":3,"G":2},"power":3,"toughness":6},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"60f20f32-b6db-4ee7-a0aa-535647e6fcd5","name":"Marshals' Pathcruiser","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["b3888d61ee54"]},
 
@@ -54256,7 +54256,7 @@
 
         {"oracleId":"61017a67-653c-4f75-9ec3-22d2149340a8","name":"Pilfering Imp","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["activated","keyword-line"],"opsUsed":["choice","discard","reveal"],"definition":{"name":"Pilfering Imp","types":["Creature"],"subtypes":["Imp"],"manaCost":{"B":1},"power":1,"toughness":1,"oracleText":"Flying\n{1}{B}, {T}, Sacrifice this creature: Target opponent reveals their hand. You choose a nonland card from it. That player discards that card. Activate only as a sorcery.","staticAbilities":["flying"],"activatedAbilities":[{"id":"pilfering-imp-ability","oracleText":"{1}{B}, {T}, Sacrifice this creature: Target opponent reveals their hand. You choose a nonland card from it. That player discards that card. Activate only as a sorcery.","cost":{"mana":{"X":1,"B":1},"tap":true,"sacrifice":true},"useStack":true,"effects":[{"op":"reveal","player":{"target":0},"zone":"hand"},{"op":"choice","kind":"choose-hand-card","player":"controller","zoneOwnerId":{"target":0},"zone":"hand","filter":{"excludeType":"Land"},"count":1,"prompt":"Choose a nonland card from that player's hand.","bind":"$picked1"},{"op":"discard","player":{"target":0},"cards":{"ref":"$picked1"}}],"targetRequirement":{"type":"player","count":1,"controller":"opponent"},"sorcerySpeedOnly":true}]},"botReach":"played"},
 
-        {"oracleId":"61023b48-0433-4993-9534-308c08cef07e","name":"Crookshank Kobolds","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Crookshank Kobolds","types":["Creature"],"subtypes":["Kobold"],"manaCost":{},"colorIndicator":["R"],"power":0,"toughness":1},"botReach":"played"},
+        {"oracleId":"61023b48-0433-4993-9534-308c08cef07e","name":"Crookshank Kobolds","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Crookshank Kobolds","types":["Creature"],"subtypes":["Kobold"],"manaCost":{},"colorIndicator":["R"],"power":0,"toughness":1},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"6103f294-f920-4307-af80-d44cc71167fd","name":"Kitesail Corsair","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["c9b2ae7d9817"]},
 
@@ -54846,7 +54846,7 @@
 
         {"oracleId":"633b541b-e37f-451a-be73-3398e61e0f75","name":"Hibernation","state":"ready","poolIn":["premodern","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["forEach","moveZone"],"definition":{"name":"Hibernation","types":["Instant"],"manaCost":{"X":2,"U":1},"oracleText":"Return all green permanents to their owners' hands.","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","filter":{"color":"G"}},"effects":[{"op":"moveZone","target":{"ref":"$each"},"to":"hand"}]}]},"botReach":"played"},
 
-        {"oracleId":"633b8f22-0384-4f60-ba78-b52c2d82dfde","name":"Torsten Von Ursus","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Torsten Von Ursus","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human","Soldier"],"manaCost":{"X":3,"W":1,"G":2},"power":5,"toughness":5},"botReach":"played"},
+        {"oracleId":"633b8f22-0384-4f60-ba78-b52c2d82dfde","name":"Torsten Von Ursus","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Torsten Von Ursus","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human","Soldier"],"manaCost":{"X":3,"W":1,"G":2},"power":5,"toughness":5},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"633c0f56-08f9-4762-aacf-1c25daa8fa17","name":"The General","state":"unparsed","gaps":["6cfa2fafc057"]},
 
@@ -55250,7 +55250,7 @@
 
         {"oracleId":"64ad5657-78e9-4f34-8877-18c4f51fff9a","name":"Glint-Horn Buccaneer","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["4d0a91655b8e","c4e733f1bd86"]},
 
-        {"oracleId":"64b1a2a2-d3ff-41c6-8d92-987ef29bb776","name":"Kasimir the Lone Wolf","state":"ready","poolIn":["legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Kasimir the Lone Wolf","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human","Warrior"],"manaCost":{"X":4,"W":1,"U":1},"power":5,"toughness":3},"botReach":"played"},
+        {"oracleId":"64b1a2a2-d3ff-41c6-8d92-987ef29bb776","name":"Kasimir the Lone Wolf","state":"ready","poolIn":["legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Kasimir the Lone Wolf","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human","Warrior"],"manaCost":{"X":4,"W":1,"U":1},"power":5,"toughness":3},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"64b41b54-ca22-41df-8bd3-dc4f7832fbb7","name":"Curse of the Werefox","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["68a74d03d650"]},
 
@@ -56922,7 +56922,7 @@
 
         {"oracleId":"6a461ca3-7923-4df4-9f15-4072545da117","name":"Ghostly Flame","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["9b2b16784fd5"]},
 
-        {"oracleId":"6a462a69-3e42-41de-a3aa-a488d9f38d69","name":"Craw Wurm","state":"ready","poolIn":["premodern","pauper","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Craw Wurm","types":["Creature"],"subtypes":["Wurm"],"manaCost":{"X":4,"G":2},"power":6,"toughness":4},"botReach":"played"},
+        {"oracleId":"6a462a69-3e42-41de-a3aa-a488d9f38d69","name":"Craw Wurm","state":"ready","poolIn":["premodern","pauper","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Craw Wurm","types":["Creature"],"subtypes":["Wurm"],"manaCost":{"X":4,"G":2},"power":6,"toughness":4},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"6a47865c-8fa2-4cb2-aebf-8009c065395f","name":"Rakdos Joins Up","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["368fdd012b88","995e873a4e30"]},
 
@@ -57834,7 +57834,7 @@
 
         {"oracleId":"6dd8ba09-f117-4514-9e09-f9f9f5fb5025","name":"Floodhound","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["createToken","draw"],"definition":{"name":"Floodhound","types":["Creature"],"subtypes":["Elemental","Dog"],"manaCost":{"U":1},"power":1,"toughness":2,"oracleText":"{3}, {T}: Investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")","activatedAbilities":[{"id":"floodhound-ability","oracleText":"{3}, {T}: Investigate.","cost":{"mana":{"X":3},"tap":true},"useStack":true,"effects":[{"op":"createToken","token":{"name":"Clue","types":["Artifact"],"subtypes":["Clue"],"activatedAbilities":[{"id":"sacrifice-draw","oracleText":"{2}, Sacrifice this token: Draw a card.","cost":{"mana":{"generic":2},"sacrifice":true},"useStack":true,"effects":[{"op":"draw","player":"controller","count":1}]}]},"controller":"controller"}]}]},"botReach":"played"},
 
-        {"oracleId":"6ddc1256-a166-464f-8136-bd111cba6327","name":"Keepers of the Faith","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Keepers of the Faith","types":["Creature"],"subtypes":["Human","Cleric"],"manaCost":{"X":1,"W":2},"power":2,"toughness":3},"botReach":"played"},
+        {"oracleId":"6ddc1256-a166-464f-8136-bd111cba6327","name":"Keepers of the Faith","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Keepers of the Faith","types":["Creature"],"subtypes":["Human","Cleric"],"manaCost":{"X":1,"W":2},"power":2,"toughness":3},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"6de183ad-8cdf-4fa6-b17d-5ba1b480849a","name":"Nimble Pilferer","state":"ready","slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Nimble Pilferer","types":["Creature"],"subtypes":["Human","Rogue"],"manaCost":{"X":1,"B":1},"power":2,"toughness":1,"oracleText":"Flash","staticAbilities":["flash"]},"botReach":"played"},
 
@@ -58464,7 +58464,7 @@
 
         {"oracleId":"703215df-dee2-4b82-9f32-256e1410543c","name":"Naya Sojourners","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["4bd1a0575692"]},
 
-        {"oracleId":"703243f0-8cb3-420f-958f-5fd4bde30293","name":"Savannah","state":"ready","poolIn":["legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Savannah","types":["Land"],"subtypes":["Forest","Plains"],"oracleText":"({T}: Add {G} or {W}.)"},"botReach":"played"},
+        {"oracleId":"703243f0-8cb3-420f-958f-5fd4bde30293","name":"Savannah","state":"ready","poolIn":["legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Savannah","types":["Land"],"subtypes":["Forest","Plains"],"oracleText":"({T}: Add {G} or {W}.)"},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"703ab192-7e0a-4f02-8381-568ad2d999ca","name":"Krosan Colossus","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Krosan Colossus","types":["Creature"],"subtypes":["Beast"],"manaCost":{"X":6,"G":3},"power":9,"toughness":9,"oracleText":"Morph {6}{G}{G} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)","morph":{"X":6,"G":2}},"botReach":"played"},
 
@@ -59788,7 +59788,7 @@
 
         {"oracleId":"74b631c5-9420-496e-8845-3b050d3d5340","name":"Streetwise Negotiator","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["5dad5b34b2f6","a507c0109cb2"]},
 
-        {"oracleId":"74b7fe23-5d3a-4092-8d78-7c0eba8f6f73","name":"Tropical Island","state":"ready","poolIn":["legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Tropical Island","types":["Land"],"subtypes":["Forest","Island"],"oracleText":"({T}: Add {G} or {U}.)"},"botReach":"played"},
+        {"oracleId":"74b7fe23-5d3a-4092-8d78-7c0eba8f6f73","name":"Tropical Island","state":"ready","poolIn":["legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Tropical Island","types":["Land"],"subtypes":["Forest","Island"],"oracleText":"({T}: Add {G} or {U}.)"},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"74b8182e-54be-444a-97b1-84fc5fd3c290","name":"End of the Hunt","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["bb67c5602b6e"]},
 
@@ -61420,7 +61420,7 @@
 
         {"oracleId":"7a98a1d1-7366-4b38-9047-48269790d328","name":"Bound by Moonsilver","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["d474cffb6b54"]},
 
-        {"oracleId":"7a9942cd-32ac-4cc9-8840-3fe6b092d0b8","name":"Sir Shandlar of Eberyn","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Sir Shandlar of Eberyn","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human","Knight"],"manaCost":{"X":4,"W":1,"G":1},"power":4,"toughness":7},"botReach":"played"},
+        {"oracleId":"7a9942cd-32ac-4cc9-8840-3fe6b092d0b8","name":"Sir Shandlar of Eberyn","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Sir Shandlar of Eberyn","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human","Knight"],"manaCost":{"X":4,"W":1,"G":1},"power":4,"toughness":7},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"7a9d13b3-3823-463a-acd9-8b7a9d5e121f","name":"Planar Birth","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["9fe52ef22a5f"]},
 
@@ -63854,7 +63854,7 @@
 
         {"oracleId":"83c69c05-173d-4c1b-9541-1dde474fef5f","name":"Bonehoard","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["3aa07cd33c42"]},
 
-        {"oracleId":"83c8a3a6-2e1a-4e26-8847-6d066f42d906","name":"Gray Ogre","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Gray Ogre","types":["Creature"],"subtypes":["Ogre"],"manaCost":{"X":2,"R":1},"power":2,"toughness":2},"botReach":"played"},
+        {"oracleId":"83c8a3a6-2e1a-4e26-8847-6d066f42d906","name":"Gray Ogre","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Gray Ogre","types":["Creature"],"subtypes":["Ogre"],"manaCost":{"X":2,"R":1},"power":2,"toughness":2},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"83c8f1ca-194e-4cb6-9d5f-029133c1edbc","name":"Lotuslight Dancers","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["71dc20fa3f87"]},
 
@@ -66198,7 +66198,7 @@
 
         {"oracleId":"8badfd34-9b63-4ada-8012-b8cddaf5b492","name":"Wirewood Channeler","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["2171459ee825"]},
 
-        {"oracleId":"8bb2ac6c-20aa-46dd-883f-b629855cabb0","name":"Durkwood Boars","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Durkwood Boars","types":["Creature"],"subtypes":["Boar"],"manaCost":{"X":4,"G":1},"power":4,"toughness":4},"botReach":"played"},
+        {"oracleId":"8bb2ac6c-20aa-46dd-883f-b629855cabb0","name":"Durkwood Boars","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Durkwood Boars","types":["Creature"],"subtypes":["Boar"],"manaCost":{"X":4,"G":1},"power":4,"toughness":4},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"8bb51dd2-cc62-48ea-ae8e-52351073a8c9","name":"Blatant Thievery","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["543e996767e5"]},
 
@@ -67108,7 +67108,7 @@
 
         {"oracleId":"8f1d65ae-7ce5-4bb6-8c00-eace25ff837c","name":"Measure of Wickedness","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["4338389372f4","ec27f950bdd8"]},
 
-        {"oracleId":"8f1dae40-b307-446e-bbd2-86aa35813871","name":"Hurloon Minotaur","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Hurloon Minotaur","types":["Creature"],"subtypes":["Minotaur"],"manaCost":{"X":1,"R":2},"power":2,"toughness":3},"botReach":"played"},
+        {"oracleId":"8f1dae40-b307-446e-bbd2-86aa35813871","name":"Hurloon Minotaur","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Hurloon Minotaur","types":["Creature"],"subtypes":["Minotaur"],"manaCost":{"X":1,"R":2},"power":2,"toughness":3},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"8f1e8f25-ee23-40a6-a3f2-369bb960267f","name":"Carrion Call","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["createToken"],"definition":{"name":"Carrion Call","types":["Instant"],"manaCost":{"X":3,"G":1},"oracleText":"Create two 1/1 green Phyrexian Insect creature tokens with infect. (They deal damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)","effects":[{"op":"createToken","token":{"name":"Phyrexian Insect","types":["Creature"],"subtypes":["Phyrexian","Insect"],"power":1,"toughness":1,"colors":["G"],"staticAbilities":["infect"]},"controller":"controller","count":2}]},"botReach":"played"},
 
@@ -68528,7 +68528,7 @@
 
         {"oracleId":"93fc1ff8-6ef0-42a2-b090-ba95b6f3c98e","name":"Melee","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["9b0e0676fa25","c164eee4426a","e147337fb5da"]},
 
-        {"oracleId":"93fdcc49-e3c8-4f8c-a3bc-064c6392b4ca","name":"Crimson Kobolds","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Crimson Kobolds","types":["Creature"],"subtypes":["Kobold"],"manaCost":{},"colorIndicator":["R"],"power":0,"toughness":1},"botReach":"played"},
+        {"oracleId":"93fdcc49-e3c8-4f8c-a3bc-064c6392b4ca","name":"Crimson Kobolds","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Crimson Kobolds","types":["Creature"],"subtypes":["Kobold"],"manaCost":{},"colorIndicator":["R"],"power":0,"toughness":1},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"93fe1d5b-3ab3-431a-9d78-175550ba9d43","name":"Ziatora's Envoy","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["0a7f3d1874ee","cb4c8d1dc31e"]},
 
@@ -68570,7 +68570,7 @@
 
         {"oracleId":"942216f7-6803-4ab3-9239-463002590f6f","name":"Infused Arrows","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["181b6245cd5a"]},
 
-        {"oracleId":"942407bf-862a-4a0b-b19d-b9f8ee833026","name":"Jasmine Boreal","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Jasmine Boreal","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human"],"manaCost":{"X":3,"W":1,"G":1},"power":4,"toughness":5},"botReach":"played"},
+        {"oracleId":"942407bf-862a-4a0b-b19d-b9f8ee833026","name":"Jasmine Boreal","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Jasmine Boreal","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human"],"manaCost":{"X":3,"W":1,"G":1},"power":4,"toughness":5},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"942a318e-90eb-4f10-bb30-2e10f5cc922a","name":"Xenagos, the Reveler","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["81959e6bea33","9afe29ff4450"]},
 
@@ -72696,7 +72696,7 @@
 
         {"oracleId":"a3711453-b17d-4b1c-b726-9b41f36d07ab","name":"Land Equilibrium","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["db691d8f8e83"]},
 
-        {"oracleId":"a37159df-f6d7-4db6-85de-0ea77f425993","name":"Mons's Goblin Raiders","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Mons's Goblin Raiders","types":["Creature"],"subtypes":["Goblin"],"manaCost":{"R":1},"power":1,"toughness":1},"botReach":"played"},
+        {"oracleId":"a37159df-f6d7-4db6-85de-0ea77f425993","name":"Mons's Goblin Raiders","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Mons's Goblin Raiders","types":["Creature"],"subtypes":["Goblin"],"manaCost":{"R":1},"power":1,"toughness":1},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"a371d035-488e-4b3d-81de-ee7859452c0e","name":"Lorehold Archivist // Restore Relic","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["736d25b062ee","80a369ee9eff"]},
 
@@ -72874,7 +72874,7 @@
 
         {"oracleId":"a3faf70d-c034-4692-9e92-1922029e3852","name":"Rustvale Bridge","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["keyword-line","mana-ability","static"],"opsUsed":[],"definition":{"name":"Rustvale Bridge","types":["Artifact","Land"],"oracleText":"This land enters tapped.\nIndestructible\n{T}: Add {R} or {W}.","staticAbilities":["indestructible"],"activatedAbilities":[{"id":"rustvale-bridge-mana","oracleText":"{T}: Add {R} or {W}.","cost":{"tap":true},"useStack":false,"manaChoices":[{"R":1},{"W":1}]}],"entersTapped":true},"botReach":"played"},
 
-        {"oracleId":"a3fb7228-e76b-4e96-a40e-20b5fed75685","name":"Mountain","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Mountain","types":["Land"],"supertypes":["Basic"],"subtypes":["Mountain"],"oracleText":"({T}: Add {R}.)"},"botReach":"played"},
+        {"oracleId":"a3fb7228-e76b-4e96-a40e-20b5fed75685","name":"Mountain","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Mountain","types":["Land"],"supertypes":["Basic"],"subtypes":["Mountain"],"oracleText":"({T}: Add {R}.)"},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"a3fc6888-0a4b-4e1d-b709-042b8b6b1a04","name":"Akroma's Blessing","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["draw","forEach","grantAbility","optionChoice"],"definition":{"name":"Akroma's Blessing","types":["Instant"],"manaCost":{"X":2,"W":1},"oracleText":"Choose a color. Creatures you control gain protection from the chosen color until end of turn.\nCycling {W} ({W}, Discard this card: Draw a card.)","activatedAbilities":[{"id":"cycling","oracleText":"Cycling {W} ({W}, Discard this card: Draw a card.)","cost":{"mana":{"W":1},"discardThis":true,"cyclingCost":true},"activateFromHand":true,"useStack":true,"effects":[{"op":"draw","player":"controller","count":1}]}],"effects":[{"op":"optionChoice","prompt":"Choose a color (Akroma's Blessing).","modes":[{"id":"W","label":"White","color":"W","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"type":"Creature"}},"effects":[{"op":"grantAbility","target":{"ref":"$each"},"ability":"protection from white","duration":{"phase":"end-of-turn"}}]}]},{"id":"U","label":"Blue","color":"U","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"type":"Creature"}},"effects":[{"op":"grantAbility","target":{"ref":"$each"},"ability":"protection from blue","duration":{"phase":"end-of-turn"}}]}]},{"id":"B","label":"Black","color":"B","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"type":"Creature"}},"effects":[{"op":"grantAbility","target":{"ref":"$each"},"ability":"protection from black","duration":{"phase":"end-of-turn"}}]}]},{"id":"R","label":"Red","color":"R","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"type":"Creature"}},"effects":[{"op":"grantAbility","target":{"ref":"$each"},"ability":"protection from red","duration":{"phase":"end-of-turn"}}]}]},{"id":"G","label":"Green","color":"G","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"type":"Creature"}},"effects":[{"op":"grantAbility","target":{"ref":"$each"},"ability":"protection from green","duration":{"phase":"end-of-turn"}}]}]}]}]},"botReach":"played"},
 
@@ -74552,7 +74552,7 @@
 
         {"oracleId":"aa6c4079-72e1-4b2e-bd26-9399298c6105","name":"Leyline Immersion","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["f35d40e64fc4"]},
 
-        {"oracleId":"aa6cdcc7-f5ea-47bf-9448-1c63e36b18d1","name":"Squire","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Squire","types":["Creature"],"subtypes":["Human","Soldier"],"manaCost":{"X":1,"W":1},"power":1,"toughness":2},"botReach":"played"},
+        {"oracleId":"aa6cdcc7-f5ea-47bf-9448-1c63e36b18d1","name":"Squire","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Squire","types":["Creature"],"subtypes":["Human","Soldier"],"manaCost":{"X":1,"W":1},"power":1,"toughness":2},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"aa6dbdf2-2379-4ff5-8a6c-70258784dc35","name":"Desolate Lighthouse","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["activated","mana-ability"],"opsUsed":["choice","discard","draw"],"definition":{"name":"Desolate Lighthouse","types":["Land"],"oracleText":"{T}: Add {C}.\n{1}{U}{R}, {T}: Draw a card, then discard a card.","activatedAbilities":[{"id":"desolate-lighthouse-mana","oracleText":"{T}: Add {C}.","cost":{"tap":true},"useStack":false,"manaProduced":{"C":1}},{"id":"desolate-lighthouse-ability-2","oracleText":"{1}{U}{R}, {T}: Draw a card, then discard a card.","cost":{"mana":{"X":1,"U":1,"R":1},"tap":true},"useStack":true,"effects":[{"op":"draw","player":"controller","count":1},{"op":"choice","kind":"choose-hand-card","player":"controller","zone":"hand","count":1,"prompt":"Discard a card.","bind":"$discard1"},{"op":"discard","player":"controller","cards":{"ref":"$discard1"}}]}]},"botReach":"played"},
 
@@ -75028,7 +75028,7 @@
 
         {"oracleId":"ac3fb7ef-709c-40be-a75b-1b438708388d","name":"Lightning Rift","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["be4288fafa1f"]},
 
-        {"oracleId":"ac41171e-c454-49e9-9004-c082ae099630","name":"Obsianus Golem","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Obsianus Golem","types":["Artifact","Creature"],"subtypes":["Golem"],"manaCost":{"X":6},"power":4,"toughness":6},"botReach":"played"},
+        {"oracleId":"ac41171e-c454-49e9-9004-c082ae099630","name":"Obsianus Golem","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Obsianus Golem","types":["Artifact","Creature"],"subtypes":["Golem"],"manaCost":{"X":6},"power":4,"toughness":6},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"ac4277d7-d78a-4d6e-8d6d-11f9e56f8ae7","name":"Glorious Decay","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["dealDamage","destroy","draw","moveZone"],"definition":{"name":"Glorious Decay","types":["Instant"],"manaCost":{"X":1,"G":1},"oracleText":"Choose one —\n• Destroy target artifact.\n• Glorious Decay deals 4 damage to target creature with flying.\n• Exile target card from a graveyard. Draw a card.","modes":[{"id":"glorious-decay-mode-1","label":"Destroy target artifact","oracleText":"Destroy target artifact.","effects":[{"op":"destroy","target":{"target":0}}],"targetRequirement":{"type":"Artifact","count":1}},{"id":"glorious-decay-mode-2","label":"Glorious Decay deals 4 damage to target creature with flying","oracleText":"Glorious Decay deals 4 damage to target creature with flying.","effects":[{"op":"dealDamage","amount":4,"to":{"target":0}}],"targetRequirement":{"type":"Creature","count":1,"requireAbility":"flying"}},{"id":"glorious-decay-mode-3","label":"Exile target card from a graveyard. Draw a card","oracleText":"Exile target card from a graveyard. Draw a card.","effects":[{"op":"moveZone","target":{"target":0},"to":"exile"},{"op":"draw","player":"controller","count":1}],"targetRequirement":{"type":"card","count":1,"zone":"graveyard","controller":"any"}}]},"botReach":"played"},
 
@@ -75110,7 +75110,7 @@
 
         {"oracleId":"ac8cae63-270c-4f73-b29b-50f8f2395fd9","name":"City Pigeon","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["createToken","gainLife"],"definition":{"name":"City Pigeon","types":["Creature"],"subtypes":["Bird"],"manaCost":{"W":1},"power":1,"toughness":1,"oracleText":"Flying\nWhen this creature leaves the battlefield, create a Food token. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")","staticAbilities":["flying"],"triggerDescriptors":[{"id":"city-pigeon-trigger","oracleText":"When this creature leaves the battlefield, create a Food token.","head":{"kind":"left","scope":"self"},"effects":[{"op":"createToken","token":{"name":"Food","types":["Artifact"],"subtypes":["Food"],"activatedAbilities":[{"id":"food-token-sacrifice-gain-life","oracleText":"{2}, {T}, Sacrifice this token: You gain 3 life.","cost":{"mana":{"generic":2},"tap":true,"sacrifice":true},"useStack":true,"effects":[{"op":"gainLife","player":"controller","amount":3}]}]},"controller":"controller"}]}]},"botReach":"played"},
 
-        {"oracleId":"ac8cc74d-e43b-4118-bba0-dfa8b9c04d45","name":"Snow-Covered Plains","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Snow-Covered Plains","types":["Land"],"supertypes":["Basic","Snow"],"subtypes":["Plains"],"oracleText":"({T}: Add {W}.)"},"botReach":"played"},
+        {"oracleId":"ac8cc74d-e43b-4118-bba0-dfa8b9c04d45","name":"Snow-Covered Plains","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Snow-Covered Plains","types":["Land"],"supertypes":["Basic","Snow"],"subtypes":["Plains"],"oracleText":"({T}: Add {W}.)"},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"ac8cf699-f67b-44da-bb79-eb95cfc0026d","name":"Cartographer's Hawk","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["1583c5540b6a"]},
 
@@ -76888,7 +76888,7 @@
 
         {"oracleId":"b2c53124-e422-4786-8135-67c350d71a36","name":"Blex, Vexing Pest // Search for Blex","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["fb14a360f1c4"]},
 
-        {"oracleId":"b2c6aa39-2d2a-459c-a555-fb48ba993373","name":"Island","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Island","types":["Land"],"supertypes":["Basic"],"subtypes":["Island"],"oracleText":"({T}: Add {U}.)"},"botReach":"played"},
+        {"oracleId":"b2c6aa39-2d2a-459c-a555-fb48ba993373","name":"Island","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Island","types":["Land"],"supertypes":["Basic"],"subtypes":["Island"],"oracleText":"({T}: Add {U}.)"},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"b2c840a7-24b4-4ae3-a13f-ed524e18d488","name":"Starfall","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["4346910bd079"]},
 
@@ -77060,7 +77060,7 @@
 
         {"oracleId":"b34b5b3f-7f17-4292-814e-634408a5d7a5","name":"Sudden Demise","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["82651333ddf8"]},
 
-        {"oracleId":"b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6","name":"Forest","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Forest","types":["Land"],"supertypes":["Basic"],"subtypes":["Forest"],"oracleText":"({T}: Add {G}.)"},"botReach":"played"},
+        {"oracleId":"b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6","name":"Forest","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Forest","types":["Land"],"supertypes":["Basic"],"subtypes":["Forest"],"oracleText":"({T}: Add {G}.)"},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"b34fc81a-ac7b-4c11-bb43-a99cc6a39b8e","name":"Tiana, Angelic Mechanic","state":"unparsed","gaps":["770460b3beeb"]},
 
@@ -78136,7 +78136,7 @@
 
         {"oracleId":"b76ce131-e51a-445e-8216-00df5904ab93","name":"Quicksilver, Brash Blur","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["b6967618ba75","b8b85382fe67"]},
 
-        {"oracleId":"b76d1ae6-ad1d-4bac-b4c3-2e03e0e84d9b","name":"Bayou","state":"ready","poolIn":["legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Bayou","types":["Land"],"subtypes":["Swamp","Forest"],"oracleText":"({T}: Add {B} or {G}.)"},"botReach":"played"},
+        {"oracleId":"b76d1ae6-ad1d-4bac-b4c3-2e03e0e84d9b","name":"Bayou","state":"ready","poolIn":["legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Bayou","types":["Land"],"subtypes":["Swamp","Forest"],"oracleText":"({T}: Add {B} or {G}.)"},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"b76f123d-7b78-42a1-a66e-0dee6f773687","name":"Synapse Sliver","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["a8b0fde35406"]},
 
@@ -78220,7 +78220,7 @@
 
         {"oracleId":"b7bdbae5-549f-403b-83ca-4f9a1ac93e93","name":"Inner Calm, Outer Strength","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["6c6a701a8d2a"]},
 
-        {"oracleId":"b7c0bb85-fb87-4c73-bc1b-7b4dc763c7e8","name":"Ironroot Treefolk","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Ironroot Treefolk","types":["Creature"],"subtypes":["Treefolk"],"manaCost":{"X":4,"G":1},"power":3,"toughness":5},"botReach":"played"},
+        {"oracleId":"b7c0bb85-fb87-4c73-bc1b-7b4dc763c7e8","name":"Ironroot Treefolk","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Ironroot Treefolk","types":["Creature"],"subtypes":["Treefolk"],"manaCost":{"X":4,"G":1},"power":3,"toughness":5},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"b7c165a4-53a2-4117-a452-b9a8fe309c09","name":"Tooth Collector","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["64c56de451b7"]},
 
@@ -79076,7 +79076,7 @@
 
         {"oracleId":"baddf7ee-f6b9-41e3-b930-57129952cc1d","name":"Crystacean","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line"],"opsUsed":[],"definition":{"name":"Crystacean","types":["Creature"],"subtypes":["Crab"],"manaCost":{"X":3,"U":1},"power":1,"toughness":6,"oracleText":"Flash (You may cast this spell any time you could cast an instant.)","staticAbilities":["flash"]},"botReach":"played"},
 
-        {"oracleId":"badf0669-9f65-44e3-bf91-6c57ac2fecff","name":"Kobolds of Kher Keep","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Kobolds of Kher Keep","types":["Creature"],"subtypes":["Kobold"],"manaCost":{},"colorIndicator":["R"],"power":0,"toughness":1},"botReach":"played"},
+        {"oracleId":"badf0669-9f65-44e3-bf91-6c57ac2fecff","name":"Kobolds of Kher Keep","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Kobolds of Kher Keep","types":["Creature"],"subtypes":["Kobold"],"manaCost":{},"colorIndicator":["R"],"power":0,"toughness":1},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"bae18a46-00e0-4b3e-8fdb-44cc61f30f8e","name":"Give No Ground","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["9897e1c1a7a6"]},
 
@@ -79464,7 +79464,7 @@
 
         {"oracleId":"bc700a38-7467-41fd-861f-940e0e5982bd","name":"Withercrown","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["1213d57ff6a3"]},
 
-        {"oracleId":"bc71ebf6-2056-41f7-be35-b2e5c34afa99","name":"Plains","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Plains","types":["Land"],"supertypes":["Basic"],"subtypes":["Plains"],"oracleText":"({T}: Add {W}.)"},"botReach":"played"},
+        {"oracleId":"bc71ebf6-2056-41f7-be35-b2e5c34afa99","name":"Plains","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Plains","types":["Land"],"supertypes":["Basic"],"subtypes":["Plains"],"oracleText":"({T}: Add {W}.)"},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"bc72d463-8818-4c19-bd5a-f47841d1adb0","name":"Gird for Battle","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["counters","forEach"],"definition":{"name":"Gird for Battle","types":["Sorcery"],"manaCost":{"W":1},"oracleText":"Put a +1/+1 counter on each of up to two target creatures.","effects":[{"op":"forEach","select":{"set":"targets"},"effects":[{"op":"counters","action":"add","counter":"+1/+1","target":{"ref":"$each"},"count":1}]}],"targetRequirement":{"type":"Creature","count":{"min":0,"max":2}}},"botReach":"played"},
 
@@ -80624,7 +80624,7 @@
 
         {"oracleId":"c071257a-63e7-48d0-a677-0b396a09b624","name":"Restless Prairie","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["55bf479c86bd"]},
 
-        {"oracleId":"c071be90-0531-40cc-af46-0cbe80c4ddd4","name":"Pearled Unicorn","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Pearled Unicorn","types":["Creature"],"subtypes":["Unicorn"],"manaCost":{"X":2,"W":1},"power":2,"toughness":2},"botReach":"played"},
+        {"oracleId":"c071be90-0531-40cc-af46-0cbe80c4ddd4","name":"Pearled Unicorn","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Pearled Unicorn","types":["Creature"],"subtypes":["Unicorn"],"manaCost":{"X":2,"W":1},"power":2,"toughness":2},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"c07340bb-04b6-4a80-9999-727b8ab3534d","name":"Éomer of the Riddermark","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["21caafac6f4c"]},
 
@@ -81718,7 +81718,7 @@
 
         {"oracleId":"c470a802-931f-4b63-92fd-ef9cf2e796dd","name":"Junktown","state":"ready","poolIn":["legacy","vintage","commander"],"slots":["activated","mana-ability"],"opsUsed":["createToken","exileTopOfLibrary","grantCastFromExile"],"definition":{"name":"Junktown","types":["Land"],"oracleText":"{T}: Add {C}.\n{4}{R}, {T}, Sacrifice this land: Create three Junk tokens. (They're artifacts with \"{T}, Sacrifice this token: Exile the top card of your library. You may play that card this turn. Activate only as a sorcery.\")","activatedAbilities":[{"id":"junktown-mana","oracleText":"{T}: Add {C}.","cost":{"tap":true},"useStack":false,"manaProduced":{"C":1}},{"id":"junktown-ability-2","oracleText":"{4}{R}, {T}, Sacrifice this land: Create three Junk tokens.","cost":{"mana":{"X":4,"R":1},"tap":true,"sacrifice":true},"useStack":true,"effects":[{"op":"createToken","token":{"name":"Junk","types":["Artifact"],"subtypes":["Junk"],"activatedAbilities":[{"id":"junk-token-exile-play","oracleText":"{T}, Sacrifice this token: Exile the top card of your library. You may play that card this turn. Activate only as a sorcery.","cost":{"tap":true,"sacrifice":true},"useStack":true,"sorcerySpeedOnly":true,"effects":[{"op":"exileTopOfLibrary","player":"controller","count":1,"bindAll":"$exiled"},{"op":"grantCastFromExile","card":{"ref":"$exiled"},"player":"controller","window":"this-turn","includesLand":true}]}]},"controller":"controller","count":3}]}]},"botReach":"played"},
 
-        {"oracleId":"c470fbe1-0538-46ec-8741-3143f5e78af8","name":"Water Elemental","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Water Elemental","types":["Creature"],"subtypes":["Elemental"],"manaCost":{"X":3,"U":2},"power":5,"toughness":4},"botReach":"played"},
+        {"oracleId":"c470fbe1-0538-46ec-8741-3143f5e78af8","name":"Water Elemental","state":"ready","poolIn":["premodern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Water Elemental","types":["Creature"],"subtypes":["Elemental"],"manaCost":{"X":3,"U":2},"power":5,"toughness":4},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"c474b52f-2f50-416e-b6c2-07043c7b339d","name":"Guiding Spirit","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["714f76c80f5a"]},
 
@@ -82426,7 +82426,7 @@
 
         {"oracleId":"c715e525-fc3a-4cab-94a0-04e0a22a5013","name":"Urban Evolution","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["draw","grantExtraLandDrops"],"definition":{"name":"Urban Evolution","types":["Sorcery"],"manaCost":{"X":3,"U":1,"G":1},"oracleText":"Draw three cards. You may play an additional land this turn.","effects":[{"op":"draw","player":"controller","count":3},{"op":"grantExtraLandDrops","player":"controller","count":1}]},"botReach":"played"},
 
-        {"oracleId":"c718911c-c955-4eb9-9e16-be4bd49a4e4e","name":"Volcanic Island","state":"ready","poolIn":["legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Volcanic Island","types":["Land"],"subtypes":["Island","Mountain"],"oracleText":"({T}: Add {U} or {R}.)"},"botReach":"played"},
+        {"oracleId":"c718911c-c955-4eb9-9e16-be4bd49a4e4e","name":"Volcanic Island","state":"ready","poolIn":["legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Volcanic Island","types":["Land"],"subtypes":["Island","Mountain"],"oracleText":"({T}: Add {U} or {R}.)"},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"c71b2325-bde6-4364-a93b-8477ffeb25d8","name":"Toxrill, the Corrosive","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["3ef97dc065e4","be123ce74073","fdbab5959d7b"]},
 
@@ -82556,7 +82556,7 @@
 
         {"oracleId":"c79cf0e5-52dd-4af3-ab06-6cdaab526c23","name":"Bonebind Orator","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["moveZone"],"definition":{"name":"Bonebind Orator","types":["Creature"],"subtypes":["Squirrel","Warlock","Bard"],"manaCost":{"X":1,"B":1},"power":2,"toughness":2,"oracleText":"{3}{B}, Exile this card from your graveyard: Return another target creature card from your graveyard to your hand.","activatedAbilities":[{"id":"bonebind-orator-ability","oracleText":"{3}{B}, Exile this card from your graveyard: Return another target creature card from your graveyard to your hand.","cost":{"mana":{"X":3,"B":1},"exileThis":true},"useStack":true,"effects":[{"op":"moveZone","target":{"target":0},"to":"hand"}],"activateFromGraveyard":true,"targetRequirement":{"type":"Creature","count":1,"zone":"graveyard","controller":"you","excludeSource":true}}]},"botReach":"played"},
 
-        {"oracleId":"c7a15ca4-085f-4d92-8387-c3711c04c8fa","name":"Plateau","state":"ready","poolIn":["legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Plateau","types":["Land"],"subtypes":["Mountain","Plains"],"oracleText":"({T}: Add {R} or {W}.)"},"botReach":"played"},
+        {"oracleId":"c7a15ca4-085f-4d92-8387-c3711c04c8fa","name":"Plateau","state":"ready","poolIn":["legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Plateau","types":["Land"],"subtypes":["Mountain","Plains"],"oracleText":"({T}: Add {R} or {W}.)"},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"c7a360f5-725e-4864-93cc-87f96f95975e","name":"Chthonian Nightmare","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["8b63a9131f94"]},
 
@@ -82922,7 +82922,7 @@
 
         {"oracleId":"c8d74a25-78a9-46ad-ab24-97f6221fd8dd","name":"She-Hulk, Wallbreaker","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["599cce466919","a69af7fd0fd1"]},
 
-        {"oracleId":"c8d95ca8-7d12-4072-aeaf-e20f248c7e39","name":"Scrubland","state":"ready","poolIn":["legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Scrubland","types":["Land"],"subtypes":["Plains","Swamp"],"oracleText":"({T}: Add {W} or {B}.)"},"botReach":"played"},
+        {"oracleId":"c8d95ca8-7d12-4072-aeaf-e20f248c7e39","name":"Scrubland","state":"ready","poolIn":["legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Scrubland","types":["Land"],"subtypes":["Plains","Swamp"],"oracleText":"({T}: Add {W} or {B}.)"},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"c8da3262-826d-4ea8-bb22-06374bebefe5","name":"Mister Negative","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["d85cfefb9ac8"]},
 
@@ -83422,7 +83422,7 @@
 
         {"oracleId":"ca9f538d-4191-448a-870d-f645b7c37c1b","name":"Forgotten Lore","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["ac90bc4c322f"]},
 
-        {"oracleId":"ca9f660b-e07d-4f42-a46e-abd0ca72510c","name":"Snow-Covered Mountain","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Snow-Covered Mountain","types":["Land"],"supertypes":["Basic","Snow"],"subtypes":["Mountain"],"oracleText":"({T}: Add {R}.)"},"botReach":"played"},
+        {"oracleId":"ca9f660b-e07d-4f42-a46e-abd0ca72510c","name":"Snow-Covered Mountain","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Snow-Covered Mountain","types":["Land"],"supertypes":["Basic","Snow"],"subtypes":["Mountain"],"oracleText":"({T}: Add {R}.)"},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"ca9f9017-c952-4e89-b284-02396e6be0af","name":"Sand Scout","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["5ca6ea88719a"]},
 
@@ -87276,7 +87276,7 @@
 
         {"oracleId":"d820ddf4-315d-470a-8d66-663a76a240c6","name":"Zealous Strike","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["grantAbility","pump"],"definition":{"name":"Zealous Strike","types":["Instant"],"manaCost":{"X":1,"W":1},"oracleText":"Target creature gets +2/+2 and gains first strike until end of turn.","effects":[{"op":"pump","target":{"target":0},"power":2,"toughness":2,"duration":{"phase":"end-of-turn"}},{"op":"grantAbility","target":{"target":0},"ability":"first strike","duration":{"phase":"end-of-turn"}}],"targetRequirement":{"type":"Creature","count":1}},"botReach":"played"},
 
-        {"oracleId":"d8239a86-7184-4005-ba1e-2dddcd756c47","name":"Snow-Covered Swamp","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Snow-Covered Swamp","types":["Land"],"supertypes":["Basic","Snow"],"subtypes":["Swamp"],"oracleText":"({T}: Add {B}.)"},"botReach":"played"},
+        {"oracleId":"d8239a86-7184-4005-ba1e-2dddcd756c47","name":"Snow-Covered Swamp","state":"ready","poolIn":["premodern","pauper","pioneer","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Snow-Covered Swamp","types":["Land"],"supertypes":["Basic","Snow"],"subtypes":["Swamp"],"oracleText":"({T}: Add {B}.)"},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"d824a319-fa74-42e4-9cbe-dba1576d6bad","name":"Perfected Theory","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["c79c1b7a2e7d"]},
 
@@ -89724,7 +89724,7 @@
 
         {"oracleId":"e0fa6d08-1808-4a29-b1e4-5cec9d31d798","name":"Not Forgotten","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["287515696667"]},
 
-        {"oracleId":"e0fefaf0-da20-4d58-8db7-019dba16c780","name":"Scathe Zombies","state":"ready","poolIn":["premodern","pauper","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Scathe Zombies","types":["Creature"],"subtypes":["Zombie"],"manaCost":{"X":2,"B":1},"power":2,"toughness":2},"botReach":"played"},
+        {"oracleId":"e0fefaf0-da20-4d58-8db7-019dba16c780","name":"Scathe Zombies","state":"ready","poolIn":["premodern","pauper","modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Scathe Zombies","types":["Creature"],"subtypes":["Zombie"],"manaCost":{"X":2,"B":1},"power":2,"toughness":2},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"e10065ba-fe24-4974-a500-d4151397a4d9","name":"Trail of Evidence","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["createToken","draw"],"definition":{"name":"Trail of Evidence","types":["Enchantment"],"manaCost":{"X":2,"U":1},"oracleText":"Whenever you cast an instant or sorcery spell, investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")","triggerDescriptors":[{"id":"trail-of-evidence-trigger","oracleText":"Whenever you cast an instant or sorcery spell, investigate.","head":{"kind":"spell-cast","scope":"you","filter":{"types":["Instant","Sorcery"]}},"effects":[{"op":"createToken","token":{"name":"Clue","types":["Artifact"],"subtypes":["Clue"],"activatedAbilities":[{"id":"sacrifice-draw","oracleText":"{2}, Sacrifice this token: Draw a card.","cost":{"mana":{"generic":2},"sacrifice":true},"useStack":true,"effects":[{"op":"draw","player":"controller","count":1}]}]},"controller":"controller"}]}]},"botReach":"played"},
 
@@ -93630,7 +93630,7 @@
 
         {"oracleId":"ee9208e7-2075-45b9-9ed7-b18e1a280d79","name":"Brothers of Fire","state":"unparsed","poolIn":["premodern","pauper","legacy","vintage","commander"],"gaps":["754f028468ef"]},
 
-        {"oracleId":"ee969637-a20e-4163-97c0-9fd5cb17b741","name":"Goblin Hero","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Goblin Hero","types":["Creature"],"subtypes":["Goblin"],"manaCost":{"X":2,"R":1},"power":2,"toughness":2},"botReach":"played"},
+        {"oracleId":"ee969637-a20e-4163-97c0-9fd5cb17b741","name":"Goblin Hero","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Goblin Hero","types":["Creature"],"subtypes":["Goblin"],"manaCost":{"X":2,"R":1},"power":2,"toughness":2},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"ee988017-fc7e-4d8a-8f5c-0a7e57a8d050","name":"Ethersworn Shieldmage","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["5e27bcffe958"]},
 
@@ -97540,7 +97540,7 @@
 
         {"oracleId":"fcae4f9d-8f81-42f9-93a3-82a482851bdd","name":"Moonstone Harbinger","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["866a6e6c87c8"]},
 
-        {"oracleId":"fcae9e87-50af-46b4-ab48-42ed92985e10","name":"Lady Orca","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Lady Orca","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Demon"],"manaCost":{"X":5,"B":1,"R":1},"power":7,"toughness":4},"botReach":"played"},
+        {"oracleId":"fcae9e87-50af-46b4-ab48-42ed92985e10","name":"Lady Orca","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Lady Orca","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Demon"],"manaCost":{"X":5,"B":1,"R":1},"power":7,"toughness":4},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"fcb03c54-5b9a-428d-bbf6-ef8977770c8d","name":"Anoint","state":"unparsed","poolIn":["premodern","pauper","legacy","vintage","commander"],"gaps":["dc77ef7e0220"]},
 
@@ -97680,7 +97680,7 @@
 
         {"oracleId":"fd1ce3e0-9c2d-48b6-9a14-4e71921cdfa4","name":"Scorched Earth","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["a249c340fda0"]},
 
-        {"oracleId":"fd20576d-4abe-4af8-ac53-ab9356593fe7","name":"Jerrard of the Closed Fist","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Jerrard of the Closed Fist","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human","Knight"],"manaCost":{"X":3,"R":1,"G":2},"power":6,"toughness":5},"botReach":"played"},
+        {"oracleId":"fd20576d-4abe-4af8-ac53-ab9356593fe7","name":"Jerrard of the Closed Fist","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Jerrard of the Closed Fist","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Human","Knight"],"manaCost":{"X":3,"R":1,"G":2},"power":6,"toughness":5},"botReach":"played","retired":{"at":"2026-12-05","issue":4039}},
 
         {"oracleId":"fd230ab5-874e-4827-9b5c-6d39d079cee6","name":"A Realm Reborn","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["6b1828f56fe3"]},
 
