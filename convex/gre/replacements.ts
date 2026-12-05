@@ -813,7 +813,7 @@ export function getApplicableDrawReplacements(
     event: DrawReplacementEvent,
     /** A hypothetical view to evaluate the predicates against (default: the
      *  live one). Only `drawFromEmptyLibraryWins` passes one. */
-    view: ReplacementStateView = buildStateView(state)
+    view?: ReplacementStateView
 ): { source: CardInstanceState; effect: DrawReplacementEffect }[] {
     return applicableDrawCandidates(state, event, view).map((c) => ({
         source: c.source,
@@ -823,15 +823,20 @@ export function getApplicableDrawReplacements(
 
 /** The draw candidates applicable to `event`, ordered. Applicability is
  *  read once per draw: no outcome rewrites what the predicates read (a count
- *  outcome resizes the draw, a terminal one ends it). */
+ *  outcome resizes the draw, a terminal one ends it). Reads the draw
+ *  collector alone: a draw is replaced only through `drawReplacement`, and
+ *  every draw pays this scan. */
 function applicableDrawCandidates(
     state: GameState,
     event: DrawReplacementEvent,
-    view: ReplacementStateView
+    /** Built only when a candidate exists (default: the live view). */
+    view: ReplacementStateView | undefined
 ): DrawCandidate[] {
-    const candidates = orderReplacementCandidates(
-        collectReplacementCandidates(state, "draw", event)
-    );
+    const collected: ReplacementCandidate[] = [];
+    collectDrawCandidates(state, event.drawingPlayer, collected);
+    if (collected.length === 0) return [];
+    const candidates = orderReplacementCandidates(collected);
+    view ??= buildStateView(state);
     const out: DrawCandidate[] = [];
     for (let i = 0; i < candidates.length; i++) {
         const c = candidates[i];
@@ -864,8 +869,7 @@ export function resolveDrawReplacements(
     state: GameState,
     event: DrawReplacementEvent
 ): DrawReplacementResolution {
-    const view = buildStateView(state);
-    let remaining = applicableDrawCandidates(state, event, view);
+    let remaining = applicableDrawCandidates(state, event, undefined);
     if (remaining.length === 0) return { count: 1 };
     const session = replacementChoiceSession(state);
     let eventKey: string | undefined;
