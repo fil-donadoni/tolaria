@@ -46,7 +46,7 @@ export interface EnduringStoryPlayersView {
 
 /** CR 702.195b — true iff `playerId` has an enduring story. Once true, true
  *  for the rest of the game (CR 702.195a). The read behind "as long as you
- *  have an enduring story" (a static `condition`, CR 611.2c) and "if you have
+ *  have an enduring story" (a static `condition`, CR 611.3a) and "if you have
  *  an enduring story" (the `hasEnduringStory` Effect Script predicate). */
 export function hasEnduringStory(
     state: EnduringStoryPlayersView,

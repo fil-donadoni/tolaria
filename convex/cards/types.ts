@@ -10050,7 +10050,7 @@ export interface StaticEffectStateView {
          *  `manaLayerView`'s hand-built fallback has none to report. */
         readonly speed?: number;
         /** CR 702.195b — this player has an enduring story (Storied), read by
-         *  an "as long as you have an enduring story" `condition` (CR 611.2c)
+         *  an "as long as you have an enduring story" `condition` (CR 611.3a)
          *  through `hasEnduringStory` (`gre/enduringStory.ts`). The server view
          *  is the `GameState` itself; the client's `toLayerState` copies the
          *  projected `Player.enduringStory`. Absent reads as none. */
