@@ -31,7 +31,7 @@ export default function LimitedReviewSeatTrigger({
         <>
             <span
                 aria-hidden="true"
-                className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border-subtle/60 bg-surface-base text-xs font-semibold uppercase text-text-muted"
+                className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border-subtle/60 bg-surface-base text-xs font-semibold uppercase tracking-caps text-text-muted"
             >
                 {label.slice(0, 2)}
             </span>
