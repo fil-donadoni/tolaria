@@ -48914,6 +48914,7 @@
         {"id":"509.3a","line":"// per-creature firing named (CR 508.3a / 509.3a — the censused","sites":1,"status":"confirmed","ruleHash":"0edcbcee321842c2"},
         {"id":"502.3","line":"describe(\"untapStepHoldsTapped agrees with untapStep (CR 502.3, issue #5578)\", () => {","sites":1,"status":"confirmed","ruleHash":"819b587a6f4443ae"},
         {"id":"712.8a","line":"// The card in hand is an Instant (CR 712.8a) …","sites":1,"status":"baseline"},
+        {"id":"702.195a","line":"// CR 702.195a — grants the player an enduring story, never a quality of","sites":1,"status":"confirmed","ruleHash":"626a25ff86c1bcba"},
         {"id":"701.17","line":"describe(\"mill (CR 701.17) — card-selection/denial\", () => {","sites":1,"status":"baseline"},
         {"id":"705","line":"result is public (CR 705) — no information-leak concern.","sites":1,"status":"baseline"},
         {"id":"603.3c","line":"// MODAL triggered ability (CR 603.3c): choose one — untap target permanent you","sites":1,"status":"baseline"},
