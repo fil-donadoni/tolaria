@@ -6404,9 +6404,9 @@ export type GameState = {
      *  (Dauthi Voidwalker), which lasts only as long as its source stays on
      *  the battlefield — a one-shot SORCERY has no battlefield presence to
      *  carry a continuous effect, so its "until end of turn" redirect rides
-     *  this transient list instead, consulted by
-     *  `applyGraveyardBoundReplacements` after the permanent-bound loop
-     *  (mirrors `destroyReplacementShields`). Cleared unconditionally at
+     *  this transient list instead: each grant is a member of the
+     *  graveyard-bound candidate set (CR 616.1), ranked after the
+     *  permanent-bound replacements. Cleared unconditionally at
      *  CLEANUP (CR 514.2), same boundary as `cannotCastSpellsThisTurn`. */
     graveyardBoundRedirectThisTurn?: GraveyardBoundRedirectGrant[];
     /** Per-instance "prevent all combat damage to and by this permanent"
@@ -6672,9 +6672,9 @@ export type PlayerPreferences = {
  *    602.2b) via a `targetRequirement: { type: "any" }` and may be a
  *    permanent (issue #1939). */
 /** A turn-scoped grant redirecting a card entering `ownerId`'s OWN graveyard
- *  to exile instead (CR 614, issue #1145 — Yawgmoth's Will's shape). Applied
- *  by `applyGraveyardBoundReplacements` as a transient layer on top of the
- *  permanent-bound `replacementEffects[]` loop; armed via
+ *  to exile instead (CR 614, issue #1145 — Yawgmoth's Will's shape). A
+ *  candidate of the graveyard-bound replacement set beside the
+ *  permanent-bound `replacementEffects[]` (CR 616.1); armed via
  *  `SpellContext.armGraveyardRedirectThisTurn` and cleared at CLEANUP. */
 export interface GraveyardBoundRedirectGrant {
     /** The player whose own graveyard-bound cards this redirects (CR 400.7

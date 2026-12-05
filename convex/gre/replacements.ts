@@ -23,10 +23,11 @@
 //   3. `one-shot-replacement` — CR 614 transient shields
 //      (`state.damageRedirections`, destroy shields, graveyard grants);
 //   4. `target-prevention` — CR 615 shields keyed to the FINAL recipient.
-// The apply loop below applies classes 1–2 and leaves classes 3–4 to their
-// own appliers once the loop has settled the event
-// (`applyTransientDamageRedirections`, the sinks' `consumePreventionIfAny` /
-// `applyTargetPrevention`), in exactly that rank.
+// The apply loop below applies classes 1–2, and of class 3 the graveyard
+// redirect grants; it leaves the rest of classes 3–4 to their own appliers
+// once the loop has settled the event (`applyTransientDamageRedirections`,
+// the sinks' `consumePreventionIfAny` / `applyTargetPrevention`), in exactly
+// that rank.
 //
 // For a DAMAGE event inside a decision session (ADR 0190,
 // `gre/replacementOrder.ts`), the affected player answers: when
@@ -39,24 +40,34 @@
 // class (ranked with the CR 614 replacements, the drawing player's own
 // first), applied one per round by `resolveDrawReplacements`, and the
 // drawing player picks when `isReplacementChoiceOwed` says the order matters.
-// Every other event family, and a damage or draw event outside a session,
+// A GRAVEYARD-BOUND or ENTRY event asks its affected object's controller (or
+// owner) when two applicable redirects would settle it differently
+// (`isDestinationRewriteChoiceOwed`); once one sends the object elsewhere no
+// other applies (`isDestinationRewritten`, CR 616.1f).
+// Every other event family, and an event of these four outside a session,
 // takes the order above as the engine's fixed stand-in for the affected
 // player's choice (CR 616.1e). tracked-by: #2054
 //
 // CR 616.1a–d ladder: before the order above is consulted,
 // `narrowByPrecedenceLadder` forces the pick onto the highest rung any
 // applicable candidate occupies (a declared `ReplacementEffect
-// .precedenceRung`); the order then picks within it. No shipped effect
-// declares a rung, and per family (census: `replacementOrderCensus.test.ts`):
+// .precedenceRung`); the order then picks within it, or the affected player
+// does. No shipped effect declares a rung, and per family (census:
+// `replacementOrderCensus.test.ts`):
 //   damage, draw, graveyard-bound, life-change, discard, lose-game, tap,
 //   destroy — 616.1a implicitly satisfied as well: a self-replacement (CR
 //   614.15) is part of the resolving effect's own script and settles the event
 //   BEFORE it reaches its entry point; 616.1b–d name entry events and cannot
 //   arise.
-//   enters-battlefield — 616.1a implicit as above; 616.1b–d hold among the
-//   CR 614 entry replacements, but the CR 614.1c "as it enters" choices (a
-//   copy among them) are not candidates: they are read after this loop has
-//   applied every CR 614 entry replacement.
+//   enters-battlefield — 616.1a–d hold among the CR 614 entry replacements.
+//   An "as it enters" copy choice (CR 614.1c, 616.1c) is not a candidate but
+//   is answered first: an entry owing one parks before this loop runs, and
+//   the loop runs on the resume against the copy (`enterBattlefieldDestination
+//   For`). The entry-counter clauses (CR 614.1c) apply in the entry tail once
+//   the loop has let the object enter; every shipped entry replacement only
+//   redirects the destination, which no counter changes. A token's entry is
+//   asked after its creation (CR 616.1g: `createTokenPermanents` applies the
+//   token-created replacements before any token's entry).
 //
 // CR 614.5: a given replacement applies at most once per event. The loop
 // tracks one key per candidate to honor that, and is bounded by a sanity cap
