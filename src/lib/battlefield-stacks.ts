@@ -319,3 +319,73 @@ export function attackGroupingKey(
     if (!combat?.attackerIds.includes(cardId)) return undefined;
     return `atk:${combat.attackTargets?.[cardId] ?? "player"}`;
 }
+
+/** Issue #11665 — view-only arrangement of a creature row while blocks stand
+ *  (declare-blockers through combat-damage steps): each blocker is
+ *  pulled to the slot facing the attacker it blocks in the OPPOSING row, so a
+ *  block reads as facing pairs instead of crossed arrows. Several blockers on
+ *  one attacker sit side by side; a creature blocking several attackers sits
+ *  in front of the FIRST one it was assigned to. Non-blockers keep their
+ *  relative order; every group stays in the row (no size or height change).
+ *  Pure: inputs are never mutated; nothing here is sent anywhere.
+ *
+ *  Works on GROUPED rows (what is drawn: a fan is one slot). Both rows are
+ *  centred, so an attacker at slot `a` of `k` faces slot `a - (k-1)/2 +
+ *  (m-1)/2` of an `m`-slot row. `*Extra` count slots drawn after the groups
+ *  (phased-out permanents) that shift the centring.
+ *
+ *  @returns `ownGroups` (same reference) when nothing moves */
+export function arrangeBlockersFacingAttackers(
+    ownGroups: ReadonlyArray<PermanentGroup>,
+    opposingGroups: ReadonlyArray<PermanentGroup>,
+    blockerAssignments: Readonly<Record<string, string[]>> | undefined,
+    ownExtra = 0,
+    opposingExtra = 0
+): PermanentGroup[] {
+    if (!blockerAssignments) return ownGroups as PermanentGroup[];
+    const slotOfCard = new Map<string, number>();
+    opposingGroups.forEach((g, i) =>
+        g.members.forEach((c) => slotOfCard.set(c.id, i))
+    );
+    const k = opposingGroups.length + opposingExtra;
+    const m = ownGroups.length + ownExtra;
+    const targets: { group: PermanentGroup; slot: number; at: number }[] = [];
+    const movers = new Set<PermanentGroup>();
+    ownGroups.forEach((group, at) => {
+        // A blocker is always a singleton (`isAltered`: isBlocking).
+        const slots = (blockerAssignments[group.members[0].id] ?? [])
+            .map((a) => slotOfCard.get(a))
+            .filter((p): p is number => p !== undefined);
+        if (group.isStack || slots.length === 0) return;
+        targets.push({ group, slot: slots[0], at });
+        movers.add(group);
+    });
+    if (targets.length === 0) return ownGroups as PermanentGroup[];
+    targets.sort((a, b) => a.slot - b.slot || a.at - b.at);
+    // Blockers of one attacker form a cluster centred on that attacker.
+    const desired = new Map<PermanentGroup, number>();
+    for (let i = 0; i < targets.length; ) {
+        let j = i;
+        while (j < targets.length && targets[j].slot === targets[i].slot) j++;
+        const centre = targets[i].slot - (k - 1) / 2 + (m - 1) / 2;
+        const start = Math.round(centre - (j - i - 1) / 2);
+        for (let q = i; q < j; q++)
+            desired.set(targets[q].group, start + q - i);
+        i = j;
+    }
+    const n = ownGroups.length;
+    const result: (PermanentGroup | undefined)[] = new Array(n).fill(undefined);
+    let floor = 0;
+    targets.forEach((t, i) => {
+        const left = targets.length - i - 1;
+        const pos = Math.min(
+            Math.max(desired.get(t.group) ?? 0, floor),
+            n - 1 - left
+        );
+        result[pos] = t.group;
+        floor = pos + 1;
+    });
+    const rest = ownGroups.filter((g) => !movers.has(g));
+    let r = 0;
+    return result.map((g) => g ?? rest[r++]);
+}
