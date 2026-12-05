@@ -1,3 +1,4 @@
+import { withSymbols } from "~/lib/oracle-text";
 import { Button } from "~/components/ui/button";
 import { FastForward, Hand } from "lucide-react";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
@@ -54,7 +55,9 @@ export default function ControllerCommandRow({
                     size="large"
                     className="min-w-0 max-w-full shrink"
                 >
-                    {action.label}
+                    <span className="min-w-0 truncate">
+                        {withSymbols(action.label)}
+                    </span>
                 </Button>
             ))}
 
@@ -81,9 +84,11 @@ export default function ControllerCommandRow({
                         disabled={statusPill.disabled}
                         variant="secondary"
                         size="large"
-                        className="min-w-44"
+                        className="min-w-44 shrink"
                     >
-                        {statusPill.label}
+                        <span className="min-w-0 truncate">
+                            {withSymbols(statusPill.label)}
+                        </span>
                     </Button>
                 ) : (
                     <Button
@@ -93,9 +98,11 @@ export default function ControllerCommandRow({
                         disabled={!primary || primary.disabled}
                         variant={primary?.tone ?? "primary"}
                         size="large"
-                        className="min-w-44"
+                        className="min-w-44 shrink"
                     >
-                        {primary?.label ?? "Pass"}
+                        <span className="min-w-0 truncate">
+                            {withSymbols(primary?.label ?? "Pass")}
+                        </span>
                     </Button>
                 )}
 

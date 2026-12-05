@@ -1,3 +1,4 @@
+import { withSymbols } from "~/lib/oracle-text";
 import { Button } from "~/components/ui/button";
 import { FastForward, Hand } from "lucide-react";
 import { usePrimaryClickGuard } from "~/hooks/usePrimaryClickGuard";
@@ -50,7 +51,9 @@ export default function ControllerStripCommandStack({
                     size="large"
                     className="w-full"
                 >
-                    {action.label}
+                    <span className="min-w-0 truncate">
+                        {withSymbols(action.label)}
+                    </span>
                 </Button>
             ))}
 
@@ -71,7 +74,9 @@ export default function ControllerStripCommandStack({
                     size="large"
                     className="w-full"
                 >
-                    {statusPill.label}
+                    <span className="min-w-0 truncate">
+                        {withSymbols(statusPill.label)}
+                    </span>
                 </Button>
             ) : (
                 <Button
@@ -83,7 +88,9 @@ export default function ControllerStripCommandStack({
                     size="large"
                     className="w-full"
                 >
-                    {primary?.label ?? "Pass"}
+                    <span className="min-w-0 truncate">
+                        {withSymbols(primary?.label ?? "Pass")}
+                    </span>
                 </Button>
             )}
 

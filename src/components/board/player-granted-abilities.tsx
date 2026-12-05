@@ -180,7 +180,9 @@ export default function PlayerGrantedAbilities({ player }: { player: Player }) {
                         size="small"
                         className="pointer-events-auto max-w-full"
                     >
-                        {formatOracleText(grant.oracleText)}
+                        <span className="min-w-0 truncate">
+                            {formatOracleText(grant.oracleText)}
+                        </span>
                     </Button>
                 );
             })}

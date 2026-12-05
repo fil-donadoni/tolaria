@@ -129,6 +129,8 @@ describe("ControllerCommandRow — fits a 390px phone (#1759)", () => {
         for (const pill of pills) {
             // `shrink-0` on a pill is exactly what made the row unshrinkable.
             expect(pill.className).not.toMatch(/(^|\s)shrink-0(\s|$)/);
+            // A long label ellipsises inside the pill instead of widening it.
+            expect(pill.querySelector(".truncate")).not.toBeNull();
         }
     });
 

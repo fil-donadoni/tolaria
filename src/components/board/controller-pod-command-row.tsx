@@ -6,6 +6,7 @@ import { Keycap } from "~/components/ui/keycap";
 import type { ControllerAction } from "~/hooks/useControllerActions";
 import { usePrimaryClickGuard } from "~/hooks/usePrimaryClickGuard";
 import { ariaKeyShortcuts } from "~/lib/hotkeys";
+import { controllerSecondaryVariant } from "~/lib/controller-action-tone";
 import type { PodCommandSlots } from "~/lib/controller-action-slots";
 
 /** `aria-keyshortcuts` for a labelled control, from the declaration its
@@ -68,7 +69,9 @@ export default function ControllerPodCommandRow({
                                         onClick={chip.onClick}
                                         disabled={chip.disabled}
                                         aria-keyshortcuts={keyShortcuts(chip)}
-                                        variant="secondary"
+                                        variant={controllerSecondaryVariant(
+                                            chip.tone
+                                        )}
                                         size="small"
                                         className="flex-1"
                                     >
