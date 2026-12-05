@@ -67,7 +67,7 @@ describe("scheduleFeedback — one rhythm", () => {
     it("a summary is counted, not played", () => {
         const schedule = scheduleFeedback([
             hit(1),
-            { kind: "summary", damage: 3, leftBattlefield: 2 },
+            { kind: "summary", damage: 3, leftBattlefield: 2, other: 0 },
         ]);
         expect(schedule.map((s) => s.event.kind)).toEqual(["damage"]);
     });
