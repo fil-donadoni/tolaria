@@ -39,6 +39,7 @@ import {
 } from "../replacements";
 import { withReplacementChoiceSession } from "../replacementOrder";
 import {
+    destroyWithReplacements,
     resolveTopOfStack,
     type CardInstanceState,
     type GameState,
@@ -333,6 +334,36 @@ describe("CR 616.1e — regeneration beside umbra armor (CR 614.8 / 702.89a): th
         expect(player(state, "p1").battlefield.map((c) => c.id)).toContain(
             "umbra"
         );
+    });
+});
+
+describe("CR 702.12b — an indestructible permanent meets no destruction replacement", () => {
+    it("a Pyramids shield on it is not spent, nor its regeneration shield", () => {
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    battlefield: [
+                        permanent(BEARS, "p1", "bears", {
+                            staticAbilities: ["indestructible"],
+                            regenerationShields: 1,
+                        }),
+                    ],
+                }),
+                makePlayer("p2", {}),
+            ],
+        });
+        state.destroyReplacementShields = [
+            {
+                targetInstanceId: "bears",
+                remaining: 1,
+                duration: { phase: "end-of-turn" },
+            },
+        ] as GameState["destroyReplacementShields"];
+        expect(destroyWithReplacements(state, "bears")).toBe(false);
+        expect(state.destroyReplacementShields).toHaveLength(1);
+        const bears = player(state, "p1").battlefield[0];
+        expect(bears.regenerationShields).toBe(1);
+        expect(bears.isTapped).toBeFalsy();
     });
 });
 
