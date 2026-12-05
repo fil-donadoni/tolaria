@@ -41,7 +41,10 @@ export default function SideboardReadyButton({
                       : "secondary"
             }
             size="large"
-            className={cn("w-full md:w-auto", canFire && "ready-glow")}
+            className={cn(
+                "w-full md:w-auto",
+                canFire && "ready-glow in-data-[motion=reduced]:animate-none"
+            )}
         >
             {waiting ? (
                 <>
