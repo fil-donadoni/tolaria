@@ -61,9 +61,10 @@
 //   arise.
 //   enters-battlefield — 616.1a–d hold among the CR 614 entry replacements.
 //   An "as it enters" copy choice (CR 614.1c, 616.1c) is not a candidate but
-//   is answered first: an entry owing one parks before this loop runs, and
-//   the loop runs on the resume against the copy (`enterBattlefieldDestination
-//   For`). The entry-counter clauses (CR 614.1c) apply in the entry tail once
+//   is answered first: a nontoken entry owing one parks before this loop
+//   runs, and the loop runs on the resume against the copy
+//   (`enterBattlefieldDestinationFor`); a token's resume does not re-run it.
+//   The entry-counter clauses (CR 614.1c) apply in the entry tail once
 //   the loop has let the object enter; every shipped entry replacement only
 //   redirects the destination, which no counter changes. A token's entry is
 //   asked after its creation (CR 616.1g: `createTokenPermanents` applies the
@@ -2660,8 +2661,10 @@ export function enterBattlefieldDestinationFor(
     // before every other entry replacement, and CR 614.12 has those read the
     // object as the copy would exist. So an entry owing a copy choice parks
     // before the CR 614 replacements are consulted; they run on the resume
-    // (`asEntersResolved`), against the copied characteristics.
-    if (asEnters?.some((c) => c.kind === "copy"))
+    // (`asEntersResolved`), against the copied characteristics. A token's
+    // resume (`finishTokenEntry`) never re-enters this chokepoint, so a token
+    // still meets the replacements before it parks.
+    if (!isToken && asEnters?.some((c) => c.kind === "copy"))
         return { asEnters: asEnters.slice() };
     const result = applyEnterBattlefieldReplacements(state, {
         kind: "enters-battlefield",

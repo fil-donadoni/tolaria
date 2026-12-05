@@ -128,8 +128,9 @@ and the player an entering object enters under.
   own clause already did. Its private "last place" rule is gone.
 - **The entry ladder.** Rungs 616.1a–d declared on CR 614 entry replacements
   are applied first, unasked. An "as it enters" copy choice (616.1c) is not a
-  candidate, but an entry owing one now parks before the CR 614 entry
+  candidate, but a nontoken entry owing one now parks before the CR 614 entry
   replacements run, and they run on the resume against the copy (CR 614.12).
+  A token's resume does not re-run them, so a token still meets them first.
   A reanimated Phyrexian Metamorph copying an artifact is no longer exiled by
   Containment Priest. CR 616.1g: a token's entry is asked after its creation,
   once per created token.
