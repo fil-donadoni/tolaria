@@ -7,6 +7,14 @@ import { cn } from "@/lib/utils";
 import { withSymbols } from "~/lib/oracle-text";
 import { Button } from "@/components/ui/button";
 import { XIcon } from "lucide-react";
+import {
+    DIALOG_DESCRIPTION_CLASS,
+    DIALOG_FOOTER_CLASS,
+    DIALOG_HEADER_CLASS,
+    DIALOG_OVERLAY_CLASS,
+    DIALOG_POPUP_CLASS,
+    DIALOG_TITLE_CLASS,
+} from "@/components/ui/dialog-recipes";
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
     return <DialogPrimitive.Root data-slot="dialog" {...props} />;
@@ -31,10 +39,7 @@ function DialogOverlay({
     return (
         <DialogPrimitive.Backdrop
             data-slot="dialog-overlay"
-            className={cn(
-                "z-modal fixed inset-0 isolate modal-scrim duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
-                className
-            )}
+            className={cn(DIALOG_OVERLAY_CLASS, className)}
             {...props}
         />
     );
@@ -54,47 +59,8 @@ function DialogContent({
             <DialogPrimitive.Popup
                 data-slot="dialog-content"
                 className={cn(
-                    // Centering (issue #10008): NOT a `-50%` translate. Half a
-                    // fractional popup size is a fractional translate, and WebKit
-                    // rasterises a translated composited layer off the pixel grid
-                    // (text and art blur). The popup is instead an absolutely
-                    // positioned box with `inset-y-0` + `m-auto` + `h-fit`/`w-fit`,
-                    // whose layout position paints pixel-snapped in every engine.
-                    // In-game the board publishes `--right-piles-w` (the right
-                    // pile-column strip width) to documentElement; the shared
-                    // `.play-area-center-box` utility (index.css) insets the
-                    // containing box by that strip on the right, so the popup
-                    // centers over the play area, not the full viewport. The
-                    // transform stays free for the zoom/fade enter-exit animation.
-                    // Lobby: var absent ⇒ 0px ⇒ full-viewport centering.
-                    //
-                    // `max-h-[calc(100dvh-2rem)]` (issue #2666): this popup used
-                    // to carry NO height constraint at all — it centers via
-                    // `inset-y-0 m-auto` (was a translate) and sizes to its child's
-                    // natural height, so a tall child (a form, a long dialog
-                    // body) simply ran off both the top and bottom of the
-                    // viewport with nothing to scroll it back into view. `dvh`,
-                    // not `vh`/`100vh`: with a mobile browser's URL/toolbar
-                    // showing, `vh` resolves against the LARGE viewport (the
-                    // size once the chrome has scrolled away), so a cap
-                    // expressed in `vh` still overflows the SMALL viewport the
-                    // page is actually laid out in right now — `dvh` tracks the
-                    // viewport as it actually is. `2rem` is a flat top+bottom
-                    // margin (1rem each), not a percentage, so it holds at any
-                    // viewport height instead of degrading at short ones the
-                    // way a `vh`/`dvh` PERCENTAGE cap does.
-                    //
-                    // This is a backstop for every `DialogContent` consumer —
-                    // `GameDialog`'s own `Panel` (game-dialog.tsx) carries the
-                    // SAME cap and is what actually splits a tall dialog into a
-                    // pinned header, a scrolling body and a pinned footer; this
-                    // cap alone does not add that internal scroll region, it
-                    // only guarantees the popup itself can never exceed the
-                    // dynamic viewport (so a consumer that manages its own
-                    // internal scrolling, like `GameDialog`, never conflicts
-                    // with it — the popup simply never needs to shrink below
-                    // its already-capped child).
-                    "play-area-center-box z-modal fixed inset-y-0 grid m-auto h-fit max-h-[calc(100dvh-2rem)] w-fit gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-border-accent/40 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+                    // Centring and height cap: `dialog-recipes.ts`.
+                    DIALOG_POPUP_CLASS,
                     className
                 )}
                 {...props}
@@ -124,7 +90,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
     return (
         <div
             data-slot="dialog-header"
-            className={cn("flex flex-col gap-2", className)}
+            className={cn(DIALOG_HEADER_CLASS, className)}
             {...props}
         />
     );
@@ -141,10 +107,7 @@ function DialogFooter({
     return (
         <div
             data-slot="dialog-footer"
-            className={cn(
-                "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end",
-                className
-            )}
+            className={cn(DIALOG_FOOTER_CLASS, className)}
             {...props}
         >
             {children}
@@ -166,7 +129,7 @@ function DialogTitle({
     return (
         <DialogPrimitive.Title
             data-slot="dialog-title"
-            className={cn("text-base leading-none font-medium", className)}
+            className={cn(DIALOG_TITLE_CLASS, className)}
             {...props}
         >
             {withSymbols(children)}
@@ -182,10 +145,7 @@ function DialogDescription({
     return (
         <DialogPrimitive.Description
             data-slot="dialog-description"
-            className={cn(
-                "text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
-                className
-            )}
+            className={cn(DIALOG_DESCRIPTION_CLASS, className)}
             {...props}
         >
             {withSymbols(children)}
