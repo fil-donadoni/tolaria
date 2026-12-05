@@ -44,7 +44,7 @@ export default function PhyrexianPicker({
                     onSelect={() => onSelect(choice.lifePips)}
                     className="flex-row items-center gap-1"
                 >
-                    <span className="text-display inline-flex items-center gap-1 text-sm text-text">
+                    <span className="inline-flex items-center gap-1 type-body font-medium text-text">
                         <span>Pay</span>
                         <span className="inline-flex items-center">
                             {formatOracleText(choice.label)}

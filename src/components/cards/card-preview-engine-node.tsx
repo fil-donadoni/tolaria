@@ -35,11 +35,11 @@ export default function CardPreviewEngineNode({ node }: { node: EngineNode }) {
         <li className="space-y-1">
             <div className="flex items-baseline gap-1.5">
                 <span
-                    className={`shrink-0 rounded-sm px-1 py-px text-[9px] font-semibold uppercase tracking-wide ${KIND_TONE[node.kind]}`}
+                    className={`shrink-0 rounded-sm px-1 py-px type-label font-semibold ${KIND_TONE[node.kind]}`}
                 >
                     {node.kind}
                 </span>
-                <span className="min-w-0 break-words text-[11px] font-medium text-text">
+                <span className="min-w-0 break-words type-secondary font-medium text-text">
                     {node.label}
                 </span>
             </div>
@@ -48,7 +48,7 @@ export default function CardPreviewEngineNode({ node }: { node: EngineNode }) {
                     {node.chips.map((chip) => (
                         <span
                             key={chip.key}
-                            className="rounded-sm bg-surface-elevated px-1 py-px text-[10px] text-text-muted"
+                            className="rounded-sm bg-surface-elevated px-1 py-px type-secondary text-text-muted"
                         >
                             <span className="text-text-disabled">
                                 {chip.key}

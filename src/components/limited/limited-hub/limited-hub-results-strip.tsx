@@ -14,7 +14,7 @@ export default function LimitedHubResultsStrip({
 }) {
     if (count === 0) return null;
     return (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--panel-radius)] border border-border-subtle/40 px-4 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-panel border border-border-subtle/40 px-4 py-2">
             <span className="text-sm text-text-muted">
                 Recent results · {count} finished
                 {latestRecord ? ` · last ${latestRecord}` : ""}

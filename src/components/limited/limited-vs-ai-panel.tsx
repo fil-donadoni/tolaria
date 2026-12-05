@@ -100,7 +100,7 @@ export default function LimitedVsAiPanel({
 
     return (
         <div className="mt-4 border-t border-border-accent/20 pt-4">
-            <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-text-muted">
+            <h3 className="mb-2 text-sm font-semibold uppercase tracking-caps text-text-muted">
                 Play vs Bots
             </h3>
             {!myDeck && (

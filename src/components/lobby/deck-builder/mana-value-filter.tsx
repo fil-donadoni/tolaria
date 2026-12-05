@@ -13,7 +13,7 @@ export default function ManaValueFilter({
 }: ManaValueFilterProps) {
     return (
         <div className="flex items-center gap-1">
-            <span className="text-label">MV</span>
+            <span className="type-label text-text-disabled">MV</span>
             {VALUES.map((v) => {
                 const active = selected.includes(v);
                 const label = v === 7 ? "7+" : String(v);

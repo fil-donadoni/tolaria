@@ -34,7 +34,7 @@ export default function DeckLegalityChip({
         return (
             <span
                 title={`${formatLabel} legal`}
-                className="rounded-sm bg-success/20 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-success-strong"
+                className="rounded-sm bg-success/20 px-1.5 py-0.5 type-label font-semibold text-success-strong"
             >
                 Legal
             </span>
@@ -44,13 +44,13 @@ export default function DeckLegalityChip({
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger
-                className="rounded-sm bg-danger/20 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-danger-strong"
+                className="rounded-sm bg-danger/20 px-1.5 py-0.5 type-label font-semibold text-danger-strong"
                 title={`${formatLabel} illegal — ${reasons.length} reason(s), tap for detail`}
             >
                 Illegal ({reasons.length})
             </PopoverTrigger>
             <PopoverContent side="top" align="start" className="max-w-64">
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                <p className="mb-1 type-label font-semibold text-text-muted">
                     {formatLabel} legality
                 </p>
                 <ul className="flex flex-col gap-0.5">

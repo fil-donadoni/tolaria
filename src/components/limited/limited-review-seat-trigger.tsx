@@ -31,7 +31,7 @@ export default function LimitedReviewSeatTrigger({
         <>
             <span
                 aria-hidden="true"
-                className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border-subtle/60 bg-surface-base text-xs font-semibold uppercase text-text-muted"
+                className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border-subtle/60 bg-surface-base text-xs font-semibold uppercase tracking-caps text-text-muted"
             >
                 {label.slice(0, 2)}
             </span>
@@ -48,7 +48,7 @@ export default function LimitedReviewSeatTrigger({
                         {seat.isViewer ? `${label} (you)` : label}
                     </span>
                     {seat.isBot && (
-                        <span className="flex shrink-0 items-center gap-0.5 rounded-sm bg-surface-elevated px-1 text-[10px] font-semibold tracking-wide uppercase text-text-muted">
+                        <span className="flex shrink-0 items-center gap-0.5 rounded-sm bg-surface-elevated px-1 type-label font-semibold text-text-muted">
                             <Bot className="size-3" aria-hidden /> Bot
                         </span>
                     )}

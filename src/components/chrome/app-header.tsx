@@ -36,7 +36,7 @@ export default function AppHeader({
         <header className="panel-physical relative flex h-14 items-center gap-4 rounded-md border border-border-subtle px-4 short-viewport:h-10 short-viewport:gap-2 short-viewport:px-2">
             <Link
                 to="/"
-                className="flex shrink-0 items-center gap-2 text-display text-lg tracking-[0.22em] text-accent-strong short-viewport:text-sm"
+                className="flex shrink-0 items-center gap-2 type-section-title short-viewport:type-body text-accent-strong"
             >
                 {/* Light-on-dark variant of the brand mark. Decorative — the
                     wordmark next to it carries the accessible name. */}

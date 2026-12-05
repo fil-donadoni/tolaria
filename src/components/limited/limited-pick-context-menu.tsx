@@ -84,7 +84,7 @@ export default function LimitedPickContextMenu({
             // the two rows get real spacing, WITHOUT switching this menu onto
             // the shared `ContextMenu` primitive itself — see the doc comment
             // above for why.
-            className="z-modal flex min-w-40 flex-col gap-[var(--menu-row-gap)] rounded-[var(--panel-radius)] border border-[var(--hairline)] bg-popover p-1 text-sm text-popover-foreground shadow-md"
+            className="z-modal flex min-w-40 flex-col gap-[var(--menu-row-gap)] rounded-panel border border-[var(--hairline)] bg-popover p-1 text-sm text-popover-foreground shadow-md"
         >
             {state.actions.map((action) => (
                 <button

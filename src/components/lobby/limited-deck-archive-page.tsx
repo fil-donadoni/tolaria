@@ -22,7 +22,7 @@ export default function LimitedDeckArchivePage() {
     return (
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-8">
             <SurfaceReadyMarker />
-            <h1 className="font-display text-2xl text-parchment">
+            <h1 className="type-page-title text-parchment">
                 Limited Deck Archive
             </h1>
             {groups.length === 0 ? (

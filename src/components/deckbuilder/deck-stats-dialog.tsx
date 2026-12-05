@@ -60,7 +60,7 @@ export default function DeckStatsDialog({
                 className="flex flex-col gap-6"
             >
                 <section className="flex flex-col gap-2">
-                    <h3 className="text-sm font-semibold uppercase tracking-wide text-text-muted">
+                    <h3 className="text-sm font-semibold uppercase tracking-caps text-text-muted">
                         Mana Curve
                     </h3>
                     <p className="text-xs text-text-muted">
@@ -74,7 +74,7 @@ export default function DeckStatsDialog({
                 <DeckStatsManaSection stats={stats} />
 
                 <section className="flex flex-col gap-2">
-                    <h3 className="text-sm font-semibold uppercase tracking-wide text-text-muted">
+                    <h3 className="text-sm font-semibold uppercase tracking-caps text-text-muted">
                         Card Types
                     </h3>
                     <p className="text-xs text-text-muted">

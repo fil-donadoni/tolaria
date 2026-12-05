@@ -190,7 +190,7 @@ export default function ImportDeckDialog({
                 )}
                 {importer === null && loadError !== null && (
                     <Banner tone="danger" role="alert">
-                        <p className="text-label">
+                        <p className="type-label text-text-disabled">
                             Could not load the card list — close and reopen to
                             retry.
                         </p>
@@ -201,7 +201,9 @@ export default function ImportDeckDialog({
                 )}
                 {errors.length > 0 && (
                     <Banner tone="danger" role="alert" data-import-refusal>
-                        <p className="text-label">Import refused:</p>
+                        <p className="type-label text-text-disabled">
+                            Import refused:
+                        </p>
                         <ul className="mt-1 max-h-32 select-text overflow-auto font-mono text-xs text-text-muted">
                             {errors.map((line, i) => (
                                 <li key={i}>{line}</li>

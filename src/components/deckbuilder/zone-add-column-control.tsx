@@ -37,7 +37,7 @@ export default function ZoneAddColumnControl({
             <button
                 type="button"
                 onClick={() => setOpen(true)}
-                className="filter-chip-inactive shrink-0 rounded-full px-2 py-0.5 text-[11px] transition"
+                className="filter-chip-inactive shrink-0 rounded-full px-2 py-0.5 type-secondary transition"
                 aria-label={`Add ${zoneLabel} column`}
                 title="Add a column you can drag cards into"
             >
@@ -77,7 +77,7 @@ export default function ZoneAddColumnControl({
             />
             <button
                 type="submit"
-                className="filter-chip-inactive rounded-full px-2 py-0.5 text-[11px] transition"
+                className="filter-chip-inactive rounded-full px-2 py-0.5 type-secondary transition"
                 aria-label={`Create ${zoneLabel} column`}
             >
                 Add
@@ -88,7 +88,7 @@ export default function ZoneAddColumnControl({
                     setLabel("");
                     setOpen(false);
                 }}
-                className="filter-chip-inactive rounded-full px-1.5 py-0.5 text-[11px] transition"
+                className="filter-chip-inactive rounded-full px-1.5 py-0.5 type-secondary transition"
                 aria-label={`Cancel new ${zoneLabel} column`}
             >
                 ✕

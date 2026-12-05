@@ -36,7 +36,7 @@ export default function LimitedHubYourEvents({
         >
             <h2
                 id="hub-your-events"
-                className="font-display text-lg text-parchment"
+                className="type-section-title text-parchment"
             >
                 Your events ({events.length})
             </h2>

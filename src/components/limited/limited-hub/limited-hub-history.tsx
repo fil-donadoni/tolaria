@@ -16,10 +16,7 @@ export default function LimitedHubHistory({
 }) {
     return (
         <section aria-labelledby="hub-history" className="flex flex-col gap-3">
-            <h2
-                id="hub-history"
-                className="font-display text-lg text-parchment"
-            >
+            <h2 id="hub-history" className="type-section-title text-parchment">
                 History ({events.length})
             </h2>
             {events.length === 0 ? (

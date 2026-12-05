@@ -66,7 +66,7 @@ export default function CardPreviewEngineView({
                 onClick={() => setExpanded((v) => !v)}
                 className="flex w-full items-center justify-between gap-2"
             >
-                <span className="text-label">
+                <span className="type-label text-text-disabled">
                     <span aria-hidden>{expanded ? "▾ " : "▸ "}</span>
                     Engine view
                 </span>

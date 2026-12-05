@@ -29,7 +29,7 @@ export default function EngineViewBadgeChip({
               : "DSL";
     return (
         <span
-            className={`rounded-sm px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${BADGE_TONE[badge.kind]}`}
+            className={`rounded-sm px-1.5 py-0.5 type-label font-semibold ${BADGE_TONE[badge.kind]}`}
         >
             {label}
         </span>

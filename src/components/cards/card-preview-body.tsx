@@ -48,8 +48,7 @@ export type CardPreviewBodyProps = PreviewBodyContent & {
     onViewChange?: (view: CardPreviewView) => void;
 };
 
-const LABEL_CLASS =
-    "px-3 pt-2 text-[10px] font-semibold uppercase tracking-wide text-text-muted";
+const LABEL_CLASS = "px-3 pt-2 type-label font-semibold text-text-muted";
 
 export default function CardPreviewBody({
     size,
@@ -251,7 +250,7 @@ export default function CardPreviewBody({
         <>
             {showCopyBadge && (
                 <div className="px-3 pt-2">
-                    <span className="inline-block rounded-sm bg-accent-strong/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent-strong">
+                    <span className="inline-block rounded-sm bg-accent-strong/20 px-1.5 py-0.5 type-label font-semibold text-accent-strong">
                         Copy
                     </span>
                 </div>

@@ -73,7 +73,7 @@ export default function DeckBottomBar({
             data-deck-bottom-bar
             className="flex shrink-0 flex-col gap-1 border-t border-border-subtle/30 bg-surface/80 px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]"
         >
-            <div className="flex items-center gap-2 overflow-x-auto text-[0.6875rem] text-text-muted">
+            <div className="flex items-center gap-2 overflow-x-auto type-secondary text-text-muted">
                 <span className="shrink-0 font-semibold text-parchment">
                     {mainLabel} {mainCards.length}
                 </span>

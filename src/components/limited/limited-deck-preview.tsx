@@ -41,7 +41,7 @@ export default function LimitedDeckPreview({
         >
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex min-w-0 flex-col">
-                    <h3 className="text-xs font-semibold tracking-wide text-text-muted uppercase">
+                    <h3 className="text-xs font-semibold tracking-caps text-text-muted uppercase">
                         Your deck
                         {deck !== undefined && ` · ${deck.cards.length} cards`}
                     </h3>
@@ -69,7 +69,7 @@ export default function LimitedDeckPreview({
             </div>
             {groups.map((group) => (
                 <div key={group.id} className="flex flex-col gap-1">
-                    <span className="text-[10px] font-semibold tracking-wide text-text-muted uppercase">
+                    <span className="type-label font-semibold text-text-muted">
                         {group.label}
                     </span>
                     <LimitedReviewCardGrid

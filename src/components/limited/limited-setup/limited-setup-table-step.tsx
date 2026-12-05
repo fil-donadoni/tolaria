@@ -19,7 +19,7 @@ import SegmentedControl from "~/components/ui/segmented-control";
 import LimitedSetupNumberField from "./limited-setup-number-field";
 import LimitedSetupToggle from "./limited-setup-toggle";
 
-const FIELD_LABEL = "text-[11px] tracking-wide text-text-muted uppercase";
+const FIELD_LABEL = "type-label text-text-muted";
 
 export default function LimitedSetupTableStep({
     setup,

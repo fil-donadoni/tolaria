@@ -89,7 +89,7 @@ export default function AltCostPicker({
         >
             {printedCostAvailable ? (
                 <AnchoredPickerRow onSelect={() => onSelect(undefined)}>
-                    <span className="text-display text-sm text-text">
+                    <span className="type-body font-medium text-text">
                         {printedRowLabel ??
                             (replacementDeclinable || printedPaysLife
                                 ? "Pay life equal to its mana value"
@@ -99,7 +99,7 @@ export default function AltCostPicker({
             ) : null}
             {replacementDeclinable ? (
                 <AnchoredPickerRow onSelect={() => onSelect(undefined, true)}>
-                    <span className="text-display text-sm text-text">
+                    <span className="type-body font-medium text-text">
                         {declineRowLabel}
                     </span>
                 </AnchoredPickerRow>
@@ -109,7 +109,7 @@ export default function AltCostPicker({
                     key={`${alt.id}:${choice.decline ? "mana" : "default"}`}
                     onSelect={() => onSelect(alt.id, choice.decline)}
                 >
-                    <span className="text-display text-sm text-text">
+                    <span className="type-body font-medium text-text">
                         {formatOracleText(alt.description)}
                     </span>
                     <span className="text-xs text-text-disabled">

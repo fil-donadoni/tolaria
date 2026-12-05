@@ -65,7 +65,7 @@ export default function ColorFilter({
                 </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1 rounded-sm border border-border-subtle/40 bg-surface-elevated/20 p-0.5 text-[11px]">
+            <div className="flex flex-wrap items-center gap-1 rounded-sm border border-border-subtle/40 bg-surface-elevated/20 p-0.5 type-secondary">
                 {(Object.keys(MODE_LABELS) as ColorMode[]).map((m) => (
                     <button
                         key={m}

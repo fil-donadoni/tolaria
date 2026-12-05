@@ -120,7 +120,7 @@ export default function ResultCard({
                     // One line, so it fits the shared footer height. The cell
                     // is already dimmed and click-through — this names the
                     // reason, it does not carry it alone.
-                    <span className="text-[10px] text-text-disabled leading-none">
+                    <span className="type-secondary text-text-disabled leading-none">
                         Unavailable
                     </span>
                 )}

@@ -37,7 +37,7 @@ export default function MultiModeRow({
     const picked = count > 0;
     const text = (
         <span className="flex min-w-0 flex-col items-start gap-0.5 text-left">
-            <span className="text-display flex items-center gap-1.5 text-sm tracking-wide text-text">
+            <span className="flex items-center gap-1.5 type-body font-medium text-text">
                 {mode.color && (
                     <ManaSymbol symbol={mode.color} className="size-4" />
                 )}

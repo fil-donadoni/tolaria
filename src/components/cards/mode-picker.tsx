@@ -52,13 +52,7 @@ function ModeRow({
             // edge is a control boundary under WCAG 1.4.11, not decoration.
             className="flex flex-col items-start gap-0.5 rounded-sm px-3 py-2.5 text-left hover:bg-surface-elevated border border-transparent hover:border-border-strong transition-colors cursor-pointer"
         >
-            {/* `.text-display` (review finding, #2731 round 1): the dialog
-                variant now matches the portal variant's face — both render
-                the SAME `ModeOption` label, so a leftover retired display
-                utility here rendered the two variants of the same picker in
-                two different fonts (`design-tokens.test.ts`'s residual-site
-                ratchet). */}
-            <span className="text-display flex items-center gap-1.5 text-sm tracking-wide text-text">
+            <span className="flex items-center gap-1.5 type-body font-medium text-text">
                 {mode.color && (
                     <ManaSymbol symbol={mode.color} className="size-4" />
                 )}
@@ -90,7 +84,7 @@ function ModePickerPortal({
                     key={mode.id}
                     onSelect={() => onSelect(mode.id)}
                 >
-                    <span className="text-display flex items-center gap-1.5 text-sm text-text">
+                    <span className="flex items-center gap-1.5 type-body font-medium text-text">
                         {mode.color && (
                             <ManaSymbol
                                 symbol={mode.color}

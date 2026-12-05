@@ -49,7 +49,7 @@ export default function DraftCardPile({
                 data-slot="draft-card-pile"
                 data-empty="true"
                 className={cn(
-                    "flex items-center justify-center px-1 text-center text-[11px] text-text-disabled",
+                    "flex items-center justify-center px-1 text-center type-secondary text-text-disabled",
                     className
                 )}
             >

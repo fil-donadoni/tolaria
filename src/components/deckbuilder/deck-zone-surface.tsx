@@ -742,7 +742,7 @@ export default function DeckZoneSurface({
                 {/* title span → this block → pane: the same grandparent
                     hop the populated header gives (`zoneQueries.paneOf`). */}
                 <div className="flex min-w-0 flex-col items-center gap-1 text-center">
-                    <span className="truncate font-semibold text-display tracking-wide text-parchment">
+                    <span className="truncate type-body font-semibold text-parchment">
                         {title} {countText}
                     </span>
                     {warning && (
@@ -788,7 +788,7 @@ export default function DeckZoneSurface({
             <div className="flex min-w-0 flex-wrap items-baseline gap-2 px-3 pt-3 text-sm md:px-4">
                 {/* `truncate` (issue #2056): the untruncated title wrapped to
                     3 lines / 72px in an 82px pane. */}
-                <span className="truncate font-semibold text-display tracking-wide text-parchment">
+                <span className="truncate type-body font-semibold text-parchment">
                     {title} {countText}
                 </span>
                 {warning && (

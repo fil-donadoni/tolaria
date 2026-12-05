@@ -251,13 +251,13 @@ export default function LimitedDraftRoom({
                 ) : (
                     <div className="flex min-h-0 flex-1 flex-col gap-3">
                         <div className="flex items-center justify-between gap-2">
-                            <h2 className="heading-panel text-base tracking-[0.16em] uppercase">
+                            <h2 className="heading-panel text-base tracking-caps uppercase">
                                 Your Sealed Pool ({pool.length})
                             </h2>
                             <Link
                                 to="/limited/$eventId/build"
                                 params={{ eventId }}
-                                className="rounded-sm px-2 py-1 text-xs tracking-[0.14em] text-accent-strong uppercase transition-colors hover:text-parchment"
+                                className="rounded-sm px-2 py-1 text-xs tracking-caps text-accent-strong uppercase transition-colors hover:text-parchment"
                             >
                                 Build your deck →
                             </Link>

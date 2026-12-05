@@ -111,7 +111,9 @@ export default function SaveDeckBar({
                     {foldableActions}
                 </span>
             )}
-            <span className="text-label">{cardCount} cards</span>
+            <span className="type-label text-text-disabled">
+                {cardCount} cards
+            </span>
             {featured}
             <input
                 type="text"
@@ -133,7 +135,7 @@ export default function SaveDeckBar({
                 `color-contrast` serious that held the deck-builder budget above
                 zero at desktop and both tablet viewports. 85% measures 6.04:1
                 and is visually indistinguishable at this size. */}
-            <span className="text-label text-accent/85 hidden md:inline short-viewport:hidden">
+            <span className="type-label text-accent/85 hidden md:inline short-viewport:hidden">
                 Auto-saved
             </span>
             {undo && (

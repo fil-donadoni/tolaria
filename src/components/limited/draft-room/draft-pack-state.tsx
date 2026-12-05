@@ -26,7 +26,7 @@ export default function DraftPackState({
         <span
             data-slot="draft-pack-state"
             className={cn(
-                "flex min-w-0 items-center gap-1.5 truncate text-[11px] tracking-widest text-text-muted uppercase",
+                "flex min-w-0 items-center gap-1.5 truncate type-label text-text-muted",
                 className
             )}
         >
