@@ -93,18 +93,12 @@ export default function AppHeaderProfile() {
                         autoFocus
                         className="h-8 w-48"
                     />
-                    <Button
-                        type="submit"
-                        variant="primary"
-                        size="sm"
-                        disabled={saving}
-                    >
+                    <Button type="submit" variant="primary" disabled={saving}>
                         {saving ? "Saving…" : "Save"}
                     </Button>
                     <Button
                         type="button"
                         variant="secondary"
-                        size="sm"
                         onClick={() => setEditing(false)}
                     >
                         Cancel
@@ -119,8 +113,8 @@ export default function AppHeaderProfile() {
                 <div className="flex flex-col leading-tight">
                     <Button
                         type="button"
-                        variant="link"
-                        size="xs"
+                        variant="ghost"
+                        size="small"
                         // The profile entry point's stable seam, carried here
                         // AND on the bottom nav's `Me` trigger
                         // (`app-bottom-nav-me.tsx`): the shell renders exactly
@@ -172,7 +166,6 @@ export default function AppHeaderProfile() {
             <Button
                 type="button"
                 variant="secondary"
-                size="sm"
                 className="min-h-[var(--control-h)] short-viewport:px-1.5 short-viewport:py-0.5"
                 onClick={() => void navigate({ to: "/settings" })}
                 title="Settings"
@@ -183,7 +176,6 @@ export default function AppHeaderProfile() {
             <Button
                 type="button"
                 variant="secondary"
-                size="sm"
                 className="min-h-[var(--control-h)] short-viewport:px-1.5 short-viewport:py-0.5"
                 onClick={() => void handleSignOut()}
                 disabled={signingOut}

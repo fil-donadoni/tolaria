@@ -82,7 +82,7 @@ export default function LimitedTablePanel({
                 <Button
                     type="button"
                     variant="secondary"
-                    size="xs"
+                    size="small"
                     onClick={() => setRingOpen(true)}
                 >
                     View Table

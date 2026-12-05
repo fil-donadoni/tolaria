@@ -172,7 +172,6 @@ export default function ConvokeCreatureDialog({
                 <Button
                     type="button"
                     variant="primary"
-                    size="sm"
                     disabled={isPending || !requirementMet}
                     onClick={() => void handleConfirm()}
                 >

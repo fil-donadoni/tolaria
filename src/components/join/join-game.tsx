@@ -129,6 +129,7 @@ export default function JoinGame({ gameId }: JoinGameProps) {
                             message={reason}
                             action={
                                 <Button
+                                    size="large"
                                     variant="secondary"
                                     onClick={backToLobby}
                                 >
@@ -190,7 +191,6 @@ export default function JoinGame({ gameId }: JoinGameProps) {
                             <div className="flex justify-end">
                                 <Button
                                     variant="primary"
-                                    size="sm"
                                     onClick={handleNewDeck}
                                 >
                                     + New Deck
@@ -225,10 +225,15 @@ export default function JoinGame({ gameId }: JoinGameProps) {
                 </div>
 
                 <div className="flex justify-end gap-2">
-                    <Button variant="secondary" onClick={backToLobby}>
+                    <Button
+                        size="large"
+                        variant="secondary"
+                        onClick={backToLobby}
+                    >
                         Cancel
                     </Button>
                     <Button
+                        size="large"
                         onClick={handleJoin}
                         disabled={
                             isBusy || !selectedDeck || !selectedDeck.isLegal

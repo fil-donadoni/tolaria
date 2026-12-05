@@ -27,7 +27,6 @@ export default function VerdictDisagreementGroup({
             <Button
                 type="button"
                 variant="ghost"
-                size="sm"
                 aria-expanded={open}
                 onClick={() => setOpen((was) => !was)}
                 className="self-start text-left font-semibold"

@@ -1,7 +1,9 @@
-// Buttons: the three coexisting systems, then the proposed unified matrix.
+// Buttons: the one definitive form (issue #11624), then the hand-made
+// stragglers still waiting for the shared button.
+import { FastForward, Settings, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CloseButton } from "@/components/ui/close-button";
 import { Keycap } from "@/components/ui/keycap";
-import ActionButton from "~/components/board/action-button";
 import { HOTKEYS } from "~/lib/hotkeys";
 import { Section, Specimen, Sub, Where } from "./lib";
 import { V4_ZONE_CTA_PLATE } from "~/lib/board-chrome-v4";
@@ -11,6 +13,10 @@ function Row({ children }: { children: React.ReactNode }) {
     return <div className="flex flex-wrap items-center gap-2">{children}</div>;
 }
 
+const TONES = ["primary", "secondary", "ghost", "destructive"] as const;
+const SIZES = ["small", "regular", "large"] as const;
+const SQUARES = ["icon-small", "icon-regular", "icon-large"] as const;
+
 export function ButtonsSection() {
     return (
         <Section
@@ -19,20 +25,108 @@ export function ButtonsSection() {
             title="Buttons"
             blurb={
                 <>
-                    Three systems coexist: the forged-plate{" "}
-                    <code>.btn-tone-*</code> (42 uses/21 files, lobby-heavy),
-                    the shadcn <code>&lt;Button&gt;</code> cva (10 uses/5
-                    files), and ad-hoc board plates (~30 recipes). Proposal: ONE
-                    component — <code>ui/Button</code> re-mapped onto the
-                    forged-plate tones; shadcn keeps behaviour/accessibility,
-                    all colour from the plate classes. Board's{" "}
-                    <code>ActionButton</code> becomes a thin re-export.
+                    ONE component, <code>ui/Button</code>: four tones, three
+                    sizes (<code>regular</code> is the default), an icon-only
+                    square in the same three sizes, an optional keycap, one
+                    radius. Colour comes from the <code>.btn-tone-*</code>{" "}
+                    plates; base-ui keeps behaviour and accessibility. One close
+                    button (<code>ui/CloseButton</code>). Navigation is a real
+                    link (<code>.text-link</code>), never a button tone. The
+                    hand-made plates below are the stragglers still migrating to
+                    it.
                 </>
             }
         >
             <Sub
+                title="The button — tone × size"
+                note="ui/button.tsx · tones primary/secondary/ghost/destructive · sizes small/regular/large (issue #11624)"
+            >
+                <Specimen
+                    label="<Button variant=… size=…>"
+                    tone="next"
+                    note="regular is the default size; disabled is the shared control-disabled plate"
+                >
+                    <div className="flex flex-col gap-3">
+                        {TONES.map((variant) => (
+                            <Row key={variant}>
+                                {SIZES.map((size) => (
+                                    <Button
+                                        key={size}
+                                        variant={variant}
+                                        size={size}
+                                    >
+                                        {`${variant} ${size}`}
+                                    </Button>
+                                ))}
+                                <Button variant={variant} disabled>
+                                    Disabled
+                                </Button>
+                            </Row>
+                        ))}
+                    </div>
+                </Specimen>
+            </Sub>
+
+            <Sub
+                title="Icon-only square and the close button"
+                note="sizes icon-small/icon-regular/icon-large · ui/close-button.tsx"
+            >
+                <Specimen
+                    label="Icon-only square in the three sizes; the one close button"
+                    tone="next"
+                    note="an icon-only button names itself with aria-label; close is the X icon on the ghost small square"
+                >
+                    <div className="flex flex-col gap-3">
+                        <Row>
+                            {SQUARES.map((size) => (
+                                <Button
+                                    key={size}
+                                    variant="secondary"
+                                    size={size}
+                                    aria-label={`Pass turn (${size})`}
+                                >
+                                    <FastForward />
+                                </Button>
+                            ))}
+                            <Button
+                                variant="ghost"
+                                size="icon-regular"
+                                aria-label="Settings"
+                            >
+                                <Settings />
+                            </Button>
+                            <Button
+                                variant="destructive"
+                                size="icon-regular"
+                                aria-label="Delete"
+                            >
+                                <Trash2 />
+                            </Button>
+                        </Row>
+                        <Row>
+                            <CloseButton />
+                            <CloseButton aria-label="Dismiss notice" />
+                        </Row>
+                    </div>
+                </Specimen>
+            </Sub>
+
+            <Sub
+                title="Text link"
+                note="index.css .text-link · the retired link tone, on a real <a> / router <Link>"
+            >
+                <Specimen label="A link navigates; a button acts" tone="next">
+                    <Row>
+                        <a href="#buttons" className="text-link text-sm">
+                            ← Back to Limited Events
+                        </a>
+                    </Row>
+                </Specimen>
+            </Sub>
+
+            <Sub
                 title="System A — .btn-tone-* forged plate"
-                note="index.css:223-317 · 42 uses in 21 files"
+                note="index.css · hand-made plates still migrating"
             >
                 <Specimen label="btn-base + btn-tone-*" tone="now">
                     <Row>
@@ -55,34 +149,7 @@ export function ButtonsSection() {
                             Disabled
                         </button>
                     </Row>
-                    <Where>
-                        lobby.tsx ×7, dashboard-top-bar ×3, ActionButton (board)
-                        ×28, auth, join, limited…
-                    </Where>
-                </Specimen>
-            </Sub>
-
-            <Sub
-                title="System B — shadcn Button (cva)"
-                note="ui/button.tsx · was 10 uses in 5 files — MERGED"
-            >
-                <Specimen
-                    label="<Button variant=…> — now re-mapped onto plates"
-                    tone="next"
-                    note="retired variants: default → primary, outline → secondary; same API, plate colour"
-                >
-                    <Row>
-                        <Button>Primary</Button>
-                        <Button variant="secondary">Secondary</Button>
-                        <Button variant="ghost">Ghost</Button>
-                        <Button variant="destructive">Destructive</Button>
-                        <Button variant="link">Link</Button>
-                        <Button disabled>Disabled</Button>
-                    </Row>
-                    <Where>
-                        bug-report ×4, join ×3, cast-cost-dialog ×2,
-                        waiting-for-opponent ×2 — all migrated
-                    </Where>
+                    <Where>lobby, auth, join, limited…</Where>
                 </Specimen>
             </Sub>
 
@@ -140,65 +207,8 @@ export function ButtonsSection() {
             </Sub>
 
             <Sub
-                title="Proposed — one Button, plate tones"
-                note="ui/Button variant → tone; sizes xs/sm/default/lg/icon"
-            >
-                <Specimen
-                    label="Unified matrix"
-                    tone="next"
-                    note="colour = btn-tone plates; chrome = cva sizes + base-ui behaviour"
-                >
-                    <div className="flex flex-col gap-3">
-                        <Row>
-                            <button className="btn-base btn-tone-primary px-4 py-2 text-sm">
-                                Confirm
-                            </button>
-                            <button className="btn-base btn-tone-secondary px-4 py-2 text-sm">
-                                Cancel
-                            </button>
-                            <button className="btn-base btn-tone-destructive px-4 py-2 text-sm">
-                                Concede
-                            </button>
-                            <button className="btn-base btn-tone-ghost px-3 py-2 text-sm">
-                                Skip
-                            </button>
-                            <button
-                                disabled
-                                className="btn-base control-disabled px-4 py-2 text-sm"
-                            >
-                                Disabled
-                            </button>
-                        </Row>
-                        <Row>
-                            <button className="btn-base btn-tone-primary px-2.5 py-1 text-[0.8rem]">
-                                Small
-                            </button>
-                            <button className="btn-base btn-tone-secondary px-2.5 py-1 text-[0.8rem]">
-                                Small
-                            </button>
-                            <button className="btn-base btn-tone-destructive px-2 py-0.5 text-xs">
-                                xs
-                            </button>
-                            <button className="text-xs text-text-muted underline-offset-4 hover:text-parchment hover:underline">
-                                Link tone
-                            </button>
-                        </Row>
-                    </div>
-                    <p className="mt-3 text-xs text-text-muted">
-                        Migration: <code>variant=&quot;default&quot;</code> →
-                        primary, <code>outline</code> → secondary, destructive/
-                        ghost keep names, bespoke display plates →
-                        primary/danger sm, circle pickers stay bespoke (card
-                        numerals), card-overlay buttons keep their recipe
-                        (fixed: bg-surface-muted → surface-elevated), debug
-                        buttons stay debug.
-                    </p>
-                </Specimen>
-            </Sub>
-
-            <Sub
                 title="Keycap — a control's hotkey"
-                note="ui/keycap.tsx · from the declarations in lib/hotkeys.ts (issue #9833)"
+                note="ui/keycap.tsx · from the declarations in lib/hotkeys.ts (issue #9833); a button's keycap option (issue #11624)"
             >
                 <Specimen
                     label="Keycap"
@@ -213,17 +223,16 @@ export function ButtonsSection() {
                             <Keycap hotkey={HOTKEYS.keepPriority} />
                         </Row>
                         <Row>
-                            <ActionButton
-                                onClick={() => {}}
-                                label="Pass Turn"
-                                tone="destructive"
-                                shortcut={HOTKEYS.passTurn}
-                            />
-                            <ActionButton
-                                onClick={() => {}}
-                                label="Pass"
-                                shortcut={HOTKEYS.passPriority}
-                            />
+                            <Button
+                                size="large"
+                                variant="destructive"
+                                keycap={HOTKEYS.passTurn}
+                            >
+                                Pass Turn
+                            </Button>
+                            <Button size="large" keycap={HOTKEYS.passPriority}>
+                                Pass
+                            </Button>
                         </Row>
                         {/* The icon-only control's tooltip, drawn static: the
                             live one opens on hover (ControlTooltip). */}

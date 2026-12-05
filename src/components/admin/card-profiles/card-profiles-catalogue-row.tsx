@@ -60,7 +60,7 @@ export default function CardProfilesCatalogueRow({
             <Button
                 type="button"
                 variant="ghost"
-                size="icon-sm"
+                size="icon-regular"
                 aria-label={`Sweep ${row.id}`}
                 title={`Sweep ${row.id}`}
                 onClick={onSweep}

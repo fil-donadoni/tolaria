@@ -344,10 +344,15 @@ export default function CastCostDialog({
                 )}
 
                 <div className="mt-1 flex flex-wrap items-center justify-end gap-2">
-                    <Button type="button" variant="ghost" onClick={onCancel}>
+                    <Button
+                        size="large"
+                        type="button"
+                        variant="ghost"
+                        onClick={onCancel}
+                    >
                         Cancel
                     </Button>
-                    <Button type="submit" disabled={!valid}>
+                    <Button size="large" type="submit" disabled={!valid}>
                         Cast
                     </Button>
                 </div>

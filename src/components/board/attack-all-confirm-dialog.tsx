@@ -32,7 +32,6 @@ export default function AttackAllConfirmDialog({
                 <Button
                     type="button"
                     variant="secondary"
-                    size="sm"
                     onClick={() => state.cancel()}
                 >
                     Cancel
@@ -40,7 +39,6 @@ export default function AttackAllConfirmDialog({
                 <Button
                     type="button"
                     variant="primary"
-                    size="sm"
                     autoFocus
                     onClick={() => state.confirm()}
                 >

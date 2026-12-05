@@ -1,21 +1,13 @@
-import { Button } from "@/components/ui/button";
+import { Link } from "@tanstack/react-router";
 
 /** The way back to the Limited hub, above the event header. The phase and the
  *  Games Format moved into the header's chips and the stepper (PRD #5383,
- *  issue #5389). */
-export default function LimitedEventToolbar({
-    onBack,
-}: {
-    onBack: () => void;
-}) {
+ *  issue #5389). Navigation, so a real link (issue #11624 retired the
+ *  button's `link` tone). */
+export default function LimitedEventToolbar() {
     return (
-        <Button
-            variant="link"
-            size="sm"
-            onClick={onBack}
-            className="self-start px-0"
-        >
+        <Link to="/limited" className="text-link self-start text-sm">
             ← Back to Limited Events
-        </Button>
+        </Link>
     );
 }

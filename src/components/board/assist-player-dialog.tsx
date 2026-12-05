@@ -52,7 +52,6 @@ export default function AssistPlayerDialog({
                         key={id}
                         type="button"
                         variant="primary"
-                        size="sm"
                         disabled={isPending}
                         onClick={() =>
                             void run(() =>
@@ -70,7 +69,6 @@ export default function AssistPlayerDialog({
                 <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
                     disabled={isPending}
                     onClick={() =>
                         void run(() => selectAssistPlayer({ gameId, playerId }))

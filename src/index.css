@@ -722,6 +722,16 @@
         filter: brightness(0.92);
     }
 
+    /* The text link (issue #11624): what the retired button `link` tone
+       painted, now worn by a real `<a>` / router `<Link>` — navigation is a
+       link, never a button tone. Body face, muted until hovered. */
+    .text-link {
+        @apply cursor-pointer font-sans tracking-normal text-text-muted underline-offset-4;
+    }
+    .text-link:hover {
+        @apply text-parchment underline;
+    }
+
     /* Disabled: the shared `control-disabled` recipe (top-level `@utility`,
        issue #11625) — the plate this block used to spell out for buttons
        only. */

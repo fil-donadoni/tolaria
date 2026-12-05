@@ -71,7 +71,6 @@ export default function NumberAmountInput({
                 <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
                     aria-label="Decrease amount"
                     disabled={disabled || amount <= min}
                     onClick={() => setAmount(clamp(amount - 1))}
@@ -103,7 +102,6 @@ export default function NumberAmountInput({
                 <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
                     aria-label="Increase amount"
                     disabled={disabled || amount >= max}
                     onClick={() => setAmount(clamp(amount + 1))}
@@ -117,7 +115,6 @@ export default function NumberAmountInput({
             <Button
                 type="button"
                 variant="primary"
-                size="sm"
                 disabled={disabled}
                 onClick={submit}
             >

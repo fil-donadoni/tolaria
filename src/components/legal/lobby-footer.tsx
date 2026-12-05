@@ -12,8 +12,8 @@ export default function LobbyFooter() {
             <p>{LEGAL_TAGLINE}</p>
             <Button
                 type="button"
-                variant="link"
-                size="xs"
+                variant="ghost"
+                size="small"
                 onClick={() => setOpen(true)}
             >
                 {LEGAL_TITLE}

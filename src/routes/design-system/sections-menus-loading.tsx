@@ -55,7 +55,7 @@ export function MenusLoadingSection() {
             >
                 <DropdownMenu>
                     <DropdownMenuTrigger
-                        render={<Button variant="secondary" size="sm" />}
+                        render={<Button variant="secondary" />}
                     >
                         Deck actions
                     </DropdownMenuTrigger>
@@ -113,7 +113,7 @@ export function MenusLoadingSection() {
                 <div className="flex flex-wrap gap-3">
                     <AlertDialog>
                         <AlertDialogTrigger
-                            render={<Button variant="secondary" size="sm" />}
+                            render={<Button variant="secondary" />}
                         >
                             Leave the draft
                         </AlertDialogTrigger>
@@ -134,7 +134,7 @@ export function MenusLoadingSection() {
                     </AlertDialog>
                     <AlertDialog>
                         <AlertDialogTrigger
-                            render={<Button variant="destructive" size="sm" />}
+                            render={<Button variant="destructive" />}
                         >
                             Delete deck
                         </AlertDialogTrigger>

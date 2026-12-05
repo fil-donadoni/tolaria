@@ -91,7 +91,7 @@ export default function LimitedEventHeroCard({
                 <Button
                     type="button"
                     variant="primary"
-                    size="lg"
+                    size="large"
                     data-hero-cta={cta.kind}
                     disabled={cta.kind === "waiting" || pending}
                     onClick={handlerFor(cta.kind)}
@@ -103,7 +103,6 @@ export default function LimitedEventHeroCard({
                 <Button
                     type="button"
                     variant="secondary"
-                    size="sm"
                     data-hero-secondary={secondary.kind}
                     disabled={pending}
                     onClick={handlerFor(secondary.kind)}
@@ -115,7 +114,6 @@ export default function LimitedEventHeroCard({
                 <Button
                     type="button"
                     variant="secondary"
-                    size="sm"
                     data-hero-leave
                     disabled={pending}
                     onClick={onLeave}

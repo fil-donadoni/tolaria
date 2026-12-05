@@ -20,7 +20,6 @@ export default function BotFindingCopyButton({
         <Button
             type="button"
             variant="secondary"
-            size="sm"
             data-bot-finding-copy=""
             aria-label={label}
             onClick={() => {

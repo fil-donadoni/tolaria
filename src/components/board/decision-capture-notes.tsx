@@ -70,7 +70,6 @@ export default function DecisionCaptureNotes({
             <Button
                 type="button"
                 variant="secondary"
-                size="sm"
                 aria-expanded={open}
                 onClick={() => setOpen((o) => !o)}
             >
@@ -89,7 +88,6 @@ export default function DecisionCaptureNotes({
                     />
                     <Button
                         type="button"
-                        size="sm"
                         variant="secondary"
                         disabled={planDraft.trim() === ""}
                         onClick={statePlan}
@@ -114,7 +112,6 @@ export default function DecisionCaptureNotes({
                             <div className="flex gap-1.5">
                                 <Button
                                     type="button"
-                                    size="sm"
                                     variant="secondary"
                                     disabled={comment.trim() === ""}
                                     onClick={() => annotate("comment")}
@@ -123,7 +120,6 @@ export default function DecisionCaptureNotes({
                                 </Button>
                                 <Button
                                     type="button"
-                                    size="sm"
                                     variant="secondary"
                                     onClick={() => annotate("obvious")}
                                 >

@@ -22,7 +22,6 @@ export default function VerdictPairFilter({
                 <Button
                     key={filter.id}
                     type="button"
-                    size="sm"
                     variant={filter.id === value ? "primary" : "secondary"}
                     aria-pressed={filter.id === value}
                     onClick={() => onChange(filter.id)}

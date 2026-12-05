@@ -49,7 +49,6 @@ export default function BotFindingSnoozeControl({
                     />
                     <Button
                         type="submit"
-                        size="sm"
                         variant="secondary"
                         disabled={pending || reason.trim() === ""}
                     >
@@ -59,7 +58,6 @@ export default function BotFindingSnoozeControl({
             ) : (
                 <Button
                     type="button"
-                    size="sm"
                     variant="secondary"
                     disabled={pending}
                     onClick={() => run(unsnooze({ id: finding._id }))}

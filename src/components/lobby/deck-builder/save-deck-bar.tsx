@@ -90,7 +90,7 @@ export default function SaveDeckBar({
                 <Button
                     type="button"
                     variant="ghost"
-                    size="xs"
+                    size="small"
                     onClick={onBack}
                     className="hidden short-viewport:inline-flex"
                 >
@@ -138,7 +138,6 @@ export default function SaveDeckBar({
                     <Button
                         type="button"
                         variant="destructive"
-                        size="sm"
                         onClick={onDelete}
                         className="md:px-4 md:py-2 md:text-sm short-viewport:px-2 short-viewport:py-1 short-viewport:text-xs"
                     >
@@ -148,7 +147,6 @@ export default function SaveDeckBar({
                 <Button
                     type="submit"
                     variant="primary"
-                    size="sm"
                     className="md:px-4 md:py-2 md:text-sm short-viewport:px-2 short-viewport:py-1 short-viewport:text-xs"
                 >
                     Done

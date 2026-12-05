@@ -60,10 +60,16 @@ export default function MultiModePicker({
             dismissable
             footer={
                 <div className="flex justify-end gap-2">
-                    <Button type="button" variant="ghost" onClick={onCancel}>
+                    <Button
+                        size="large"
+                        type="button"
+                        variant="ghost"
+                        onClick={onCancel}
+                    >
                         Cancel
                     </Button>
                     <Button
+                        size="large"
                         type="button"
                         variant="primary"
                         disabled={!canConfirm}

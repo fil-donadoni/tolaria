@@ -5,8 +5,8 @@ import type { LobbyDeck } from "~/lib/deckTypes";
 import { cardBase } from "~/lib/cardSizing";
 import { computeDeckStats } from "~/lib/deckStats";
 import ManaSymbol from "../cards/mana-symbol";
-import ActionButton from "../board/action-button";
-import { Button } from "../ui/button";
+import { ArrowLeft } from "lucide-react";
+import { Button } from "~/components/ui/button";
 import { Banner } from "../ui/banner";
 import GameDialog from "../ui/game-dialog";
 import DeckStatsCurveChart from "../deckbuilder/deck-stats-curve-chart";
@@ -69,11 +69,10 @@ export default function DeckDetail({
             <SurfaceReadyMarker />
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-4">
                 <div className="flex items-center gap-3">
-                    <ActionButton
-                        onClick={onBack}
-                        label="← Back"
-                        tone="ghost"
-                    />
+                    <Button size="large" variant="ghost" onClick={onBack}>
+                        <ArrowLeft aria-hidden />
+                        Back
+                    </Button>
                     <h1 className="text-xl font-bold text-display text-parchment">
                         {deck.name}
                     </h1>
@@ -103,20 +102,25 @@ export default function DeckDetail({
                     )}
                     <div className="flex items-center gap-2 md:ml-auto">
                         {onEdit && (
-                            <ActionButton
+                            <Button
+                                size="large"
+                                variant="secondary"
                                 onClick={onEdit}
-                                label="Edit"
-                                tone="secondary"
-                            />
+                            >
+                                Edit
+                            </Button>
                         )}
                         {onDelete && (
-                            <ActionButton
+                            <Button
+                                size="large"
+                                variant="destructive"
                                 onClick={() => setConfirmDelete(true)}
-                                label="Delete"
-                                tone="destructive"
-                            />
+                            >
+                                Delete
+                            </Button>
                         )}
                         <Button
+                            size="large"
                             variant="primary"
                             onClick={onSelect}
                             // The walk seam for this page's primary action
@@ -187,19 +191,23 @@ export default function DeckDetail({
                 subtitle="This action cannot be undone."
             >
                 <div className="flex justify-end gap-2 mt-4">
-                    <ActionButton
+                    <Button
+                        size="large"
+                        variant="secondary"
                         onClick={() => setConfirmDelete(false)}
-                        label="Cancel"
-                        tone="secondary"
-                    />
-                    <ActionButton
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        size="large"
+                        variant="destructive"
                         onClick={() => {
                             setConfirmDelete(false);
                             onDelete?.();
                         }}
-                        label="Delete"
-                        tone="destructive"
-                    />
+                    >
+                        Delete
+                    </Button>
                 </div>
             </GameDialog>
         </div>

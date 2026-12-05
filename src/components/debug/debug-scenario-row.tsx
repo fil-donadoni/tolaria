@@ -65,7 +65,7 @@ export default function DebugScenarioRow({
                 // every control on the surface was `secondary`.
                 <DebugButton
                     variant="primary"
-                    size="sm"
+                    size="regular"
                     onClick={onLoad}
                     disabled={disabled}
                     title={`Load "${row.label}" into this game`}
@@ -84,7 +84,7 @@ export default function DebugScenarioRow({
             {onTest && (
                 <DebugButton
                     variant="primary"
-                    size="sm"
+                    size="regular"
                     onClick={onTest}
                     disabled={disabled}
                     title="Start a fresh solo game on this scenario"

@@ -36,7 +36,6 @@ export default function BotFindingReproducers({
                             <Button
                                 type="button"
                                 variant="secondary"
-                                size="sm"
                                 data-bot-finding-launch=""
                                 disabled={launchingId !== null}
                                 onClick={() => onLaunch(action.launch)}

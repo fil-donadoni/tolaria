@@ -29,7 +29,7 @@ export default function ErrorCopyButton({
         <Button
             type="button"
             variant="destructive"
-            size="xs"
+            size="small"
             onClick={handleCopy}
             className="min-h-[max(var(--touch-min),1.5rem)] min-w-[max(var(--touch-min),1.5rem)] rounded-sm"
         >

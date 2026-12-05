@@ -29,7 +29,7 @@ export default function AdminScopeRail({
             <Button
                 type="button"
                 variant="ghost"
-                size="xs"
+                size="small"
                 aria-expanded={open}
                 aria-label={open ? "Collapse rail" : "Expand rail"}
                 onClick={onToggle}

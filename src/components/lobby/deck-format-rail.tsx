@@ -38,6 +38,7 @@ export default function DeckFormatRail({
                 const on = format === value;
                 return (
                     <Button
+                        size="large"
                         key={format}
                         type="button"
                         role="radio"

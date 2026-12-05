@@ -110,7 +110,7 @@ export default function PickRatingsRow({
                 <Button
                     type="button"
                     variant="ghost"
-                    size="xs"
+                    size="small"
                     id={openId}
                     aria-haspopup="dialog"
                 >

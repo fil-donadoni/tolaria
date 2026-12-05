@@ -125,7 +125,6 @@ export default function CastAlternativeHandCostDialog({
                 <Button
                     type="button"
                     variant="primary"
-                    size="sm"
                     disabled={isPending || selected.length !== total}
                     onClick={() => void handleConfirm()}
                 >

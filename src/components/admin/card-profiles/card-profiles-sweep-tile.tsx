@@ -44,7 +44,7 @@ export default function CardProfilesSweepTile({
                     <Button
                         type="button"
                         variant="ghost"
-                        size="xs"
+                        size="small"
                         disabled={disabled}
                         aria-label={`Confirm ${card.name}`}
                         onClick={onConfirm}

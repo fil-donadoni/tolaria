@@ -307,7 +307,7 @@ export default function CardProfileFocusEditor({
                 <Button
                     type="button"
                     variant="ghost"
-                    size="xs"
+                    size="small"
                     onClick={() => onPrev?.()}
                     disabled={pending || onPrev === null}
                 >
@@ -316,7 +316,7 @@ export default function CardProfileFocusEditor({
                 <Button
                     type="button"
                     variant="primary"
-                    size="xs"
+                    size="small"
                     onClick={() => void reviewedAndNext()}
                     disabled={pending}
                 >
@@ -325,7 +325,7 @@ export default function CardProfileFocusEditor({
                 <Button
                     type="button"
                     variant="secondary"
-                    size="xs"
+                    size="small"
                     onClick={() => void save(reviewed)}
                     disabled={pending}
                 >
@@ -334,7 +334,7 @@ export default function CardProfileFocusEditor({
                 <Button
                     type="button"
                     variant="ghost"
-                    size="xs"
+                    size="small"
                     onClick={onNext}
                     disabled={pending}
                 >
@@ -343,7 +343,7 @@ export default function CardProfileFocusEditor({
                 <Button
                     type="button"
                     variant="ghost"
-                    size="xs"
+                    size="small"
                     onClick={() => void clear()}
                     disabled={pending || card.dbProfile === null}
                 >

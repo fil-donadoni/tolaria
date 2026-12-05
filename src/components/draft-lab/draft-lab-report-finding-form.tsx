@@ -47,7 +47,7 @@ export default function DraftLabReportFindingForm({
                 onChange={(e) => setNote(e.target.value)}
             />
             <div className="flex items-center gap-2">
-                <Button type="submit" size="sm" disabled={pending || reported}>
+                <Button type="submit" disabled={pending || reported}>
                     Report finding
                 </Button>
                 {reported && (

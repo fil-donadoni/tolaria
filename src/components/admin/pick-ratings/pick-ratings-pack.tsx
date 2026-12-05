@@ -103,7 +103,7 @@ export default function PickRatingsPack({
                 </label>
                 <Button
                     variant="secondary"
-                    size="xs"
+                    size="small"
                     className="ml-auto"
                     onClick={() => setRoll((n) => n + 1)}
                 >

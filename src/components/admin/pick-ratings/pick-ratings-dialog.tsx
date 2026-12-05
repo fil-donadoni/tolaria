@@ -92,19 +92,17 @@ export default function PickRatingsDialog({
                     <div className="flex w-full items-center gap-2">
                         <Button
                             variant="ghost"
-                            size="sm"
                             disabled={onPrev === null}
                             onClick={() => onPrev?.()}
                         >
                             ← Prev
                         </Button>
-                        <Button variant="primary" onClick={onNext}>
+                        <Button size="large" variant="primary" onClick={onNext}>
                             {backToName ? `← Back to ${backToName}` : "Next →"}
                         </Button>
                         {ratingSource(card) === "override" && (
                             <Button
                                 variant="ghost"
-                                size="sm"
                                 disabled={saving}
                                 onClick={() => onClear(card)}
                             >

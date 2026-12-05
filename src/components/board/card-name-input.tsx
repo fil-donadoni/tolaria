@@ -117,7 +117,6 @@ export default function CardNameInput({
             <Button
                 type="button"
                 variant="primary"
-                size="sm"
                 disabled={disabled || !isValid}
                 onClick={submit}
             >
@@ -131,7 +130,6 @@ export default function CardNameInput({
                     <Button
                         type="button"
                         variant="secondary"
-                        size="sm"
                         onClick={names.retry}
                     >
                         Retry

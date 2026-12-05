@@ -33,12 +33,7 @@ export default function VerdictPositionDetail({
             className="flex min-w-0 flex-col gap-4"
         >
             <div>
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={onBack}
-                >
+                <Button type="button" variant="ghost" onClick={onBack}>
                     ← All positions
                 </Button>
             </div>
@@ -79,7 +74,6 @@ export default function VerdictPositionDetail({
                         <Button
                             type="button"
                             variant="secondary"
-                            size="sm"
                             onClick={() => setResolvingAgain(true)}
                         >
                             Resolve again

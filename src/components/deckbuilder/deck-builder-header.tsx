@@ -86,7 +86,7 @@ export default function DeckBuilderHeader({
                     : "short-viewport:hidden"
             )}
         >
-            <Button variant="ghost" size="sm" onClick={onBack}>
+            <Button variant="ghost" onClick={onBack}>
                 {backLabel}
             </Button>
             <h1 className="text-lg short-viewport:text-sm font-semibold text-display tracking-wide text-parchment">

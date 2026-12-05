@@ -38,6 +38,7 @@ export default function DetachedPoolDeckBuilder({
                         message="This deck has no Pool to build from."
                         action={
                             <Button
+                                size="large"
                                 variant="secondary"
                                 onClick={() =>
                                     void navigate({

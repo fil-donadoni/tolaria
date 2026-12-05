@@ -54,6 +54,7 @@ export default function ZoneColumnsSheet({
                 aria-label={`New ${zoneLabel} column name`}
             />
             <Button
+                size="large"
                 type="submit"
                 variant="secondary"
                 aria-label={`Create ${zoneLabel} column`}

@@ -201,7 +201,6 @@ export default function GameOverDialog({
                     <Button
                         type="button"
                         variant="primary"
-                        size="sm"
                         onClick={() => setSideboarding(true)}
                         className="mt-3 w-full"
                     >
@@ -215,6 +214,7 @@ export default function GameOverDialog({
                     />
                 )}
                 <Button
+                    size="large"
                     type="button"
                     variant={interstitial ? "secondary" : "primary"}
                     onClick={handleLeave}

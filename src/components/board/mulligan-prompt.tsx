@@ -105,7 +105,6 @@ export default function MulliganPrompt({
                             <Button
                                 type="button"
                                 variant="primary"
-                                size="sm"
                                 onClick={onKeep}
                                 disabled={isBusy}
                             >
@@ -114,7 +113,6 @@ export default function MulliganPrompt({
                             <Button
                                 type="button"
                                 variant="destructive"
-                                size="sm"
                                 onClick={onMull}
                                 disabled={isBusy || nextHandSize < 0}
                             >

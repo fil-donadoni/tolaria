@@ -12,7 +12,6 @@ import { useViewportMode } from "~/hooks/useViewportMode";
 import { limitedEventName } from "~/lib/limitedEventName";
 import { cn } from "~/lib/utils";
 import { PanelHeader, PanelBody } from "~/components/ui/panel";
-import { Button } from "@/components/ui/button";
 import LoadingScreen from "~/components/ui/loading-screen";
 import SurfaceReadyMarker from "~/components/ui/surface-ready-marker";
 import ErrorState from "~/components/ui/error-state";
@@ -122,16 +121,12 @@ export default function LimitedDraftRoom({
                     <ErrorState
                         message="This event no longer exists — it may have been cancelled."
                         action={
-                            <Button
-                                variant="link"
-                                size="sm"
-                                onClick={() =>
-                                    void navigate({ to: "/limited" })
-                                }
-                                className="self-start"
+                            <Link
+                                to="/limited"
+                                className="text-link self-start text-xs"
                             >
                                 ← Back to Limited Events
-                            </Button>
+                            </Link>
                         }
                     />
                 </PanelBody>

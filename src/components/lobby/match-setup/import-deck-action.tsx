@@ -16,12 +16,7 @@ export default function ImportDeckAction({
     const [open, setOpen] = useState(false);
     return (
         <>
-            <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setOpen(true)}
-            >
+            <Button type="button" variant="ghost" onClick={() => setOpen(true)}>
                 Import deck
             </Button>
             {open && (

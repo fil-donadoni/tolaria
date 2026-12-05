@@ -98,13 +98,17 @@ export default function WaitingForOpponent({
                         action={
                             <span className="flex flex-wrap items-center justify-center gap-2">
                                 {joinCode && (
-                                    <Button onClick={handleCopyCode}>
+                                    <Button
+                                        size="large"
+                                        onClick={handleCopyCode}
+                                    >
                                         {codeCopied
                                             ? "Code copied!"
                                             : "Copy join code"}
                                     </Button>
                                 )}
                                 <Button
+                                    size="large"
                                     variant={joinCode ? "secondary" : "primary"}
                                     onClick={handleShare}
                                 >
@@ -117,7 +121,7 @@ export default function WaitingForOpponent({
                     />
                 </PanelBody>
                 <PanelFooter className="justify-center">
-                    <Button variant="secondary" onClick={onLeave}>
+                    <Button size="large" variant="secondary" onClick={onLeave}>
                         Leave
                     </Button>
                 </PanelFooter>

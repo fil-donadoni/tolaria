@@ -69,6 +69,7 @@ export default function ManaTapOtherBanner({
                     </p>
                     <div className="mt-2 flex justify-end">
                         <Button
+                            size="large"
                             variant="ghost"
                             className="px-3 py-1 text-xs"
                             onClick={onCancel}

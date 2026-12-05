@@ -144,7 +144,6 @@ export default function PlaybookReviewPanel() {
                     {loaded !== null && (
                         <Button
                             type="button"
-                            size="sm"
                             variant="secondary"
                             onClick={download}
                         >
@@ -158,12 +157,7 @@ export default function PlaybookReviewPanel() {
                             Resumed from this browser: {loaded.name},{" "}
                             {rulings.size} of {positions.length} ruled.
                         </span>
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            onClick={forget}
-                        >
+                        <Button type="button" variant="ghost" onClick={forget}>
                             Clear saved review
                         </Button>
                     </div>

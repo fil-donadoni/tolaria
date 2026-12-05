@@ -60,10 +60,8 @@ function DensitySpecimens() {
                             </p>
                         </PanelBody>
                         <PanelFooter>
-                            <Button size="sm" variant="secondary">
-                                Cancel
-                            </Button>
-                            <Button size="sm">Confirm</Button>
+                            <Button variant="secondary">Cancel</Button>
+                            <Button>Confirm</Button>
                         </PanelFooter>
                     </Panel>
                     <p className="mt-1 text-[10px] text-text-disabled">
@@ -106,11 +104,8 @@ function ControlHeightSpecimens() {
                 </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-                <Button size="sm" variant="secondary">
-                    sm · --control-h-sm
-                </Button>
-                <Button size="default">default · --control-h</Button>
-                <Button size="lg">lg · --control-h</Button>
+                <Button variant="secondary">regular · --control-h-sm</Button>
+                <Button size="large">large · --control-h</Button>
                 <span className="segment-pill segment-active">segment</span>
                 <span className="segment-pill segment-inactive">segment</span>
             </div>
@@ -198,10 +193,8 @@ export function V3Sections() {
                             </p>
                         </PanelBody>
                         <PanelFooter>
-                            <Button size="sm" variant="secondary">
-                                Cancel
-                            </Button>
-                            <Button size="sm">Confirm</Button>
+                            <Button variant="secondary">Cancel</Button>
+                            <Button>Confirm</Button>
                         </PanelFooter>
                     </Panel>
                 </Specimen>

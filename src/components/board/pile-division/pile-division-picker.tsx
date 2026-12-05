@@ -337,7 +337,6 @@ export default function PileDivisionPicker({
                         <Button
                             type="button"
                             variant="primary"
-                            size="sm"
                             disabled={busy}
                             onClick={() => takePile("A")}
                         >
@@ -346,7 +345,6 @@ export default function PileDivisionPicker({
                         <Button
                             type="button"
                             variant="primary"
-                            size="sm"
                             disabled={busy}
                             onClick={() => takePile("B")}
                         >
@@ -365,7 +363,6 @@ export default function PileDivisionPicker({
                         <Button
                             type="button"
                             variant="primary"
-                            size="sm"
                             disabled={!canConfirm}
                             onClick={submitDivide}
                         >

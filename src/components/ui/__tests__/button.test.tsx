@@ -6,7 +6,8 @@
 // by `src/__tests__/design-tokens.test.ts` — because happy-dom resolves no
 // custom property and would report every one of them as an empty string.
 import { describe, it, expect } from "vitest";
-import { render } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
+import { HOTKEYS } from "~/lib/hotkeys";
 import { Button } from "../button";
 
 /** Token-exact membership (issue #2666). A bare `toContain` on `className` is
@@ -38,15 +39,12 @@ describe("Button — v4 tones (ADR 0103 §3)", () => {
         expect(classTokens(renderButton({ variant }))).toContain(recipe);
     });
 
-    // `link` is the one variant that is not a plate at all — it carries its
-    // utilities inline rather than a `.btn-tone-*` recipe, and must stay
-    // chromeless (six call sites: footer legal links, event toolbars).
-    it("variant link stays chromeless — no tone plate, transparent border", () => {
+    // Issue #11624: the four tones ARE the family — navigation is a real
+    // link (`.text-link`), never a button tone.
+    it("offers no link tone (a type error, checked by tsc)", () => {
+        // @ts-expect-error the `link` tone is retired (issue #11624)
         const tokens = classTokens(renderButton({ variant: "link" }));
-        expect(tokens.some((t) => t.startsWith("btn-tone-"))).toBe(false);
-        expect(tokens).toContain("border-transparent");
-        expect(tokens).toContain("bg-transparent");
-        expect(tokens).toContain("shadow-none");
+        expect(tokens.some((t) => t.includes("underline"))).toBe(false);
     });
 
     it("defaults to the primary plate when no variant is given", () => {
@@ -66,7 +64,6 @@ describe("Button — v4 tones (ADR 0103 §3)", () => {
             "secondary",
             "destructive",
             "ghost",
-            "link",
         ] as const) {
             const tokens = classTokens(renderButton({ variant }));
             expect(tokens, variant).toContain("btn-base");
@@ -78,32 +75,54 @@ describe("Button — v4 tones (ADR 0103 §3)", () => {
     });
 });
 
-describe("Button — v4 40/48 rungs (ADR 0103)", () => {
+describe("Button — three sizes, an icon-only square in each (issue #11624)", () => {
+    // The names say what each rung is FOR; the values are today's (the
+    // rename moved no pixel): `regular` was `sm`, `small` was `xs`, `large`
+    // was `default`.
+    it("the retired size names are type errors (checked by tsc)", () => {
+        const retired = [
+            // @ts-expect-error `sm` is now `regular` (issue #11624)
+            renderButton({ size: "sm" }),
+            // @ts-expect-error `xs` is now `small`
+            renderButton({ size: "xs" }),
+            // @ts-expect-error `default` is now `large`
+            renderButton({ size: "default" }),
+            // @ts-expect-error `lg` folded into `large`
+            renderButton({ size: "lg" }),
+            // @ts-expect-error `icon` is now `icon-large`
+            renderButton({ size: "icon" }),
+            // @ts-expect-error `icon-sm` is now `icon-regular`
+            renderButton({ size: "icon-sm" }),
+            // @ts-expect-error `icon-xs` is now `icon-small`
+            renderButton({ size: "icon-xs" }),
+        ];
+        expect(retired).toHaveLength(7);
+    });
+
+    it("defaults to the regular rung, on the dense control token", () => {
+        expect(classTokens(renderButton())).toContain(
+            "min-h-[var(--control-h-sm)]"
+        );
+        expect(classTokens(renderButton({ size: "regular" }))).toContain(
+            "min-h-[var(--control-h-sm)]"
+        );
+    });
+
     // The rung is `max(--control-h, 40px)`, NOT a flat 40px. `--control-h` is
     // 44px on a coarse pointer (WCAG 2.5.8) and 32px on a fine one, so the
     // `max()` raises the desktop rung to 40 and leaves the touch rung at 44.
     // A flat 40px would have SHRUNK every touch target by 4px — the one
     // direction this rung must never move.
-    it("the default rung floors at 40px without shrinking the touch rung", () => {
-        expect(classTokens(renderButton({ size: "default" }))).toContain(
-            "min-h-[max(var(--control-h),40px)]"
-        );
-    });
-
-    it("the lg rung is the 48px plate", () => {
-        expect(classTokens(renderButton({ size: "lg" }))).toContain("min-h-12");
-    });
-
-    it("defaults to the default rung", () => {
-        expect(classTokens(renderButton())).toContain(
+    it("the large rung floors at 40px without shrinking the touch rung", () => {
+        expect(classTokens(renderButton({ size: "large" }))).toContain(
             "min-h-[max(var(--control-h),40px)]"
         );
     });
 
     // Issue #2792: the dense rungs keep their fixed-px plate on a fine pointer
     // and carry the `--touch-min` floor (0px fine, 44px coarse) on both axes.
-    it.each(["icon", "icon-sm", "icon-xs", "xs"] as const)(
-        "size %s carries the --touch-min floor, not the v4 plate rung",
+    it.each(["small", "icon-small", "icon-regular", "icon-large"] as const)(
+        "size %s carries the --touch-min floor, not the large rung",
         (size) => {
             const tokens = classTokens(renderButton({ size }));
             expect(tokens).toContain("min-h-[var(--touch-min)]");
@@ -112,10 +131,51 @@ describe("Button — v4 40/48 rungs (ADR 0103)", () => {
         }
     );
 
-    it("the sm rung stays on the dense control token", () => {
-        expect(classTokens(renderButton({ size: "sm" }))).toContain(
-            "min-h-[var(--control-h-sm)]"
-        );
+    it.each([
+        ["icon-small", "size-6"],
+        ["icon-regular", "size-7"],
+        ["icon-large", "size-8"],
+    ] as const)("the %s square is %s, no padding", (size, square) => {
+        const tokens = classTokens(renderButton({ size }));
+        expect(tokens).toContain(square);
+        expect(tokens).toContain("p-0");
+    });
+});
+
+describe("Button — keycap option (issue #11624; the keycap never names it, issues #9088, #9833)", () => {
+    // Since PR #8958 gave Pass Turn the text shortcut `P`, a text hint leaked
+    // into the accessible name ("Pass Turn [P]") and `check:ui`'s game-board
+    // assertion — `role=button name="Pass Turn"` — stopped finding it.
+    it.each([
+        ["passTurn", "P"],
+        ["passPriority", "Space"],
+        ["passUntilAction", "Enter"],
+    ] as const)(
+        "a %s keycap leaves the accessible name as the label alone",
+        (id, aria) => {
+            render(<Button keycap={HOTKEYS[id]}>Pass Turn</Button>);
+            const button = screen.getByRole("button", { name: "Pass Turn" });
+            expect(button.getAttribute("aria-keyshortcuts")).toBe(aria);
+            cleanup();
+        }
+    );
+
+    it("draws the declared key as the shared keycap after the label", () => {
+        render(<Button keycap={HOTKEYS.passTurn}>Pass Turn</Button>);
+        const button = screen.getByRole("button", { name: "Pass Turn" });
+        const cap = button.querySelector('[data-slot="keycap"]');
+        expect(cap?.getAttribute("aria-hidden")).toBe("true");
+        expect(cap?.querySelector('[data-slot="kbd"]')?.textContent).toBe("P");
+        expect(button.textContent).not.toContain("[P]");
+        cleanup();
+    });
+
+    it("no keycap, no cap and no aria-keyshortcuts", () => {
+        render(<Button>Pass</Button>);
+        const button = screen.getByRole("button", { name: "Pass" });
+        expect(button.hasAttribute("aria-keyshortcuts")).toBe(false);
+        expect(button.querySelector('[data-slot="keycap"]')).toBeNull();
+        cleanup();
     });
 });
 

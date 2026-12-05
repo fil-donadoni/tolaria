@@ -22,7 +22,6 @@ export default function LimitedNewRoute() {
                     </h1>
                     <Button
                         variant="ghost"
-                        size="sm"
                         onClick={() => void navigate({ to: "/limited" })}
                     >
                         Back to events

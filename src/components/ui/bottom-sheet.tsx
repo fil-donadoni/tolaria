@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
 import { cn } from "~/lib/utils";
+import { CloseButton } from "~/components/ui/close-button";
 
 export interface BottomSheetProps {
     open: boolean;
@@ -104,18 +104,10 @@ export default function BottomSheet({
                     <span className="text-display text-sm text-parchment">
                         {title}
                     </span>
-                    <button
-                        type="button"
+                    <CloseButton
                         onClick={onClose}
                         aria-label={`Close ${title.toLowerCase()}`}
-                        style={{
-                            minHeight: "var(--control-h)",
-                            minWidth: "var(--control-h)",
-                        }}
-                        className="flex items-center justify-center rounded-full text-text-muted hover:text-parchment"
-                    >
-                        <X className="h-4 w-4" />
-                    </button>
+                    />
                 </div>
                 <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
                 {footer && <div className="shrink-0">{footer}</div>}

@@ -61,7 +61,6 @@ export default function LimitedEventMenu({
             <Button
                 type="button"
                 variant="secondary"
-                size="sm"
                 aria-label="Event actions"
                 aria-expanded={open}
                 onClick={() => setOpen((o) => !o)}

@@ -45,6 +45,7 @@ export default function LimitedHubNewEventTile({
             </div>
             <div className="flex flex-wrap gap-2">
                 <Button
+                    size="large"
                     type="button"
                     variant="primary"
                     className="!border-surface !bg-surface !bg-none !text-parchment disabled:!border-surface/40 disabled:!bg-surface/40 disabled:!text-parchment/70"
@@ -54,6 +55,7 @@ export default function LimitedHubNewEventTile({
                     Again: your last event
                 </Button>
                 <Button
+                    size="large"
                     type="button"
                     variant="ghost"
                     className="!text-surface"

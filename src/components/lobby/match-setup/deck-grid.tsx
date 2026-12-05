@@ -174,7 +174,11 @@ export default function DeckGrid({
             />
             {onLoadMoreArchived && (
                 <div>
-                    <Button variant="secondary" onClick={onLoadMoreArchived}>
+                    <Button
+                        size="large"
+                        variant="secondary"
+                        onClick={onLoadMoreArchived}
+                    >
                         Load more archived decks
                     </Button>
                 </div>

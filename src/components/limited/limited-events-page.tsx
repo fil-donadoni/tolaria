@@ -136,7 +136,7 @@ export default function LimitedEventsPage({
                         to="/limited/decks"
                         className={buttonVariants({
                             variant: "secondary",
-                            size: "sm",
+                            size: "regular",
                         })}
                     >
                         Your decks

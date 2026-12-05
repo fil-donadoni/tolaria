@@ -59,7 +59,6 @@ export default function RevealHandView() {
                 <Button
                     type="button"
                     variant="primary"
-                    size="sm"
                     disabled={bufferCtx.isPending}
                     onClick={() => bufferCtx.submit()}
                 >

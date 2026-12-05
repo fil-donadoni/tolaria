@@ -1,6 +1,6 @@
 import type { ControllerAction } from "~/hooks/useControllerActions";
 import type { ControllerCommandSlots } from "~/lib/controller-action-slots";
-import ActionButton from "./action-button";
+import { Button } from "~/components/ui/button";
 
 /** The pod's action LIST — one button per action, stacked — kept for a
  *  controller with no priority to come and go (the Manual Board's verbs,
@@ -40,15 +40,19 @@ export default function ControllerPodActionList({
                         {action.label}
                     </button>
                 ) : (
-                    <ActionButton
+                    <Button
                         key={action.key}
-                        onClick={action.onClick}
-                        label={action.label}
-                        tone={action.tone}
+                        size="large"
+                        variant={action.tone}
                         disabled={action.disabled}
-                        shortcut={action.shortcut}
-                        controllerPrimary={primaryMark(action)}
-                    />
+                        onClick={action.onClick}
+                        keycap={action.shortcut}
+                        // The controller's centre-slot action, the seam
+                        // `check:ui`'s game surfaces promise (issue #3651).
+                        data-controller-primary={primaryMark(action)}
+                    >
+                        {action.label}
+                    </Button>
                 )
             )}
         </div>

@@ -2,7 +2,6 @@ import type { LimitedEventSummaryView } from "~/hooks/useLimitedEvent";
 import { limitedEventName } from "~/lib/limitedEventName";
 import { filledSeatCount } from "~/lib/limited/limitedHub";
 import { OPEN_DECKLISTS_JOIN_WARNING } from "~/lib/openDecklists";
-import ActionButton from "~/components/board/action-button";
 import { Button } from "@/components/ui/button";
 import LimitedHubSeatDots from "./limited-hub/limited-hub-seat-dots";
 
@@ -64,16 +63,18 @@ export default function LimitedEventListItem({
                 )}
             </div>
             <div className="flex items-center gap-2">
-                <Button variant="secondary" onClick={onOpen}>
+                <Button size="large" variant="secondary" onClick={onOpen}>
                     View
                 </Button>
                 {!viewerHasSeat && onJoin && (
-                    <ActionButton
-                        onClick={onJoin}
-                        label="Join"
-                        tone="primary"
+                    <Button
+                        size="large"
+                        variant="primary"
                         disabled={joinPending}
-                    />
+                        onClick={onJoin}
+                    >
+                        Join
+                    </Button>
                 )}
             </div>
         </div>

@@ -78,7 +78,6 @@ export default function BotFindingReportForm() {
             <div className="flex items-center gap-2">
                 <Button
                     type="submit"
-                    size="sm"
                     disabled={
                         pending || name.trim() === "" || oracleId.trim() === ""
                     }

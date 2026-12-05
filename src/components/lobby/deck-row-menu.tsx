@@ -74,7 +74,7 @@ export default function DeckRowMenu({
                 render={
                     <Button
                         variant="ghost"
-                        size="icon-sm"
+                        size="icon-regular"
                         className="min-h-[var(--control-h)] min-w-[var(--control-h)]"
                     />
                 }
@@ -98,7 +98,6 @@ export default function DeckRowMenu({
                     {onOpen && (
                         <Button
                             variant="ghost"
-                            size="sm"
                             role="menuitem"
                             onClick={run(onOpen)}
                             className="w-full justify-start"
@@ -109,7 +108,6 @@ export default function DeckRowMenu({
                     {onEdit && (
                         <Button
                             variant="ghost"
-                            size="sm"
                             role="menuitem"
                             onClick={run(onEdit)}
                             className="w-full justify-start"
@@ -120,7 +118,6 @@ export default function DeckRowMenu({
                     {onDelete && (
                         <Button
                             variant="destructive"
-                            size="sm"
                             role="menuitem"
                             onClick={run(onDelete)}
                             className="w-full justify-start"

@@ -1,5 +1,5 @@
 import GameDialog from "~/components/ui/game-dialog";
-import ActionButton from "~/components/board/action-button";
+import { Button } from "~/components/ui/button";
 import type { ActiveGameInfo } from "~/hooks/useScenarioTestGame";
 
 type Props = {
@@ -48,18 +48,22 @@ export default function ScenarioActiveGameDialog({
             subtitle={`You have an active ${typeLabel} game${opponentSuffix} — concede it and start the scenario?`}
         >
             <div className="mt-4 flex justify-end gap-2">
-                <ActionButton
+                <Button
+                    size="large"
+                    variant="secondary"
+                    disabled={busy}
                     onClick={onCancel}
-                    label="Cancel"
-                    tone="secondary"
+                >
+                    Cancel
+                </Button>
+                <Button
+                    size="large"
+                    variant="destructive"
                     disabled={busy}
-                />
-                <ActionButton
                     onClick={onConfirm}
-                    label={busy ? "Conceding…" : "Concede & Start"}
-                    tone="destructive"
-                    disabled={busy}
-                />
+                >
+                    {busy ? "Conceding…" : "Concede & Start"}
+                </Button>
             </div>
         </GameDialog>
     );
