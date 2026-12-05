@@ -253,8 +253,8 @@ describe("becomeCopy validation — the attachment duration and the linked pile"
             },
         ],
         [
-            "an untyped linked pile (CR 607.2a)",
-            { source: { exiledWithSource: true } },
+            "a linked pile narrowed to no card type (CR 607.2a)",
+            { source: { exiledWithSource: true, types: [] } },
         ],
         [
             "an unknown condition",
