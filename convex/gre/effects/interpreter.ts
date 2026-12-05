@@ -2590,7 +2590,7 @@ function departedObjectId(
  *  DEVIATION: an exile pick reads ONE zone owner's exile, so when matching
  *  cards sit in several owners' exile zones the choice offers only the first
  *  owner's (APNAP order). Reaching it takes a doubled linked exile trigger
- *  that exiled creatures of two owners. */
+ *  that exiled creatures of two owners. tracked-by: #11828 */
 function pickLinkedExileCard(
     ctx: SpellContext,
     types: readonly CardType[]
