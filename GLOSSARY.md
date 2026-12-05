@@ -798,8 +798,12 @@ Tolaria's own body of judged play: positions, each kept with the move that is ri
 _Avoid_: Vector database, the vector (the **Generated Vector** is the inputs counted from one position, not this), case store, dataset, weights
 
 **Designated Player**:
-An account the owner names as a source of the **Playbook**, by its id in the deployment's configuration — never by a name in code. Once it has accepted a plain notice, every decision its human seat makes in a vs-Bot **Game** is kept: the position, every legal move, the one made, the **Game** and the account. Nobody else's play is a source. A captured decision is not yet a **Playbook** entry: it waits for an agent's moderation, so a bad one stays traceable to its account and **Game**. Declining the notice ends the designation's effect for good.
+An account the owner names as a source of the **Playbook**, by its id in the deployment's configuration — never by a name in code. Once it has accepted a plain notice, every decision its human seat makes in a vs-Bot **Game** is kept: the position, every legal move, the one made, the **Game** and the account. Nobody else's play is a source. A captured decision is not yet a **Playbook** entry: it waits for an agent's **Moderation Ruling**, so a bad one stays traceable to its account and **Game**. Declining the notice ends the designation's effect for good.
 _Avoid_: Pro player, trusted player, contributor
+
+**Moderation Ruling**:
+An agent's verdict on one decision of a **Designated Player**: admitted (the model picked the same move, or holds the player's move as good as its own) or rejected, with the kind of error (a blunder, a misclick, a concession, a misread position, or a position that no longer rebuilds). It names the decision, the model and the prompt version. It is given once and never rewritten, so a rejection is final. Only an admitted decision on the Playbook side of the split becomes a **Playbook** entry.
+_Avoid_: Approval, review (the owner's review of Synthetic Verdicts is another thing), verdict (a **Verdict** is a judged position)
 
 **Play Guideline**:
 A rule of judgement for one **Decision Class**, in a player's words, agreed between the owner and the language model and read by the model before it gives a **Synthetic Verdict** in that class: "do not give a creature away in a block unless it prevents lethal damage or trades at least evenly". Written for the classes where the model judges worst. Kept only while the model, measured on players' **Verdicts** it was never shown, agrees with players more often with it than without it.

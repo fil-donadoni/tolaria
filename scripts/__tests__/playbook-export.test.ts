@@ -16,6 +16,12 @@ describe("playbook:export flags", () => {
         expect(() => parsePlaybookExportArgs(["--out"])).toThrow(
             /needs a value/
         );
+        expect(
+            parsePlaybookExportArgs(["--rulings", "/pb/moderation"])
+        ).toEqual({ rulings: "/pb/moderation" });
+        expect(() => parsePlaybookExportArgs(["--rulings"])).toThrow(
+            /needs a value/
+        );
         expect(() => parsePlaybookExportArgs(["--side", "all"])).toThrow(
             /unknown flag/
         );
@@ -55,5 +61,49 @@ describe("playbook:export report", () => {
         );
         expect(text).toContain("entries 7, refused 1");
         expect(text).toContain("v1-abc: no candidate agrees");
+    });
+
+    it("says no designated record was read without --rulings", () => {
+        const summary = {
+            store: 0,
+            exam: 0,
+            playbookSide: 0,
+            entries: 0,
+            refusals: [],
+        };
+        expect(formatPlaybookExport(summary, "cafe", "/tmp/e.jsonl")).toContain(
+            "designated players' records: not read (no --rulings)"
+        );
+    });
+
+    it("counts the designated records by what the moderation ruled", () => {
+        const text = formatPlaybookExport(
+            {
+                store: 0,
+                exam: 0,
+                playbookSide: 0,
+                entries: 0,
+                refusals: [],
+                designated: {
+                    entries: 3,
+                    refusals: [{ verdictId: "pd1-x", refused: "no choice" }],
+                },
+            },
+            "cafe",
+            "/tmp/e.jsonl",
+            {
+                records: 12,
+                exam: 2,
+                unmoderated: 3,
+                rejected: 3,
+                admitted: 4,
+                unreadable: 0,
+            }
+        );
+        expect(text).toContain(
+            "designated records 12: exam side 2, unmoderated 3, rejected 3, admitted 4"
+        );
+        expect(text).toContain("designated-player entries 3, refused 1");
+        expect(text).toContain("pd1-x: no choice");
     });
 });
