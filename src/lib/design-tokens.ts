@@ -229,7 +229,7 @@ export const MOTION_TOKENS: readonly TokenSpec[] = [
 
 /** The LOOP durations among `MOTION_TOKENS`: reduced motion collapses them to
  *  `0s`, never `1ms` — an infinite animation at 1ms strobes, a 0s one has a
- *  zero active duration and rests on its base style. Every other duration
+ *  zero active duration and, with no fill mode, rests on its base style. Every other duration
  *  collapses to `1ms` so its end event still fires. */
 export const MOTION_LOOP_TOKENS: readonly string[] = [
     "--motion-breathe",

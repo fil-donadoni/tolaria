@@ -107,7 +107,8 @@ design-system page's "Catalogue scale" section).
    `settle` (fast start, long rest: something thrown that lands). Reduced
    motion — the OS setting or the Settings choice — collapses every one-shot
    duration to 1ms (its end event still fires) and every loop to 0s (a 1ms
-   infinite loop would strobe; a 0s one rests on its base style), so a rule
+   infinite loop would strobe; a 0s one with no fill mode rests on its base
+   style, so a loop never takes `both` / `forwards`), so a rule
    that reads the tokens honours both switches with no media query of its
    own. No backdrop blur over the board.
 4. **A blue "information" hue**, allowed on **banners only** (the info tone's

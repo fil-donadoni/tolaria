@@ -1520,7 +1520,8 @@
          * forever on a listener. LOOP durations (`--motion-breathe`,
          * `--motion-ambient`, listed in `MOTION_LOOP_TOKENS`) collapse to 0s
          * instead: an infinite animation at 1ms would strobe, while a 0s one
-         * has a zero active duration and simply rests on its base style.
+         * has a zero active duration and, with no fill mode, rests on its
+         * base style (a loop never takes `both` / `forwards`).
          *
          * fast    hover, press, tone swap (the button's answer to a press)
          * base    panel / sheet enter, tab change
