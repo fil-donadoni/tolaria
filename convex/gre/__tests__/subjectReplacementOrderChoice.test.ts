@@ -481,13 +481,16 @@ describe("CR 701.9c — Library of Leng asks on every discard, so the pause name
     const LENG = `leng|${libraryOfLeng().replacementEffects![0].id}`;
     const DECLINE = `decline|${LENG}`;
 
-    /** p1 controls Library of Leng and holds one card, `held`; p2's Mind
-     *  Twist for one makes p1 discard it. Resolved up to the first pause. */
-    function twistBoard(heldDefId: string): GameState {
+    /** p1 controls `lengs` Libraries of Leng and holds one card, `held`;
+     *  p2's Mind Twist for one makes p1 discard it. Resolved up to the first
+     *  pause. */
+    function twistBoard(heldDefId: string, lengs = 1): GameState {
         const state = makeState({
             players: [
                 makePlayer("p1", {
-                    battlefield: [permanent(libraryOfLeng().id, "p1", "leng")],
+                    battlefield: ["leng", "leng-2"]
+                        .slice(0, lengs)
+                        .map((id) => permanent(libraryOfLeng().id, "p1", id)),
                     hand: [
                         makeInstance(heldDefId, {
                             id: "held",
@@ -512,17 +515,22 @@ describe("CR 701.9c — Library of Leng asks on every discard, so the pause name
         return state;
     }
 
-    it("p2 sees the same window for a discarded Dodecapod as for a discarded Grizzly Bears", () => {
-        const pod = twistBoard(dodecapod().id);
-        const bears = twistBoard(BEARS);
-        const podView = projectPublicState(pod, 1, "p2");
-        const bearsView = projectPublicState(bears, 1, "p2");
-        // Both games wait on p1, the card still in hand.
-        expect(bearsView.pendingChoices?.[0]?.kind).toBe("replacement-order");
-        expect(bearsView.pendingChoices?.[0]?.playerId).toBe("p1");
-        expect(bearsView.players[0].hand).toHaveLength(1);
-        expect(podView).toEqual(bearsView);
-    });
+    it.each([1, 2])(
+        "with %i Leng(s), p2 sees the same window for a discarded Dodecapod as for a discarded Grizzly Bears",
+        (lengs) => {
+            const pod = twistBoard(dodecapod().id, lengs);
+            const bears = twistBoard(BEARS, lengs);
+            const podView = projectPublicState(pod, 1, "p2");
+            const bearsView = projectPublicState(bears, 1, "p2");
+            // Both games wait on p1, the card still in hand.
+            expect(bearsView.pendingChoices?.[0]?.kind).toBe(
+                "replacement-order"
+            );
+            expect(bearsView.pendingChoices?.[0]?.playerId).toBe("p1");
+            expect(bearsView.players[0].hand).toHaveLength(1);
+            expect(podView).toEqual(bearsView);
+        }
+    );
 
     it("alone, Leng is offered beside its decline: declining sends the card to the graveyard", () => {
         const state = twistBoard(BEARS);
@@ -539,6 +547,21 @@ describe("CR 701.9c — Library of Leng asks on every discard, so the pause name
             "held",
         ]);
         expect(player(state, "p1").library).toHaveLength(3);
+    });
+
+    it("two Lengs are declined together: one pause, and the card goes to the graveyard", () => {
+        const state = twistBoard(BEARS, 2);
+        const LENG_2 = `leng-2|${libraryOfLeng().replacementEffects![0].id}`;
+        expect(state.pendingChoices?.[0]?.options?.map((o) => o.id)).toEqual([
+            LENG,
+            LENG_2,
+            DECLINE,
+        ]);
+        answer(state, DECLINE);
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(player(state, "p1").graveyard.map((c) => c.id)).toEqual([
+            "held",
+        ]);
     });
 
     it("alone, applying Leng puts the card on top of the library", () => {

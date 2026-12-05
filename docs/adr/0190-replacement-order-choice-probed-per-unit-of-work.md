@@ -201,11 +201,12 @@ Dodecapod could never reach the battlefield. That outcome is legal under CR
 
 - **An optional replacement is asked even alone.** A replacement that says
   "you may … instead" (CR 614.1a) declares `optional: true`. Inside a unit of
-  work, when it is the only effect left in its CR 616.1f round and the
-  affected player controls it, the affected player is asked through the same
-  `replacement-order` choice, with a decline option beside it
-  (`declinableAlone`). The decline spends the effect's one opportunity (CR
-  614.5), and the next round goes on without it.
+  work, when every effect left in its CR 616.1f round is optional and the
+  affected player controls them all (one Leng, or two that leave the same
+  game in either order), the affected player is asked through the same
+  `replacement-order` choice, with one decline option beside them
+  (`declinableRound`). The decline spends each declined effect's one
+  opportunity (CR 614.5), and the next round goes on without them.
 - **So Leng pauses on every effect-caused discard.** A discarded Grizzly
   Bears offers Leng or its decline. A discarded Dodecapod offers Dodecapod or
   Leng. Picking Leng applies it, and declining Leng would give the same game
