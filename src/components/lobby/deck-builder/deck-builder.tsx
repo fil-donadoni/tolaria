@@ -359,11 +359,8 @@ export default function DeckBuilder({
      *  through here, so "a layout edit persists exactly like a card edit" has
      *  one implementation rather than four. */
     const updateMaindeckLayout = useCallback(
-        (
-            edit: (layout: ColumnLayout) => ColumnLayout,
-            update: typeof updateDeck = updateDeck
-        ) => {
-            update((d) => {
+        (edit: (layout: ColumnLayout) => ColumnLayout) => {
+            trackedUpdate((d) => {
                 const current = fromStoredDeckColumnLayout(d.layout, {
                     maindeck: mainView,
                     sideboard: sideView,
@@ -376,7 +373,7 @@ export default function DeckBuilder({
                 };
             });
         },
-        [updateDeck, mainView, sideView]
+        [trackedUpdate, mainView, sideView]
     );
 
     // Manual Columns (ADR 0075 §2, issue #1626). The engine mints the
@@ -666,12 +663,11 @@ export default function DeckBuilder({
     const handlePin = useCallback(
         (_cardId: string, columnId: ColumnId, pinKey: string) => {
             if (isPreset) return;
-            updateMaindeckLayout(
-                (current) => pinCardToColumn(current, pinKey, columnId),
-                trackedUpdate
+            updateMaindeckLayout((current) =>
+                pinCardToColumn(current, pinKey, columnId)
             );
         },
-        [updateMaindeckLayout, trackedUpdate, isPreset]
+        [updateMaindeckLayout, isPreset]
     );
 
     // Append an imported decklist to the working deck. Import is additive
@@ -1026,7 +1022,7 @@ export default function DeckBuilder({
                 };
             });
         },
-        [updateDeck, deck, mainView, sideView, recordBasicLandArt]
+        [trackedUpdate, deck, mainView, sideView, recordBasicLandArt]
     );
 
     return (

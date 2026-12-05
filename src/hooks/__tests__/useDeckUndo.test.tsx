@@ -30,23 +30,25 @@ function Harness() {
 }
 
 describe("useDeckUndo", () => {
-    it("reverts add, remove and move, in order", () => {
+    it("reverts add, remove and move, in order", async () => {
         render(<Harness />);
         expect(probe.api.canUndo).toBe(false);
-        act(() =>
+        await act(async () =>
             probe.api.trackedUpdate((d) => ({
                 ...d,
                 cards: [...d.cards, bolt],
             }))
         );
-        act(() =>
+        await act(async () =>
             probe.api.trackedUpdate((d) => ({
                 ...d,
                 cards: [],
                 sideboard: [bolt],
             }))
         );
-        act(() => probe.api.trackedUpdate((d) => ({ ...d, sideboard: [] })));
+        await act(async () =>
+            probe.api.trackedUpdate((d) => ({ ...d, sideboard: [] }))
+        );
         expect(probe.api.canUndo).toBe(true);
         act(() => probe.api.undo());
         expect(probe.deck.sideboard).toEqual([bolt]);
@@ -58,13 +60,28 @@ describe("useDeckUndo", () => {
         expect(probe.api.canUndo).toBe(false);
     });
 
+    it("two edits in one tick (move + pin) are ONE undo step", async () => {
+        render(<Harness />);
+        await act(async () => {
+            probe.api.trackedUpdate((d) => ({ ...d, cards: [bolt] }));
+            probe.api.trackedUpdate((d) => ({
+                ...d,
+                layout: { maindeck: {} } as WorkingDeck["layout"],
+            }));
+        });
+        act(() => probe.api.undo());
+        expect(probe.deck.cards).toEqual([]);
+        expect(probe.deck.layout).toBeUndefined();
+        expect(probe.api.canUndo).toBe(false);
+    });
+
     it("a no-op edit records no step", () => {
         render(<Harness />);
         act(() => probe.api.trackedUpdate((d) => d));
         expect(probe.api.canUndo).toBe(false);
     });
 
-    it("Ctrl+Z undoes; ignored while typing in a field", () => {
+    it("Ctrl+Z undoes; ignored while typing in a field", async () => {
         const { getByTestId } = render(<Harness />);
         act(() =>
             probe.api.trackedUpdate((d) => ({
