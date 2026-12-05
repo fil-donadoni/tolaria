@@ -331,12 +331,6 @@ export type EvalWeights = {
      *  production: enumeration order alone, ADR 0184. An off-by-default
      *  measurement arm (`rollout-probe-target-sign`), never fitted. */
     rolloutProbeTargetSign: number;
-    /** 1: the rollout default policy reads an Instant cast in an idle
-     *  window (`isIdleWindowInstantCast`, `search.ts`) as discouraged —
-     *  the guardrail penalty in the greedy pick, out of the random draw's
-     *  pool. 0: off (the `no-idle-cast-guard` ladder arm). A switch, not a
-     *  weight: nothing between the two values means anything. */
-    rolloutIdleCastGuard: number;
     /** Width of the reward band reserved, at each terminal extreme, for the
      *  surviving material margin (`TERMINAL_BAND`). */
     terminalBand: number;
@@ -600,7 +594,6 @@ export const FIT_BASE_EVAL_WEIGHTS: Readonly<EvalWeights> = Object.freeze({
     rolloutEpsilonReactive: 0.05,
     rolloutGuardrailPenalty: 0.05,
     rolloutProbeTargetSign: 0,
-    rolloutIdleCastGuard: 1,
     terminalBand: 0.25,
     materialFull: 500,
     materialLinearShare: 1,
