@@ -492,6 +492,7 @@ export function settleBaseOwned(
         const probe = probes.get(c.surface);
         const same =
             probe?.verdict === "fail" &&
+            c.readings.length > 0 &&
             c.readings.every((r) => probe.lines.includes(r));
         if (!same) {
             kept.push(c);
