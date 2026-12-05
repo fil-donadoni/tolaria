@@ -28,7 +28,7 @@
  *      base + head₁, … — and the first prefix measuring `FAIL` blames its
  *      last head (`settleOrphans`, issue #9265);
  *      Before any of those reds is charged to a PR, its red cells are walked
- *      on the base alone ONCE (`settleBaseOwned`, issue #11848): the same
+ *      on the base alone ONCE (`settleBaseOwned`): the same
  *      readings there mean the base broke it — reported `base-owned`, the PR
  *      UNPROVEN on it, never RED; a base walk cut short charges as before;
  *   6. every clean PR gets the BATCH receipt for the surfaces that passed —
