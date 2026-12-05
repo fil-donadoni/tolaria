@@ -740,14 +740,12 @@
         "pageOutsideModel": {
             "src/routes/deck-detail.route.tsx": 1,
             "src/routes/join.route.tsx": 1,
-            "src/routes/limited-decks.route.tsx": 1,
             "src/routes/limited-event-detail.route.tsx": 1,
             "src/routes/limited-events.route.tsx": 1,
             "src/routes/limited-new.route.tsx": 1,
             "src/routes/limited-your-events.route.tsx": 1,
             "src/routes/lobby.route.tsx": 1,
-            "src/routes/match-setup.route.tsx": 1,
-            "src/routes/settings.route.tsx": 1
+            "src/routes/match-setup.route.tsx": 1
         }
     }
 }
