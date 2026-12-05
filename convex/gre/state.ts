@@ -9551,6 +9551,15 @@ export function exileWithAttachments(
         returnTapped: opts.returnTapped,
     };
     state.exileHeld = (state.exileHeld ?? []).concat([bundle]);
+    // CR 610.3 — the link to the source is declared; the departure is its own
+    // `left-battlefield` event.
+    declareFeedbackEvent(state, {
+        kind: "linked-exile",
+        phase: "exiled",
+        sourceId: opts.sourceId,
+        hostId: targetId,
+        ownerId: hostOwnerId,
+    });
     return bundle.id;
 }
 
@@ -9587,6 +9596,14 @@ export function returnExiledForSource(
             undefined,
             bundle.returnTapped ? { entersTapped: true } : undefined
         );
+        // CR 610.3 / 603.7a — the host comes back from the linked exile.
+        declareFeedbackEvent(state, {
+            kind: "linked-exile",
+            phase: "returned",
+            sourceId,
+            hostId: bundle.hostId,
+            ownerId: bundle.hostOwnerId,
+        });
         // CR 712.21c — the return finds both cards of a melded host; each
         // comes back under its owner's control as its own permanent.
         const pList = bundle.meldPartners ?? [];

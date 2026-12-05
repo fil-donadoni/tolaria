@@ -256,6 +256,21 @@ export function projectFeedbackEvents(
                 };
             case "regenerated":
                 return { kind: "regenerated", permanentId: e.permanentId };
+            case "equipped":
+            case "aura-attached":
+                return {
+                    kind: e.kind,
+                    attachmentId: e.attachmentId,
+                    host: { type: e.host.type, id: e.host.id },
+                };
+            case "linked-exile":
+                return {
+                    kind: "linked-exile",
+                    phase: e.phase,
+                    sourceId: e.sourceId,
+                    hostId: e.hostId,
+                    ownerId: e.ownerId,
+                };
             case "summary":
                 return {
                     kind: "summary",
