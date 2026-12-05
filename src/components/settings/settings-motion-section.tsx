@@ -11,7 +11,8 @@ import {
  * Motion Settings section (issue #2595, ADR 0101 §2). "System" leaves the
  * `@media (prefers-reduced-motion: reduce)` query in `src/index.css` in
  * charge; "Reduced" forces the same collapsed durations regardless of what
- * the OS reports (`[data-motion="reduced"]`, same file).
+ * the OS reports (`[data-motion="reduced"]`, same file). JS-driven animation
+ * asks `useMotionAllowed` (issue #11672), the same two conditions.
  */
 export default function SettingsMotionSection() {
     const { motion, setMotion, isLoading } = useUserPreferences();
@@ -26,7 +27,7 @@ export default function SettingsMotionSection() {
         <Panel>
             <PanelHeader
                 title="Motion"
-                subtitle="Animation and transition duration"
+                subtitle="Switches off every animation and transition — card flights, glows, fades, counters. Changes still happen, instantly. Applies when you choose Reduced or your OS asks for reduced motion."
             />
             <PanelBody>
                 <SettingsOptionGroup
