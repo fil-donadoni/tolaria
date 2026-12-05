@@ -13,116 +13,25 @@
 //     means the duration never starts: the creature never becomes a copy.
 
 import { describe, expect, it } from "vitest";
-import { getCardByName, registerTokenDefinition } from "../../cards";
-import type { CardDefinition } from "../../cards/types";
-import {
-    makeInstance,
-    makePlayer,
-    makeState,
-    resolveActivated,
-    submitChoice,
-} from "../../cards/__tests__/setup.helper";
-import { grizzlyBears } from "../../cards/sets/lea/index.cards";
-import { getDefinition } from "../../cards/index";
+import { makeInstance, submitChoice } from "../../cards/__tests__/setup.helper";
 import { projectPublicState } from "../../gameProjections";
-import { compileCard } from "../../oracle/compile";
-import { oracleCard } from "../../oracle/__tests__/oracle.fixture";
 import { presentedDefId } from "../copy";
-import { runEffectScript } from "../effects/interpreter";
+import { eligibleZonePickCards } from "../zonePickEligibility";
 import { validateEffectScript } from "../effects/validate";
 import { finalizeCleanup } from "../phases";
 import { checkStateBasedActions } from "../sba";
 import { compactState, expandState } from "../serialize";
+import { removePermanentTo, resolveTopOfStack } from "../state";
 import {
-    buildSpellContext,
-    processPendingActionTriggers,
-    removePermanentTo,
-    resolveTopOfStack,
-    type CardInstanceState,
-    type GameState,
-    type StackItem,
-} from "../state";
-
-const AEGIS_ID = "test-copy-while-attached-aegis";
-const EQUIP = "assimilation-aegis-equip";
-const SERRA = getCardByName("Serra Angel").id;
-const BEARS = grizzlyBears().id;
-// Registry seam (ADR 0114): the hand-written module is retired.
-const LIONS = getDefinition("d05b92bd-797e-413f-a8b0-32e0937a1ee0").id;
-
-const outcome = compileCard(
-    oracleCard({
-        name: "Assimilation Aegis",
-        manaCost: "{1}{W}{U}",
-        typeLine: "Artifact — Equipment",
-        oracleText:
-            "When this Equipment enters, exile up to one target creature until this Equipment leaves the battlefield.\nWhenever this Equipment becomes attached to a creature, for as long as this Equipment remains attached to it, that creature becomes a copy of a creature card exiled with this Equipment.\nEquip {2}",
-    })
-);
-if (outcome.state === "unparsed")
-    throw new Error(
-        `Assimilation Aegis unparsed: ${JSON.stringify(outcome.gaps)}`
-    );
-const AEGIS = {
-    ...outcome.definition,
-    id: AEGIS_ID,
-    rarity: "uncommon",
-} as CardDefinition;
-registerTokenDefinition(AEGIS);
-
-/** p1: the Aegis, Grizzly Bears and Savannah Lions; p2: a Serra Angel. */
-function board(): GameState {
-    return makeState({
-        players: [
-            makePlayer("p1", {
-                battlefield: [
-                    makeInstance(AEGIS_ID, { id: "aegis" }),
-                    makeInstance(BEARS, { id: "bears" }),
-                    makeInstance(LIONS, { id: "lions" }),
-                ],
-            }),
-            makePlayer("p2", {
-                battlefield: [
-                    makeInstance(SERRA, {
-                        id: "angel",
-                        controllerId: "p2",
-                        ownerId: "p2",
-                    }),
-                ],
-            }),
-        ],
-    });
-}
-
-const onBattlefield = (state: GameState, id: string) =>
-    state.players
-        .flatMap((p) => p.battlefield)
-        .find((c) => c.id === id) as CardInstanceState;
-
-/** The enters trigger, resolved against the Serra Angel: CR 610.3 exile,
- *  stamped as exiled with the Aegis (CR 607.2a). */
-function exileAngel(state: GameState): void {
-    const aegis = onBattlefield(state, "aegis");
-    const item: StackItem = {
-        ...aegis,
-        zone: "stack",
-        castById: "p1",
-        targets: [{ type: "permanent", id: "angel" }],
-    };
-    runEffectScript(
-        buildSpellContext(state, item),
-        AEGIS.triggerDescriptors![0]!.effects!
-    );
-}
-
-/** Equip onto `host`, then the attach trigger goes on the stack. */
-function equip(state: GameState, host: string): void {
-    resolveActivated(state, onBattlefield(state, "aegis"), EQUIP, [
-        { type: "permanent", id: host },
-    ]);
-    checkStateBasedActions(state);
-    processPendingActionTriggers(state);
-}
+    BEARS,
+    LIONS,
+    SERRA,
+    board,
+    equip,
+    exileAngel,
+    onBattlefield,
+    twoOwnerLinkedExilePick,
+} from "./fixtures/linkedExileCopy.fixture";
 
 describe("copy for as long as this Equipment remains attached (CR 611.2b)", () => {
     it("the exiled creature is linked to the Equipment (CR 607.2a)", () => {
@@ -216,6 +125,30 @@ describe("copy for as long as this Equipment remains attached (CR 611.2b)", () =
         const head = state.pendingChoices![0]!;
         expect(head.playerId).toBe("p1");
         expect(head.candidateIds).toEqual(["angel", "exiled-lions"]);
+        submitChoice(state, ["exiled-lions"]);
+        expect(presentedDefId(onBattlefield(state, "bears"))).toBe(LIONS);
+    });
+
+    it("with linked creature cards in two owners' exile zones, the pick offers both and copies the one picked (CR 607.2a)", () => {
+        const state = twoOwnerLinkedExilePick();
+        const head = state.pendingChoices![0]!;
+        expect(head.playerId).toBe("p1");
+        expect(head.allControllers).toBe(true);
+        expect([...head.candidateIds!].sort()).toEqual([
+            "angel",
+            "exiled-lions",
+        ]);
+        expect(
+            eligibleZonePickCards(state, head)
+                .map((c) => c.id)
+                .sort()
+        ).toEqual(["angel", "exiled-lions"]);
+        submitChoice(state, ["angel"]);
+        expect(presentedDefId(onBattlefield(state, "bears"))).toBe(SERRA);
+    });
+
+    it("the two-owner pick takes the chooser's own exiled card too (CR 607.2a)", () => {
+        const state = twoOwnerLinkedExilePick();
         submitChoice(state, ["exiled-lions"]);
         expect(presentedDefId(onBattlefield(state, "bears"))).toBe(LIONS);
     });

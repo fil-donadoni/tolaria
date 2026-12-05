@@ -60,6 +60,8 @@ import {
 import { effectivePermanentView } from "@convex/gre/permanentView";
 import {
     choiceSpansAllBattlefields,
+    choiceSpansAllExiles,
+    choiceSpansAllGraveyards,
     eligibleZonePickCards,
 } from "@convex/gre/zonePickEligibility";
 import { getCardColorIdentity, getColorsFromCost } from "@convex/cards/colors";
@@ -196,7 +198,14 @@ export function listCandidates(
         (SIMPLE_OWNER_ZONES as readonly string[]).includes(head.zone)
     ) {
         const zone = head.zone as (typeof SIMPLE_OWNER_ZONES)[number];
-        const pool = zoneOwner[zone];
+        // `allControllers` (CR 707.2 — a copy of "any creature card in a
+        // graveyard"; CR 607.2a — a linked exile pile spanning owners, issue
+        // #11828) reads every player's zone, the same scope the submit
+        // validator admits.
+        const pool =
+            choiceSpansAllGraveyards(head) || choiceSpansAllExiles(head)
+                ? state.players.flatMap((p) => p[zone])
+                : zoneOwner[zone];
         const allowListed = head.candidateIds
             ? pool.filter((c) => head.candidateIds!.includes(c.id))
             : pool;

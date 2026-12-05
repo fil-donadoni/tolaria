@@ -67,6 +67,7 @@ import {
     anyTargetChoicePool,
     choiceSpansAllBattlefields,
     choiceSpansAllGraveyards,
+    choiceSpansAllExiles,
 } from "@convex/gre/zonePickEligibility";
 import { nextOwedPayment } from "@convex/gre/owedPayment";
 import {
@@ -544,8 +545,12 @@ function readChoiceZone(
             // card an opponent owns with a void counter. Exile is a public
             // zone (CR 400.2), fully projected like graveyard; the
             // `candidateIds` allow-list (applied below, precomputed from the
-            // `hasCounter` filter) narrows it to the eligible snapshot.
-            cards = owner.exile;
+            // `hasCounter` filter) narrows it to the eligible snapshot. A
+            // linked pile spanning owners (CR 607.2a, issue #11828) reads
+            // every player's exile.
+            cards = choiceSpansAllExiles(head)
+                ? state.players.flatMap((p) => p.exile)
+                : owner.exile;
             break;
         default:
             return [];
