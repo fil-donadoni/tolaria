@@ -137,7 +137,7 @@ setControlRelocation((state, card, previousControllerId, nextControllerId) => {
     getPlayer(state, nextControllerId).battlefield.push(card);
     // CR 702.131b — continuous Ascend check: the new controller's permanent
     // count just rose (and the check is not an SBA — `gre/cityBlessing.ts`).
-    checkAscendCityBlessing(state);
+    checkStaticDesignationGrants(state);
     // CR 506.4c — a control change removes the permanent from combat the
     // instant it happens (Goblin Cadets' "This removes this creature from
     // combat" reminder is this rule made explicit). No-op outside combat.
@@ -211,10 +211,11 @@ import {
 } from "./outsideGame";
 import {
     ASCEND_KEYWORD,
-    checkAscendCityBlessing,
     grantCityBlessingIfThreshold,
     hasCityBlessing,
 } from "./cityBlessing";
+import { checkStaticDesignationGrants } from "./designationGrants";
+import { hasEnduringStory } from "./enduringStory";
 import { resolveSpeedIncrease, speedOf, speedTriggerController } from "./speed";
 import { emitGiftGivenIfGiven } from "./gift";
 import { SPEED_DESIGNATION } from "../cards/designations";
@@ -5100,7 +5101,7 @@ function finalizeSpellResolution(
         // ("ANY TIME you control ten or more permanents…"), not an SBA, so the
         // designation is granted the instant the count rises — not at the next
         // priority check. See `gre/cityBlessing.ts`.
-        checkAscendCityBlessing(state);
+        checkStaticDesignationGrants(state);
         // CR 121.6 / 614.1c — apply the entry-counters REPLACEMENT before the
         // layer system runs, so effective P/T reads include them immediately
         // (Clockwork Beast) and before `emitPermanentEntered` below scans
@@ -9268,7 +9269,7 @@ export function phaseInBundle(state: GameState, bundleId: string): boolean {
     }
     // CR 702.131b — continuous Ascend check (`gre/cityBlessing.ts`): a phased-in
     // bundle is back on the battlefield and counts again (CR 702.26b).
-    checkAscendCityBlessing(state);
+    checkStaticDesignationGrants(state);
     if (bundle.onPhaseIn?.tap && bundle.cards[0]) {
         bundle.cards[0].isTapped = true;
     }
@@ -12476,7 +12477,7 @@ function stageReanimatedOnBattlefield(
         card.isTapped = true;
         getPlayer(state, controllerId).battlefield.push(card);
         // CR 702.131b — continuous Ascend check (`gre/cityBlessing.ts`).
-        checkAscendCityBlessing(state);
+        checkStaticDesignationGrants(state);
         applyExistingGrantsTo(state, card);
         beginApplyingStaticEffects(state, card);
         enqueueLandEntryChoice(
@@ -12500,7 +12501,7 @@ function stageReanimatedOnBattlefield(
     // CR 702.131b — continuous Ascend check (`gre/cityBlessing.ts`): reanimation
     // / put-onto-battlefield happens MID-resolution, so the SBA sweep is too
     // late for a later clause of the same effect to read the designation.
-    checkAscendCityBlessing(state);
+    checkStaticDesignationGrants(state);
     return true;
 }
 
@@ -18886,6 +18887,11 @@ export function buildSpellContext(
         hasCityBlessing(playerId: string): boolean {
             return hasCityBlessing(state, playerId);
         },
+        // CR 702.195b — true iff `playerId` has an enduring story (Storied).
+        // Powers the `hasEnduringStory` Effect Script predicate.
+        hasEnduringStory(playerId: string): boolean {
+            return hasEnduringStory(state, playerId);
+        },
         // CR 608.2 / 603.3 (issue #1189) — how many times the CURRENTLY
         // RESOLVING triggered ability has resolved this turn, counting this
         // resolution. Keyed by (triggerSourceId, triggeredAbilityId); 0 when
@@ -24686,7 +24692,7 @@ export function createTokenPermanents(
     // mid-resolution count bump: Ocelot Pride's "create a Cat token. THEN if
     // you have the city's blessing…" reads the designation in the very next Op
     // of the same Effect Script, long before any SBA sweep runs.
-    checkAscendCityBlessing(state);
+    checkStaticDesignationGrants(state);
     // Issue #1345 (CR 111 / 707.2) — emit ONE TOKENS_CREATED event for this
     // WHOLE call, not one per token. This is the naturally-batched choke
     // point "whenever you create one or more creature tokens" triggers
@@ -24811,7 +24817,7 @@ function finishTokenEntry(
     // you have the city's blessing…" reads the designation in the very next Op
     // of the same Effect Script, long before any SBA sweep runs. Re-run here so
     // an as-enters park's deferred entry bumps the count too (ADR 0100 D2).
-    checkAscendCityBlessing(state);
+    checkStaticDesignationGrants(state);
 }
 
 /** Build the CR 614 draw event (ADR 0061) for `playerId`'s NEXT single draw.

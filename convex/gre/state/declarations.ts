@@ -2431,6 +2431,12 @@ export type PlayerState = {
      *  the CR 704.5aa state-based action and raised by the CR 702.179d inherent
      *  trigger (`gre/speed.ts`). */
     speed?: number;
+    /** CR 702.195b — this player has an enduring story (Storied). A marker
+     *  with no rules meaning of its own; any number of players may hold it.
+     *  MONOTONIC: given by `grantEnduringStory` (`gre/enduringStory.ts`) and
+     *  never removed — "for the rest of the game" (CR 702.195a). Absent means
+     *  no enduring story. */
+    enduringStory?: boolean;
     /** Energy counters on this player (CR 122.1 — energy is a player-owned
      *  resource, a counter kind that sits on players, not objects). Absent means
      *  zero; no cap and no loss condition (unlike poison). A player "gets {E}"

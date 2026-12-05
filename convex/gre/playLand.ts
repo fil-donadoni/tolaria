@@ -66,7 +66,7 @@ import {
 } from "./rules";
 import { exileGrantPermitted } from "./castCost";
 import { linkedExilePlayGrant } from "./linkedExilePlay";
-import { checkAscendCityBlessing } from "./cityBlessing";
+import { checkStaticDesignationGrants } from "./designationGrants";
 import { tryGetDefinition } from "../cards";
 import type { MayPayCost } from "../cards/types";
 import { playLandFaceDefinition, type PlayLandFace } from "./modalLandPlay";
@@ -863,7 +863,7 @@ function settleEnteredLand(
     // if the game state or preceding events have matched any trigger
     // conditions". Gatherer (Ascend): "if your tenth permanent is a land you
     // play, players can't respond before you get the city's blessing".
-    checkAscendCityBlessing(state);
+    checkStaticDesignationGrants(state);
 
     // CR 616.1 — the as-enters "enter tapped" answer is a replacement too, so
     // an "enter untapped" one (Spelunking) applied after it wins.
