@@ -1276,7 +1276,7 @@ export const petraSphinx = defineCard(() => ({
 // may activate this ability." (CR 614.5, 701.19c, 602.1)
 //
 // The first ability is a CONTINUOUS auto-regeneration replacement, modeled as
-// the `"auto-regenerate"` static ability keyword: `regenerateOrDestroy` reads
+// the `"auto-regenerate"` static ability keyword: `destroyWithReplacements` reads
 // the live `staticAbilities` and applies the regen rider (tap, heal damage,
 // remove from combat) every time the creature would be destroyed, without
 // consuming a shield. Being a keyword it is layer-6 grant/loss aware.

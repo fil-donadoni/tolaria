@@ -354,7 +354,9 @@ describe("damage candidate set — every class in one ordered set (CR 616.1)", (
                 ? `${c.candidateClass}:${c.source.id}`
                 : c.candidateClass === "source-prevention"
                   ? `source-prevention:${c.damageEffectKind}`
-                  : `${c.candidateClass}:${c.store}:${c.damageEffectKind}`;
+                  : c.candidateClass === "destroy-shield"
+                    ? `${c.candidateClass}:${c.shape}`
+                    : `${c.candidateClass}:${c.store}:${c.damageEffectKind}`;
         const expected = [
             "source-prevention:prevention",
             "replacement:damage-C",

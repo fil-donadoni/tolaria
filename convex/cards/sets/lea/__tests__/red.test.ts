@@ -5,7 +5,7 @@
 
 import { describe, it, expect } from "vitest";
 import {
-    regenerateOrDestroy,
+    destroyWithReplacements,
     removePermanentTo,
     resolveTopOfStack,
     emitPermanentEntered,
@@ -1984,7 +1984,7 @@ describe("Disintegrate ({X}{R} Sorcery — exile-on-death, CR 614.1a)", () => {
         );
         expect(bearAfter?.exileOnDeath).toBeUndefined();
         // Destroy after cleanup — should go to graveyard, not exile
-        regenerateOrDestroy(state, "bear");
+        destroyWithReplacements(state, "bear");
         expect(
             state.players[1].graveyard.find((c) => c.id === "bear")
         ).toBeDefined();

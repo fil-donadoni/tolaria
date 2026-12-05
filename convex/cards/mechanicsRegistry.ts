@@ -319,7 +319,7 @@ const KEYWORD_ACTIONS: MechanicRow[] = [
         cr: "701.19",
         status: "implemented",
         binding:
-            "state.ts regenerateOrDestroy / SpellContext.applyRegenerationShield",
+            "state.ts destroyWithReplacements / SpellContext.applyRegenerationShield",
     },
     // 701.20 Reveal
     {
@@ -884,7 +884,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         cr: "702.12",
         status: "implemented",
         binding: "indestructible",
-        note: "state.ts regenerateOrDestroy + SBA 704.5g skip; always granted dynamically via a keyword-grant staticEffect, never declared literally",
+        note: "state.ts destroyWithReplacements + SBA 704.5g skip; always granted dynamically via a keyword-grant staticEffect, never declared literally",
     },
     // 702.13 Intimidate
     {
@@ -1708,7 +1708,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         cr: "702.89",
         status: "implemented",
         binding: "umbra armor",
-        note: "Keyword on the Aura, read live by findUmbraArmorAura (gre/umbraArmor.ts). regenerateOrDestroy (state.ts) applies the replacement after indestructible (CR 702.12b: nothing would be destroyed) and after regeneration: removes all marked damage and the deathtouch mark, destroys the Aura through destroyWithReplacements, keeps the permanent. Every destroy reaches it: Effect Script, destroyAll, lethal and deathtouch SBAs, combat. A mass destroy walks hosts before attachments (attachmentsLast) so an Aura destroyed by the same event still saves its host. CR 616.1's choice among several applicable replacements waits on issue #3353 (deterministic pick).",
+        note: "Keyword on the Aura, read live by findUmbraArmorAura (gre/umbraArmor.ts). destroyWithReplacements (state.ts) applies the replacement after indestructible (CR 702.12b: nothing would be destroyed) and after regeneration: removes all marked damage and the deathtouch mark, destroys the Aura through destroyWithReplacements, keeps the permanent. Every destroy reaches it: Effect Script, destroyAll, lethal and deathtouch SBAs, combat. A mass destroy walks hosts before attachments (attachmentsLast) so an Aura destroyed by the same event still saves its host. CR 616.1's choice among several applicable replacements waits on issue #3353 (deterministic pick).",
     },
     // 702.90 Infect
     {
@@ -3132,7 +3132,7 @@ export const ENGINE_INTERNAL_MARKERS: EngineInternalMarker[] = [
     {
         id: "auto-regenerate",
         binding: "auto-regenerate",
-        note: 'Continuous "if this would be destroyed, regenerate it" replacement (CR 614.5, ties to CR 701.19 Regenerate) — state.ts regenerateOrDestroy. Not itself a named CR keyword.',
+        note: 'Continuous "if this would be destroyed, regenerate it" replacement (CR 614.5, ties to CR 701.19 Regenerate) — state.ts destroyWithReplacements. Not itself a named CR keyword.',
     },
     {
         id: "does-not-untap",
@@ -4075,7 +4075,7 @@ export const EFFECT_OP_REGISTRY: EffectOpRow[] = [
         cr: "701.19",
         mechanicId: "regenerate",
         binding: "SpellContext.applyRegenerationShield",
-        note: 'Stack a regeneration shield on a permanent (CR 701.19 / 701.19, issue #846). A thin declarative skin over the single SpellContext primitive `applyRegenerationShield`, one execution path (ADR 0045): `target` names the permanent to shield — an announced target slot (`{ target: N }` — Death Ward / Niall Silvain / Horror of Horrors "Regenerate target creature"), the resolving source (`$source` — a self-regenerate activated ability: Drudge Skeletons, Sedge Troll, Clay Statue, Zombie Master-granted regen), or a forEach `$each` (a regenerate-each rider). One shield per Op; it is consumed by the next destroy event on that permanent this turn (the shield replaces the destroy with "remove all marked damage, tap, remove from combat", CR 614.5 / 701.19a) and expires unused at CLEANUP (CR 514.2). No amount / duration — a permanent has a shield or it doesn\'t; multiple shields stack via repeated resolutions. The primitive no-ops on a non-permanent selection and off the battlefield (CR 608.2b — the Op is skipped when `resolveObjectRef` returns undefined). Subsumes the applyRegenerationShield closures the migration classifier folds here (~30 blocked closures at ship time). The continuous "if this would be destroyed, regenerate it" REPLACEMENT (`auto-regenerate`, state.ts regenerateOrDestroy — a static shield-granting effect, not a one-shot) is a distinct mechanic NOT folded here.',
+        note: 'Stack a regeneration shield on a permanent (CR 701.19 / 701.19, issue #846). A thin declarative skin over the single SpellContext primitive `applyRegenerationShield`, one execution path (ADR 0045): `target` names the permanent to shield — an announced target slot (`{ target: N }` — Death Ward / Niall Silvain / Horror of Horrors "Regenerate target creature"), the resolving source (`$source` — a self-regenerate activated ability: Drudge Skeletons, Sedge Troll, Clay Statue, Zombie Master-granted regen), or a forEach `$each` (a regenerate-each rider). One shield per Op; it is consumed by the next destroy event on that permanent this turn (the shield replaces the destroy with "remove all marked damage, tap, remove from combat", CR 614.5 / 701.19a) and expires unused at CLEANUP (CR 514.2). No amount / duration — a permanent has a shield or it doesn\'t; multiple shields stack via repeated resolutions. The primitive no-ops on a non-permanent selection and off the battlefield (CR 608.2b — the Op is skipped when `resolveObjectRef` returns undefined). Subsumes the applyRegenerationShield closures the migration classifier folds here (~30 blocked closures at ship time). The continuous "if this would be destroyed, regenerate it" REPLACEMENT (`auto-regenerate`, state.ts destroyWithReplacements — a static shield-granting effect, not a one-shot) is a distinct mechanic NOT folded here.',
     },
     {
         op: "phaseOut",

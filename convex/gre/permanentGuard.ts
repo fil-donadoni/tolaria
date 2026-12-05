@@ -20,7 +20,7 @@
 // Callers (one per guarded clause):
 //   - cantBeTargeted   → rules.ts::getLegalTargets, game.ts::selectTarget
 //   - cantBeEnchanted  → state.ts aura-resolution attach gate
-//   - indestructible   → state.ts::regenerateOrDestroy
+//   - indestructible   → state.ts::destroyWithReplacements
 //   - controlCantChange→ state.ts::applyControlChange
 //   - survivesZeroLoyalty → sba.ts::checkZeroLoyaltySBA (CR 704.5i)
 //

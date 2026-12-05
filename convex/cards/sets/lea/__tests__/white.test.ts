@@ -5,7 +5,7 @@
 
 import { describe, it, expect } from "vitest";
 import {
-    regenerateOrDestroy,
+    destroyWithReplacements,
     removePermanentTo,
     resolveTopOfStack,
     emitSpellCastEvent,
@@ -1549,7 +1549,7 @@ describe("Death Ward (instant — regenerate target creature, CR 701.19a)", () =
         resolveTopOfStack(state);
         // Use a regen-honoring destroy (no can't-be-regenerated rider). Wrath
         // would suppress the shield (CR 701.19c) — exercised separately.
-        regenerateOrDestroy(state, "bear");
+        destroyWithReplacements(state, "bear");
         const bearAfter = state.players[1].battlefield.find(
             (c) => c.id === "bear"
         );

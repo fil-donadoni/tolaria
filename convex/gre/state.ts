@@ -496,6 +496,7 @@ import {
     damageReplacementChoicePossible,
     drawReplacementChoicePossible,
     rewriteReplacementChoicePossible,
+    subjectReplacementChoicePossible,
     type TransientRedirectionResidual,
     type SimultaneousDamageBatch,
     describeDamageSource,
@@ -510,7 +511,7 @@ import {
     probeReplacementOrderChoices,
     withReplacementChoiceSession,
 } from "./replacementOrder";
-import { attachmentsLast, findUmbraArmorAura } from "./umbraArmor";
+import { attachmentsLast } from "./umbraArmor";
 import {
     buildSpeedIncreaseStackItem,
     collectTriggers,
@@ -2169,16 +2170,16 @@ export function applyPlayerDamagePrevention(
  *  events emitted partway through a stepped resolve are deferred to the
  *  resume call that completes the spell. */
 export function resolveTopOfStack(state: GameState): StackItem | null {
-    // CR 616.1 (ADR 0190) — a damage, draw, graveyard-bound or entry event
-    // of this resolution may owe its affected player a replacement-order
-    // choice. The resolution is probed on a clone first; an open choice
-    // suspends it before anything runs, and the answer resumes it here
-    // (`submitReplacementOrder`).
+    // CR 616.1 (ADR 0190) — an event of this resolution may owe its affected
+    // player a replacement-order choice. The resolution is probed on a clone
+    // first; an open choice suspends it before anything runs, and the answer
+    // resumes it here (`submitReplacementOrder`).
     if (
         !isReplacementChoiceSessionOpen(state) &&
         (damageReplacementChoicePossible(state) ||
             drawReplacementChoicePossible(state) ||
-            rewriteReplacementChoicePossible(state))
+            rewriteReplacementChoicePossible(state) ||
+            subjectReplacementChoicePossible(state))
     ) {
         const requests = probeReplacementOrderChoices(state, (probe) => {
             resolveTopOfStackInner(probe);
@@ -7863,27 +7864,92 @@ export function tapPermanent(
     return true;
 }
 
-/** Replacement-aware destroy (CR 614.5, 701.19a). If the permanent has at
- *  least one regeneration shield, consume one and apply the regen rider:
- *  remove all marked damage, tap it, and remove it from combat (CR 506.4).
- *  The permanent stays on the battlefield. Otherwise, route through
- *  `removePermanentTo` to the graveyard.
+/** CR 701.19a / 614.8 — applies regeneration to `card`: "instead remove all
+ *  damage marked on it and its controller taps it. If it's an attacking or
+ *  blocking creature, remove it from combat." `spendShield` spends one of its
+ *  regeneration shields; a continuous "regenerate it" replacement
+ *  (`auto-regenerate`) spends nothing. Applied by the destroy replacement
+ *  loop (`gre/replacements.ts`) when regeneration is the effect chosen. */
+export function regeneratePermanent(
+    state: GameState,
+    card: CardInstanceState,
+    spendShield: boolean
+): void {
+    if (spendShield) {
+        const next = (card.regenerationShields ?? 0) - 1;
+        if (next <= 0) delete card.regenerationShields;
+        else card.regenerationShields = next;
+    }
+    declareFeedbackEvent(state, {
+        kind: "regenerated",
+        permanentId: card.id,
+    });
+    if (card.damageMarked !== undefined) {
+        delete card.damageMarked;
+    }
+    card.isTapped = true;
+    const wasInCombat = card.isAttacking === true || card.isBlocking === true;
+    if (card.isAttacking) card.isAttacking = undefined;
+    if (card.isBlocking) card.isBlocking = undefined;
+    if (wasInCombat && state.combat) {
+        // Removing from combat (CR 506.4) — strip the creature from any
+        // attacker/blocker bookkeeping so subsequent damage steps and
+        // legality checks ignore it. Blockers that were assigned to this
+        // attacker remain in combat unblocked (we don't auto-cascade,
+        // CR 506.4d's "creatures stop being blocking" is rare and
+        // out-of-scope for this minimal regen pass).
+        state.combat.attackerIds = state.combat.attackerIds.filter(
+            (id) => id !== card.id
+        );
+        if (state.combat.blockerAssignments[card.id] !== undefined) {
+            const next = { ...state.combat.blockerAssignments };
+            delete next[card.id];
+            state.combat.blockerAssignments = next;
+        }
+    }
+}
+
+/** CR 702.89a — applies `aura`'s umbra armor to the permanent it enchants:
+ *  all marked damage goes, and the Aura is destroyed in the permanent's
+ *  place. It is no regeneration, so "can't be regenerated" (CR 701.19c)
+ *  doesn't reach it; nothing dies, so neither does a rider on the death. An
+ *  Aura that survives its own destruction (indestructible, a shield) has
+ *  still applied the replacement. The deathtouch mark goes with the damage so
+ *  CR 704.5h's sweep doesn't destroy the permanent again for the same damage;
+ *  both SBAs in one check are one event a single Aura answers. */
+export function applyUmbraArmor(
+    state: GameState,
+    enchanted: CardInstanceState,
+    aura: CardInstanceState
+): void {
+    delete enchanted.damageMarked;
+    delete enchanted.dealtDeathtouchDamage;
+    destroyWithReplacements(state, aura.id, {
+        causerControllerId: aura.controllerId,
+    });
+}
+
+/** Replacement-aware destroy (CR 701.8, 614). Indestructible first: a
+ *  permanent that can't be destroyed (CR 702.12b) meets no destruction
+ *  replacement at all. Then the destroy replacement loop
+ *  (`applyDestroyReplacements`) settles the event: every destruction
+ *  replacement is one candidate set (CR 616.1) — permanent-bound
+ *  `replacementEffects[]` with `eventKind: "destroy"`, Pyramids' transient
+ *  `destroyReplacementShields`, regeneration shields and the continuous
+ *  `auto-regenerate` (CR 614.8 / 701.19a), and umbra armor (CR 702.89a). The
+ *  affected permanent's controller chooses among them inside a decision
+ *  session (ADR 0190); outside one, that order is the conservative one.
  *
- *  When `opts.cantBeRegenerated` is true (Wrath of God, Terror, etc.), the
- *  regeneration replacement is suppressed (CR 701.19c) — shields stay
- *  unspent and the permanent goes to the graveyard. Indestructible still
- *  protects (CR 702.12).
+ *  `opts.cantBeRegenerated` (Wrath of God, Terror) keeps every regeneration
+ *  from applying (CR 701.19c); so do the permanent's own "can't be
+ *  regenerated this turn" and a "would die → exile" stamp (Disintegrate,
+ *  CR 614.1a), which also routes the death to exile.
  *
- *  Umbra armor (CR 702.89a) is the last replacement consulted, so a permanent
- *  that can regenerate keeps its Aura: CR 616.1's choice between the two is not
- *  yet modelled for destroy replacements (tracked-by: #3353).
- *
- *  Returns true if the permanent was actually destroyed (sent to graveyard),
- *  false if a shield saved it. Callers that emit follow-up events on death
- *  (e.g. CREATURE_DIED) should gate on the return value.
- *
- *  No-op (returns false) if the id is not on the battlefield. */
-export function regenerateOrDestroy(
+ *  Returns true only when the permanent actually left the battlefield.
+ *  Callers that emit follow-up events on death (e.g. CREATURE_DIED) should
+ *  gate on the return value. No-op (returns false) if the id is not on the
+ *  battlefield. */
+export function destroyWithReplacements(
     state: GameState,
     cardId: string,
     opts?: {
@@ -7896,133 +7962,37 @@ export function regenerateOrDestroy(
 ): boolean {
     const found = findOnBattlefield(state, cardId);
     if (!found) return false;
-    // CR 702.12 — permanents with indestructible can't be destroyed. Spell or
-    // ability damage / "destroy" effects skip the graveyard move entirely; the
-    // permanent stays on the battlefield with no replacement rider applied.
-    // (A creature with indestructible and lethal damage marks survives — the
-    // marked damage stays, but SBA 704.5g doesn't fire on it.)
+    // CR 702.12b — permanents with indestructible can't be destroyed: no
+    // destruction event, so no replacement applies to one. (A creature with
+    // indestructible and lethal damage marks survives — the marked damage
+    // stays, but SBA 704.5g doesn't fire on it.)
     if (found.card.staticAbilities.includes("indestructible")) return false;
     // CR 702.12 via a continuous `permanent-guard` (Guardian Beast — "your
     // noncreature artifacts have indestructible as long as ~ is untapped").
     // Read live so the grant tracks the source's current tap state.
     if (isGuardedAgainst(state, found.card, "indestructible")) return false;
-    // CR 614.1a (Disintegrate) — exileOnDeath suppresses regeneration and
-    // routes death to exile instead of graveyard.
-    const exileOnDeath = found.card.exileOnDeath === true;
-    // CR 701.19c — "can't be regenerated this turn" (Clergy's own {1} ability,
-    // Wrath of God, etc.) suppresses every regeneration source for this
-    // permanent: shields AND the continuous auto-regen replacement.
-    const cantRegen =
-        opts?.cantBeRegenerated ||
-        exileOnDeath ||
-        found.card.cantBeRegeneratedThisTurn === true;
-    // CR 614.5 — a continuous "if this would be destroyed, regenerate it"
-    // replacement (the `"auto-regenerate"` static ability — Clergy of the Holy
-    // Nimbus). Unlike a shield it is NOT consumed: it regenerates the permanent
-    // every time it would be destroyed, for as long as the ability is present
-    // (layer-6 grant/loss aware, since it reads the live `staticAbilities`).
-    // Shields are spent first so the perpetual replacement leaves them intact.
-    const hasAutoRegen = found.card.staticAbilities.includes("auto-regenerate");
-    const shields = found.card.regenerationShields ?? 0;
-    if ((shields > 0 || hasAutoRegen) && !cantRegen) {
-        if (shields > 0) {
-            const next = shields - 1;
-            if (next === 0) delete found.card.regenerationShields;
-            else found.card.regenerationShields = next;
-        }
-        declareFeedbackEvent(state, {
-            kind: "regenerated",
-            permanentId: cardId,
-        });
-        // CR 701.19a — the regen rider: heal all marked damage, tap, and
-        // remove from combat if attacking or blocking.
-        if (found.card.damageMarked !== undefined) {
-            delete found.card.damageMarked;
-        }
-        found.card.isTapped = true;
-        const wasInCombat =
-            found.card.isAttacking === true || found.card.isBlocking === true;
-        if (found.card.isAttacking) found.card.isAttacking = undefined;
-        if (found.card.isBlocking) found.card.isBlocking = undefined;
-        if (wasInCombat && state.combat) {
-            // Removing from combat (CR 506.4) — strip the creature from any
-            // attacker/blocker bookkeeping so subsequent damage steps and
-            // legality checks ignore it. Blockers that were assigned to this
-            // attacker remain in combat unblocked (we don't auto-cascade,
-            // CR 506.4d's "creatures stop being blocking" is rare and
-            // out-of-scope for this minimal regen pass).
-            state.combat.attackerIds = state.combat.attackerIds.filter(
-                (id) => id !== cardId
-            );
-            if (state.combat.blockerAssignments[cardId] !== undefined) {
-                const next = { ...state.combat.blockerAssignments };
-                delete next[cardId];
-                state.combat.blockerAssignments = next;
-            }
-        }
-        return false;
-    }
-    // CR 702.89a — umbra armor replaces the destruction: all marked damage goes,
-    // and the Aura is destroyed in the permanent's place. It is no regeneration,
-    // so "can't be regenerated" (CR 701.19c) doesn't reach it; nothing dies, so
-    // neither does a rider on the death. An Aura that survives its own destruction
-    // (indestructible, a shield) has still applied the replacement. The deathtouch mark goes with
-    // the damage so CR 704.5h's sweep doesn't destroy the permanent again for the
-    // same damage; both SBAs in one check are one event a single Aura answers.
-    const umbraArmorAura = findUmbraArmorAura(state, cardId);
-    if (umbraArmorAura) {
-        delete found.card.damageMarked;
-        delete found.card.dealtDeathtouchDamage;
-        destroyWithReplacements(state, umbraArmorAura.id, {
-            causerControllerId: umbraArmorAura.controllerId,
-        });
-        return false;
-    }
-    // CR 701.8 / issue #1054 — every path through `regenerateOrDestroy` (the
-    // shield-consuming path above already returned) is a destroy, whichever
-    // zone it lands in; stamp `cause: "destroy"` + the causer so "destroyed by
-    // an opponent's spell/ability"-style triggers (Karmic Justice) can gate on
-    // it precisely (never confused with a sacrifice or a bare bounce).
+    const replaced = applyDestroyReplacements(state, {
+        kind: "destroy",
+        targetInstanceId: cardId,
+        ...(opts?.cantBeRegenerated ? { cantBeRegenerated: true } : {}),
+    });
+    // null === the destruction was replaced (CR 614.6) — do not destroy.
+    if (replaced === null) return false;
+    // The replacement may have moved the permanent already.
+    const still = findOnBattlefield(state, cardId);
+    if (!still) return false;
+    // CR 701.8 / issue #1054 — every destroy, whichever zone it lands in, is
+    // stamped `cause: "destroy"` + the causer so "destroyed by an opponent's
+    // spell/ability"-style triggers (Karmic Justice) can gate on it
+    // precisely (never confused with a sacrifice or a bare bounce).
     removePermanentTo(
         state,
         cardId,
-        exileOnDeath ? "exile" : "graveyard",
+        still.card.exileOnDeath === true ? "exile" : "graveyard",
         "destroy",
         opts?.causerControllerId
     );
     return true;
-}
-
-/** Replacement-aware destroy wrapper (CR 614, ADR 0125). Runs the destroy
- *  replacement layer FIRST (permanent-bound `replacementEffects[]` with
- *  `eventKind: "destroy"` plus transient `destroyReplacementShields` — Pyramids
- *  mode 2). If a replacement intercepts the destruction, the permanent stays
- *  on the battlefield and this returns false. Otherwise it falls through to
- *  `regenerateOrDestroy` (CR 701.19 regeneration shield + the actual move),
- *  whose tested body is left untouched. Regeneration is deliberately NOT
- *  modelled as a "destroy" replacement — it stays a specialised shield inside
- *  `regenerateOrDestroy`.
- *
- *  Returns true only when the permanent actually left the battlefield. */
-export function destroyWithReplacements(
-    state: GameState,
-    cardId: string,
-    opts?: {
-        cantBeRegenerated?: boolean;
-        /** Controller of the resolving spell/ability that caused this destroy
-         *  (issue #1054). Threaded straight through to `regenerateOrDestroy`
-         *  and onto the emitted `PERMANENT_LEFT` event. */
-        causerControllerId?: string;
-    }
-): boolean {
-    if (!findOnBattlefield(state, cardId)) return false;
-    const replaced = applyDestroyReplacements(state, {
-        kind: "destroy",
-        targetInstanceId: cardId,
-    });
-    // null === the destruction was replaced (CR 614.6) — do not destroy.
-    if (replaced === null) return false;
-    return regenerateOrDestroy(state, cardId, opts);
 }
 
 /** Returns true if the permanent is shielded from all combat damage (to and

@@ -110,6 +110,8 @@ function label(c: ReplacementCandidate): string {
         case "one-shot-replacement":
         case "target-prevention":
             return `${c.store}:${c.slot}`;
+        case "destroy-shield":
+            return `${c.shape}:${c.holder.id}`;
     }
 }
 

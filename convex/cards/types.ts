@@ -13538,7 +13538,7 @@ export interface PermanentLeftEvent {
      *  only when the permanent was sacrificed (CR 701.21); `"destroy"` (issue
      *  #1054) is set only when the permanent was destroyed via
      *  `SpellContext.destroy` / `destroyAll` (CR 701.8) — the replacement-aware
-     *  path in `destroyWithReplacements`/`regenerateOrDestroy`. Every other
+     *  path in `destroyWithReplacements`. Every other
      *  exit (lethal-damage SBA outside a resolving spell/ability, bounce, mill,
      *  exile) is left undefined. Read by leave-the-battlefield triggers that
      *  must distinguish sacrifice/destruction from other departures (Urza's
@@ -15810,17 +15810,20 @@ export interface TapReplacementEvent {
 }
 
 /** Destroy event: a permanent about to be destroyed (CR 701.8). A
- *  replacement intercepts the destruction BEFORE it happens (CR 614),
- *  distinct from regeneration (CR 701.19, a specialised shield consulted
- *  inside `regenerateOrDestroy`). Pyramids' "the next time target land
- *  would be destroyed this turn" save runs as a transient destroy
- *  replacement; a permanent-bound `replacementEffects[]` entry with
- *  `eventKind: "destroy"` consumes this for an "if ~ would be destroyed,
- *  instead ..." continuous effect. See ADR 0125. */
+ *  replacement intercepts the destruction BEFORE it happens (CR 614). Every
+ *  destruction replacement is a candidate of one set (CR 616.1): a
+ *  permanent-bound `replacementEffects[]` entry with `eventKind: "destroy"`
+ *  (an "if ~ would be destroyed, instead ..." continuous effect), Pyramids'
+ *  transient "the next time target land would be destroyed this turn" save,
+ *  regeneration (CR 614.8) and umbra armor (CR 702.89a). See ADR 0125. */
 export interface DestroyReplacementEvent {
     kind: "destroy";
     /** Instance id of the permanent about to be destroyed. */
     targetInstanceId: string;
+    /** CR 701.19c — the destroying effect says the permanent "can't be
+     *  regenerated" (Wrath of God, Terror): no regeneration applies to this
+     *  event. Umbra armor and other replacements still do. */
+    cantBeRegenerated?: boolean;
 }
 
 /** Graveyard-bound event: a card about to be put into a graveyard FROM
