@@ -6159,82 +6159,26 @@ describe("validateEffectScript — exileSelf/shuffleSelfIntoLibrary rejected on 
     });
 });
 
-// CR 608.2n — `returnSelfToHand` moves the card only as resolution finishes,
-// so it must be the spell's LAST instruction ("Return ~ to its owner's hand,
-// then discard a card at random" would otherwise discard with the card still
-// on the stack). Tail = last top-level Op, or last Op of a tail `if` branch.
-describe("validateEffectScript — returnSelfToHand must be the spell's last instruction (CR 608.2n)", () => {
-    const tailError = (errors: string[]) =>
-        errors.some(
-            (e) => /"returnSelfToHand"/.test(e) && /last instruction/.test(e)
-        );
-    it("accepts it as the last top-level Op", () => {
+// CR 608.2c — `returnSelfToHand` moves the card where it is printed, so an Op
+// may follow it: "Return ~ to its owner's hand, then discard a card at random"
+// (Hanabi Blast) is a valid script.
+describe("validateEffectScript — returnSelfToHand may be followed by later Ops (CR 608.2c)", () => {
+    it("accepts an Op after it", () => {
         expect(
-            tailError(
-                validateEffectScript(
-                    host({
-                        types: ["Sorcery"],
-                        effects: [
-                            { op: "draw", player: "controller", count: 1 },
-                            { op: "returnSelfToHand" },
-                        ],
-                    })
-                )
+            validateEffectScript(
+                host({
+                    types: ["Instant"],
+                    effects: [
+                        { op: "returnSelfToHand" },
+                        {
+                            op: "discardAtRandom",
+                            player: "controller",
+                            count: 1,
+                        },
+                    ],
+                })
             )
-        ).toBe(false);
-    });
-    it("accepts it as the last Op of a tail `if` branch", () => {
-        expect(
-            tailError(
-                validateEffectScript(
-                    host({
-                        types: ["Instant"],
-                        effects: [
-                            { op: "draw", player: "controller", count: 1 },
-                            {
-                                op: "if",
-                                predicate: { left: 1, op: "ge", right: 1 },
-                                then: [{ op: "returnSelfToHand" }],
-                            },
-                        ],
-                    })
-                )
-            )
-        ).toBe(false);
-    });
-    it("rejects it when an Op follows it", () => {
-        expect(
-            tailError(
-                validateEffectScript(
-                    host({
-                        types: ["Instant"],
-                        effects: [
-                            { op: "returnSelfToHand" },
-                            { op: "draw", player: "controller", count: 1 },
-                        ],
-                    })
-                )
-            )
-        ).toBe(true);
-    });
-    it("rejects it inside an `if` that an Op follows", () => {
-        expect(
-            tailError(
-                validateEffectScript(
-                    host({
-                        types: ["Instant"],
-                        effects: [
-                            {
-                                op: "if",
-                                predicate: { left: 1, op: "ge", right: 1 },
-                                then: [{ op: "returnSelfToHand" }],
-                            },
-                            { op: "draw", player: "controller", count: 1 },
-                        ],
-                    })
-                )
-            )
-        ).toBe(true);
+        ).toEqual([]);
     });
 });
 

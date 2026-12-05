@@ -4612,7 +4612,7 @@ export function resetStackTransientState(item: StackItem): void {
     delete item.exileOnResolveCounters;
     delete item.exileAnyTimeLeavesStack;
     delete item.shuffleIntoLibraryOnResolve;
-    delete item.returnToHandOnResolve;
+    delete item.leftStackDuringResolution;
     delete item.castFromZone;
     delete item.reboundFromHand;
     delete item.actingPlayerId;
@@ -5270,6 +5270,12 @@ function finalizeSpellResolution(
         // epic spell) has the abilities too.
         applyEpicAbilities(state, item);
         if (item.isCopy) return;
+        // CR 608.2c / 608.2n — the spell's own instruction already moved its
+        // card off the stack where that instruction was printed
+        // (`SpellContext.returnSelfToHand`): no card is left to put into the
+        // graveyard, and no graveyard redirect below (rebound, buyback, an
+        // Adventure) sees it. The stack item is a husk that just goes away.
+        if (item.leftStackDuringResolution) return;
         const owner = getPlayer(state, item.ownerId);
         // CR 702.99a — "exile this card encoded on a creature you control" is
         // the spell's last instruction and moves it to exile itself, so it is
@@ -5300,23 +5306,6 @@ function finalizeSpellResolution(
             // identically to a normal post-search shuffle.
             seededShuffle(state, owner.library);
             clearKnowledge(owner.library, null);
-            return;
-        }
-        // CR 608.2n — "Return <this spell> to its owner's hand" (View from
-        // Above): the spell's own instruction moves it to the hand as part of
-        // its resolution, so it is never put into the graveyard and no
-        // graveyard redirect below (rebound, buyback, an Adventure) sees it.
-        // Set by `SpellContext.returnSelfToHand()`. CR 702.34a / 702.133a —
-        // flashback's "exile it instead of putting it anywhere else" still
-        // wins: such a spell falls through to the `exileOnResolve` branch.
-        if (item.returnToHandOnResolve && !item.exileAnyTimeLeavesStack) {
-            item.zone = "hand";
-            resetStackTransientState(item);
-            owner.hand.push(item);
-            // CR 400.2 — the spell was a PUBLIC object on the stack; every
-            // player keeps knowing which card went back to the hidden hand
-            // (the same stamp a Remand-style bounce from the stack gives it).
-            grantKnowledgeToAll(state, item.ownerId, [item.id]);
             return;
         }
         // CR 702.88a — Rebound: a spell cast from HAND (the from-hand gate,
@@ -14618,9 +14607,9 @@ function cloneSpellOntoStack(
     // #898) — the ORIGINAL is shuffled into its owner's library, not the copy,
     // which ceases to exist as a one-shot effect (CR 707.10a).
     delete copy.shuffleIntoLibraryOnResolve;
-    // CR 707.10a — so is the return-to-hand redirect: only the ORIGINAL card
-    // goes back to its owner's hand.
-    delete copy.returnToHandOnResolve;
+    // CR 707.10a — so is the left-the-stack mark: only the ORIGINAL card went
+    // back to its owner's hand.
+    delete copy.leftStackDuringResolution;
     // CR 702.138b — "escaped" is a cast-site artifact; a copy was not cast via
     // escape, so it must not inherit the flag (a copied escape permanent would
     // otherwise read as having escaped).
@@ -23300,17 +23289,41 @@ export function buildSpellContext(
             item.shuffleIntoLibraryOnResolve = true;
         },
         returnSelfToHand(): void {
-            // CR 608.2n — "Return <this spell> to its owner's hand" (View from
-            // Above). A copy ceases to exist anyway (CR 707.10a) and an
-            // ability has no card to return; both no-op.
-            if (item.isCopy) return;
+            // CR 608.2c — "Return <this spell> to its owner's hand" (View from
+            // Above, Hanabi Blast) is followed where it is printed: the card
+            // is in the hand before any later instruction, so "then discard a
+            // card at random" can discard it. A copy ceases to exist anyway
+            // (CR 707.10a) and an ability has no card to return; both no-op.
+            if (item.isCopy || item.leftStackDuringResolution) return;
             if (
                 item.abilityId ||
                 item.triggeredAbilityId ||
                 item.delayedTriggerId
             )
                 return;
-            item.returnToHandOnResolve = true;
+            // The stack item stays as the resolution's husk — the rest of the
+            // script still reads its controller, targets and choices, and a
+            // later Op that suspends is resumed by its id — while the CARD
+            // leaves as a new object (CR 400.7) with no memory of the cast.
+            // The mark tells `finalizeSpellResolution` nothing is left to move.
+            item.leftStackDuringResolution = true;
+            const card: StackItem = { ...item };
+            resetStackTransientState(card);
+            const owner = getPlayer(state, item.ownerId);
+            // CR 702.34a / 702.133a — flashback's "exile it instead of putting
+            // it anywhere else" holds for this move too.
+            if (item.exileAnyTimeLeavesStack) {
+                card.zone = "exile";
+                owner.exile.push(card);
+                emitSpellExiled(state, card);
+                return;
+            }
+            card.zone = "hand";
+            owner.hand.push(card);
+            // CR 400.2 — the spell was a PUBLIC object on the stack; every
+            // player keeps knowing which card went back to the hidden hand
+            // (the same stamp a Remand-style bounce from the stack gives it).
+            grantKnowledgeToAll(state, item.ownerId, [card.id]);
         },
         grantFlashback(target, cost): void {
             // CR 702.34 — grant Flashback to a target instant/sorcery card in a

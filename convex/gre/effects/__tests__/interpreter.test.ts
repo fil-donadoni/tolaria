@@ -11926,7 +11926,33 @@ describe("Effect Script Op: returnSelfToHand (CR 608.2n, issue #10786)", () => {
         // knowing the card that went back to the hidden hand.
         expect(back?.knownTo ?? []).toContain("p2");
         // The redirect flag never rides into the hand (CR 400.7).
-        expect(Object.keys(back ?? {})).not.toContain("returnToHandOnResolve");
+        expect(Object.keys(back ?? {})).not.toContain(
+            "leftStackDuringResolution"
+        );
+    });
+
+    // CR 608.2c — the return happens where it is printed (Hanabi Blast:
+    // "Return ~ to its owner's hand, then discard a card at random"). With no
+    // other card in hand, the random discard can only pick the returned spell:
+    // it ends in the graveyard, and the card is never left in two zones.
+    it("moves the card before a later Op, which can then discard it (CR 608.2c)", () => {
+        const id = registerScript("test-op-returnself-then-discard", [
+            { op: "returnSelfToHand" },
+            { op: "discardAtRandom", player: "controller", count: 1 },
+        ]);
+        const state = makeState();
+        const item = pushSpell(state, id, "p1");
+        expect(state.players[0].hand).toEqual([]);
+        resolveTopOfStack(state);
+        const binned = state.players[0].graveyard.filter(
+            (c) => c.id === item.id
+        );
+        expect(binned).toHaveLength(1);
+        expect(binned[0].zone).toBe("graveyard");
+        expect(
+            state.players[0].hand.find((c) => c.id === item.id)
+        ).toBeUndefined();
+        expect(state.stack.find((s) => s.id === item.id)).toBeUndefined();
     });
 
     // The `if` construct combination View from Above prints: "If you control
