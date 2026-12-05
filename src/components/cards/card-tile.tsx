@@ -363,7 +363,7 @@ export default function CardTile({
                 <span
                     data-slot="card-tag"
                     className={cn(
-                        "pointer-events-none absolute top-1 right-1 rounded-sm px-1.5 py-0.5 text-label font-semibold",
+                        "pointer-events-none absolute top-1 right-1 rounded-sm px-1.5 py-0.5 type-label font-semibold",
                         TAG_TONES[tag.tone]
                     )}
                 >
