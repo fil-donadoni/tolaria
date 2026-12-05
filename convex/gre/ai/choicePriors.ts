@@ -239,7 +239,11 @@ function addSubtypes(
  *  spells they are the only evidence there is: on a creature-less board a
  *  battlefield-only census left every type tied, and the stable top-K handed
  *  the search the alphabet's first eight. The OPPONENT's hand and library are
- *  hidden zones (CR 400.2) and are never read.
+ *  hidden zones (CR 400.2) and are never read. The hidden zones count every
+ *  literal subtype, as the battlefield does, not only creature types: a
+ *  creature-type choice's order is unmoved by the land types in a decklist,
+ *  and a land-type choice leans toward the chooser's own basics, which is
+ *  the same presence evidence for that table.
  *
  *  DELIBERATELY NOT MEMOIZED on the state (PR review, issue #2710). The obvious
  *  one-slot cache keyed on `GameState` reference identity is WRONG here, unlike
