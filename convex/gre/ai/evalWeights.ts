@@ -331,8 +331,9 @@ export type EvalWeights = {
      *  production: enumeration order alone, ADR 0184. An off-by-default
      *  measurement arm (`rollout-probe-target-sign`), never fitted. */
     rolloutProbeTargetSign: number;
-    /** 1: the rollout default policy reads an Instant cast in an idle
-     *  window (`isIdleWindowInstantCast`, `search.ts`) as discouraged —
+    /** 1: the rollout default policy reads an Instant cast at a permanent
+     *  in an idle window (`isIdleWindowInstantCast`, `search.ts`) as
+     *  discouraged —
      *  the guardrail penalty in the greedy pick, out of the random draw's
      *  pool. 0: off (the `no-idle-cast-guard` ladder arm). A switch, not a
      *  weight: nothing between the two values means anything. */
