@@ -29,6 +29,7 @@ import {
 import { recordExhaust } from "./exhaust";
 import { emitAbilityActivated } from "./state";
 import { isLoyaltyAbility } from "./loyalty";
+import { isEquipAbility } from "./equipActivation";
 import { stackTransformStamp } from "./transform";
 
 /** Everything an activation contributes to its stack item BEYOND the source
@@ -149,6 +150,16 @@ export function recordActivation(
     )?.ability;
     // CR 702.177a — an exhaust ability is spent for good by its activation.
     recordExhaust(card, ability);
+    // CR 702.6a — the activating player's Equip tally ("the first equip
+    // ability you activate each turn"), read by a static `condition`.
+    if (ability !== undefined && isEquipAbility(ability)) {
+        const activator = state.players.find(
+            (player) => player.id === card.controllerId
+        );
+        if (activator)
+            activator.equipActivationsThisTurn =
+                (activator.equipActivationsThisTurn ?? 0) + 1;
+    }
     // CR 602.1 — non-{T} activated abilities emit ABILITY_ACTIVATED so
     // "tapped or non-tap ability activated" punishers (Haunting Wind,
     // Powerleech, Artifact Possession) can react. {T} abilities are covered by
