@@ -40,6 +40,7 @@ import type { GroundingContext } from "./grounding";
 import { searchFindDestination } from "./searchDestination";
 import { isNoOpChoiceAnswer } from "./dominance";
 import { observedOpponentColors } from "./observedColors";
+import { CREATURE_SUBTYPES } from "../../oracle/grammar/shared/subtypes";
 
 /** A candidate as seen by a prior function: its stable identity key, the move
  *  it would play, and the generator's structural hints (what the candidate
@@ -179,18 +180,70 @@ function colorModePrior(
 // on every board it ever saw.
 // ---------------------------------------------------------------------------
 
-/** How many permanents on EITHER battlefield currently carry each subtype, read
- *  off the live (post-layer-4) `subtypes` so a type-changing effect is
- *  reflected — Conspiracy's "creatures you control are the chosen type" moves
- *  this census, which is the point.
+/** Census weight of one permanent on EITHER battlefield, against
+ *  `OWN_HIDDEN_SUBTYPE_WEIGHT` for one card in the chooser's own hand or
+ *  library. A permanent outweighs a hidden card because it is in play NOW —
+ *  for an effect about the board (a -1/-1 to the chosen type) it is the only
+ *  evidence that matters — while a library card is one draw among many that
+ *  may never come. Two to one, not more: a decklist of one tribe must still be
+ *  able to outrank a lone permanent of another, because a choice whose payoff
+ *  is the chooser's own future creature spells (a mana source restricted to
+ *  the chosen type) has nothing else to go on. The seam is read for ORDER
+ *  (top-K), so only the ratio matters. */
+const BATTLEFIELD_SUBTYPE_WEIGHT = 2;
+const OWN_HIDDEN_SUBTYPE_WEIGHT = 1;
+
+/** Whether a subtype line names every CR 205.3m creature type — a CR 702.73a
+ *  changeling: its line is its printed subtypes followed by the whole table
+ *  (`cards/abilities/changeling.ts`), so the length alone settles it, as no
+ *  printed line comes near the table's size. Such a card is evidence for no
+ *  type in particular, and counting it would add the same mass to all ~280
+ *  options at once, so the census skips it whole. */
+function namesEveryCreatureType(subtypeList: readonly string[]): boolean {
+    return subtypeList.length >= CREATURE_SUBTYPES.size;
+}
+
+/** Add `weight` per literal subtype of each card in `cardList` to `census`,
+ *  skipping a changeling line (`namesEveryCreatureType`). */
+function addSubtypes(
+    census: Map<string, number>,
+    cardList: readonly CardInstanceState[],
+    weight: number
+): void {
+    for (let j = 0; j < cardList.length; j++) {
+        const subtypeList = cardList[j].subtypes ?? [];
+        if (namesEveryCreatureType(subtypeList)) continue;
+        for (let k = 0; k < subtypeList.length; k++) {
+            const subtype = subtypeList[k];
+            census.set(subtype, (census.get(subtype) ?? 0) + weight);
+        }
+    }
+}
+
+/** The weighted subtype census an as-enters `subtypes` choice is ranked
+ *  against: every permanent on EITHER battlefield, plus the cards in the
+ *  CHOOSER's own hand and library.
  *
- *  EVERY permanent, not only creatures: the as-enters `subtypes` choice serves
- *  CR 205.3m creature types AND CR 205.3i land types (Illusionary Terrain), and
- *  a census that knew only about creatures would score a count-1 LAND-type card
- *  as "no evidence anywhere" — a prior that cannot go red and cannot help. The
- *  wider domain costs the creature-type case nothing: the share denominator
- *  grows uniformly, and this seam is read for ORDER, never for an absolute
- *  value.
+ *  The battlefield is read off the live (post-layer-4) `subtypes`, so a
+ *  type-changing effect is reflected — Conspiracy's "creatures you control are
+ *  the chosen type" moves this census, which is the point. EVERY permanent,
+ *  not only creatures: the choice serves CR 205.3m creature types AND CR 205.3i
+ *  land types (Illusionary Terrain), and a census that knew only creatures
+ *  would score a count-1 LAND-type card as "no evidence anywhere". The wider
+ *  domain costs the creature-type case nothing: a type's ORDER is its weighted
+ *  count, and a land subtype is never one of its options.
+ *
+ *  The chooser's own hand and library are information the chooser HAS: its
+ *  hand, and its library's composition as its known decklist (the order is
+ *  never read). For a choice whose payoff is the chooser's own future creature
+ *  spells they are the only evidence there is: on a creature-less board a
+ *  battlefield-only census left every type tied, and the stable top-K handed
+ *  the search the alphabet's first eight. The OPPONENT's hand and library are
+ *  hidden zones (CR 400.2) and are never read. The hidden zones count every
+ *  literal subtype, as the battlefield does, not only creature types: a
+ *  creature-type choice's order is unmoved by the land types in a decklist,
+ *  and a land-type choice leans toward the chooser's own basics, which is
+ *  the same presence evidence for that table.
  *
  *  DELIBERATELY NOT MEMOIZED on the state (PR review, issue #2710). The obvious
  *  one-slot cache keyed on `GameState` reference identity is WRONG here, unlike
@@ -198,53 +251,54 @@ function colorModePrior(
  *  in place for a whole descent and rollout (`gre/search.ts`), so the second
  *  as-enters choice in an iteration — a second Plague, or a Plague then a
  *  Conspiracy — would be scored against the board as it stood at the first, and
- *  the alphabetical top-K this prior exists to remove would come back silently.
- *  Deliberately battlefield-only: it is the board the choice is made against,
- *  and it is public to both seats. */
-function permanentSubtypeCensus(state: GameState): Map<string, number> {
+ *  the alphabetical top-K this prior exists to remove would come back silently. */
+function subtypeCensus(
+    state: GameState,
+    chooserId: string
+): Map<string, number> {
     const census = new Map<string, number>();
     const playerList = state.players;
     for (let i = 0; i < playerList.length; i++) {
         const player = playerList[i];
-        const cardList = player.battlefield;
-        for (let j = 0; j < cardList.length; j++) {
-            const card = cardList[j];
-            const subtypeList = card.subtypes ?? [];
-            for (let k = 0; k < subtypeList.length; k++) {
-                const subtype = subtypeList[k];
-                census.set(subtype, (census.get(subtype) ?? 0) + 1);
-            }
-        }
+        addSubtypes(census, player.battlefield, BATTLEFIELD_SUBTYPE_WEIGHT);
+        if (player.id !== chooserId) continue;
+        addSubtypes(census, player.hand, OWN_HIDDEN_SUBTYPE_WEIGHT);
+        addSubtypes(census, player.library, OWN_HIDDEN_SUBTYPE_WEIGHT);
     }
     return census;
 }
 
-/** A subtype's share of the board's subtype mass, mapped onto the prior BAND
- *  exactly as `colorModePrior` maps a colour's share of the opponent's
- *  footprint: a type NO permanent on the battlefield has sits at `PRIOR_MIN`,
- *  a type every permanent has sits at `PRIOR_MAX`.
+/** A subtype's share of the weighted census mass (`subtypeCensus`), mapped onto
+ *  the prior BAND exactly as `colorModePrior` maps a colour's share of the
+ *  opponent's footprint: a type with no evidence sits at `PRIOR_MIN`, a type
+ *  carried by everything counted sits at `PRIOR_MAX`.
  *
  *  UNSIGNED BY DESIGN. This seam says which types are worth OPENING, never
  *  which is good: "-1/-1 to all creatures of the chosen type" wants the
- *  opponent's tribe and a lord wants its own, and the two are the same
- *  candidate set. Ranking by presence hands the search a top-K of types that
- *  actually exist on the board and lets `evaluate` decide between them — the
- *  alternative (score the opponent's types up) would be a card-shaped
- *  assumption about the sign of an effect this seam cannot see (ADR 0102).
+ *  opponent's tribe and a lord or a restricted mana source wants its own, and
+ *  the two are the same candidate set. Ranking by presence hands the search a
+ *  top-K of types that actually exist — on the board or in the chooser's own
+ *  cards — and lets `evaluate` decide between them; scoring one side's types
+ *  up would be a card-shaped assumption about the sign of an effect this seam
+ *  cannot see (ADR 0102).
  *
  *  TWO CONSEQUENCES worth stating, because neither is a bug and both are
- *  visible in play. An empty board leaves every type at the neutral baseline:
- *  no evidence, any pick is as good as another, nothing stalls. And once ANY
- *  subtype is on the battlefield, every ABSENT type ties at `PRIOR_MIN`, so the
- *  K slots the present types do not fill go to the alphabetical tail — naming a
- *  tribe that sits entirely in the opponent's HAND or graveyard is a read this
- *  seam does not have (`observedOpponentColors` is the shape that would give it
- *  one). Nothing is ever PRUNED by a prior, so that pick stays legal and
- *  reachable; it is simply not one the search is handed. */
-function subtypeModePrior(state: GameState, candidate: PriorCandidate): number {
+ *  visible in play. A census empty in every counted zone (no creature anywhere
+ *  the chooser can see or owns) leaves every type at the neutral baseline: no
+ *  evidence, any pick is as good as another, nothing stalls. And once ANY
+ *  subtype is counted, every ABSENT type ties at `PRIOR_MIN`, so the K slots
+ *  the counted types do not fill go to the alphabetical tail — a tribe that
+ *  sits only in the opponent's hidden zones is a read this seam does not have.
+ *  Nothing is ever PRUNED by a prior, so that pick stays legal and reachable;
+ *  it is simply not one the search is handed. */
+function subtypeModePrior(
+    state: GameState,
+    choice: PendingChoice,
+    candidate: PriorCandidate
+): number {
     const subtype = candidate.hint?.subtypeMode;
     if (subtype === undefined) return NEUTRAL_PRIOR;
-    const census = permanentSubtypeCensus(state);
+    const census = subtypeCensus(state, choice.playerId);
     let total = 0;
     census.forEach((n) => {
         total += n;
@@ -288,10 +342,11 @@ export function heuristicChoicePrior(
     }
     if (choice.kind === "option-pick" || choice.kind === "trigger-mode") {
         // CR 205.3m / 205.3i (issue #2710) — a subtype option is scored
-        // against the board's subtype census; every other option-pick keeps
-        // the colour branch (itself neutral without a `colorMode` hint).
+        // against the board and the chooser's own cards (`subtypeCensus`);
+        // every other option-pick keeps the colour branch (itself neutral
+        // without a `colorMode` hint).
         if (candidate.hint?.subtypeMode !== undefined) {
-            return subtypeModePrior(state, candidate);
+            return subtypeModePrior(state, choice, candidate);
         }
         return colorModePrior(state, choice, candidate);
     }
