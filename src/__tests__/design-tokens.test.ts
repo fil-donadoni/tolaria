@@ -171,6 +171,7 @@ describe("design tokens — WCAG contrast (phase 3)", () => {
         "accent-strong",
         "danger-strong",
         "success-strong",
+        "info-strong",
         "secondary-accent-strong",
     ])("%s is ≥4.5:1 on every surface token", (token) => {
         for (const surface of SURFACES) {

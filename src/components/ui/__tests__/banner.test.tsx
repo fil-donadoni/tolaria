@@ -93,6 +93,25 @@ describe("Banner — v4 hairline strip (ADR 0103 §5)", () => {
     });
 });
 
+describe("Banner — info hue (issue #11675)", () => {
+    it("info carries the blue left bar and dot; text stays ivory", () => {
+        const el = renderBanner("info");
+        const tokens = classTokens(el);
+        expect(tokens).toContain("border-l-info");
+        expect(tokens).toContain("text-text");
+        expect(
+            classTokens(el.querySelector('[data-slot="banner-dot"]')!)
+        ).toContain("bg-info-strong");
+    });
+
+    it("no other tone uses the info hue", () => {
+        for (const tone of TONES.filter((t) => t !== "info")) {
+            const el = renderBanner(tone);
+            expect(el.outerHTML, tone).not.toMatch(/-info\b/);
+        }
+    });
+});
+
 describe("Banner — content slots", () => {
     // A caller-supplied icon REPLACES the dot. Rendering both would give the
     // strip two leading marks and shift the text by 18px on exactly the

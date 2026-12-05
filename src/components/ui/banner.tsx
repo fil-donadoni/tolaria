@@ -24,7 +24,7 @@ export type BannerTone =
  *  7.99:1 on surface (plain `danger` as text was a phase-3 failure at 3.43:1). */
 const TONE_EDGE: Record<BannerTone, string> = {
     danger: "border-danger/60 text-danger-strong",
-    info: "border-[var(--hairline)] text-text",
+    info: "border-[var(--hairline)] border-l-[3px] border-l-info text-text",
     prominent: "border-[var(--hairline-strong)] font-medium text-text",
     success: "border-success/50 text-text",
     neutral: "border-[var(--hairline)] text-text-muted",
@@ -33,7 +33,7 @@ const TONE_EDGE: Record<BannerTone, string> = {
 /** The status dot's fill — the one place a banner is allowed to be loud. */
 const TONE_DOT: Record<BannerTone, string> = {
     danger: "bg-danger-strong",
-    info: "bg-accent",
+    info: "bg-info-strong",
     prominent: "bg-accent",
     success: "bg-success-strong",
     neutral: "bg-text-disabled",
