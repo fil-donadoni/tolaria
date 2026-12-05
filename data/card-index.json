@@ -104809,6 +104809,14 @@
         "source": "compiled"
     },
     {
+        "name": "Town Greeter",
+        "scryfallId": "49cd4efa-4df4-4257-9a42-60330f7781e2",
+        "oracleId": "9dc61ef6-da22-42a8-b348-dfd5722deadf",
+        "firstSet": "fin",
+        "firstPrintId": "49cd4efa-4df4-4257-9a42-60330f7781e2",
+        "firstPrintSet": "fin"
+    },
+    {
         "name": "Toxic Abomination",
         "scryfallId": "f435329e-6de7-4b05-ba70-cb63d121116e",
         "oracleId": "6358ee1c-3577-4196-bae4-29a3c160a66a",
