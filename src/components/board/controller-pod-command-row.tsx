@@ -70,7 +70,7 @@ export default function ControllerPodCommandRow({
                                         aria-keyshortcuts={keyShortcuts(chip)}
                                         variant="secondary"
                                         size="small"
-                                        className="min-w-0 flex-1"
+                                        className="flex-1"
                                     >
                                         <span className="truncate">
                                             {chip.label}
