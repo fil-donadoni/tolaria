@@ -68,7 +68,13 @@ async function main(): Promise<void> {
     let designated: DesignatedExportCounts | undefined;
     const designatedEnv: Record<string, string> = {};
     if (args.rulings !== undefined) {
-        const rulings = readRulingsDir(resolve(args.rulings));
+        const rulingsDir = resolve(args.rulings);
+        if (!existsSync(rulingsDir)) {
+            throw new Error(
+                `no rulings directory at ${rulingsDir} (playbook:moderate --rulings)`
+            );
+        }
+        const rulings = readRulingsDir(rulingsDir);
         const { records, unreadable } = await readDesignatedDecisions(
             machineVerdictStoreReader()
         );

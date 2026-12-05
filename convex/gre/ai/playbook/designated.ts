@@ -281,7 +281,9 @@ export function parseDesignatedDecision(
         record.source.kind !== "designated-player" ||
         typeof record.source.id !== "string" ||
         !Array.isArray(record.candidates) ||
-        record.seat !== "me"
+        record.seat !== "me" ||
+        !Number.isFinite(record.capturedAt) ||
+        Number.isNaN(new Date(record.capturedAt).getTime())
     ) {
         throw new Error(`${name} is not a designated decision record`);
     }

@@ -110,7 +110,10 @@ position, so a fabricated one is caught here: either it does not rebuild
 
 **A rejection is final.** A ruling file is created once and never rewritten.
 A re-run asks only the records no ruling names, and a call that brought no
-answer leaves its record for the next run. Both sides of the
+answer leaves its record for the next run. A `does-not-rebuild` rejection is
+final as well, even when the cause is a later catalogue or engine change (a
+card renamed) rather than a fabricated position: moderate soon after a batch
+of games is captured. Both sides of the
 [split](#g-split) are moderated, because a misclick is no better an exam
 answer than an entry. The export alone keeps the exam side out.
 

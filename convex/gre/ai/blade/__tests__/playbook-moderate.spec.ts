@@ -57,6 +57,20 @@ describe.runIf(Boolean(RECORDS && OUT))("playbook moderate — render", () => {
                 );
                 continue;
             }
+            if (
+                !shown.candidates.some((c) =>
+                    c.verdictIndexes.includes(record.playedIndex)
+                )
+            ) {
+                mechanical.push(
+                    JSON.stringify({
+                        record,
+                        refused: "does-not-rebuild",
+                        error: "the played move is not among the rebuilt position's candidates",
+                    })
+                );
+                continue;
+            }
             if (shown.candidates.length < 2) {
                 mechanical.push(
                     JSON.stringify({

@@ -275,6 +275,16 @@ describe("the records are read back as the drain wrote them", () => {
         expect(unreadable[0].error).toMatch(/not the hash of the record/);
     });
 
+    it("refuses a record whose capture time is not a time", () => {
+        const record = recordIn(gameOnSide("playbook"));
+        expect(() =>
+            parseDesignatedDecision(
+                JSON.stringify({ ...record, capturedAt: "soon" }),
+                "x.json"
+            )
+        ).toThrow(/is not a designated decision record/);
+    });
+
     it("refuses a record whose side is not its game's", () => {
         const record = recordIn(gameOnSide("playbook"));
         expect(() =>
