@@ -818,8 +818,9 @@ describe("aiEffects shadow-script mechanism (issue #1431)", () => {
             types: ["Instant"],
             manaCost: { generic: 1 },
             resolve: () => {},
+            // CR 120.3a — player damage prices per life point (`lifeSwing`).
             aiEffects: [
-                { op: "dealDamage", amount: 3, to: { player: "opponent" } },
+                { op: "dealDamage", amount: 9, to: { player: "opponent" } },
             ],
         } as CardDefinition);
         expect(sketchValue).toBeDefined();
