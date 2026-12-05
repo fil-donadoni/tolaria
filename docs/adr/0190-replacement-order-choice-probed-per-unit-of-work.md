@@ -138,4 +138,4 @@ and the player an entering object enters under.
   to a state-based action, a card discarded to hand size in cleanup, and a
   permanent sacrificed as a cost are not inside a unit, and keep the
   conservative order. So does the CR 614 loop an as-enters resume runs
-  outside a resolution.
+  outside a resolution (issue #11884).
