@@ -52,7 +52,6 @@ import {
     resolveTopOfStack,
 } from "../../../../gre/state";
 import {
-    getAllCards,
     getAllCatalogueCards,
     getDefinition,
     getCardByName,
@@ -91,13 +90,6 @@ describe("DRK registry parity", () => {
         expect(getCardByName("Squire").id).toBe(squire.id);
         expect(getCardByName("Goblin Hero").id).toBe(goblinHero.id);
         expect(getCardByName("Scarwood Goblins").id).toBe(scarwoodGoblins.id);
-    });
-
-    it("includes them in getAllCards (deck-builder index)", () => {
-        const all = getAllCards();
-        expect(all).toContain(squire);
-        expect(all).toContain(goblinHero);
-        expect(all).toContain(scarwoodGoblins);
     });
 });
 

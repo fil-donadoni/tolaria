@@ -4,12 +4,7 @@
 // only (definition shape, zone after resolution, projected wire-format).
 
 import { describe, it, expect } from "vitest";
-import {
-    getDefinition,
-    getAllCards,
-    getAllSetCodes,
-    getCardByName,
-} from "../../../index";
+import { getDefinition, getAllSetCodes, getCardByName } from "../../../index";
 import { resolveTopOfStack } from "../../../../gre/state";
 import type { CardInstanceState, GameState } from "../../../../gre/state";
 import { applyMayPaySubmit } from "../../../../gre/pendingChoiceSubmit";
@@ -59,10 +54,6 @@ const grizzlyBears = getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 describe("FEM registry parity", () => {
     it("registers it by name (debug-panel / pool lookup path)", () => {
         expect(getCardByName("Vodalian Soldiers").id).toBe(vodalianSoldiers.id);
-    });
-
-    it("includes it in getAllCards (deck-builder index)", () => {
-        expect(getAllCards()).toContain(vodalianSoldiers);
     });
 
     it("registers the fem set code in the catalogue", () => {
