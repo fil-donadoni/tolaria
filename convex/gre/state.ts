@@ -495,6 +495,7 @@ import {
     applyTransientDamageRedirections,
     damageReplacementChoicePossible,
     drawReplacementChoicePossible,
+    rewriteReplacementChoicePossible,
     type TransientRedirectionResidual,
     type SimultaneousDamageBatch,
     describeDamageSource,
@@ -2168,14 +2169,16 @@ export function applyPlayerDamagePrevention(
  *  events emitted partway through a stepped resolve are deferred to the
  *  resume call that completes the spell. */
 export function resolveTopOfStack(state: GameState): StackItem | null {
-    // CR 616.1 (ADR 0190) — a damage or draw event of this resolution may owe
-    // its affected player a replacement-order choice. The resolution is probed
-    // on a clone first; an open choice suspends it before anything runs, and
-    // the answer resumes it here (`submitReplacementOrder`).
+    // CR 616.1 (ADR 0190) — a damage, draw, graveyard-bound or entry event
+    // of this resolution may owe its affected player a replacement-order
+    // choice. The resolution is probed on a clone first; an open choice
+    // suspends it before anything runs, and the answer resumes it here
+    // (`submitReplacementOrder`).
     if (
         !isReplacementChoiceSessionOpen(state) &&
         (damageReplacementChoicePossible(state) ||
-            drawReplacementChoicePossible(state))
+            drawReplacementChoicePossible(state) ||
+            rewriteReplacementChoicePossible(state))
     ) {
         const requests = probeReplacementOrderChoices(state, (probe) => {
             resolveTopOfStackInner(probe);

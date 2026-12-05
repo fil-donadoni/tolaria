@@ -99,13 +99,20 @@ import {
     cardNameOf,
     nextDamageEventKey,
     nextDrawEventKey,
+    nextEntryEventKey,
+    nextGraveyardBoundEventKey,
     readReplacementOrderPick,
     recordReplacementOrderRequest,
     replacementChoiceSession,
     type ReplacementOrderRequest,
 } from "./replacementOrder";
 import { STATIC_EFFECT_CTX } from "./layers";
-import type { CardInstanceState, DamageRedirection, GameState } from "./state";
+import type {
+    CardInstanceState,
+    DamageRedirection,
+    GameState,
+    GraveyardBoundRedirectGrant,
+} from "./state";
 import {
     addCounterToCard,
     bumpDamageDealtToPlayer,
@@ -466,12 +473,11 @@ export function isDrawReplacementChoiceOwed(
     return adds && multiplies;
 }
 
-/** The seat of a self-only lookup entry (`appliesFromAnyZone`): a discarded
- *  card's OWN replacement goes ahead of every battlefield source (seat -1),
- *  a graveyard-bound one behind them all. */
-function selfLookupSeat(kind: ReplacementEventKind, playerCount: number) {
-    return kind === "discard" ? -1 : playerCount;
-}
+/** The seat of a self-only lookup entry (`appliesFromAnyZone`): the affected
+ *  object's OWN replacement goes ahead of every battlefield source, for a
+ *  discard and a graveyard-bound event alike — the conservative stand-in for
+ *  the choice CR 616.1 gives that object's controller (or owner). */
+const SELF_LOOKUP_SEAT = -1;
 
 /** The candidates the apply loop does NOT apply (classes 3–4), one per
  *  stored entry, so the set is whole for whoever orders it. */
@@ -698,14 +704,12 @@ function collectContinuousCandidates(
             const cardId = (self.card as { id?: string }).id;
             const def = cardId ? tryGetDefinition(cardId) : undefined;
             const effects = def?.replacementEffects ?? [];
-            // CR 616.1 — the affected player chooses which replacement to
-            // apply; that choice is not modelled (deterministic order, see the
-            // header). For a discard, the discarded card's OWN replacement
-            // (Dodecapod: onto the battlefield) goes ahead of a battlefield
-            // source (Library of Leng: library top) — the default a player
-            // would pick, and otherwise the card's clause could never win
-            // (issue #3814). A graveyard-bound self effect keeps last place.
-            const seat = selfLookupSeat(kind, ordered.length);
+            // CR 616.1 — the object's own clause (Dodecapod: onto the
+            // battlefield; Blightsteel Colossus: into the library) ranks
+            // ahead of a battlefield source in the conservative order; a
+            // graveyard-bound event inside a decision session asks its
+            // controller instead (see the header).
+            const seat = SELF_LOOKUP_SEAT;
             let slot = 0;
             for (let k = 0; k < effects.length; k++) {
                 const r = effects[k];
@@ -1149,6 +1153,61 @@ export function damageReplacementChoicePossible(state: GameState): boolean {
     return false;
 }
 
+/** CR 616.1e — could a graveyard-bound or entry event owe its affected
+ *  object's controller a choice now? True when at least two effects of one
+ *  of those kinds are up: CR 614 replacements on the battlefield, the
+ *  turn-scoped graveyard redirect grants, and — once one of those is up —
+ *  the graveyard-bound clauses objects carry for themselves in any zone
+ *  (`appliesFromAnyZone`, Blightsteel Colossus). A cheap over-approximation,
+ *  like `damageReplacementChoicePossible`; no card carries two clauses of its
+ *  own, so the any-zone scan runs only beside a battlefield or granted
+ *  effect. */
+export function rewriteReplacementChoicePossible(state: GameState): boolean {
+    let graveyard = (state.graveyardBoundRedirectThisTurn ?? []).length;
+    let entry = 0;
+    const playerList = state.players;
+    for (let i = 0; i < playerList.length; i++) {
+        const cardList = playerList[i].battlefield;
+        for (let j = 0; j < cardList.length; j++) {
+            const effects = liveStaticDefinition(
+                cardList[j]
+            )?.replacementEffects;
+            if (effects === undefined) continue;
+            for (let k = 0; k < effects.length; k++) {
+                const kind = effects[k].eventKind;
+                if (kind === "graveyard-bound") graveyard++;
+                else if (kind === "enters-battlefield") entry++;
+            }
+        }
+    }
+    if (graveyard >= 2 || entry >= 2) return true;
+    if (graveyard === 0) return false;
+    for (let i = 0; i < playerList.length; i++) {
+        const p = playerList[i];
+        const zones = [p.hand, p.library, p.graveyard, p.exile];
+        for (let z = 0; z < zones.length; z++) {
+            if (zones[z].some(carriesOwnGraveyardClause)) return true;
+        }
+    }
+    return state.stack.some((item) =>
+        carriesOwnGraveyardClause(item as CardInstanceState)
+    );
+}
+
+/** Does `card`'s definition replace its own trip to a graveyard from any
+ *  zone (`appliesFromAnyZone`)? */
+function carriesOwnGraveyardClause(card: CardInstanceState): boolean {
+    const cardId = (card.card as { id?: string } | undefined)?.id;
+    const effects = cardId
+        ? tryGetDefinition(cardId)?.replacementEffects
+        : undefined;
+    return (
+        effects?.some(
+            (r) => r.eventKind === "graveyard-bound" && r.appliesFromAnyZone
+        ) ?? false
+    );
+}
+
 /** CR 616.1e — could a draw owe the drawing player a choice now? True when
  *  at least two permanents carry a draw replacement. A cheap
  *  over-approximation, like `damageReplacementChoicePossible`. */
@@ -1217,6 +1276,63 @@ function oneShotPreventionOf(
     return sh?.kind === "prevent-from-source-gain-life" ? sh : undefined;
 }
 
+/** CR 616.1e — a turn-scoped graveyard-bound redirect grant (`state
+ *  .graveyardBoundRedirectThisTurn`, Yawgmoth's Will) as a candidate: it
+ *  joins the graveyard-bound choice and the loop applies it like any CR 614
+ *  replacement. It is not spent (cleared at cleanup, CR 514.2). */
+function graveyardRedirectGrantOf(
+    state: GameState,
+    c: ReplacementCandidate
+): GraveyardBoundRedirectGrant | undefined {
+    if (
+        c.candidateClass !== "one-shot-replacement" ||
+        c.store !== "graveyardBoundRedirectThisTurn"
+    )
+        return undefined;
+    return state.graveyardBoundRedirectThisTurn?.[c.slot];
+}
+
+/** CR 400.3 — the grant redirects a card bound for its player's OWN
+ *  graveyard; a card always goes to its owner's. */
+function graveyardRedirectGrantApplies(
+    grant: GraveyardBoundRedirectGrant,
+    event: ReplacementEvent
+): boolean {
+    return (
+        event.kind === "graveyard-bound" &&
+        event.destination === "graveyard" &&
+        event.ownerId === grant.ownerId
+    );
+}
+
+/** The event a graveyard redirect grant rewrites `event` into: exiled
+ *  instead, with the grant's counters. */
+function applyGraveyardRedirectGrant(
+    grant: GraveyardBoundRedirectGrant,
+    event: GraveyardBoundReplacementEvent
+): GraveyardBoundReplacementEvent {
+    return {
+        ...event,
+        destination: "exile",
+        tagCounters: grant.tagCounters,
+    };
+}
+
+/** Whether the loop can apply the one-shot candidate `c` of an event of
+ *  `kind`: a graveyard redirect grant always (it has no downstream applier),
+ *  the prevent-and-gain-life damage shield only when it is offered in a
+ *  decision session. Every other store keeps its own downstream applier. */
+function loopAppliesOneShot(
+    kind: ReplacementEventKind,
+    c: ReplacementCandidate,
+    sessionOpen: boolean
+): boolean {
+    if (c.candidateClass !== "one-shot-replacement") return false;
+    if (c.store === "graveyardBoundRedirectThisTurn")
+        return kind === "graveyard-bound";
+    return c.store === "damageRedirections" && sessionOpen;
+}
+
 function oneShotPreventionApplies(
     sh: OneShotPrevention,
     event: ReplacementEvent
@@ -1246,10 +1362,10 @@ function applyOneShotPrevention(
 }
 
 /** Every candidate of `candidates` (ordered) that applies to `event` now, in
- *  order — or, with `firstOnly`, the first of them alone. The one-shot
- *  prevention is a member only with `offerOneShot` (a session is open);
- *  otherwise the walk ends at the first candidate of a downstream class, as
- *  the set is ordered by class. */
+ *  order — or, with `firstOnly`, the first of them alone. A one-shot
+ *  candidate is a member only when the loop applies it
+ *  (`loopAppliesOneShot`); otherwise the walk ends at the first candidate of
+ *  a downstream class, as the set is ordered by class. */
 function applicableCandidates(
     state: GameState,
     kind: ReplacementEventKind,
@@ -1269,7 +1385,11 @@ function applicableCandidates(
         const c = candidates[j];
         if (c.candidateClass === "target-prevention") break;
         if (c.candidateClass === "draw-replacement") continue;
-        if (c.candidateClass === "one-shot-replacement" && !offerOneShot) break;
+        if (
+            c.candidateClass === "one-shot-replacement" &&
+            !loopAppliesOneShot(kind, c, offerOneShot)
+        )
+            break;
         if (used.has(replacementCandidateId(c))) continue;
         // CR 615.12 / 614.9 (issue #2231) — a locked damage event skips the
         // suppressed CLASS of replacement and nothing else. It is skipped
@@ -1288,7 +1408,11 @@ function applicableCandidates(
         let applies: boolean;
         if (c.candidateClass === "one-shot-replacement") {
             const sh = oneShotPreventionOf(state, c);
-            applies = sh !== undefined && oneShotPreventionApplies(sh, event);
+            const grant = graveyardRedirectGrantOf(state, c);
+            applies =
+                (sh !== undefined && oneShotPreventionApplies(sh, event)) ||
+                (grant !== undefined &&
+                    graveyardRedirectGrantApplies(grant, event));
         } else if (c.candidateClass === "source-prevention") {
             // CR 615 — covering the event prevents the whole event.
             applies =
@@ -1370,7 +1494,7 @@ function replacementCandidateLabel(
     return `${publicCardName(state, c.source.id)}: ${c.effect.oracleText}`;
 }
 
-function buildReplacementOrderRequest(
+function buildDamageReplacementOrderRequest(
     state: GameState,
     event: DamageReplacementEvent,
     choices: readonly LoopCandidate[],
@@ -1392,6 +1516,190 @@ function buildReplacementOrderRequest(
     };
 }
 
+/** CR 616.1 — the event kinds whose affected player is asked inside a
+ *  decision session (ADR 0190). Draw events are asked by their own seam
+ *  (`resolveDrawReplacements`). */
+const SEAM_EVENT_KINDS: ReadonlySet<ReplacementEventKind> = new Set([
+    "damage",
+    "graveyard-bound",
+    "enters-battlefield",
+]);
+
+/** CR 614.6 / 616.1f — has a replacement already sent this event somewhere
+ *  else? A graveyard-bound event rewritten away from the graveyard is no
+ *  longer one that would put the object into a graveyard, and an entry
+ *  rewritten away from the battlefield no longer one that would put it onto
+ *  the battlefield, so no further replacement of the kind applies to it: of
+ *  two diverging redirects, the one chosen applies and the other does
+ *  nothing (CR 616.1f's first example). */
+export function isDestinationRewritten(event: ReplacementEvent): boolean {
+    if (event.kind === "graveyard-bound")
+        return event.destination !== "graveyard";
+    if (event.kind === "enters-battlefield")
+        return event.destination !== "battlefield";
+    return false;
+}
+
+/** A canonical spelling of an event for equality: keys sorted, undefined
+ *  fields dropped. */
+function canonicalEvent(event: ReplacementEvent | null): string {
+    if (event === null) return "null";
+    const record = event as unknown as Record<string, unknown>;
+    const keys = Object.keys(record)
+        .filter((k) => record[k] !== undefined)
+        .sort();
+    return JSON.stringify(keys.map((k) => [k, record[k]]));
+}
+
+/** CR 616.1e — is the affected player's choice owed among redirects of a
+ *  graveyard-bound or entry event, given the event each choice would
+ *  rewrite it into (`rewrites`, aligned with the choices)? Each such
+ *  replacement only rewrites the event (`destinationRewriteReplacements
+ *  .catalogue.test.ts`), and once one sends the event elsewhere no other
+ *  applies (`isDestinationRewritten`), so the first choice decides alone.
+ *  Not owed when every choice rewrites the event into the same settled
+ *  event (Rest in Peace beside Leyline of the Void). Owed when two differ
+ *  (exile against a shuffle into the library, or an exile that stamps a
+ *  counter or a link), or when a choice leaves the event bound where it was:
+ *  then a later round follows, and its order is unproven. */
+export function isDestinationRewriteChoiceOwed(
+    rewrites: readonly (ReplacementEvent | null)[]
+): boolean {
+    if (rewrites.length < 2) return false;
+    const first = canonicalEvent(rewrites[0]);
+    for (let i = 0; i < rewrites.length; i++) {
+        const r = rewrites[i];
+        if (r === null || !isDestinationRewritten(r)) return true;
+        if (i > 0 && canonicalEvent(r) !== first) return true;
+    }
+    return false;
+}
+
+/** The event the loop candidate `c` would rewrite `event` into. Read
+ *  speculatively by the choice predicate for a graveyard-bound or entry
+ *  event, whose replacements rewrite the event and do nothing else. */
+function rewriteOf(
+    state: GameState,
+    c: LoopCandidate,
+    event: ReplacementEvent
+): ReplacementEvent | null {
+    if (c.candidateClass === "one-shot-replacement") {
+        const grant = graveyardRedirectGrantOf(state, c);
+        return grant !== undefined && event.kind === "graveyard-bound"
+            ? applyGraveyardRedirectGrant(grant, event)
+            : null;
+    }
+    if (c.candidateClass !== "replacement") return null;
+    const result = c.effect.replace(event, buildApplyCtx(state, c.source));
+    return result.kind === "consumed" ? null : result.event;
+}
+
+/** Is the affected player's choice among `applicable` owed? */
+function isLoopChoiceOwed(
+    state: GameState,
+    event: ReplacementEvent,
+    applicable: readonly LoopCandidate[],
+    others: readonly ReplacementCandidate[]
+): boolean {
+    if (applicable.length < 2) return false;
+    if (event.kind === "graveyard-bound" || event.kind === "enters-battlefield")
+        return isDestinationRewriteChoiceOwed(
+            applicable.map((c) => rewriteOf(state, c, event))
+        );
+    return isReplacementChoiceOwed(applicable, others);
+}
+
+/** The key of the event the loop asks about, numbered by the session. */
+function nextLoopEventKey(
+    session: NonNullable<ReturnType<typeof replacementChoiceSession>>,
+    event: ReplacementEvent
+): string {
+    if (event.kind === "graveyard-bound")
+        return nextGraveyardBoundEventKey(session, event);
+    if (event.kind === "enters-battlefield")
+        return nextEntryEventKey(session, event);
+    return nextDamageEventKey(session, event as DamageReplacementEvent);
+}
+
+/** A replacement's source as the chooser reads it: never a face-down
+ *  permanent's identity (the choice crosses the wire to both seats). */
+function candidateSourceName(source: CardInstanceState): string {
+    if (source.faceDownBy !== undefined) return "a face-down permanent";
+    return cardNameOf(source);
+}
+
+/** The object a graveyard-bound or entry event names, as the chooser reads
+ *  it. */
+function eventObjectName(
+    state: GameState,
+    cardInstanceId: string,
+    departing: CardInstanceState | undefined
+): string {
+    const card = findCardInstanceAnywhere(state, cardInstanceId) ?? departing;
+    if (card === undefined) return "A permanent";
+    if (card.faceDownBy !== undefined) return "A face-down permanent";
+    return cardNameOf(card);
+}
+
+/** The open round of a graveyard-bound or entry event as a
+ *  `replacement-order` request. CR 616.1: the affected object's controller
+ *  chooses, or its owner when it has none — the event's `controllerId`,
+ *  which names the owner for a card in no battlefield and no stack (CR
+ *  108.4a), and the player it enters under for an entry. */
+function buildRewriteReplacementOrderRequest(
+    state: GameState,
+    event: GraveyardBoundReplacementEvent | EntersBattlefieldReplacementEvent,
+    choices: readonly LoopCandidate[],
+    eventKey: string,
+    round: number,
+    departing: CardInstanceState | undefined
+): ReplacementOrderRequest {
+    const name = eventObjectName(state, event.cardInstanceId, departing);
+    const happening =
+        event.kind === "graveyard-bound"
+            ? "would be put into a graveyard"
+            : "would enter the battlefield";
+    return {
+        eventKey,
+        round,
+        chooserId: event.controllerId,
+        options: choices.map((c) => ({
+            id: replacementCandidateId(c),
+            label:
+                c.candidateClass === "replacement"
+                    ? `${candidateSourceName(c.source)}: ${c.effect.oracleText}`
+                    : "Graveyard redirect this turn: exile it instead",
+        })),
+        prompt: `${name} ${happening}. Choose which effect applies first.`,
+    };
+}
+
+function buildReplacementOrderRequest(
+    state: GameState,
+    event: ReplacementEvent,
+    choices: readonly LoopCandidate[],
+    eventKey: string,
+    round: number,
+    departing: CardInstanceState | undefined
+): ReplacementOrderRequest {
+    if (event.kind === "graveyard-bound" || event.kind === "enters-battlefield")
+        return buildRewriteReplacementOrderRequest(
+            state,
+            event,
+            choices,
+            eventKey,
+            round,
+            departing
+        );
+    return buildDamageReplacementOrderRequest(
+        state,
+        event as DamageReplacementEvent,
+        choices,
+        eventKey,
+        round
+    );
+}
+
 function applyReplacementsLoop(
     state: GameState,
     kind: ReplacementEventKind,
@@ -1405,11 +1713,11 @@ function applyReplacementsLoop(
 ): ReplacementEvent | null {
     let event = initial;
     const used = new Set<string>();
-    // CR 616.1e — the affected player's choice is asked only for a damage
-    // event inside a decision session (`gre/replacementOrder.ts`); a split
-    // remainder has no CR 614 candidate left to order.
+    // CR 616.1e — the affected player's choice is asked only for an event of
+    // a seam kind inside a decision session (`gre/replacementOrder.ts`); a
+    // split damage remainder has no CR 614 candidate left to order.
     const session =
-        kind === "damage" && !replacementsSpent
+        SEAM_EVENT_KINDS.has(kind) && !replacementsSpent
             ? replacementChoiceSession(state)
             : undefined;
     let eventKey: string | undefined;
@@ -1419,6 +1727,9 @@ function applyReplacementsLoop(
     // with it.
     let asked = false;
     for (let i = 0; i < 64; i++) {
+        // CR 616.1f — a redirected graveyard-bound or entry event has no
+        // replacement of its kind left to apply.
+        if (isDestinationRewritten(event)) return event;
         const candidates = orderReplacementCandidates(
             collectReplacementCandidates(state, kind, event, departing)
         );
@@ -1452,26 +1763,29 @@ function applyReplacementsLoop(
             if (applicable.length > 0 || forced.length === pool.length) break;
             pool = pool.filter((c) => !forced.includes(c));
         }
-        // The conservative order's pick: the first applicable effect. A
-        // one-shot prevention is left to its own store's applier downstream
-        // unless the affected player picks it here.
+        // The conservative order's pick: the first applicable effect. The
+        // one-shot damage prevention is left to its own store's applier
+        // downstream unless the affected player picks it here.
         let pick: LoopCandidate | undefined = applicable.find(
-            (c) => c.candidateClass !== "one-shot-replacement"
+            (c) =>
+                !(
+                    c.candidateClass === "one-shot-replacement" &&
+                    c.store === "damageRedirections"
+                )
         );
         const offered: readonly ReplacementCandidate[] = applicable;
         if (
             session !== undefined &&
-            isReplacementChoiceOwed(
+            isLoopChoiceOwed(
+                state,
+                event,
                 applicable,
                 candidates.filter((c) => !offered.includes(c))
             )
         ) {
             // CR 616.1e — the affected player picks; CR 616.1f — each round
             // of one event is its own pick.
-            eventKey ??= nextDamageEventKey(
-                session,
-                initial as DamageReplacementEvent
-            );
+            eventKey ??= nextLoopEventKey(session, initial);
             const chosenId = readReplacementOrderPick(state, eventKey, round);
             const chosen = applicable.find(
                 (c) => replacementCandidateId(c) === chosenId
@@ -1483,10 +1797,11 @@ function applyReplacementsLoop(
                     session,
                     buildReplacementOrderRequest(
                         state,
-                        event as DamageReplacementEvent,
+                        event,
                         applicable,
                         eventKey,
-                        round
+                        round,
+                        departing
                     )
                 );
             }
@@ -1497,6 +1812,14 @@ function applyReplacementsLoop(
         used.add(replacementCandidateId(pick));
         if (pick.candidateClass === "source-prevention") return null;
         if (pick.candidateClass === "one-shot-replacement") {
+            const grant = graveyardRedirectGrantOf(state, pick);
+            if (grant !== undefined) {
+                event = applyGraveyardRedirectGrant(
+                    grant,
+                    event as GraveyardBoundReplacementEvent
+                );
+                continue;
+            }
             applyOneShotPrevention(
                 state,
                 pick.slot,
@@ -2034,32 +2357,6 @@ export function applyLoseGameReplacements(
     return result === null ? null : (result as LoseGameReplacementEvent);
 }
 
-/** Consumes a turn-scoped graveyard-bound redirect grant (`state
- *  .graveyardBoundRedirectThisTurn`, CR 614/514.2 — Yawgmoth's Will's
- *  redirect clause), keyed to the event's `ownerId`. Distinct from the
- *  permanent-bound `replacementEffects[]` loop above (Dauthi Voidwalker):
- *  a one-shot sorcery has no battlefield presence to carry a continuous
- *  effect, so its "until end of turn" grant lives here instead — mirrors
- *  `applyTransientDestroyShields`. Runs AFTER the continuous loop so a
- *  permanent-bound effect gets first crack; a no-op once `destination` is
- *  already redirected (CR 616.1f — only effects that would NOW apply are
- *  considered, and a redirected event is no longer graveyard-bound). */
-function applyTransientGraveyardRedirects(
-    state: GameState,
-    event: GraveyardBoundReplacementEvent
-): GraveyardBoundReplacementEvent {
-    if (event.destination !== "graveyard") return event;
-    const grants = state.graveyardBoundRedirectThisTurn;
-    if (!grants || grants.length === 0) return event;
-    const match = grants.find((g) => g.ownerId === event.ownerId);
-    if (!match) return event;
-    return {
-        ...event,
-        destination: "exile",
-        tagCounters: match.tagCounters,
-    };
-}
-
 /** Runs CR 614 graveyard-bound replacements (issue #1145) — "if a card
  *  would be put into a/your/an opponent's graveyard from anywhere, exile it
  *  instead" (Yawgmoth's Will, Dauthi Voidwalker). Unlike `destroy`/`discard`
@@ -2069,9 +2366,8 @@ function applyTransientGraveyardRedirects(
  *  `{kind:"consumed"}`. Always returns a non-null event; the `?? event`
  *  fallback only guards a replacement author misusing `"consumed"` (a
  *  contract violation caught by validation/tests, not expected at runtime).
- *  Consults the permanent-bound loop FIRST, then the turn-scoped transient
- *  grant layer (Yawgmoth's Will) — the same two-layer shape as
- *  `applyDestroyReplacements`/`applyTransientDestroyShields`. */
+ *  The turn-scoped grants (Yawgmoth's Will) are candidates of the same set,
+ *  ranked after the continuous replacements (CR 616.1). */
 export function applyGraveyardBoundReplacements(
     state: GameState,
     event: GraveyardBoundReplacementEvent,
@@ -2084,8 +2380,7 @@ export function applyGraveyardBoundReplacements(
         NO_DAMAGE_LOCKS,
         departing
     );
-    const settled = (result as GraveyardBoundReplacementEvent | null) ?? event;
-    return applyTransientGraveyardRedirects(state, settled);
+    return (result as GraveyardBoundReplacementEvent | null) ?? event;
 }
 
 /** CR 105.2 — the colours of the object a graveyard-bound event names, read
@@ -2338,6 +2633,25 @@ export function enterBattlefieldDestinationFor(
         asEntersResolved?: boolean;
     }
 ): EntryVerdict {
+    // CR 614.1c — the "as it enters" clause is a copiable value read off the
+    // definition the object PRESENTS (`card.card.id`), not off its printed
+    // identity, so a Clone that copied during its own resolution owes the
+    // copied card's choices (CR 707.2).
+    const declared = opts?.declaredEntersWith?.asEnters;
+    const presentedId = (card.card as { id?: string } | undefined)?.id;
+    const fromDefinition = presentedId
+        ? tryGetDefinition(presentedId)?.entersWith?.asEnters
+        : undefined;
+    const asEnters = opts?.asEntersResolved
+        ? undefined
+        : (declared ?? fromDefinition);
+    // CR 616.1c — an effect making the object enter as a copy must be chosen
+    // before every other entry replacement, and CR 614.12 has those read the
+    // object as the copy would exist. So an entry owing a copy choice parks
+    // before the CR 614 replacements are consulted; they run on the resume
+    // (`asEntersResolved`), against the copied characteristics.
+    if (asEnters?.some((c) => c.kind === "copy"))
+        return { asEnters: asEnters.slice() };
     const result = applyEnterBattlefieldReplacements(state, {
         kind: "enters-battlefield",
         cardInstanceId: card.id,
@@ -2349,17 +2663,6 @@ export function enterBattlefieldDestinationFor(
         destination: "battlefield",
     });
     if (result.destination === "exile") return "exile";
-    if (opts?.asEntersResolved) return "enter";
-    // CR 614.1c — the "as it enters" clause is a copiable value read off the
-    // definition the object PRESENTS (`card.card.id`), not off its printed
-    // identity, so a Clone that copied during its own resolution owes the
-    // copied card's choices (CR 707.2).
-    const declared = opts?.declaredEntersWith?.asEnters;
-    const presentedId = (card.card as { id?: string } | undefined)?.id;
-    const fromDefinition = presentedId
-        ? tryGetDefinition(presentedId)?.entersWith?.asEnters
-        : undefined;
-    const asEnters = declared ?? fromDefinition;
     if (asEnters && asEnters.length > 0) return { asEnters: asEnters.slice() };
     return "enter";
 }
