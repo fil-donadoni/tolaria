@@ -15,6 +15,17 @@ import { atSpeed, type PlayableFeedbackEvent } from "./feedback-sequence";
  *   sacrifice, bleached for exile, a blue glow for a bounce), then travels to
  *   its owner's destination zone and fades on landing; the real card there is
  *   held hidden until the copy lands, so the landing reveals it.
+ * - **combat damage** — the source lunges at what it damages (a pair per
+ *   source and target), then the target flashes as for any damage.
+ * - **counter** — a label at the permanent: the delta and the counter's name,
+ *   a +1/+1 or -1/-1 counter read as the power/toughness change it is.
+ * - **token-created** — a ring grows around the new permanent.
+ * - **draw** — "Draw" with the count at the drawing player's seat; the card
+ *   is never named (an opponent's draw is hidden information).
+ * - **spell-countered** — the spell's stack row, where it last stood, is
+ *   struck "Countered" and fades.
+ * - **damage-prevented** / **regenerated** — a blue "Prevented N" /
+ *   "Regenerated" label at the recipient (blue is the shield, never red).
  * - **reduced motion** — the same information without movement: the number
  *   stands still, the copy darkens and fades in place.
  */
@@ -31,6 +42,7 @@ export const FEEDBACK_FX_LAYER_ATTR = "data-feedback-fx-layer";
 export const FEEDBACK_FX_ATTR = "data-feedback-fx";
 
 const PERMANENT_ANCHOR = "data-arrow-anchor-permanent";
+const STACK_ANCHOR = "data-arrow-anchor-stack";
 const PLAYER_ANCHOR = "data-arrow-anchor-player";
 const FLIGHT_ID = "data-flight-id";
 
@@ -38,17 +50,17 @@ const DAMAGE_MS = 650;
 const MARK_TRAVEL_MS = 520;
 const REDUCED_MS = 700;
 
-/** Every rendered permanent's element and box, keyed by instance id. Taken
- *  after each commit, read by the next one: a permanent the new snapshot
- *  removed is still here. */
+/** Every rendered permanent's and stack row's element and box, keyed by
+ *  instance id. Taken after each commit, read by the next one: a permanent
+ *  or spell the new snapshot removed is still here. */
 export function snapshotPermanents(doc: Document = document): PermanentCache {
     const cache = new Map<string, PermanentSnapshot>();
-    for (const el of doc.querySelectorAll<HTMLElement>(
-        `[${PERMANENT_ANCHOR}]`
-    )) {
-        const id = el.getAttribute(PERMANENT_ANCHOR);
-        const rect = el.getBoundingClientRect();
-        if (id && rect.width > 0) cache.set(id, { element: el, rect });
+    for (const attr of [PERMANENT_ANCHOR, STACK_ANCHOR]) {
+        for (const el of doc.querySelectorAll<HTMLElement>(`[${attr}]`)) {
+            const id = el.getAttribute(attr);
+            const rect = el.getBoundingClientRect();
+            if (id && rect.width > 0) cache.set(id, { element: el, rect });
+        }
     }
     return cache;
 }
@@ -149,6 +161,106 @@ function damageNumber(doc: Document, rect: DOMRect, amount: number) {
     return el;
 }
 
+type Tone = "neutral" | "good" | "bad" | "shield";
+
+const TONE_COLOR: Record<Tone, string> = {
+    neutral: "var(--color-text)",
+    good: "var(--color-success-strong)",
+    bad: "var(--color-text-muted)",
+    shield: "var(--color-mana-blue)",
+};
+
+/** A short label floating up from `rect`'s centre — the shared mark of every
+ *  kind that has a word or a number to show. */
+function playLabel(
+    doc: Document,
+    rect: DOMRect,
+    text: string,
+    tone: Tone,
+    reduced: boolean
+): void {
+    const el = doc.createElement("div");
+    el.setAttribute(FEEDBACK_FX_ATTR, "label");
+    el.textContent = text;
+    const c = centre(rect);
+    Object.assign(el.style, {
+        position: "absolute",
+        left: `${c.x}px`,
+        top: `${c.y}px`,
+        translate: "-50% -50%",
+        font: "700 20px/1 var(--font-sans)",
+        fontVariantNumeric: "tabular-nums",
+        color: TONE_COLOR[tone],
+        textShadow: "0 0 2px #000, 0 2px 6px #000",
+        whiteSpace: "nowrap",
+    });
+    layer(doc).appendChild(el);
+    if (reduced) {
+        animateThenRemove(
+            el,
+            [{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }],
+            { duration: REDUCED_MS }
+        );
+        return;
+    }
+    animateThenRemove(
+        el,
+        [
+            { opacity: 0, transform: "translateY(6px) scale(0.9)" },
+            { opacity: 1, transform: "translateY(0) scale(1)", offset: 0.18 },
+            { opacity: 1, transform: "translateY(-12px)", offset: 0.7 },
+            { opacity: 0, transform: "translateY(-22px)" },
+        ],
+        { duration: atSpeed(DAMAGE_MS), easing: "ease-out" }
+    );
+}
+
+/** Where a live permanent, player seat or (last-known) cached element sits. */
+function rectOfPermanent(
+    id: string,
+    cache: PermanentCache,
+    doc: Document
+): DOMRect | null {
+    const live = byAttr(doc, PERMANENT_ANCHOR, id);
+    return live?.getBoundingClientRect() ?? cache.get(id)?.rect ?? null;
+}
+
+function rectOfTarget(
+    target: { type: "player" | "permanent"; id: string },
+    cache: PermanentCache,
+    doc: Document
+): DOMRect | null {
+    if (target.type === "permanent") {
+        return rectOfPermanent(target.id, cache, doc);
+    }
+    return (
+        byAttr(doc, PLAYER_ANCHOR, target.id)?.getBoundingClientRect() ?? null
+    );
+}
+
+/** CR 510.2 — the attacker lunges toward what it damages and settles back. */
+function lunge(source: HTMLElement, from: DOMRect, to: DOMRect): void {
+    if (typeof source.animate !== "function") return;
+    const a = centre(from);
+    const b = centre(to);
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const length = Math.hypot(dx, dy);
+    if (length === 0) return;
+    // Two fifths of the way, never past the target's near edge.
+    const reach = Math.min(length * 0.4, Math.max(0, length - 24));
+    const x = (dx / length) * reach;
+    const y = (dy / length) * reach;
+    source.animate(
+        [
+            { translate: "0 0" },
+            { translate: `${x}px ${y}px`, offset: 0.4 },
+            { translate: "0 0" },
+        ],
+        { duration: atSpeed(360), easing: "ease-in-out" }
+    );
+}
+
 function playDamage(
     event: Extract<PlayableFeedbackEvent, { kind: "damage" }>,
     cache: PermanentCache,
@@ -162,6 +274,10 @@ function playDamage(
     const rect =
         live?.getBoundingClientRect() ?? cache.get(event.target.id)?.rect;
     if (!rect) return;
+    if (event.combat && !reduced) {
+        const source = byAttr(doc, PERMANENT_ANCHOR, event.sourceId);
+        if (source) lunge(source, source.getBoundingClientRect(), rect);
+    }
     const number = damageNumber(doc, rect, event.amount);
     if (reduced) {
         animateThenRemove(
@@ -324,6 +440,117 @@ export function holdLandedCard(
     if (landed) holdHidden(landed, landsInMs);
 }
 
+/** The label a counter event reads: `+2 charge`, `−1 +1/+1`. */
+export function counterLabel(
+    event: Extract<PlayableFeedbackEvent, { kind: "counter" }>
+): string {
+    const sign = event.delta > 0 ? "+" : "−";
+    return `${sign}${Math.abs(event.delta)} ${event.counterType}`;
+}
+
+function playCounter(
+    event: Extract<PlayableFeedbackEvent, { kind: "counter" }>,
+    cache: PermanentCache,
+    doc: Document,
+    reduced: boolean
+): void {
+    const rect = rectOfPermanent(event.permanentId, cache, doc);
+    if (!rect) return;
+    playLabel(
+        doc,
+        rect,
+        counterLabel(event),
+        event.delta > 0 ? "good" : "bad",
+        reduced
+    );
+}
+
+function playToken(
+    event: Extract<PlayableFeedbackEvent, { kind: "token-created" }>,
+    doc: Document,
+    reduced: boolean
+): void {
+    const live = byAttr(doc, PERMANENT_ANCHOR, event.permanentId);
+    if (!live) return;
+    const rect = live.getBoundingClientRect();
+    const ring = box(doc, rect, "token-ring");
+    Object.assign(ring.style, {
+        borderRadius: "8px",
+        boxShadow: "0 0 0 2px var(--color-text), 0 0 14px var(--color-text)",
+        opacity: "0",
+    });
+    animateThenRemove(
+        ring,
+        reduced
+            ? [{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }]
+            : [
+                  { opacity: 0, transform: "scale(0.8)" },
+                  { opacity: 1, transform: "scale(1)", offset: 0.3 },
+                  { opacity: 0, transform: "scale(1.15)" },
+              ],
+        { duration: reduced ? REDUCED_MS : atSpeed(500), easing: "ease-out" }
+    );
+}
+
+function playDraw(
+    event: Extract<PlayableFeedbackEvent, { kind: "draw" }>,
+    doc: Document,
+    reduced: boolean
+): void {
+    const seat = byAttr(doc, PLAYER_ANCHOR, event.playerId);
+    if (!seat) return;
+    playLabel(
+        doc,
+        seat.getBoundingClientRect(),
+        event.count === 1 ? "Draw" : `Draw ${event.count}`,
+        "neutral",
+        reduced
+    );
+}
+
+function playCountered(
+    event: Extract<PlayableFeedbackEvent, { kind: "spell-countered" }>,
+    cache: PermanentCache,
+    doc: Document,
+    reduced: boolean
+): void {
+    const last = cache.get(event.spellId);
+    if (!last) return;
+    const copy = copyOf(last.element, doc, last.rect);
+    animateThenRemove(
+        copy,
+        [
+            { filter: "none", opacity: 1 },
+            { filter: "grayscale(1) brightness(0.5)", opacity: 1, offset: 0.4 },
+            { filter: "grayscale(1) brightness(0.5)", opacity: 0 },
+        ],
+        { duration: reduced ? REDUCED_MS : leaveTravelMs() }
+    );
+    playLabel(doc, last.rect, "Countered", "shield", reduced);
+}
+
+function playPrevented(
+    event: Extract<PlayableFeedbackEvent, { kind: "damage-prevented" }>,
+    cache: PermanentCache,
+    doc: Document,
+    reduced: boolean
+): void {
+    const rect = rectOfTarget(event.target, cache, doc);
+    if (!rect) return;
+    playLabel(doc, rect, `Prevented ${event.amount}`, "shield", reduced);
+}
+
+function playRegenerated(
+    event: Extract<PlayableFeedbackEvent, { kind: "regenerated" }>,
+    cache: PermanentCache,
+    doc: Document,
+    reduced: boolean
+): void {
+    const rect = rectOfPermanent(event.permanentId, cache, doc);
+    if (!rect) return;
+    playLabel(doc, rect, "Regenerated", "shield", reduced);
+}
+
 /** Draws one event. `cache` is the board as the previous commit left it. */
 export function playFeedbackEvent(
     event: PlayableFeedbackEvent,
@@ -331,6 +558,22 @@ export function playFeedbackEvent(
     doc: Document = document
 ): void {
     const reduced = prefersReducedMotion(doc.defaultView ?? window);
-    if (event.kind === "damage") playDamage(event, cache, doc, reduced);
-    else playLeave(event, cache, doc, reduced);
+    switch (event.kind) {
+        case "damage":
+            return playDamage(event, cache, doc, reduced);
+        case "left-battlefield":
+            return playLeave(event, cache, doc, reduced);
+        case "counter":
+            return playCounter(event, cache, doc, reduced);
+        case "token-created":
+            return playToken(event, doc, reduced);
+        case "draw":
+            return playDraw(event, doc, reduced);
+        case "spell-countered":
+            return playCountered(event, cache, doc, reduced);
+        case "damage-prevented":
+            return playPrevented(event, cache, doc, reduced);
+        case "regenerated":
+            return playRegenerated(event, cache, doc, reduced);
+    }
 }

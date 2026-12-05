@@ -152,3 +152,66 @@ describe("Feedback Events — GRE → game.ts → UI", () => {
         expect(played).toEqual([]);
     });
 });
+
+describe("Feedback Events — an opponent's draw (issue #11642)", () => {
+    it("plays the draw for the viewer with no card identity on the wire", async () => {
+        const state = makeState({
+            players: [
+                makePlayer("alice", {
+                    library: [
+                        makeInstance(BEARS, {
+                            id: "secret-1",
+                            ownerId: "alice",
+                        }),
+                        makeInstance(BEARS, {
+                            id: "secret-2",
+                            ownerId: "alice",
+                        }),
+                        makeInstance(BEARS, {
+                            id: "secret-3",
+                            ownerId: "alice",
+                        }),
+                    ],
+                }),
+                makePlayer("bob"),
+            ],
+            activePlayerId: "alice",
+            priorityPlayerId: "alice",
+            phase: "PRECOMBAT_MAIN",
+            turn: 3,
+        });
+        pushSpell(state, getCardByName("Ancestral Recall").id, "alice", [
+            { type: "player", id: "alice" },
+        ]);
+        const stub = makeMutationCtx("alice", [
+            {
+                _id: "game-1",
+                __table: "games",
+                name: "Game",
+                status: "playing",
+                players: [{ id: "alice" }, { id: "bob" }],
+                createdAt: 0,
+                updatedAt: 0,
+            },
+            gameStateSeed(state),
+        ]);
+        const before = await view(stub.ctx, "bob");
+        const { rerender } = render(player(before));
+
+        await pass(stub.ctx, "alice");
+        await pass(stub.asUser("bob"), "bob");
+        const after = await view(stub.ctx, "bob");
+        expect(after.feedbackEvents?.map((e) => e.kind)).toEqual([
+            "draw",
+            "draw",
+            "draw",
+        ]);
+        expect(JSON.stringify(after.feedbackEvents)).not.toContain("secret");
+
+        rerender(player(after));
+        act(() => {
+            vi.runAllTimers();
+        });
+        expect(played.map((p) => p.kind)).toEqual(["draw", "draw", "draw"]);
+    });
+});
