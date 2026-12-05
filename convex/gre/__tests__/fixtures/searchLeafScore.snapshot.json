@@ -308,20 +308,20 @@
         },
         "rollouts": [
             {
-                "reward": 0.5269860012500001,
-                "margin": 53.97200250000003
+                "reward": 0.407333466,
+                "margin": -140.33306800000003
             },
             {
-                "reward": 0.5509860012500001,
-                "margin": 101.97200250000003
+                "reward": 0.4874484025,
+                "margin": -25.103195000000028
             },
             {
-                "reward": 0.5269860012500001,
-                "margin": 53.97200250000003
+                "reward": 0.4874484025,
+                "margin": -25.103195000000028
             },
             {
-                "reward": 0.4132282076071429,
-                "margin": -109.25787049999991
+                "reward": 0.4874484025,
+                "margin": -25.103195000000028
             },
             {
                 "reward": 0.4874484025,
@@ -333,25 +333,37 @@
             "iterationsCompleted": 100,
             "candidates": [
                 {
-                    "label": "cast Captain's Maneuver (X=3) → Craw Wurm, Blade P2",
+                    "label": "cast Captain's Maneuver (X=3) → Grizzly Bears, Craw Wurm",
                     "visits": 3,
-                    "meanReward": 0.5034484025,
-                    "meanMargin": 6.896804999999972
+                    "meanReward": 0.5101150691666666,
+                    "meanMargin": 20.230138333333304
                 },
                 {
-                    "label": "cast Captain's Maneuver (X=1) → Blade P2, Grizzly Bears",
-                    "visits": 3,
-                    "meanReward": 0.49544840249999994,
-                    "meanMargin": -9.103195000000028
-                },
-                {
-                    "label": "cast Captain's Maneuver (X=1) → Craw Wurm, Blade P1",
+                    "label": "cast Captain's Maneuver (X=1) → Grizzly Bears, Craw Wurm",
                     "visits": 3,
                     "meanReward": 0.49544840249999994,
                     "meanMargin": -9.103195000000028
                 },
                 {
-                    "label": "cast Captain's Maneuver (X=2) → Craw Wurm, Blade P1",
+                    "label": "cast Captain's Maneuver (X=1) → Blade P2, Blade P1",
+                    "visits": 3,
+                    "meanReward": 0.49544840249999994,
+                    "meanMargin": -9.103195000000028
+                },
+                {
+                    "label": "cast Captain's Maneuver (X=2) → Grizzly Bears, Blade P1",
+                    "visits": 3,
+                    "meanReward": 0.49544840249999994,
+                    "meanMargin": -9.103195000000028
+                },
+                {
+                    "label": "cast Captain's Maneuver (X=2) → Blade P2, Grizzly Bears",
+                    "visits": 3,
+                    "meanReward": 0.49544840249999994,
+                    "meanMargin": -9.103195000000028
+                },
+                {
+                    "label": "cast Captain's Maneuver (X=3) → Blade P1, Grizzly Bears",
                     "visits": 3,
                     "meanReward": 0.49544840249999994,
                     "meanMargin": -9.103195000000028
@@ -363,13 +375,19 @@
                     "meanMargin": -25.103195000000028
                 },
                 {
+                    "label": "cast Captain's Maneuver (X=1) → Blade P1, Grizzly Bears",
+                    "visits": 3,
+                    "meanReward": 0.48744840249999993,
+                    "meanMargin": -25.103195000000028
+                },
+                {
                     "label": "cast Captain's Maneuver (X=1) → Grizzly Bears, Blade P2",
                     "visits": 3,
                     "meanReward": 0.48744840249999993,
                     "meanMargin": -25.103195000000028
                 },
                 {
-                    "label": "cast Captain's Maneuver (X=2) → Grizzly Bears, Craw Wurm",
+                    "label": "cast Captain's Maneuver (X=1) → Craw Wurm, Blade P2",
                     "visits": 3,
                     "meanReward": 0.48744840249999993,
                     "meanMargin": -25.103195000000028
@@ -387,67 +405,25 @@
                     "meanMargin": -25.103195000000028
                 },
                 {
-                    "label": "cast Captain's Maneuver (X=2) → Blade P2, Grizzly Bears",
+                    "label": "cast Captain's Maneuver (X=2) → Blade P1, Craw Wurm",
                     "visits": 3,
                     "meanReward": 0.48744840249999993,
                     "meanMargin": -25.103195000000028
-                },
-                {
-                    "label": "cast Captain's Maneuver (X=2) → Blade P2, Craw Wurm",
-                    "visits": 3,
-                    "meanReward": 0.48744840249999993,
-                    "meanMargin": -25.103195000000028
-                },
-                {
-                    "label": "cast Captain's Maneuver (X=2) → Blade P1, Blade P2",
-                    "visits": 3,
-                    "meanReward": 0.48744840249999993,
-                    "meanMargin": -25.103195000000028
-                },
-                {
-                    "label": "cast Captain's Maneuver (X=2) → Blade P2, Blade P1",
-                    "visits": 3,
-                    "meanReward": 0.48744840249999993,
-                    "meanMargin": -25.103195000000028
-                },
-                {
-                    "label": "cast Captain's Maneuver (X=3) → Grizzly Bears, Craw Wurm",
-                    "visits": 3,
-                    "meanReward": 0.48744840249999993,
-                    "meanMargin": -25.103195000000028
-                },
-                {
-                    "label": "pass",
-                    "visits": 3,
-                    "meanReward": 0.48192262325,
-                    "meanMargin": -21.15475350000001
                 },
                 {
                     "label": "cast Captain's Maneuver (X=1) → Craw Wurm, Grizzly Bears",
                     "visits": 3,
-                    "meanReward": 0.4687434236666667,
-                    "meanMargin": -47.51315266666669
+                    "meanReward": 0.4607434236666667,
+                    "meanMargin": -63.51315266666669
                 },
                 {
-                    "label": "cast Captain's Maneuver (X=3) → Craw Wurm, Blade P1",
-                    "visits": 3,
-                    "meanReward": 0.4687434236666667,
-                    "meanMargin": -47.51315266666669
-                },
-                {
-                    "label": "cast Captain's Maneuver (X=1) → Blade P1, Grizzly Bears",
+                    "label": "cast Captain's Maneuver (X=2) → Grizzly Bears, Craw Wurm",
                     "visits": 3,
                     "meanReward": 0.4607434236666667,
                     "meanMargin": -63.51315266666669
                 },
                 {
-                    "label": "cast Captain's Maneuver (X=1) → Blade P1, Craw Wurm",
-                    "visits": 3,
-                    "meanReward": 0.4607434236666667,
-                    "meanMargin": -63.51315266666669
-                },
-                {
-                    "label": "cast Captain's Maneuver (X=1) → Blade P1, Blade P2",
+                    "label": "cast Captain's Maneuver (X=2) → Craw Wurm, Grizzly Bears",
                     "visits": 3,
                     "meanReward": 0.4607434236666667,
                     "meanMargin": -63.51315266666669
@@ -455,35 +431,59 @@
                 {
                     "label": "cast Captain's Maneuver (X=2) → Craw Wurm, Blade P2",
                     "visits": 3,
-                    "meanReward": 0.45219580461904757,
-                    "meanMargin": -74.17981933333336
+                    "meanReward": 0.4607434236666667,
+                    "meanMargin": -63.51315266666669
                 },
                 {
-                    "label": "cast Captain's Maneuver (X=1) → Blade P2, Blade P1",
+                    "label": "cast Captain's Maneuver (X=2) → Blade P2, Craw Wurm",
                     "visits": 3,
-                    "meanReward": 0.449529137952381,
-                    "meanMargin": -79.5131526666667
+                    "meanReward": 0.4607434236666667,
+                    "meanMargin": -63.51315266666669
                 },
                 {
-                    "label": "cast Captain's Maneuver (X=2) → Craw Wurm, Grizzly Bears",
+                    "label": "cast Captain's Maneuver (X=1) → Blade P2, Grizzly Bears",
                     "visits": 3,
-                    "meanReward": 0.449529137952381,
-                    "meanMargin": -79.5131526666667
+                    "meanReward": 0.457529137952381,
+                    "meanMargin": -63.51315266666669
                 },
                 {
-                    "label": "cast Captain's Maneuver (X=1) → Grizzly Bears, Craw Wurm",
+                    "label": "pass",
                     "visits": 3,
                     "meanReward": 0.4495291379523809,
                     "meanMargin": -79.5131526666667
                 },
                 {
-                    "label": "cast Captain's Maneuver (X=2) → Grizzly Bears, Blade P1",
+                    "label": "cast Captain's Maneuver (X=3) → Blade P2, Grizzly Bears",
                     "visits": 3,
-                    "meanReward": 0.445076757,
-                    "meanMargin": -84.84648600000003
+                    "meanReward": 0.4495291379523809,
+                    "meanMargin": -79.5131526666667
+                },
+                {
+                    "label": "cast Captain's Maneuver (X=1) → Craw Wurm, Blade P1",
+                    "visits": 3,
+                    "meanReward": 0.44737162879487175,
+                    "meanMargin": -82.17981933333336
+                },
+                {
+                    "label": "cast Captain's Maneuver (X=1) → Blade P1, Craw Wurm",
+                    "visits": 3,
+                    "meanReward": 0.44203844483333327,
+                    "meanMargin": -85.92311033333336
+                },
+                {
+                    "label": "cast Captain's Maneuver (X=1) → Blade P1, Blade P2",
+                    "visits": 3,
+                    "meanReward": 0.44203844483333327,
+                    "meanMargin": -85.92311033333336
                 },
                 {
                     "label": "cast Captain's Maneuver (X=1) → Blade P2, Craw Wurm",
+                    "visits": 3,
+                    "meanReward": 0.43403844483333326,
+                    "meanMargin": -101.92311033333336
+                },
+                {
+                    "label": "cast Captain's Maneuver (X=2) → Blade P1, Blade P2",
                     "visits": 3,
                     "meanReward": 0.4228241591190476,
                     "meanMargin": -117.92311033333336
@@ -491,23 +491,41 @@
                 {
                     "label": "cast Captain's Maneuver (X=3) → Blade P1, Blade P2",
                     "visits": 2,
-                    "meanReward": 0.4874484025,
-                    "meanMargin": -25.103195000000028
+                    "meanReward": 0.5034484025,
+                    "meanMargin": 6.896804999999972
+                },
+                {
+                    "label": "cast Captain's Maneuver (X=3) → Blade P2, Craw Wurm",
+                    "visits": 2,
+                    "meanReward": 0.4994484025,
+                    "meanMargin": -1.103195000000028
+                },
+                {
+                    "label": "cast Captain's Maneuver (X=3) → Blade P2, Blade P1",
+                    "visits": 2,
+                    "meanReward": 0.4994484025,
+                    "meanMargin": -1.103195000000028
+                },
+                {
+                    "label": "cast Captain's Maneuver (X=3) → Craw Wurm, Blade P2",
+                    "visits": 2,
+                    "meanReward": 0.4914484025,
+                    "meanMargin": -17.103195000000028
                 },
                 {
                     "label": "cast Captain's Maneuver (X=3) → Craw Wurm, Grizzly Bears",
-                    "visits": 2,
-                    "meanReward": 0.45939093425,
-                    "meanMargin": -58.71813150000003
-                },
-                {
-                    "label": "cast Captain's Maneuver (X=3) → Grizzly Bears, Blade P2",
                     "visits": 2,
                     "meanReward": 0.44739093425,
                     "meanMargin": -82.71813150000003
                 },
                 {
-                    "label": "cast Captain's Maneuver (X=3) → Blade P2, Grizzly Bears",
+                    "label": "cast Captain's Maneuver (X=3) → Grizzly Bears, Blade P1",
+                    "visits": 2,
+                    "meanReward": 0.44739093425,
+                    "meanMargin": -82.71813150000003
+                },
+                {
+                    "label": "cast Captain's Maneuver (X=3) → Grizzly Bears, Blade P2",
                     "visits": 2,
                     "meanReward": 0.44739093425,
                     "meanMargin": -82.71813150000003
@@ -519,40 +537,22 @@
                     "meanMargin": -82.71813150000003
                 },
                 {
-                    "label": "cast Captain's Maneuver (X=3) → Blade P1, Grizzly Bears",
+                    "label": "cast Captain's Maneuver (X=2) → Craw Wurm, Blade P1",
                     "visits": 2,
-                    "meanReward": 0.44256950567857145,
-                    "meanMargin": -82.71813150000003
+                    "meanReward": 0.42389093425,
+                    "meanMargin": -114.71813150000003
                 },
                 {
-                    "label": "cast Captain's Maneuver (X=2) → Blade P1, Craw Wurm",
+                    "label": "cast Captain's Maneuver (X=3) → Craw Wurm, Blade P1",
                     "visits": 2,
-                    "meanReward": 0.43056950567857144,
-                    "meanMargin": -106.71813150000003
+                    "meanReward": 0.42389093425,
+                    "meanMargin": -114.71813150000003
                 },
                 {
-                    "label": "cast Captain's Maneuver (X=3) → Blade P2, Blade P1",
+                    "label": "cast Captain's Maneuver (X=2) → Blade P2, Blade P1",
                     "visits": 2,
-                    "meanReward": 0.43056950567857144,
-                    "meanMargin": -106.71813150000003
-                },
-                {
-                    "label": "cast Captain's Maneuver (X=3) → Grizzly Bears, Blade P1",
-                    "visits": 2,
-                    "meanReward": 0.42018638879545456,
-                    "meanMargin": -118.71813150000001
-                },
-                {
-                    "label": "cast Captain's Maneuver (X=1) → Craw Wurm, Blade P2",
-                    "visits": 2,
-                    "meanReward": 0.39251203742857144,
-                    "meanMargin": -160.33306800000003
-                },
-                {
-                    "label": "cast Captain's Maneuver (X=3) → Blade P2, Craw Wurm",
-                    "visits": 2,
-                    "meanReward": 0.39051203742857143,
-                    "meanMargin": -164.33306800000003
+                    "meanReward": 0.407333466,
+                    "meanMargin": -140.33306800000003
                 }
             ]
         }
