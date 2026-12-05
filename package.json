@@ -129,6 +129,7 @@
         "prepare": "husky",
         "preview": "vite preview",
         "prints:sync": "bun scripts/prints-sync.ts",
+        "sets:sync": "bun scripts/set-meta-sync.ts",
         "prints:ensure": "bun scripts/prints-sync.ts --if-stale --warn-only",
         "prints:sync:deploy": "bun scripts/prints-sync.ts --deploy --if-stale --warn-only",
         "queue:churn": "bun scripts/queue-churn.ts",
