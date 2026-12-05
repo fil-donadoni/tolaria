@@ -491,12 +491,6 @@ describe("check:ui probe — occ vs reachable across a scroll port's edge", () =
     });
 });
 
-/**
- * The `zero` Floor counts a box-less element that is ON the page, never one the
- * responsive CSS took out of layout (issue #3645). Symmetric: an undisplayed
- * control reads zero, a displayed 0x0 control still reads one — a probe that
- * stopped counting `zero` at all would pass the first case alone.
- */
 /** The shared Slider's shape (issue #11846): `<main>` scrolls, a base-ui
  *  thumb is positioned with `translate: -50% -50%`, and inside it sits the
  *  real `role="slider"` input, visually hidden with `position: fixed`. The
@@ -541,11 +535,13 @@ describe("check:ui probe — a fixed box's containing block is not always the vi
         "scale:2",
         "perspective:100px",
         "transform-style:preserve-3d",
+        "offset-path:path('M0 0 H10')",
         "filter:blur(1px)",
         "backdrop-filter:blur(2px)",
         "will-change:transform",
         "will-change:opacity, translate",
         "will-change:filter",
+        "will-change:offset-path",
         "contain:paint",
         "contain:layout",
         "contain:strict",
@@ -630,6 +626,12 @@ describe("check:ui probe — a fixed box's containing block is not always the vi
     });
 });
 
+/**
+ * The `zero` Floor counts a box-less element that is ON the page, never one the
+ * responsive CSS took out of layout (issue #3645). Symmetric: an undisplayed
+ * control reads zero, a displayed 0x0 control still reads one — a probe that
+ * stopped counting `zero` at all would pass the first case alone.
+ */
 describe("check:ui probe — zero counts displayed box-less elements only", () => {
     const zeroRect = { left: 0, top: 0, width: 0, height: 0 };
     const zeroOf = (html: string, ids: string[]) =>

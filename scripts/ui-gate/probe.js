@@ -52,7 +52,7 @@ window.__tolariaProbe = () => {
      * for fixed descendants: `transform` and the individual `translate` /
      * `rotate` / `scale` (CSS Transforms 2 — matching `transform` alone misses
      * base-ui's Slider thumb, issue #11846), `perspective`,
-     * `transform-style: preserve-3d`, `filter`, `backdrop-filter`, a
+     * `transform-style: preserve-3d`, `offset-path`, `filter`, `backdrop-filter`, a
      * `will-change` naming any of those, and layout or paint containment —
      * `contain: layout|paint|strict|content`, a size container
      * (`container-type: size|inline-size` applies layout containment, so a
@@ -73,8 +73,9 @@ window.__tolariaProbe = () => {
                 set(v("perspective")) ||
                 set(v("filter")) ||
                 set(v("backdrop-filter")) ||
+                set(v("offset-path")) ||
                 v("transform-style") === "preserve-3d" ||
-                /\b(transform|translate|rotate|scale|perspective|filter|backdrop-filter|transform-style|contain)\b/.test(
+                /\b(transform|translate|rotate|scale|perspective|filter|backdrop-filter|offset-path|transform-style|contain)\b/.test(
                     v("will-change")
                 ) ||
                 /layout|paint|strict|content/.test(v("contain")) ||
@@ -93,9 +94,11 @@ window.__tolariaProbe = () => {
      * only, never `hidden`/`clip`: a clipped-hidden element is not reachable
      * by any gesture, which is the `stranded` case.
      *
-     * The walk STOPS at a `position: fixed` box and reports no port, whether
-     * that box is the element itself or an ancestor of it. A fixed subtree is
-     * laid out against the viewport: nothing above it clips it and no gesture
+     * The walk STOPS at a viewport-anchored `position: fixed` box and reports
+     * no port, whether that box is the element itself or an ancestor of it
+     * (the exception — a fixed box with a containing-block ancestor — is at
+     * the end of this comment). A viewport-anchored fixed subtree is laid out
+     * against the viewport: nothing above it clips it and no gesture
      * on anything above it moves it. Handing back a scroller from higher up
      * would clip the hit test below to a rectangle the element does not live
      * in, so a fixed control (or anything inside a fixed overlay) painted
