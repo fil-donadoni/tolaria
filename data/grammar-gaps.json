@@ -5171,6 +5171,11 @@
         },
         {
             "kind": "hand-tail",
+            "key": "Genesis Device",
+            "issue": 11575
+        },
+        {
+            "kind": "hand-tail",
             "key": "Gerrard Capashen",
             "issue": 4331
         },
