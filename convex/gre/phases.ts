@@ -97,6 +97,7 @@ import {
     beginSimultaneousDamageBatch,
     describeDamageSource,
     damageReplacementChoicePossible,
+    drawReplacementChoicePossible,
 } from "./replacements";
 import {
     enqueueReplacementOrderChoices,
@@ -992,19 +993,58 @@ function drawStep(state: GameState): void {
 /** Resolves the turn-based draw-step draw through the unified draw seam
  *  (CR 614, ADR 0061). A deterministic or absent replacement commits inline
  *  (`isTurnBasedDrawStepDraw: true`); the interactive branch (Zur's Weirding)
- *  raises a `draw-replacement` choice for the other player. */
-function performDrawStepDraw(state: GameState, playerId: string): void {
-    const drawnBefore = drawnThisTurnCount(state, playerId);
-    const plan = planDrawStep(state, playerId, 1, true);
-    if (plan.kind === "may-pay-bin") {
-        enqueueDrawReplacementPay(state, playerId, plan);
+ *  raises a `draw-replacement` choice for the other player.
+ *
+ *  CR 616.1 (ADR 0190) — the draw is its own unit of work for the
+ *  replacement-order seam. When two draw replacements are up, the draw is
+ *  planned on a clone first; an open choice suspends the step before the draw
+ *  happens, as a `replacement-order` choice for the drawing player, and its
+ *  answer re-runs the draw (`resumeDrawStepDraw`). The pay choice of a picked
+ *  Zur's Weirding is raised by that re-run, after the order is settled.
+ *  Returns false when the draw suspended on an order choice. */
+function performDrawStepDraw(state: GameState, playerId: string): boolean {
+    if (drawReplacementChoicePossible(state)) {
+        const requests = probeReplacementOrderChoices(state, (probe) => {
+            planDrawStep(probe, playerId, 1, true);
+        });
+        if (requests.length > 0) {
+            enqueueReplacementOrderChoices(state, requests, "draw-step");
+            return false;
+        }
+    }
+    withReplacementChoiceSession(state, false, () => {
+        const drawnBefore = drawnThisTurnCount(state, playerId);
+        const plan = planDrawStep(state, playerId, 1, true);
+        if (plan.kind === "may-pay-bin") {
+            enqueueDrawReplacementPay(state, playerId, plan);
+            return;
+        }
+        // Deterministic / no replacement — commit and emit CARD_DRAWN inline.
+        // CR 504.1 — this IS the draw step's turn-based draw.
+        commitDrawPlan(state, playerId, plan, {
+            isTurnBasedDrawStepDraw: true,
+        });
+        // CR 702.94a — the miracle reveal window, as the card is drawn.
+        offerStacklessMiracleReveal(state, playerId, drawnBefore);
+    });
+    return true;
+}
+
+/** Resumes the draw step's turn-based draw once every `replacement-order`
+ *  choice it suspended on is answered (`performDrawStepDraw`): the draw runs
+ *  again reading the answers back — or suspends again on a CR 616.1f round
+ *  they opened — and the draw-step priority window resumes, as after the
+ *  pay choice (`finalizeDrawReplacementPay`). */
+export function resumeDrawStepDraw(state: GameState): void {
+    if (!performDrawStepDraw(state, state.activePlayerId)) return;
+    processPendingActionTriggers(state);
+    if ((state.pendingChoices?.length ?? 0) > 0) {
+        state.priorityPlayerId = state.pendingChoices![0].playerId;
         return;
     }
-    // Deterministic / no replacement — commit and emit CARD_DRAWN inline.
-    // CR 504.1 — this IS the draw step's turn-based draw.
-    commitDrawPlan(state, playerId, plan, { isTurnBasedDrawStepDraw: true });
-    // CR 702.94a — the miracle reveal window, as the card is drawn.
-    offerStacklessMiracleReveal(state, playerId, drawnBefore);
+    state.priorityPlayerId = state.activePlayerId;
+    state.passCount = 0;
+    drainAutoPasses(state);
 }
 
 /** Raises the interactive draw-replacement pay-choice (CR 614, ADR 0061 —

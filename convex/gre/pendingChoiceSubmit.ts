@@ -52,7 +52,7 @@ import {
 } from "./pendingChoiceResume";
 import { pendingChoiceHandlerFor } from "./pendingChoiceHandlers";
 import { commitReplacementOrderPick } from "./replacementOrder";
-import { resumeCombatDamageStep } from "./phases";
+import { resumeCombatDamageStep, resumeDrawStepDraw } from "./phases";
 
 /** The epilogue the dedicated-mutation kinds return into: a resumed
  *  resolution may raise a copy-retarget, and SBAs are swept after it. */
@@ -334,11 +334,11 @@ export type SubmitReplacementOrderArgs = {
 
 /** Validates and applies a `replacement-order` answer (CR 616.1, ADR 0190):
  *  the affected player's pick of which replacement or prevention effect
- *  applies first to the damage event the head choice names. The pick is
+ *  applies first to the damage or draw event the head choice names. The pick is
  *  committed into the ledger under the event's key and round; the head is
  *  dropped; while another choice of the unit is queued (APNAP, CR 101.4) the
  *  unit stays suspended on it, else the unit resumes — the top stack item's
- *  resolution or the combat damage step — re-running from where it stood and
+ *  resolution, the combat damage step or the draw step's draw — re-running from where it stood and
  *  reading every pick back, or suspending again on a CR 616.1f round the pick
  *  opened. Shared by the `submitReplacementOrder` mutation and the Bot's
  *  search applier, so both drive the same primitive. */
@@ -367,6 +367,10 @@ export function applyReplacementOrderSubmit(
     }
     if (resume === "combat-damage") {
         resumeCombatDamageStep(state);
+        return;
+    }
+    if (resume === "draw-step") {
+        resumeDrawStepDraw(state);
         return;
     }
     resumeAfterChoice(state, RESUME_WITH_RETARGET);

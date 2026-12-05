@@ -2,7 +2,8 @@
 
 ## Status
 
-accepted (2026-07-16)
+accepted (2026-07-16). The CR 616.1 pick-which among co-applicable draw
+replacements is built on the replacement-order seam: ADR 0190, Amendment I.
 
 ## Context
 

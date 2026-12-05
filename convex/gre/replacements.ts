@@ -18,7 +18,8 @@
 // seat/slot key:
 //   1. `source-prevention` — CR 615 source-scoped shields (damage only);
 //   2. `replacement` — CR 614 continuous replacements, APNAP from the active
-//      player, then battlefield-declaration order;
+//      player, then battlefield-declaration order; `draw-replacement` — the
+//      draw family's CR 614 replacements, the drawing player's own first;
 //   3. `one-shot-replacement` — CR 614 transient shields
 //      (`state.damageRedirections`, destroy shields, graveyard grants);
 //   4. `target-prevention` — CR 615 shields keyed to the FINAL recipient.
@@ -34,9 +35,13 @@
 // records the open choice instead). The prevent-and-gain-life shield
 // (Reverse Damage) joins that choice and is applied in the loop when picked;
 // the other class 3–4 damage stores keep their rank (tracked-by: #11835).
-// Every other event family, and a damage event outside a session, takes the
-// order above as the engine's fixed stand-in for the affected player's
-// choice (CR 616.1e). tracked-by: #2054
+// A DRAW event asks the same way: its candidates are the `draw-replacement`
+// class (ranked with the CR 614 replacements, the drawing player's own
+// first), applied one per round by `resolveDrawReplacements`, and the
+// drawing player picks when `isReplacementChoiceOwed` says the order matters.
+// Every other event family, and a damage or draw event outside a session,
+// takes the order above as the engine's fixed stand-in for the affected
+// player's choice (CR 616.1e). tracked-by: #2054
 //
 // CR 616.1a–d ladder: before the order above is consulted,
 // `narrowByPrecedenceLadder` forces the pick onto the highest rung any
@@ -93,6 +98,7 @@ import { turnFaceUpOnBattlefield } from "./faceDown";
 import {
     cardNameOf,
     nextDamageEventKey,
+    nextDrawEventKey,
     readReplacementOrderPick,
     recordReplacementOrderRequest,
     replacementChoiceSession,
@@ -158,13 +164,17 @@ export const SELF_LOOKUP_EVENT_KINDS: ReadonlySet<ReplacementEventKind> =
 export type ReplacementCandidateClass =
     | "source-prevention"
     | "replacement"
+    | "draw-replacement"
     | "one-shot-replacement"
     | "target-prevention";
 
-/** Lower applies first. The single ranking every class is compared by. */
+/** Lower applies first. The single ranking every class is compared by. A
+ *  draw replacement is a CR 614 replacement; it is the only class a draw
+ *  event's set holds. */
 const CANDIDATE_CLASS_RANK: Record<ReplacementCandidateClass, number> = {
     "source-prevention": 0,
     replacement: 1,
+    "draw-replacement": 1,
     "one-shot-replacement": 2,
     "target-prevention": 3,
 };
@@ -211,6 +221,14 @@ export type ReplacementCandidate =
           candidateClass: "replacement";
           source: CardInstanceState;
           effect: ReplacementEffect;
+      })
+    /** CR 614 — a draw replacement (`CardDefinition.drawReplacement`, ADR
+     *  0061). Its outcome is data the draw seam interprets, not a
+     *  `replace()` closure. */
+    | (CandidateOrderKey & {
+          candidateClass: "draw-replacement";
+          source: CardInstanceState;
+          effect: DrawReplacementEffect;
       })
     | (CandidateOrderKey & {
           candidateClass: "one-shot-replacement";
@@ -341,12 +359,16 @@ function orderNeutralShape(
  *    that applies only to the redirected recipient, whose controller could
  *    then choose it ahead of the shield (CR 616.1f).
  *  Two or more redirects with no shield are owed: where the damage lands
- *  depends on which redirects first. */
+ *  depends on which redirects first. A set of draw replacements is decided
+ *  by `isDrawReplacementChoiceOwed`. */
 export function isReplacementChoiceOwed(
     choices: readonly ReplacementCandidate[],
     others: readonly ReplacementCandidate[]
 ): boolean {
     if (choices.length < 2) return false;
+    if (choices.every(isDrawCandidate)) {
+        return isDrawReplacementChoiceOwed(choices);
+    }
     let shields = 0;
     let redirects = 0;
     for (let i = 0; i < choices.length; i++) {
@@ -358,6 +380,90 @@ export function isReplacementChoiceOwed(
     if (shields === 0) return true;
     if (redirects === 0) return false;
     return others.some((c) => orderNeutralShape(c) === undefined);
+}
+
+type DrawCandidate = Extract<
+    ReplacementCandidate,
+    { candidateClass: "draw-replacement" }
+>;
+
+function isDrawCandidate(c: ReplacementCandidate): c is DrawCandidate {
+    return c.candidateClass === "draw-replacement";
+}
+
+/** CR 616.1e — do two TERMINAL draw replacements end the draw the same way?
+ *  Proven only where the outcome's whole result is in the data: the same
+ *  kind, and the same beneficiary, token, count, card type or life where the
+ *  kind has one. The `reveal-others-may-pay-life` chooser is the drawing
+ *  player's opponent whichever source it comes from (`planDrawStep`). */
+function drawTerminalsEquivalent(a: DrawCandidate, b: DrawCandidate): boolean {
+    const x = a.effect.outcome;
+    const y = b.effect.outcome;
+    switch (x.kind) {
+        case "prevent":
+            return y.kind === "prevent";
+        case "win":
+            return (
+                y.kind === "win" &&
+                a.source.controllerId === b.source.controllerId
+            );
+        case "reveal-type-to-graveyard":
+            return (
+                y.kind === "reveal-type-to-graveyard" &&
+                x.cardType === y.cardType
+            );
+        case "reveal-others-may-pay-life":
+            return y.kind === "reveal-others-may-pay-life" && x.life === y.life;
+        case "redirect-to-token":
+            return (
+                y.kind === "redirect-to-token" &&
+                x.token === y.token &&
+                x.count === y.count &&
+                a.source.controllerId === b.source.controllerId
+            );
+        case "modify-count":
+        case "multiply-count":
+            return false;
+    }
+}
+
+/** CR 616.1e — can the drawing player's order among the draw replacements
+ *  `choices` change how the draw ends? The draw seam
+ *  (`resolveDrawReplacements`) applies one per CR 616.1f round: a count
+ *  outcome resizes the draw and the process repeats; the first TERMINAL
+ *  outcome applied replaces the draw outright and ends it. So:
+ *  - with a terminal among the choices, the draw ends as the first terminal
+ *    applied says, a count applied before it resizing a draw the terminal
+ *    then replaces whole — owed iff two terminals end it differently
+ *    (`drawTerminalsEquivalent`). The engine does not split a resized draw
+ *    into the individual draws CR 121.2 makes of it, each of which
+ *    the terminal could then replace; tracked-by: #3669;
+ *  - with counts alone, `+N` deltas commute with each other and factors
+ *    with each other, but a delta beside a factor does not (`+1` then `x2`
+ *    reads 4, `x2` then `+1` reads 3) — owed iff both kinds are present. */
+export function isDrawReplacementChoiceOwed(
+    choices: readonly DrawCandidate[]
+): boolean {
+    if (choices.length < 2) return false;
+    let firstTerminal: DrawCandidate | undefined;
+    let adds = false;
+    let multiplies = false;
+    for (let i = 0; i < choices.length; i++) {
+        const c = choices[i];
+        const outcome = c.effect.outcome;
+        if (outcome.kind === "modify-count") {
+            adds ||= outcome.delta !== 0;
+            continue;
+        }
+        if (outcome.kind === "multiply-count") {
+            multiplies ||= outcome.factor !== 1;
+            continue;
+        }
+        if (firstTerminal === undefined) firstTerminal = c;
+        else if (!drawTerminalsEquivalent(firstTerminal, c)) return true;
+    }
+    if (firstTerminal !== undefined) return false;
+    return adds && multiplies;
 }
 
 /** The seat of a self-only lookup entry (`appliesFromAnyZone`): a discarded
@@ -473,9 +579,51 @@ export function collectReplacementCandidates(
             });
         }
     }
+    if (kind === "draw") {
+        collectDrawCandidates(
+            state,
+            event?.kind === "draw" ? event.drawingPlayer : undefined,
+            out
+        );
+    }
     collectContinuousCandidates(state, kind, out, event, departing);
     collectStoredCandidates(state, kind, out);
     return out;
+}
+
+/** CR 614 / 616.1 (ADR 0061) — the draw replacements on the battlefield
+ *  (`CardDefinition.drawReplacement`; a source that lost its abilities
+ *  replaces nothing, CR 613.1f). The conservative order puts the drawing
+ *  player's own permanents first (seat 0), then everyone else's (seat 1),
+ *  each in player-then-battlefield order (the slot counts across the whole
+ *  scan). With no drawing player named, every candidate takes seat 0. */
+function collectDrawCandidates(
+    state: GameState,
+    drawingPlayer: string | undefined,
+    out: ReplacementCandidate[]
+): void {
+    let slot = 0;
+    const playerList = state.players;
+    for (let i = 0; i < playerList.length; i++) {
+        const cardList = playerList[i].battlefield;
+        for (let j = 0; j < cardList.length; j++) {
+            const card = cardList[j];
+            const effect = liveStaticDefinition(card)?.drawReplacement;
+            if (!effect) continue;
+            out.push({
+                candidateClass: "draw-replacement",
+                source: card,
+                effect,
+                damageEffectKind: undefined,
+                seat:
+                    drawingPlayer === undefined ||
+                    card.controllerId === drawingPlayer
+                        ? 0
+                        : 1,
+                slot: slot++,
+            });
+        }
+    }
 }
 
 function collectContinuousCandidates(
@@ -655,63 +803,158 @@ export function buildPermanentView(card: CardInstanceState): PermanentView {
     };
 }
 
-/** CR 614 / 616.1 (ADR 0061) — discovers every draw replacement applicable to
- *  `event`, in the order the AFFECTED player (the drawing player, CR 616.1)
- *  would apply them: the drawing player's OWN permanents first, then others,
- *  each in battlefield-declaration order. A draw replacement lives on a card
- *  definition's `drawReplacement` field (NOT the sync `replacementEffects[]`,
- *  because a draw replacement is applied at the resumable draw seam), so this
- *  is a separate scan from `collectReplacementCandidates`. The seam (`planDrawStep`)
- *  walks this list: every count outcome applies — `modify-count` deltas add,
- *  `multiply-count` factors compound, folded in this order
- *  (CR 616.1f repeats the process until nothing is left to apply; CR 614.5
- *  gives each effect one opportunity, and its own example compounds two
- *  doubling replacements to 8), while a TERMINAL outcome — bin / prevent /
- *  may-pay-bin / redirect — replaces the draw outright, so the first one in
- *  this order wins alone. Adding counts needs no pick-order prompt (addition
- *  commutes); a delta beside a factor, or a pair of co-applicable TERMINAL
- *  outcomes, genuinely would: that prompt is deferred, and the deterministic
- *  affected-player ordering is the stand-in. No shipped pair reaches it — `prevent`, `bin`, `may-pay-bin`
- *  and `redirect-to-token` each live on a single card whose own `applies`
- *  scopes it to one side of the table. */
+/** CR 614 / 616.1 (ADR 0061) — every draw replacement applicable to `event`,
+ *  in the conservative order (`orderReplacementCandidates` over the draw
+ *  candidates, `collectDrawCandidates`): the order the engine applies them in
+ *  when the drawing player is not asked. The draw seam itself walks the
+ *  rounds in `resolveDrawReplacements`. */
 export function getApplicableDrawReplacements(
     state: GameState,
     event: DrawReplacementEvent,
     /** A hypothetical view to evaluate the predicates against (default: the
      *  live one). Only `drawFromEmptyLibraryWins` passes one. */
-    view: ReplacementStateView = buildStateView(state)
+    view?: ReplacementStateView
 ): { source: CardInstanceState; effect: DrawReplacementEffect }[] {
-    const own: { source: CardInstanceState; effect: DrawReplacementEffect }[] =
-        [];
-    const others: {
-        source: CardInstanceState;
-        effect: DrawReplacementEffect;
-    }[] = [];
-    const playerList = state.players;
-    for (let i = 0; i < playerList.length; i++) {
-        const player = playerList[i];
-        const cardList = player.battlefield;
-        for (let j = 0; j < cardList.length; j++) {
-            const card = cardList[j];
-            const effect = liveStaticDefinition(card)?.drawReplacement;
-            if (!effect) continue;
-            const permView = buildPermanentView(card);
-            if (!effect.applies(event, permView, view)) continue;
-            (card.controllerId === event.drawingPlayer ? own : others).push({
-                source: card,
-                effect,
-            });
-        }
+    return applicableDrawCandidates(state, event, view).map((c) => ({
+        source: c.source,
+        effect: c.effect,
+    }));
+}
+
+/** The draw candidates applicable to `event`, ordered. Applicability is
+ *  read once per draw: no outcome rewrites what the predicates read (a count
+ *  outcome resizes the draw, a terminal one ends it). Reads the draw
+ *  collector alone: a draw is replaced only through `drawReplacement`, and
+ *  every draw pays this scan. */
+function applicableDrawCandidates(
+    state: GameState,
+    event: DrawReplacementEvent,
+    /** Built only when a candidate exists (default: the live view). */
+    view: ReplacementStateView | undefined
+): DrawCandidate[] {
+    const collected: ReplacementCandidate[] = [];
+    collectDrawCandidates(state, event.drawingPlayer, collected);
+    if (collected.length === 0) return [];
+    const candidates = orderReplacementCandidates(collected);
+    view ??= buildStateView(state);
+    const out: DrawCandidate[] = [];
+    for (let i = 0; i < candidates.length; i++) {
+        const c = candidates[i];
+        if (!isDrawCandidate(c)) continue;
+        if (!c.effect.applies(event, buildPermanentView(c.source), view))
+            continue;
+        out.push(c);
     }
-    return own.concat(others);
+    return out;
+}
+
+/** How the draw replacements settled one draw (`resolveDrawReplacements`):
+ *  the resized count, and the TERMINAL replacement that replaced the draw
+ *  outright, if one did (its outcome then decides alone). */
+export type DrawReplacementResolution = {
+    count: number;
+    terminal?: { source: CardInstanceState; effect: DrawReplacementEffect };
+};
+
+/** CR 616.1 — applies the draw replacements applicable to `event`, one per
+ *  CR 616.1f round, each at most once (CR 614.5). Each round narrows the
+ *  remaining set by the CR 616.1a–d ladder; when `isReplacementChoiceOwed`
+ *  says the order can change how the draw ends, the drawing player (the
+ *  affected player) picks inside a decision session (ADR 0190,
+ *  `gre/replacementOrder.ts`) — a probe records the open round instead —
+ *  and otherwise the conservative order picks. A `modify-count` adds its
+ *  delta, a `multiply-count` multiplies (two compound, CR 614.5's own
+ *  example), and the first terminal outcome applied ends the draw. */
+export function resolveDrawReplacements(
+    state: GameState,
+    event: DrawReplacementEvent
+): DrawReplacementResolution {
+    let remaining = applicableDrawCandidates(state, event, undefined);
+    if (remaining.length === 0) return { count: 1 };
+    const session = replacementChoiceSession(state);
+    let eventKey: string | undefined;
+    let round = 0;
+    // A probe asks only the FIRST open round of an event: the rounds after it
+    // depend on the answer (CR 616.1f).
+    let asked = false;
+    let count = 1;
+    while (remaining.length > 0) {
+        const forced = narrowByPrecedenceLadder(
+            remaining,
+            event
+        ) as readonly DrawCandidate[];
+        let pick = forced[0];
+        if (
+            session !== undefined &&
+            isReplacementChoiceOwed(
+                forced,
+                remaining.filter((c) => !forced.includes(c))
+            )
+        ) {
+            eventKey ??= nextDrawEventKey(session, event);
+            const chosenId = readReplacementOrderPick(state, eventKey, round);
+            const chosen = forced.find(
+                (c) => replacementCandidateId(c) === chosenId
+            );
+            if (chosen !== undefined) pick = chosen;
+            else if (session.probe && !asked) {
+                asked = true;
+                recordReplacementOrderRequest(
+                    session,
+                    buildDrawReplacementOrderRequest(
+                        state,
+                        event,
+                        forced,
+                        eventKey,
+                        round
+                    )
+                );
+            }
+            round++;
+        }
+        // CR 614.5 — each effect gets one opportunity per event.
+        remaining = remaining.filter((c) => c !== pick);
+        const outcome = pick.effect.outcome;
+        if (outcome.kind === "modify-count") count += outcome.delta;
+        else if (outcome.kind === "multiply-count") count *= outcome.factor;
+        else
+            return {
+                count,
+                terminal: { source: pick.source, effect: pick.effect },
+            };
+    }
+    return { count };
+}
+
+/** The open round of a draw event as a `replacement-order` request: the
+ *  drawing player chooses (CR 616.1), each option naming its card and
+ *  clause. */
+function buildDrawReplacementOrderRequest(
+    state: GameState,
+    event: DrawReplacementEvent,
+    choices: readonly DrawCandidate[],
+    eventKey: string,
+    round: number
+): ReplacementOrderRequest {
+    return {
+        eventKey,
+        round,
+        chooserId: event.drawingPlayer,
+        options: choices.map((c) => ({
+            id: replacementCandidateId(c),
+            label: `${publicCardName(state, c.source.id)}: ${c.effect.oracleText}`,
+        })),
+        prompt: "You would draw a card. Choose which effect applies first.",
+    };
 }
 
 /** CR 614.1a / 104.3c — would `playerId`'s next draw, attempted from an EMPTY
  *  library, be replaced by a win for `playerId` (Jace, Wielder of Mysteries)?
  *  Asked hypothetically — the predicates see a view where that player's
- *  library is empty, whatever it holds now — and answered by the same
- *  discovery + ordering `planDrawStep` uses: the first TERMINAL outcome in the
- *  affected player's order decides (a `modify-count` resizes, never replaces).
+ *  library is empty, whatever it holds now — and answered by the draw seam's
+ *  conservative order: the first TERMINAL outcome in it decides (a count
+ *  outcome resizes, never replaces). A drawing player who would be asked
+ *  (`resolveDrawReplacements`) is priced as if they took that order.
  *  For readers that must not price an empty library as a CR 704.5b loss when it
  *  is the opposite: the Bot's decking terms (`gre/ai/decking.ts`,
  *  `evaluate.ts`). Pure — no state is touched. */
@@ -750,10 +993,10 @@ export function isDrawCountOutcome(outcome: DrawReplacementOutcome): boolean {
     return outcome.kind === "modify-count" || outcome.kind === "multiply-count";
 }
 
-/** The FIRST draw replacement applicable to `event` (CR 616.1 — the affected
- *  player's ordering), or undefined. Kept for callers that only ask WHETHER the
- *  draw is replaced at all; the seam itself walks the full list, because
- *  several count modifications compound (CR 616.1f / CR 614.5). */
+/** The FIRST draw replacement applicable to `event` in the conservative
+ *  order, or undefined. Kept for callers that only ask WHETHER the draw is
+ *  replaced at all; the seam itself walks the rounds
+ *  (`resolveDrawReplacements`). */
 export function getFirstApplicableDrawReplacement(
     state: GameState,
     event: DrawReplacementEvent
@@ -906,6 +1149,25 @@ export function damageReplacementChoicePossible(state: GameState): boolean {
     return false;
 }
 
+/** CR 616.1e — could a draw owe the drawing player a choice now? True when
+ *  at least two permanents carry a draw replacement. A cheap
+ *  over-approximation, like `damageReplacementChoicePossible`. */
+export function drawReplacementChoicePossible(state: GameState): boolean {
+    let carriers = 0;
+    const playerList = state.players;
+    for (let i = 0; i < playerList.length; i++) {
+        const cardList = playerList[i].battlefield;
+        for (let j = 0; j < cardList.length; j++) {
+            if (
+                liveStaticDefinition(cardList[j])?.drawReplacement === undefined
+            )
+                continue;
+            if (++carriers >= 2) return true;
+        }
+    }
+    return false;
+}
+
 /** CR 616.1 — the id of a candidate: its CR 614.5 bookkeeping key within an
  *  event and the option id of a replacement-order choice. Stable across a
  *  re-derivation of the same candidate set (a resumed unit of work re-collects
@@ -915,6 +1177,7 @@ export function replacementCandidateId(c: ReplacementCandidate): string {
         case "source-prevention":
             return `source-prevention|${c.slot}`;
         case "replacement":
+        case "draw-replacement":
             return `${c.source.id}|${c.effect.id}`;
         case "one-shot-replacement":
         case "target-prevention":
@@ -922,10 +1185,11 @@ export function replacementCandidateId(c: ReplacementCandidate): string {
     }
 }
 
-/** The candidate classes the apply loop itself can apply. */
+/** The candidate classes the apply loop itself can apply. A draw
+ *  replacement is applied by the draw seam (`resolveDrawReplacements`). */
 type LoopCandidate = Exclude<
     ReplacementCandidate,
-    { candidateClass: "target-prevention" }
+    { candidateClass: "target-prevention" | "draw-replacement" }
 >;
 
 type OneShotPrevention = Extract<
@@ -1004,6 +1268,7 @@ function applicableCandidates(
     for (let j = 0; j < candidates.length; j++) {
         const c = candidates[j];
         if (c.candidateClass === "target-prevention") break;
+        if (c.candidateClass === "draw-replacement") continue;
         if (c.candidateClass === "one-shot-replacement" && !offerOneShot) break;
         if (used.has(replacementCandidateId(c))) continue;
         // CR 615.12 / 614.9 (issue #2231) — a locked damage event skips the

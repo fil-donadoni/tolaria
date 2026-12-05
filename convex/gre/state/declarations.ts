@@ -4137,15 +4137,15 @@ export type PendingChoice = {
      *  `subjectCardId` may name the card. */
     privateToChooser?: true;
     /** For `kind: "replacement-order"` only (CR 616.1, ADR 0190) — the ledger
-     *  key of the damage event the choice is about, the CR 616.1f round within
-     *  it, and the unit of work the answer resumes once the queue is empty:
-     *  the top stack item's resolution, or the combat damage step. The answer
-     *  is committed into `GameState.replacementOrderDecisions` under
-     *  `eventKey`. */
+     *  key of the damage or draw event the choice is about, the CR 616.1f
+     *  round within it, and the unit of work the answer resumes once the
+     *  queue is empty: the top stack item's resolution, the combat damage
+     *  step, or the draw step's turn-based draw. The answer is committed into
+     *  `GameState.replacementOrderDecisions` under `eventKey`. */
     replacementOrder?: {
         eventKey: string;
         round: number;
-        resume: "stack" | "combat-damage";
+        resume: "stack" | "combat-damage" | "draw-step";
     };
     /** For `kind: "may-pay"` only — a spend restriction the mana leg may draw
      *  on in addition to the fungible pool (CR 106.6, ADR 0022 / 0042). Set to
@@ -5876,10 +5876,11 @@ export type GameState = {
     damageRedirections?: DamageRedirection[];
     /** CR 616.1 (ADR 0190) — the affected players' committed answers to the
      *  `replacement-order` choices of the unit of work in progress (a stack
-     *  resolution or a combat damage step), keyed by damage-event identity
-     *  (`nextDamageEventKey`, `gre/replacementOrder.ts`): one pick per owed
-     *  CR 616.1f round, in round order. Written by `submitReplacementOrder`,
-     *  read back by the damage apply loop when the unit re-runs, and cleared
+     *  resolution, a combat damage step or the draw step's draw), keyed by
+     *  event identity (`nextDamageEventKey` / `nextDrawEventKey`,
+     *  `gre/replacementOrder.ts`): one pick per owed CR 616.1f round, in
+     *  round order. Written by `submitReplacementOrder`, read back by the
+     *  damage apply loop and the draw seam when the unit re-runs, and cleared
      *  when the unit has run for real. Absent between units. */
     replacementOrderDecisions?: ReplacementOrderDecision[];
     /** Combat-scoped block restrictions not sourced from a card definition

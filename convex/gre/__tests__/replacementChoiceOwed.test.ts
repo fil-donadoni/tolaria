@@ -103,6 +103,7 @@ const REDIRECTS = {
 function label(c: ReplacementCandidate): string {
     switch (c.candidateClass) {
         case "replacement":
+        case "draw-replacement":
             return c.source.id;
         case "source-prevention":
             return `shield:${c.slot}`;
