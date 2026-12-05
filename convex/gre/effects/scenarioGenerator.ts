@@ -3122,6 +3122,12 @@ function analyseBecomeCopy(
     op: Extract<EffectOp, { op: "becomeCopy" }>,
     req: Requirements
 ): void {
+    // CR 607.2a / 611.2b — a linked exile pile the canned run never fills, or
+    // an attachment duration it never sets up: the Op's interpreter tests.
+    if ("exiledWithSource" in op.source || op.forAsLongAs !== undefined) {
+        skipBecause(req, "op-own-tests", BECOME_COPY_SKIP_REASON);
+        return;
+    }
     const other = isSourceRef(op.target)
         ? op.source
         : isSourceRef(op.source)
@@ -9108,6 +9114,7 @@ const OP_ASSERTORS: AssertorTable = {
     // copy fails the check.
     becomeCopy(rawOp, scenario, pre) {
         const op = rawOp as Extract<EffectOp, { op: "becomeCopy" }>;
+        if ("exiledWithSource" in op.source) return null;
         const recipientId = subjectPermanentId(scenario, op.target);
         const copiedId = subjectPermanentId(scenario, op.source);
         if (recipientId === undefined || copiedId === undefined) return null;

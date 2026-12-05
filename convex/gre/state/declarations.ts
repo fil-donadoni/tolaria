@@ -1381,7 +1381,7 @@ export type CardInstanceState = {
      *  every earlier timed entry for as long as they could last. */
     timedCopyEffects?: {
         underlying: TimedCopyLayer | null;
-        effects: Array<TimedCopyLayer & { duration: Duration }>;
+        effects: TimedCopyEntry[];
     };
     /** Token provenance link (CR 111, 707.1). Instance id of the permanent
      *  that created this token via `createToken(..., createdBy)`. Lets a
@@ -5150,6 +5150,23 @@ export type TimedCopyLayer = {
     sourceImagePrintId?: string;
     opts: CopyEffectOptions;
 };
+
+/** CR 611.2b — the "for as long as" condition a copy effect lasts while,
+ *  in place of a phase boundary: `source-attached` holds while the Aura,
+ *  Equipment or Fortification `sourceId` stays attached to the copy
+ *  ("for as long as this Equipment remains attached to it"). CR 701.3d —
+ *  the attachment moving elsewhere, or either object leaving the
+ *  battlefield, ends it. Re-checked by `checkTimedCopyConditions`
+ *  (`gre/sba.ts`). */
+export type TimedCopyCondition = { kind: "source-attached"; sourceId: string };
+
+/** One timed copy effect: its layer-1 contribution and what ends it — a
+ *  phase boundary (CR 611.2a) or a "for as long as" condition (CR 611.2b). */
+export type TimedCopyEntry = TimedCopyLayer &
+    (
+        | { duration: Duration; condition?: never }
+        | { condition: TimedCopyCondition; duration?: never }
+    );
 
 export type LastKnownCopiable = {
     /** The definition id the permanent presented at the moment it left

@@ -177,6 +177,7 @@ describe("Card Field Lifecycle — reset scopes (issue #4453)", () => {
                 ...every.timedCopyEffects,
                 effects: every.timedCopyEffects.effects.map((e) => ({
                     ...e,
+                    condition: undefined,
                     duration: upkeep,
                 })),
             },
