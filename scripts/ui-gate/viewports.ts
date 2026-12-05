@@ -122,3 +122,54 @@ export function viewportIdsFor(
 ): string[] {
     return viewports.filter((v) => viewportWalks(v, surface)).map((v) => v.id);
 }
+
+/**
+ * What a hand-picked `--surface=` subset owes at the `--viewport=` subset it
+ * meets (issue #11849), decided before any bootstrap. A named surface the
+ * matrix holds no cell of (a non-`cards` surface at the `cardsOnly` desktop)
+ * is skipped with a warning naming the viewports it IS walked at; when that
+ * leaves no cell at all the run refuses — `0/0 surfaces measured` printed
+ * `✓ check:ui passed` and read as green on a tree carrying a red. No
+ * `--surface=` (`requested` null) decides nothing: an empty SCOPED diff keeps
+ * its walked-nothing receipt (ADR 0131).
+ */
+export type SurfaceCoverage =
+    | { readonly kind: "refuse"; readonly message: string }
+    | {
+          readonly kind: "walk";
+          readonly skipped: readonly string[];
+          readonly warning: string | null;
+      };
+
+export function requestedSurfaceCoverage(
+    requested: readonly string[] | null,
+    selected: readonly { readonly id: string; readonly cards?: boolean }[],
+    matrix: readonly Viewport[],
+    allViewports: readonly Viewport[] = VIEWPORTS
+): SurfaceCoverage {
+    if (requested === null) return { kind: "walk", skipped: [], warning: null };
+    const skipped = selected.filter(
+        (s) => viewportIdsFor(s, matrix).length === 0
+    );
+    if (skipped.length === 0) {
+        return { kind: "walk", skipped: [], warning: null };
+    }
+    const matrixIds = matrix.map((v) => v.id).join(", ");
+    const walkedAt = skipped
+        .map(
+            (s) =>
+                `${s.id} is walked at ${viewportIdsFor(s, allViewports).join(", ")}`
+        )
+        .join("; ");
+    if (skipped.length === selected.length) {
+        return {
+            kind: "refuse",
+            message: `--surface= × --viewport= holds no cell: --viewport=${matrixIds} walks none of the named surfaces (${walkedAt}) — the run would measure 0/0 and pass`,
+        };
+    }
+    return {
+        kind: "walk",
+        skipped: skipped.map((s) => s.id),
+        warning: `ui-gate: --viewport=${matrixIds} holds no cell of ${skipped.length} named surface(s), skipped: ${walkedAt}`,
+    };
+}
