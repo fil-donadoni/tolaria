@@ -11,6 +11,11 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import {
+    MOTION_LOOP_TOKENS,
+    MOTION_TOKENS,
+    isMotionEasing,
+} from "@/lib/design-tokens";
 
 const css = readFileSync(resolve(process.cwd(), "src/index.css"), "utf8");
 
@@ -104,7 +109,23 @@ describe("micro-motion is reduced-motion gated (issue #598)", () => {
 // happy-dom evaluates no media queries and has no cascade to interrogate.
 // ─────────────────────────────────────────────────────────────────────────────
 describe("motion tokens drive reduced motion (issue #2593)", () => {
-    const DURATIONS = ["--motion-fast", "--motion-base", "--motion-slow"];
+    // Every duration of the mirror, not a hand list (issue #11671): a new
+    // duration token added without its collapse reds here. One-shots collapse
+    // to 1ms (their end event still fires); loops to 0s (a 1ms infinite loop
+    // strobes — a 0s one has a zero active duration and rests).
+    const DURATIONS = MOTION_TOKENS.filter((t) => !isMotionEasing(t)).map(
+        (t) => t.name
+    );
+    const collapsed = (token: string) =>
+        MOTION_LOOP_TOKENS.includes(token) ? "0s" : "1ms";
+
+    it("names the loops among the durations, and a 1ms loop nowhere", () => {
+        for (const loop of MOTION_LOOP_TOKENS)
+            expect(DURATIONS).toContain(loop);
+        expect(css).not.toMatch(
+            new RegExp(`(${MOTION_LOOP_TOKENS.join("|")}):\\s*1ms`)
+        );
+    });
 
     /** The body of `@media (prefers-reduced-motion: reduce)` — the collapse
      *  block, as opposed to the `no-preference` gate above. */
@@ -130,7 +151,7 @@ describe("motion tokens drive reduced motion (issue #2593)", () => {
             expect(
                 block,
                 `${token} must collapse under prefers-reduced-motion: reduce`
-            ).toMatch(new RegExp(`${token}:\\s*1ms`));
+            ).toMatch(new RegExp(`${token}:\\s*${collapsed(token)};`));
     });
 
     it("collapses them again for the explicit Settings choice (#2595)", () => {
@@ -140,7 +161,10 @@ describe("motion tokens drive reduced motion (issue #2593)", () => {
         );
         const block = css.slice(start, css.indexOf("}", start));
         for (const token of DURATIONS)
-            expect(block).toMatch(new RegExp(`${token}:\\s*1ms`));
+            expect(
+                block,
+                `${token} must collapse under the Settings "reduced" choice`
+            ).toMatch(new RegExp(`${token}:\\s*${collapsed(token)};`));
     });
 
     it("the deck-row lift transition reads the tokens, not a literal", () => {

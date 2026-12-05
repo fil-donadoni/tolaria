@@ -6,8 +6,8 @@
 import type { TokenSpec } from "@/lib/design-tokens";
 
 //
-// The named text steps, radii, shadow levels, uppercase tracking and focus
-// ring every component uses. Text steps are top-level `@utility type-*` blocks, radii / shadows /
+// The named text steps, radii, shadow levels, bevel, uppercase tracking and
+// focus ring every component uses. Text steps are top-level `@utility type-*` blocks, radii / shadows /
 // tracking live in `@theme inline` (so Tailwind emits `rounded-control`,
 // `shadow-raised`, `tracking-caps`), the focus ring in `@layer base :root`.
 // `design-tokens.test.ts` re-parses each from `src/index.css`; the
@@ -129,24 +129,33 @@ export const RADIUS_TOKENS: readonly TokenSpec[] = [
     },
 ] as const;
 
-/** The three elevation levels (`shadow-resting` / `-raised` / `-floating`). */
+/** The three elevation levels (`shadow-resting` / `-raised` / `-floating`),
+ *  at the style PRD's "discreet" intensity (PRD #11670, issue #11671). */
 export const SHADOW_TOKENS: readonly TokenSpec[] = [
     {
         name: "--shadow-resting",
-        value: "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
-        role: "lifted a step off its ground (today's shadow-md)",
+        value: "0 3px 8px rgb(0 0 0 / 0.45)",
+        role: "a card on the table, a control lifted off its ground",
     },
     {
         name: "--shadow-raised",
-        value: "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
-        role: "popover, menu, sheet (today's shadow-lg)",
+        value: "0 14px 30px -12px rgb(0 0 0 / 0.85)",
+        role: "panel, popover, menu, sheet",
     },
     {
         name: "--shadow-floating",
-        value: "0 25px 50px -12px rgb(0 0 0 / 0.25)",
-        role: "action sheet, card preview, pod (today's shadow-2xl)",
+        value: "0 26px 60px -12px rgb(0 0 0 / 0.95)",
+        role: "action sheet, card preview, controller pod",
     },
 ] as const;
+
+/** The ONE bevel (`inset-shadow-bevel`): a top-lit 1px inner highlight that
+ *  composes with any shadow level in the same `box-shadow`. */
+export const BEVEL_TOKEN: TokenSpec = {
+    name: "--inset-shadow-bevel",
+    value: "inset 0 1px 0 rgb(255 255 255 / 0.12)",
+    role: "top-lit edge of a surface: panels, the pod, seats, tiles",
+};
 
 /** The one letter-spacing for uppercase text (`tracking-caps`). */
 export const CAPS_TRACKING_TOKEN: TokenSpec = {
@@ -173,8 +182,11 @@ export const FOCUS_RING_TOKENS: readonly TokenSpec[] = [
 /** The one disabled recipe (`@utility control-disabled`). */
 export const DISABLED_RECIPE_UTILITY = "control-disabled";
 
-/** The Tailwind suffix of a `--radius-*` / `--shadow-*` / `--tracking-*`
- *  token: `--radius-control` → `control`. */
+/** The Tailwind suffix of a `--radius-*` / `--shadow-*` / `--inset-shadow-*`
+ *  / `--tracking-*` token: `--radius-control` → `control`. */
 export function themeSuffix(token: TokenSpec): string {
-    return token.name.replace(/^--(?:radius|shadow|tracking)-/, "");
+    return token.name.replace(
+        /^--(?:radius|inset-shadow|shadow|tracking)-/,
+        ""
+    );
 }
