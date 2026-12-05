@@ -5042,10 +5042,52 @@ export type FeedbackEvent =
           cause: FeedbackLeaveCause;
       }
     | {
+          /** CR 122.1 — counters of one kind put on (`delta` > 0) or removed
+           *  from (`delta` < 0) a permanent. A +1/+1 or -1/-1 counter is the
+           *  power/toughness change the client marks. */
+          kind: "counter";
+          permanentId: string;
+          counterType: string;
+          delta: number;
+          /** How many counters of the kind it has afterwards. */
+          total: number;
+      }
+    | {
+          /** CR 111.1 — a token was created. */
+          kind: "token-created";
+          permanentId: string;
+      }
+    | {
+          /** CR 121.1 — `count` cards drawn. Only the player: the card's
+           *  identity is hidden information and never rides the event. */
+          kind: "draw";
+          playerId: string;
+          count: number;
+      }
+    | {
+          /** CR 701.6a — a spell was countered (removed from the stack). */
+          kind: "spell-countered";
+          spellId: string;
+          ownerId: string;
+      }
+    | {
+          /** CR 615.1 — damage was prevented before it was dealt. */
+          kind: "damage-prevented";
+          target: { type: "player" | "permanent"; id: string };
+          amount: number;
+      }
+    | {
+          /** CR 701.19a — a permanent regenerated instead of being destroyed. */
+          kind: "regenerated";
+          permanentId: string;
+      }
+    | {
           /** The events past the per-save cap, counted instead of listed. */
           kind: "summary";
           damage: number;
           leftBattlefield: number;
+          /** Every other kind, together. */
+          other: number;
       };
 
 /** Issue #8956 — the most recent answered `name-card` / `order-top` choice, so

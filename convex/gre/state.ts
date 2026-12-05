@@ -83,7 +83,7 @@ import {
     getPermanentManaValueCost,
 } from "../cards/registry";
 import { resolveTokenStaticEffects } from "../cards/tokenStaticEffects";
-import { recordFeedbackEvents } from "./feedbackEvents";
+import { declareFeedbackEvent, recordFeedbackEvents } from "./feedbackEvents";
 import {
     expandMeldGroup,
     leaveMeldGroup,
@@ -1659,6 +1659,7 @@ export function consumePreventionIfAny(
     );
     if (idx === -1) return false;
     const [used] = state.preventionEffects.splice(idx, 1);
+    declareDamagePrevented(state, "player", playerId, prevented.amount);
     if (state.preventionEffects.length === 0) {
         state.preventionEffects = undefined;
     }
@@ -1672,6 +1673,22 @@ export function consumePreventionIfAny(
         else firePreventionRider(state, pending);
     }
     return true;
+}
+
+/** CR 615.1 — declares the damage a prevention effect just stopped (nothing
+ *  for a zero amount) so the board can mark the recipient. */
+function declareDamagePrevented(
+    state: GameState,
+    type: "player" | "permanent",
+    id: string,
+    amount: number
+): void {
+    if (amount <= 0) return;
+    declareFeedbackEvent(state, {
+        kind: "damage-prevented",
+        target: { type, id },
+        amount,
+    });
 }
 
 /** A CR 615.5 rider waiting to take place: the shield's `then`, with what it
@@ -2074,6 +2091,7 @@ export function applyTargetPrevention(
     if (state.targetPreventionShields.length === 0) {
         state.targetPreventionShields = undefined;
     }
+    declareDamagePrevented(state, targetType, targetId, amount - remaining);
     return remaining;
 }
 
@@ -2133,6 +2151,7 @@ export function applyPlayerDamagePrevention(
     if (state.playerDamagePrevention.length === 0) {
         state.playerDamagePrevention = undefined;
     }
+    declareDamagePrevented(state, "player", playerId, amount - remaining);
     return remaining;
 }
 
@@ -7906,6 +7925,10 @@ export function regenerateOrDestroy(
             if (next === 0) delete found.card.regenerationShields;
             else found.card.regenerationShields = next;
         }
+        declareFeedbackEvent(state, {
+            kind: "regenerated",
+            permanentId: cardId,
+        });
         // CR 701.19a — the regen rider: heal all marked damage, tap, and
         // remove from combat if attacking or blocking.
         if (found.card.damageMarked !== undefined) {
@@ -18221,6 +18244,12 @@ export function buildSpellContext(
                 item.delayedTriggerId
             )
                 return outcome;
+            // CR 701.6a — a countered SPELL (never an ability) is declared.
+            declareFeedbackEvent(state, {
+                kind: "spell-countered",
+                spellId: item.id,
+                ownerId: item.ownerId,
+            });
             // CR 707.10a — a copy of a spell ceases to exist in any zone but
             // the stack, so a countered copy goes nowhere. Checked before every
             // destination branch: `resetStackTransientState` would strip the
@@ -24760,6 +24789,13 @@ export function createTokenPermanents(
     // "twice that many" is how many a "whenever you create one or more tokens"
     // trigger sees, and a rider that scales off the number created
     // (`TOKENS_CREATED.count`) must scale off the doubled number.
+    // CR 111.1 — each created token is declared for the board to mark.
+    for (let i = 0; i < ids.length; i++) {
+        declareFeedbackEvent(state, {
+            kind: "token-created",
+            permanentId: ids[i],
+        });
+    }
     if (effectiveCount > 0) {
         state.pendingEvents = (state.pendingEvents ?? []).concat([
             {
