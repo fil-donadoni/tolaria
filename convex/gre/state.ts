@@ -9551,6 +9551,15 @@ export function exileWithAttachments(
         returnTapped: opts.returnTapped,
     };
     state.exileHeld = (state.exileHeld ?? []).concat([bundle]);
+    // CR 610.3 — the link to the source is declared; the departure is its own
+    // `left-battlefield` event.
+    declareFeedbackEvent(state, {
+        kind: "linked-exile",
+        phase: "exiled",
+        sourceId: opts.sourceId,
+        hostId: targetId,
+        ownerId: hostOwnerId,
+    });
     return bundle.id;
 }
 
@@ -9579,7 +9588,7 @@ export function returnExiledForSource(
         const idx = ownerExile.findIndex((c) => c.id === bundle.hostId);
         if (idx === -1) continue; // host left exile — the return fizzles
         const [hostCard] = ownerExile.splice(idx, 1);
-        putReanimatedOnBattlefield(
+        const hostReturned = putReanimatedOnBattlefield(
             state,
             hostCard,
             bundle.hostOwnerId,
@@ -9587,6 +9596,18 @@ export function returnExiledForSource(
             undefined,
             bundle.returnTapped ? { entersTapped: true } : undefined
         );
+        // CR 610.3 / 603.7a — declared only when the host really came back: a
+        // redirected entry (CR 614, Containment Priest) or one parked on an
+        // as-enters choice declares nothing.
+        if (hostReturned) {
+            declareFeedbackEvent(state, {
+                kind: "linked-exile",
+                phase: "returned",
+                sourceId,
+                hostId: bundle.hostId,
+                ownerId: bundle.hostOwnerId,
+            });
+        }
         // CR 712.21c — the return finds both cards of a melded host; each
         // comes back under its owner's control as its own permanent.
         const pList = bundle.meldPartners ?? [];

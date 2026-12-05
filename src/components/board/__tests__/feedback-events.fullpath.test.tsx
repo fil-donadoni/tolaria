@@ -215,3 +215,60 @@ describe("Feedback Events — an opponent's draw (issue #11642)", () => {
         expect(played.map((p) => p.kind)).toEqual(["draw", "draw", "draw"]);
     });
 });
+
+describe("Feedback Events — an Aura attaching (issue #11643)", () => {
+    it("a resolving Aura plays `aura-attached` for the opponent, naming only ids", async () => {
+        const state = makeState({
+            players: [
+                makePlayer("alice"),
+                makePlayer("bob", {
+                    battlefield: [
+                        makeInstance(BEARS, {
+                            id: "bear",
+                            controllerId: "bob",
+                            ownerId: "bob",
+                        }),
+                    ],
+                }),
+            ],
+            activePlayerId: "alice",
+            priorityPlayerId: "alice",
+            phase: "PRECOMBAT_MAIN",
+            turn: 3,
+        });
+        pushSpell(state, getCardByName("Pacifism").id, "alice", [
+            { type: "permanent", id: "bear" },
+        ]);
+        const stub = makeMutationCtx("alice", [
+            {
+                _id: "game-1",
+                __table: "games",
+                name: "Game",
+                status: "playing",
+                players: [{ id: "alice" }, { id: "bob" }],
+                createdAt: 0,
+                updatedAt: 0,
+            },
+            gameStateSeed(state),
+        ]);
+        const before = await view(stub.ctx, "bob");
+        const { rerender } = render(player(before));
+
+        await pass(stub.ctx, "alice");
+        await pass(stub.asUser("bob"), "bob");
+        const after = await view(stub.ctx, "bob");
+        expect(after.feedbackEvents).toEqual([
+            {
+                kind: "aura-attached",
+                attachmentId: expect.any(String),
+                host: { type: "permanent", id: "bear" },
+            },
+        ]);
+
+        rerender(player(after));
+        act(() => {
+            vi.runAllTimers();
+        });
+        expect(played.map((p) => p.kind)).toEqual(["aura-attached"]);
+    });
+});

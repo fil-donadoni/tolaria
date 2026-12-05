@@ -18,6 +18,7 @@
 import type { GameState, CardInstanceState } from "./state";
 import type { CardType, TargetSelection } from "../cards/types";
 import { findOnBattlefield } from "./lookup";
+import { declareFeedbackEvent } from "./feedbackEvents";
 
 /** The host `attachment` is attached to right now, as a target selection: a
  *  permanent on the battlefield, else a player (an Aura with enchant player,
@@ -51,6 +52,20 @@ export function queuePermanentAttached(
     if (hostId === undefined) return;
     const found = currentHost(state, hostId);
     if (found === undefined) return;
+    // CR 701.3a — an Equipment or an Aura attaching is declared for the board
+    // (a Fortification has no kind of its own).
+    const kind = attachment.subtypes.includes("Aura")
+        ? "aura-attached"
+        : attachment.subtypes.includes("Equipment")
+          ? "equipped"
+          : undefined;
+    if (kind) {
+        declareFeedbackEvent(state, {
+            kind,
+            attachmentId: attachment.id,
+            host: found.host as { type: "player" | "permanent"; id: string },
+        });
+    }
     state.pendingEvents = (state.pendingEvents ?? []).concat([
         {
             type: "PERMANENT_ATTACHED",

@@ -5082,6 +5082,29 @@ export type FeedbackEvent =
           permanentId: string;
       }
     | {
+          /** CR 701.3a — an Equipment became attached to `host`. */
+          kind: "equipped";
+          attachmentId: string;
+          host: { type: "player" | "permanent"; id: string };
+      }
+    | {
+          /** CR 701.3a — an Aura became attached to `host`. */
+          kind: "aura-attached";
+          attachmentId: string;
+          host: { type: "player" | "permanent"; id: string };
+      }
+    | {
+          /** CR 610.3 — an "until <source> leaves the battlefield" exile: the
+           *  host `hostId` was exiled by `sourceId` (`phase: "exiled"`, the
+           *  departure itself is its own `left-battlefield` event) or came
+           *  back (`phase: "returned"`). */
+          kind: "linked-exile";
+          phase: "exiled" | "returned";
+          sourceId: string;
+          hostId: string;
+          ownerId: string;
+      }
+    | {
           /** The events past the per-save cap, counted instead of listed. */
           kind: "summary";
           damage: number;
