@@ -55,6 +55,7 @@ const grantOf = (c: CardInstanceState) =>
 describe("Equip tally (CR 702.6a)", () => {
     it("names an Equip ability by its keyword line", () => {
         expect(isEquipAbility({ oracleText: "Equip {1}{R}" })).toBe(true);
+        expect(isEquipAbility({ oracleText: "Diana — Equip {2}" })).toBe(true);
         expect(isEquipAbility({ oracleText: "Reconfigure {2}" })).toBe(false);
         expect(isEquipAbility({ oracleText: "{T}: Add {G}." })).toBe(false);
     });

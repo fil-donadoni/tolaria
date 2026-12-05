@@ -24,7 +24,8 @@ export interface EquipActivationPlayersView {
 export function isEquipAbility(ability: {
     readonly oracleText?: string;
 }): boolean {
-    return /^Equip\b/.test(ability.oracleText ?? "");
+    // An optional flavor-word prefix ("Diana — Equip {2}") is not rules text.
+    return /^(?:[^—\n]+ — )?Equip\b/.test(ability.oracleText ?? "");
 }
 
 /** CR 702.6a — true iff `playerId` has already activated an Equip ability this
