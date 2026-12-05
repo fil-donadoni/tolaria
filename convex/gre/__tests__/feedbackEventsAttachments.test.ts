@@ -157,6 +157,26 @@ describe("Feedback Events — linked exile (CR 610.3, 603.7a)", () => {
         ]);
     });
 
+    it("a return the entry replaces declares nothing (CR 614, Containment Priest)", () => {
+        const state = board([], "source");
+        state.players[1].battlefield.push(
+            makeInstance(getCardByName("Containment Priest").id, {
+                id: "priest",
+                controllerId: "p2",
+                ownerId: "p2",
+            })
+        );
+        exileWithAttachments(state, "bear", {
+            sourceId: "source",
+            returnTapped: false,
+            includeAttachments: false,
+        });
+        sealed(state);
+        returnExiledForSource(state, "source");
+        expect(state.players[0].exile.map((c) => c.id)).toContain("bear");
+        expect(sealed(state)).toBeUndefined();
+    });
+
     it("nothing is declared when the exile did not happen (CR 610.3a)", () => {
         const state = board([], "source");
         exileWithAttachments(state, "missing", {
