@@ -15791,6 +15791,14 @@ export const debugSetupScenario = mutation({
                 opp: v.optional(v.number()),
             })
         ),
+        /** Seed a seat's enduring story (CR 702.195b); absent leaves that
+         *  player without one. */
+        enduringStory: v.optional(
+            v.object({
+                me: v.optional(v.boolean()),
+                opp: v.optional(v.boolean()),
+            })
+        ),
         /** Seed starting life totals (CR 119.1, issue #2147) — pins a
          *  life-dependent decision (chump-block vs. race, a lethal check)
          *  instead of opening at the default 20. Mirrors `poison`'s per-seat,

@@ -108,6 +108,7 @@ const STORED: Required<ScenarioSpec> = {
     rngSeed: 4242,
     poison: { me: 3, opp: 1 },
     speed: { me: 4, opp: 1 },
+    enduringStory: { me: true },
     life: { me: 5, opp: 2 },
     experience: { me: 2, opp: 0 },
     energy: { me: 3, opp: 0 },

@@ -818,6 +818,7 @@ type CompactPlayer = {
     qualifyingActionLastTurn?: boolean;
     poisonCounters?: number;
     speed?: number;
+    enduringStory?: boolean;
     energyCounters?: number;
     experienceCounters?: number;
     permanentYouControlledLeftThisTurn?: boolean;
@@ -936,6 +937,9 @@ function compactPlayer(player: PlayerState, ctx: CompactCtx): CompactPlayer {
     // max speed (CR 702.179e) survive a save/load round-trip. Never 0: a player
     // either has no speed or has at least 1.
     if (player.speed) out.speed = player.speed;
+    // CR 702.195a — the enduring story lasts "for the rest of the game", so it
+    // must survive every save/load round-trip.
+    if (player.enduringStory) out.enduringStory = true;
     // Energy counters (CR 122.1) — persisted so a player's energy pool survives
     // a save/load round-trip (issue #697).
     if (player.energyCounters) out.energyCounters = player.energyCounters;
@@ -1074,6 +1078,7 @@ function expandPlayer(
     }
     if (player.poisonCounters) result.poisonCounters = player.poisonCounters;
     if (player.speed) result.speed = player.speed;
+    if (player.enduringStory) result.enduringStory = true;
     if (player.energyCounters) result.energyCounters = player.energyCounters;
     if (player.experienceCounters) {
         result.experienceCounters = player.experienceCounters;

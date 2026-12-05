@@ -44,7 +44,7 @@ import {
     getEffectiveToughness,
     isSourceTappedLive,
 } from "./layers";
-import { checkAscendCityBlessing } from "./cityBlessing";
+import { checkStaticDesignationGrants } from "./designationGrants";
 import { checkStartYourEnginesSBA } from "./speed";
 import { checkCardCopySBA } from "./castCopy";
 import { checkPreparedCopySBA } from "./prepare";
@@ -1247,11 +1247,11 @@ export function checkStateBasedActions(state: GameState): void {
     // never itself unsettle the loop). Not a literal CR 704 state-based action
     // — it grants a designation, moving nothing — and, being a STATIC ability
     // (CR 604.1), it is NOT ALLOWED to wait for this sweep either: every
-    // battlefield-entry site calls `checkAscendCityBlessing` eagerly so a
+    // battlefield-entry site calls `checkStaticDesignationGrants` eagerly so a
     // mid-resolution tenth permanent grants the blessing immediately (Ocelot
     // Pride, `gre/cityBlessing.ts`). This call is the stable-point BACKSTOP for
     // any entry path that does not (a deserialized state, a hand-built board).
-    checkAscendCityBlessing(state);
+    checkStaticDesignationGrants(state);
     // CR 603.3b — triggered abilities that triggered from the SBA-driven zone
     // changes above (an Aura's "when this leaves" LTB, a creature's death
     // trigger from an SBA-lethal move, ...) are put on the stack now, before any
