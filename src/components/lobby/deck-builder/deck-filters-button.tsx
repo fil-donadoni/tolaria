@@ -75,7 +75,7 @@ export default function DeckFiltersButton({
             {activeCount > 0 && (
                 <span
                     data-filter-count=""
-                    className="ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-semibold text-surface-base"
+                    className="ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 type-secondary font-semibold text-surface-base"
                 >
                     {activeCount}
                 </span>

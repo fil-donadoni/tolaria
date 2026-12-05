@@ -47,14 +47,14 @@ export default function PrintingTile({
             >
                 <CardImage card={{ id: printing.printId }} lazy />
                 {kind !== "paper" && (
-                    <span className="absolute right-1 bottom-1 rounded-sm bg-surface-base/85 px-1 text-[9px] font-semibold uppercase tracking-wide text-text-muted">
+                    <span className="absolute right-1 bottom-1 rounded-sm bg-surface-base/85 px-1 type-label font-semibold text-text-muted">
                         {kind}
                     </span>
                 )}
             </div>
             <span
                 className={cn(
-                    "max-w-full truncate text-[10px] uppercase tracking-wide",
+                    "max-w-full truncate type-label",
                     selected ? "text-parchment" : "text-text-muted"
                 )}
             >

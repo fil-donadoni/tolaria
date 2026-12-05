@@ -140,7 +140,7 @@ export default function LimitedReviewSeat({
                                         data-group={group.id}
                                         className="flex flex-col gap-1.5"
                                     >
-                                        <h4 className="text-[10px] font-bold tracking-[0.16em] uppercase text-text-muted">
+                                        <h4 className="type-label font-bold text-text-muted">
                                             {group.label}
                                         </h4>
                                         <LimitedReviewCardGrid
@@ -154,7 +154,7 @@ export default function LimitedReviewSeat({
                                         data-group="sideboard"
                                         className="flex flex-col gap-1.5"
                                     >
-                                        <h4 className="text-[10px] font-bold tracking-[0.16em] uppercase text-text-muted">
+                                        <h4 className="type-label font-bold text-text-muted">
                                             Sideboard · {sideboard.length}
                                         </h4>
                                         <LimitedReviewCardGrid

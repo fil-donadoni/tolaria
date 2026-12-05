@@ -31,7 +31,7 @@ export default function LimitedTableAvatarRow({
                         key={seat.seatIndex}
                         title={`Seat ${seat.seatIndex + 1} — ${label}`}
                         className={cn(
-                            "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold tracking-wide uppercase",
+                            "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border type-label font-semibold",
                             seat.isViewer
                                 ? "border-accent/50 bg-accent/10 text-accent-strong"
                                 : isOccupied

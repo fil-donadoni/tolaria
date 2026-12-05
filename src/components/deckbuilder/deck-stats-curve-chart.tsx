@@ -52,7 +52,7 @@ export default function DeckStatsCurveChart({
                             height: `calc(${count} / ${max} * var(--curve-h))`,
                         }}
                     />
-                    <span className="text-[10px] tracking-wide text-text-muted">
+                    <span className="type-secondary tracking-wide text-text-muted">
                         {CURVE_LABELS[i]}
                     </span>
                 </div>

@@ -18,7 +18,7 @@ export default function HomeDeckRow({
 }: HomeDeckRowProps) {
     return (
         <div className="flex min-w-0 flex-col gap-1.5">
-            <h3 className="text-[10px] font-semibold uppercase tracking-[0.16em] text-text-muted">
+            <h3 className="type-label font-semibold text-text-muted">
                 {title} · {entries.length}
             </h3>
             <div className="flex gap-2 overflow-x-auto py-1">

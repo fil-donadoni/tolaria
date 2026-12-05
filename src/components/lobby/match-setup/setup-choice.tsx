@@ -29,7 +29,7 @@ export default function SetupChoice({
             data-setup-choice={seam}
             onClick={onSelect}
             className={cn(
-                "flex min-h-[var(--control-h)] min-w-[9rem] flex-1 flex-col rounded-[var(--panel-radius)] border px-3 py-2 text-left transition",
+                "flex min-h-[var(--control-h)] min-w-[9rem] flex-1 flex-col rounded-panel border px-3 py-2 text-left transition",
                 "disabled:cursor-not-allowed disabled:opacity-50",
                 selected
                     ? "border-accent bg-accent/10"

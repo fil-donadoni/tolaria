@@ -38,11 +38,11 @@ export default function DraftPoolStrip({
                 onSelect={onOpenPool}
                 className="flex-1 justify-center"
             >
-                <span className="flex items-center gap-1 text-[11px] tracking-widest text-text-muted uppercase">
+                <span className="flex items-center gap-1 type-label text-text-muted">
                     {stop === "pack" && <DraftSwipeChevron direction="up" />}
                     <span data-slot="draft-pool-count">Pool · {mainCount}</span>
                 </span>
-                <span className="text-display text-[12px] text-accent-strong">
+                <span className="type-secondary font-medium text-accent-strong">
                     {stop === "pack" ? "tap: open pool" : "your picks"}
                 </span>
             </DraftStripDropZone>
@@ -54,7 +54,7 @@ export default function DraftPoolStrip({
             >
                 <span
                     data-slot="draft-sideboard-count"
-                    className="text-[11px] tracking-widest text-text-muted uppercase"
+                    className="type-label text-text-muted"
                 >
                     SB · {sideCount}
                 </span>

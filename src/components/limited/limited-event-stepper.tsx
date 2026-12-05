@@ -18,7 +18,7 @@ export default function LimitedEventStepper({
         <ol
             aria-label="Event phase"
             data-testid="event-stepper"
-            className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-semibold uppercase tracking-wide"
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 type-label font-semibold"
         >
             {LIMITED_EVENT_PHASES.map((step, index) => (
                 <li

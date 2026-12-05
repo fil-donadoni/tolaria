@@ -69,11 +69,27 @@ export default function DeckDetail({
             <SurfaceReadyMarker />
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-4">
                 <div className="flex items-center gap-3">
+<<<<<<< HEAD
                     <Button size="large" variant="ghost" onClick={onBack}>
                         <ArrowLeft aria-hidden />
                         Back
                     </Button>
                     <h1 className="text-xl font-bold text-display text-parchment">
+||||||| parent of 15722d8ec (Migrate text sizes, radii, shadows and heading recipes to the catalogue tokens outside the board (issue #11631))
+                    <ActionButton
+                        onClick={onBack}
+                        label="← Back"
+                        tone="ghost"
+                    />
+                    <h1 className="text-xl font-bold text-display text-parchment">
+=======
+                    <ActionButton
+                        onClick={onBack}
+                        label="← Back"
+                        tone="ghost"
+                    />
+                    <h1 className="type-section-title text-parchment">
+>>>>>>> 15722d8ec (Migrate text sizes, radii, shadows and heading recipes to the catalogue tokens outside the board (issue #11631))
                         {deck.name}
                     </h1>
                     <div className="flex items-center gap-1 text-xl">
@@ -164,7 +180,7 @@ export default function DeckDetail({
             )}
 
             <div className="flex flex-col gap-1">
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                <h2 className="text-xs font-semibold uppercase tracking-caps text-text-muted">
                     Mana Curve
                 </h2>
                 <DeckStatsCurveChart curve={curve} />

@@ -69,7 +69,7 @@ export default function DraftHoverEnlarge({
             key={hovered.pickId}
             data-slot="draft-hover-enlarge"
             aria-hidden="true"
-            className="pointer-events-none fixed z-[900] aspect-5/7 card-corner shadow-[0_24px_60px_rgba(0,0,0,0.85)]"
+            className="pointer-events-none fixed z-[900] aspect-5/7 card-corner shadow-floating"
             style={{
                 left: hovered.left,
                 top: hovered.top,

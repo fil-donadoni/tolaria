@@ -38,7 +38,7 @@ export default function LimitedDraftIntro({
             data-slot="draft-intro"
             className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4"
         >
-            <span className="rounded-full border border-border px-3 py-1 text-xs tracking-[0.14em] text-text-muted uppercase">
+            <span className="rounded-full border border-border px-3 py-1 text-xs tracking-caps text-text-muted uppercase">
                 Pack 1 passes {direction}
             </span>
             <div className="relative w-full max-w-xl">

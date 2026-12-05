@@ -37,7 +37,7 @@ export default function ZoneCreatureFilterSelect({
 }: ZoneCreatureFilterSelectProps) {
     return (
         <div
-            className="flex items-center gap-1 rounded-sm border border-border-subtle/40 bg-surface-elevated/20 p-0.5 text-[11px]"
+            className="flex items-center gap-1 rounded-sm border border-border-subtle/40 bg-surface-elevated/20 p-0.5 type-secondary"
             role="group"
             aria-label={`${zoneLabel} creature filter`}
         >

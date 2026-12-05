@@ -81,7 +81,7 @@ export default function LimitedDraftBar({
             slot="draft-room-bar"
             className="gap-2 text-xs text-text-muted"
         >
-            <span className="hidden min-w-0 truncate text-display tracking-[0.14em] text-accent-strong sm:inline">
+            <span className="hidden min-w-0 truncate type-secondary font-medium text-accent-strong sm:inline">
                 {title}
             </span>
 
@@ -152,7 +152,7 @@ export default function LimitedDraftBar({
                 // a stake in. The sibling `More` keeps its role+name promise
                 // because an `aria-label` is authoritative either way.
                 data-draft-table-entry=""
-                className="flex min-h-[var(--control-h)] shrink-0 items-center rounded-sm px-2 tracking-[0.14em] uppercase transition-colors hover:text-parchment short-viewport:min-h-[var(--control-h-xs)]"
+                className="flex min-h-[var(--control-h)] shrink-0 items-center rounded-sm px-2 tracking-caps uppercase transition-colors hover:text-parchment short-viewport:min-h-[var(--control-h-xs)]"
             >
                 Table
             </button>
@@ -163,7 +163,7 @@ export default function LimitedDraftBar({
                 // See the Table entry above (issue #3650).
                 data-draft-pool-toggle=""
                 className={cn(
-                    "flex min-h-[var(--control-h)] shrink-0 items-center rounded-sm px-2 tracking-[0.14em] uppercase transition-colors hover:text-parchment short-viewport:min-h-[var(--control-h-xs)]",
+                    "flex min-h-[var(--control-h)] shrink-0 items-center rounded-sm px-2 tracking-caps uppercase transition-colors hover:text-parchment short-viewport:min-h-[var(--control-h-xs)]",
                     poolVisible && "text-accent-strong"
                 )}
             >

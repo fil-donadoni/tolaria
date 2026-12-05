@@ -23,7 +23,7 @@ export default function CardZoomSlider({
             className="flex items-center gap-1.5 text-text-muted"
             title={label}
         >
-            <span className="text-[10px] leading-none" aria-hidden>
+            <span className="type-secondary leading-none" aria-hidden>
                 ▪
             </span>
             <input

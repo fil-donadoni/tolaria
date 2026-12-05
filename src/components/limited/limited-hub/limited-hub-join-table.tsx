@@ -25,7 +25,7 @@ export default function LimitedHubJoinTable({
             aria-labelledby="hub-join"
             className="flex min-w-0 flex-col gap-3"
         >
-            <h2 id="hub-join" className="font-display text-lg text-parchment">
+            <h2 id="hub-join" className="type-section-title text-parchment">
                 {title}
             </h2>
             {events.length === 0 ? (

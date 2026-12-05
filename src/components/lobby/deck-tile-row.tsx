@@ -40,7 +40,7 @@ function RowBody({
                 <span className="flex items-center gap-2">
                     <span
                         id={nameId}
-                        className="truncate text-display text-sm tracking-wide text-parchment"
+                        className="truncate type-body font-medium text-parchment"
                     >
                         {deck.name}
                     </span>

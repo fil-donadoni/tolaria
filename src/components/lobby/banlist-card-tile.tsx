@@ -52,18 +52,18 @@ export default function BanlistCardTile({
                         className="h-full w-full card-corner object-cover"
                     />
                 ) : (
-                    <div className="flex h-full w-full items-center justify-center card-corner border border-border-subtle/40 bg-surface-elevated p-2 text-center text-[11px] leading-tight text-text-muted">
+                    <div className="flex h-full w-full items-center justify-center card-corner border border-border-subtle/40 bg-surface-elevated p-2 text-center type-secondary leading-tight text-text-muted">
                         {cardName}
                     </div>
                 )}
                 <span
-                    className={`absolute right-1 top-1 rounded-sm px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide ${badgeClass}`}
+                    className={`absolute right-1 top-1 rounded-sm px-1.5 py-0.5 type-label font-semibold ${badgeClass}`}
                 >
                     {status}
                 </span>
             </div>
             <p
-                className="truncate text-center text-[11px] text-text-muted"
+                className="truncate text-center type-secondary text-text-muted"
                 title={cardName}
             >
                 {cardName}

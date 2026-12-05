@@ -53,7 +53,7 @@ describe("DeckBuilder — card-size floor (issue #2056 defect 1)", () => {
 describe("DeckBuilderHeader — short-viewport chrome treatment (issue #2056 defect 2)", () => {
     it("the header band and title carry short-viewport overrides", () => {
         expect(HEADER_SRC).toContain("short-viewport:py-1");
-        expect(HEADER_SRC).toContain("short-viewport:text-sm");
+        expect(HEADER_SRC).toContain("short-viewport:type-body");
     });
 });
 

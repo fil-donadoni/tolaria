@@ -31,7 +31,7 @@ export default function LimitedHubHistoryTile({
                     params: { eventId: event._id as Id<"limitedEvents"> },
                 })
             }
-            className="relative isolate flex min-h-24 flex-col justify-end gap-0.5 overflow-hidden rounded-[var(--panel-radius)] border border-border-strong bg-surface p-3 text-left hover:border-accent/60"
+            className="relative isolate flex min-h-24 flex-col justify-end gap-0.5 overflow-hidden rounded-panel border border-border-strong bg-surface p-3 text-left hover:border-accent/60"
         >
             <LimitedHubArt source={packSourceForEvent(event, sources)} />
             <span className="text-sm font-medium text-parchment">

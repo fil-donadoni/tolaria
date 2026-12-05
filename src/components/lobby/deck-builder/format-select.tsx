@@ -32,9 +32,7 @@ export default function FormatSelect({
     if (readOnly) {
         return (
             <div className="flex items-center gap-2 text-sm">
-                <span className="text-label tracking-wide text-text-muted">
-                    Format
-                </span>
+                <span className="type-label text-text-muted">Format</span>
                 <span
                     className="rounded-sm border border-border-subtle/40 bg-surface/60 px-2 py-1 text-text"
                     title={
@@ -50,9 +48,7 @@ export default function FormatSelect({
 
     return (
         <label className="flex items-center gap-2 text-sm">
-            <span className="text-label tracking-wide text-text-muted">
-                Format
-            </span>
+            <span className="type-label text-text-muted">Format</span>
             <select
                 value={value}
                 onChange={(e) => onChange(e.target.value as FormatId)}

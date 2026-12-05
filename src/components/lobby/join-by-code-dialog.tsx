@@ -108,7 +108,7 @@ export default function JoinByCodeDialog({
         >
             <div className="flex flex-col gap-3">
                 <label
-                    className="flex flex-col gap-1.5 text-xs font-semibold uppercase tracking-wide text-text-muted"
+                    className="flex flex-col gap-1.5 text-xs font-semibold uppercase tracking-caps text-text-muted"
                     htmlFor="join-code-input"
                 >
                     Join code
@@ -133,7 +133,7 @@ export default function JoinByCodeDialog({
                         aria-invalid={error ? true : undefined}
                         aria-describedby="join-code-hint"
                         disabled={pending}
-                        className="text-center font-mono text-lg uppercase tracking-[0.3em]"
+                        className="text-center font-mono text-lg uppercase tracking-caps"
                     />
                 </label>
                 <p id="join-code-hint" className="text-xs text-text-muted">

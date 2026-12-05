@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { Input } from "~/components/ui/input";
 
-const FIELD_LABEL = "text-[11px] tracking-wide text-text-muted uppercase";
+const FIELD_LABEL = "type-label text-text-muted";
 
 export default function LimitedSetupNumberField({
     label,

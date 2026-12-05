@@ -79,7 +79,7 @@ export default function MultiCombobox({
                 <PopoverTrigger
                     aria-expanded={open}
                     className={cn(
-                        "flex h-8 min-w-50 items-center justify-between gap-2 rounded-sm border border-border-subtle/40 bg-surface-elevated/20 px-2.5 text-[11px] tracking-wide text-text-muted transition hover:bg-surface-elevated/30 hover:text-parchment",
+                        "flex h-8 min-w-50 items-center justify-between gap-2 rounded-sm border border-border-subtle/40 bg-surface-elevated/20 px-2.5 type-secondary tracking-wide text-text-muted transition hover:bg-surface-elevated/30 hover:text-parchment",
                         labelClassName
                     )}
                 >
@@ -141,7 +141,7 @@ export default function MultiCombobox({
                         <span
                             key={value}
                             className={cn(
-                                "flex items-center gap-1 rounded-full bg-accent-soft/30 px-2 py-0.5 text-[10px] tracking-wide text-parchment",
+                                "flex items-center gap-1 rounded-full bg-accent-soft/30 px-2 py-0.5 type-secondary tracking-wide text-parchment",
                                 labelClassName
                             )}
                         >

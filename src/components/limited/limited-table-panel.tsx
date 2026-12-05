@@ -37,7 +37,7 @@ export default function LimitedTablePanel({
     return (
         <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-3">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                <h3 className="text-xs font-semibold uppercase tracking-caps text-text-muted">
                     The table
                 </h3>
                 {showProgress && (

@@ -27,22 +27,22 @@ export default function DeckGridCell({
                 activation={{ kind: "select", onSelect }}
             />
             {deck.kind === "user" && deck.ownerNickname && (
-                <span className="truncate px-1 text-[11px] text-text-muted">
+                <span className="truncate px-1 type-secondary text-text-muted">
                     Owner: {deck.ownerNickname}
                 </span>
             )}
             {matchedCard && (
-                <span className="truncate px-1 text-[11px] text-accent">
+                <span className="truncate px-1 type-secondary text-accent">
                     Contains {matchedCard}
                 </span>
             )}
             {showFormat && (
-                <span className="truncate px-1 text-[11px] text-text-muted">
+                <span className="truncate px-1 type-secondary text-text-muted">
                     {FORMAT_LABELS[deck.format]}
                 </span>
             )}
             {!selectable && (
-                <span className="line-clamp-2 px-1 text-[11px] text-danger-strong">
+                <span className="line-clamp-2 px-1 type-secondary text-danger-strong">
                     {deck.reasons[0]?.message ?? "Illegal for its Format"}
                 </span>
             )}

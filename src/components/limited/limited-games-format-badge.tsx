@@ -19,7 +19,7 @@ export default function LimitedGamesFormatBadge({
     const formatLabel = event.gamesFormat === "bo1" ? "Best of 1" : "Best of 3";
     const deadline = event.roundDeadlineMinutes;
     return (
-        <span className="rounded-sm border border-border-subtle/40 bg-surface-elevated/30 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+        <span className="rounded-sm border border-border-subtle/40 bg-surface-elevated/30 px-1.5 py-0.5 type-label font-semibold text-text-muted">
             {deadline === undefined
                 ? formatLabel
                 : `${formatLabel} · ${deadline} min rounds`}

@@ -25,7 +25,7 @@ export default function ZoneFilterChip({
         <button
             type="button"
             onClick={onClear}
-            className="filter-chip-active flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px]"
+            className="filter-chip-active flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 type-secondary"
             aria-label={`Clear ${zoneLabel} filter: ${summary}`}
             title={`Clear filter: ${summary}`}
         >

@@ -100,7 +100,7 @@ describe("AppHeader — the Browse band (issue #2582)", () => {
             'a[href="/"]'
         ) as HTMLElement;
         expect(wordmarkLink.className.split(/\s+/)).toContain(
-            "short-viewport:text-sm"
+            "short-viewport:type-body"
         );
     });
 });

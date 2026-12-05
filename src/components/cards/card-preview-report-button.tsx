@@ -21,7 +21,7 @@ export default function CardPreviewReportButton({
             aria-label={`Report a problem with ${cardName}`}
             title="Report a problem"
             onClick={() => requestBugReport({ cardName, cardId })}
-            className="flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-1 text-[11px] text-text-muted hover:text-parchment"
+            className="flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-1 type-secondary text-text-muted hover:text-parchment"
         >
             <Bug className="h-3.5 w-3.5" aria-hidden />
             Report a problem

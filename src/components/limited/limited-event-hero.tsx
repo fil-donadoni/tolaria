@@ -71,13 +71,13 @@ export default function LimitedEventHeroCard({
             data-testid="event-hero"
             data-hero-phase={hero.phase}
             data-hero-role={hero.role}
-            className="flex flex-col items-start gap-3 rounded-[var(--panel-radius)] border border-accent/40 bg-surface-elevated p-4"
+            className="flex flex-col items-start gap-3 rounded-panel border border-accent/40 bg-surface-elevated p-4"
         >
             {cta.kind === "play" && pairing !== null ? (
                 <>
                     <h2
                         data-hero-cta="play"
-                        className="font-display text-xl text-parchment"
+                        className="type-section-title text-parchment"
                     >
                         {cta.label}
                     </h2>

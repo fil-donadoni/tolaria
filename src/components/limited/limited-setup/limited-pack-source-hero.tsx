@@ -31,7 +31,7 @@ export default function LimitedPackSourceHero({
     return (
         <figure
             data-pack-source-hero={source.key}
-            className="relative m-0 flex min-h-56 flex-col justify-end overflow-hidden rounded-[var(--panel-radius)] border border-border-strong bg-surface-elevated"
+            className="relative m-0 flex min-h-56 flex-col justify-end overflow-hidden rounded-panel border border-border-strong bg-surface-elevated"
         >
             {imageId && (
                 <img

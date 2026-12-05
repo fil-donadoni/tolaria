@@ -79,8 +79,8 @@ export default function DeckBanlistPanel({ format }: DeckBanlistPanelProps) {
                                     <span
                                         className={
                                             entry.status === "banned"
-                                                ? "rounded-sm bg-danger/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-danger-strong-strong"
-                                                : "rounded-sm bg-accent-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent-strong"
+                                                ? "rounded-sm bg-danger/20 px-2 py-0.5 type-label font-semibold text-danger-strong-strong"
+                                                : "rounded-sm bg-accent-soft px-2 py-0.5 type-label font-semibold text-accent-strong"
                                         }
                                     >
                                         {entry.status}

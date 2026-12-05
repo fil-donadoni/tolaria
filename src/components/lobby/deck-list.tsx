@@ -29,7 +29,7 @@ export default function DeckList({
             {(title || headerExtra) && (
                 <div className="flex items-center justify-between">
                     {title && (
-                        <h2 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                        <h2 className="text-xs font-semibold uppercase tracking-caps text-text-muted">
                             {title}
                         </h2>
                     )}

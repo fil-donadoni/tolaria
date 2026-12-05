@@ -24,7 +24,7 @@ export default function CardPreviewPrintedPair({
     return (
         <div className="grid w-full grid-cols-2 items-start gap-1 px-1 pt-1">
             <div className="flex min-w-0 flex-col gap-1">
-                <div className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                <div className="type-label font-semibold text-text-muted">
                     {presentedLabel}
                 </div>
                 {front && (
@@ -53,7 +53,7 @@ export default function CardPreviewPrintedPair({
                 )}
             </div>
             <div className="flex min-w-0 flex-col gap-1">
-                <div className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                <div className="type-label font-semibold text-text-muted">
                     {originalLabel}
                 </div>
                 {originalPrint && (

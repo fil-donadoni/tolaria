@@ -112,7 +112,7 @@ export default function CardPreviewModeToggle({
                 ))}
             </div>
             {!compact && (
-                <div className="flex items-center justify-between gap-2 text-[10px] text-text-muted">
+                <div className="flex items-center justify-between gap-2 type-secondary text-text-muted">
                     <span className="flex items-center gap-2">
                         <span className="flex gap-1" aria-hidden>
                             {views.map((m, i) => (

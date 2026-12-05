@@ -49,7 +49,7 @@ export default function AdditionalCostPicker({
                     onSelect={() => onSelect(leg.id)}
                     data-testid={`additional-cost-leg-${leg.id}`}
                 >
-                    <span className="text-display text-sm text-text">
+                    <span className="type-body font-medium text-text">
                         {formatOracleText(leg.label)}
                     </span>
                     <span className="text-xs text-text-disabled">

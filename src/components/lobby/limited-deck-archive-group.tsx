@@ -9,7 +9,7 @@ export default function LimitedDeckArchiveGroup({
 }) {
     return (
         <section className="flex flex-col gap-2">
-            <h2 className="flex items-baseline gap-2 text-xs font-semibold tracking-wide text-text-muted uppercase">
+            <h2 className="flex items-baseline gap-2 text-xs font-semibold tracking-caps text-text-muted uppercase">
                 {group.label}
                 <span className="font-normal text-text-disabled">
                     {group.entries.length}

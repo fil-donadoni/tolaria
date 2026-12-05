@@ -72,7 +72,7 @@ export default function LimitedRoundPanel({
 
     return (
         <div className="flex flex-col gap-1.5" data-testid="round-panel">
-            <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
+            <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-caps text-text-muted">
                 Round {event.currentRound} of {totalRounds}
                 <LimitedRoundDeadline deadlineAt={deadlineAt} />
             </h3>
@@ -104,7 +104,7 @@ export default function LimitedRoundPanel({
                                 `Seat ${(pairing.opponentSeatIndex ?? 0) + 1}`}
                         </span>
                         <span
-                            className="text-xs uppercase tracking-wide text-text-muted"
+                            className="text-xs uppercase tracking-caps text-text-muted"
                             data-testid="round-opponent-kind"
                         >
                             {pairing.opponentIsBot ? "Bot" : "Human"}
@@ -128,7 +128,7 @@ export default function LimitedRoundPanel({
                                     {pairing.gameWins}-{pairing.gameLosses}
                                 </span>
                                 {pairing.result && (
-                                    <span className="text-xs uppercase tracking-wide text-text-muted">
+                                    <span className="text-xs uppercase tracking-caps text-text-muted">
                                         {SOURCE_LABEL[pairing.result.source]}
                                     </span>
                                 )}
