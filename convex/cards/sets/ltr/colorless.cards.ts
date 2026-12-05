@@ -180,7 +180,7 @@ export const theOneRing = defineCard(() => ({
     supertypes: ["Legendary"],
     // CR 702.12 — Indestructible. Declared literally (Mechanics Registry row
     // `indestructible`, status "implemented"): the SBA 704.5g destroy skip and
-    // `regenerateOrDestroy` both read the effective ability list, so a printed
+    // `destroyWithReplacements` both read the effective ability list, so a printed
     // keyword works exactly like a layer-6 grant.
     staticAbilities: ["indestructible"],
     triggeredAbilities: [

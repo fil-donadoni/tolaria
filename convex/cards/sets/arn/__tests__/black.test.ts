@@ -29,7 +29,6 @@ import {
     type GameState,
     phaseInBundle,
     phaseOutPermanent,
-    regenerateOrDestroy,
     removePermanentTo,
     resolveTopOfStack,
     type StackItem,
@@ -735,7 +734,7 @@ describe("Guardian Beast (permanent-guard while untapped, CR 611)", () => {
             });
             state.players[0].battlefield.push(bear);
             state.players[1].battlefield.push(oppLotus);
-            expect(regenerateOrDestroy(state, "bear")).toBe(true);
+            expect(destroyWithReplacements(state, "bear")).toBe(true);
             expect(destroyWithReplacements(state, "opp-lotus")).toBe(true);
         });
     });

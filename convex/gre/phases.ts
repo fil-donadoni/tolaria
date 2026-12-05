@@ -98,6 +98,7 @@ import {
     describeDamageSource,
     damageReplacementChoicePossible,
     drawReplacementChoicePossible,
+    subjectReplacementChoicePossible,
 } from "./replacements";
 import {
     enqueueReplacementOrderChoices,
@@ -1395,8 +1396,9 @@ export function buildDefaultDamageAssignments(
 }
 
 /** CR 510.2 / 616.1 (ADR 0190) — deals one combat damage step through the
- *  replacement-order decision seam. When a damage event of the step may owe
- *  its affected player a replacement-order choice, the whole step is probed
+ *  replacement-order decision seam. When an event of the step (its damage, a
+ *  lifelink gain, a creature it destroys) may owe its affected player a
+ *  replacement-order choice, the whole step is probed
  *  on a clone first; an open choice suspends the step BEFORE any of its
  *  damage is dealt — the assignments are kept on `state.combat` and the step
  *  is left unconfirmed — so the simultaneity CR 510.2 requires survives the
@@ -1407,7 +1409,10 @@ export function dealCombatDamageStep(
     damageAssignments: Record<string, Record<string, number>>,
     kind: DamageKind
 ): boolean {
-    if (damageReplacementChoicePossible(state)) {
+    if (
+        damageReplacementChoicePossible(state) ||
+        subjectReplacementChoicePossible(state)
+    ) {
         const requests = probeReplacementOrderChoices(state, (probe) =>
             applyAllCombatDamage(probe, damageAssignments, kind)
         );
@@ -2196,7 +2201,7 @@ export function applyAllCombatDamage(
     }
 
     // Move dead creatures to their owner's graveyard. Each victim is routed
-    // through regenerateOrDestroy (CR 614.5, 701.19a) so a regen shield can
+    // through destroyWithReplacements (CR 614.5, 701.19a) so a regen shield can
     // replace the destroy with the heal/tap/leave-combat rider — those
     // creatures stay on the battlefield. Actual deaths emit CREATURE_DIED
     // (CR 700.4) into `state.pendingEvents` from `removePermanentTo`; we

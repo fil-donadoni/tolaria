@@ -2,11 +2,10 @@
 // order in which the engine applies several applicable effects when nobody is
 // asked, pinned at that family's public entry point.
 // `orderReplacementCandidates` (`gre/replacements.ts`) is that conservative
-// order: the fixed stand-in for the affected player's choice (CR 616.1e) in
-// every family not yet on the replacement-order seam, and the order the
-// damage, draw, graveyard-bound and entry families keep when the order cannot
-// change the outcome (ADR 0190). These tests are what a family joining the seam must knowingly
-// change. The CR 616.1a–d ladder status per family is the table in
+// order: the fixed stand-in for the affected player's choice (CR 616.1e)
+// outside a unit of work, and the order every family keeps when the order
+// cannot change the outcome (ADR 0190). These tests run outside a decision
+// session, so they pin that stand-in; a change to it must be made knowingly. The CR 616.1a–d ladder status per family is the table in
 // `gre/replacements.ts`'s header.
 //
 // Every source here is a synthetic RECORDER: it applies to every event of its
@@ -354,7 +353,9 @@ describe("damage candidate set — every class in one ordered set (CR 616.1)", (
                 ? `${c.candidateClass}:${c.source.id}`
                 : c.candidateClass === "source-prevention"
                   ? `source-prevention:${c.damageEffectKind}`
-                  : `${c.candidateClass}:${c.store}:${c.damageEffectKind}`;
+                  : c.candidateClass === "destroy-shield"
+                    ? `${c.candidateClass}:${c.shape}`
+                    : `${c.candidateClass}:${c.store}:${c.damageEffectKind}`;
         const expected = [
             "source-prevention:prevention",
             "replacement:damage-C",

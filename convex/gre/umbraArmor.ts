@@ -1,6 +1,7 @@
 // Umbra armor (CR 702.89a): "If enchanted permanent would be destroyed, instead
-// remove all damage marked on it and destroy this Aura." The replacement itself
-// is applied by `regenerateOrDestroy` (state.ts); this module holds the two
+// remove all damage marked on it and destroy this Aura." Each such Aura is a
+// candidate of the destroy event's replacement set (`gre/replacements.ts`,
+// CR 616.1), applied by `applyUmbraArmor` (state.ts); this module holds the
 // readers it needs, free of any engine import.
 //
 // Read off the Aura's live `staticAbilities`, so a layer-6 grant or removal of
@@ -11,26 +12,29 @@ import type { CardInstanceState, GameState } from "./state";
 /** The keyword as a card's `staticAbilities` carries it (CR 702.89). */
 export const UMBRA_ARMOR_KEYWORD = "umbra armor";
 
-/** An Aura with umbra armor enchanting `enchantedId`, on any player's
- *  battlefield: an Aura's controller need not control the permanent it enchants
- *  (CR 303.4e). With several, one is picked deterministically in player and
- *  then battlefield order: CR 616.1's choice for the affected permanent's
- *  controller is not yet modelled for destroy replacements (tracked-by: #3353). */
-export function findUmbraArmorAura(
+/** Every Aura with umbra armor enchanting `enchantedId`, on any player's
+ *  battlefield, in player and then battlefield order: an Aura's controller
+ *  need not control the permanent it enchants (CR 303.4e). Each one is a
+ *  separate replacement effect the enchanted permanent's controller may
+ *  choose (CR 616.1). */
+export function umbraArmorAurasOf(
     state: GameState,
     enchantedId: string
-): CardInstanceState | undefined {
+): CardInstanceState[] {
+    const out: CardInstanceState[] = [];
     const playerList = state.players;
     for (let i = 0; i < playerList.length; i++) {
-        const player = playerList[i];
-        const aura = player.battlefield.find(
-            (card) =>
+        const cardList = playerList[i].battlefield;
+        for (let j = 0; j < cardList.length; j++) {
+            const card = cardList[j];
+            if (
                 card.attachedTo === enchantedId &&
                 card.staticAbilities.includes(UMBRA_ARMOR_KEYWORD)
-        );
-        if (aura) return aura;
+            )
+                out.push(card);
+        }
     }
-    return undefined;
+    return out;
 }
 
 /** Orders a simultaneous destruction's victims so an attached permanent comes

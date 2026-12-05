@@ -1,8 +1,9 @@
 // CR 616.1 — the affected player's choice of which replacement or prevention
 // effect applies first (ADR 0190). This module is the decision SESSION the
-// CR 614 apply loop (`gre/replacements.ts`) consults, for a damage, a
-// graveyard-bound or an entry event, when the free choice at CR 616.1e is
-// owed.
+// CR 614 apply loop (`gre/replacements.ts`) consults, for an event of any
+// family (damage, graveyard-bound, entry, life change, discard, game loss,
+// tap, destroy, token creation, counter placement), when the free choice at
+// CR 616.1e is owed.
 //
 // The draw seam (`resolveDrawReplacements`) consults the same session for a
 // draw event; the draw step is its own unit of work (`performDrawStepDraw`).
@@ -28,10 +29,18 @@
 import { tryGetDefinition } from "../cards";
 import { cloneGameState } from "./clone";
 import type {
+    CounterPlacedReplacementEvent,
+    DamageLifeLossReplacementEvent,
     DamageReplacementEvent,
+    DestroyReplacementEvent,
+    DiscardReplacementEvent,
     DrawReplacementEvent,
     EntersBattlefieldReplacementEvent,
     GraveyardBoundReplacementEvent,
+    LifeChangeReplacementEvent,
+    LoseGameReplacementEvent,
+    TapReplacementEvent,
+    TokenCreatedReplacementEvent,
 } from "../cards/types";
 import type {
     CardInstanceState,
@@ -186,6 +195,56 @@ export function nextEntryEventKey(
         session,
         `enter:${event.cardInstanceId}>${event.controllerId}`
     );
+}
+
+/** An event of one player or one object: a life change, a discard, a game
+ *  loss, a tap, a destruction, a token creation or a counter placement. */
+export type SubjectReplacementEvent =
+    | LifeChangeReplacementEvent
+    | DamageLifeLossReplacementEvent
+    | DiscardReplacementEvent
+    | LoseGameReplacementEvent
+    | TapReplacementEvent
+    | DestroyReplacementEvent
+    | TokenCreatedReplacementEvent
+    | CounterPlacedReplacementEvent;
+
+/** A subject event's key: its kind, the player or object it happens to, and
+ *  its amount, reason, token or counter. */
+export function nextSubjectEventKey(
+    session: ReplacementChoiceSession,
+    event: SubjectReplacementEvent
+): string {
+    switch (event.kind) {
+        case "lifegain":
+        case "lifeloss":
+        case "damage-lifeloss":
+            return nextEventKey(
+                session,
+                `${event.kind}:${event.playerId}#${event.amount}`
+            );
+        case "discard":
+            return nextEventKey(session, `discard:${event.cardInstanceId}`);
+        case "lose-game":
+            return nextEventKey(
+                session,
+                `lose-game:${event.playerId}#${event.reason}`
+            );
+        case "tap":
+            return nextEventKey(session, `tap:${event.cardInstanceId}`);
+        case "destroy":
+            return nextEventKey(session, `destroy:${event.targetInstanceId}`);
+        case "token-created":
+            return nextEventKey(
+                session,
+                `token-created:${event.controllerId}:${event.tokenName}#${event.count}`
+            );
+        case "counter-placed":
+            return nextEventKey(
+                session,
+                `counter-placed:${event.cardInstanceId}:${event.counterType}#${event.count}`
+            );
+    }
 }
 
 /** The committed pick for round `round` of the event keyed `eventKey`. */

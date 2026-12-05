@@ -5,7 +5,7 @@
 
 import { describe, it, expect } from "vitest";
 import {
-    regenerateOrDestroy,
+    destroyWithReplacements,
     removePermanentTo,
     removeFromZone,
     emitSpellCastEvent,
@@ -830,11 +830,11 @@ describe("Regeneration ({1}{G} Aura — {G}: Regenerate enchanted creature, CR 7
     it("destroyAll's per-card destroy is replaced by the regen rider (CR 614.5)", () => {
         const { state, aura } = setupAttached();
         activateRegen(state, aura);
-        // Drive destroy directly via regenerateOrDestroy to model a
+        // Drive destroy directly via destroyWithReplacements to model a
         // regen-honoring mass effect (Wrath of God carries the
         // can't-be-regenerated rider, CR 701.19c, so it would NOT trigger
         // the regen path here — exercised by the dedicated Wrath test).
-        regenerateOrDestroy(state, "bear");
+        destroyWithReplacements(state, "bear");
         const bearAfter = state.players[1].battlefield.find(
             (c) => c.id === "bear"
         );
@@ -963,7 +963,7 @@ describe("Regeneration ({1}{G} Aura — {G}: Regenerate enchanted creature, CR 7
         });
         activateRegen(state, aura);
         // Angel deals 4 to bear (lethal). The lethal SBA inside
-        // applyAllCombatDamage routes through regenerateOrDestroy → shield.
+        // applyAllCombatDamage routes through destroyWithReplacements → shield.
         const { applyAllCombatDamage } = await import("../../../../gre/phases");
         applyAllCombatDamage(state, { angel: { bear: 4 } }, "regular");
         const bearAfter = state.players[1].battlefield.find(

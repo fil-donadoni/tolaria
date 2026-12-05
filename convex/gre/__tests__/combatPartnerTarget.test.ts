@@ -22,7 +22,7 @@ import {
 import type { GameState } from "../state";
 import {
     getPlayer,
-    regenerateOrDestroy,
+    destroyWithReplacements,
     removePermanentFromCombat,
     removePermanentTo,
     resolveTopOfStack,
@@ -145,7 +145,7 @@ describe("Cromat — target creature blocking or blocked by {self} (CR 509.1g, i
         partner.regenerationShields = 1;
         // The regeneration rider taps it and removes it from combat — while
         // Cromat's own block assignment still names it.
-        regenerateOrDestroy(state, "partner");
+        destroyWithReplacements(state, "partner");
         expect(onBattlefield(state, "partner")).toBe(true);
         expect(state.combat?.blockerAssignments.cromat).toContain("partner");
         resolveActivated(state, cromat, DESTROY, [
@@ -160,7 +160,7 @@ describe("Cromat — target creature blocking or blocked by {self} (CR 509.1g, i
         cromat.regenerationShields = 1;
         // The rider removes Cromat from combat — while the blocker's own
         // assignment still names it.
-        regenerateOrDestroy(state, "cromat");
+        destroyWithReplacements(state, "cromat");
         expect(state.combat?.blockerAssignments.partner).toContain("cromat");
         resolveActivated(state, cromat, DESTROY, [
             { type: "permanent", id: "partner" },
