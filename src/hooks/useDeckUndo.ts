@@ -41,11 +41,20 @@ export function useDeckUndo(
         latest.current = deck;
     }, [deck]);
 
+    // One gesture can fire several edits in the same tick (a sideboard-to-
+    // column drop is a move AND a pin): only the first records a step, so one
+    // Undo reverts the whole gesture.
+    const stepOpen = useRef(false);
+
     const trackedUpdate = useCallback(
         (updater: DeckUpdater) => {
             const before = latest.current;
             const after = updater(before);
-            if (deckEditChanged(before, after)) {
+            if (deckEditChanged(before, after) && !stepOpen.current) {
+                stepOpen.current = true;
+                queueMicrotask(() => {
+                    stepOpen.current = false;
+                });
                 setStack((s) => pushUndo(s, snapshotDeck(before)));
             }
             latest.current = after;

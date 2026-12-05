@@ -143,7 +143,6 @@ export default function SaveDeckBar({
                     size="sm"
                     onClick={undo.onUndo}
                     disabled={!undo.canUndo}
-                    title="Undo (Ctrl+Z)"
                     className="md:px-4 md:py-2 md:text-sm short-viewport:px-2 short-viewport:py-1 short-viewport:text-xs"
                 >
                     Undo
