@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
  * skipped, the inactive panels unmounted.
  * The look is the gallery's form in today's colours: a row of labels on a
  * hairline, the active one in parchment over an ivory underline, the rest
- * muted. Focus and disabled are the shared recipes (issue #11625).
+ * muted. Focus and disabled are the shared recipes.
  */
 function Tabs({ className, ...props }: TabsPrimitive.Root.Props) {
     return (

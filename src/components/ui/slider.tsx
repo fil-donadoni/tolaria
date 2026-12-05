@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
  * drag on the track — and the look is the project's: a hairline track, the
  * ivory fill up to the value, an ivory knob ringed in the ground colour so it
  * reads over the fill. Disabled is the shared recipe on the knob
- * (`control-disabled`, issue #11625) and a muted fill.
+ * (`control-disabled`) and a muted fill.
  *
  * Pass `defaultValue` / `value` as a number for one thumb, an array for a
  * range; one thumb is rendered per value.

@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
  * the control edge (the input's boundary, WCAG 1.4.11) and an ivory knob; on
  * is the ivory track with a dark knob — the switch "stays ivory when on"
  * (ruling H). The knob paints `currentColor`, so the shared disabled recipe
- * (`control-disabled`, issue #11625) greys it with the track and its "on"
+ * (`control-disabled`) greys it with the track and its "on"
  * arm keeps an on switch readable once disabled.
  */
 function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
