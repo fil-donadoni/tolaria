@@ -44940,6 +44940,16 @@
         "source": "compiled"
     },
     {
+        "name": "Hanabi Blast",
+        "scryfallId": "881fecf4-8c14-4614-84bd-c1a3dcdbb5ff",
+        "oracleId": "8e47b355-98fe-452a-a81e-b901c1f2cb6f",
+        "firstSet": "chk",
+        "firstPrintId": "881fecf4-8c14-4614-84bd-c1a3dcdbb5ff",
+        "firstPrintSet": "chk",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Hand of Death",
         "scryfallId": "27f136b8-52be-49b9-919b-2b9785254350",
         "oracleId": "dc45b2e3-272b-479b-8e3b-36eead606a3a",

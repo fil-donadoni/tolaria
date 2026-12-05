@@ -996,7 +996,7 @@ describe("gameStates serialize round-trip", () => {
         expect(expanded.stack[0].exileOnResolve).toBe(true);
     });
 
-    it("preserves a stack item's returnToHandOnResolve flag (View from Above, CR 608.2n)", () => {
+    it("preserves a stack item's leftStackDuringResolution flag (Hanabi Blast, CR 608.2c)", () => {
         const state = freshState();
         const spell = state.players[0].hand[0];
         state.stack = [
@@ -1004,11 +1004,11 @@ describe("gameStates serialize round-trip", () => {
                 ...spell,
                 zone: "stack",
                 castById: "p1",
-                returnToHandOnResolve: true,
+                leftStackDuringResolution: true,
             },
         ];
         const expanded = expandState(compactState(state));
-        expect(expanded.stack[0].returnToHandOnResolve).toBe(true);
+        expect(expanded.stack[0].leftStackDuringResolution).toBe(true);
     });
 
     it("preserves a stack item's actingPlayerId override (Word of Command, ADR 0037)", () => {
