@@ -212,11 +212,19 @@ export interface DeckLegalitySpec {
  * The save bar. Optional: a variant with no deck to name or save (the
  * draft-time Pool) omits it and the shell renders none.
  */
+export interface DeckUndoSpec {
+    canUndo: boolean;
+    onUndo: () => void;
+}
+
 export interface DeckSaveBarSpec {
     name: string;
     cardCount: number;
     onChangeName: (name: string) => void;
     onDelete?: () => void;
+    /** Undo of the last add / remove / move (issue #11657). Omit for a
+     *  variant with no undo stack. */
+    undo?: DeckUndoSpec;
     /** The compact, short-viewport-only twin of a header `foldableActions`
      *  control (issue #1631 fixup) — rendered exactly like `onBack`/
      *  `legality` already are, hidden except under `short-viewport:`. Omit

@@ -559,6 +559,7 @@ export default function DeckBuilderShell({
                         onChangeName={saveBar.onChangeName}
                         onDone={onDone}
                         onDelete={saveBar.onDelete}
+                        undo={saveBar.undo}
                         cardCount={saveBar.cardCount}
                         onBack={onDone}
                         backLabel={backLabel}
