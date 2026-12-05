@@ -1,9 +1,9 @@
 // /settings (issue #2595, PRD #2405 slice 16/16, ADR 0101) — the single
 // surface for the app's per-user knobs: density, motion, the board pod's
-// phase stops, the battlefield grouping (issue #7429), and the card-preview Oracle/Printed default. Each concern is
-// its own Panel section (`src/components/settings/`); this route is layout
-// only, through the page model (`PageContainer`, issue #11635): ground,
-// width, padding and the one header come from there.
+// phase stops, the battlefield grouping, and the card-preview Oracle/Printed
+// default. Each concern is its own Panel section (`src/components/settings/`);
+// this route is layout only, through the page model (`PageContainer`, issue
+// #11635): ground, width, padding and the one header come from there.
 import PageContainer from "@/components/ui/page-container";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import SettingsAutoOrderSection from "@/components/settings/settings-auto-order-section";

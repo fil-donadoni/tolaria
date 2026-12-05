@@ -19,8 +19,8 @@ type EmptyStateProps = {
  * `PageContainer` and this composes inside it exactly like `Banner` does.
  *
  * It CENTRES ITSELF in its container, horizontally and vertically (PRD
- * #11621 §E, page model 5; issue #11635; owner ruling L on issue #11664:
- * "centred title, one line of hint, at most one action"). It grows into the
+ * #11621 §E, page model 5; owner ruling L on issue #11664: "centred title,
+ * one line of hint, at most one action"). It grows into the
  * free space of a flex or grid container (`flex-1`, `self-stretch`) and
  * centres its lines inside the box it gets, so a caller never adds its own
  * `text-center` / `items-center` wrapper again. A plain block parent with a
