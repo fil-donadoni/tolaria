@@ -6,9 +6,9 @@
 //   - its enters trigger exiles a creature and stamps it as exiled with the
 //     Equipment (CR 607.2a), so the attach trigger's copy can find it;
 //   - Equip fires the attach trigger, and the equipped creature becomes a copy
-//     of the exiled card (CR 707.2);
-//   - CR 701.3d — the copy ends when the Equipment moves to another creature
-//     (which then becomes the copy) and when it leaves the battlefield;
+//     of that card (CR 707.2);
+//   - CR 701.3d — becoming unattached ends the copy: the Equipment moving to
+//     another creature (which then becomes the copy) or leaving the battlefield;
 //   - CR 611.2b — an Equipment no longer attached as the trigger resolves
 //     means the duration never starts: the creature never becomes a copy.
 
