@@ -23,13 +23,13 @@
     },
     "large (49 moves)": {
         "iterationsCompleted": 100,
-        "clones": 1165,
-        "enumerations": 482,
-        "evaluations": 705,
-        "sbaSweeps": 3861,
-        "ptWalkVisits": 36863,
-        "censuses": 2289,
+        "clones": 1147,
+        "enumerations": 503,
+        "evaluations": 784,
+        "sbaSweeps": 3723,
+        "ptWalkVisits": 36137,
+        "censuses": 2365,
         "rngDraws": 0,
-        "searchDraws": 7279
+        "searchDraws": 7325
     }
 }
