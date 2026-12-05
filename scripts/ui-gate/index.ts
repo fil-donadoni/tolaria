@@ -80,7 +80,10 @@
  *                                                        # comment)
  *   bun run check:ui -- --viewport=1440x900x1            # a matrix subset:
  *                                                        # DIAGNOSTIC, never
- *                                                        # a receipt
+ *                                                        # a receipt; with
+ *                                                        # --surface= and no
+ *                                                        # cell between them,
+ *                                                        # exit 2 (#11849)
  *   bun run check:ui -- --raster-dump=<dir>              # 3× crops of every
  *                                                        # sampled face
  *   bun run check:ui -- --batch=9071,9096                # ONE walk for several
@@ -183,6 +186,7 @@ import {
     VIEWPORTS,
     VIEWPORT_IDS,
     rendererOf,
+    requestedSurfaceCoverage,
     viewportIdsFor,
     viewportWalks,
     type Viewport,
@@ -1127,8 +1131,24 @@ async function main(): Promise<number> {
             `--surface matched nothing. Known surfaces: ${SURFACE_IDS.join(", ")}`
         );
     }
-    const knownIds = selected.map((s) => s.id);
+    // The Viewport Matrix this run walks: every viewport, or a `--viewport=`
+    // subset (issue #8321).
+    const matrix: readonly Viewport[] = opts.viewports
+        ? VIEWPORTS.filter((v) => opts.viewports!.includes(v.id))
+        : VIEWPORTS;
+    // A `--surface=` subset the matrix holds no cell of refuses here, before
+    // any bootstrap; a partly empty one warns and walks the rest (issue
+    // #11849). Without `--surface=` nothing is decided (ADR 0131).
     const unwalkedIds = new Set(UNWALKED_SURFACES.map((u) => u.surface));
+    const coverage = requestedSurfaceCoverage(
+        opts.surfaces,
+        selected,
+        matrix,
+        unwalkedIds
+    );
+    if (coverage.kind === "refuse") throw new FatalError(coverage.message);
+    if (coverage.warning !== null) log(coverage.warning);
+    const knownIds = selected.map((s) => s.id);
     const walkable = selected.filter((s) => !unwalkedIds.has(s.id));
 
     if (walkable.length === 0) {
@@ -1393,9 +1413,6 @@ async function main(): Promise<number> {
                     progress.set(viewportId, doing);
                     activity.set(viewportId, { doing, sinceMs: Date.now() });
                 };
-                const matrix: readonly Viewport[] = opts.viewports
-                    ? VIEWPORTS.filter((v) => opts.viewports!.includes(v.id))
-                    : VIEWPORTS;
                 const matrixIds = matrix.map((v) => v.id);
                 const cellsTotal = walkable.reduce(
                     (n, s) => n + viewportIdsFor(s, matrix).length,
