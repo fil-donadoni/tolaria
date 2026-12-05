@@ -1,9 +1,10 @@
 import { useMemo } from "react";
 import { getAllSetCodes } from "@convex/cards/catalogue";
-import { setName, setSymbolClass } from "@convex/cards/setMeta";
+import { setName } from "@convex/cards/setMeta";
 import MatchModePills from "./match-mode-pills";
 import type { ComboboxOption } from "./multi-combobox";
 import MultiCombobox from "./multi-combobox";
+import SetSymbol from "./set-symbol";
 import type { MatchMode } from "./useCardSearch";
 
 interface SetFilterProps {
@@ -11,11 +12,6 @@ interface SetFilterProps {
     onToggle: (setCode: string) => void;
     mode: MatchMode;
     onChangeMode: (mode: MatchMode) => void;
-}
-
-/** Keyrune set glyph. `aria-hidden` — the surrounding text carries the name. */
-function SetSymbol({ code }: { code: string }) {
-    return <i className={setSymbolClass(code)} aria-hidden />;
 }
 
 export default function SetFilter({
