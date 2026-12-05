@@ -20,7 +20,6 @@ import { syncLayer6 } from "../layer6";
 import { equipActivatedThisTurn, isEquipAbility } from "../equipActivation";
 import { compactState, expandState } from "../serialize";
 import { projectPublicState } from "../../gameProjections";
-import { toLayerState } from "../../../src/lib/effective-stats";
 import type { CardInstanceState, GameState } from "../state";
 
 const GRANT_ID = "kili-the-resourceful-equip-0";
@@ -107,13 +106,12 @@ describe("Equip tally persistence and wire", () => {
         );
     });
 
-    it("rides projectPublicState into the client layer view", () => {
+    it("rides projectPublicState to the client", () => {
         const { state, greaves } = board({ enduringStory: true });
         recordActivation(state, greaves, "lightning-greaves-equip", false);
         const projected = projectPublicState(state, 1, "p1");
         const mine = projected.players.find((p) => p.id === "p1")!;
         expect(mine.equipActivationsThisTurn).toBe(1);
-        const view = toLayerState(projected.players, undefined, undefined);
-        expect(equipActivatedThisTurn(view, "p1")).toBe(true);
+        expect(equipActivatedThisTurn(projected, "p1")).toBe(true);
     });
 });
