@@ -50,7 +50,7 @@ string[]` holds every player who has obtained the blessing. - **Set, not scalar*
    `gre/cityBlessing.ts` owns `countControlledPermanents` (counts by
    `controllerId` across every battlefield — "permanents you control") and
    `grantCityBlessingIfThreshold`, shared by both forms:
-    - **Permanent (static).** `checkAscendCityBlessing` runs at **every
+    - **Permanent (static).** `checkStaticDesignationGrants` runs at **every
       battlefield-entry site** — a permanent spell resolving, a token created,
       a permanent put onto the battlefield by an effect, a land played, a
       control change, a phase-in (`state.ts` / `playLand.ts`) — plus once more
@@ -103,7 +103,7 @@ string[]` holds every player who has obtained the blessing. - **Set, not scalar*
   rides the `hasCityBlessing` predicate free (per-Op reuse regime, ADR 0045/0046).
 - The city's blessing is never revoked, matching CR 702.131b exactly — a player
   who Ascends then loses their board keeps the blessing.
-- Every future battlefield-entry primitive must call `checkAscendCityBlessing`.
+- Every future battlefield-entry primitive must call `checkStaticDesignationGrants`.
   The SBA-sweep call keeps such an omission from being a wrong game state at any
   stable point, but it will make a mid-resolution designation read stale — the
   bug class this record now documents.

@@ -112,6 +112,10 @@ export interface Player {
     /** This player's speed (CR 702.179b); absent means they have none. Rides the
      *  public projection via the `...player` spread, like `poisonCounters`. */
     speed?: number;
+    /** This player has an enduring story (CR 702.195b, Storied); absent means
+     *  none. Never removed once given. Rides the public projection via the
+     *  `...player` spread, like `speed`. */
+    enduringStory?: boolean;
     /** Energy counters on this player (CR 122.1 — a player-owned resource).
      *  Absent means zero. Rides the public projection via the `...player`
      *  spread, like `poisonCounters` (issue #697). */

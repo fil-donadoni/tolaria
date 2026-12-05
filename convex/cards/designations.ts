@@ -54,6 +54,15 @@ export const CITY_BLESSING_DESIGNATION: StateDesignationDefinition = {
     imagePrintId: "ba64ed3e-93c5-406f-a38d-65cc68472122",
 };
 
+/** CR 702.195 — Enduring Story (Storied). Art: the "Enduring Story" marker
+ *  (The Hobbit tokens printing `thob`). */
+export const ENDURING_STORY_DESIGNATION: StateDesignationDefinition = {
+    id: "enduring-story",
+    name: "Enduring Story",
+    text: "You have an enduring story for the rest of the game.\nStoried: any time you control three or more artifacts, Sagas, and/or legendary permanents, you get an enduring story.",
+    imagePrintId: "53bfaac7-07cf-4637-8f64-aba93ec7fd1a",
+};
+
 /** CR 702.179 — Speed. Art: the "Start Your Engines! // Max Speed" marker
  *  (Aetherdrift printing `tdft`). Keys the inherent trigger's stack tile. */
 export const SPEED_DESIGNATION: StateDesignationDefinition = {
@@ -69,6 +78,7 @@ export const SPEED_DESIGNATION: StateDesignationDefinition = {
 export const STATE_DESIGNATIONS: Record<string, StateDesignationDefinition> = {
     [MONARCH_DESIGNATION.id]: MONARCH_DESIGNATION,
     [CITY_BLESSING_DESIGNATION.id]: CITY_BLESSING_DESIGNATION,
+    [ENDURING_STORY_DESIGNATION.id]: ENDURING_STORY_DESIGNATION,
     [SPEED_DESIGNATION.id]: SPEED_DESIGNATION,
 };
 

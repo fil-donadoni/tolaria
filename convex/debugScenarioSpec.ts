@@ -790,6 +790,14 @@ export const scenarioSpecValidator = v.object({
             opp: v.optional(v.number()),
         })
     ),
+    // CR 702.195b — seed an enduring story on a seat; absent leaves that
+    // player without one.
+    enduringStory: v.optional(
+        v.object({
+            me: v.optional(v.boolean()),
+            opp: v.optional(v.boolean()),
+        })
+    ),
     // CR 119.1 (issue #2147) — seed starting life totals, so a saved scenario
     // can pin a life-dependent decision (chump-block vs. race, burn the
     // creature vs. the face, a lethal check) instead of opening at the
@@ -1542,6 +1550,9 @@ export type ScenarioSpec = {
     poison?: { me?: number; opp?: number };
     /** CR 702.179b — seed a seat's speed; absent leaves that player with none. */
     speed?: { me?: number; opp?: number };
+    /** CR 702.195b — seed an enduring story (Storied) on a seat; absent
+     *  leaves that player without one. */
+    enduringStory?: { me?: boolean; opp?: boolean };
     /** CR 119.1 (issue #2147) — seed starting life totals, so a scenario can
      *  pin a life-dependent decision (chump-block vs. race, a lethal check)
      *  instead of opening at the default 20. */
@@ -2892,6 +2903,12 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
         set(speed, "me", pickNumber(raw.speed.me));
         set(speed, "opp", pickNumber(raw.speed.opp));
         spec.speed = speed;
+    }
+    if (isRecord(raw.enduringStory)) {
+        const enduringStory: { me?: boolean; opp?: boolean } = {};
+        set(enduringStory, "me", pickBoolean(raw.enduringStory.me));
+        set(enduringStory, "opp", pickBoolean(raw.enduringStory.opp));
+        spec.enduringStory = enduringStory;
     }
     if (isRecord(raw.life)) {
         const life: { me?: number; opp?: number } = {};

@@ -1546,6 +1546,13 @@ export function buildStateFromScenario(
         if (spec.speed.opp) p2.speed = spec.speed.opp;
     }
 
+    // CR 702.195b — seed an enduring story, which outlives the permanents that
+    // gave it, so the board alone cannot rebuild it.
+    if (spec.enduringStory) {
+        if (spec.enduringStory.me) p1.enduringStory = true;
+        if (spec.enduringStory.opp) p2.enduringStory = true;
+    }
+
     // Seed starting life totals (CR 119.1, issue #2147). Otherwise both
     // players keep the base state's default (20) regardless of what the
     // scenario is trying to pin — the class of bug this field exists to
@@ -5519,6 +5526,7 @@ export const PLAYER_STATE_ALLOWLIST = new Set<string>([
     "restrictedMana",
     "poisonCounters",
     "speed",
+    "enduringStory",
     "experienceCounters",
     // CR 107.14 — lowered into the spec's `energy` pair and rebuilt from it.
     "energyCounters",
@@ -6437,6 +6445,11 @@ export function specFromState(
         spec.speed = {};
         if (me.speed) spec.speed.me = me.speed;
         if (opp.speed) spec.speed.opp = opp.speed;
+    }
+    if (me.enduringStory || opp.enduringStory) {
+        spec.enduringStory = {};
+        if (me.enduringStory) spec.enduringStory.me = true;
+        if (opp.enduringStory) spec.enduringStory.opp = true;
     }
     if (me.experienceCounters || opp.experienceCounters) {
         spec.experience = {};

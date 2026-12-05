@@ -127,6 +127,18 @@ export const SCENARIO_JSON_SCHEMA = {
                 opp: { type: "integer" },
             },
         },
+        // CR 702.195b — a seat's enduring story (Storied), which outlives
+        // the permanents that gave it.
+        enduringStory: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+                me: { type: "boolean" },
+                opp: { type: "boolean" },
+            },
+            description:
+                "Whether each seat already has an enduring story (Storied; default false).",
+        },
         life: {
             type: "object",
             additionalProperties: false,

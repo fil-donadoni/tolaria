@@ -6754,6 +6754,10 @@ export interface SpellContext {
      *  the `hasCityBlessing` Effect Script predicate ("if you have the city's
      *  blessing", Ocelot Pride #1461) and imperative reads alike. */
     hasCityBlessing: (playerId: string) => boolean;
+    /** CR 702.195b (Storied) — true iff `playerId` has an enduring story
+     *  (`PlayerState.enduringStory`, never removed once given). Powers the
+     *  `hasEnduringStory` Effect Script predicate. */
+    hasEnduringStory: (playerId: string) => boolean;
     /** CR 122 / 603.3 (issue #1189) — how many times (1-indexed, counting
      *  this resolution) the CURRENTLY RESOLVING triggered ability has
      *  resolved this turn. Reads `GameState.abilityResolutionCounts`, keyed
@@ -10045,6 +10049,12 @@ export interface StaticEffectStateView {
          *  `toLayerState` copies the projected `PlayerState.speed`, and only
          *  `manaLayerView`'s hand-built fallback has none to report. */
         readonly speed?: number;
+        /** CR 702.195b — this player has an enduring story (Storied), read by
+         *  an "as long as you have an enduring story" `condition` (CR 611.3a)
+         *  through `hasEnduringStory` (`gre/enduringStory.ts`). The server view
+         *  is the `GameState` itself; the client's `toLayerState` copies the
+         *  projected `Player.enduringStory`. Absent reads as none. */
+        readonly enduringStory?: boolean;
         /** This player's hand, exposed ONLY as a count (mirrors
          *  `TriggerStateView.hand`, issue #1379) for a "you have N or fewer
          *  cards in hand" board-state gate — e.g. a `pt-buff`/`keyword-grant`
@@ -24251,6 +24261,7 @@ export type EffectPredicate =
     | EffectSameColorsPredicate
     | EffectSharesMostCommonColorPredicate
     | EffectHasCityBlessingPredicate
+    | EffectHasEnduringStoryPredicate
     | EffectLandEnteredThisTurnPredicate
     | EffectTargetMatchesGraveyardFilterPredicate
     | EffectCostVictimMatchesFilterPredicate
@@ -24540,6 +24551,16 @@ export interface EffectObjectMatchesFilterPredicate {
  *  predicates. */
 export interface EffectHasCityBlessingPredicate {
     hasCityBlessing: EffectPlayerRef;
+}
+
+/** Has-an-enduring-story predicate (Storied, CR 702.195b): true iff the
+ *  resolved `hasEnduringStory` player has an enduring story
+ *  (`PlayerState.enduringStory`). `player` is normally `"controller"` — "if
+ *  you have an enduring story". The same pure player-state read as
+ *  {@link EffectHasCityBlessingPredicate}; `false` for an unresolvable player
+ *  ref. */
+export interface EffectHasEnduringStoryPredicate {
+    hasEnduringStory: EffectPlayerRef;
 }
 
 /** Landfall predicate — an ability word (CR 207.2c: no rules meaning of its
