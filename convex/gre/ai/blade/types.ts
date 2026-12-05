@@ -66,7 +66,10 @@ export type MoveMatcher = {
      *  than reusing `card`/`cards` because `instanceIdsForName` cannot
      *  resolve it (it names no card at all) and because `cardInstanceIds` on
      *  this move kind is genuinely overloaded — a zone-pick's ids ARE real
-     *  card instance ids, an option-pick's are not. */
+     *  card instance ids, an option-pick's are not. On a `replacement-order`
+     *  move (CR 616.1) it is the offered effect's candidate id
+     *  (`replacementCandidateId`: `damageRedirections|0` for the first
+     *  one-shot shield). */
     option?: string;
     /** CR 701.22 / 701.25 / 701.44a (issue #2996) — card NAMES that must ALL
      *  appear among a `resolution-choice` move's `secondZoneIds`: the looked-at

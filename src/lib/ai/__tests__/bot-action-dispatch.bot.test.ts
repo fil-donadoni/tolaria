@@ -18,7 +18,10 @@ import {
     makeInstance,
     makePlayer,
     makeState,
+    pushSpell,
 } from "@convex/cards/__tests__/setup.helper";
+import { resolveTopOfStack } from "@convex/gre/state";
+import { applyReplacementOrderSubmit } from "@convex/gre/pendingChoiceSubmit";
 import { applyPlayLand } from "@convex/gre/playLand";
 import { projectPublicState } from "@convex/gameProjections";
 import {
@@ -168,5 +171,59 @@ describe("bot madness-cast choice: searched, with an executor-realised fallback 
         expect(fallback.kind).toBe("madness-decline");
         expect(botActionRealisation(fallback.kind)).toBe("executor");
         expect(botActionToMove(fallback, publicState, BOT)).not.toBeNull();
+    });
+});
+
+describe("bot replacement-order choice: searched, with an executor-realised fallback (CR 616.1)", () => {
+    it("routes to the search, and its first-option fallback is translatable and legal", () => {
+        const BOT = "u1-p2";
+        // The opponent's Lightning Bolt at the Bot, covered by a source-scoped
+        // shield AND a Reverse Damage shield: the order changes the outcome.
+        const state = makeState({
+            players: [makePlayer("u1-p1"), makePlayer(BOT)],
+            activePlayerId: "u1-p1",
+            priorityPlayerId: "u1-p1",
+        });
+        const bolt = pushSpell(
+            state,
+            getCardByName("Lightning Bolt").id,
+            "u1-p1",
+            [{ type: "player", id: BOT }]
+        );
+        state.sourcePreventionShields = [{ sourceIds: [bolt.id] }];
+        state.damageRedirections = [
+            {
+                kind: "prevent-from-source-gain-life",
+                sourceInstanceId: bolt.id,
+                playerId: BOT,
+                duration: { phase: "end-of-turn" },
+                origin: "Reverse Damage",
+            },
+        ];
+        resolveTopOfStack(state);
+        expect(state.pendingChoices?.[0]?.kind).toBe("replacement-order");
+
+        const publicState = projectPublicState(state, 1, BOT);
+        const view = buildBotView(publicState, BOT);
+        expect(decideBotAction(view).kind).toBe("search-choice");
+        // The driver's no-move safety net (and escalation rung 2): the first
+        // offered effect, never a throw.
+        const fallback = chooseOwedChoiceAction(view.owedChoice!);
+        expect(fallback).toEqual({
+            kind: "replacement-order",
+            optionId: "source-prevention|0",
+        });
+        expect(botActionRealisation(fallback.kind)).toBe("executor");
+        const move = botActionToMove(fallback, publicState, BOT);
+        expect(move).toEqual({
+            kind: "replacement-order",
+            optionId: "source-prevention|0",
+        });
+        applyReplacementOrderSubmit(state, {
+            playerId: BOT,
+            optionId: "source-prevention|0",
+        });
+        expect(state.pendingChoices).toBeUndefined();
+        expect(state.stack).toEqual([]);
     });
 });

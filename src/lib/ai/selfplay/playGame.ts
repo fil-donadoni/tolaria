@@ -45,6 +45,7 @@ import {
     applyPendingChoiceSubmit,
     applyMayPaySubmit,
     applyNameCardSubmit,
+    applyReplacementOrderSubmit,
     recordDeclaration,
 } from "@convex/gre";
 import {
@@ -348,6 +349,18 @@ function resolvePending(state: GameState): boolean {
         // v1: accept a costless "may", decline a costed one (see file header).
         const accept = !head.cost;
         applyMayPaySubmit(state, { playerId: head.playerId, accept });
+        return true;
+    }
+
+    if (head.kind === "replacement-order") {
+        // CR 616.1 (ADR 0190) — headless default: the first offered effect
+        // (the engine's default order), through the dedicated resolver.
+        const first = head.options?.[0];
+        if (first === undefined) return false;
+        applyReplacementOrderSubmit(state, {
+            playerId: head.playerId,
+            optionId: first.id,
+        });
         return true;
     }
 

@@ -1462,6 +1462,20 @@ export function botActionToMove(
             }
             return { kind: "draw-replacement", accept: action.accept };
         }
+        case "replacement-order": {
+            // CR 616.1 (ADR 0190) — routes through `submitReplacementOrder`.
+            // Only the option id travels; the server reads the head choice
+            // and re-validates the id against its options.
+            const head = state.pendingChoices?.[0];
+            if (
+                !head ||
+                head.kind !== "replacement-order" ||
+                head.playerId !== botId
+            ) {
+                return null;
+            }
+            return { kind: "replacement-order", optionId: action.optionId };
+        }
         case "miracle-reveal": {
             // CR 702.94a — routes through `submitMiracleReveal`. Only the
             // boolean travels; the server reads the head choice.

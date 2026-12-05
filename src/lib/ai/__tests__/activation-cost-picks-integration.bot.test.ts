@@ -148,6 +148,7 @@ function engineMutations(state: GameState): MoveMutations {
         submitMayPay: reject,
         submitLandEntryChoice: reject,
         submitDrawReplacementPay: reject,
+        submitReplacementOrder: reject,
         submitMiracleReveal: reject,
         submitMadnessDecline: reject,
         submitReboundDecline: reject,

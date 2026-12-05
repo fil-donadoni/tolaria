@@ -600,6 +600,7 @@ export function useVsAiDriver(
             api.game.submitDrawReplacementPay
         ),
         submitMiracleReveal: useMutation(api.game.submitMiracleReveal),
+        submitReplacementOrder: useMutation(api.game.submitReplacementOrder),
         submitMadnessDecline: useMutation(api.game.submitMadnessDecline),
         submitReboundDecline: useMutation(api.game.submitReboundDecline),
         submitNameCard: useMutation(api.game.submitNameCard),

@@ -286,7 +286,11 @@ describe("choice-node candidate contract (CR 608.2 / ADR 0016, issue #1425)", ()
         // under a graveyard-position reader; see
         // `graveyard-order-choice-node.bot.test.ts`.
         expect(hasChoiceCandidateGenerator("graveyard-order")).toBe(true);
-        expect(Object.keys(CHOICE_CANDIDATE_GENERATORS).length).toBe(25);
+        // CR 616.1 (ADR 0190, issue #3350) — which replacement/prevention
+        // effect applies first. Unregistered, the Bot could never answer the
+        // choice and the game would wait on it.
+        expect(hasChoiceCandidateGenerator("replacement-order")).toBe(true);
+        expect(Object.keys(CHOICE_CANDIDATE_GENERATORS).length).toBe(26);
     });
 
     it("searchable is per-CHOICE, not per-kind: a mandatory hand pick is not a node (PR #1914 review finding 2)", () => {

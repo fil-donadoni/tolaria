@@ -289,6 +289,7 @@ import {
     applyNumberChoiceSubmit,
     applyPendingChoiceSubmit,
     applyRandomRevealAck,
+    applyReplacementOrderSubmit,
 } from "./pendingChoiceSubmit";
 // Explicit calibration surface (issue #2683) — `runSearchWithTrace` resolves
 // the active vector ONCE (`resolveEvalWeights(getSearchVariant())`) and
@@ -1020,6 +1021,21 @@ export function applyMoveInSearch(
             // mutation, which calls the same resolver + SBA check.
             finalizeDrawReplacementPay(state, move.accept);
             drainAutoPasses(state);
+            checkStateBasedActions(state);
+            return;
+        }
+
+        case "replacement-order": {
+            // CR 616.1 (ADR 0190) — the affected player's pick of which
+            // replacement/prevention effect applies first. Through the SAME
+            // primitive the `submitReplacementOrder` mutation drives: it
+            // commits the pick and resumes the suspended resolution or combat
+            // damage step, so the playout continues past the node and search
+            // values each option by the position it leads to.
+            applyReplacementOrderSubmit(state, {
+                playerId,
+                optionId: move.optionId,
+            });
             checkStateBasedActions(state);
             return;
         }

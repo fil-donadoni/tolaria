@@ -529,6 +529,19 @@ export type ReboundCastChoiceKind = "rebound-cast";
  *  this family covers only the turn-based draw. */
 export type DrawReplacementChoiceKind = "draw-replacement";
 
+/** Replacement-order choice (CR 616.1, ADR 0190). Two or more replacement
+ *  and/or prevention effects would modify the same damage event and the order
+ *  can change the outcome (CR 616.1e, `isReplacementChoiceOwed`): the affected
+ *  player — or the affected object's controller — picks which applies first.
+ *  Its own STACKLESS family (like `draw-replacement`, which it generalises):
+ *  the choice is raised by a probe of a whole unit of work — a stack
+ *  resolution or a combat damage step — before any of it runs, so there is no
+ *  half-run item to commit into. The options ride `options` (one per
+ *  candidate, labelled by card and clause), the event rides `prompt`, the
+ *  ledger key and the unit to resume ride `replacementOrder`; the answer is a
+ *  single option id, through its own `submitReplacementOrder` mutation. */
+export type ReplacementOrderChoiceKind = "replacement-order";
+
 /** Miracle reveal choice (CR 702.94a). A yes/no decision — "reveal this card
  *  as you draw it" — raised for the drawing player the instant a card with a
  *  miracle cost is drawn as the FIRST card they have drawn this turn, before
@@ -583,4 +596,5 @@ export type PendingChoiceKind =
     | ReboundCastChoiceKind
     | NumberChoiceKind
     | DrawReplacementChoiceKind
-    | MiracleRevealChoiceKind;
+    | MiracleRevealChoiceKind
+    | ReplacementOrderChoiceKind;

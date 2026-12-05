@@ -1757,6 +1757,10 @@ export const PERSISTED_OPTIONAL_KEYS = [
     // turn" is read on resolution, any stable point later in the same turn.
     "lifeLostThisTurn",
     "damageRedirections",
+    // CR 616.1 (ADR 0190) — the committed replacement-order picks of the unit
+    // in progress: written by the submit, read when the unit re-runs, which
+    // can be after a reload while the next choice of the unit is pending.
+    "replacementOrderDecisions",
     "combatBlockRestrictions",
     "blocksPredeterminedThisCombat",
     "blocksDeclaredByAttacker",

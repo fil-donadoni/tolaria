@@ -27,7 +27,7 @@ function head(over: Partial<NonZoneChoiceHead>): NonZoneChoiceHead {
 }
 
 describe("NON_ZONE_CANDIDATE_SOURCE", () => {
-    it("names exactly the eight kinds whose candidates are not (only) cards", () => {
+    it("names exactly the nine kinds whose candidates are not (only) cards", () => {
         // `tsc` guarantees every `PendingChoiceKind` has a row; it cannot
         // guarantee the row is RIGHT. This pins the split: a kind quietly moved
         // onto the "it's just cards" side is the bug `pick-pile` was.
@@ -45,6 +45,8 @@ describe("NON_ZONE_CANDIDATE_SOURCE", () => {
             "choose-player=players",
             "option-pick=options",
             "pick-pile=piles",
+            // issue #3350 — the offered replacement/prevention effects.
+            "replacement-order=options",
             "trigger-mode=options",
             "trigger-order=candidateIds",
         ]);

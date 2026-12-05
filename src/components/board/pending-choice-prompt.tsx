@@ -90,6 +90,7 @@ export default function PendingChoicePrompt({
         api.game.submitDrawReplacementPay
     );
     const submitMiracleReveal = useMutation(api.game.submitMiracleReveal);
+    const submitReplacementOrder = useMutation(api.game.submitReplacementOrder);
     const submitMadnessDecline = useMutation(api.game.submitMadnessDecline);
     const submitReboundDecline = useMutation(api.game.submitReboundDecline);
     const announceCast = useMutation(api.game.announceCast);
@@ -123,6 +124,9 @@ export default function PendingChoicePrompt({
     // the chooser sees the same thing either way.
     const isOptionPick =
         choice.kind === "option-pick" || choice.kind === "trigger-mode";
+    // CR 616.1 (ADR 0190) — which replacement/prevention effect applies first:
+    // the same row of labelled buttons, answered through its own mutation.
+    const isReplacementOrder = choice.kind === "replacement-order";
     // CR 702.35a — reflexive Madness cast-choice: Cast (fires the ordinary
     // announceCast on the exiled card, which consumes this choice) or Decline
     // (submitMadnessDecline → graveyard). Its own two-button branch — the Cast
@@ -545,6 +549,24 @@ export default function PendingChoicePrompt({
                                                 step: choice.step,
                                                 choiceId: choice.choiceId,
                                                 cardInstanceIds: [id],
+                                            });
+                                        } finally {
+                                            setIsBusy(false);
+                                        }
+                                    }}
+                                />
+                            ) : isReplacementOrder ? (
+                                <PendingChoiceOptions
+                                    options={choice.options ?? []}
+                                    disabled={isBusy}
+                                    onPick={async (id) => {
+                                        if (isBusy) return;
+                                        setIsBusy(true);
+                                        try {
+                                            await submitReplacementOrder({
+                                                gameId,
+                                                playerId,
+                                                optionId: id,
                                             });
                                         } finally {
                                             setIsBusy(false);

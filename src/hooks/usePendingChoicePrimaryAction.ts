@@ -49,6 +49,7 @@ export function usePendingChoicePrimaryAction(): PendingChoicePrimaryAction | nu
         api.game.submitDrawReplacementPay
     );
     const submitMiracleReveal = useMutation(api.game.submitMiracleReveal);
+    const submitReplacementOrder = useMutation(api.game.submitReplacementOrder);
     const [isBusy, setIsBusy] = useState(false);
 
     const choice = pendingChoices?.[0];
@@ -128,6 +129,21 @@ export function usePendingChoicePrimaryAction(): PendingChoicePrimaryAction | nu
             } finally {
                 setIsBusy(false);
             }
+        } else if (choice.kind === "replacement-order") {
+            // CR 616.1 (ADR 0190) — the affirmative answer is the first
+            // offered effect: the engine's default order.
+            const first = choice.options?.[0];
+            if (!first) return;
+            setIsBusy(true);
+            try {
+                await submitReplacementOrder({
+                    gameId,
+                    playerId,
+                    optionId: first.id,
+                });
+            } finally {
+                setIsBusy(false);
+            }
         } else if (choice.kind === "miracle-reveal") {
             // CR 702.94a — the affirmative answer is Reveal.
             setIsBusy(true);
@@ -149,6 +165,7 @@ export function usePendingChoicePrimaryAction(): PendingChoicePrimaryAction | nu
         submitLandEntryChoice,
         submitDrawReplacementPay,
         submitMiracleReveal,
+        submitReplacementOrder,
         gameId,
         playerId,
         bufferCtx,
@@ -289,6 +306,9 @@ export function usePendingChoicePrimaryAction(): PendingChoicePrimaryAction | nu
     } else if (choice.kind === "miracle-reveal") {
         // CR 702.94a — revealing costs nothing: always answerable.
         canConfirm = !isBusy;
+    } else if (choice.kind === "replacement-order") {
+        // CR 616.1 — every offered effect is a legal first pick.
+        canConfirm = !isBusy && (choice.options?.length ?? 0) > 0;
     } else {
         // Zone picks (incl. Sylvan Library's 0–N topdeck range): Done enables
         // at the minimum allowed selection — 0 when min === 0 (CR 608.2).

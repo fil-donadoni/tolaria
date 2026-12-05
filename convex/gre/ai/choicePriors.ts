@@ -415,6 +415,9 @@ export function heuristicChoicePrior(
         case "divide-piles":
         case "pick-pile":
         case "number-pick":
+        case "replacement-order":
+            // CR 616.1 — the replacement-order options are valued by search
+            // (each option's resumed outcome), not by a prior.
             return NEUTRAL_PRIOR;
         default:
             return assertNever(

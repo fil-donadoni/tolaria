@@ -493,6 +493,7 @@ import {
     applyTapReplacements,
     applyTokenCreatedReplacements,
     applyTransientDamageRedirections,
+    damageReplacementChoicePossible,
     type TransientRedirectionResidual,
     type SimultaneousDamageBatch,
     describeDamageSource,
@@ -500,6 +501,13 @@ import {
     getApplicableDrawReplacements,
     graveyardDestinationFor,
 } from "./replacements";
+import {
+    cardNameOf,
+    enqueueReplacementOrderChoices,
+    isReplacementChoiceSessionOpen,
+    probeReplacementOrderChoices,
+    withReplacementChoiceSession,
+} from "./replacementOrder";
 import { attachmentsLast, findUmbraArmorAura } from "./umbraArmor";
 import {
     buildSpeedIncreaseStackItem,
@@ -562,6 +570,7 @@ export type {
     PlayLandSourceZone,
     LandEntrySourceZone,
     PendingChoice,
+    ReplacementOrderDecision,
     PendingTarget,
     MulliganState,
     OpeningHandWindow,
@@ -2032,8 +2041,8 @@ export function addRecipientPreventionShield(
  *  not the affected player's choice, and it is not an equivalence: against a
  *  damage-doubling replacement, shield-first lets a 3-point shield absorb
  *  2 damage entirely, while replacement-first leaves 1 of the doubled 4.
- *  Unmodelled, like `runDamageReplacement`'s source-shield-first order —
- *  issue #2054 tracks the choice. */
+ *  The target-keyed shields have not joined the replacement-order choice
+ *  `runDamageReplacement` offers (ADR 0190). tracked-by: #11835. */
 export function applyTargetPrevention(
     state: GameState,
     targetType: "permanent" | "player",
@@ -2139,7 +2148,26 @@ export function applyPlayerDamagePrevention(
  *  events emitted partway through a stepped resolve are deferred to the
  *  resume call that completes the spell. */
 export function resolveTopOfStack(state: GameState): StackItem | null {
-    const result = resolveTopOfStackInner(state);
+    // CR 616.1 (ADR 0190) — a damage event of this resolution may owe its
+    // affected player a replacement-order choice. The resolution is probed on
+    // a clone first; an open choice suspends it before anything runs, and the
+    // answer resumes it here (`submitReplacementOrder`).
+    if (
+        !isReplacementChoiceSessionOpen(state) &&
+        damageReplacementChoicePossible(state)
+    ) {
+        const requests = probeReplacementOrderChoices(state, (probe) => {
+            resolveTopOfStackInner(probe);
+        });
+        if (requests.length > 0) {
+            enqueueReplacementOrderChoices(state, requests, "stack");
+            return null;
+        }
+    }
+    let result: StackItem | null = null;
+    withReplacementChoiceSession(state, false, () => {
+        result = resolveTopOfStackInner(state);
+    });
     if (result !== null) {
         processPendingActionTriggers(state);
     }
@@ -7004,28 +7032,17 @@ export function bumpArtifactDamageToPlayer(
  *  paths go through the same redirection/cancel pipeline.
  *
  *  CR 616.1 — when two or more replacement/prevention effects would apply to
- *  the same event, the RULES give the choice of which applies first to the
- *  affected object's controller (or that player, for an event affecting a
- *  player). This engine does not model that choice anywhere: its fixed answer
- *  is `orderReplacementCandidates` (`gre/replacements.ts`), which ranks the
- *  source-scoped shield FIRST, before any CR 614 replacement
- *  (`applyDamageReplacements` / `state.damageRedirections`) or CR 615.1
- *  target-keyed shield in the same candidate set. That is a CONSERVATIVE,
- *  hard-coded resolution, not a proof of equivalence — for most shield
- *  shapes it happens to produce the same outcome (a source shield reduces
- *  the damage to 0, so a redirect or amount-rewrite has nothing left to act
- *  on), but NOT in general. Counter-example: `prevent-from-source-gain-life`
- *  (Reverse Damage) grants the affected player life equal to the amount
- *  PREVENTED; applying the source-scoped shield first means the damage is
- *  gone before Reverse Damage's replacement is ever reached, so the player
- *  gains no life and keeps their Reverse Damage shield unspent — a
- *  different, and CR 616.1-legal-if-chosen, outcome than resolving Reverse
- *  Damage first.
- *
- *  // divergence: CR 616.1's affected-player ordering choice is not modelled
- *  anywhere in the engine; this funnel always takes the conservative
- *  (source-shield-first) order documented above instead of offering the
- *  choice. tracked-by: #2054.
+ *  the same event, the affected object's controller (or the affected player)
+ *  chooses which applies first. This funnel's apply loop asks (ADR 0190):
+ *  inside a unit of work that may owe the choice — a stack resolution or a
+ *  combat damage step, probed on a clone first (`gre/replacementOrder.ts`) —
+ *  the free choice among the source-scoped shields, the CR 614 replacements
+ *  and the prevent-and-gain-life shield (Reverse Damage) is the affected
+ *  player's whenever `isReplacementChoiceOwed` says the order can change the
+ *  outcome: a source-scoped shield beside Reverse Damage prevents the damage
+ *  either way, but only Reverse Damage first gains the life. Otherwise, and
+ *  for a damage event dealt outside such a unit, the conservative order of
+ *  `orderReplacementCandidates` applies: the source-scoped shield first.
  *
  *  Consulting the shield in this funnel's candidate walk rather than at the
  *  four sinks is deliberate: `runDamageReplacement` is the one funnel every
@@ -7165,8 +7182,8 @@ export function runDamageReplacement(
     // FINAL recipient: every CR 614 replacement has run, so a redirect ONTO a
     // shielded creature is prevented and a redirect OFF one is not, which is
     // the CR 614-before-CR 615 order this funnel's header describes. The
-    // source-scoped gate above is the mirror, and sits before CR 614 for the
-    // documented CR 616.1 reason (#2054); this one has no such excuse to make.
+    // source-scoped shields are the mirror: candidates of the CR 614 walk
+    // above, where the affected player can order them (CR 616.1).
     // The recipient-KEYED source shields (issue #5410, Protective Sphere's
     // "dealt to you by a source of your choice") are read here too, for the
     // same reason: their recipient is the final one.
@@ -15939,6 +15956,9 @@ export function buildSpellContext(
                         sourceInstanceId: shield.sourceInstanceId,
                         playerId: shield.playerId,
                         duration: resolved,
+                        // CR 616.1 — names the option in a replacement-order
+                        // prompt.
+                        origin: cardNameOf(item),
                     };
                     break;
                 case "to-self-redirect-to-owner":
