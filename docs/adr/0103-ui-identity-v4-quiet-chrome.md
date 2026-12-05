@@ -76,3 +76,51 @@ so card contrast is unchanged; axe reports text over an image as
 text near the edges. The ambient page ground keeps serving the lobby and the other pages;
 only `BoardBackground` changes. Implemented in `board-playmat-ground.tsx`,
 constants in `board-playmat.ts`.
+
+## Amendment (issue #11671, PRD #11670): light, depth and motion at a discreet intensity
+
+The identity stays — graphite ground, ivory monochrome chrome, Geist. What it
+lacked was light, depth and motion; the style PRD adds them at the
+**discreet** intensity the owner chose on the rendered board (prototype
+`prototype/board-ground`, verdict 2026-12-02; the gallery's shadow and relief
+values, issue #11664). This amendment records the vocabulary as tokens, so
+components read names, never literals (`src/index.css`, mirrored in
+`src/lib/catalogue-scale.ts` and `src/lib/design-tokens.ts`, specimens in the
+design-system page's "Catalogue scale" section).
+
+1. **Three shadow levels** (`shadow-resting` / `-raised` / `-floating`) replace
+   today's Tailwind rungs, whose 10–25% black was invisible on graphite:
+   resting `0 3px 8px` at 45% (a card on the table, a control), raised
+   `0 14px 30px -12px` at 85% (panel, popover, menu, sheet), floating
+   `0 26px 60px -12px` at 95% (action sheet, card preview, controller pod).
+   §5's "soft shadow for elevation" now means one of these three.
+2. **One bevel** (`inset-shadow-bevel`): a top-lit 1px inner highlight, white
+   at 12%. It composes with any shadow level in a single `box-shadow`, so a
+   surface is "lifted" and "lit" by two names, never by a hand-written stack.
+3. **The motion vocabulary.** Durations: `fast` 120ms (hover, press — the
+   button's answer to a press), `base` 200ms, `slow` 320ms (unchanged, ADR
+   0101 §2), `sweep` 700ms (a band of light crossing once), `light` 900ms (a
+   light coming on or off: turn light, seat ring, zone-arrival glow), `ritual`
+   1700ms (the die), and two loops, `breathe` 2800ms (the pod on the player's
+   go) and `ambient` 9s (the lobby's living ground). Easings: `standard`,
+   `emphasis` (unchanged), `symmetric` (`ease-in-out`: loops and sweeps),
+   `settle` (fast start, long rest: something thrown that lands). Reduced
+   motion — the OS setting or the Settings choice — collapses every one-shot
+   duration to 1ms (its end event still fires) and every loop to 0s (a 1ms
+   infinite loop would strobe; a 0s one with no fill mode rests on its base
+   style, so a loop never takes `both` / `forwards`), so a rule
+   that reads the tokens honours both switches with no media query of its
+   own. No backdrop blur over the board.
+4. **A blue "information" hue**, allowed on **banners only** (the info tone's
+   bar and dot; the text stays ivory) — the one new hue; §3's "no brand hue on
+   chrome" holds everywhere else. The token itself lands with issue #11675.
+5. **Amber has one meaning: the game is waiting for this player.** The
+   controller pod is grey while the player waits, green on the player's go,
+   amber only when the game is blocked on the player; every other amber on the
+   board moves to another token (issue #11686). An arrow takes the colour of
+   whoever decided it relative to the viewer (self green, opponent rose),
+   targets are violet — existing signal tokens, no new hue.
+
+What this record rejected stays rejected: no serif display, no brass, no navy
+ground, no editorial hero. Out of the style PRD by the owner's ruling: a lit
+table edge, any change to the life-total animation, sounds.
