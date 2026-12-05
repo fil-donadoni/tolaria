@@ -321,7 +321,7 @@ export function attackGroupingKey(
 }
 
 /** Issue #11665 — view-only arrangement of a creature row while blocks stand
- *  (CR 509 declare blockers through CR 510 combat damage): each blocker is
+ *  (declare-blockers through combat-damage steps): each blocker is
  *  pulled to the slot facing the attacker it blocks in the OPPOSING row, so a
  *  block reads as facing pairs instead of crossed arrows. Several blockers on
  *  one attacker sit side by side; a creature blocking several attackers sits

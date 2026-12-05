@@ -5,7 +5,7 @@ import {
     type PermanentGroup,
 } from "~/lib/battlefield-stacks";
 
-// CR 509.1 / 510 — view-only arrangement of blockers facing their attackers.
+// View-only arrangement of blockers facing their attackers.
 const c = (id: string) => ({ id }) as unknown as CardInstance;
 const single = (id: string): PermanentGroup => ({
     key: id,
