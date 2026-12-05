@@ -2585,7 +2585,7 @@ function departedObjectId(
 /** CR 607.2a — "a <type> card exiled with this": the one card of the linked
  *  exile pile whose type line has any of `types`. Several match → the
  *  resolving controller chooses one (suspends until answered); none →
- *  undefined, and the reader does nothing (CR 608.2b).
+ *  undefined, and the reader does nothing (CR 609.3).
  *
  *  DEVIATION: an exile pick reads ONE zone owner's exile, so when matching
  *  cards sit in several owners' exile zones the choice offers only the first
@@ -7680,7 +7680,7 @@ export const OP_EXECUTORS: {
         if ("exiledWithSource" in op.source) {
             const picked = pickLinkedExileCard(ctx, op.source.types);
             if (picked === "suspend") return "suspend";
-            // no-op (CR 608.2b): no card of the named type is linked.
+            // no-op (CR 609.3): no card of the named type is linked.
             if (picked === undefined) return;
             ctx.becomeCopyOf(picked, copyOptionsFromExcept(ctx, op.except), {
                 ...placement,

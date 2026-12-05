@@ -14,7 +14,7 @@
 
 import { describe, expect, it } from "vitest";
 import { getCardByName, registerTokenDefinition } from "../../cards";
-import type { CardDefinition, StackItem } from "../../cards/types";
+import type { CardDefinition } from "../../cards/types";
 import {
     makeInstance,
     makePlayer,
@@ -37,6 +37,7 @@ import {
     resolveTopOfStack,
     type CardInstanceState,
     type GameState,
+    type StackItem,
 } from "../state";
 
 const AEGIS_ID = "test-copy-while-attached-aegis";
@@ -205,7 +206,7 @@ describe("copy for as long as this Equipment remains attached (CR 611.2b)", () =
         expect(presentedDefId(onBattlefield(state, "bears"))).toBe(LIONS);
     });
 
-    it("with no creature card exiled with it, the host stays itself (CR 608.2b)", () => {
+    it("with no creature card exiled with it, the host stays itself (CR 609.3)", () => {
         const state = board();
         equip(state, "bears");
         resolveTopOfStack(state);
