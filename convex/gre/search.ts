@@ -2061,6 +2061,10 @@ export function rollout(
                     !isDrawExchangeSacrifice(state, pid, botId, m) &&
                     !isDenialExchangeSacrifice(state, pid, botId, m) &&
                     !isEvokeCast(state, pid, botId, m) &&
+                    !(
+                        weights.rolloutIdleCastGuard > 0 &&
+                        isIdleWindowInstantCast(state, pid, m)
+                    ) &&
                     !isSourceBodyDamageConversion(
                         state,
                         pid,
@@ -2317,6 +2321,42 @@ export function isDiscouragedRolloutMove(
         );
     }
     return false;
+}
+
+/** Whether `move` casts an Instant from hand in an IDLE window: nothing on
+ *  the stack to answer and no declared attack to answer into. The mover's
+ *  own main phase is one such window (`isDiscouragedRolloutMove` already
+ *  penalises it); every other step with an empty stack and no attackers is
+ *  another, and the guardrail's reasoning carries over whole: a held
+ *  instant stays castable at every later window, so spending it where
+ *  nothing asks for it is not typical play.
+ *
+ *  Read by the rollout only, and only while `rolloutIdleCastGuard` is on:
+ *  the greedy pick takes it as the guardrail penalty (once, whichever of the
+ *  two predicates holds), the random draw leaves it out of its pool. Without either, the `pass` edge of a held
+ *  instant backs up as the same instant cast at the next idle window (a
+ *  Terror kept for the threat the opponent holds is spent on whatever
+ *  stands first, issue #10371), so "hold" never reads above "cast now".
+ *  The tree's own edges still weigh every cast. The root readings that
+ *  call the rollout policy directly (`greedyRootPick`, `controlledSeatPick`,
+ *  the greedy-concordance telemetry) read the penalty too, outside the main
+ *  phase; inside it the existing guardrail already did, once. */
+export function isIdleWindowInstantCast(
+    state: GameState,
+    pid: string,
+    move: Move
+): boolean {
+    if (move.kind !== "cast-spell") return false;
+    if (state.stack.length > 0) return false;
+    const combat = state.combat;
+    if (combat && combat.confirmed && combat.attackerIds.length > 0) {
+        return false;
+    }
+    const player = state.players.find((p) => p.id === pid);
+    const card = player?.hand.find((c) => c.id === move.cardInstanceId);
+    const cardId = (card?.card as { id?: string } | undefined)?.id;
+    const def = cardId ? tryGetDefinition(cardId) : undefined;
+    return !!def && def.types.includes("Instant");
 }
 
 /** Whether `move` animates its own source (`ActivatedAbility.animatesSelf` — the
@@ -3031,7 +3071,11 @@ export function selectRolloutMove(
         );
         const r = rewardFromValue(value, weights);
         let moverReward = moverIsBot ? r : 1 - r;
-        if (isDiscouragedRolloutMove(state, pid, move)) {
+        if (
+            isDiscouragedRolloutMove(state, pid, move) ||
+            (weights.rolloutIdleCastGuard > 0 &&
+                isIdleWindowInstantCast(state, pid, move))
+        ) {
             moverReward -= weights.rolloutGuardrailPenalty;
         }
         // Setup-attack bonus (ADR 0021 slice 3): nudge the default policy to
