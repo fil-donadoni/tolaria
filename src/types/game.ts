@@ -116,6 +116,10 @@ export interface Player {
      *  none. Never removed once given. Rides the public projection via the
      *  `...player` spread, like `speed`. */
     enduringStory?: boolean;
+    /** CR 702.6a — Equip abilities this player has activated this turn;
+     *  absent means none. Rides the public projection via the `...player`
+     *  spread, like `speed`. */
+    equipActivationsThisTurn?: number;
     /** Energy counters on this player (CR 122.1 — a player-owned resource).
      *  Absent means zero. Rides the public projection via the `...player`
      *  spread, like `poisonCounters` (issue #697). */
