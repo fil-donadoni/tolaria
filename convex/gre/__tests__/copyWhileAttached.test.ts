@@ -28,6 +28,8 @@ import { compileCard } from "../../oracle/compile";
 import { oracleCard } from "../../oracle/__tests__/oracle.fixture";
 import { presentedDefId } from "../copy";
 import { runEffectScript } from "../effects/interpreter";
+import { validateEffectScript } from "../effects/validate";
+import { finalizeCleanup } from "../phases";
 import { checkStateBasedActions } from "../sba";
 import { compactState, expandState } from "../serialize";
 import {
@@ -163,6 +165,16 @@ describe("copy for as long as this Equipment remains attached (CR 611.2b)", () =
         expect(presentedDefId(onBattlefield(state, "lions"))).toBe(SERRA);
     });
 
+    it("a turn boundary does not end it — the duration is the attachment, not a phase (CR 611.2b)", () => {
+        const state = board();
+        exileAngel(state);
+        equip(state, "bears");
+        resolveTopOfStack(state);
+        state.phase = "CLEANUP";
+        finalizeCleanup(state);
+        expect(presentedDefId(onBattlefield(state, "bears"))).toBe(SERRA);
+    });
+
     it("the Equipment leaving the battlefield ends the copy (CR 701.3d)", () => {
         const state = board();
         exileAngel(state);
@@ -211,5 +223,44 @@ describe("copy for as long as this Equipment remains attached (CR 611.2b)", () =
         equip(state, "bears");
         resolveTopOfStack(state);
         expect(presentedDefId(onBattlefield(state, "bears"))).toBe(BEARS);
+    });
+});
+
+describe("becomeCopy validation — the attachment duration and the linked pile", () => {
+    const errorsOf = (fields: Record<string, unknown>) =>
+        validateEffectScript({
+            id: "test-copy-while-attached-validate",
+            name: "Test Validate",
+            effects: [{ op: "becomeCopy", target: { target: 0 }, ...fields }],
+        } as never);
+
+    it("accepts the typed linked exile pile for as long as it remains attached", () => {
+        expect(
+            errorsOf({
+                source: { exiledWithSource: true, types: ["Creature"] },
+                forAsLongAs: "source-remains-attached",
+            })
+        ).toEqual([]);
+    });
+
+    it.each([
+        [
+            "a phase duration beside it (CR 611.2)",
+            {
+                source: { target: 1 },
+                duration: { phase: "end-of-turn" },
+                forAsLongAs: "source-remains-attached",
+            },
+        ],
+        [
+            "an untyped linked pile (CR 607.2a)",
+            { source: { exiledWithSource: true } },
+        ],
+        [
+            "an unknown condition",
+            { source: { target: 1 }, forAsLongAs: "source-untapped" },
+        ],
+    ])("refuses %s", (_label, fields) => {
+        expect(errorsOf(fields)).not.toEqual([]);
     });
 });
