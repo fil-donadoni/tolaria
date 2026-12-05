@@ -16,9 +16,11 @@
 //
 // NOT YET AN ENTRY. A record is unmoderated: the owner's ruling of
 // 2026-12-03 (ADR 0187 Amendment II) puts an agent's moderation between a
-// captured decision and the Playbook. The record names everything that
-// moderation and the export need — the source, the game, the `seq` — so a
-// bad decision stays traceable to the account and the game it came from.
+// captured decision and the Playbook (`./moderation`, issue #11718). The
+// record names everything that moderation and the export need — the source,
+// the game, the `seq` — so a bad decision stays traceable to the account and
+// the game it came from. The record is never rewritten: a ruling is kept
+// beside it, named by its id.
 //
 // Pure, synchronous and runtime-free: the `"use node"` drain reaches it, so
 // it imports nothing that reaches the card registry.
@@ -247,4 +249,79 @@ export async function storeDesignatedDecisions(
         }
     }
     return report;
+}
+
+/** A stored record read back: its bytes as a `DesignatedDecision`, or a
+ *  thrown reason naming `name`. A record whose id is not the hash of its own
+ *  content, or whose side is not its game's, is refused — the moderation and
+ *  the export read only what the drain wrote. */
+export function parseDesignatedDecision(
+    text: string,
+    name: string
+): DesignatedDecision {
+    let value: unknown;
+    try {
+        value = JSON.parse(text);
+    } catch {
+        throw new Error(`${name} is not JSON`);
+    }
+    const record = value as DesignatedDecision | null;
+    if (!record || typeof record !== "object") {
+        throw new Error(`${name} is not a record`);
+    }
+    if (record.schema !== DESIGNATED_DECISION_SCHEMA) {
+        throw new Error(
+            `${name} has schema ${String(record.schema)}, not ${DESIGNATED_DECISION_SCHEMA}`
+        );
+    }
+    if (
+        typeof record.id !== "string" ||
+        !record.id.startsWith(DESIGNATED_DECISION_ID_PREFIX) ||
+        !record.source ||
+        record.source.kind !== "designated-player" ||
+        typeof record.source.id !== "string" ||
+        !Array.isArray(record.candidates) ||
+        record.seat !== "me"
+    ) {
+        throw new Error(`${name} is not a designated decision record`);
+    }
+    const problem = designatedDecisionProblem(record);
+    if (problem !== null) throw new Error(`${name}: ${problem}`);
+    if (designatedDecisionIdOf(record, record.source) !== record.id) {
+        throw new Error(`${name}: the id is not the hash of the record`);
+    }
+    if (record.side !== playbookSideOfGame(record.gameId)) {
+        throw new Error(`${name}: the side is not its game's`);
+    }
+    return record;
+}
+
+/** Every record under `DESIGNATED_DECISION_OBJECT_PREFIX`, read through the
+ *  store's read half; an object that does not parse is reported, never
+ *  read as a record. */
+export async function readDesignatedDecisions(store: {
+    list(prefix: string): Promise<string[]>;
+    get(name: string): Promise<Uint8Array | null>;
+}): Promise<{
+    records: DesignatedDecision[];
+    unreadable: { name: string; error: string }[];
+}> {
+    const decoder = new TextDecoder();
+    const records: DesignatedDecision[] = [];
+    const unreadable: { name: string; error: string }[] = [];
+    const names = await store.list(DESIGNATED_DECISION_OBJECT_PREFIX);
+    for (let i = 0; i < names.length; i++) {
+        const name = names[i];
+        try {
+            const bytes = await store.get(name);
+            if (bytes === null) throw new Error(`${name} does not read back`);
+            records.push(parseDesignatedDecision(decoder.decode(bytes), name));
+        } catch (error) {
+            unreadable.push({
+                name,
+                error: error instanceof Error ? error.message : String(error),
+            });
+        }
+    }
+    return { records, unreadable };
 }

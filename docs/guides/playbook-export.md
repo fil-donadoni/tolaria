@@ -16,12 +16,13 @@ It needs the Verdict pack in this machine's cache, or this machine's Verdict
 Store reader key to fetch it (the [Verdict Store](verdict-store.md) guide).
 
 ```bash
-bun run playbook:export -- --out ~/playbook/entries.jsonl
+bun run playbook:export -- --out ~/playbook/entries.jsonl --rulings ~/code/mtg/tolaria-playbook/moderation
 ```
 
-| Flag           | Default           | What it does                                                                |
-| -------------- | ----------------- | --------------------------------------------------------------------------- |
-| `--out <file>` | the system tmpdir | Where the [entries](#g-entry) go, one per line; refused inside the checkout |
+| Flag              | Default           | What it does                                                                                                                                          |
+| ----------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--out <file>`    | the system tmpdir | Where the [entries](#g-entry) go, one per line; refused inside the checkout                                                                           |
+| `--rulings <dir>` | none              | The [rulings](#g-ruling) directory: also writes every admitted Playbook-side [designated player](#g-designated-player)'s record; absent, none is read |
 
 It prints how many store Verdicts each side of the [split](#g-split) holds, how
 many [entries](#g-entry) it wrote, and one line per Verdict it refused (an
@@ -67,15 +68,66 @@ tab when the game is left — each counted in a `playbook capture: decision
 dropped` report. A deployment without the Verdict Store's write key keeps its
 rows in the outbox.
 
-**The export does not read these records yet.** They are unmoderated: an
-agent's moderation comes first (issue #11718).
+A record is unmoderated until a [ruling](#g-ruling) names it: no record
+reaches an export before an agent has admitted it (below).
+
+## Moderating designated players' decisions
+
+Issue #11718 (ADR 0187 Amendment II). The records are captured in production
+— every real game, testers' and admins' included, is played there; a local
+backend holds no write key, so its records never reach the bucket. The
+moderation runs on a machine, in batches, like `playbook:synthetic`: it reads
+the records with this machine's Verdict Store read key, never writes the
+bucket, and keeps one [ruling](#g-ruling) per record in a directory outside
+the checkout — `moderation/` in the private Playbook checkout is the place.
+
+```bash
+R=~/code/mtg/tolaria-playbook/moderation
+bun run playbook:moderate -- plan   --run ~/playbook/moderate --rulings $R
+bun run playbook:moderate -- judge  --run ~/playbook/moderate --rulings $R --guidance ~/code/mtg/tolaria-playbook
+bun run playbook:moderate -- report --run ~/playbook/moderate --rulings $R
+```
+
+| Phase    | What it does                                                                                                                                                    |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plan`   | Reads every record, keeps those no ruling names, rebuilds each position for the model; prints the count per source and the estimated spend. No model, no ruling |
+| `judge`  | Rejects without a question a record whose position no longer rebuilds or leaves no choice; asks the model about every other one; writes each ruling             |
+| `report` | Admitted and rejected per source and per reason, and `rejection-sample.md` in the run directory: a private reading sample of rejections, never committed        |
+
+`judge` takes `--model` (default `claude-opus-5-5`), `--effort` (`high`) and
+`--concurrency` (4) — the defaults of `playbook:synthetic` — and reads the
+approved Play Guidelines of the classes each position offers.
+
+**What the agent checks.** The model is shown the board as the player saw it
+and the numbered candidates. It picks its own move, then is told which one
+the player made and rules on it. The record is admitted when the model's own
+pick is the player's move (`model-agrees`), or when it holds the player's
+move as good as its own (`both-stand`). Otherwise the record is rejected as a
+`blunder`, a `misclick`, a `concession` or a `misread-position` — a board
+that cannot be the game it claims to be. The intake trusts the client for the
+position, so a fabricated one is caught here: either it does not rebuild
+(`does-not-rebuild`), or the model calls it misread.
+
+**A rejection is final.** A ruling file is created once and never rewritten.
+A re-run asks only the records no ruling names, and a call that brought no
+answer leaves its record for the next run. Both sides of the
+[split](#g-split) are moderated, because a misclick is no better an exam
+answer than an entry. The export alone keeps the exam side out.
+
+| Code                                                               | What it holds                                                                       |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| `convex/gre/ai/playbook/moderation.ts`                             | The ruling, its reasons, and the gate every export reads (`admittingRulingProblem`) |
+| `convex/gre/ai/playbook/designatedEntry.ts`                        | An admitted record lowered to a `designated-player` [entry](#g-entry)               |
+| `scripts/playbook-moderate.ts`, `scripts/lib/playbook-moderate.ts` | The command, the question, the ruling an answer becomes, the report                 |
 
 ## What it never does
 
 - It writes nothing inside the checkout: the [entries](#g-entry) are the
   Playbook, which is not published with the code.
 - It writes nothing to the Verdict Lock and moves no Verdict between sides.
-- It exports no Verdict on the exam side of the [split](#g-split).
+- It exports no Verdict on the exam side of the [split](#g-split), and no
+  designated record of an exam-side game.
+- It exports no designated record that a [ruling](#g-ruling) does not admit.
 
 ## Glossary
 
@@ -125,3 +177,10 @@ the blade vitest config, because a `scripts/` entry cannot import the engine.
 An account the owner names in `PLAYBOOK_DESIGNATED_ACCOUNTS` that has accepted
 the notice: every decision of its vs-Bot games is kept as a record for the
 Playbook, after moderation (`GLOSSARY.md` § Designated Player).
+
+### <a id="g-ruling"></a>Ruling
+
+The moderation's verdict on one designated record: admitted or rejected, and
+why. Each ruling names the record id, the model, effort and prompt version, and
+the moves it admits. It is kept as `<recordId>.json` in the rulings directory
+and never rewritten.

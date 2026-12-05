@@ -6,8 +6,15 @@
 // (`playbookSidesOf`), lowers each to an entry of the owner's source and
 // writes them as JSON Lines, with a summary beside them.
 //
+// With PLAYBOOK_EXPORT_DESIGNATED=<designated.jsonl> (the script half's
+// selection, one `{record, ruling}` per line: admitted, Playbook side) it
+// also lowers each designated player's record to a `designated-player`
+// entry (`designatedEntryOf`, which refuses again an exam-side record or one
+// no admitting ruling names — issue #11718).
+//
 // Env: PLAYBOOK_EXPORT_OUT=<path> (required), PLAYBOOK_EXPORT_SUMMARY=<path>
-// (required), PLAYBOOK_CATALOGUE_VERSION=<hash>. Unset — every
+// (required), PLAYBOOK_CATALOGUE_VERSION=<hash>,
+// PLAYBOOK_EXPORT_DESIGNATED=<path>. Unset — every
 // `bun run test:blade` — it skips. Behaviour is asserted in
 // `playbook/__tests__/*.bot.test.ts`.
 import { describe, expect, it } from "vitest";
@@ -15,7 +22,10 @@ import { BLADE_SCENARIOS } from "../registry";
 import { committedVerdictCorpus } from "../../__tests__/committedVerdictCorpus.fixture";
 import { heldOutVerdicts, testPositionKeysOf } from "../../verdicts";
 import { playbookJsonLines } from "../../playbook/contract";
+import type { DesignatedDecision } from "../../playbook/designated";
+import { designatedEntryOf } from "../../playbook/designatedEntry";
 import { playbookEntryOf, type PlaybookRefusal } from "../../playbook/entry";
+import type { DesignatedRuling } from "../../playbook/moderation";
 import { playbookSidesOf } from "../../playbook/split";
 import type { PlaybookEntry } from "../../playbook/types";
 
@@ -29,6 +39,7 @@ const SUMMARY = ENV.PLAYBOOK_EXPORT_SUMMARY;
 describe.runIf(Boolean(OUT && SUMMARY))("playbook export — engine half", () => {
     it("lowers every Playbook-side store Verdict to an entry", async () => {
         const fs = (await import(/* @vite-ignore */ "node" + ":fs")) as {
+            readFileSync: (p: string, e: "utf8") => string;
             writeFileSync: (p: string, d: string) => void;
         };
         const { verdicts } = await committedVerdictCorpus(BLADE_SCENARIOS);
@@ -54,6 +65,28 @@ describe.runIf(Boolean(OUT && SUMMARY))("playbook export — engine half", () =>
             if ("entry" in out) entries.push(out.entry);
             else refusals.push(out);
         }
+        const ownerEntries = entries.length;
+        const designated = ENV.PLAYBOOK_EXPORT_DESIGNATED
+            ? fs
+                  .readFileSync(ENV.PLAYBOOK_EXPORT_DESIGNATED, "utf8")
+                  .split("\n")
+                  .filter((l) => l.trim().length > 0)
+                  .map(
+                      (l) =>
+                          JSON.parse(l) as {
+                              record: DesignatedDecision;
+                              ruling: DesignatedRuling;
+                          }
+                  )
+            : null;
+        const designatedRefusals: PlaybookRefusal[] = [];
+        for (const { record, ruling } of designated ?? []) {
+            const out = designatedEntryOf(record, ruling, {
+                catalogueVersion: ENV.PLAYBOOK_CATALOGUE_VERSION ?? "unknown",
+            });
+            if ("entry" in out) entries.push(out.entry);
+            else designatedRefusals.push(out);
+        }
         fs.writeFileSync(OUT as string, playbookJsonLines(entries));
         fs.writeFileSync(
             SUMMARY as string,
@@ -61,10 +94,18 @@ describe.runIf(Boolean(OUT && SUMMARY))("playbook export — engine half", () =>
                 store: store.length,
                 exam: store.length - playbookSide.length,
                 playbookSide: playbookSide.length,
-                entries: entries.length,
+                entries: ownerEntries,
                 refusals,
+                ...(designated === null
+                    ? {}
+                    : {
+                          designated: {
+                              entries: entries.length - ownerEntries,
+                              refusals: designatedRefusals,
+                          },
+                      }),
             })
         );
-        expect(entries.length + refusals.length).toBe(playbookSide.length);
+        expect(ownerEntries + refusals.length).toBe(playbookSide.length);
     }, 3_600_000);
 });

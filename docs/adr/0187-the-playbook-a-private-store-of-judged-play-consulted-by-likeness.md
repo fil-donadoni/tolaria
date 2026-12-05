@@ -235,5 +235,35 @@ What issue #11342 built, and the choices the owner made with it:
   Verdict Store's bucket under a prefix of its own, `playbook-designated/`,
   and deleted once read back — never the Verdict corpus, so no reader of the
   owner's Verdicts (the exam, the pack, Held-out Agreement) ever sees one.
-- **Not yet an entry.** The records are unmoderated. The moderation, and
-  `playbook:export` reading the admitted ones, is issue #11718.
+- **Not yet an entry.** The records are unmoderated until a ruling admits
+  them; the moderation, and `playbook:export` reading the admitted ones, is
+  issue #11718 (below).
+
+The moderation, as issue #11718 built it, with the owner's choices of
+2026-12-05:
+
+- **What the agent checks.** First the position: a record whose position no
+  longer rebuilds, or that leaves no choice once interchangeable candidates
+  are collapsed, is rejected without a question. Then the Judge of
+  `playbook:synthetic`, reading the approved Play Guidelines, picks its own
+  move and rules on the player's. The record is admitted when the Judge's
+  pick is the player's move or when it holds the player's move as good as
+  its own; otherwise it is rejected as a blunder, a misclick, a concession,
+  or a misread position.
+- **A rejection is final.** No owner queue: the report counts admitted and
+  rejected per source and per reason, and the owner reads a sample of the
+  rejections.
+- **Model and budget.** The defaults of `playbook:synthetic`
+  (`claude-opus-5-5`, effort high); `plan` estimates the spend before any
+  question.
+- **Where it runs.** On a machine, in batches. The records are captured in
+  production, where every real game is played. The machine reads them with
+  its read key and never writes the bucket. Each ruling is kept as one file
+  per record (`<recordId>.json`) in a directory outside the checkout — the
+  private Playbook checkout's `moderation/` — created once and never
+  rewritten.
+- **The export.** `playbook:export --rulings <dir>` lowers the admitted
+  Playbook-side records to entries of the `designated-player` kind (source
+  id = the account handle). Each entry carries the record id and the ruling's
+  model, effort, prompt version and reason. An exam-side record is never
+  exported, whatever its ruling.
