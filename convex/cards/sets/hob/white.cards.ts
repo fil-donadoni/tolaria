@@ -18,10 +18,10 @@ import { hasEnduringStory } from "../../../gre/enduringStory";
 // picks which Equip cost to pay, so paying {0} in place of the printed cost is
 // the same choice an alternative cost offers (CR 118.9). The grant's source
 // `condition` (CR 611.3a) holds only while the controller has an enduring
-// story (CR 702.195b) AND has activated no Equip ability yet this turn
+// story (Storied, CR 702.195b) AND has activated no Equip ability yet this turn
 // (`PlayerState.equipActivationsThisTurn`, bumped by `recordActivation`), so
 // the {0} offer disappears the moment the first Equip of the turn — printed or
-// granted — is activated (CR 602.2b: the cost is paid on activation).
+// granted — is activated.
 //
 // "Whenever another Dwarf or Equipment you control enters, draw a card. This
 // ability triggers only once each turn." — one `PERMANENT_ENTERED` trigger
