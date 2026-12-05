@@ -76,7 +76,7 @@ describe("Equip tally (CR 702.6a)", () => {
     });
 });
 
-describe("Kíli the Resourceful {0} Equip offer (CR 611.3a, CR 702.195b)", () => {
+describe("Kíli the Resourceful {0} Equip offer (CR 611.3a, Storied CR 702.195b)", () => {
     it("offers {0} Equip to your Equipment with an enduring story and no Equip yet", () => {
         const { greaves, oppGreaves } = board({ enduringStory: true });
         expect(grantOf(greaves)).toBe(true);
