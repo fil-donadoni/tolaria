@@ -214,6 +214,7 @@ const SPECIMENS: OverlaySpecimen[] = [
                     max: 2,
                     hybridPips: [],
                     coloredPips: { R: 1 },
+                    generic: 1,
                 }}
                 me={PLAYERS[0]}
                 gameId={GAME_ID}

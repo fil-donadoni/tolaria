@@ -24,6 +24,7 @@ import {
     buildConvokeCreatureChoice,
     coverColoredAndHybridPips,
 } from "@convex/gre/payWith";
+import { recordConvokeCreaturePick } from "@convex/game";
 import type { PendingCast } from "@convex/gre/state";
 import type { Color } from "@convex/cards/types";
 import {
@@ -40,6 +41,10 @@ const HOGAAK = getCardByName("Hogaak, Arisen Necropolis").id;
 const CRAW_WURM = getCardByName("Craw Wurm").id; // green
 const DRUDGE_SKELETONS = getCardByName("Drudge Skeletons").id; // black
 const SWAMP = getCardByName("Swamp").id;
+const CHORD_OF_CALLING = getCardByName("Chord of Calling").id;
+const YOUNG_WOLF = getCardByName("Young Wolf").id; // green
+const VISCERA_SEER = getCardByName("Viscera Seer").id; // black
+const CAULDRON_FAMILIAR = getCardByName("Cauldron Familiar").id; // black
 
 function fuel(n: number) {
     return Array.from({ length: n }, (_, i) =>
@@ -83,6 +88,8 @@ function parkedConvokeCast(creatures: string[], gyCount: number) {
                 ["B", "G"],
                 ["B", "G"],
             ],
+            generic: 5,
+            coloredPipsForced: true,
         },
     };
     return makeState({
@@ -211,6 +218,7 @@ describe("bot dispatch for the convoke creature pick (CR 702.51)", () => {
             ],
             hybridPips: [["B", "G"]],
             coloredPips: {},
+            generic: 0,
             min: 1,
             max: 3,
         });
@@ -235,5 +243,59 @@ describe("bot dispatch for the convoke creature pick (CR 702.51)", () => {
         ];
         const view = buildBotView(projectPublicState(state, 1, BOT), BOT);
         expect(view.convokeChoice).toBeUndefined();
+    });
+
+    it("submits a pick the server accepts on an optional convoke board (CR 702.51a)", () => {
+        // Chord of Calling at X=4 ({4}{G}{G}{G}), one green + two black
+        // creatures: only one {G} is creature-payable, the rest falls to mana.
+        const chord = makeInstance(CHORD_OF_CALLING, {
+            id: "chord",
+            controllerId: BOT,
+            ownerId: BOT,
+            zone: "hand",
+        });
+        const bot = makePlayer(BOT, {
+            hand: [chord],
+            battlefield: [YOUNG_WOLF, VISCERA_SEER, CAULDRON_FAMILIAR].map(
+                (cardId, i) =>
+                    makeInstance(cardId, {
+                        id: `cr${i}`,
+                        controllerId: BOT,
+                        ownerId: BOT,
+                    })
+            ),
+        });
+        const state = makeState({
+            players: [makePlayer(HUMAN), bot],
+            activePlayerId: BOT,
+            priorityPlayerId: BOT,
+            phase: "PRECOMBAT_MAIN",
+        });
+        const manaCost = { X: 4, G: 3 };
+        const choice = buildConvokeCreatureChoice(
+            state.players[1],
+            chord,
+            manaCost
+        );
+        state.pendingCast = {
+            playerId: BOT,
+            cardInstanceId: "chord",
+            manaCost,
+            chosenX: 4,
+            tappedLandIds: [],
+            ...(choice ? { convokeCreatureChoice: choice } : {}),
+        };
+
+        const action = decideBotAction(
+            buildBotView(projectPublicState(state, 1, BOT), BOT)
+        );
+        expect(action.kind).toBe("convoke-creatures");
+        const ids =
+            action.kind === "convoke-creatures"
+                ? action.creatureInstanceIds
+                : [];
+        expect(ids).toEqual(["cr0"]);
+        expect(() => recordConvokeCreaturePick(state, BOT, ids)).not.toThrow();
+        expect(state.pendingCast?.manaCost).toEqual({ X: 4, G: 2 });
     });
 });

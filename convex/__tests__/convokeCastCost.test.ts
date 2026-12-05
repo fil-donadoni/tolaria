@@ -352,6 +352,8 @@ function parkedCast(opts: {
                 ["B", "G"],
                 ["B", "G"],
             ],
+            generic: 5,
+            coloredPipsForced: true,
         },
     };
     b.state.pendingCast = pendingCast;
@@ -406,6 +408,18 @@ describe("recordConvokeCreaturePick — validation + coverage (CR 702.51a)", () 
     it("rejects a creature set that can't colour-cover the hybrid pips", () => {
         const { state } = parkedCast({
             creatures: [EARTH_ELEMENTAL, EARTH_ELEMENTAL],
+            gyCount: 5,
+        });
+        expect(() =>
+            recordConvokeCreaturePick(state, "p1", ["cr0", "cr1"])
+        ).toThrow(/can't cover/);
+    });
+
+    it("rejects a pick leaving one {B/G} pip uncovered under can't-spend-mana (CR 601.2f)", () => {
+        // The green creature pays one {B/G}; the red one could pay generic,
+        // but mana may not pay the other {B/G}, so convoke must.
+        const { state } = parkedCast({
+            creatures: [CRAW_WURM, EARTH_ELEMENTAL],
             gyCount: 5,
         });
         expect(() =>
@@ -645,5 +659,104 @@ describe("selectConvokeCreatures commit seam — collapses a forced delve leg (i
         expect(state.stack[0].card.id).toBe(HOGAAK);
         expect(player.graveyard).toHaveLength(0);
         expect(player.exile).toHaveLength(5);
+    });
+});
+
+// CR 702.51a — an ORDINARY convoke spell (no can't-spend-mana): each tapped
+// creature pays a distinct pip it can pay, and every coloured pip no creature
+// paid stays owed to mana. Chord of Calling ({X}{G}{G}{G}) at X=4 with one
+// green + two black creatures: the green pays a {G}, the blacks pay generic,
+// leaving {2}{G}{G}.
+const CHORD_OF_CALLING = getCardByName("Chord of Calling").id;
+const YOUNG_WOLF = getCardByName("Young Wolf").id; // mono-green
+const VISCERA_SEER = getCardByName("Viscera Seer").id; // mono-black
+const CAULDRON_FAMILIAR = getCardByName("Cauldron Familiar").id; // mono-black
+
+/** Chord of Calling parked at X=4 (`{4}{G}{G}{G}`) with Young Wolf (cr0) and
+ *  two black creatures (cr1, cr2) untapped, the picker built by the real
+ *  `buildConvokeCreatureChoice`, and `pool` floating. */
+function parkedChord(pool: Record<string, number>) {
+    const chord = makeInstance(CHORD_OF_CALLING, {
+        id: "chord",
+        controllerId: "p1",
+        ownerId: "p1",
+        zone: "hand",
+    });
+    const creatures = [YOUNG_WOLF, VISCERA_SEER, CAULDRON_FAMILIAR].map(
+        (cardId, i) =>
+            makeInstance(cardId, {
+                id: `cr${i}`,
+                controllerId: "p1",
+                ownerId: "p1",
+            })
+    );
+    const p1 = makePlayer("p1", { hand: [chord], battlefield: creatures });
+    Object.assign(p1.manaPool, pool);
+    const state = makeState({
+        players: [p1, makePlayer("p2")],
+        activePlayerId: "p1",
+        priorityPlayerId: "p1",
+        phase: "PRECOMBAT_MAIN",
+    });
+    const player = state.players[0];
+    const manaCost = { X: 4, G: 3 };
+    const choice = buildConvokeCreatureChoice(player, chord, manaCost);
+    state.pendingCast = {
+        playerId: "p1",
+        cardInstanceId: "chord",
+        manaCost,
+        chosenX: 4,
+        tappedLandIds: [],
+        ...(choice ? { convokeCreatureChoice: choice } : {}),
+    };
+    return { state, player, choice };
+}
+
+describe("Chord of Calling — optional convoke pays only the pips it can (CR 702.51a)", () => {
+    it("builds an optional picker: min 0, all three creatures, generic carried", () => {
+        const { choice } = parkedChord({});
+        expect(choice).toMatchObject({ min: 0, max: 3, generic: 4 });
+        expect(choice?.coloredPips).toEqual({ G: 3 });
+        expect(choice?.coloredPipsForced).toBeUndefined();
+    });
+
+    it("one green + two black creatures leave {2}{G}{G}, and the cast completes with mana", () => {
+        const { state, player } = parkedChord({ G: 2, B: 2 });
+        applyConvokeCreatureSelection(state, "p1", ["cr0", "cr1", "cr2"]);
+        expect(state.pendingCast).toBeUndefined();
+        expect(state.stack).toHaveLength(1);
+        expect(state.stack[0].card.id).toBe(CHORD_OF_CALLING);
+        expect(
+            player.battlefield
+                .filter((c) => c.isTapped)
+                .map((c) => c.id)
+                .sort()
+        ).toEqual(["cr0", "cr1", "cr2"]);
+        expect(player.manaPool.G).toBe(0);
+        expect(player.manaPool.B).toBe(0);
+    });
+
+    it("the remaining cost is exactly {2}{G}{G} after the pick", () => {
+        const { state } = parkedChord({});
+        recordConvokeCreaturePick(state, "p1", ["cr0", "cr1", "cr2"]);
+        expect(state.pendingCast!.manaCost).toEqual({ X: 2, G: 2 });
+    });
+
+    it("tapping zero creatures is accepted and leaves the full cost to mana", () => {
+        const { state } = parkedChord({});
+        recordConvokeCreaturePick(state, "p1", []);
+        expect(state.pendingCast!.manaCost).toEqual({ X: 4, G: 3 });
+        expect(
+            state.pendingCast!.convokeCreatureChoice?.pickedCreatureIds
+        ).toEqual([]);
+    });
+
+    it("rejects more creatures than the pips they can pay", () => {
+        // `{G}{G}{G}` with no generic: the two black creatures can pay nothing.
+        const { state } = parkedChord({});
+        state.pendingCast!.convokeCreatureChoice!.generic = 0;
+        expect(() =>
+            recordConvokeCreaturePick(state, "p1", ["cr0", "cr1"])
+        ).toThrow(/More creatures tapped/);
     });
 });
