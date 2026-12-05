@@ -333,8 +333,9 @@ describe("damage candidate set — every class in one ordered set (CR 616.1)", (
         const collected = collectReplacementCandidates(state, "damage");
         const reversed = collected.slice().reverse();
         const label = (c: ReplacementCandidate) =>
-            c.candidateClass === "replacement"
-                ? `replacement:${c.source.id}`
+            c.candidateClass === "replacement" ||
+            c.candidateClass === "draw-replacement"
+                ? `${c.candidateClass}:${c.source.id}`
                 : c.candidateClass === "source-prevention"
                   ? `source-prevention:${c.damageEffectKind}`
                   : `${c.candidateClass}:${c.store}:${c.damageEffectKind}`;

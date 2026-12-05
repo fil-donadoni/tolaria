@@ -3,6 +3,9 @@
 // damage funnel's apply loop (`gre/replacements.ts`) consults when the free
 // choice at CR 616.1e is owed (`isReplacementChoiceOwed`).
 //
+// The draw seam (`resolveDrawReplacements`) consults the same session for a
+// draw event; the draw step is its own unit of work (`performDrawStepDraw`).
+//
 // The engine cannot stop in the middle of a damage event: the funnel is pure
 // and synchronous, and CR 510.2 forbids dealing part of a simultaneous combat
 // damage step. So a choice is discovered by a PROBE: the caller that owns a
@@ -23,7 +26,10 @@
 
 import { tryGetDefinition } from "../cards";
 import { cloneGameState } from "./clone";
-import type { DamageReplacementEvent } from "../cards/types";
+import type {
+    DamageReplacementEvent,
+    DrawReplacementEvent,
+} from "../cards/types";
 import type {
     CardInstanceState,
     GameState,
@@ -121,17 +127,40 @@ export function replacementChoiceSession(
     return SESSIONS.get(state);
 }
 
-/** Identity of a damage event within the unit: its description plus the
+/** Identity of an event within the unit: its description plus the
  *  occurrence of that description so far. Called once per event, at the
- *  apply loop's entry, so the probe and the live run number events alike. */
+ *  entry of its family's apply loop, so the probe and the live run number
+ *  events alike. */
+function nextEventKey(
+    session: ReplacementChoiceSession,
+    description: string
+): string {
+    const n = session.occurrences.get(description) ?? 0;
+    session.occurrences.set(description, n + 1);
+    return `${description}@${n}`;
+}
+
+/** A damage event's key: source, recipient, amount and combat-ness. */
 export function nextDamageEventKey(
     session: ReplacementChoiceSession,
     event: DamageReplacementEvent
 ): string {
-    const description = `${event.sourceInstanceId}>${event.target.type}:${event.target.id}#${event.amount}${event.isCombat ? "c" : ""}`;
-    const n = session.occurrences.get(description) ?? 0;
-    session.occurrences.set(description, n + 1);
-    return `${description}@${n}`;
+    return nextEventKey(
+        session,
+        `${event.sourceInstanceId}>${event.target.type}:${event.target.id}#${event.amount}${event.isCombat ? "c" : ""}`
+    );
+}
+
+/** A draw event's key: the drawing player, the draw's index this turn and
+ *  whether it is the draw step's turn-based draw. */
+export function nextDrawEventKey(
+    session: ReplacementChoiceSession,
+    event: DrawReplacementEvent
+): string {
+    return nextEventKey(
+        session,
+        `draw:${event.drawingPlayer}#${event.drawIndexThisTurn}${event.isTurnBasedDrawStepDraw ? "t" : ""}`
+    );
 }
 
 /** The committed pick for round `round` of the event keyed `eventKey`. */

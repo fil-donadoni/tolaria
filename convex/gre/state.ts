@@ -494,11 +494,12 @@ import {
     applyTokenCreatedReplacements,
     applyTransientDamageRedirections,
     damageReplacementChoicePossible,
+    drawReplacementChoicePossible,
     type TransientRedirectionResidual,
     type SimultaneousDamageBatch,
     describeDamageSource,
     enterBattlefieldDestinationFor,
-    getApplicableDrawReplacements,
+    resolveDrawReplacements,
     graveyardDestinationFor,
 } from "./replacements";
 import {
@@ -2167,13 +2168,14 @@ export function applyPlayerDamagePrevention(
  *  events emitted partway through a stepped resolve are deferred to the
  *  resume call that completes the spell. */
 export function resolveTopOfStack(state: GameState): StackItem | null {
-    // CR 616.1 (ADR 0190) — a damage event of this resolution may owe its
-    // affected player a replacement-order choice. The resolution is probed on
-    // a clone first; an open choice suspends it before anything runs, and the
-    // answer resumes it here (`submitReplacementOrder`).
+    // CR 616.1 (ADR 0190) — a damage or draw event of this resolution may owe
+    // its affected player a replacement-order choice. The resolution is probed
+    // on a clone first; an open choice suspends it before anything runs, and
+    // the answer resumes it here (`submitReplacementOrder`).
     if (
         !isReplacementChoiceSessionOpen(state) &&
-        damageReplacementChoicePossible(state)
+        (damageReplacementChoicePossible(state) ||
+            drawReplacementChoicePossible(state))
     ) {
         const requests = probeReplacementOrderChoices(state, (probe) => {
             resolveTopOfStackInner(probe);
@@ -25026,8 +25028,8 @@ export function drawPlanForOutcome(
 }
 
 /** Computes the CR 614 plan for `playerId`'s next single draw (ADR 0061):
- *  discovers the applicable draw replacement (CR 616.1 first), maps its outcome
- *  to a `DrawStepPlan`, and — for the interactive `may-pay-bin` plan — REVEALS
+ *  applies the draw replacements through the CR 616.1 seam
+ *  (`resolveDrawReplacements`), maps the result to a `DrawStepPlan`, and — for the interactive `may-pay-bin` plan — REVEALS
  *  the top card to all players ("they reveal it instead"). No draw happens
  *  here; `commitDrawPlan` applies the plan. With no applicable replacement the
  *  plan is a plain `{ normal, count: 1 }`. */
@@ -25043,50 +25045,18 @@ export function planDrawStep(
         requestedCount,
         isTurnBasedDrawStepDraw
     );
-    const matches = getApplicableDrawReplacements(state, event);
-    if (matches.length === 0) return { kind: "normal", count: 1 };
-    // CR 616.1f — "Once the chosen effect has been applied, this process is
-    // repeated (taking into account only replacement or prevention effects that
-    // would now be applicable) until there are no more left to apply" — and
-    // CR 614.5 gives each effect exactly one opportunity, its own worked
-    // example being two doubling replacements that compound (2 → 4 → 8) rather
-    // than one winning. So every applicable COUNT modification applies, not
-    // just the first: two Quantum Riddlers turn "draw a card" into three, not
-    // two. Summing them needs no CR 616.1 pick-order prompt because addition
-    // commutes — the order the affected player would choose cannot change the
-    // total. A TERMINAL outcome (prevent / bin / may-pay-bin / redirect) does
-    // replace the draw rather than resize it, so the first one in the affected
-    // player's order still wins alone and any count modification ordered after
-    // it has nothing left to resize; a co-applicable terminal PAIR is the case
-    // that genuinely needs the prompt, and it stays deferred exactly as
-    // `getApplicableDrawReplacements` documents.
-    //
-    // A `multiply-count` ("draw two cards instead", CR 121.2: each resulting
-    // draw is its own event the remaining replacements see) compounds rather
-    // than adds — two of them turn one card into four, CR 614.5's example —
-    // so the count is folded in the affected player's order: a `+1` before a
-    // doubling reads 4, after it 3. That order is the deterministic stand-in
-    // for the CR 616.1 choice, as for the terminal outcomes.
-    let count = 1;
-    let terminal: (typeof matches)[number] | undefined;
-    for (let i = 0; i < matches.length; i++) {
-        const candidate = matches[i];
-        const candidateOutcome = candidate.effect.outcome;
-        if (candidateOutcome.kind === "modify-count") {
-            count += candidateOutcome.delta;
-            continue;
-        }
-        if (candidateOutcome.kind === "multiply-count") {
-            count *= candidateOutcome.factor;
-            continue;
-        }
-        terminal = candidate;
-        break;
-    }
-    const match = terminal ?? matches[0];
+    // CR 616.1 — the shared replacement-order seam settles which draw
+    // replacements apply and in what order (`resolveDrawReplacements`): the
+    // drawing player picks when the order can change how the draw ends,
+    // otherwise the conservative order applies. Every count outcome it applied
+    // folds into `count`; a terminal one decides the draw alone.
+    const resolved = resolveDrawReplacements(state, event);
+    if (resolved.terminal === undefined && resolved.count === 1)
+        return { kind: "normal", count: 1 };
+    const terminal = resolved.terminal;
     const outcome: DrawReplacementOutcome = terminal
         ? terminal.effect.outcome
-        : { kind: "modify-count", delta: count - 1 };
+        : { kind: "modify-count", delta: resolved.count - 1 };
     const player = getPlayer(state, playerId);
     const revealedCardId = player.library[0]?.id;
     const chooserId = getOpponentId(state, playerId);
@@ -25097,8 +25067,9 @@ export function planDrawStep(
         chooserId,
         chooserCanAfford: (life) => getPlayer(state, chooserId).life >= life,
         // CR 109.5 — the replacement source's controller receives a
-        // `redirect-to-token` outcome's token (Hullbreacher).
-        beneficiaryId: match.source.controllerId,
+        // `redirect-to-token` outcome's token (Hullbreacher). Only a
+        // terminal outcome reads it.
+        beneficiaryId: terminal?.source.controllerId ?? playerId,
     });
     // CR — "they reveal it instead": surface the would-be-drawn card to all
     // players the instant the interactive pay-choice is raised.

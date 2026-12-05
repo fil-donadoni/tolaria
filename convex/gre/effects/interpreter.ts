@@ -69,6 +69,7 @@
 import { COLORED_MANA_COLORS, LAND_SUBTYPE_MANA } from "../manaColors";
 import type {
     RevealRouteDestination,
+    DrawStepPlan,
     AuthoredEntryState,
     Color,
     ControlChangeCondition,
@@ -4037,8 +4038,29 @@ export const OP_EXECUTORS: {
             let done = ctx.recallChoice(doneKey);
             if (done === undefined) {
                 const drawnBefore = ctx.drawnThisTurnCount(playerId);
-                const plan = ctx.planDraw(playerId, count);
+                // CR 616.1 — a pay plan is kept across its own suspension:
+                // the replacement order that produced it was settled before
+                // the pay choice was raised (ADR 0190), and its answers are
+                // gone once the resolution suspends, so re-planning on the
+                // re-walk would ask the order again.
+                const planKey = `#draw-plan:${pos}:${i}`;
+                const kept = ctx.recallChoice(planKey);
+                const plan: DrawStepPlan =
+                    kept !== undefined
+                        ? {
+                              kind: "may-pay-bin",
+                              chooserId: kept[0],
+                              life: Number(kept[1]),
+                              revealedCardId: kept[2],
+                          }
+                        : ctx.planDraw(playerId, count);
                 if (plan.kind === "may-pay-bin") {
+                    if (kept === undefined)
+                        ctx.noteChoice(planKey, [
+                            plan.chooserId,
+                            String(plan.life),
+                            plan.revealedCardId,
+                        ]);
                     const paid = ctx.requestMayPay({
                         playerId: plan.chooserId,
                         choiceId: `#draw-pay:${pos}:${i}`,
