@@ -22,11 +22,14 @@
 //      draw family's CR 614 replacements, the drawing player's own first;
 //   3. `one-shot-replacement` — CR 614 transient shields
 //      (`state.damageRedirections`, destroy shields, graveyard grants);
+//      `destroy-shield` — the destroyed permanent's regeneration (CR 614.8)
+//      and the umbra armor Auras on it (CR 702.89a), after the destroy
+//      shields;
 //   4. `target-prevention` — CR 615 shields keyed to the FINAL recipient.
-// The apply loop below applies classes 1–2, and of class 3 the graveyard
-// redirect grants; it leaves the rest of classes 3–4 to their own appliers
-// once the loop has settled the event (`applyTransientDamageRedirections`,
-// the sinks' `consumePreventionIfAny` / `applyTargetPrevention`), in exactly
+// The apply loop below applies classes 1–3, except the damage store's
+// one-shot shields; it leaves those and class 4 to their own appliers once
+// the loop has settled the event (`applyTransientDamageRedirections`, the
+// sinks' `consumePreventionIfAny` / `applyTargetPrevention`), in exactly
 // that rank.
 //
 // For a DAMAGE event inside a decision session (ADR 0190,
@@ -44,9 +47,14 @@
 // owner) when two applicable redirects would settle it differently
 // (`isDestinationRewriteChoiceOwed`); once one sends the object elsewhere no
 // other applies (`isDestinationRewritten`, CR 616.1f).
-// Every other event family, and an event of these four outside a session,
-// takes the order above as the engine's fixed stand-in for the affected
-// player's choice (CR 616.1e). tracked-by: #2054
+// Every other family the loop serves — life change, discard, losing the
+// game, tap, destroy, token creation, counter placement — asks its affected
+// player (or the affected permanent's controller) when two applicable
+// effects lead to different outcomes (`isOutcomeChoiceOwed`, which applies
+// each choice on a clone and compares what it leaves).
+// An event outside a session (a state-based action, a cost, the cleanup
+// discard) takes the order above as the engine's fixed stand-in for the
+// affected player's choice (CR 616.1e). tracked-by: #11884
 //
 // CR 616.1a–d ladder: before the order above is consulted,
 // `narrowByPrecedenceLadder` forces the pick onto the highest rung any
@@ -55,7 +63,8 @@
 // does. No shipped effect declares a rung, and per family (census:
 // `replacementOrderCensus.test.ts`):
 //   damage, draw, graveyard-bound, life-change, discard, lose-game, tap,
-//   destroy — 616.1a implicitly satisfied as well: a self-replacement (CR
+//   destroy, token-created, counter-placed — 616.1a implicitly satisfied as
+//   well: a self-replacement (CR
 //   614.15) is part of the resolving effect's own script and settles the event
 //   BEFORE it reaches its entry point; 616.1b–d name entry events and cannot
 //   arise.
@@ -234,6 +243,8 @@ const SUBJECT_EVENT_KINDS = [
     "lose-game",
     "tap",
     "destroy",
+    "token-created",
+    "counter-placed",
 ] as const satisfies readonly SubjectReplacementEvent["kind"][];
 
 function isSubjectEvent(
@@ -1384,10 +1395,10 @@ export function rewriteReplacementChoicePossible(state: GameState): boolean {
     );
 }
 
-/** CR 616.1e — could a life-change, discard, game-loss, tap or destroy
- *  event owe its affected player a choice now? True when two effects of one
- *  of those kinds could meet on one event: two CR 614 replacements of the
- *  kind on the battlefield; a discard replacement beside a card in hand that
+/** CR 616.1e — could a life-change, discard, game-loss, tap, destroy,
+ *  token-creation or counter-placement event owe its affected player a choice
+ *  now? True when two effects of one of those kinds could meet on one event:
+ *  two CR 614 replacements of the kind on the battlefield; a discard replacement beside a card in hand that
  *  carries its own (Dodecapod); or, for one permanent, two among the
  *  battlefield's destroy replacements, the Pyramids shields keyed to it, its
  *  regeneration and the umbra armor Auras on it. A cheap
@@ -1796,9 +1807,8 @@ function buildDamageReplacementOrderRequest(
 }
 
 /** CR 616.1 — the event kinds whose affected player is asked inside a
- *  decision session (ADR 0190). Draw events are asked by their own seam
- *  (`resolveDrawReplacements`); a token-created or counter-placed event is
- *  not asked yet and keeps the conservative order. */
+ *  decision session (ADR 0190): every kind the loop serves. Draw events are
+ *  asked by their own seam (`resolveDrawReplacements`). */
 const SEAM_EVENT_KINDS: ReadonlySet<ReplacementEventKind> = new Set([
     "damage",
     "graveyard-bound",
@@ -2064,11 +2074,14 @@ function buildReplacementOrderRequest(
 /** The affected player of a subject event (CR 616.1): the player whose life
  *  changes, who discards (a card in hand has no controller, so its owner
  *  chooses) or who would lose the game; the controller of the permanent that
- *  would become tapped or be destroyed. */
+ *  would become tapped, be destroyed or get counters; the player the tokens
+ *  would be created under. */
 function subjectEventChooser(
     state: GameState,
     event: SubjectReplacementEvent
 ): string {
+    if (event.kind === "token-created" || event.kind === "counter-placed")
+        return event.controllerId;
     if (event.kind === "tap" || event.kind === "destroy") {
         const id =
             event.kind === "tap"
@@ -2101,6 +2114,10 @@ function subjectEventHappening(
             return `${eventObjectName(state, event.cardInstanceId, undefined)} would become tapped`;
         case "destroy":
             return `${eventObjectName(state, event.targetInstanceId, undefined)} would be destroyed`;
+        case "token-created":
+            return `${player(event.controllerId)} would create ${event.count} ${event.tokenName} token${event.count === 1 ? "" : "s"}`;
+        case "counter-placed":
+            return `${eventObjectName(state, event.cardInstanceId, undefined)} would get ${event.count} ${event.counterType} counter${event.count === 1 ? "" : "s"}`;
     }
 }
 
@@ -2962,14 +2979,12 @@ export function applyEnterBattlefieldReplacements(
  *  replacement is chosen first (the rule's own worked example is this family
  *  plus a token copy of Voice of All).
  *
- *  ORDER WHEN SEVERAL APPLY (CR 616.1). The affected object's controller picks;
- *  the engine has no such prompt (issue #2054) and applies the deterministic
- *  `orderReplacementCandidates` order instead — APNAP from the active player, then
- *  battlefield-declaration order within a player. For this kind the choice is
- *  UNOBSERVABLE while every member is a multiplier (multiplication commutes:
- *  two doublers give 4 either way, CR 614.5's own example), and becomes
- *  observable only once an additive member ships; the counter twin below
- *  already has one, and says so there.
+ *  ORDER WHEN SEVERAL APPLY (CR 616.1). Inside a unit of work the player the
+ *  tokens would be created under picks when the order can change the count
+ *  (`isOutcomeChoiceOwed`): two multipliers commute (two doublers give 4
+ *  either way, CR 614.5's own example) and raise nothing; an additive member
+ *  beside a multiplier does not commute. Otherwise the conservative order
+ *  holds — APNAP from the active player, then battlefield-declaration order.
  *
  *  Never returns null. "No tokens" is `count: 0`, so a `{ kind: "consumed" }`
  *  from a replacement author is a contract violation, not a shape to
@@ -2995,14 +3010,11 @@ export function applyTokenCreatedReplacements(
  *  the CR 614.5 one-shot bookkeeping and the ordering all live here, so the two
  *  seams cannot answer differently.
  *
- *  ORDER WHEN SEVERAL APPLY (CR 616.1) — OBSERVABLE for this kind, unlike the
- *  token twin above: Michelangelo's "+1" and a hypothetical doubler do not
- *  commute (1 → (1+1)×2 = 4 vs 1 → 1×2+1 = 3). Paper gives the choice to the
- *  affected permanent's controller; the engine has no such prompt (issue #2054)
- *  and applies `orderReplacementCandidates`'s deterministic order — APNAP from the
- *  active player, then battlefield-declaration order. With Michelangelo the
- *  only shipped member of the family there is nothing yet to order against, and
- *  the prompt is #2054's to add, not this seam's to invent.
+ *  ORDER WHEN SEVERAL APPLY (CR 616.1): Michelangelo's "+1" and a doubler do
+ *  not commute (1 → (1+1)×2 = 4 vs 1 → 1×2+1 = 3). Inside a unit of work the
+ *  affected permanent's controller picks when the order can change the count
+ *  (`isOutcomeChoiceOwed`); otherwise the conservative order holds — APNAP
+ *  from the active player, then battlefield-declaration order.
  *
  *  Never returns null, for the same reason the token twin does not. */
 export function applyCounterPlacedReplacements(

@@ -319,7 +319,7 @@ const KEYWORD_ACTIONS: MechanicRow[] = [
         cr: "701.19",
         status: "implemented",
         binding:
-            "state.ts destroyWithReplacements / SpellContext.applyRegenerationShield",
+            "replacements.ts destroy-shield candidates + state.ts regeneratePermanent / SpellContext.applyRegenerationShield",
     },
     // 701.20 Reveal
     {
@@ -1708,7 +1708,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         cr: "702.89",
         status: "implemented",
         binding: "umbra armor",
-        note: "Keyword on the Aura, read live by findUmbraArmorAura (gre/umbraArmor.ts). destroyWithReplacements (state.ts) applies the replacement after indestructible (CR 702.12b: nothing would be destroyed) and after regeneration: removes all marked damage and the deathtouch mark, destroys the Aura through destroyWithReplacements, keeps the permanent. Every destroy reaches it: Effect Script, destroyAll, lethal and deathtouch SBAs, combat. A mass destroy walks hosts before attachments (attachmentsLast) so an Aura destroyed by the same event still saves its host. CR 616.1's choice among several applicable replacements waits on issue #3353 (deterministic pick).",
+        note: "Keyword on the Aura, read live by umbraArmorAurasOf (gre/umbraArmor.ts). Each such Aura is a destroy-shield candidate of the destroyed permanent's replacement set (gre/replacements.ts), after indestructible (CR 702.12b: nothing would be destroyed) and beside regeneration; applyUmbraArmor (state.ts) removes all marked damage and the deathtouch mark, destroys the Aura through destroyWithReplacements, keeps the permanent. Every destroy reaches it: Effect Script, destroyAll, lethal and deathtouch SBAs, combat. A mass destroy walks hosts before attachments (attachmentsLast) so an Aura destroyed by the same event still saves its host. Beside another applicable replacement, the permanent's controller chooses (CR 616.1, ADR 0190) inside a unit of work.",
     },
     // 702.90 Infect
     {
@@ -3132,7 +3132,7 @@ export const ENGINE_INTERNAL_MARKERS: EngineInternalMarker[] = [
     {
         id: "auto-regenerate",
         binding: "auto-regenerate",
-        note: 'Continuous "if this would be destroyed, regenerate it" replacement (CR 614.5, ties to CR 701.19 Regenerate) — state.ts destroyWithReplacements. Not itself a named CR keyword.',
+        note: 'Continuous "if this would be destroyed, regenerate it" replacement (CR 614.5, ties to CR 701.19 Regenerate) — a destroy-shield candidate in replacements.ts, applied by state.ts regeneratePermanent. Not itself a named CR keyword.',
     },
     {
         id: "does-not-untap",
