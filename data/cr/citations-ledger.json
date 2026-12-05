@@ -57836,6 +57836,7 @@
         {"id":"702.40a","line":"// CR 702.40a — fix the tally on the spell itself, so the preview of a storm","sites":1,"status":"confirmed","ruleHash":"c01bce828c698e48"},
         {"id":"101.3","line":"it(\"an EMPTY library exiles nothing and never prompts (CR 101.3)\", () => {","sites":1,"status":"baseline"},
         {"id":"303.4","line":"// becomes the color of your choice until end of turn.'\" (CR 303.4 Aura; CR","sites":1,"status":"baseline"},
+        {"id":"702.12b","line":"describe(\"CR 702.12b — an indestructible permanent meets no destruction replacement\", () => {","sites":1,"status":"confirmed","ruleHash":"3c72b30ca93aaaed"},
         {"id":"603.10","line":"// Trigger factory for \"leaves the battlefield\" abilities (CR 603.10).","sites":1,"status":"baseline"},
         {"id":"608.2b","line":"* nothing (CR 608.2b). Read through `recallChoice`, so a reader inside a","sites":1,"status":"confirmed","ruleHash":"f664a824528a8dfe"},
         {"id":"702.16n","line":"// auras, CR 611.2 keyword grant). They all carry the 702.16n rider \"This","sites":1,"status":"baseline"},
