@@ -22,8 +22,15 @@ import {
     makePlayer,
     makeState,
 } from "../../../cards/__tests__/setup.helper";
-import { getDefinition } from "../../../cards";
-import { resolveTopOfStack, type GameState } from "../../state";
+import { getCardByName, getDefinition } from "../../../cards";
+import { withChangelingSubtypes } from "../../../cards/abilities/changeling";
+import { enumerateMoves } from "../../moves";
+import { applyMoveInSearch } from "../../search";
+import {
+    resolveTopOfStack,
+    type CardInstanceState,
+    type GameState,
+} from "../../state";
 import { pushSpell } from "../../../cards/__tests__/setup.helper";
 import { CHOICE_TOP_K, choiceCandidates } from "../choiceCandidates";
 import { priorFor } from "../choicePriors";
@@ -126,5 +133,192 @@ describe("as-enters creature-type choice — the prior that survives CR 205.3m's
         expect(cands.length).toBe(CHOICE_TOP_K);
         const priors = new Set(cands.map((c) => c.prior));
         expect(priors.size).toBe(1);
+    });
+});
+
+// The chooser's OWN hand and library (issue #11506). A restricted mana source
+// (Cavern of Souls: "spend this mana only to cast a creature spell of the
+// chosen type") pays off in the chooser's own future creature spells, so on a
+// creature-less board its hand and decklist are the only evidence there is. A
+// battlefield-only census left every type tied, and the stable top-K handed the
+// search Advisor … Archer. The opponent's hand and library stay unread.
+describe("as-enters creature-type choice — the chooser's own cards count, the opponent's hidden zones do not", () => {
+    const cavern = getCardByName("Cavern of Souls");
+    const lordOfAtlantis = getCardByName("Lord of Atlantis");
+    const masterOfThePearlTrident = getCardByName(
+        "Master of the Pearl Trident"
+    );
+    const goblinRaiders = getCardByName("Mons's Goblin Raiders");
+    const island = getCardByName("Island");
+    const mountain = getCardByName("Mountain");
+
+    type Zones = {
+        hand?: CardInstanceState[];
+        library?: CardInstanceState[];
+    };
+
+    function card(
+        defId: string,
+        id: string,
+        ownerId: string,
+        zone: "hand" | "library" | "battlefield"
+    ): CardInstanceState {
+        return makeInstance(defId, {
+            id,
+            controllerId: ownerId,
+            ownerId,
+            zone,
+        });
+    }
+
+    /** `p1` plays Cavern of Souls from hand through the real move pipeline
+     *  onto a board of lands only, stopped at its CR 614.12a as-enters
+     *  choice. */
+    function cavernChoiceState(own: Zones, opp: Zones = {}): GameState {
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    battlefield: [
+                        card(island.id, "p1-island", "p1", "battlefield"),
+                    ],
+                    hand: [
+                        card(cavern.id, "cavern", "p1", "hand"),
+                        ...(own.hand ?? []),
+                    ],
+                    library: own.library ?? [],
+                }),
+                makePlayer("p2", {
+                    battlefield: [
+                        card(mountain.id, "p2-mountain", "p2", "battlefield"),
+                    ],
+                    hand: opp.hand ?? [],
+                    library: opp.library ?? [],
+                }),
+            ],
+        });
+        const play = enumerateMoves(state, "p1").find(
+            (m) => m.kind === "play-land" && m.cardInstanceId === "cavern"
+        );
+        if (!play) throw new Error("Cavern of Souls is not a legal land play");
+        applyMoveInSearch(state, "p1", play);
+        const head = state.pendingChoices?.[0];
+        if (head?.kind !== "option-pick") {
+            throw new Error("Cavern of Souls raised no as-enters choice");
+        }
+        return state;
+    }
+
+    function priorOf(state: GameState, subtype: string): number {
+        const head = state.pendingChoices![0];
+        return priorFor(state, head, {
+            key: `option-pick:${subtype}`,
+            move: {
+                kind: "resolution-choice",
+                stackItemId: head.stackItemId,
+                step: head.step,
+                choiceId: head.choiceId,
+                cardInstanceIds: [subtype],
+            },
+            hint: { subtypeMode: subtype },
+        });
+    }
+
+    function openedTypes(state: GameState): string[] {
+        return choiceCandidates(state, state.pendingChoices![0]).map((c) =>
+            c.move.kind === "resolution-choice" ? c.move.cardInstanceIds[0] : ""
+        );
+    }
+
+    it("ranks the tribe in the chooser's hand above the alphabet and opens it", () => {
+        const state = cavernChoiceState({
+            hand: [
+                card(lordOfAtlantis.id, "lord", "p1", "hand"),
+                card(masterOfThePearlTrident.id, "master", "p1", "hand"),
+            ],
+        });
+        expect(priorOf(state, "Merfolk")).toBeGreaterThan(
+            priorOf(state, "Advisor")
+        );
+        const opened = openedTypes(state);
+        expect(opened.length).toBe(CHOICE_TOP_K);
+        expect(opened[0]).toBe("Merfolk");
+    });
+
+    it("reads the chooser's decklist when the tribe is only in its library", () => {
+        const state = cavernChoiceState({
+            library: [
+                card(lordOfAtlantis.id, "lib-lord", "p1", "library"),
+                card(masterOfThePearlTrident.id, "lib-master", "p1", "library"),
+                card(island.id, "lib-island", "p1", "library"),
+            ],
+        });
+        expect(state.players[0].hand.length).toBe(0);
+        expect(priorOf(state, "Merfolk")).toBeGreaterThan(
+            priorOf(state, "Advisor")
+        );
+        expect(openedTypes(state)).toContain("Merfolk");
+    });
+
+    it("never reads the opponent's hand or library", () => {
+        const state = cavernChoiceState(
+            { hand: [card(lordOfAtlantis.id, "lord", "p1", "hand")] },
+            {
+                hand: [
+                    card(goblinRaiders.id, "opp-gob-1", "p2", "hand"),
+                    card(goblinRaiders.id, "opp-gob-2", "p2", "hand"),
+                ],
+                library: [card(goblinRaiders.id, "opp-gob-3", "p2", "library")],
+            }
+        );
+        expect(priorOf(state, "Goblin")).toBe(priorOf(state, "Advisor"));
+        expect(openedTypes(state)).not.toContain("Goblin");
+    });
+
+    it("skips a changeling line instead of adding it to every type", () => {
+        const merfolkOnly = cavernChoiceState({
+            hand: [card(lordOfAtlantis.id, "lord", "p1", "hand")],
+        });
+        const changeling = card(
+            masterOfThePearlTrident.id,
+            "shifter",
+            "p1",
+            "hand"
+        );
+        // CR 702.73a — a changeling's line is its printed subtypes followed by
+        // the whole CR 205.3m table (`withChangelingSubtypes`).
+        changeling.subtypes = withChangelingSubtypes(
+            ["Shapeshifter"],
+            ["changeling"]
+        );
+        const withChangeling = cavernChoiceState({
+            hand: [card(lordOfAtlantis.id, "lord", "p1", "hand"), changeling],
+        });
+        expect(priorOf(withChangeling, "Merfolk")).toBe(
+            priorOf(merfolkOnly, "Merfolk")
+        );
+        expect(priorOf(withChangeling, "Advisor")).toBe(
+            priorOf(merfolkOnly, "Advisor")
+        );
+    });
+
+    it("keeps a board tribe ahead of the same count of hidden cards", () => {
+        const state = cavernChoiceState({
+            hand: [card(lordOfAtlantis.id, "lord", "p1", "hand")],
+        });
+        state.players[1].battlefield.push(
+            card(goblinRaiders.id, "opp-gob", "p2", "battlefield")
+        );
+        expect(priorOf(state, "Goblin")).toBeGreaterThan(
+            priorOf(state, "Merfolk")
+        );
+    });
+
+    it("ties every creature type — nothing stalls — when no counted zone holds a creature", () => {
+        const state = cavernChoiceState({
+            library: [card(island.id, "lib-island", "p1", "library")],
+        });
+        const cands = choiceCandidates(state, state.pendingChoices![0]);
+        expect(cands.length).toBe(CHOICE_TOP_K);
+        expect(new Set(cands.map((c) => c.prior)).size).toBe(1);
     });
 });

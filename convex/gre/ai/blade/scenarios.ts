@@ -14724,6 +14724,43 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #2710. CR 614.12a as-enters choice reachability AND quality: the option list is CR 205.3m's whole creature-type table, so without `PendingChoice.options[].subtype` + `subtypeModePrior` (gre/ai/choicePriors.ts) the top-K truncation is alphabetical and the answer is always Advisor. Human/Soldier are deliberately present on the bot's OWN board so a presence-only prior with a wrong sign fails here too.",
     },
     {
+        label: "as-enters creature type: a restricted mana land names the tribe in its own hand on a creature-less board",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "Goblin creature cards in hand instead of Merfolk",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Cavern of Souls", owner: "me", zone: "hand" },
+                { name: "Lord of Atlantis", owner: "me", zone: "hand" },
+                {
+                    name: "Master of the Pearl Trident",
+                    owner: "me",
+                    zone: "hand",
+                },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "opp", zone: "battlefield" },
+                { name: "Mountain", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 3,
+            libraryCount: 20,
+        },
+        setup: [{ kind: "play-land", card: "Cavern of Souls" }],
+        bot: "me",
+        budget: { iterations: 400 },
+        // ADR 0070 §3 — K>=3 seeds: the pick must not be rollout noise.
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "resolution-choice", option: "Merfolk" }],
+        },
+        note: "Issue #11506. CR 614.12a as-enters choice on a board with no creature subtype anywhere: a battlefield-only subtype census tied every CR 205.3m type and the stable top-K offered only Advisor … Archer, so Cavern of Souls could only ever make {C}. `subtypeCensus` (gre/ai/choicePriors.ts) also counts the chooser's OWN hand and library; naming Merfolk lets the Island plus the Cavern's restricted mana cast a {U}{U} Merfolk this turn.",
+    },
+    {
         label: "colour denial: destroys the only source of a colour the opponent is visibly using",
         classification: {
             kind: "conditional",
