@@ -138,7 +138,14 @@ export interface BatchAttribution {
     /** PRs a red surface belongs to ALONE, with that surface's red lines. */
     red: Map<number, string[]>;
     /** A red surface several PRs reach: re-walk it on each candidate alone. */
-    ambiguous: { surface: string; candidates: number[] }[];
+    ambiguous: {
+        surface: string;
+        candidates: number[];
+        /** The batch's measured red cells and readings (issue #11848); absent
+         *  when the batch measured nothing red there. */
+        viewports?: string[] | null;
+        readings?: string[];
+    }[];
     /** A red surface NO PR's own scope reaches — the merge itself (two
      *  changes that only break together), or a surface the union scope adds
      *  through `surfaces.ts`. Every PR in the batch stays unproven on it. */
@@ -148,6 +155,22 @@ export interface BatchAttribution {
      *  nobody until a solo re-walk of those cells on its owner settles it
      *  (`settleUnmeasured`). */
     unmeasured: UnmeasuredSurface[];
+    /** Every surface charged to ONE PR as RED, with the readings that charged
+     *  it (issue #11848): `settleBaseOwned` takes back the charge when the
+     *  base alone reads the same. Absent = none charged. */
+    charges?: RedCharge[];
+}
+
+/** A red surface charged to one PR, and what it was charged on. */
+export interface RedCharge {
+    surface: string;
+    pr: number;
+    /** The viewports the red was measured at; `null` = every viewport. */
+    viewports: string[] | null;
+    /** The measured `FAIL` readings (`FAIL <surface> @ <vp>: <detail>`). */
+    readings: string[];
+    /** The exact lines this charge added to `attribution.red`. */
+    redLines: string[];
 }
 
 /** One unmeasured surface and the cells to re-walk on its owner alone. */
@@ -187,6 +210,20 @@ export function attributeBatch(
     const redLines = new Map<string, string[]>();
     /** Surfaces with a measured red: a `FAIL` row or a failed assertion. */
     const measuredRed = new Set<string>();
+    /** Measured `FAIL` readings and viewports per surface (issue #11848). */
+    const failReadings = new Map<string, string[]>();
+    const failViewports = new Map<string, (string | null)[]>();
+    const noteFail = (
+        surface: string,
+        viewport: string | null,
+        line: string
+    ) => {
+        failReadings.set(surface, [...(failReadings.get(surface) ?? []), line]);
+        failViewports.set(surface, [
+            ...(failViewports.get(surface) ?? []),
+            viewport,
+        ]);
+    };
     /** Unmeasured cells per surface; `null` = a whole-surface row. */
     const unmeasuredCells = new Map<string, (string | null)[]>();
     const push = (surface: string, line: string) => {
@@ -200,8 +237,14 @@ export function attributeBatch(
             r.surface,
             `${r.verdict} ${r.surface} @ ${r.viewport ?? "—"}: ${r.detail}`
         );
-        if (r.verdict === "FAIL") measuredRed.add(r.surface);
-        else
+        if (r.verdict === "FAIL") {
+            measuredRed.add(r.surface);
+            noteFail(
+                r.surface,
+                r.viewport,
+                `FAIL ${r.surface} @ ${r.viewport ?? "—"}: ${r.detail}`
+            );
+        } else
             unmeasuredCells.set(r.surface, [
                 ...(unmeasuredCells.get(r.surface) ?? []),
                 r.viewport,
@@ -214,6 +257,11 @@ export function attributeBatch(
                 `FAIL ${a.surface} @ ${a.viewport}: assertion ${JSON.stringify(a.label)}`
             );
             measuredRed.add(a.surface);
+            noteFail(
+                a.surface,
+                a.viewport,
+                `FAIL ${a.surface} @ ${a.viewport}: assertion ${JSON.stringify(a.label)}`
+            );
         }
     }
     const passSurfaces = walked.filter((s) => !redLines.has(s));
@@ -222,6 +270,23 @@ export function attributeBatch(
     const ambiguous: BatchAttribution["ambiguous"] = [];
     const orphan: string[] = [];
     const unmeasured: UnmeasuredSurface[] = [];
+    const charges: RedCharge[] = [];
+    const measuredCharge = (
+        surface: string,
+        pr: number,
+        redLinesOf: string[]
+    ): RedCharge => {
+        const vps = failViewports.get(surface) ?? [];
+        return {
+            surface,
+            pr,
+            viewports: vps.includes(null)
+                ? null
+                : [...new Set(vps as string[])],
+            readings: failReadings.get(surface) ?? [],
+            redLines: redLinesOf,
+        };
+    };
     for (const [surface, lines] of redLines) {
         const candidates = [...scopes]
             .filter(([, s]) => s.includes(surface))
@@ -242,13 +307,25 @@ export function attributeBatch(
                 ...(red.get(candidates[0]) ?? []),
                 ...lines,
             ]);
-        } else ambiguous.push({ surface, candidates });
+            charges.push(measuredCharge(surface, candidates[0], lines));
+        } else {
+            const { viewports, readings } = measuredCharge(surface, 0, []);
+            ambiguous.push({ surface, candidates, viewports, readings });
+        }
     }
     const pass = new Set(passSurfaces);
     const clean = [...scopes]
         .filter(([, s]) => s.every((surface) => pass.has(surface)))
         .map(([pr]) => pr);
-    return { passSurfaces, clean, red, ambiguous, orphan, unmeasured };
+    return {
+        passSurfaces,
+        clean,
+        red,
+        ambiguous,
+        orphan,
+        unmeasured,
+        charges,
+    };
 }
 
 /** What `settleUnmeasured` adds beside the settled attribution. */
@@ -276,6 +353,7 @@ export function settleUnmeasured(
     const passSurfaces = [...attribution.passSurfaces];
     const unmeasured: UnmeasuredSurface[] = [];
     const rewalked = new Map<number, string[]>();
+    const charges = [...(attribution.charges ?? [])];
     for (const u of attribution.unmeasured) {
         const probe = probes.get(u.surface) ?? { verdict: "unsettled" };
         if (probe.verdict === "pass") {
@@ -285,11 +363,18 @@ export function settleUnmeasured(
                 unmeasuredCellsText(u),
             ]);
         } else if (probe.verdict === "fail") {
-            red.set(u.owner, [
-                ...(red.get(u.owner) ?? []),
+            const added = [
                 `${u.surface}: unmeasured in the batch, measured red when #${u.owner} was re-walked alone`,
                 ...probe.lines,
-            ]);
+            ];
+            red.set(u.owner, [...(red.get(u.owner) ?? []), ...added]);
+            charges.push({
+                surface: u.surface,
+                pr: u.owner,
+                viewports: u.viewports,
+                readings: probe.lines,
+                redLines: added,
+            });
         } else unmeasured.push(u);
     }
     const pass = new Set(passSurfaces);
@@ -305,6 +390,7 @@ export function settleUnmeasured(
             red,
             unmeasured,
             clean,
+            charges,
         },
         rewalked,
     };
@@ -322,7 +408,13 @@ export function settleAmbiguous(
 ): BatchAttribution {
     const red = new Map(attribution.red);
     const orphan = [...attribution.orphan];
-    for (const { surface, candidates } of attribution.ambiguous) {
+    const charges = [...(attribution.charges ?? [])];
+    for (const {
+        surface,
+        candidates,
+        viewports,
+        readings,
+    } of attribution.ambiguous) {
         const owners = candidates.filter((pr) =>
             (solo.get(pr) ?? []).includes(surface)
         );
@@ -331,13 +423,97 @@ export function settleAmbiguous(
             continue;
         }
         for (const pr of owners) {
-            red.set(pr, [
-                ...(red.get(pr) ?? []),
-                `${surface}: red when #${pr} was walked alone`,
-            ]);
+            const line = `${surface}: red when #${pr} was walked alone`;
+            red.set(pr, [...(red.get(pr) ?? []), line]);
+            charges.push({
+                surface,
+                pr,
+                viewports: viewports ?? null,
+                readings: readings ?? [],
+                redLines: [line],
+            });
         }
     }
-    return { ...attribution, red, ambiguous: [], orphan };
+    return { ...attribution, red, ambiguous: [], orphan, charges };
+}
+
+/** A surface red on the base alone that a PR was about to be charged for. */
+export interface BaseOwnedSurface {
+    surface: string;
+    /** The PRs that were NOT charged for it. */
+    owners: number[];
+    /** The base's own readings of the surface. */
+    lines: string[];
+}
+
+export interface BaseOwnedSettle {
+    attribution: BatchAttribution;
+    baseOwned: BaseOwnedSurface[];
+}
+
+/** The red charges still standing, for the base-alone walk (issue #11848):
+ *  each surface once, with the cells of every charge on it. Pure. */
+export function chargedCells(
+    attribution: BatchAttribution
+): { surface: string; viewports: string[] | null }[] {
+    const bySurface = new Map<string, string[] | null>();
+    for (const c of attribution.charges ?? []) {
+        const had = bySurface.get(c.surface);
+        if (c.viewports === null || had === null)
+            bySurface.set(c.surface, null);
+        else
+            bySurface.set(c.surface, [
+                ...new Set([...(had ?? []), ...c.viewports]),
+            ]);
+    }
+    return [...bySurface].map(([surface, viewports]) => ({
+        surface,
+        viewports,
+    }));
+}
+
+/**
+ * Before a measured red is charged to a PR, ask the base (issue #11848): a
+ * surface the base alone already reads red — every reading the charge rests
+ * on present in the base's — belongs to no head. `probes` maps each charged
+ * surface to the base-alone walk of its red cells (`cellProbesOf`). `fail`
+ * with the same readings → the charge is taken back (the PR ends UNPROVEN on
+ * it, never RED); `pass`, different readings, or `unsettled` (the base walk
+ * measured nothing / was cut short) → the charge stands. Pure.
+ */
+export function settleBaseOwned(
+    attribution: BatchAttribution,
+    probes: ReadonlyMap<string, PrefixProbe>
+): BaseOwnedSettle {
+    const red = new Map(attribution.red);
+    const kept: RedCharge[] = [];
+    const owned = new Map<string, BaseOwnedSurface>();
+    for (const c of attribution.charges ?? []) {
+        const probe = probes.get(c.surface);
+        const same =
+            probe?.verdict === "fail" &&
+            c.readings.length > 0 &&
+            c.readings.every((r) => probe.lines.includes(r));
+        if (!same) {
+            kept.push(c);
+            continue;
+        }
+        const drop = new Set(c.redLines);
+        const left = (red.get(c.pr) ?? []).filter((l) => !drop.has(l));
+        if (left.length > 0) red.set(c.pr, left);
+        else red.delete(c.pr);
+        const entry = owned.get(c.surface) ?? {
+            surface: c.surface,
+            owners: [],
+            lines: probe.lines,
+        };
+        entry.owners.push(c.pr);
+        owned.set(c.surface, entry);
+    }
+    return {
+        attribution: { ...attribution, red, charges: kept },
+        baseOwned: [...owned.values()],
+    };
 }
 
 /** One surface as a probe walk measured it: `fail` only on a measured
