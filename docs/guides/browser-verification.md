@@ -47,7 +47,9 @@ bun run check:ui -- --surface=lobby           # one surface, same rules (DIAGNOS
 bun run check:ui -- --headed                  # watch it walk
 bun run check:ui -- --parallel=1              # N viewports at once, 1..6
 bun run check:ui -- --serve=dev               # walk the Vite dev server instead of the built bundle
-bun run check:ui -- --viewport=1440x900x1     # one viewport (DIAGNOSTIC, never a receipt)
+bun run check:ui -- --viewport=1440x900x1     # one viewport (DIAGNOSTIC, never a receipt);
+                                               # with --surface= and no cell between them:
+                                               # exit 2, naming where each surface walks
 bun run check:ui -- --raster-dump=<dir>       # 3× crops of every sampled face, screen beside reference
 ```
 
