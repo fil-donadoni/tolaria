@@ -140,7 +140,7 @@ export default function SaveDeckBar({
                 <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
+                    size="small"
                     onClick={undo.onUndo}
                     disabled={!undo.canUndo}
                     className="md:px-4 md:py-2 md:text-sm short-viewport:px-2 short-viewport:py-1 short-viewport:text-xs"

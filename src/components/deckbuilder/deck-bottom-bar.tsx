@@ -129,7 +129,7 @@ export default function DeckBottomBar({
                     <Button
                         type="button"
                         variant="ghost"
-                        size="xs"
+                        size="small"
                         style={{ minHeight: "var(--control-h)" }}
                         onClick={saveBar.undo.onUndo}
                         disabled={!saveBar.undo.canUndo}
