@@ -3239,6 +3239,18 @@ function isThisCardSelector(value: unknown): boolean {
     );
 }
 
+/** CR 607.2a — `{ exiledWithSource: true, types }`, the linked exile pile
+ *  narrowed to card types (`EffectExiledWithSourceAbilitySelector`). */
+function isTypedExiledWithSourceSelector(value: unknown): boolean {
+    if (typeof value !== "object" || value === null) return false;
+    const v = value as Record<string, unknown>;
+    return (
+        Object.keys(v).length === 2 &&
+        v.exiledWithSource === true &&
+        isCardTypeList(v.types)
+    );
+}
+
 function isExiledWithSourceSelector(value: unknown): boolean {
     if (typeof value !== "object" || value === null) return false;
     const keys = Object.keys(value);
@@ -5371,6 +5383,8 @@ const OP_SCHEMAS: OpSchemaTable = {
             returnTapped: isBoolean,
             includeAttachments: isBoolean,
             noteCounters: isBoolean,
+            // CR 607.2a — stamp the host for a linked "exiled with" reader.
+            linkToSource: isBoolean,
             // CR 608.2h — the exiled object's last-known information.
             bind: bindingDeclaration("snapshot"),
         },
@@ -6230,21 +6244,32 @@ const OP_SCHEMAS: OpSchemaTable = {
     // are object selectors; `except` is the shared CR 707.9 clause; `duration`
     // omitted is indefinite. Both selectors naming the SAME announced slot is
     // rejected: a permanent copying itself is a no-op the author cannot mean.
+    // `source` may also be the typed linked exile pile (CR 607.2a);
+    // `forAsLongAs` (CR 611.2b) is the attachment duration, exclusive with
+    // the phase-boundary `duration`.
     becomeCopy: {
         required: {
             target: isObjectSelector,
-            source: isObjectSelector,
+            source: (v: unknown) =>
+                isObjectSelector(v) || isTypedExiledWithSourceSelector(v),
         },
         optional: {
             except: isCopyExceptClause,
             duration: isDurationSpec,
+            forAsLongAs: (v: unknown) => v === "source-remains-attached",
         },
-        check: (entry) =>
-            JSON.stringify(entry.target) === JSON.stringify(entry.source)
+        check: (entry) => [
+            ...(JSON.stringify(entry.target) === JSON.stringify(entry.source)
                 ? [
                       'fields "target" and "source" name the same object — a permanent cannot become a copy of itself (CR 707.2)',
                   ]
-                : [],
+                : []),
+            ...(entry.duration !== undefined && entry.forAsLongAs !== undefined
+                ? [
+                      'fields "duration" and "forAsLongAs" are exclusive — one copy effect has one duration (CR 611.2)',
+                  ]
+                : []),
+        ],
     },
     // CR 114 (issue #1221) — create a command-zone emblem. `emblem` is a
     // non-empty registry key (the closure-bearing definition lives in

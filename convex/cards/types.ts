@@ -5146,14 +5146,23 @@ export interface SpellContext {
      *  a graveyard rather than a permanent ("becomes a copy of target permanent
      *  card in your graveyard"). CR 707.2 — a card's copiable values are its
      *  printed ones, which is exactly what a card off the battlefield presents.
-     *  No-op when that card is gone. */
+     *  `"exile"` reads it as a face-up card in an exile zone the same way
+     *  ("a creature card exiled with this Equipment"). No-op when that card is
+     *  gone.
+     *
+     *  `recipient.whileAttached` (CR 611.2b) makes the copy last "for as long
+     *  as" the RESOLVING ability's source stays attached to the recipient
+     *  ("for as long as this Equipment remains attached to it"): a source not
+     *  attached to it as the effect would begin means the duration never
+     *  starts, and the effect does nothing. Exclusive with `duration`. */
     becomeCopyOf: (
         sourceCreatureId: string,
         opts?: CopyEffectOptions,
         recipient?: {
             permanentId: string;
             duration?: DurationSpec;
-            sourceZone?: "graveyard";
+            whileAttached?: true;
+            sourceZone?: "graveyard" | "exile";
         }
     ) => void;
     /** Token-recipient form of `becomeCopyOf` (CR 707.2 + CR 111.1): creates a
@@ -19715,6 +19724,12 @@ export type EffectOp =
           returnTapped?: boolean;
           includeAttachments?: boolean;
           noteCounters?: boolean;
+          /** CR 607.2a — the exiled host is "exiled with" the source for a
+           *  linked ability of it to read (`exiledWithSource`): "exile up to
+           *  one target creature until …" beside "… a copy of a creature card
+           *  exiled with this Equipment". Stamped only on request, like
+           *  `moveZone`'s `linkToSource`. */
+          linkToSource?: boolean;
           /** CR 608.2h — snapshot the target's last-known information
            *  BEFORE it is exiled, under this binding name (the same snapshot
            *  `exile` / `destroy` take): "If that creature had power 2 or
@@ -22518,9 +22533,19 @@ export type EffectOp =
     | {
           op: "becomeCopy";
           target: EffectObjectSelector;
-          source: EffectObjectSelector;
+          /** CR 607.2a — besides an object selector, the linked exile pile
+           *  narrowed to card types ("a creature card exiled with this
+           *  Equipment"): the one matching card is copied, the controller
+           *  choosing when several match; none matching, nothing happens. */
+          source: EffectObjectSelector | EffectExiledWithSourceAbilitySelector;
           except?: EffectCopyExcept;
           duration?: DurationSpec;
+          /** CR 611.2b — "for as long as <the source> remains attached to
+           *  it": the copy lasts while the resolving ability's source stays
+           *  attached to the recipient, and ends when it becomes unattached
+           *  (CR 701.3d — moved, or either object leaving the battlefield).
+           *  Exclusive with `duration`. */
+          forAsLongAs?: "source-remains-attached";
       }
     /** CR 114 (issue #1221) — create an emblem in the command zone. A thin
      *  declarative skin over the single SpellContext primitive `createEmblem`,

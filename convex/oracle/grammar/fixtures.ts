@@ -47,6 +47,9 @@ const GORYOS_VENGEANCE_TEXT =
 const THROUGH_THE_BREACH_TEXT =
     "You may put a creature card from your hand onto the battlefield. That creature gains haste. Sacrifice that creature at the beginning of the next end step.\nSplice onto Arcane {2}{R}{R} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)";
 
+const ASSIMILATION_AEGIS_TEXT =
+    "When this Equipment enters, exile up to one target creature until this Equipment leaves the battlefield.\nWhenever this Equipment becomes attached to a creature, for as long as this Equipment remains attached to it, that creature becomes a copy of a creature card exiled with this Equipment.\nEquip {2}";
+
 const POLLIWALLOP_TEXT =
     "Affinity for Frogs (This spell costs {1} less to cast for each Frog you control.)\nTarget creature you control deals damage equal to twice its power to target creature you don't control.";
 
@@ -15150,6 +15153,88 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                         type: ["Artifact", "Creature", "Enchantment", "Land"],
                         count: 1,
                     },
+                },
+            ],
+        },
+    },
+    // CR 611.2b + CR 607.2a + CR 707.2 — "Whenever this Equipment becomes
+    // attached to a creature, for as long as this Equipment remains attached
+    // to it, that creature becomes a copy of a creature card exiled with this
+    // Equipment.": exhibits `becomeCopy` onto `$event.hostPermanent`, the
+    // attach event's host, which the canned smoke scenario cannot fire.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "6d39d218-254a-4886-907a-89df605d7ce4",
+            name: "Assimilation Aegis",
+            manaCost: "{1}{W}{U}",
+            typeLine: "Artifact — Equipment",
+            oracleText: ASSIMILATION_AEGIS_TEXT,
+            layout: "normal",
+        },
+        expected: {
+            name: "Assimilation Aegis",
+            types: ["Artifact"],
+            subtypes: ["Equipment"],
+            manaCost: { X: 1, W: 1, U: 1 },
+            oracleText: ASSIMILATION_AEGIS_TEXT,
+            activatedAbilities: [
+                {
+                    id: "assimilation-aegis-equip",
+                    oracleText: "Equip {2}",
+                    cost: { mana: { generic: 2 } },
+                    sorcerySpeedOnly: true,
+                    targetRequirement: {
+                        type: "Creature",
+                        count: 1,
+                        controller: "you",
+                    },
+                    useStack: true,
+                    effects: [{ op: "attach", target: { target: 0 } }],
+                },
+            ],
+            triggerDescriptors: [
+                {
+                    id: "assimilation-aegis-trigger",
+                    oracleText:
+                        "When this Equipment enters, exile up to one target creature until this Equipment leaves the battlefield.",
+                    head: { kind: "entered", scope: "self" },
+                    targetRequirement: {
+                        type: "Creature",
+                        count: { min: 0, max: 1 },
+                    },
+                    effects: [
+                        {
+                            op: "exileWithAttachments",
+                            target: { target: 0 },
+                            linkToSource: true,
+                        },
+                    ],
+                },
+                {
+                    id: "assimilation-aegis-trigger-2",
+                    oracleText:
+                        "Whenever this Equipment becomes attached to a creature, for as long as this Equipment remains attached to it, that creature becomes a copy of a creature card exiled with this Equipment.",
+                    head: { kind: "became-attached", hostType: "Creature" },
+                    effects: [
+                        {
+                            op: "becomeCopy",
+                            target: { ref: "$event.hostPermanent" },
+                            source: {
+                                exiledWithSource: true,
+                                types: ["Creature"],
+                            },
+                            forAsLongAs: "source-remains-attached",
+                        },
+                    ],
+                },
+                {
+                    id: "assimilation-aegis-trigger-3",
+                    oracleText:
+                        "When Assimilation Aegis leaves the battlefield, return the exiled card to the battlefield under its owner's control.",
+                    head: { kind: "left", scope: "self" },
+                    condition: { kind: "holds-exile-bundle" },
+                    effects: [{ op: "returnExiledForSource" }],
                 },
             ],
         },

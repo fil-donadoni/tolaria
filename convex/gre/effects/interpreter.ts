@@ -2582,6 +2582,41 @@ function departedObjectId(
     return undefined;
 }
 
+/** CR 607.2a — "a <type> card exiled with this": the one card of the linked
+ *  exile pile whose type line has any of `types`. Several match → the
+ *  resolving controller chooses one (suspends until answered); none →
+ *  undefined, and the reader does nothing (CR 608.2b).
+ *
+ *  DEVIATION: an exile pick reads ONE zone owner's exile, so when matching
+ *  cards sit in several owners' exile zones the choice offers only the first
+ *  owner's (APNAP order). Reaching it takes a doubled linked exile trigger
+ *  that exiled creatures of two owners. */
+function pickLinkedExileCard(
+    ctx: SpellContext,
+    types: readonly CardType[]
+): string | undefined | "suspend" {
+    const matches = ctx
+        .getCardsExiledWith(ctx.sourceInstanceId)
+        .filter((c) => c.types.some((t) => types.includes(t)));
+    if (matches.length <= 1) return matches[0]?.id;
+    const zoneOwnerId = matches[0]!.ownerId;
+    const picks = ctx.requestChoice({
+        playerId: ctx.controller,
+        // Unique per Op position: the pipeline keys on `step:choiceId`.
+        choiceId: "linked-exile-card",
+        kind: "choose-exile-card",
+        zone: "exile",
+        zoneOwnerId,
+        candidateIds: matches
+            .filter((c) => c.ownerId === zoneOwnerId)
+            .map((c) => c.id),
+        count: 1,
+        prompt: `Choose a ${types.join(" or ").toLowerCase()} card exiled with this.`,
+    });
+    if (picks === undefined) return "suspend";
+    return picks[0];
+}
+
 /** Resolves an object selector to a TargetSelection: the announced target
  *  slot, or — inside a `forEach` over permanents (issue #807) — the bare
  *  `{ ref: "$each" }` naming the current member. Returns undefined when the
@@ -4826,6 +4861,11 @@ export const OP_EXECUTORS: {
             // gone with nothing held.
             untilEvent: { kind: "source-leaves" },
         });
+        // CR 607.2a — stamp the host for a linked "exiled with this" reader.
+        // An exile CR 610.3b refused leaves nothing in exile to stamp.
+        if (op.linkToSource) {
+            ctx.linkExileToSource(target.id, ctx.sourceInstanceId);
+        }
     },
     // CR 603.7a / ADR 0028 — return every exile-and-return bundle held by
     // `$source` (the resolving ability's source). No target, no parameters:
@@ -7628,9 +7668,27 @@ export const OP_EXECUTORS: {
     // timed effect whose expiry would then fire for nothing).
     becomeCopy(ctx, op) {
         const recipient = resolveObjectRef(ctx, op.target);
-        const source = resolveObjectRef(ctx, op.source);
         // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!recipient || recipient.type !== "permanent") return;
+        const placement = {
+            permanentId: recipient.id,
+            ...(op.duration ? { duration: op.duration } : {}),
+            ...(op.forAsLongAs === "source-remains-attached"
+                ? { whileAttached: true as const }
+                : {}),
+        };
+        if ("exiledWithSource" in op.source) {
+            const picked = pickLinkedExileCard(ctx, op.source.types);
+            if (picked === "suspend") return "suspend";
+            // no-op (CR 608.2b): no card of the named type is linked.
+            if (picked === undefined) return;
+            ctx.becomeCopyOf(picked, copyOptionsFromExcept(ctx, op.except), {
+                ...placement,
+                sourceZone: "exile",
+            });
+            return;
+        }
+        const source = resolveObjectRef(ctx, op.source);
         if (
             !source ||
             (source.type !== "permanent" && source.type !== "graveyard-card")
@@ -7641,8 +7699,7 @@ export const OP_EXECUTORS: {
         // no-op (CR 101.3): nothing it names resolves, so it is ignored.
         if (recipient.id === source.id) return;
         ctx.becomeCopyOf(source.id, copyOptionsFromExcept(ctx, op.except), {
-            permanentId: recipient.id,
-            ...(op.duration ? { duration: op.duration } : {}),
+            ...placement,
             ...(source.type === "graveyard-card"
                 ? { sourceZone: "graveyard" as const }
                 : {}),

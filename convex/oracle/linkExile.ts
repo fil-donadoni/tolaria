@@ -86,6 +86,13 @@ function isLinkedPileReturn(op: Record<string, unknown>): boolean {
     return op.op === "forEach" && select?.set === "exiledWithSource";
 }
 
+/** A CR 607.2a reader that copies a card of the linked pile ("a creature card
+ *  exiled with this Equipment"). */
+function isLinkedCopy(op: Record<string, unknown>): boolean {
+    const source = op.source as Record<string, unknown> | undefined;
+    return op.op === "becomeCopy" && source?.exiledWithSource === true;
+}
+
 /** The exile instruction a linked return reads back: a `moveZone` to exile. */
 function isExileMove(op: Record<string, unknown>): boolean {
     return op.op === "moveZone" && op.to === "exile";
@@ -122,7 +129,8 @@ export function linkExileAndReturn(
             (op) =>
                 BUNDLE_OPS.has(op.op as string) ||
                 isLinkedReturn(op) ||
-                isLinkedPileReturn(op)
+                isLinkedPileReturn(op) ||
+                isLinkedCopy(op)
         )
     )
         return {
@@ -186,6 +194,26 @@ export function linkExileAndReturn(
                 reason: '"cards exiled with it" names no single exile instruction this card prints (CR 607.2a)',
             };
         exiles[0].linkToSource = true;
+    }
+    // CR 607.2a — the copy reader names what the card's ONE exile instruction
+    // exiled, here the "until this leaves the battlefield" bundle (Assimilation
+    // Aegis): its host is stamped for the reader to find. Another exile
+    // instruction, a hideaway keyword or a return beside it leaves which card
+    // it names unread — refused.
+    if (ops.some(isLinkedCopy)) {
+        const exiles = ops.filter((op) => /exile/i.test(op.op as string));
+        if (
+            keywordExiles > 0 ||
+            exiles.length !== 1 ||
+            exiles[0]!.op !== "exileWithAttachments" ||
+            ops.some(isLinkedReturn) ||
+            ops.some(isLinkedPileReturn)
+        )
+            return {
+                ok: false,
+                reason: '"a card exiled with this" names no single exile instruction this card prints (CR 607.2a)',
+            };
+        exiles[0]!.linkToSource = true;
     }
     return {
         ok: true,
