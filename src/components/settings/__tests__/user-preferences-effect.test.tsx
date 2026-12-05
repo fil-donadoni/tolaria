@@ -8,6 +8,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, cleanup } from "@testing-library/react";
 import UserPreferencesEffect from "../user-preferences-effect";
+import {
+    getMotionPreference,
+    resetMotionPreferenceForTests,
+} from "~/lib/motion-allowed";
 
 const useQueryMock = vi.fn();
 const useMutationMock = vi.fn();
@@ -34,6 +38,14 @@ afterEach(() => {
 });
 
 describe("UserPreferencesEffect", () => {
+    it("publishes the saved motion preference to the useMotionAllowed store (issue #11672)", () => {
+        resetMotionPreferenceForTests();
+        useQueryMock.mockReturnValue({ motion: "reduced" });
+        render(<UserPreferencesEffect />);
+        expect(getMotionPreference()).toBe("reduced");
+        resetMotionPreferenceForTests();
+    });
+
     it("renders nothing", () => {
         useQueryMock.mockReturnValue(null);
         const { container } = render(<UserPreferencesEffect />);

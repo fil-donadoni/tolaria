@@ -2,12 +2,16 @@ import { useEffect } from "react";
 import { useUserPreferences } from "~/hooks/useUserPreferences";
 import { applyDocumentPreferences } from "~/lib/user-preferences";
 import { setPreviewPreferenceDefault } from "~/lib/preview-preference-store";
+import { setMotionPreference } from "~/lib/motion-allowed";
 
 /**
  * Renders nothing. Publishes the signed-in user's Settings (issue #2595) to
  * the two mechanisms their consumers read:
  *  - density/motion onto `<html>` as `[data-density]`/`[data-motion]` — the
  *    CSS layer `src/index.css` reads (`applyDocumentPreferences`).
+ *  - the motion preference into `~/lib/motion-allowed`, which
+ *    `useMotionAllowed` (issue #11672) combines with the OS setting — the
+ *    one answer to "may this animate?" for JS-driven animation.
  *  - the card-preview default into `~/lib/preview-preference-store` — the
  *    module-level seed `CardPreviewBody` reads at mount
  *    (`getPreviewPreferenceDefault`, `src/components/cards/card-preview-body.tsx`).
@@ -28,6 +32,7 @@ export default function UserPreferencesEffect() {
 
     useEffect(() => {
         applyDocumentPreferences(document.documentElement, density, motion);
+        setMotionPreference(motion);
     }, [density, motion]);
 
     useEffect(() => {
