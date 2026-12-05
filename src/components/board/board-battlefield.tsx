@@ -497,13 +497,34 @@ export default function BoardBattlefield({
         (ctx.phase === "DECLARE_BLOCKERS" ||
             ctx.phase === "FIRST_STRIKE_DAMAGE" ||
             ctx.phase === "COMBAT_DAMAGE") &&
-        attackCombat?.blockersConfirmed !== undefined;
-    const opposingCreatures = blocksStanding
-        ? allPlayers
-              .filter((p) => p.id !== player.id)
-              .flatMap((p) => p.battlefield)
-              .filter((c) => rowClassifier.bandOf(c) === "creatures")
+        Object.keys(attackCombat?.blockerAssignments ?? {}).length > 0;
+    // The opposing creature row as it is DRAWN (attachments folded into their
+    // host, identical creatures fanned, phased-out ones counted apart).
+    const opposingCreatureGroups = blocksStanding
+        ? groupBattlefield(
+              allPlayers
+                  .filter((p) => p.id !== player.id)
+                  .flatMap((p) => p.battlefield)
+                  .filter(
+                      (c) =>
+                          !(
+                              c.attachedTo &&
+                              hostExistsAnywhere.has(c.attachedTo)
+                          ) && rowClassifier.bandOf(c) === "creatures"
+                  ),
+              attachedAurasByHost,
+              stackingDisabled,
+              undefined,
+              attackKeyOf
+          )
         : [];
+    const opposingPhasedCreatures = blocksStanding
+        ? (ctx.phasedOutCards ?? []).filter(
+              (c) =>
+                  c.controllerId !== player.id &&
+                  rowClassifier.bandOf(c) === "creatures"
+          ).length
+        : 0;
     const {
         creatureGroups,
         landGroups,
@@ -527,15 +548,6 @@ export default function BoardBattlefield({
             else if (rowClassifier.backRowRank(card) === 0) lands.push(card);
             else others.push(card);
         }
-        // Issue #11665 — while blocks stand (declare blockers through combat
-        // damage) each blocker faces its attacker; view-only reorder.
-        const facingCreatures = blocksStanding
-            ? arrangeBlockersFacingAttackers(
-                  creatures,
-                  opposingCreatures,
-                  attackCombat?.blockerAssignments
-              )
-            : creatures;
         // Collapse identical, interchangeable permanents into fanned
         // permanent stacks BEFORE layout (PRD #621, #623). Group each band
         // independently so a stack never spans the creature/back-row split;
@@ -543,13 +555,27 @@ export default function BoardBattlefield({
         // slot. CR 601.2d — while a divide-as-you-choose selection is active
         // (Pyrokinesis), un-stack so every identical instance gets its own slot
         // and its own on-card damage stepper.
-        const creatureGroups = groupBattlefield(
-            facingCreatures,
+        const baseCreatureGroups = groupBattlefield(
+            creatures,
             attachedAurasByHost,
             stackingDisabled,
             arrivalDeferIds,
             attackKeyOf
         );
+        // Issue #11665 — while blocks stand (declare blockers through combat
+        // damage) each blocker faces its attacker; view-only reorder of the
+        // GROUPED rows (what is drawn), so fans count as one slot.
+        const creatureGroups = blocksStanding
+            ? arrangeBlockersFacingAttackers(
+                  baseCreatureGroups,
+                  opposingCreatureGroups,
+                  attackCombat?.blockerAssignments,
+                  myPhasedCards.filter(
+                      (c) => rowClassifier.bandOf(c) === "creatures"
+                  ).length,
+                  opposingPhasedCreatures
+              )
+            : baseCreatureGroups;
         const landGroups = groupBattlefield(
             lands,
             attachedAurasByHost,
