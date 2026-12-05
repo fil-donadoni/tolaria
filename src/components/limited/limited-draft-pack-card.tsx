@@ -8,20 +8,17 @@ import type { BoosterDragData } from "./limitedDraftDrag";
 
 type DraftPackCard = NonNullable<LimitedEventSeatView["currentPack"]>[number];
 
-/** One pickable card in the pack in front of the viewer (PRD #1107, issue
- *  #1112; gestures per ADR 0060, issue #1248 — re-worked by issue #2861 for
- *  desktop's card-context-menu regime, retired by issue #11658; double-click
- *  restored on desktop by issue #2894 after #2861 retired it):
+/** One pickable card in the pack in front of the viewer (PRD #1107; gestures
+ *  per ADR 0060; the desktop pack menu was retired by issue #11658):
  *
  *  - single click → always SELECTS (`onSelect`) — never commits a Pick by
  *    itself and opens no menu (issue #11658). The Selected Card is what a
- *    timer expiry Auto-Picks (issue #1249); on desktop the pool header's
+ *    timer expiry Auto-Picks (ADR 0095); on desktop the pool header's
  *    "Pick <card>" button confirms it.
  *  - double click → commits the Pick (`onPick`) into the card's Mana-Value
- *    column by default, on BOTH phone and desktop (issue #2894).
+ *    column by default, on BOTH phone and desktop.
  *  - right click → phone opens the "Pick" / "Pick to sideboard" context menu
- *    (`onOpenContextMenu`). Desktop has NO handler at all (issue #2889,
- *    reverting part of #2861): a real right-click means the app's ordinary
+ *    (`onOpenContextMenu`). Desktop has NO handler at all (issue #2889): a real right-click means the app's ordinary
  *    anchored card preview everywhere else, and the Draft Room does not get
  *    to be a special case — this component neither intercepts the event nor
  *    calls `preventDefault`, so `CardImage`'s own `CardPreview` (its

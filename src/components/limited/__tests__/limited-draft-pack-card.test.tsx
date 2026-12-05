@@ -1,10 +1,8 @@
-// Booster pick gestures (ADR 0060, issue #1248; re-worked for the desktop
-// card-context-menu regime by issue #2861, partially reverted by issue
-// #2889, double-click restored on desktop by issue #2894). Load-bearing: a
-// single click must NEVER commit a Pick — only select (issue #11658 retired
-// the desktop pack menu; the pool header's Pick button confirms). Double-click commits on BOTH phone and desktop
-// — the desktop menu ("Pick"/"→ Side"/"Inspect") and drag-and-drop stay
-// available alongside it. Real right-click opens the phone's old menu —
+// Booster pick gestures (ADR 0060; the desktop pack menu retired by issue
+// #11658). Load-bearing: a single click must NEVER commit a Pick — only
+// select; the pool header's Pick button confirms. Double-click commits on
+// BOTH phone and desktop, drag-and-drop stays available. Real right-click
+// opens the phone's old menu —
 // desktop has NO handler at all (issue #2889): it falls through to the
 // app's ordinary `CardPreview` pin, same as everywhere else. This component
 // itself only reacts to whether `onPick` is passed at all — the phone/
