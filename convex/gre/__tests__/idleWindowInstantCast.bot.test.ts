@@ -14,13 +14,15 @@ import {
     makeState,
     pushSpell,
 } from "../../cards/__tests__/setup.helper";
-import type { Move } from "../moves";
-import { isIdleWindowInstantCast } from "../search";
+import { DEFAULT_EVAL_WEIGHTS } from "../ai/evalWeights";
+import { enumerateMoves, type Move } from "../moves";
+import { isIdleWindowInstantCast, selectRolloutMove } from "../search";
 import type { GameState } from "../state";
 
 const BOLT = getCardByName("Lightning Bolt").id; // {R} instant
 const PRIEST = getCardByName("Containment Priest").id; // {1}{W} flash creature
 const BEARS = getCardByName("Grizzly Bears").id;
+const MOUNTAIN = getCardByName("Mountain").id;
 
 function inHand(cardId: string, id: string) {
     return makeInstance(cardId, {
@@ -129,5 +131,59 @@ describe("isIdleWindowInstantCast — the rollout's idle-window guard (issue #10
                 kind: "pass",
             })
         ).toBe(false);
+    });
+});
+
+/** The opponent's upkeep, stack empty: the Bot (p1) holds Lightning Bolt and
+ *  the untapped Mountain that pays for it, the opponent has a Grizzly Bears. */
+function upkeepWithBolt(): GameState {
+    return makeState({
+        phase: "UPKEEP",
+        turn: 4,
+        activePlayerId: "p2",
+        priorityPlayerId: "p1",
+        players: [
+            makePlayer("p1", {
+                hand: [inHand(BOLT, "bolt")],
+                battlefield: [
+                    makeInstance(MOUNTAIN, {
+                        controllerId: "p1",
+                        ownerId: "p1",
+                        id: "mountain",
+                    }),
+                ],
+            }),
+            makePlayer("p2", { battlefield: [oppBears()] }),
+        ],
+    });
+}
+
+/** The greedy pick between `pass` and Bolt on the Bears. The penalty is set
+ *  far above any reward gap, so whether the guard is read decides the pick
+ *  alone; `rng` 0 takes the first of a tie. */
+function greedyUpkeepPick(guard: number): Move {
+    const state = upkeepWithBolt();
+    const moves = enumerateMoves(state, "p1").filter(
+        (m) =>
+            m.kind === "pass" ||
+            (m.kind === "cast-spell" &&
+                m.cardInstanceId === "bolt" &&
+                m.targets?.some((t) => "id" in t && t.id === "bears"))
+    );
+    expect(moves.map((m) => m.kind).sort()).toEqual(["cast-spell", "pass"]);
+    return selectRolloutMove(state, "p1", "p1", moves, () => 0, {
+        ...DEFAULT_EVAL_WEIGHTS,
+        rolloutGuardrailPenalty: 10,
+        rolloutIdleCastGuard: guard,
+    });
+}
+
+describe("selectRolloutMove — reads the idle-window guard (issue #10371)", () => {
+    it("casts Bolt at the Bears in the opponent's upkeep with the guard off", () => {
+        expect(greedyUpkeepPick(0).kind).toBe("cast-spell");
+    });
+
+    it("holds Bolt in the same window with the guard on", () => {
+        expect(greedyUpkeepPick(1).kind).toBe("pass");
     });
 });
