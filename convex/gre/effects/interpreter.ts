@@ -2587,10 +2587,9 @@ function departedObjectId(
  *  resolving controller chooses one (suspends until answered); none →
  *  undefined, and the reader does nothing (CR 609.3).
  *
- *  DEVIATION: an exile pick reads ONE zone owner's exile, so when matching
- *  cards sit in several owners' exile zones the choice offers only the first
- *  owner's (APNAP order). Reaching it takes a doubled linked exile trigger
- *  that exiled creatures of two owners. tracked-by: #11828 */
+ *  The pile is linked to the SOURCE, not to an owner: a doubled linked exile
+ *  trigger can put creatures of two owners in it, so the pick spans every
+ *  player's exile (`allControllers`, issue #11828) and offers each match. */
 function pickLinkedExileCard(
     ctx: SpellContext,
     types: readonly CardType[]
@@ -2599,17 +2598,14 @@ function pickLinkedExileCard(
         .getCardsExiledWith(ctx.sourceInstanceId)
         .filter((c) => c.types.some((t) => types.includes(t)));
     if (matches.length <= 1) return matches[0]?.id;
-    const zoneOwnerId = matches[0]!.ownerId;
     const picks = ctx.requestChoice({
         playerId: ctx.controller,
         // Unique per Op position: the pipeline keys on `step:choiceId`.
         choiceId: "linked-exile-card",
         kind: "choose-exile-card",
         zone: "exile",
-        zoneOwnerId,
-        candidateIds: matches
-            .filter((c) => c.ownerId === zoneOwnerId)
-            .map((c) => c.id),
+        allControllers: true,
+        candidateIds: matches.map((c) => c.id),
         count: 1,
         prompt: `Choose a ${types.join(" or ").toLowerCase()} card exiled with this.`,
     });

@@ -22,3 +22,20 @@ export function isExileChoiceActive(
     const zoneOwner = choice.zoneOwnerId ?? choice.playerId;
     return player.id === zoneOwner;
 }
+
+/** The cards an exile pick shows in its pile. A pick spanning every exile
+ *  (`allControllers`, "a creature card exiled with this" whose linked pile
+ *  holds cards of two owners, CR 607.2a / issue #11828) still has ONE
+ *  surface — the chooser's own forced grid — so that two piles never fight
+ *  over one modal; it lists every player's exile, each pile's candidates
+ *  clickable through the shared `candidateIds`. Mirrors
+ *  `graveyardChoiceCards`. */
+export function exileChoiceCards<C>(
+    choice: Pick<PendingChoice, "allControllers"> | undefined,
+    player: { exile: C[] },
+    allPlayers: readonly { exile: C[] }[]
+): C[] {
+    return choice?.allControllers
+        ? allPlayers.flatMap((p) => p.exile)
+        : player.exile;
+}

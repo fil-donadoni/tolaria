@@ -47,6 +47,7 @@ import { outsideGamePool } from "./outsideGame";
 import { tryGetDefinition } from "../cards";
 import { copyExceptName } from "../cards/cardNames";
 import { damageSourceChoicePool } from "./damageSourceChoice";
+import { choiceSpansAllExiles } from "./zonePickEligibility";
 import {
     applyMulliganBottomChoice,
     applyOpeningHandChoice,
@@ -377,10 +378,15 @@ function assertZonePickLegal(
         // filter (typically `hasCounter`). Exile is public (CR 400.2);
         // eligibility is the snapshot taken when the choice was raised,
         // carried verbatim in `candidateIds`, mirroring the graveyard branch.
+        // CR 607.2a (issue #11828) — a linked pile spans its cards' owners, so
+        // an `allControllers` pick reads every player's exile.
+        const exilePool: CardInstanceState[] = choiceSpansAllExiles(head)
+            ? state.players.flatMap((p) => p.exile)
+            : zoneOwner.exile;
         const idList6 = args.cardInstanceIds;
         for (let i = 0; i < idList6.length; i++) {
             const id = idList6[i];
-            if (!zoneOwner.exile.find((c: CardInstanceState) => c.id === id)) {
+            if (!exilePool.find((c: CardInstanceState) => c.id === id)) {
                 throw new Error("Card not in exile");
             }
             if (head.candidateIds && !head.candidateIds.includes(id)) {
