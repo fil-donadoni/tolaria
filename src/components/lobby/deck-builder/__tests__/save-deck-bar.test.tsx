@@ -105,3 +105,45 @@ describe("SaveDeckBar — onBack/legality (issue #2056 defect 3 amplification)",
         expect(container.querySelector('[role="status"]')).toBeNull();
     });
 });
+
+// Issue #11657: Undo button beside the save status.
+describe("SaveDeckBar — Undo (issue #11657)", () => {
+    it("is disabled when there is nothing to undo", () => {
+        const onUndo = vi.fn();
+        const { getByText } = render(
+            <SaveDeckBar
+                name="D"
+                onChangeName={vi.fn()}
+                onDone={vi.fn()}
+                cardCount={0}
+                undo={{ canUndo: false, onUndo }}
+            />
+        );
+        const btn = getByText("Undo") as HTMLButtonElement;
+        expect(btn.disabled).toBe(true);
+    });
+
+    it("calls onUndo when enabled and omits the button without a spec", () => {
+        const onUndo = vi.fn();
+        const { getByText, queryByText, rerender } = render(
+            <SaveDeckBar
+                name="D"
+                onChangeName={vi.fn()}
+                onDone={vi.fn()}
+                cardCount={1}
+                undo={{ canUndo: true, onUndo }}
+            />
+        );
+        fireEvent.click(getByText("Undo"));
+        expect(onUndo).toHaveBeenCalledTimes(1);
+        rerender(
+            <SaveDeckBar
+                name="D"
+                onChangeName={vi.fn()}
+                onDone={vi.fn()}
+                cardCount={1}
+            />
+        );
+        expect(queryByText("Undo")).toBeNull();
+    });
+});

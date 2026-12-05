@@ -2,6 +2,7 @@ import type { CardPrinting } from "@convex/cards/catalogue";
 import { useBasicLandArtPreference } from "~/hooks/useBasicLandArtPreference";
 import { useBasicLandPreferenceRows } from "~/lib/useBasicLandPreferenceRows";
 import { useDeckPrintResolver } from "~/lib/useDeckPrintResolver";
+import { useDeckUndo } from "~/hooks/useDeckUndo";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { DragDropManager } from "@dnd-kit/dom";
 import {
@@ -286,6 +287,10 @@ export default function DeckBuilder({
                       },
         });
 
+    // Undo (issue #11657): add / remove / move gestures below go through
+    // `trackedUpdate`; metadata and column-structure edits stay on `updateDeck`.
+    const { trackedUpdate, undo, canUndo } = useDeckUndo(deck, updateDeck);
+
     // The card search is pre-filtered to the deck's Format allowed sets (issue
     // #514): the builder only surfaces legally-includable prints. Discovery
     // only — the authoritative legality check is `validateDeck`.
@@ -354,7 +359,7 @@ export default function DeckBuilder({
      *  one implementation rather than four. */
     const updateMaindeckLayout = useCallback(
         (edit: (layout: ColumnLayout) => ColumnLayout) => {
-            updateDeck((d) => {
+            trackedUpdate((d) => {
                 const current = fromStoredDeckColumnLayout(d.layout, {
                     maindeck: mainView,
                     sideboard: sideView,
@@ -367,7 +372,7 @@ export default function DeckBuilder({
                 };
             });
         },
-        [updateDeck, mainView, sideView]
+        [trackedUpdate, mainView, sideView]
     );
 
     // Manual Columns (ADR 0075 §2, issue #1626). The engine mints the
@@ -543,7 +548,7 @@ export default function DeckBuilder({
             count = 1,
             definitionId?: string
         ) => {
-            updateDeck((d) => ({
+            trackedUpdate((d) => ({
                 ...d,
                 cards: [
                     ...d.cards,
@@ -555,22 +560,22 @@ export default function DeckBuilder({
                 ],
             }));
         },
-        [updateDeck]
+        [trackedUpdate]
     );
 
     const handleAddSideboard = useCallback(
         (cardId: string, cardName: string) => {
-            updateDeck((d) => ({
+            trackedUpdate((d) => ({
                 ...d,
                 sideboard: [...d.sideboard, { cardId, cardName }],
             }));
         },
-        [updateDeck]
+        [trackedUpdate]
     );
 
     const handleRemove = useCallback(
         (cardId: string) => {
-            updateDeck((d) => {
+            trackedUpdate((d) => {
                 const idx = d.cards.findIndex((c) => c.cardId === cardId);
                 if (idx < 0) return d;
                 const next = [...d.cards];
@@ -578,7 +583,7 @@ export default function DeckBuilder({
                 return { ...d, cards: next };
             });
         },
-        [updateDeck]
+        [trackedUpdate]
     );
 
     /** The Add-Basic bar's remove gesture (issue #1627, PR #2320 review B1) —
@@ -591,7 +596,7 @@ export default function DeckBuilder({
      *  counted by the bar and untouchable by it. */
     const handleRemoveBasic = useCallback(
         (subtype: BasicLandSubtype) => {
-            updateDeck((d) => {
+            trackedUpdate((d) => {
                 const idx = findBasicLandRemovalIndex(d.cards, subtype);
                 if (idx < 0) return d;
                 const next = [...d.cards];
@@ -599,12 +604,12 @@ export default function DeckBuilder({
                 return { ...d, cards: next };
             });
         },
-        [updateDeck]
+        [trackedUpdate]
     );
 
     const handleRemoveSideboard = useCallback(
         (cardId: string) => {
-            updateDeck((d) => {
+            trackedUpdate((d) => {
                 const idx = d.sideboard.findIndex((c) => c.cardId === cardId);
                 if (idx < 0) return d;
                 const next = [...d.sideboard];
@@ -612,12 +617,12 @@ export default function DeckBuilder({
                 return { ...d, sideboard: next };
             });
         },
-        [updateDeck]
+        [trackedUpdate]
     );
 
     const handleMoveToSideboard = useCallback(
         (cardId: string) => {
-            updateDeck((d) => {
+            trackedUpdate((d) => {
                 const split = moveToSideboard(
                     { cards: d.cards, sideboard: d.sideboard },
                     cardId
@@ -625,12 +630,12 @@ export default function DeckBuilder({
                 return { ...d, cards: split.cards, sideboard: split.sideboard };
             });
         },
-        [updateDeck]
+        [trackedUpdate]
     );
 
     const handleMoveToMaindeck = useCallback(
         (cardId: string) => {
-            updateDeck((d) => {
+            trackedUpdate((d) => {
                 const split = moveToMaindeck(
                     { cards: d.cards, sideboard: d.sideboard },
                     cardId
@@ -638,7 +643,7 @@ export default function DeckBuilder({
                 return { ...d, cards: split.cards, sideboard: split.sideboard };
             });
         },
-        [updateDeck]
+        [trackedUpdate]
     );
 
     // A Maindeck column drag records a Card Pin on the Maindeck's Layout
@@ -669,13 +674,13 @@ export default function DeckBuilder({
     // Sideboard; unresolved lines were already surfaced by the dialog.
     const handleImport = useCallback(
         (parsed: ParsedDecklist) => {
-            updateDeck((d) => ({
+            trackedUpdate((d) => ({
                 ...d,
                 cards: [...d.cards, ...parsed.cards],
                 sideboard: [...d.sideboard, ...parsed.sideboard],
             }));
         },
-        [updateDeck]
+        [trackedUpdate]
     );
 
     const handleDone = useCallback(async () => {
@@ -1016,7 +1021,7 @@ export default function DeckBuilder({
                 };
             });
         },
-        [updateDeck, deck, mainView, sideView, recordBasicLandArt]
+        [trackedUpdate, deck, mainView, sideView, recordBasicLandArt]
     );
 
     return (
@@ -1269,6 +1274,7 @@ export default function DeckBuilder({
                 cardCount: deck.cards.length,
                 onChangeName: setName,
                 onDelete: onDelete ? () => setConfirmDelete(true) : undefined,
+                undo: { canUndo, onUndo: undo },
             }}
             overlays={
                 <>
