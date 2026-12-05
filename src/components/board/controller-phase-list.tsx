@@ -1,3 +1,4 @@
+import { CloseButton } from "~/components/ui/close-button";
 import { useGameContext } from "~/hooks/useGameContext";
 import { useSkipPhasePreferences } from "~/hooks/useSkipPhasePreferences";
 import { isSkippablePhase } from "~/lib/skip-phase-prefs";
@@ -54,14 +55,7 @@ export default function ControllerPhaseList({
                 <span className="text-[10px] font-semibold uppercase leading-none tracking-[0.16em] text-text-muted">
                     Turn {turn} — Phases{combatMarker}
                 </span>
-                <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label="Close phase list"
-                    className="cursor-pointer text-sm text-text-muted hover:text-text"
-                >
-                    ✕
-                </button>
+                <CloseButton aria-label="Close phase list" onClick={onClose} />
             </div>
 
             {/* Column heads aligned to the rows below: a YOU head over the

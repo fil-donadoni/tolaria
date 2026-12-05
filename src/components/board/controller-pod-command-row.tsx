@@ -1,3 +1,4 @@
+import { Button } from "~/components/ui/button";
 import type { ReactNode } from "react";
 import { FastForward, Hand } from "lucide-react";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
@@ -5,17 +6,8 @@ import { Keycap } from "~/components/ui/keycap";
 import type { ControllerAction } from "~/hooks/useControllerActions";
 import { usePrimaryClickGuard } from "~/hooks/usePrimaryClickGuard";
 import { ariaKeyShortcuts } from "~/lib/hotkeys";
+import { controllerSecondaryVariant } from "~/lib/controller-action-tone";
 import type { PodCommandSlots } from "~/lib/controller-action-slots";
-import {
-    CONTROLLER_PRIMARY_TONE,
-    CONTROLLER_SECONDARY_TONE,
-} from "~/lib/controller-action-tone";
-
-/** The quiet edge every non-CTA control in the row wears (the portrait
- *  command row's register — `border-strong`, a CONTROL boundary at ≥3:1). */
-const EDGE = "border border-border-strong bg-surface-base/85";
-
-const ICON_BUTTON = `flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full ${EDGE} text-text-muted shadow-lg transition-colors hover:text-text disabled:cursor-default disabled:opacity-30`;
 
 /** `aria-keyshortcuts` for a labelled control, from the declaration its
  *  keycap draws (issue #9833). */
@@ -71,13 +63,17 @@ export default function ControllerPodCommandRow({
                                 label={chip.label}
                                 description={chip.description}
                                 trigger={
-                                    <button
+                                    <Button
                                         type="button"
                                         data-controller-pod-chip={chip.key}
                                         onClick={chip.onClick}
                                         disabled={chip.disabled}
                                         aria-keyshortcuts={keyShortcuts(chip)}
-                                        className={`flex h-7 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full border px-2 text-[10px] font-semibold transition-opacity disabled:cursor-default disabled:opacity-40 ${CONTROLLER_SECONDARY_TONE[chip.tone]}`}
+                                        variant={controllerSecondaryVariant(
+                                            chip.tone
+                                        )}
+                                        size="small"
+                                        className="flex-1"
                                     >
                                         <span className="truncate">
                                             {chip.label}
@@ -85,7 +81,7 @@ export default function ControllerPodCommandRow({
                                         {chip.shortcut && (
                                             <Keycap hotkey={chip.shortcut} />
                                         )}
-                                    </button>
+                                    </Button>
                                 }
                             />
                         ))}
@@ -106,23 +102,25 @@ export default function ControllerPodCommandRow({
                     label={pill.label}
                     description={pill.description}
                     trigger={
-                        <button
+                        <Button
                             type="button"
                             data-controller-primary={pill.mark}
                             onClick={guardClick(pillAction?.onClick)}
                             disabled={!pillAction || pillAction.disabled}
                             aria-keyshortcuts={keyShortcuts(pillAction)}
-                            className={`flex h-11 min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full px-3 text-display text-sm transition-all disabled:cursor-default ${
+                            variant={
                                 isCta && pillAction
-                                    ? `shadow-[0_4px_18px_rgba(0,0,0,0.45)] disabled:opacity-40 disabled:shadow-none ${CONTROLLER_PRIMARY_TONE[pillAction.tone]}`
-                                    : `${EDGE} text-text-muted shadow-lg disabled:opacity-80`
-                            }`}
+                                    ? pillAction.tone
+                                    : "secondary"
+                            }
+                            size="large"
+                            className="min-w-0 flex-1"
                         >
                             <span className="truncate">{pill.label}</span>
                             {isCta && pillAction?.shortcut && (
                                 <Keycap hotkey={pillAction.shortcut} />
                             )}
-                        </button>
+                        </Button>
                     }
                 />
 
@@ -131,16 +129,17 @@ export default function ControllerPodCommandRow({
                     description={passTurn?.description}
                     hotkey={passTurn?.shortcut}
                     trigger={
-                        <button
+                        <Button
                             type="button"
                             aria-label="Pass Turn"
                             data-controller-pod-pass="turn"
                             onClick={passTurn?.onClick}
                             disabled={!passTurn || passTurn.disabled}
-                            className={ICON_BUTTON}
+                            variant="secondary"
+                            size="icon-large"
                         >
                             <FastForward className="h-4 w-4" aria-hidden />
-                        </button>
+                        </Button>
                     }
                 />
 
@@ -149,7 +148,7 @@ export default function ControllerPodCommandRow({
                     description={passUntilAction?.description}
                     hotkey={passUntilAction?.shortcut}
                     trigger={
-                        <button
+                        <Button
                             type="button"
                             aria-label="Pass Until Action"
                             data-controller-pod-pass="until-action"
@@ -157,10 +156,11 @@ export default function ControllerPodCommandRow({
                             disabled={
                                 !passUntilAction || passUntilAction.disabled
                             }
-                            className={ICON_BUTTON}
+                            variant="secondary"
+                            size="icon-large"
                         >
                             <Hand className="h-4 w-4" aria-hidden />
-                        </button>
+                        </Button>
                     }
                 />
             </div>

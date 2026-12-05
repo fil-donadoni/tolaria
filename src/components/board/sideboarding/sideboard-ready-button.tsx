@@ -1,3 +1,4 @@
+import { Button } from "~/components/ui/button";
 import { AlertTriangle, ArrowRight, Loader2 } from "lucide-react";
 import { cn } from "~/lib/utils";
 
@@ -24,7 +25,7 @@ export default function SideboardReadyButton({
     const blocked = missing > 0;
     const canFire = !blocked && !waiting;
     return (
-        <button
+        <Button
             type="button"
             onClick={onReady}
             disabled={!canFire}
@@ -32,15 +33,17 @@ export default function SideboardReadyButton({
                 waiting ? "waiting" : blocked ? "blocked" : "ready"
             }
             data-ready-glow={canFire ? "true" : undefined}
+            variant={
+                canFire
+                    ? "primary"
+                    : blocked && !waiting
+                      ? "destructive"
+                      : "secondary"
+            }
+            size="large"
             className={cn(
-                "flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 text-base font-semibold transition-[background,transform] md:w-auto md:min-w-72",
-                canFire &&
-                    "ready-glow bg-accent text-surface-base hover:bg-accent-strong active:scale-[0.98] in-data-[motion=reduced]:animate-none",
-                blocked &&
-                    !waiting &&
-                    "cursor-not-allowed border-2 border-danger/70 bg-danger-soft text-danger-strong",
-                waiting &&
-                    "cursor-default border border-border-strong bg-surface-elevated text-text-muted"
+                "w-full md:w-auto",
+                canFire && "ready-glow in-data-[motion=reduced]:animate-none"
             )}
         >
             {waiting ? (
@@ -59,6 +62,6 @@ export default function SideboardReadyButton({
                     <ArrowRight className="size-5" strokeWidth={2.5} />
                 </>
             )}
-        </button>
+        </Button>
     );
 }

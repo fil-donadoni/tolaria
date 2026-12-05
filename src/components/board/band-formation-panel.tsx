@@ -8,6 +8,8 @@ import { extractMutationErrorMessage } from "~/lib/mutation-error";
 import { hasBandingLike, canFormBand } from "~/lib/banding";
 import { displayCardId } from "~/lib/card-utils";
 import { Panel } from "~/components/ui/panel";
+import { Button } from "~/components/ui/button";
+import { CloseButton } from "~/components/ui/close-button";
 
 /**
  * Band-formation control shown to the attacking player during attacker
@@ -92,28 +94,29 @@ export default function BandFormationPanel({
                             {ungrouped.map((c) => {
                                 const isSel = selected.includes(c.id);
                                 return (
-                                    <button
+                                    <Button
                                         key={c.id}
+                                        size="small"
+                                        variant={
+                                            isSel ? "primary" : "secondary"
+                                        }
+                                        aria-pressed={isSel}
                                         onClick={() => toggle(c.id)}
-                                        className={`px-2 py-1 rounded border ${
-                                            isSel
-                                                ? "bg-signal-pending/40 border-signal-pending"
-                                                : "bg-surface-elevated border-border-subtle"
-                                        }`}
                                     >
                                         {getDefinition(displayCardId(c)).name}
                                         {hasBandingLike(c) ? " ⟡" : ""}
-                                    </button>
+                                    </Button>
                                 );
                             })}
                         </div>
-                        <button
+                        <Button
+                            size="small"
                             disabled={!canCreate || busy}
                             onClick={handleCreate}
-                            className="px-3 py-1 rounded bg-signal-pending/40 border border-signal-pending/50 disabled:opacity-40 disabled:cursor-not-allowed mb-2"
+                            className="mb-2"
                         >
                             Create band
-                        </button>
+                        </Button>
                     </>
                 )}
                 {bands.length > 0 && (
@@ -137,13 +140,11 @@ export default function BandFormationPanel({
                                         })
                                         .join(" + ")}
                                 </span>
-                                <button
+                                <CloseButton
+                                    aria-label="Dissolve band"
                                     disabled={busy}
                                     onClick={() => handleRemove(b.bandId)}
-                                    className="text-danger-strong hover:text-parchment disabled:opacity-40"
-                                >
-                                    ✕
-                                </button>
+                                />
                             </div>
                         ))}
                     </div>

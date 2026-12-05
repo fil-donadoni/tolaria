@@ -1,3 +1,4 @@
+import { Button } from "~/components/ui/button";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { usePaginatedQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
@@ -83,12 +84,13 @@ export default function ManualLog({ gameId }: { gameId: Id<"games"> }) {
                     <div className="text-xs text-white/30">Loading...</div>
                 )}
                 {status === "CanLoadMore" && (
-                    <button
+                    <Button
+                        variant="ghost"
+                        size="small"
                         onClick={() => handleLoadMore(20)}
-                        className="text-xs text-white/40 hover:text-white/70 mb-1 underline"
                     >
                         Load earlier
-                    </button>
+                    </Button>
                 )}
                 {reversed.map((entry, i) => (
                     <div

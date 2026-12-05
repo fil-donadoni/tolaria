@@ -28,8 +28,9 @@ describe("DivideTargetStepper touch target (#1770 mobile QA sweep)", () => {
             screen.getByLabelText("Assign one less"),
             screen.getByLabelText("Assign one more"),
         ]) {
-            expect(btn.className).toContain("w-11");
-            expect(btn.className).toContain("h-11");
+            // The shared icon button's `--touch-min` floor (issue #11627).
+            expect(btn.className).toContain("min-h-[var(--touch-min)]");
+            expect(btn.className).toContain("min-w-[var(--touch-min)]");
         }
     });
 

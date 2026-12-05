@@ -1,3 +1,4 @@
+import { Button } from "~/components/ui/button";
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { TAP_STAGE_KEEP_ATTR } from "~/hooks/useTapStageConfirm";
@@ -63,12 +64,11 @@ export default function HandCardConfirmPill({
     // handlers — and the card's click handler would re-stage the card the
     // instant the pill un-staged it. The pill owns its gestures outright.
     return createPortal(
-        <button
+        <Button
             ref={pillRef}
             type="button"
             {...{ [TAP_STAGE_KEEP_ATTR]: "" }}
             data-hand-confirm-pill=""
-            className="fixed z-modal min-h-11 min-w-24 rounded-full border border-accent-strong bg-accent px-5 text-sm text-display tracking-wide text-surface-base shadow-[0_8px_24px_rgba(0,0,0,0.55)]"
             style={{
                 left: pos?.left ?? 0,
                 top: pos?.top ?? 0,
@@ -80,9 +80,12 @@ export default function HandCardConfirmPill({
                 e.stopPropagation();
                 onConfirm(e);
             }}
+            variant="primary"
+            size="large"
+            className="fixed z-modal min-w-24"
         >
             {label}
-        </button>,
+        </Button>,
         document.body
     );
 }

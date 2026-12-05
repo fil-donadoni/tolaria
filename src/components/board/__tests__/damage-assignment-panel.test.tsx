@@ -283,8 +283,10 @@ describe("DamageAssignmentPanel effective-power budget (issue #366)", () => {
             continuousEffects
         );
         for (const btn of [...getAllByText("-"), ...getAllByText("+")]) {
-            expect(btn.className).toContain("w-11");
-            expect(btn.className).toContain("h-11");
+            // The shared icon button carries the touch floor: 44px on a
+            // coarse pointer (`--touch-min`), the declared size otherwise.
+            expect(btn.className).toContain("min-h-[var(--touch-min)]");
+            expect(btn.className).toContain("min-w-[var(--touch-min)]");
         }
     });
 });

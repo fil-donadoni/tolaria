@@ -1,3 +1,4 @@
+import { Button } from "~/components/ui/button";
 import type { SideboardPoolRow } from "~/lib/sideboard-pool";
 import SideboardChangeChip from "./sideboard-change-chip";
 
@@ -32,14 +33,15 @@ export default function SideboardChanges({
                     disabled={disabled}
                 />
             ))}
-            <button
+            <Button
+                variant="ghost"
+                size="small"
                 type="button"
                 onClick={onReset}
                 disabled={disabled}
-                className="ml-1 text-xs text-text-muted underline-offset-4 hover:text-parchment hover:underline disabled:pointer-events-none"
             >
                 Reset
-            </button>
+            </Button>
         </div>
     );
 }

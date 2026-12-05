@@ -1,3 +1,4 @@
+import { Button } from "~/components/ui/button";
 /** `[−] N [+]` dial for divide-as-you-choose damage (CR 601.2d, ADR 0007
  *  semantic tokens). Rendered inline in the divide dialog beneath each legal
  *  target (Pyrokinesis / Fire Covenant): the player sets each target's share
@@ -30,8 +31,6 @@ export default function DivideTargetStepper({
     // interactive edge (`control-edge-usage.test.ts`, issue #2727 round-2
     // review — the sweep cannot see a lowercase local like this one, so this
     // is a by-hand fix, not one the guard caught).
-    const btn =
-        "flex w-11 h-11 items-center justify-center rounded-full text-sm border border-border-strong bg-surface text-text-muted hover:border-accent hover:text-text disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer";
     const stop = (fn: () => void) => (e: React.MouseEvent) => {
         e.stopPropagation();
         fn();
@@ -41,27 +40,27 @@ export default function DivideTargetStepper({
             className="flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-surface/85 px-1.5 py-1 backdrop-blur-md"
             onClick={(e) => e.stopPropagation()}
         >
-            <button
-                type="button"
-                className={btn}
+            <Button
+                variant="secondary"
+                size="icon-large"
                 disabled={!canMinus}
                 onClick={stop(onMinus)}
                 aria-label="Assign one less"
             >
                 −
-            </button>
+            </Button>
             <span className="text-display min-w-5 text-center text-text tabular-nums">
                 {n}
             </span>
-            <button
-                type="button"
-                className={btn}
+            <Button
+                variant="secondary"
+                size="icon-large"
                 disabled={!canPlus}
                 onClick={stop(onPlus)}
                 aria-label="Assign one more"
             >
                 +
-            </button>
+            </Button>
         </div>
     );
 }
