@@ -1,17 +1,14 @@
-// Booster pick gestures (ADR 0060, issue #1248; re-worked for the desktop
-// card-context-menu regime by issue #2861, partially reverted by issue
-// #2889, double-click restored on desktop by issue #2894). Load-bearing: a
-// single click must NEVER commit a Pick — only select (and, on desktop, open
-// the menu right there too). Double-click commits on BOTH phone and desktop
-// — the desktop menu ("Pick"/"→ Side"/"Inspect") and drag-and-drop stay
-// available alongside it. Real right-click opens the phone's old menu —
+// Booster pick gestures (ADR 0060; the desktop pack menu retired by issue
+// #11658). Load-bearing: a single click must NEVER commit a Pick — only
+// select; the pool header's Pick button confirms. Double-click commits on
+// BOTH phone and desktop, drag-and-drop stays available. Real right-click
+// opens the phone's old menu —
 // desktop has NO handler at all (issue #2889): it falls through to the
 // app's ordinary `CardPreview` pin, same as everywhere else. This component
 // itself only reacts to whether `onPick` is passed at all — the phone/
 // desktop split lives entirely in the caller (`limited-draft-table.tsx`).
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { act } from "@testing-library/react";
-import { DOUBLE_CLICK_INTERVAL_MS } from "../draft-room/draftClickIntent";
 import { render, fireEvent, cleanup } from "@testing-library/react";
 import LimitedDraftPackCard from "../limited-draft-pack-card";
 
@@ -115,26 +112,33 @@ describe("LimitedDraftPackCard gestures — phone regime (onPick/onOpenContextMe
     });
 });
 
-describe("LimitedDraftPackCard gestures — desktop regime (onOpenMenu, issue #2861)", () => {
-    it("a touch / keyboard click SELECTS the card AND opens the pack menu right there, no delay", () => {
+describe("LimitedDraftPackCard gestures — desktop regime (issue #11658)", () => {
+    it("a single click only SELECTS: no pick, and no menu however long it waits", () => {
+        vi.useFakeTimers();
         const onSelect = vi.fn();
-        const onOpenMenu = vi.fn();
+        const onPick = vi.fn();
         const { getByRole } = render(
             <LimitedDraftPackCard
                 card={card}
                 selected={false}
                 isDefault={false}
                 onSelect={onSelect}
-                onOpenMenu={onOpenMenu}
+                onPick={onPick}
                 pending={false}
             />
         );
-        fireEvent.click(getByRole("button"), { clientX: 12, clientY: 34 });
+        const el = getByRole("button");
+        fireEvent.pointerDown(el, { pointerType: "mouse" });
+        fireEvent.click(el, { detail: 1 });
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
         expect(onSelect).toHaveBeenCalledWith("r0-p0-c0");
-        expect(onOpenMenu).toHaveBeenCalledWith("r0-p0-c0", 12, 34);
+        expect(onPick).not.toHaveBeenCalled();
+        expect(document.querySelector("[role=menu]")).toBeNull();
     });
 
-    it("a double click still commits the Pick alongside the menu (issue #2894)", () => {
+    it("a double click commits the Pick exactly once", () => {
         const onPick = vi.fn();
         const { getByRole } = render(
             <LimitedDraftPackCard
@@ -143,11 +147,14 @@ describe("LimitedDraftPackCard gestures — desktop regime (onOpenMenu, issue #2
                 isDefault={false}
                 onSelect={vi.fn()}
                 onPick={onPick}
-                onOpenMenu={vi.fn()}
                 pending={false}
             />
         );
-        fireEvent.doubleClick(getByRole("button"));
+        const el = getByRole("button");
+        fireEvent.click(el, { detail: 1 });
+        fireEvent.click(el, { detail: 2 });
+        fireEvent.doubleClick(el);
+        expect(onPick).toHaveBeenCalledTimes(1);
         expect(onPick).toHaveBeenCalledWith("r0-p0-c0");
     });
 
@@ -158,23 +165,15 @@ describe("LimitedDraftPackCard gestures — desktop regime (onOpenMenu, issue #2
                 selected={false}
                 isDefault={false}
                 onSelect={vi.fn()}
-                onOpenMenu={vi.fn()}
                 pending={false}
             />
         );
-        // No `onDoubleClick` handler bound at all — firing the event must not
-        // throw, and there is nothing to assert it called (no `onPick` prop
-        // even exists to spy on).
         expect(() => fireEvent.doubleClick(getByRole("button"))).not.toThrow();
     });
 
-    // Issue #2889: reverts the desktop right-click-opens-Inspect-Overlay
-    // behavior issue #2861 added — a real right-click here is untouched by
-    // this component (no `onContextMenu` prop exists to intercept it at
-    // all), so it falls through to `CardImage`'s own `CardPreview` pin,
-    // same as everywhere else in the app.
-    it("a real right click is left entirely alone — no menu, no overlay, no selection", () => {
-        const onOpenMenu = vi.fn();
+    // Issue #2889: a real right-click falls through to `CardImage`'s own
+    // `CardPreview` pin; this component binds nothing to it on desktop.
+    it("a real right click is left entirely alone — no selection", () => {
         const onSelect = vi.fn();
         const { getByRole } = render(
             <LimitedDraftPackCard
@@ -182,42 +181,16 @@ describe("LimitedDraftPackCard gestures — desktop regime (onOpenMenu, issue #2
                 selected={false}
                 isDefault={false}
                 onSelect={onSelect}
-                onOpenMenu={onOpenMenu}
                 pending={false}
             />
         );
         expect(() => fireEvent.contextMenu(getByRole("button"))).not.toThrow();
-        expect(onOpenMenu).not.toHaveBeenCalled();
         expect(onSelect).not.toHaveBeenCalled();
     });
 
     it("while pending, a click/double-click all no-op", () => {
         const onSelect = vi.fn();
-        const onOpenMenu = vi.fn();
-        const { getByRole } = render(
-            <LimitedDraftPackCard
-                card={card}
-                selected={false}
-                isDefault={false}
-                onSelect={onSelect}
-                onOpenMenu={onOpenMenu}
-                pending
-            />
-        );
-        const el = getByRole("button");
-        fireEvent.click(el);
-        fireEvent.doubleClick(el);
-        expect(onSelect).not.toHaveBeenCalled();
-        expect(onOpenMenu).not.toHaveBeenCalled();
-    });
-});
-
-describe("LimitedDraftPackCard gestures — fine pointer waits the double-click interval (issue #5396)", () => {
-    const setup = () => {
-        vi.useFakeTimers();
-        const onSelect = vi.fn();
         const onPick = vi.fn();
-        const onOpenMenu = vi.fn();
         const { getByRole } = render(
             <LimitedDraftPackCard
                 card={card}
@@ -225,80 +198,14 @@ describe("LimitedDraftPackCard gestures — fine pointer waits the double-click 
                 isDefault={false}
                 onSelect={onSelect}
                 onPick={onPick}
-                onOpenMenu={onOpenMenu}
-                pending={false}
+                pending
             />
         );
         const el = getByRole("button");
-        const click = () => {
-            fireEvent.pointerDown(el, { pointerType: "mouse" });
-            fireEvent.click(el, { clientX: 12, clientY: 34, detail: 1 });
-        };
-        return { el, click, onSelect, onPick, onOpenMenu };
-    };
-
-    it("a single click opens the menu only after the interval", () => {
-        const { click, onSelect, onOpenMenu } = setup();
-        click();
-        expect(onSelect).toHaveBeenCalledWith("r0-p0-c0");
-        expect(onOpenMenu).not.toHaveBeenCalled();
-        act(() => {
-            vi.advanceTimersByTime(DOUBLE_CLICK_INTERVAL_MS - 1);
-        });
-        expect(onOpenMenu).not.toHaveBeenCalled();
-        act(() => {
-            vi.advanceTimersByTime(1);
-        });
-        expect(onOpenMenu).toHaveBeenCalledWith("r0-p0-c0", 12, 34);
-    });
-
-    it("a double click picks once and the menu never opens", () => {
-        const { el, click, onPick, onOpenMenu } = setup();
-        click();
-        click();
+        fireEvent.click(el);
         fireEvent.doubleClick(el);
-        act(() => {
-            vi.advanceTimersByTime(DOUBLE_CLICK_INTERVAL_MS * 4);
-        });
-        expect(onPick).toHaveBeenCalledTimes(1);
-        expect(onPick).toHaveBeenCalledWith("r0-p0-c0");
-        expect(onOpenMenu).not.toHaveBeenCalled();
-    });
-
-    it("a native dblclick alone cancels the armed menu", () => {
-        const { el, click, onPick, onOpenMenu } = setup();
-        click();
-        fireEvent.doubleClick(el);
-        act(() => {
-            vi.advanceTimersByTime(DOUBLE_CLICK_INTERVAL_MS * 4);
-        });
-        expect(onPick).toHaveBeenCalledTimes(1);
-        expect(onOpenMenu).not.toHaveBeenCalled();
-    });
-
-    it("a keyboard click after a stale mouse pointerdown opens the menu at once (detail 0)", () => {
-        const { el, onOpenMenu } = setup();
-        fireEvent.pointerDown(el, { pointerType: "mouse" });
-        fireEvent.click(el, { detail: 0 });
-        expect(onOpenMenu).toHaveBeenCalledTimes(1);
-    });
-
-    it("a touch pointer opens the menu at once", () => {
-        vi.useFakeTimers();
-        const onOpenMenu = vi.fn();
-        const { getByRole } = render(
-            <LimitedDraftPackCard
-                card={card}
-                selected={false}
-                isDefault={false}
-                onSelect={vi.fn()}
-                onOpenMenu={onOpenMenu}
-                pending={false}
-            />
-        );
-        fireEvent.pointerDown(getByRole("button"), { pointerType: "touch" });
-        fireEvent.click(getByRole("button"), { clientX: 1, clientY: 2 });
-        expect(onOpenMenu).toHaveBeenCalledWith("r0-p0-c0", 1, 2);
+        expect(onSelect).not.toHaveBeenCalled();
+        expect(onPick).not.toHaveBeenCalled();
     });
 });
 

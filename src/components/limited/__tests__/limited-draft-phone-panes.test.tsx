@@ -474,28 +474,18 @@ describe("the single-mount primitives survive the layout fork (issue #2588)", ()
                 void manager.actions.stop();
             });
 
-            // The DESKTOP regime (`"stacked"`) reaches Inspect via the
-            // card's own LEFT-CLICK menu (issue #2861) — a real right-click
-            // is untouched on that regime since issue #2889, so it is no
-            // longer a way to reach the overlay. The phone regimes keep
-            // their strip's own CTA row.
-            if (layout === "stacked") {
-                fireEvent.click(
-                    document.querySelector('[aria-label^="Draft pick:"]')!
-                );
-                const menuInspect = [
-                    ...document.querySelectorAll("[role=menuitem]"),
-                ].find((el) => el.textContent === "Inspect")!;
-                fireEvent.click(menuInspect);
-            } else {
+            // The phone regimes reach Inspect through their strip's own CTA
+            // row. The DESKTOP regime (`"stacked"`) has no pack menu any more
+            // (issue #11658) and so no Inspect door on the Booster.
+            if (layout !== "stacked") {
                 const inspect = actionEls().find(
                     (el) => el.dataset.editingAction === "Inspect"
                 )!;
                 fireEvent.click(inspect);
+                expect(
+                    document.querySelectorAll("[data-inspect-overlay]").length
+                ).toBe(1);
             }
-            expect(
-                document.querySelectorAll("[data-inspect-overlay]").length
-            ).toBe(1);
         }
     );
 
@@ -516,17 +506,15 @@ describe("the single-mount primitives survive the layout fork (issue #2588)", ()
         }
     });
 
-    // Issue #2861: the desktop regime retires the real right-click menu in
-    // favour of opening the Inspect Overlay directly there — a LEFT click is
-    // what opens its menu now, and exactly one, never a second copy from a
-    // nested provider.
-    it('"stacked" mounts exactly one pack menu on a left click, and it opens no Inspect Overlay by itself', () => {
+    // Issue #11658: a left click on the desktop Booster only selects — no
+    // menu — and the one confirm slot sits in the pool header.
+    it('"stacked" opens no pack menu on a left click and mounts exactly one confirm slot', () => {
         renderTable("stacked", { selectedPickId: "r0-p0-c1" });
         fireEvent.click(document.querySelector('[aria-label^="Draft pick:"]')!);
-        expect(document.querySelectorAll("[role=menu]").length).toBe(1);
-        expect(document.querySelectorAll("[data-inspect-overlay]").length).toBe(
-            0
-        );
+        expect(document.querySelectorAll("[role=menu]").length).toBe(0);
+        expect(
+            document.querySelectorAll("[data-slot=draft-pick-confirm]").length
+        ).toBe(1);
     });
 
     it("the landscape POOL arm registers its pane drops in the same injected manager", () => {

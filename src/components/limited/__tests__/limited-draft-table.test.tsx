@@ -237,24 +237,31 @@ const menuItems = () =>
     [...document.querySelectorAll('[role="menuitem"]')] as HTMLElement[];
 
 describe("LimitedDraftTable Booster gestures — desktop regime (default, issue #2861)", () => {
-    it("a single click SELECTS the card and opens the pack menu with Pick / → Side / Inspect", () => {
+    it("a single click SELECTS the card and opens no menu (issue #11658)", () => {
+        vi.useFakeTimers();
         const { getAllByRole } = renderTable({});
         const cards = getAllByRole("button", { name: /Draft pick/ });
-        fireEvent.click(cards[0]);
+        fireEvent.pointerDown(cards[0], { pointerType: "mouse" });
+        fireEvent.click(cards[0], { detail: 1 });
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+        vi.useRealTimers();
         expect(selectDraftPickMock).toHaveBeenCalledWith({
             eventId: "event-1",
             pickId: "r0-p0-c0",
         });
         expect(submitPickMock).not.toHaveBeenCalled();
-        expect(menu()).toBeTruthy();
-        expect(menu()!.getAttribute("aria-label")).toBe(
-            "Booster 1 pick actions"
-        );
-        expect(menuItems().map((el) => el.textContent)).toEqual([
-            "Pick",
-            "→ Side",
-            "Inspect",
-        ]);
+        expect(menu()).toBeNull();
+    });
+
+    it("the pool header's confirm slot is quiet with nothing selected", () => {
+        renderTable({});
+        const slot = document.querySelector("[data-slot=draft-pick-confirm]")!;
+        expect(slot).toBeTruthy();
+        expect(
+            [...slot.querySelectorAll("button")].every((b) => b.disabled)
+        ).toBe(true);
     });
 
     it("a double click on a Booster card commits the Pick (issue #2894, restoring it on desktop)", async () => {
@@ -269,26 +276,26 @@ describe("LimitedDraftTable Booster gestures — desktop regime (default, issue 
         );
     });
 
-    it('the menu\'s "Pick" commits the Pick', async () => {
-        const { getAllByRole } = renderTable({});
-        const cards = getAllByRole("button", { name: /Draft pick/ });
-        fireEvent.click(cards[0]);
-        fireEvent.click(menuItems().find((el) => el.textContent === "Pick")!);
+    it('with a selection, the header button reads "Pick <card>" and commits it', async () => {
+        const { getByRole } = renderTable({ selectedPickId: "r0-p0-c0" });
+        const btn = getByRole("button", { name: /^Pick .+/ });
+        expect(btn.closest("[data-slot=draft-pick-confirm]")).toBeTruthy();
+        fireEvent.click(btn);
         await waitFor(() =>
             expect(submitPickMock).toHaveBeenCalledWith({
                 eventId: "event-1",
                 pickId: "r0-p0-c0",
             })
         );
-        expect(menu()).toBeNull();
     });
 
-    it('the menu\'s "→ Side" commits the Pick AND sideboards the new Pool card at the resolved poolIndex', async () => {
+    it('the header\'s "To sideboard" commits the Pick AND sideboards the new Pool card at the resolved poolIndex', async () => {
         // The seat already has 3 Pool cards — the new pick lands at index 3.
-        const { getAllByRole } = renderTable({ poolLength: 3 });
-        const cards = getAllByRole("button", { name: /Draft pick/ });
-        fireEvent.click(cards[0]);
-        fireEvent.click(menuItems().find((el) => el.textContent === "→ Side")!);
+        const { getByRole } = renderTable({
+            poolLength: 3,
+            selectedPickId: "r0-p0-c0",
+        });
+        fireEvent.click(getByRole("button", { name: "To sideboard" }));
         await waitFor(() =>
             expect(submitPickMock).toHaveBeenCalledWith({
                 eventId: "event-1",
@@ -302,36 +309,6 @@ describe("LimitedDraftTable Booster gestures — desktop regime (default, issue 
                 sideboard: true,
             })
         );
-    });
-
-    it('the menu\'s "Inspect" opens the Inspect Overlay, whose own "Pick" commits and closes it', async () => {
-        const { getAllByRole } = renderTable({});
-        const cards = getAllByRole("button", { name: /Draft pick/ });
-        fireEvent.click(cards[0]);
-        fireEvent.click(
-            menuItems().find((el) => el.textContent === "Inspect")!
-        );
-        expect(menu()).toBeNull();
-        const overlay = document.querySelector("[data-inspect-panel]");
-        expect(overlay).toBeTruthy();
-
-        const overlayActionEls = () =>
-            [
-                ...document.querySelectorAll(
-                    "[data-inspect-panel] [data-editing-action]"
-                ),
-            ] as HTMLElement[];
-        expect(
-            overlayActionEls().map((el) => el.dataset.editingAction)
-        ).toEqual(["Pick", "→ Side"]);
-        fireEvent.click(overlayActionEls()[0]);
-        await waitFor(() =>
-            expect(submitPickMock).toHaveBeenCalledWith({
-                eventId: "event-1",
-                pickId: "r0-p0-c0",
-            })
-        );
-        expect(document.querySelector("[data-inspect-panel]")).toBeNull();
     });
 
     // Issue #2889 reverts the desktop right-click-opens-Inspect-Overlay
@@ -839,7 +816,7 @@ describe("LimitedDraftTable Pool/Sideboard desktop menu (issue #2861)", () => {
     // inside that same 200ms window left the Pool's timer running, and it
     // fired afterwards and silently replaced whatever the player had already
     // moved on to.
-    it("clicking a Booster card while a Pool menu-open is still pending cancels the stale Pool timer — the Booster's menu is not later clobbered", () => {
+    it("clicking a Booster card while a Pool menu-open is still pending cancels the stale Pool timer — the Pool menu does not open over the selection", () => {
         const { getByTitle, getAllByRole } = renderTable({
             pool: boltInPool,
         });
@@ -847,16 +824,10 @@ describe("LimitedDraftTable Pool/Sideboard desktop menu (issue #2861)", () => {
 
         const boosterCards = getAllByRole("button", { name: /Draft pick/ });
         fireEvent.click(boosterCards[0]);
-        expect(menu()!.getAttribute("aria-label")).toBe(
-            "Booster 1 pick actions"
-        );
-
         act(() => {
             vi.advanceTimersByTime(1000);
         });
-        expect(menu()!.getAttribute("aria-label")).toBe(
-            "Booster 1 pick actions"
-        );
+        expect(menu()).toBeNull();
     });
 });
 
@@ -1222,9 +1193,11 @@ describe("LimitedDraftTable pick fly (issue #5397)", () => {
     });
 
     it('"→ Side" flies to the Sideboard, a distinct destination from the Pool', async () => {
-        const { getAllByRole } = renderTable({ poolLength: 3 });
-        fireEvent.click(getAllByRole("button", { name: /Draft pick/ })[0]);
-        fireEvent.click(menuItems().find((el) => el.textContent === "→ Side")!);
+        const { getByRole } = renderTable({
+            poolLength: 3,
+            selectedPickId: "r0-p0-c0",
+        });
+        fireEvent.click(getByRole("button", { name: "To sideboard" }));
         expect(flyDraftPickMock).toHaveBeenCalledWith(
             "r0-p0-c0",
             "sideboard",
