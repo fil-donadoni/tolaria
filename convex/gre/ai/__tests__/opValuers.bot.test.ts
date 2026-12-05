@@ -127,7 +127,7 @@ describe("OP_VALUERS — charter valuers (PRD #1423, issue #1426)", () => {
             expect(v.tags).toContain("self-cost");
         });
 
-        // CR 120.3a — damage to a player is that much life lost: priced per
+        // Damage to a player is that much life lost: priced per
         // life point, never at the removal-grade `damage` price, or the card
         // in hand outweighs the life its cast takes and is never cast.
         it("an opponent-only burn (via a player ref) stays positive, priced as life", () => {

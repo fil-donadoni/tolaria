@@ -1809,10 +1809,10 @@ const dealDamage: Valuer<"dealDamage"> = (op, ctx) => {
     // genuine self-cost, and an Earthquake/Flame Rift-style effect names the
     // `$each` forEach-over-players iteration variable, which hits everyone
     // (net neutral — see `isEachPlayerRef`).
-    // CR 120.3a — damage dealt to a player causes that player to lose that
-    // much life: a player-directed point is a life point (`lifeSwing`, the
-    // price `loseLife` pays and the leaf's life term realises), never the
-    // `damage` price a point aimed at a creature earns by what it kills.
+    // Damage dealt to a player causes that player to lose that much life: a
+    // player-directed point is a life point (`lifeSwing`, the price
+    // `loseLife` pays and the leaf's life term realises), never the `damage`
+    // price a point aimed at a creature earns by what it kills.
     const tags: ValueTag[] = tagScaling(scaling, "lifeSwing");
     if (isEachPlayerRef(playerRef)) {
         return { points: 0, tags };

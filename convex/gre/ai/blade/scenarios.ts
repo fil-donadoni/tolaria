@@ -36663,7 +36663,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #3350. The `replacement-order` choice is an in-tree search decision (`replacementOrderCandidates`): each option resumes the Fireball's resolution with that effect applied first, so the life gained decides — 25 against 23. A predicate, kept out of the weight fit: it pins the answer without moving a fitted weight. Proof of failure: a generator offering only the first option turns it red (0/4).",
     },
     {
-        // CR 120.3a — damage dealt to a player is that much life lost. Two
+        // Damage dealt to a player is that much life lost. Two
         // Syphon Souls ({2}{B} sorcery: 2 damage to the opponent, gain 2 life)
         // in the postcombat main, three Swamps and the land drop spent: one
         // cast a turn, so holding both queues the second a turn behind the
