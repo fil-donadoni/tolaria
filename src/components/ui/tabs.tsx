@@ -10,7 +10,8 @@ import { cn } from "@/lib/utils";
  *
  * base-ui owns the behaviour: `role="tablist"` / `tab` / `tabpanel` wired by
  * id, one tab stop, ArrowLeft / ArrowRight (Up / Down when vertical), Home /
- * End move between tabs and activate them, the inactive panels unmounted.
+ * End move between tabs and activate them (`TabsList` below), disabled tabs
+ * skipped, the inactive panels unmounted.
  * The look is the gallery's form in today's colours: a row of labels on a
  * hairline, the active one in parchment over an ivory underline, the rest
  * muted. Focus and disabled are the shared recipes (issue #11625).
@@ -28,10 +29,19 @@ function Tabs({ className, ...props }: TabsPrimitive.Root.Props) {
     );
 }
 
-function TabsList({ className, ...props }: TabsPrimitive.List.Props) {
+/** `activateOnFocus` defaults ON (WAI-ARIA APG "automatic activation"): the
+ *  panels are local and instant, so an arrow key both moves and shows — the
+ *  same contract as the segmented control. A list whose panels are costly
+ *  passes `activateOnFocus={false}` (move with arrows, Enter / Space show). */
+function TabsList({
+    className,
+    activateOnFocus = true,
+    ...props
+}: TabsPrimitive.List.Props) {
     return (
         <TabsPrimitive.List
             data-slot="tabs-list"
+            activateOnFocus={activateOnFocus}
             className={cn(
                 "flex items-end gap-5 border-b border-[var(--hairline)] data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch data-[orientation=vertical]:gap-1 data-[orientation=vertical]:border-b-0 data-[orientation=vertical]:border-r",
                 className
