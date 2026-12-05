@@ -1,7 +1,7 @@
 /**
  * The rollout's idle-window Instant guard (issue #10371): an Instant cast from
- * hand with nothing on the stack to answer and no declared attack to answer
- * into is read by the rollout default policy as discouraged — the guardrail
+ * hand at a permanent, with nothing on the stack to answer and no declared
+ * attack to answer into, is read by the rollout default policy as discouraged — the guardrail
  * penalty in the greedy pick, out of the random draw's pool. Without it the
  * `pass` edge of a held removal backs up as the same removal spent at the
  * next idle window, so "hold" never reads above "cast now".
@@ -67,9 +67,15 @@ const BOLT_BEARS: Move = {
     cardInstanceId: "bolt",
     targets: [{ type: "permanent", id: "bears" }],
 } as Move;
+const BOLT_FACE: Move = {
+    kind: "cast-spell",
+    cardInstanceId: "bolt",
+    targets: [{ type: "player", id: "p2" }],
+} as Move;
 const PRIEST_CAST: Move = {
     kind: "cast-spell",
     cardInstanceId: "priest",
+    targets: [],
 } as Move;
 
 describe("isIdleWindowInstantCast — the rollout's idle-window guard (issue #10371)", () => {
@@ -117,6 +123,15 @@ describe("isIdleWindowInstantCast — the rollout's idle-window guard (issue #10
             },
         } as Partial<GameState>);
         expect(isIdleWindowInstantCast(state, "p1", BOLT_BEARS)).toBe(false);
+    });
+
+    // An instant aimed at a player does the same thing in any window:
+    // holding it buys no later choice of target, and guarding it would keep
+    // it out of nearly every playout (a draw instant would never be cast).
+    it("does NOT read an Instant aimed at a player as idle", () => {
+        expect(
+            isIdleWindowInstantCast(window("END_STEP", "p2"), "p1", BOLT_FACE)
+        ).toBe(false);
     });
 
     it("does NOT read a Flash permanent as an Instant", () => {
