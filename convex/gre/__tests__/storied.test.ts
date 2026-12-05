@@ -26,6 +26,7 @@ import {
     hasEnduringStory,
 } from "../enduringStory";
 import { compactState, expandState } from "../serialize";
+import { buildStateFromScenario, specFromState } from "../scenarioBuilder";
 import {
     makePlayer,
     makeState,
@@ -110,14 +111,22 @@ function storiedLegend(controllerId = "p1"): CardInstanceState {
     };
 }
 
-function boardState(p1: CardInstanceState[], p2: CardInstanceState[] = []) {
+/** A two-player board; each permanent's statics are stamped as at entry
+ *  unless `stamp` is false (a board that bypassed every entry site). */
+function boardState(
+    p1: CardInstanceState[],
+    p2: CardInstanceState[] = [],
+    stamp = true
+) {
     const state = makeState({
         players: [
             makePlayer("p1", { battlefield: p1 }),
             makePlayer("p2", { battlefield: p2 }),
         ],
     });
-    for (const card of [...p1, ...p2]) beginApplyingStaticEffects(state, card);
+    if (stamp)
+        for (const card of [...p1, ...p2])
+            beginApplyingStaticEffects(state, card);
     return state;
 }
 
@@ -154,13 +163,13 @@ describe("Storied — which permanents count (CR 702.195a)", () => {
 });
 
 describe("Storied — the enduring story is granted (CR 702.195a)", () => {
-    it("grants at three qualifying permanents, the Storied one included", () => {
+    it("grants at three qualifying permanents through the SBA backstop, the Storied one included", () => {
         withTemporaryDefinition(STORIED_DEF, () => {
-            const state = boardState([
-                storiedLegend(),
-                artifact("a1"),
-                artifact("a2"),
-            ]);
+            const state = boardState(
+                [storiedLegend(), artifact("a1"), artifact("a2")],
+                [],
+                false
+            );
             expect(ENDURING_STORY_THRESHOLD).toBe(3);
             expect(hasEnduringStory(state, "p1")).toBe(false);
             checkStateBasedActions(state);
@@ -217,6 +226,48 @@ describe("Storied — the enduring story is granted (CR 702.195a)", () => {
         });
     });
 
+    it("a static that starts applying and makes the third artifact grants it at once", () => {
+        const ANTHEM_ID = "test-creatures-are-artifacts-702-195";
+        const ANTHEM_DEF = {
+            id: ANTHEM_ID,
+            name: "Test Creatures Are Artifacts",
+            types: ["Enchantment"] as CardType[],
+            subtypes: [],
+            manaCost: { U: 1 },
+            staticAbilities: [],
+            compiledStaticEffects: [
+                {
+                    kind: "type-add",
+                    types: ["Artifact"],
+                    filter: { types: ["Creature"] },
+                },
+            ],
+        } as unknown as CardDefinition;
+        withTemporaryDefinition(STORIED_DEF, () =>
+            withTemporaryDefinition(ANTHEM_DEF, () => {
+                // The legend counts (legendary); the two bears do not yet.
+                const state = boardState([
+                    storiedLegend(),
+                    permanent("bear-1", "p1"),
+                    permanent("bear-2", "p1"),
+                ]);
+                expect(hasEnduringStory(state, "p1")).toBe(false);
+                const anthem = permanent("anthem", "p1", {
+                    cardId: ANTHEM_ID,
+                    types: ["Enchantment"] as CardType[],
+                });
+                state.players[0].battlefield.push(anthem);
+                beginApplyingStaticEffects(state, anthem);
+                // No SBA sweep: the bears became artifacts as the static
+                // started applying, and the count was read right then.
+                expect(state.players[0].battlefield[1].types).toContain(
+                    "Artifact"
+                );
+                expect(hasEnduringStory(state, "p1")).toBe(true);
+            })
+        );
+    });
+
     it("lasts for the rest of the game once given", () => {
         withTemporaryDefinition(STORIED_DEF, () => {
             const state = boardState([
@@ -248,6 +299,21 @@ describe("Enduring story — the designation (CR 702.195b)", () => {
         const expanded = expandState(compactState(state));
         expect(hasEnduringStory(expanded, "p2")).toBe(true);
         expect(hasEnduringStory(expanded, "p1")).toBe(false);
+    });
+});
+
+describe("Enduring story in a scenario (debug surface)", () => {
+    it("a seeded seat has it, and a capture lowers it back", () => {
+        const built = buildStateFromScenario(makeState(), {
+            cards: [],
+            enduringStory: { opp: true },
+        });
+        expect(hasEnduringStory(built, built.players[0].id)).toBe(false);
+        expect(hasEnduringStory(built, built.players[1].id)).toBe(true);
+        const { spec } = specFromState(built, {
+            mySeatId: built.players[0].id,
+        });
+        expect(spec.enduringStory).toEqual({ opp: true });
     });
 });
 

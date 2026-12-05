@@ -56,6 +56,7 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     rngSeed: "form-owned",
     poison: "form-owned",
     speed: "form-owned",
+    enduringStory: "form-owned",
     life: "form-owned",
     experience: "form-owned",
     // CR 107.14 — the pool an {E} cost is paid from.
@@ -351,6 +352,12 @@ export const SCENARIO_SPEC_FIELD_INPUT = {
         kind: "per-seat",
         label: "speed",
         min: 0,
+        group: "other",
+        section: "players",
+    },
+    enduringStory: {
+        kind: "per-seat-flag",
+        label: "enduring story",
         group: "other",
         section: "players",
     },

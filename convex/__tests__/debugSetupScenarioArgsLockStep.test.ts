@@ -144,6 +144,7 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
             rngSeed: 7,
             poison: { me: 1 },
             speed: { me: 1 },
+            enduringStory: { me: true },
             life: { me: 4, opp: 17 },
             experience: { me: 1 },
             energy: { me: 1 },

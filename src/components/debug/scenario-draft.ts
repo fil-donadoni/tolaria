@@ -236,6 +236,7 @@ export type SpecDraft = {
     rngSeed: string;
     poison: SeatPairDraft;
     speed: SeatPairDraft;
+    enduringStory: SeatFlagPairDraft;
     life: SeatPairDraft;
     experience: SeatPairDraft;
     energy: SeatPairDraft;
@@ -299,6 +300,7 @@ export function emptySpecDraft(): SpecDraft {
         rngSeed: "",
         poison: { ...EMPTY_SEAT_PAIR },
         speed: { ...EMPTY_SEAT_PAIR },
+        enduringStory: { ...EMPTY_SEAT_FLAG_PAIR },
         life: { ...EMPTY_SEAT_PAIR },
         experience: { ...EMPTY_SEAT_PAIR },
         energy: { ...EMPTY_SEAT_PAIR },
@@ -358,6 +360,7 @@ export function specToDraft(spec: ScenarioSpec | null): SpecDraft {
     if (spec.rngSeed !== undefined) draft.rngSeed = String(spec.rngSeed);
     draft.poison = seatPairToDraft(spec.poison);
     draft.speed = seatPairToDraft(spec.speed);
+    draft.enduringStory = seatFlagPairToDraft(spec.enduringStory);
     draft.life = seatPairToDraft(spec.life);
     draft.experience = seatPairToDraft(spec.experience);
     draft.energy = seatPairToDraft(spec.energy);
@@ -454,6 +457,8 @@ export function draftToSpec(draft: SpecDraft): Omit<ScenarioSpec, "cards"> {
     if (poison) spec.poison = poison;
     const speed = seatPairFromDraft(draft.speed);
     if (speed) spec.speed = speed;
+    const enduringStory = seatFlagPairFromDraft(draft.enduringStory);
+    if (enduringStory) spec.enduringStory = enduringStory;
     const life = seatPairFromDraft(draft.life);
     if (life) spec.life = life;
     const experience = seatPairFromDraft(draft.experience);

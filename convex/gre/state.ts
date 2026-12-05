@@ -6203,6 +6203,10 @@ export function beginApplyingStaticEffects(
     syncFullText(state);
     syncLayers2to5(state);
     syncLayer6(state);
+    // A static that starts applying can make permanents artifacts, Sagas or
+    // legendary — a count a static designation grant reads (Storied,
+    // `gre/designationGrants.ts`) — so the "any time" check runs on its output.
+    checkStaticDesignationGrants(state);
 }
 
 /** CR 613.1c — layer 3's full-text effects (`gre/fullText.ts`), brought in
