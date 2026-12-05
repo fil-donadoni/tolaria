@@ -125,6 +125,18 @@ export default function DeckBottomBar({
                     mainCards={mainCards}
                     className="min-h-[var(--control-h)] px-2 py-1 text-xs"
                 />
+                {saveBar?.undo && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        style={{ minHeight: "var(--control-h)" }}
+                        onClick={saveBar.undo.onUndo}
+                        disabled={!saveBar.undo.canUndo}
+                    >
+                        Undo
+                    </Button>
+                )}
                 {saveBar?.onDelete && (
                     <Button
                         type="button"
