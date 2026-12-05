@@ -42,11 +42,15 @@ the **Playbook review** section of `/admin/verdicts`. It draws each position
 with the disagreement review's board, takes a ruling per position (the model
 was right / another move is right / both stand, with an optional note) and
 hands back `owner-sample.ruled.md`, the same text with a `playbook-ruling`
-block beside each ruled position. Nothing is stored in Tolaria: the file is
-read in the browser, the board comes from a stateless admin query, the
-rulings live in the page until downloaded. A file ruled in part resumes when
-uploaded again. The ruled file goes back to the Playbook, never into this
-repository.
+block beside each ruled position. Nothing is stored in Tolaria's backend:
+the file is read in the browser and the board comes from a stateless admin
+query. The review is also kept in the browser's `localStorage` after every
+ruling, so a reload or a laptop gone to sleep resumes it ("Clear saved
+review" forgets it; loading another file replaces it, a file that fails to
+load leaves it; one copy per browser, so two tabs share it and the last
+ruling wins). A file ruled in part
+also resumes when uploaded again. The ruled file goes back to the Playbook,
+never into this repository.
 
 Then load the entries from the private repository:
 `playbook-service load $RUN/entries.jsonl` (`docs/guides/playbook-repo.md`).
