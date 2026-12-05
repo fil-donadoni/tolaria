@@ -2094,7 +2094,9 @@ function subjectEventChooser(
 }
 
 /** What is about to happen, as both seats read it. A discarded card is not
- *  named: the prompt reaches the other seat before the discard happens. */
+ *  named: the prompt reaches the other seat before the discard happens. The
+ *  pause itself can still tell that seat a hidden card carries its own
+ *  clause (tracked-by: #11896). */
 function subjectEventHappening(
     state: GameState,
     event: SubjectReplacementEvent
