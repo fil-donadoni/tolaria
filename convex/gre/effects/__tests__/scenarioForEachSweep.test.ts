@@ -410,18 +410,15 @@ describe("each player's own life total and hand move by the body (CR 119.3, CR 1
     });
 
     // The nested walk of a body the planner did not seed: `$each` is the
-    // iteration's player, not a runtime snapshot.
+    // iteration's player, not a runtime snapshot. A hand count is sized by
+    // the hand filler, so the sweep does not seed it.
     it("an unseeded body names its $each player as a forEach iteration", () => {
         expect(
             skipReasons([
                 eachPlayer({
                     op: "dealDamage",
                     amount: {
-                        count: {
-                            zone: "battlefield",
-                            controller: { ref: "$each" },
-                            filter: { type: "Land" },
-                        },
+                        count: { zone: "hand", controller: { ref: "$each" } },
                     },
                     to: { player: { ref: "$each" } },
                 }),
@@ -429,6 +426,64 @@ describe("each player's own life total and hand move by the body (CR 119.3, CR 1
         ).toContain(
             'player ref "$each" — recipient depends on a forEach iteration'
         );
+    });
+});
+
+describe("each player's amount counts that player's own zone (CR 608.2h)", () => {
+    const eachPlayerCount = (
+        controller: object | string,
+        zone: "battlefield" | "graveyard" = "battlefield",
+        filter: EffectCardFilter = { type: "Land" }
+    ): EffectOp[] => [
+        {
+            op: "forEach",
+            select: { set: "players" },
+            effects: [
+                {
+                    op: "dealDamage",
+                    amount: { count: { zone, controller, filter, times: 2 } },
+                    to: { player: { ref: "$each" } },
+                },
+            ],
+        } as unknown as EffectOp,
+    ];
+    const EACH = { ref: "$each" };
+
+    it.each([
+        ["lands on the battlefield", "battlefield"],
+        ["cards in the graveyard", "graveyard"],
+    ] as const)("damage equal to twice the %s that player has", (_l, zone) => {
+        const effects = eachPlayerCount(EACH, zone);
+        const plan = runPlan(effects);
+        expect(failures(plan)).not.toEqual([]);
+        resolveSpell(plan, effects);
+        expect(failures(plan)).toEqual([]);
+    });
+
+    // The two seats are seeded at different sizes, so a count read off one
+    // fixed player's zone for every seat mispredicts the other seat.
+    it.each([
+        ["the controller's", "controller"],
+        ["the opponent's", "opponent"],
+    ])("a body counting %s zone for every player breaks the plan", (_l, c) => {
+        const plan = runPlan(eachPlayerCount(EACH));
+        resolveSpell(plan, eachPlayerCount(c));
+        expect(failures(plan)).not.toEqual([]);
+    });
+
+    // A filter clause the filler cannot seed names only its own reason: the
+    // sweep planned, so its body's `$each` reads are no reasons of their own.
+    it("an unseedable filter clause is the only reason the sweep keeps", () => {
+        expect(
+            skipReasons(
+                eachPlayerCount(EACH, "battlefield", {
+                    type: "Land",
+                    excludeSupertype: "Basic",
+                })
+            )
+        ).toEqual([
+            "count set excludes supertype(s) — the filler doesn't model supertype exclusion",
+        ]);
     });
 });
 
