@@ -96,7 +96,7 @@ const FULL_CAST: Required<PendingCast> = {
     bestowed: false,
     castOffSorceryTiming: false,
     improviseTappedArtifactIds: [],
-    convokeCreatureChoice: { min: 1, max: 1, hybridPips: [] },
+    convokeCreatureChoice: { min: 1, max: 1, hybridPips: [], generic: 1 },
     manaSpendChoice: { generic: 1, candidateColors: ["R"] },
 };
 
@@ -246,7 +246,12 @@ describe("nextOwedPayment order (CR 601.2f/601.2g/602.1)", () => {
         const all: Partial<PendingCast> = {
             sacrificeSelection: UNMET_SACRIFICE,
             additionalCost: { kind: "exile", filter: {} },
-            convokeCreatureChoice: { min: 1, max: 1, hybridPips: [] },
+            convokeCreatureChoice: {
+                min: 1,
+                max: 1,
+                hybridPips: [],
+                generic: 1,
+            },
             exileFromGraveyardChoice: { count: 1, excludeInstanceId: "spell" },
             alternativeCostHandChoice: {
                 action: "exile",
@@ -280,7 +285,12 @@ describe("nextOwedPayment order (CR 601.2f/601.2g/602.1)", () => {
         // reporting delve first would offer a pick that does not exist yet.
         const owed = nextOwedPayment(
             castState({
-                convokeCreatureChoice: { min: 1, max: 1, hybridPips: [] },
+                convokeCreatureChoice: {
+                    min: 1,
+                    max: 1,
+                    hybridPips: [],
+                    generic: 1,
+                },
                 exileFromGraveyardChoice: {
                     count: 1,
                     excludeInstanceId: "spell",

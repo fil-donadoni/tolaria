@@ -18,7 +18,7 @@ import {
 } from "@convex/cards/__tests__/setup.helper";
 import { projectPublicState } from "@convex/gameProjections";
 import { STATIC_EFFECT_CTX } from "@convex/gre/layers";
-import { coverColoredAndHybridPips } from "@convex/gre/payWith";
+import { matchConvokePips } from "@convex/gre/payWith";
 import type { Color } from "@convex/cards/types";
 import type { PendingCast } from "@convex/gre/state";
 
@@ -56,6 +56,8 @@ describe("convoke dialog affordance survives projectPublicState", () => {
                     ["B", "G"],
                     ["B", "G"],
                 ],
+                generic: 5,
+                coloredPipsForced: true,
             },
         };
         return makeState({
@@ -103,12 +105,6 @@ describe("convoke dialog affordance survives projectPublicState", () => {
                         )
                     )
             );
-        expect(
-            coverColoredAndHybridPips(
-                sources,
-                {},
-                cc.hybridPips as [Color, Color][]
-            )
-        ).not.toBeNull();
+        expect(matchConvokePips(sources, cc)).not.toBeNull();
     });
 });

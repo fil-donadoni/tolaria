@@ -370,6 +370,8 @@ function buildConvokeChoiceView(
         candidates,
         hybridPips: cc.hybridPips as [string, string][],
         coloredPips: (cc.coloredPips ?? {}) as Record<string, number>,
+        generic: cc.generic,
+        ...(cc.coloredPipsForced ? { coloredPipsForced: true as const } : {}),
         min: cc.min,
         max: cc.max,
     };

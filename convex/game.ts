@@ -164,8 +164,8 @@ import {
     buildConvokeCreatureChoice,
     buildDelveExileChoice,
     collapseForcedDelvePick,
-    coverColoredAndHybridPips,
     creatureConvokeColors,
+    matchConvokePips,
     spellHasConvoke,
     genericFuelOf,
 } from "./gre/payWith";
@@ -10480,10 +10480,9 @@ export const selectCastExileCost = mutation({
  *  player's Convoke creature picks. Validates each id is an UNTAPPED CREATURE
  *  the caster controls (a creature tapped for convoke is not paying a `{T}`
  *  cost, so summoning sickness is irrelevant — CR 602.5a), that the count is in
- *  `min..max`, and that the chosen creatures can COLOUR-COVER the spell's
- *  coloured + guild-hybrid pips (the shared greedy `coverColoredAndHybridPips`).
- *  Then reduces this cast's remaining cost — deleting each single-colour pip
- *  convoke paid and offsetting the generic by the creatures left over — and,
+ *  `min..max`, and that each chosen creature pays a DISTINCT pip of the cost
+ *  (the shared matcher `matchConvokePips`). Then reduces this cast's
+ *  remaining cost by exactly the pips the creatures paid — and,
  *  when the spell ALSO has delve (Hogaak), opens the delve picker on the REDUCED
  *  cost (CR 601.2g ordering: convoke → delve → mana). Only RECORDS the pick; the
  *  creatures are TAPPED at cast commit (`tryAutoCommitPendingCast`), so
@@ -10528,41 +10527,39 @@ export function recordConvokeCreaturePick(
         }
         picked.push(creature);
     }
-    // CR 702.51a — assign the tapped creatures to the coloured + hybrid pips
-    // (colour-matched by the shared greedy); the rest each pay {1} generic.
-    const coloredPips = cc.coloredPips ?? {};
-    const leftover = coverColoredAndHybridPips(
+    // CR 702.51a — each tapped creature pays a DISTINCT pip: a coloured or
+    // hybrid pip of one of its colours, else a generic one (the shared
+    // matcher, which the client picker and the Bot read too). Coloured pips no
+    // creature paid stay owed to mana — unless can't-spend-mana forces them
+    // all onto convoke (CR 601.2f, `coloredPipsForced`).
+    const payment = matchConvokePips(
         picked.map((c) => creatureConvokeColors(c)),
-        coloredPips,
-        cc.hybridPips
+        cc
     );
-    if (leftover === null) {
+    if (payment === null) {
         throw new Error(
-            "The tapped creatures can't cover this spell's coloured mana"
+            cc.coloredPipsForced
+                ? "The tapped creatures can't cover this spell's coloured mana"
+                : "More creatures tapped than this spell has mana they can pay"
         );
     }
-    // Remove the single-colour pips convoke paid, then offset the generic by the
-    // creatures left over (each pays {1}, CR 702.51a) — never below zero.
-    for (const [color, n] of Object.entries(coloredPips)) {
+    // Remove exactly the pips the creatures paid: single-colour, then the
+    // guild-hybrid ones (CR 202.1a — the cost owes hybrid pips under their
+    // own key), then {1} generic per creature left over (never below zero).
+    for (const [color, n] of Object.entries(payment.colored)) {
         if (n && n > 0) {
             const left = Math.max(0, (pc.manaCost[color] ?? 0) - n);
             if (left > 0) pc.manaCost[color] = left;
             else delete pc.manaCost[color];
         }
     }
-    // CR 202.1a (issue #1738) — the guild-hybrid pips the greedy just covered
-    // are paid by those creatures, so they leave the remaining cost too. This
-    // was a silent no-op while `normalizeManaCost` dropped hybrid pips; now
-    // that the cost actually OWES them, skipping this step would ask a
-    // convoked Hogaak to pay {B/G}{B/G} with mana it may not spend at all
-    // (CR 601.2f), stranding the cast.
-    for (const pip of cc.hybridPips) {
+    for (const pip of payment.hybrid) {
         const key = hybridCostKey(pip[0], pip[1]);
         const left = Math.max(0, (pc.manaCost[key] ?? 0) - 1);
         if (left > 0) pc.manaCost[key] = left;
         else delete pc.manaCost[key];
     }
-    applyGenericOffset(pc.manaCost, leftover);
+    applyGenericOffset(pc.manaCost, payment.generic);
     cc.pickedCreatureIds = [...creatureInstanceIds];
     // CR 601.2g — convoke has now reduced the cost; open the delve picker on the
     // REMAINING generic (Hogaak carries both). Arena prompt policy applies: the
