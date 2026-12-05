@@ -25029,8 +25029,9 @@ export function drawPlanForOutcome(
 
 /** Computes the CR 614 plan for `playerId`'s next single draw (ADR 0061):
  *  applies the draw replacements through the CR 616.1 seam
- *  (`resolveDrawReplacements`), maps the result to a `DrawStepPlan`, and — for the interactive `may-pay-bin` plan — REVEALS
- *  the top card to all players ("they reveal it instead"). No draw happens
+ *  (`resolveDrawReplacements`), maps the result to a `DrawStepPlan`, and —
+ *  for the interactive `may-pay-bin` plan — REVEALS the top card to all
+ *  players ("they reveal it instead"). No draw happens
  *  here; `commitDrawPlan` applies the plan. With no applicable replacement the
  *  plan is a plain `{ normal, count: 1 }`. */
 export function planDrawStep(

@@ -1,0 +1,393 @@
+// CR 616.1 (ADR 0190) — draw replacements on the replacement-order seam. When
+// two or more draw replacements would modify one draw and the order can change
+// how the draw ends (CR 616.1e), the drawing player — the affected player —
+// chooses which applies first, each CR 616.1f round its own pick. The choice is
+// raised before the unit of work runs: a resolution, or the draw step's
+// turn-based draw. An order that cannot matter raises nothing.
+import { beforeAll, describe, expect, it } from "vitest";
+import { registerTokenDefinition } from "../../cards";
+import type {
+    CardDefinition,
+    DrawReplacementOutcome,
+    EffectOp,
+} from "../../cards/types";
+import {
+    makeInstance,
+    makePlayer,
+    makeState,
+    pushSpell,
+} from "../../cards/__tests__/setup.helper";
+import { hullbreacher } from "../../cards/sets/cmr/blue.cards";
+import { leovoldEmissaryOfTrest } from "../../cards/sets/cn2/multicolor.cards";
+import { zursWeirding } from "../../cards/sets/ice/blue.cards";
+import { enduringRenewal } from "../../cards/sets/ice/white.cards";
+import { narsetParterOfVeils } from "../../cards/sets/war/blue.cards";
+import { advancePhase, finalizeDrawReplacementPay } from "../phases";
+import {
+    applyMayPaySubmit,
+    applyReplacementOrderSubmit,
+} from "../pendingChoiceSubmit";
+import {
+    collectReplacementCandidates,
+    isDrawReplacementChoiceOwed,
+    type ReplacementCandidate,
+} from "../replacements";
+import { resolveTopOfStack, type GameState } from "../state";
+
+/** Grizzly Bears — a creature on top of the library (Enduring Renewal bins it). */
+const BEARS = "ce2d603a-3231-4a8c-bf39-1617586ea870";
+
+const DRAW_SPELL = "test-616-draw-one";
+const ADD_ONE = "test-616-draw-plus-one";
+const DOUBLE = "test-616-draw-double";
+const ADD_ONE_B = "test-616-draw-plus-one-b";
+
+/** A count replacement on its controller's own draws. */
+function countDef(id: string, outcome: DrawReplacementOutcome): CardDefinition {
+    return {
+        id,
+        name: id,
+        rarity: "common",
+        types: ["Enchantment"],
+        drawReplacement: {
+            id: `${id}-draw`,
+            oracleText: `${id}.`,
+            applies: (event, source) =>
+                event.drawingPlayer === source.controllerId,
+            outcome,
+        },
+    };
+}
+
+beforeAll(() => {
+    registerTokenDefinition({
+        id: DRAW_SPELL,
+        name: DRAW_SPELL,
+        rarity: "common",
+        manaCost: { U: 1 },
+        types: ["Sorcery"],
+        effects: [{ op: "draw", player: "controller", count: 1 } as EffectOp],
+    });
+    registerTokenDefinition(
+        countDef(ADD_ONE, { kind: "modify-count", delta: 1 })
+    );
+    registerTokenDefinition(
+        countDef(ADD_ONE_B, { kind: "modify-count", delta: 1 })
+    );
+    registerTokenDefinition(
+        countDef(DOUBLE, { kind: "multiply-count", factor: 2 })
+    );
+});
+
+function permanent(cardId: string, controller: string, id: string) {
+    return makeInstance(cardId, {
+        id,
+        controllerId: controller,
+        ownerId: controller,
+        zone: "battlefield",
+    });
+}
+
+function library(owner: string, n: number, firstCardId?: string) {
+    return Array.from({ length: n }, (_, i) =>
+        makeInstance(i === 0 && firstCardId ? firstCardId : BEARS, {
+            id: `${owner}-lib-${i}`,
+            ownerId: owner,
+            zone: "library",
+        })
+    );
+}
+
+/** p1 (active) resolves a one-card draw spell, having already drawn a card
+ *  this turn; p2 controls `opp`, p1 controls `own`. */
+function stackBoard(
+    opp: ReturnType<typeof permanent>[],
+    own: ReturnType<typeof permanent>[] = []
+): GameState {
+    const state = makeState({
+        players: [
+            makePlayer("p1", {
+                library: library("p1", 5),
+                battlefield: own,
+                drawnThisTurn: ["earlier-draw"],
+            }),
+            makePlayer("p2", { battlefield: opp }),
+        ],
+        activePlayerId: "p1",
+        priorityPlayerId: "p1",
+    });
+    pushSpell(state, DRAW_SPELL, "p1");
+    return state;
+}
+
+function answer(state: GameState, optionId: string) {
+    applyReplacementOrderSubmit(state, {
+        playerId: state.pendingChoices![0].playerId,
+        optionId,
+    });
+}
+
+const treasures = (state: GameState, playerId: string) =>
+    state.players
+        .find((p) => p.id === playerId)!
+        .battlefield.filter((c) => c.isToken).length;
+
+const HULLBREACHER = "hb|hullbreacher-draw";
+const LEOVOLD = "leo|leovold-draw";
+
+describe("CR 616.1e — a diverging pair of draw replacements on a resolving spell", () => {
+    // p1's second draw this turn: Hullbreacher replaces it with a Treasure for
+    // p2, Leovold prevents it. Whichever applies first ends the draw.
+    const board = () =>
+        stackBoard([
+            permanent(hullbreacher().id, "p2", "hb"),
+            permanent(leovoldEmissaryOfTrest().id, "p2", "leo"),
+        ]);
+
+    it("asks the drawing player before anything resolves, naming each effect", () => {
+        const state = board();
+        expect(resolveTopOfStack(state)).toBeNull();
+        const head = state.pendingChoices?.[0];
+        expect(head?.kind).toBe("replacement-order");
+        expect(head?.playerId).toBe("p1");
+        expect(head?.replacementOrder?.resume).toBe("stack");
+        expect(head?.options?.map((o) => o.id)).toEqual([
+            HULLBREACHER,
+            LEOVOLD,
+        ]);
+        expect(head?.options?.[1].label).toBe(
+            "Leovold, Emissary of Trest: Each opponent can't draw more than one card each turn."
+        );
+        expect(head?.prompt).toBe(
+            "You would draw a card. Choose which effect applies first."
+        );
+        // Nothing ran: the spell is still on the stack, no card, no Treasure.
+        expect(state.stack).toHaveLength(1);
+        expect(state.players[0].hand).toHaveLength(0);
+        expect(treasures(state, "p2")).toBe(0);
+    });
+
+    it("Leovold first prevents the draw and Hullbreacher makes no Treasure", () => {
+        const state = board();
+        resolveTopOfStack(state);
+        answer(state, LEOVOLD);
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(state.stack).toHaveLength(0);
+        expect(state.players[0].hand).toHaveLength(0);
+        expect(treasures(state, "p2")).toBe(0);
+        // The unit ran for real: its answers are gone.
+        expect(state.replacementOrderDecisions).toBeUndefined();
+    });
+
+    it("Hullbreacher first makes p2 a Treasure — the conservative order's outcome", () => {
+        const state = board();
+        resolveTopOfStack(state);
+        answer(state, HULLBREACHER);
+        expect(state.stack).toHaveLength(0);
+        expect(state.players[0].hand).toHaveLength(0);
+        expect(treasures(state, "p2")).toBe(1);
+    });
+});
+
+describe("CR 616.1e — draw replacements whose order cannot matter raise no prompt", () => {
+    it("two prevent effects (Leovold, Narset) end the draw the same way", () => {
+        const state = stackBoard([
+            permanent(leovoldEmissaryOfTrest().id, "p2", "leo"),
+            permanent(narsetParterOfVeils().id, "p2", "narset"),
+        ]);
+        expect(resolveTopOfStack(state)).not.toBeNull();
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(state.players[0].hand).toHaveLength(0);
+    });
+
+    it("two +1 count replacements commute: two extra cards, no prompt", () => {
+        const state = stackBoard(
+            [],
+            [
+                permanent(ADD_ONE, "p1", "add-a"),
+                permanent(ADD_ONE_B, "p1", "add-b"),
+            ]
+        );
+        expect(resolveTopOfStack(state)).not.toBeNull();
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(state.players[0].hand).toHaveLength(3);
+    });
+});
+
+describe("CR 616.1e / 616.1f — a +1 and a doubling do not commute", () => {
+    const board = () =>
+        stackBoard(
+            [],
+            [permanent(ADD_ONE, "p1", "add"), permanent(DOUBLE, "p1", "dbl")]
+        );
+
+    it("+1 first then doubling: four cards", () => {
+        const state = board();
+        resolveTopOfStack(state);
+        expect(state.pendingChoices?.[0]?.options?.map((o) => o.id)).toEqual([
+            `add|${ADD_ONE}-draw`,
+            `dbl|${DOUBLE}-draw`,
+        ]);
+        answer(state, `add|${ADD_ONE}-draw`);
+        expect(state.stack).toHaveLength(0);
+        expect(state.players[0].hand).toHaveLength(4);
+    });
+
+    it("doubling first then +1: three cards", () => {
+        const state = board();
+        resolveTopOfStack(state);
+        answer(state, `dbl|${DOUBLE}-draw`);
+        expect(state.stack).toHaveLength(0);
+        expect(state.players[0].hand).toHaveLength(3);
+    });
+});
+
+describe("CR 616.1 — the draw step's turn-based draw, with Zur's Weirding's pay choice after the order", () => {
+    // p1's draw step: p1's Enduring Renewal bins a creature drawn (the top is
+    // Grizzly Bears), p2's Zur's Weirding reveals it and lets p2 pay 2 life to
+    // bin it. Both apply; they end the draw differently.
+    const ZURS = "zurs|zurs-weirding-draw";
+    const RENEWAL = "renewal|enduring-renewal-draw";
+    function drawStepBoard(): GameState {
+        const state = makeState({
+            turn: 2,
+            phase: "UPKEEP",
+            activePlayerId: "p1",
+            priorityPlayerId: "p1",
+            players: [
+                makePlayer("p1", {
+                    library: library("p1", 3),
+                    battlefield: [
+                        permanent(enduringRenewal().id, "p1", "renewal"),
+                    ],
+                }),
+                makePlayer("p2", {
+                    battlefield: [permanent(zursWeirding().id, "p2", "zurs")],
+                }),
+            ],
+        });
+        advancePhase(state); // → DRAW
+        return state;
+    }
+
+    it("suspends the draw step on the drawing player's order choice before the draw", () => {
+        const state = drawStepBoard();
+        expect(state.phase).toBe("DRAW");
+        const head = state.pendingChoices?.[0];
+        expect(head?.kind).toBe("replacement-order");
+        expect(head?.playerId).toBe("p1");
+        expect(head?.replacementOrder?.resume).toBe("draw-step");
+        expect(head?.options?.map((o) => o.id)).toEqual([RENEWAL, ZURS]);
+        expect(state.priorityPlayerId).toBe("p1");
+        expect(state.players[0].library).toHaveLength(3);
+        expect(state.players[0].graveyard).toHaveLength(0);
+    });
+
+    it("Zur's Weirding first: its pay choice for p2 fires next, unchanged", () => {
+        const state = drawStepBoard();
+        answer(state, ZURS);
+        const head = state.pendingChoices?.[0];
+        expect(head?.kind).toBe("draw-replacement");
+        expect(head?.playerId).toBe("p2");
+        expect(head?.cardInstanceId).toBe("p1-lib-0");
+        expect(head?.cost).toEqual({ life: 2 });
+        expect(state.priorityPlayerId).toBe("p2");
+        // Declined → p1 draws the revealed card.
+        finalizeDrawReplacementPay(state, false);
+        expect(state.players[0].hand.map((c) => c.id)).toEqual(["p1-lib-0"]);
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(state.priorityPlayerId).toBe("p1");
+    });
+
+    it("Enduring Renewal first: the creature is binned, no pay choice", () => {
+        const state = drawStepBoard();
+        answer(state, RENEWAL);
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(state.players[0].graveyard.map((c) => c.id)).toEqual([
+            "p1-lib-0",
+        ]);
+        expect(state.players[0].hand).toHaveLength(0);
+        expect(state.priorityPlayerId).toBe("p1");
+    });
+});
+
+describe("CR 616.1 — a pay choice raised by the picked effect does not re-ask the order", () => {
+    it("the DSL draw Op keeps its pay plan across the may-pay suspension", () => {
+        const state = stackBoard(
+            [permanent(zursWeirding().id, "p2", "zurs")],
+            [permanent(enduringRenewal().id, "p1", "renewal")]
+        );
+        resolveTopOfStack(state);
+        expect(state.pendingChoices?.[0]?.kind).toBe("replacement-order");
+        answer(state, "zurs|zurs-weirding-draw");
+        expect(state.pendingChoices?.[0]?.kind).toBe("may-pay");
+        applyMayPaySubmit(state, { playerId: "p2", accept: false });
+        // The resolution completed on the pay answer: no second order prompt.
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(state.stack).toHaveLength(0);
+        expect(state.players[0].hand.map((c) => c.id)).toEqual(["p1-lib-0"]);
+    });
+});
+
+describe("isDrawReplacementChoiceOwed — the draw family's equivalence table (CR 616.1e)", () => {
+    function candidates(
+        own: ReturnType<typeof permanent>[],
+        opp: ReturnType<typeof permanent>[] = []
+    ): ReplacementCandidate[] {
+        const state = stackBoard(opp, own);
+        return collectReplacementCandidates(state, "draw", {
+            kind: "draw",
+            drawingPlayer: "p1",
+            drawIndexThisTurn: 1,
+            isTurnBasedDrawStepDraw: false,
+            requestedCount: 1,
+        });
+    }
+    const owed = (set: ReplacementCandidate[]) =>
+        isDrawReplacementChoiceOwed(
+            set.filter(
+                (
+                    c
+                ): c is Extract<
+                    ReplacementCandidate,
+                    { candidateClass: "draw-replacement" }
+                > => c.candidateClass === "draw-replacement"
+            )
+        );
+
+    it.each([
+        ["two deltas commute", [ADD_ONE, ADD_ONE_B], [], false],
+        ["a delta beside a factor", [ADD_ONE, DOUBLE], [], true],
+        [
+            "one terminal beside counts",
+            [ADD_ONE, DOUBLE],
+            [hullbreacher().id],
+            false,
+        ],
+        [
+            "two terminals with different results",
+            [],
+            [hullbreacher().id, leovoldEmissaryOfTrest().id],
+            true,
+        ],
+        [
+            "two prevent terminals",
+            [],
+            [leovoldEmissaryOfTrest().id, narsetParterOfVeils().id],
+            false,
+        ],
+        [
+            "two Hullbreachers under one controller",
+            [],
+            [hullbreacher().id, hullbreacher().id],
+            false,
+        ],
+        ["a single replacement", [ADD_ONE], [], false],
+    ] as const)("%s → owed %s", (_name, own, opp, expected) => {
+        const set = candidates(
+            own.map((id, i) => permanent(id, "p1", `own-${i}`)),
+            opp.map((id, i) => permanent(id, "p2", `opp-${i}`))
+        );
+        expect(owed(set)).toBe(expected);
+    });
+});

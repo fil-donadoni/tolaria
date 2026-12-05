@@ -18,7 +18,8 @@
 // seat/slot key:
 //   1. `source-prevention` — CR 615 source-scoped shields (damage only);
 //   2. `replacement` — CR 614 continuous replacements, APNAP from the active
-//      player, then battlefield-declaration order;
+//      player, then battlefield-declaration order; `draw-replacement` — the
+//      draw family's CR 614 replacements, the drawing player's own first;
 //   3. `one-shot-replacement` — CR 614 transient shields
 //      (`state.damageRedirections`, destroy shields, graveyard grants);
 //   4. `target-prevention` — CR 615 shields keyed to the FINAL recipient.
@@ -34,9 +35,13 @@
 // records the open choice instead). The prevent-and-gain-life shield
 // (Reverse Damage) joins that choice and is applied in the loop when picked;
 // the other class 3–4 damage stores keep their rank (tracked-by: #11835).
-// Every other event family, and a damage event outside a session, takes the
-// order above as the engine's fixed stand-in for the affected player's
-// choice (CR 616.1e). tracked-by: #2054
+// A DRAW event asks the same way: its candidates are the `draw-replacement`
+// class (ranked with the CR 614 replacements, the drawing player's own
+// first), applied one per round by `resolveDrawReplacements`, and the
+// drawing player picks when `isReplacementChoiceOwed` says the order matters.
+// Every other event family, and a damage or draw event outside a session,
+// takes the order above as the engine's fixed stand-in for the affected
+// player's choice (CR 616.1e). tracked-by: #2054
 //
 // CR 616.1a–d ladder: before the order above is consulted,
 // `narrowByPrecedenceLadder` forces the pick onto the highest rung any
@@ -431,7 +436,7 @@ function drawTerminalsEquivalent(a: DrawCandidate, b: DrawCandidate): boolean {
  *    applied says, a count applied before it resizing a draw the terminal
  *    then replaces whole — owed iff two terminals end it differently
  *    (`drawTerminalsEquivalent`). The engine does not split a resized draw
- *    into the individual draws CR 121.2 / 614.11a make of it, each of which
+ *    into the individual draws CR 121.2 makes of it, each of which
  *    the terminal could then replace; tracked-by: #3669;
  *  - with counts alone, `+N` deltas commute with each other and factors
  *    with each other, but a delta beside a factor does not (`+1` then `x2`

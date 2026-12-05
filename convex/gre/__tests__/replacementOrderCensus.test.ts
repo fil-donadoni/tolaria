@@ -1,8 +1,11 @@
 // CR 616.1 — the replacement-order census: for each replacement family, the
-// order in which the engine applies several applicable effects TODAY, pinned
-// at that family's public entry point. The engine has no affected-player
-// prompt (CR 616.1e); `orderReplacementCandidates` (`gre/replacements.ts`) is
-// its fixed stand-in, and these tests are what a future prompt must knowingly
+// order in which the engine applies several applicable effects when nobody is
+// asked, pinned at that family's public entry point.
+// `orderReplacementCandidates` (`gre/replacements.ts`) is that conservative
+// order: the fixed stand-in for the affected player's choice (CR 616.1e) in
+// every family not yet on the replacement-order seam, and the order the
+// damage and draw families keep when the order cannot change the outcome
+// (ADR 0190). These tests are what a family joining the seam must knowingly
 // change. The CR 616.1a–d ladder status per family is the table in
 // `gre/replacements.ts`'s header.
 //
@@ -259,7 +262,9 @@ describe("replacement-order census — APNAP, then declaration order (CR 616.1)"
 
     it("draw (CR 616.1, getApplicableDrawReplacements): the DRAWING player's own first — A, B, then C", () => {
         // Not APNAP: the drawing player (p1) is the affected player, and the
-        // active player (p2) is ordered after them.
+        // active player (p2) is ordered after them. The draw family is on the
+        // seam; three commuting count recorders are never asked about, so this
+        // is the order they apply in.
         const state = censusBoard("draw");
         const order = getApplicableDrawReplacements(state, {
             kind: "draw",
