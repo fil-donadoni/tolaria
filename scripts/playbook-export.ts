@@ -8,6 +8,13 @@
 // — the engine reaches `lib.dom`, which a `scripts/` entry cannot import);
 // this half names the catalogue version, picks the output path and reports.
 // Writes the entries file only — never the Verdict Lock, never the checkout.
+//
+// DESIGNATED PLAYERS (issue #11718). With `--rulings <dir>` this half reads
+// the designated records from the Verdict Store's bucket (the machine's read
+// key) and the moderation's rulings, and hands the engine half only the
+// Playbook-side records a ruling admits (`selectAdmittedDesignated`); the
+// engine half re-checks each before lowering it. Without `--rulings` no
+// record is read: none reaches an export unmoderated.
 import { spawnSync } from "node:child_process";
 import {
     existsSync,
@@ -18,12 +25,17 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { readDesignatedDecisions } from "../convex/gre/ai/playbook/designated";
+import { selectAdmittedDesignated } from "../convex/gre/ai/playbook/moderation";
 import {
     formatPlaybookExport,
     isInsideCheckout,
     parsePlaybookExportArgs,
+    type DesignatedExportCounts,
     type PlaybookExportSummary,
 } from "./lib/playbook-export";
+import { readRulingsDir } from "./lib/playbook-rulings";
+import { machineVerdictStoreReader } from "./lib/verdict-store";
 
 const ENGINE_SPEC = "convex/gre/ai/blade/__tests__/playbook-export.spec.ts";
 const CATALOGUE_VERSION_FILE = "data/catalogue/source-hash.json";
@@ -38,7 +50,7 @@ function catalogueVersion(root: string): string {
     return typeof hash === "string" ? hash : "unknown";
 }
 
-function main(): void {
+async function main(): Promise<void> {
     const root = process.cwd();
     const args = parsePlaybookExportArgs(process.argv.slice(2));
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
@@ -53,6 +65,35 @@ function main(): void {
     const version = catalogueVersion(root);
     const dir = mkdtempSync(join(tmpdir(), "playbook-export-"));
     const summaryPath = join(dir, "summary.json");
+    let designated: DesignatedExportCounts | undefined;
+    const designatedEnv: Record<string, string> = {};
+    if (args.rulings !== undefined) {
+        const rulingsDir = resolve(args.rulings);
+        if (!existsSync(rulingsDir)) {
+            throw new Error(
+                `no rulings directory at ${rulingsDir} (playbook:moderate --rulings)`
+            );
+        }
+        const rulings = readRulingsDir(rulingsDir);
+        const { records, unreadable } = await readDesignatedDecisions(
+            machineVerdictStoreReader()
+        );
+        const selection = selectAdmittedDesignated(records, rulings);
+        const designatedPath = join(dir, "designated.jsonl");
+        writeFileSync(
+            designatedPath,
+            selection.admitted.map((a) => JSON.stringify(a) + "\n").join("")
+        );
+        designatedEnv.PLAYBOOK_EXPORT_DESIGNATED = designatedPath;
+        designated = {
+            records: selection.records,
+            exam: selection.exam,
+            unmoderated: selection.unmoderated,
+            rejected: selection.rejected,
+            admitted: selection.admitted.length,
+            unreadable: unreadable.length,
+        };
+    }
     const res = spawnSync(
         "bunx",
         ["vitest", "run", "--config", "vitest.blade.config.ts", ENGINE_SPEC],
@@ -65,6 +106,7 @@ function main(): void {
                 PLAYBOOK_EXPORT_OUT: out,
                 PLAYBOOK_EXPORT_SUMMARY: summaryPath,
                 PLAYBOOK_CATALOGUE_VERSION: version,
+                ...designatedEnv,
             },
         }
     );
@@ -79,14 +121,12 @@ function main(): void {
         readFileSync(summaryPath, "utf8")
     ) as PlaybookExportSummary;
     rmSync(dir, { recursive: true, force: true });
-    console.log(formatPlaybookExport(summary, version, out));
+    console.log(formatPlaybookExport(summary, version, out, designated));
 }
 
-try {
-    main();
-} catch (error: unknown) {
+main().catch((error: unknown) => {
     console.error(
         `playbook:export: ${error instanceof Error ? error.message : String(error)}`
     );
     process.exit(1);
-}
+});

@@ -97,6 +97,15 @@ export function parseJudgeReply(value: unknown): JudgeReply {
  *  structured output when the CLI carries one, else the result text read as
  *  JSON. Usage figures come along when present. */
 export function parseClaudeEnvelope(stdout: string): JudgeReply {
+    return parseClaudeEnvelopeWith(stdout, parseJudgeReply);
+}
+
+/** The reply inside the envelope, parsed by `parse` — the route any answer
+ *  schema shares (`parseClaudeEnvelope` is the Judge's). */
+export function parseClaudeEnvelopeWith<T>(
+    stdout: string,
+    parse: (value: unknown) => T
+): T & { usage: JudgeUsage } {
     const envelope = JSON.parse(stdout) as Record<string, unknown>;
     if (envelope.is_error === true) {
         throw new Error(
@@ -106,7 +115,7 @@ export function parseClaudeEnvelope(stdout: string): JudgeReply {
     const body =
         envelope.structured_output ??
         JSON.parse(String(envelope.result ?? "null"));
-    const reply = parseJudgeReply(body);
+    const reply = parse(body);
     const usage = envelope.usage as Record<string, unknown> | undefined;
     const input =
         Number(usage?.input_tokens ?? 0) +
@@ -165,7 +174,15 @@ export const JUDGE_CALL_TIMEOUT_MS = 10 * 60 * 1000;
 /** The real model: one `claude -p` child per call, in a fresh empty
  *  directory under the system temp dir, outside the repository. */
 export const claudeCliModel: JudgeModel = (call) =>
-    new Promise((resolve, reject) => {
+    claudeCliCall(call, parseJudgeReply);
+
+/** One isolated `claude -p` call whose answer `parse` reads — the binding
+ *  any answer schema shares. */
+export function claudeCliCall<T>(
+    call: JudgeCall,
+    parse: (value: unknown) => T
+): Promise<T & { usage: JudgeUsage }> {
+    return new Promise((resolve, reject) => {
         const dir = mkdtempSync(join(tmpdir(), "verdict-judge-"));
         const child = spawn("claude", claudeJudgeArgs(call), {
             cwd: dir,
@@ -191,10 +208,11 @@ export const claudeCliModel: JudgeModel = (call) =>
                 return;
             }
             try {
-                resolve(parseClaudeEnvelope(out));
+                resolve(parseClaudeEnvelopeWith(out, parse));
             } catch (error) {
                 reject(error);
             }
         });
         child.stdin.end(call.prompt);
     });
+}
