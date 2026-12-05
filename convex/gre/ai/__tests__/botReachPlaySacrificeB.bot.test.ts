@@ -14,8 +14,11 @@ describe("Bot-play sweep (ADR 0105 § 7.2) — sacrifice creatures, second half"
     // grant expires unused. On the root clock (ADR 0015 Amendment I) the
     // holder's main-phase cast ties `pass` inside `outcomeEps`, so
     // `last-window-deferral` holds it, and the end step no longer credits the
-    // dead grant: one seat of the six still plays it.
-    it("an until-end-of-turn grant to a target creature: held, but for one seat", () => {
+    // dead grant. The last seat that still played it (Defy Gravity, p1) cast
+    // it in that end step; the rollout's idle-window Instant guard (issue
+    // #10371) stops `pass` backing up as that same dead cast one window
+    // later, and every seat holds.
+    it("an until-end-of-turn grant to a target creature: held on every seat", () => {
         const seats = (name: string) =>
             playBotReachSeats(getCardByName(name)).map((s) => [
                 s.holderId,
@@ -23,11 +26,11 @@ describe("Bot-play sweep (ADR 0105 § 7.2) — sacrifice creatures, second half"
                 "cause" in s.verdict ? s.verdict.cause : undefined,
             ]);
         const held = ["ignored", "never-chosen"];
-        expect(seats("Defy Gravity")).toEqual([
-            ["p1", "played", undefined],
-            ["p2", ...held],
-        ]);
-        for (const name of ["Double Cleave", "Unnatural Speed"]) {
+        for (const name of [
+            "Defy Gravity",
+            "Double Cleave",
+            "Unnatural Speed",
+        ]) {
             expect(seats(name), name).toEqual([
                 ["p1", ...held],
                 ["p2", ...held],
