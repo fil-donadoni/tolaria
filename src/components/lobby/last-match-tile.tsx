@@ -32,7 +32,7 @@ export default function LastMatchTile({
             }
             title={view.title}
             meta={`Last Match · ${view.setupLine}`}
-            titleClass="type-section-title md:type-display"
+            titleClass="type-section-title md:type-page-title"
             className={className}
             seam={{ "data-home-section": "last-match" }}
         >

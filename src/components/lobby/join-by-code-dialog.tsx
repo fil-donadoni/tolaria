@@ -133,7 +133,7 @@ export default function JoinByCodeDialog({
                         aria-invalid={error ? true : undefined}
                         aria-describedby="join-code-hint"
                         disabled={pending}
-                        className="text-center font-mono text-lg uppercase tracking-caps"
+                        className="text-center font-mono text-lg uppercase tracking-[0.3em]"
                     />
                 </label>
                 <p id="join-code-hint" className="text-xs text-text-muted">
