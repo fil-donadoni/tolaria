@@ -87,15 +87,20 @@ wins for structure and behaviour, styled with the project's tokens.
 | Divider          | `Separator` (`src/components/ui/separator.tsx`), on the hairline                                                    | the ornamental divider stays for panel titles                                                                                                                |
 | Icons            | the icon library (lucide-react)                                                                                     | three sizes, plus the pod's service-icon size                                                                                                                |
 | Radius           | three tokens, `rounded-*`                                                                                           | control, panel, round                                                                                                                                        |
-| Shadow           | three levels, `shadow-*`                                                                                            | resting, raised, floating                                                                                                                                    |
+| Shadow           | three levels, `shadow-*`, discreet intensity (ADR 0103 amendment)                                                   | resting, raised, floating                                                                                                                                    |
+| Bevel            | one top-lit edge, `inset-shadow-bevel`; composes with any `shadow-*`                                                | —                                                                                                                                                            |
+| Motion           | `--motion-*` durations and easings (`src/index.css`)                                                                | fast, base, slow, sweep, light, ritual; loops breathe, ambient                                                                                               |
 | Focus            | the one `:focus-visible` ring (`--focus-ring-*`)                                                                    | —                                                                                                                                                            |
 | Disabled         | `control-disabled`, the button's opaque plate                                                                       | —                                                                                                                                                            |
 | Card / deck tile | one each                                                                                                            | card: size and context; deck: row, shelf                                                                                                                     |
 
 The scale (issue #11625) — text steps, radii, shadows, `tracking-caps` (the one
-uppercase letter-spacing), focus ring, disabled recipe — keeps today's values;
-its specimens are the design-system page's "Catalogue scale" section and its
-mirror `src/lib/catalogue-scale.ts`. Nothing under 12 px but the uppercase
+uppercase letter-spacing), focus ring, disabled recipe — keeps today's values,
+except the shadow levels, the bevel and the motion vocabulary, which carry the
+style PRD's discreet intensity (issue #11671, ADR 0103 amendment): a one-shot
+duration collapses to 1ms under reduced motion, a loop to 0s. Its specimens are
+the design-system page's "Catalogue scale" section and its mirrors
+`src/lib/catalogue-scale.ts` and `MOTION_TOKENS` (`src/lib/design-tokens.ts`). Nothing under 12 px but the uppercase
 label at 11 px; the card corner is not a radius token (it stays
 `--card-radius`).
 

@@ -16,6 +16,18 @@ describe("cn() resolves the catalogue scale (issue #11625)", () => {
         expect(cn("shadow-lg", "shadow-floating")).toBe("shadow-floating");
     });
 
+    it("the bevel is an inset shadow (issue #11671): it keeps an outer shadow and an inset colour, and replaces an earlier inset shadow", () => {
+        expect(cn("inset-shadow-bevel", "shadow-raised")).toBe(
+            "inset-shadow-bevel shadow-raised"
+        );
+        expect(cn("inset-shadow-bevel", "inset-shadow-black/40")).toBe(
+            "inset-shadow-bevel inset-shadow-black/40"
+        );
+        expect(cn("inset-shadow-xs", "inset-shadow-bevel")).toBe(
+            "inset-shadow-bevel"
+        );
+    });
+
     it("a later radius token replaces an earlier radius", () => {
         expect(cn("rounded-sm", "rounded-control")).toBe("rounded-control");
         expect(cn("rounded-panel", "rounded-round")).toBe("rounded-round");

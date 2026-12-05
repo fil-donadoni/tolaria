@@ -24,6 +24,7 @@ import {
     TEXT_STEPS,
     RADIUS_TOKENS,
     SHADOW_TOKENS,
+    BEVEL_TOKEN,
     CAPS_TRACKING_TOKEN,
     FOCUS_RING_TOKENS,
     DISABLED_RECIPE_UTILITY,
@@ -1231,9 +1232,12 @@ describe("catalogue scale — text steps (issue #11625)", () => {
 
 describe("catalogue scale — radius, shadow, caps tracking (issue #11625)", () => {
     it.each(
-        [...RADIUS_TOKENS, ...SHADOW_TOKENS, CAPS_TRACKING_TOKEN].map(
-            (t) => [t.name, t.value] as const
-        )
+        [
+            ...RADIUS_TOKENS,
+            ...SHADOW_TOKENS,
+            BEVEL_TOKEN,
+            CAPS_TRACKING_TOKEN,
+        ].map((t) => [t.name, t.value] as const)
     )("%s matches the value declared in @theme inline", (name, value) => {
         expect(
             themeInline[name],
@@ -1264,6 +1268,35 @@ describe("catalogue scale — radius, shadow, caps tracking (issue #11625)", () 
             "--shadow-raised",
             "--shadow-floating",
         ]);
+    });
+
+    it("the shadow levels climb: each casts farther and softer than the one below (issue #11671)", () => {
+        // offset-y and blur of the first (outer) layer of each level.
+        const geometry = SHADOW_TOKENS.map((t) => {
+            const [, y, blur] = t.value.split(/\s+/).map((n) => parseFloat(n));
+            return { y, blur };
+        });
+        for (let i = 1; i < geometry.length; i++) {
+            expect(geometry[i].y).toBeGreaterThan(geometry[i - 1].y);
+            expect(geometry[i].blur).toBeGreaterThan(geometry[i - 1].blur);
+        }
+        for (const t of SHADOW_TOKENS)
+            expect(t.value, `${t.name} is an outer shadow`).not.toMatch(
+                /inset/
+            );
+    });
+
+    it("one bevel: the only inset-shadow token, a top-lit 1px highlight (issue #11671)", () => {
+        expect(
+            Object.keys(themeInline).filter((k) =>
+                k.startsWith("--inset-shadow-")
+            )
+        ).toEqual([BEVEL_TOKEN.name]);
+        // inset, no x offset, light from above (y > 0 paints the top edge),
+        // no blur, and a light colour — a dark one would read as a groove.
+        expect(BEVEL_TOKEN.value).toMatch(
+            /^inset 0 1px 0 rgb\(255 255 255 \/ 0?\.\d+\)$/
+        );
     });
 
     it("the caps tracking is the tracking .text-label already uses", () => {

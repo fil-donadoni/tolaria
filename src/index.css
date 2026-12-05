@@ -386,11 +386,12 @@
      * The named radii, shadow levels and uppercase tracking every component
      * uses: `rounded-control` / `rounded-panel` / `rounded-round`,
      * `shadow-resting` / `shadow-raised` / `shadow-floating`, `tracking-caps`.
-     * This is the EXPAND step: values are today's (a later migration swaps a
-     * call site's `rounded-sm` for `rounded-control` without a pixel moving),
-     * and changing them belongs to the style PRD. Mirrored in
-     * `src/lib/design-tokens.ts` (`RADIUS_TOKENS`, `SHADOW_TOKENS`,
-     * `CAPS_TRACKING_TOKEN`) and re-parsed from here by
+     * Radii and tracking are today's values (a migration swaps a call site's
+     * `rounded-sm` for `rounded-control` without a pixel moving); the shadow
+     * levels and the bevel carry the style PRD's final values (PRD #11670,
+     * issue #11671, ADR 0103 amendment). Mirrored in
+     * `src/lib/catalogue-scale.ts` (`RADIUS_TOKENS`, `SHADOW_TOKENS`,
+     * `BEVEL_TOKEN`, `CAPS_TRACKING_TOKEN`) and re-parsed from here by
      * `src/__tests__/design-tokens.test.ts`; `cn()` knows the names
      * (`src/lib/utils.ts`), or tailwind-merge would read `shadow-resting` as
      * a shadow COLOUR and drop it beside `shadow-black/40`.
@@ -400,17 +401,23 @@
      * (`--panel-radius`); round = dots, avatars, counts only. The CARD corner
      * is none of these: it stays the proportional `--card-radius`.
      *
-     * Shadow: today's three elevation rungs in use — resting (`shadow-md`),
-     * raised (`shadow-lg`: popover, sheet, menu), floating (`shadow-2xl`:
-     * action sheet, card preview, pod). */
+     * Shadow: three elevation levels at the "discreet" intensity the owner
+     * chose (prototype `prototype/board-ground`, verdict 2026-12-02) — resting
+     * (a card on the table, a control), raised (panel, popover, menu, sheet),
+     * floating (action sheet, card preview, pod). Dark and tight on purpose:
+     * on a graphite ground a 10% shadow is invisible.
+     *
+     * Bevel: the ONE top-lit edge — a 1px inner highlight — written as an
+     * `--inset-shadow-*` theme token, so `inset-shadow-bevel` composes with
+     * any `shadow-*` level in one `box-shadow` (Tailwind layers inset, ring
+     * and outer shadows through its own variables). */
     --radius-control: calc(var(--radius) * 0.6);
     --radius-panel: var(--panel-radius);
     --radius-round: calc(infinity * 1px);
-    --shadow-resting:
-        0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-    --shadow-raised:
-        0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-    --shadow-floating: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+    --shadow-resting: 0 3px 8px rgb(0 0 0 / 0.45);
+    --shadow-raised: 0 14px 30px -12px rgb(0 0 0 / 0.85);
+    --shadow-floating: 0 26px 60px -12px rgb(0 0 0 / 0.95);
+    --inset-shadow-bevel: inset 0 1px 0 rgb(255 255 255 / 0.12);
     /* The ONE letter-spacing for uppercase text (today's `tracking-wide`,
      * the most-used uppercase tracking and `.text-label`'s). */
     --tracking-caps: 0.025em;
@@ -1344,21 +1351,21 @@
        on slightly different periods + a phase offset so they never pulse in
        lockstep (which would read as a single throb). */
     [data-ambient-ground] [data-ambient-glow="warm"] {
-        animation: ambientBreath 11s ease-in-out infinite;
+        animation: ambientBreath 11s var(--motion-ease-symmetric) infinite;
     }
     [data-ambient-ground] [data-ambient-glow="cool"] {
-        animation: ambientBreath 14s ease-in-out infinite;
+        animation: ambientBreath 14s var(--motion-ease-symmetric) infinite;
         animation-delay: -5s;
     }
 
     /* 3. Slow ken-burns on the background art. */
     [data-ambient-ground] [data-ambient-art] {
-        animation: kenBurns 40s ease-in-out infinite;
+        animation: kenBurns 40s var(--motion-ease-symmetric) infinite;
     }
 
     /* 4. Pulse on the selected Deck row. */
     [data-deck-row][data-selected="true"] {
-        animation: selectedPulse 3.2s ease-in-out infinite;
+        animation: selectedPulse 3.2s var(--motion-ease-symmetric) infinite;
     }
 
     /* 5. Hover-lift on deck rows — the ambient half only; the transition
@@ -1370,7 +1377,8 @@
     /* 6. One-shot gold ring on a card that just changed zone. Also gated
        JS-side (ArrivalGlow returns null under reduced motion). */
     .arrival-glow {
-        animation: arrivalGlow 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        animation: arrivalGlow var(--motion-light) var(--motion-ease-emphasis)
+            forwards;
     }
 
     /* 7. Swipe hint on the Draft Room's phone panes (#2588, ADR 0101 §6:
@@ -1380,7 +1388,7 @@
        The chevron itself still renders under reduced motion — it is an
        affordance (there is a second pane that way), not decoration. */
     [data-draft-chevron][data-animated="true"] {
-        animation: draftSwipeNudge 1.8s ease-in-out infinite;
+        animation: draftSwipeNudge 1.8s var(--motion-ease-symmetric) infinite;
     }
     [data-draft-chevron="left"][data-animated="true"] {
         animation-name: draftSwipeNudgeX;
@@ -1388,14 +1396,14 @@
 
     /* 8. HUD badge status dot — pending choice minimized (issue #2730). */
     .dot-pulse-ring {
-        animation: dot-pulse-ring 1.4s ease-in-out infinite;
+        animation: dot-pulse-ring 1.4s var(--motion-ease-symmetric) infinite;
     }
 
     /* 9. Breathing glow on the Sideboarding Ready CTA while it can fire
        (issue #9820). The Settings "reduced" choice is honoured on the
        button itself (`in-data-[motion=reduced]:animate-none`). */
     .ready-glow {
-        animation: readyGlow 2.4s ease-in-out infinite;
+        animation: readyGlow 2.4s var(--motion-ease-symmetric) infinite;
     }
 }
 
@@ -1505,15 +1513,39 @@
          * split-screen desktop window at the same height is fine. */
         --control-h-xs: 28px;
 
-        /* ── 4. Motion (ADR 0101 §2) ──
+        /* ── 4. Motion (ADR 0101 §2; vocabulary: ADR 0103 amendment, issue #11671) ──
          * Named durations + easings so a transition is never a magic number.
-         * Collapsed to 1ms (not 0) under `prefers-reduced-motion: reduce`, so
-         * `transitionend` still fires and nothing waits forever on a listener. */
+         * ONE-SHOT durations collapse to 1ms (not 0) under reduced motion, so
+         * `transitionend` / `animationend` still fire and nothing waits
+         * forever on a listener. LOOP durations (`--motion-breathe`,
+         * `--motion-ambient`, listed in `MOTION_LOOP_TOKENS`) collapse to 0s
+         * instead: an infinite animation at 1ms would strobe, while a 0s one
+         * has a zero active duration and, with no fill mode, rests on its
+         * base style (a loop never takes `both` / `forwards`).
+         *
+         * fast    hover, press, tone swap (the button's answer to a press)
+         * base    panel / sheet enter, tab change
+         * slow    route + overlay entrance
+         * sweep   a band of light crossing once (turn sweep, primary sweep)
+         * light   a light coming on or going off (turn light, seat ring,
+         *         zone-arrival glow)
+         * ritual  the game's set pieces (the die's tumble and landing)
+         * breathe a loop that asks for attention gently (the pod on your go)
+         * ambient a loop nobody should notice (the lobby's living ground) */
         --motion-fast: 120ms;
         --motion-base: 200ms;
         --motion-slow: 320ms;
+        --motion-sweep: 700ms;
+        --motion-light: 900ms;
+        --motion-ritual: 1700ms;
+        --motion-breathe: 2800ms;
+        --motion-ambient: 9000ms;
         --motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
         --motion-ease-emphasis: cubic-bezier(0.22, 1, 0.36, 1);
+        /* Symmetric acceleration: loops and sweeps (today's `ease-in-out`). */
+        --motion-ease-symmetric: ease-in-out;
+        /* Fast start, long settle: something thrown that comes to rest. */
+        --motion-ease-settle: cubic-bezier(0.15, 0.7, 0.2, 1);
 
         /* ── 5. Panel header inset (ADR 0101 §2; the v3 corner bracket frame
          * this used to clear was retired by ADR 0103 §5, issue #2734) ──
@@ -1680,6 +1712,11 @@
             --motion-fast: 1ms;
             --motion-base: 1ms;
             --motion-slow: 1ms;
+            --motion-sweep: 1ms;
+            --motion-light: 1ms;
+            --motion-ritual: 1ms;
+            --motion-breathe: 0s;
+            --motion-ambient: 0s;
         }
     }
 
@@ -1696,6 +1733,11 @@
         --motion-fast: 1ms;
         --motion-base: 1ms;
         --motion-slow: 1ms;
+        --motion-sweep: 1ms;
+        --motion-light: 1ms;
+        --motion-ritual: 1ms;
+        --motion-breathe: 0s;
+        --motion-ambient: 0s;
     }
 
     /* The density rungs. `data-density` is set by `Panel` for an explicit
@@ -1972,16 +2014,19 @@
 }
 @media (prefers-reduced-motion: no-preference) {
     .priority-half-mine {
-        animation: priority-half-pulse 1.4s ease-in-out infinite;
+        animation: priority-half-pulse 1.4s var(--motion-ease-symmetric)
+            infinite;
     }
     .turn-sweep {
         display: block;
     }
     .turn-sweep[data-turn-owner="mine"] .turn-sweep-band {
-        animation: turn-sweep-down 700ms ease-in-out both;
+        animation: turn-sweep-down var(--motion-sweep)
+            var(--motion-ease-symmetric) both;
     }
     .turn-sweep[data-turn-owner="opponent"] .turn-sweep-band {
-        animation: turn-sweep-up 700ms ease-in-out both;
+        animation: turn-sweep-up var(--motion-sweep)
+            var(--motion-ease-symmetric) both;
     }
     .turn-sweep-label {
         animation: turn-sweep-label 1000ms ease-out both;

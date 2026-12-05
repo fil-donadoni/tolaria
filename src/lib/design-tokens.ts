@@ -181,6 +181,31 @@ export const MOTION_TOKENS: readonly TokenSpec[] = [
     },
     { name: "--motion-slow", value: "320ms", role: "route + overlay entrance" },
     {
+        name: "--motion-sweep",
+        value: "700ms",
+        role: "a band of light crossing once (turn sweep, primary button sweep)",
+    },
+    {
+        name: "--motion-light",
+        value: "900ms",
+        role: "a light coming on or off (turn light, seat ring, arrival glow)",
+    },
+    {
+        name: "--motion-ritual",
+        value: "1700ms",
+        role: "the game's set pieces (the die's tumble and landing)",
+    },
+    {
+        name: "--motion-breathe",
+        value: "2800ms",
+        role: "loop: gentle attention (the controller pod on your go)",
+    },
+    {
+        name: "--motion-ambient",
+        value: "9000ms",
+        role: "loop: unnoticed life (the lobby's living ground)",
+    },
+    {
         name: "--motion-ease-standard",
         value: "cubic-bezier(0.2, 0, 0, 1)",
         role: "default easing",
@@ -190,7 +215,31 @@ export const MOTION_TOKENS: readonly TokenSpec[] = [
         value: "cubic-bezier(0.22, 1, 0.36, 1)",
         role: "arrivals, one-shot flourishes",
     },
+    {
+        name: "--motion-ease-symmetric",
+        value: "ease-in-out",
+        role: "loops and sweeps",
+    },
+    {
+        name: "--motion-ease-settle",
+        value: "cubic-bezier(0.15, 0.7, 0.2, 1)",
+        role: "something thrown that comes to rest (the die)",
+    },
 ] as const;
+
+/** The LOOP durations among `MOTION_TOKENS`: reduced motion collapses them to
+ *  `0s`, never `1ms` — an infinite animation at 1ms strobes, a 0s one has a
+ *  zero active duration and, with no fill mode, rests on its base style. Every other duration
+ *  collapses to `1ms` so its end event still fires. */
+export const MOTION_LOOP_TOKENS: readonly string[] = [
+    "--motion-breathe",
+    "--motion-ambient",
+] as const;
+
+/** A motion token is an easing when its name says so; otherwise a duration. */
+export function isMotionEasing(token: TokenSpec): boolean {
+    return token.name.startsWith("--motion-ease-");
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 5. Panel v3 frame.
