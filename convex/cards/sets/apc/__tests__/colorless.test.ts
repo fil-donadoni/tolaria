@@ -28,7 +28,10 @@ import {
     type GameState,
 } from "../../../../gre/state";
 import { advancePhase, finalizeCleanupDiscard } from "../../../../gre/phases";
-import { applyPendingChoiceSubmit } from "../../../../gre/pendingChoiceSubmit";
+import {
+    applyPendingChoiceSubmit,
+    applyReplacementOrderSubmit,
+} from "../../../../gre/pendingChoiceSubmit";
 import { projectPublicState } from "../../../../gameProjections";
 import {
     getEffectivePower,
@@ -423,17 +426,38 @@ describe("Dodecapod — CR 614.1a discard replacement scoped by what caused the 
         expect(state.players[0].graveyard.map((c) => c.id)).toEqual(["bear0"]);
     });
 
-    it("with Library of Leng also applying, the card's own replacement wins (CR 616.1 — the affected player's pick)", () => {
-        const state = podBoard();
-        state.players[0].battlefield.push(
-            makeInstance(LIBRARY_OF_LENG_ID, {
-                id: "leng",
-                controllerId: "p1",
-                ownerId: "p1",
-            })
+    it("with Library of Leng also applying, the discarding player picks which applies first (CR 616.1e)", () => {
+        const lengBoard = () => {
+            const state = podBoard();
+            state.players[0].battlefield.push(
+                makeInstance(LIBRARY_OF_LENG_ID, {
+                    id: "leng",
+                    controllerId: "p1",
+                    ownerId: "p1",
+                })
+            );
+            mindTwistP1(state, "p2", 1);
+            return state;
+        };
+        const POD = "pod|dodecapod-discard";
+        const LENG = "leng|leng-discard";
+        const asked = lengBoard();
+        // Suspended before the discard: p1 is asked, the card still in hand.
+        const head = asked.pendingChoices?.[0];
+        expect(head?.kind).toBe("replacement-order");
+        expect(head?.playerId).toBe("p1");
+        expect(head?.options?.map((o) => o.id).sort()).toEqual(
+            [LENG, POD].sort()
         );
-        mindTwistP1(state, "p2", 1);
-        expect(zoneOfPod(state)).toBe("battlefield");
+        expect(zoneOfPod(asked)).toBe("hand");
+        // Dodecapod's own replacement first: onto the battlefield.
+        applyReplacementOrderSubmit(asked, { playerId: "p1", optionId: POD });
+        expect(zoneOfPod(asked)).toBe("battlefield");
+        // Library of Leng first: on top of the library instead.
+        const leng = lengBoard();
+        applyReplacementOrderSubmit(leng, { playerId: "p1", optionId: LENG });
+        expect(zoneOfPod(leng)).toBe("elsewhere");
+        expect(leng.players[0].library[0]?.id).toBe("pod");
     });
 
     it("YOUR OWN spell makes you discard it → graveyard", () => {

@@ -813,7 +813,7 @@ export const naturalSelection = defineCard(() => ({
 // (CR 303.4 aura attachment, 701.19a regenerate, 614.5 destroy replacement,
 // 506.4 remove from combat). The activated ability does not target — the
 // affected creature is determined by the aura's `attachedTo` host. The
-// regen rider is implemented engine-side via regenerateOrDestroy: each
+// regen rider is implemented engine-side via destroyWithReplacements: each
 // shield consumed heals damage, taps, and removes from combat.
 export const regeneration = defineCard(() => ({
     id: "b7b7aa34-b4f8-41b4-82ce-ab2e204c3bf4",

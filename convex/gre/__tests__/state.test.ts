@@ -15,7 +15,7 @@ import {
     isManaCostCovered,
     normalizeManaCost,
     payManaCost,
-    regenerateOrDestroy,
+    destroyWithReplacements,
     resolveTargetRequirementCount,
     resolveTopOfStack,
     tickDuration,
@@ -1025,7 +1025,7 @@ describe("spell resolution: Ancestral Recall", () => {
     });
 });
 
-describe("regenerateOrDestroy (CR 614.5, 701.19a, 702.12)", () => {
+describe("destroyWithReplacements (CR 614.5, 701.19a, 702.12)", () => {
     function setup(
         opts: {
             staticAbilities?: string[];
@@ -1053,7 +1053,7 @@ describe("regenerateOrDestroy (CR 614.5, 701.19a, 702.12)", () => {
         const { state, cardId } = setup({
             staticAbilities: ["indestructible"],
         });
-        const destroyed = regenerateOrDestroy(state, cardId);
+        const destroyed = destroyWithReplacements(state, cardId);
         expect(destroyed).toBe(false);
         // Permanent stays on the battlefield, no graveyard move, no regen rider.
         expect(state.players[0].battlefield).toHaveLength(1);
@@ -1066,7 +1066,7 @@ describe("regenerateOrDestroy (CR 614.5, 701.19a, 702.12)", () => {
             staticAbilities: ["indestructible"],
             shields: 1,
         });
-        regenerateOrDestroy(state, cardId);
+        destroyWithReplacements(state, cardId);
         // Shield was NOT consumed — indestructible short-circuits before it.
         const card = state.players[0].battlefield[0];
         expect(card.regenerationShields).toBe(1);
@@ -1075,7 +1075,7 @@ describe("regenerateOrDestroy (CR 614.5, 701.19a, 702.12)", () => {
 
     it("regeneration shield consumed and rider applied when not indestructible", () => {
         const { state, cardId } = setup({ shields: 1, isAttacking: true });
-        const destroyed = regenerateOrDestroy(state, cardId);
+        const destroyed = destroyWithReplacements(state, cardId);
         expect(destroyed).toBe(false);
         const card = state.players[0].battlefield[0];
         expect(card.regenerationShields).toBeUndefined();
@@ -1085,20 +1085,20 @@ describe("regenerateOrDestroy (CR 614.5, 701.19a, 702.12)", () => {
 
     it("plain destroy with no protections sends the card to graveyard", () => {
         const { state, cardId } = setup();
-        const destroyed = regenerateOrDestroy(state, cardId);
+        const destroyed = destroyWithReplacements(state, cardId);
         expect(destroyed).toBe(true);
         expect(state.players[0].battlefield).toHaveLength(0);
         expect(state.players[0].graveyard).toHaveLength(1);
     });
 
-    // issue #1054 — every path through regenerateOrDestroy (the shield case
+    // issue #1054 — every path through destroyWithReplacements (the shield case
     // already asserted above) stamps `cause: "destroy"` on the emitted
     // PERMANENT_LEFT event, and threads the caller-supplied causer controller
     // through unchanged so "destroyed by an opponent's spell/ability"
     // triggers (Karmic Justice) can gate on it precisely.
     it("stamps cause: 'destroy' and the causer controller on the emitted PERMANENT_LEFT event", () => {
         const { state, cardId } = setup();
-        regenerateOrDestroy(state, cardId, { causerControllerId: "p2" });
+        destroyWithReplacements(state, cardId, { causerControllerId: "p2" });
         const ev = state.pendingEvents?.find(
             (e) => e.type === "PERMANENT_LEFT"
         );
@@ -1112,7 +1112,7 @@ describe("regenerateOrDestroy (CR 614.5, 701.19a, 702.12)", () => {
 
     it("omits causerControllerId when no causer is supplied (an SBA sweep)", () => {
         const { state, cardId } = setup();
-        regenerateOrDestroy(state, cardId);
+        destroyWithReplacements(state, cardId);
         const ev = state.pendingEvents?.find(
             (e) => e.type === "PERMANENT_LEFT"
         );

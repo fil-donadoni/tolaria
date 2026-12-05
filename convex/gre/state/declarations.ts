@@ -977,7 +977,7 @@ export type CardInstanceState = {
      *  (CR 701.19c). Suppresses BOTH regeneration shields and the continuous
      *  auto-regeneration replacement granted by the `"auto-regenerate"` static
      *  ability (Clergy of the Holy Nimbus — "{1}: This creature can't be
-     *  regenerated this turn"). Read by `regenerateOrDestroy` as an additional
+     *  regenerated this turn"). Read by `destroyWithReplacements` as an additional
      *  `cantBeRegenerated` source. Transient — cleared at CLEANUP (CR 514.2). */
     cantBeRegeneratedThisTurn?: boolean;
     /** When set, the creature must attack this combat if able (CR 508.1d).

@@ -22,11 +22,14 @@
 //      draw family's CR 614 replacements, the drawing player's own first;
 //   3. `one-shot-replacement` — CR 614 transient shields
 //      (`state.damageRedirections`, destroy shields, graveyard grants);
+//      `destroy-shield` — the destroyed permanent's regeneration (CR 614.8)
+//      and the umbra armor Auras on it (CR 702.89a), after the destroy
+//      shields;
 //   4. `target-prevention` — CR 615 shields keyed to the FINAL recipient.
-// The apply loop below applies classes 1–2, and of class 3 the graveyard
-// redirect grants; it leaves the rest of classes 3–4 to their own appliers
-// once the loop has settled the event (`applyTransientDamageRedirections`,
-// the sinks' `consumePreventionIfAny` / `applyTargetPrevention`), in exactly
+// The apply loop below applies classes 1–3, except the damage store's
+// one-shot shields; it leaves those and class 4 to their own appliers once
+// the loop has settled the event (`applyTransientDamageRedirections`, the
+// sinks' `consumePreventionIfAny` / `applyTargetPrevention`), in exactly
 // that rank.
 //
 // For a DAMAGE event inside a decision session (ADR 0190,
@@ -44,9 +47,14 @@
 // owner) when two applicable redirects would settle it differently
 // (`isDestinationRewriteChoiceOwed`); once one sends the object elsewhere no
 // other applies (`isDestinationRewritten`, CR 616.1f).
-// Every other event family, and an event of these four outside a session,
-// takes the order above as the engine's fixed stand-in for the affected
-// player's choice (CR 616.1e). tracked-by: #2054
+// Every other family the loop serves — life change, discard, losing the
+// game, tap, destroy, token creation, counter placement — asks its affected
+// player (or the affected permanent's controller) when two applicable
+// effects lead to different outcomes (`isOutcomeChoiceOwed`, which applies
+// each choice on a clone and compares what it leaves).
+// An event outside a session (a state-based action, a cost, the cleanup
+// discard) takes the order above as the engine's fixed stand-in for the
+// affected player's choice (CR 616.1e). tracked-by: #11884
 //
 // CR 616.1a–d ladder: before the order above is consulted,
 // `narrowByPrecedenceLadder` forces the pick onto the highest rung any
@@ -55,7 +63,8 @@
 // does. No shipped effect declares a rung, and per family (census:
 // `replacementOrderCensus.test.ts`):
 //   damage, draw, graveyard-bound, life-change, discard, lose-game, tap,
-//   destroy — 616.1a implicitly satisfied as well: a self-replacement (CR
+//   destroy, token-created, counter-placed — 616.1a implicitly satisfied as
+//   well: a self-replacement (CR
 //   614.15) is part of the resolving effect's own script and settles the event
 //   BEFORE it reaches its entry point; 616.1b–d name entry events and cannot
 //   arise.
@@ -74,6 +83,7 @@
 // tracks one key per candidate to honor that, and is bounded by a sanity cap
 // (64 iterations) against pathological cycles.
 
+import { cloneGameState } from "./clone";
 import { findPermanent } from "./lookup";
 import type {
     AsEntersChoice,
@@ -113,10 +123,12 @@ import {
     nextDrawEventKey,
     nextEntryEventKey,
     nextGraveyardBoundEventKey,
+    nextSubjectEventKey,
     readReplacementOrderPick,
     recordReplacementOrderRequest,
     replacementChoiceSession,
     type ReplacementOrderRequest,
+    type SubjectReplacementEvent,
 } from "./replacementOrder";
 import { STATIC_EFFECT_CTX } from "./layers";
 import type {
@@ -125,8 +137,10 @@ import type {
     GameState,
     GraveyardBoundRedirectGrant,
 } from "./state";
+import { UMBRA_ARMOR_KEYWORD, umbraArmorAurasOf } from "./umbraArmor";
 import {
     addCounterToCard,
+    applyUmbraArmor,
     bumpDamageDealtToPlayer,
     emitLifeLost,
     enqueuePublicRevealNotice,
@@ -137,6 +151,7 @@ import {
     payRemoveCounterCost,
     putHandCardOntoBattlefield,
     reduceLifeFromDamage,
+    regeneratePermanent,
     sourceShieldCoversEvent,
 } from "./state";
 
@@ -185,6 +200,7 @@ export type ReplacementCandidateClass =
     | "replacement"
     | "draw-replacement"
     | "one-shot-replacement"
+    | "destroy-shield"
     | "target-prevention";
 
 /** Lower applies first. The single ranking every class is compared by. A
@@ -195,8 +211,47 @@ const CANDIDATE_CLASS_RANK: Record<ReplacementCandidateClass, number> = {
     replacement: 1,
     "draw-replacement": 1,
     "one-shot-replacement": 2,
+    "destroy-shield": 2,
     "target-prevention": 3,
 };
+
+/** CR 614.8 / 702.89a — the destruction replacements a permanent's own state
+ *  or attachments generate, in their conservative order after Pyramids'
+ *  one-shot shield (seat 0 of the same rank): a regeneration shield, then the
+ *  continuous `auto-regenerate` (the shield is the conservative pick, the
+ *  perpetual one is left for the next destruction), then each umbra armor
+ *  Aura. */
+export type DestroyShieldShape =
+    | "regeneration-shield"
+    | "auto-regenerate"
+    | "umbra-armor";
+
+const DESTROY_SHIELD_SEAT: Record<DestroyShieldShape, number> = {
+    "regeneration-shield": 1,
+    "auto-regenerate": 2,
+    "umbra-armor": 3,
+};
+
+/** The event kinds of one player or one object whose replacements may do
+ *  more than rewrite the event: their choice is decided by
+ *  `isOutcomeChoiceOwed`. */
+const SUBJECT_EVENT_KINDS = [
+    "lifegain",
+    "lifeloss",
+    "damage-lifeloss",
+    "discard",
+    "lose-game",
+    "tap",
+    "destroy",
+    "token-created",
+    "counter-placed",
+] as const satisfies readonly SubjectReplacementEvent["kind"][];
+
+function isSubjectEvent(
+    event: ReplacementEvent
+): event is SubjectReplacementEvent {
+    return (SUBJECT_EVENT_KINDS as readonly string[]).includes(event.kind);
+}
 
 /** The transient CR 614 stores, in the order their appliers consult them. */
 export type OneShotReplacementStore =
@@ -252,6 +307,14 @@ export type ReplacementCandidate =
     | (CandidateOrderKey & {
           candidateClass: "one-shot-replacement";
           store: OneShotReplacementStore;
+      })
+    /** A destruction replacement carried by the destroyed permanent itself
+     *  (regeneration) or by an Aura on it (umbra armor). `holder` is that
+     *  permanent, or the Aura. */
+    | (CandidateOrderKey & {
+          candidateClass: "destroy-shield";
+          shape: DestroyShieldShape;
+          holder: CardInstanceState;
       })
     | (CandidateOrderKey & {
           candidateClass: "target-prevention";
@@ -606,7 +669,133 @@ export function collectReplacementCandidates(
     }
     collectContinuousCandidates(state, kind, out, event, departing);
     collectStoredCandidates(state, kind, out);
+    if (event?.kind === "destroy") collectDestroyShields(state, event, out);
     return out;
+}
+
+/** CR 614.8 / 702.89a — the destroyed permanent's regeneration (a shield,
+ *  the continuous `auto-regenerate`) and each umbra armor Aura on it, as
+ *  candidates of its destroy event, whether or not they apply now. */
+function collectDestroyShields(
+    state: GameState,
+    event: DestroyReplacementEvent,
+    out: ReplacementCandidate[]
+): void {
+    const card = findPermanent(state, event.targetInstanceId);
+    if (card === undefined) return;
+    const push = (shape: DestroyShieldShape, holder: CardInstanceState) =>
+        out.push({
+            candidateClass: "destroy-shield",
+            shape,
+            holder,
+            damageEffectKind: undefined,
+            seat: DESTROY_SHIELD_SEAT[shape],
+            slot: out.length,
+        });
+    if ((card.regenerationShields ?? 0) > 0) push("regeneration-shield", card);
+    if (card.staticAbilities.includes("auto-regenerate"))
+        push("auto-regenerate", card);
+    const auras = umbraArmorAurasOf(state, card.id);
+    for (let i = 0; i < auras.length; i++) push("umbra-armor", auras[i]);
+}
+
+/** CR 701.19c — a regeneration does not apply to this destruction: the
+ *  destroying effect says "can't be regenerated", the permanent can't be
+ *  regenerated this turn, or a "would die → exile" stamp (Disintegrate)
+ *  carries the same clause. */
+function regenerationBlocked(
+    card: CardInstanceState,
+    event: DestroyReplacementEvent
+): boolean {
+    return (
+        event.cantBeRegenerated === true ||
+        card.exileOnDeath === true ||
+        card.cantBeRegeneratedThisTurn === true
+    );
+}
+
+/** Does the destroy-shield candidate `c` apply to `event` now? */
+function destroyShieldApplies(
+    state: GameState,
+    c: Extract<ReplacementCandidate, { candidateClass: "destroy-shield" }>,
+    event: ReplacementEvent
+): boolean {
+    if (event.kind !== "destroy") return false;
+    const card = findPermanent(state, event.targetInstanceId);
+    if (card === undefined) return false;
+    switch (c.shape) {
+        case "regeneration-shield":
+            return (
+                (card.regenerationShields ?? 0) > 0 &&
+                !regenerationBlocked(card, event)
+            );
+        case "auto-regenerate":
+            return (
+                card.staticAbilities.includes("auto-regenerate") &&
+                !regenerationBlocked(card, event)
+            );
+        case "umbra-armor":
+            return (
+                c.holder.attachedTo === card.id &&
+                c.holder.staticAbilities.includes(UMBRA_ARMOR_KEYWORD) &&
+                findPermanent(state, c.holder.id) !== undefined
+            );
+    }
+}
+
+/** Applies the destroy-shield candidate `c` to `event`: the destruction is
+ *  replaced (CR 614.8 regeneration, CR 702.89a umbra armor). */
+function applyDestroyShield(
+    state: GameState,
+    c: Extract<ReplacementCandidate, { candidateClass: "destroy-shield" }>,
+    event: DestroyReplacementEvent
+): void {
+    const card = findPermanent(state, event.targetInstanceId);
+    if (card === undefined) return;
+    if (c.shape === "umbra-armor") applyUmbraArmor(state, card, c.holder);
+    else regeneratePermanent(state, card, c.shape === "regeneration-shield");
+}
+
+/** The Pyramids shield at `slot` of `state.destroyReplacementShields`, when
+ *  it is keyed to the destroyed permanent and has a charge left. */
+function destroyReplacementShieldApplies(
+    state: GameState,
+    slot: number,
+    event: ReplacementEvent
+): boolean {
+    const shield = state.destroyReplacementShields?.[slot];
+    return (
+        event.kind === "destroy" &&
+        shield !== undefined &&
+        shield.targetInstanceId === event.targetInstanceId &&
+        shield.remaining > 0
+    );
+}
+
+/** Consumes the transient destroy-replacement shield at `slot` (Pyramids
+ *  mode 2): removes one charge and heals the saved permanent's marked damage
+ *  (oracle "remove all damage marked on it instead"), so the same lethal hit
+ *  doesn't re-destroy it. */
+function applyDestroyReplacementShield(
+    state: GameState,
+    slot: number,
+    event: DestroyReplacementEvent
+): void {
+    const shields = state.destroyReplacementShields ?? [];
+    const shield = shields[slot];
+    const kept = shields
+        .slice(0, slot)
+        .concat(
+            shield.remaining - 1 > 0
+                ? [{ ...shield, remaining: shield.remaining - 1 }]
+                : [],
+            shields.slice(slot + 1)
+        );
+    state.destroyReplacementShields = kept.length > 0 ? kept : undefined;
+    const saved = findPermanent(state, event.targetInstanceId);
+    if (saved && saved.damageMarked !== undefined) {
+        delete saved.damageMarked;
+    }
 }
 
 /** CR 614 / 616.1 (ADR 0061) — the draw replacements on the battlefield
@@ -1206,6 +1395,86 @@ export function rewriteReplacementChoicePossible(state: GameState): boolean {
     );
 }
 
+/** CR 616.1e — could a life-change, discard, game-loss, tap, destroy,
+ *  token-creation or counter-placement event owe its affected player a choice
+ *  now? True when two effects of one of those kinds could meet on one event:
+ *  two CR 614 replacements of the kind on the battlefield; a discard replacement beside a card in hand that
+ *  carries its own (Dodecapod); or, for one permanent, two among the
+ *  battlefield's destroy replacements, the Pyramids shields keyed to it, its
+ *  regeneration and the umbra armor Auras on it. A cheap
+ *  over-approximation, like `damageReplacementChoicePossible`. */
+export function subjectReplacementChoicePossible(state: GameState): boolean {
+    const counts = new Map<ReplacementEventKind, number>();
+    const playerList = state.players;
+    for (let i = 0; i < playerList.length; i++) {
+        const cardList = playerList[i].battlefield;
+        for (let j = 0; j < cardList.length; j++) {
+            const effects = liveStaticDefinition(
+                cardList[j]
+            )?.replacementEffects;
+            if (effects === undefined) continue;
+            for (let k = 0; k < effects.length; k++) {
+                const kind = effects[k].eventKind;
+                if (!SUBJECT_KIND_SET.has(kind)) continue;
+                const n = (counts.get(kind) ?? 0) + 1;
+                if (n >= 2) return true;
+                counts.set(kind, n);
+            }
+        }
+    }
+    if (
+        (counts.get("discard") ?? 0) > 0 &&
+        playerList.some((p) => p.hand.some(carriesOwnDiscardClause))
+    )
+        return true;
+    const continuousDestroy = counts.get("destroy") ?? 0;
+    const shields = state.destroyReplacementShields ?? [];
+    const umbraHosts = new Map<string, number>();
+    for (let i = 0; i < playerList.length; i++) {
+        const cardList = playerList[i].battlefield;
+        for (let j = 0; j < cardList.length; j++) {
+            const host = cardList[j].attachedTo;
+            if (
+                host !== undefined &&
+                cardList[j].staticAbilities.includes(UMBRA_ARMOR_KEYWORD)
+            )
+                umbraHosts.set(host, (umbraHosts.get(host) ?? 0) + 1);
+        }
+    }
+    for (let i = 0; i < playerList.length; i++) {
+        const cardList = playerList[i].battlefield;
+        for (let j = 0; j < cardList.length; j++) {
+            const card = cardList[j];
+            let n = continuousDestroy + (umbraHosts.get(card.id) ?? 0);
+            if ((card.regenerationShields ?? 0) > 0) n++;
+            if (card.staticAbilities.includes("auto-regenerate")) n++;
+            for (let k = 0; k < shields.length; k++) {
+                if (shields[k].targetInstanceId === card.id) n++;
+            }
+            if (n >= 2) return true;
+        }
+    }
+    return false;
+}
+
+const SUBJECT_KIND_SET: ReadonlySet<ReplacementEventKind> = new Set(
+    SUBJECT_EVENT_KINDS
+);
+
+/** Does `card`'s definition replace its own discard (`appliesFromAnyZone`,
+ *  Dodecapod)? */
+function carriesOwnDiscardClause(card: CardInstanceState): boolean {
+    const cardId = (card.card as { id?: string } | undefined)?.id;
+    const effects = cardId
+        ? tryGetDefinition(cardId)?.replacementEffects
+        : undefined;
+    return (
+        effects?.some(
+            (r) => r.eventKind === "discard" && r.appliesFromAnyZone
+        ) ?? false
+    );
+}
+
 /** Does `card`'s definition replace its own trip to a graveyard from any
  *  zone (`appliesFromAnyZone`)? */
 function carriesOwnGraveyardClause(card: CardInstanceState): boolean {
@@ -1253,6 +1522,8 @@ export function replacementCandidateId(c: ReplacementCandidate): string {
         case "one-shot-replacement":
         case "target-prevention":
             return `${c.store}|${c.slot}`;
+        case "destroy-shield":
+            return `${c.shape}|${c.holder.id}`;
     }
 }
 
@@ -1331,9 +1602,10 @@ function applyGraveyardRedirectGrant(
 }
 
 /** Whether the loop can apply the one-shot candidate `c` of an event of
- *  `kind`: a graveyard redirect grant always (it has no downstream applier),
- *  the prevent-and-gain-life damage shield only when it is offered in a
- *  decision session. Every other store keeps its own downstream applier. */
+ *  `kind`: a graveyard redirect grant and a Pyramids destroy shield always
+ *  (neither has a downstream applier), the prevent-and-gain-life damage
+ *  shield only when it is offered in a decision session. The damage store's
+ *  other kinds keep their own downstream applier. */
 function loopAppliesOneShot(
     kind: ReplacementEventKind,
     c: ReplacementCandidate,
@@ -1342,6 +1614,7 @@ function loopAppliesOneShot(
     if (c.candidateClass !== "one-shot-replacement") return false;
     if (c.store === "graveyardBoundRedirectThisTurn")
         return kind === "graveyard-bound";
+    if (c.store === "destroyReplacementShields") return kind === "destroy";
     return c.store === "damageRedirections" && sessionOpen;
 }
 
@@ -1418,13 +1691,17 @@ function applicableCandidates(
         )
             continue;
         let applies: boolean;
-        if (c.candidateClass === "one-shot-replacement") {
+        if (c.candidateClass === "destroy-shield") {
+            applies = destroyShieldApplies(state, c, event);
+        } else if (c.candidateClass === "one-shot-replacement") {
             const sh = oneShotPreventionOf(state, c);
             const grant = graveyardRedirectGrantOf(state, c);
             applies =
                 (sh !== undefined && oneShotPreventionApplies(sh, event)) ||
                 (grant !== undefined &&
-                    graveyardRedirectGrantApplies(grant, event));
+                    graveyardRedirectGrantApplies(grant, event)) ||
+                (c.store === "destroyReplacementShields" &&
+                    destroyReplacementShieldApplies(state, c.slot, event));
         } else if (c.candidateClass === "source-prevention") {
             // CR 615 — covering the event prevents the whole event.
             applies =
@@ -1503,6 +1780,7 @@ function replacementCandidateLabel(
         const origin = oneShotPreventionOf(state, c)?.origin ?? "Shield";
         return `${origin}: prevent this damage and gain ${event.amount} life`;
     }
+    if (c.candidateClass === "destroy-shield") return subjectCandidateLabel(c);
     return `${publicCardName(state, c.source.id)}: ${c.effect.oracleText}`;
 }
 
@@ -1529,12 +1807,13 @@ function buildDamageReplacementOrderRequest(
 }
 
 /** CR 616.1 — the event kinds whose affected player is asked inside a
- *  decision session (ADR 0190). Draw events are asked by their own seam
- *  (`resolveDrawReplacements`). */
+ *  decision session (ADR 0190): every kind the loop serves. Draw events are
+ *  asked by their own seam (`resolveDrawReplacements`). */
 const SEAM_EVENT_KINDS: ReadonlySet<ReplacementEventKind> = new Set([
     "damage",
     "graveyard-bound",
     "enters-battlefield",
+    ...SUBJECT_EVENT_KINDS,
 ]);
 
 /** CR 614.6 / 616.1f — has a replacement already sent this event somewhere
@@ -1609,17 +1888,88 @@ function rewriteOf(
 /** Is the affected player's choice among `applicable` owed? */
 function isLoopChoiceOwed(
     state: GameState,
+    kind: ReplacementEventKind,
     event: ReplacementEvent,
     applicable: readonly LoopCandidate[],
-    others: readonly ReplacementCandidate[]
+    others: readonly ReplacementCandidate[],
+    used: ReadonlySet<string>,
+    departing: CardInstanceState | undefined
 ): boolean {
     if (applicable.length < 2) return false;
     if (event.kind === "graveyard-bound" || event.kind === "enters-battlefield")
         return isDestinationRewriteChoiceOwed(
             applicable.map((c) => rewriteOf(state, c, event))
         );
-    return isReplacementChoiceOwed(applicable, others);
+    if (kind === "damage") return isReplacementChoiceOwed(applicable, others);
+    return isOutcomeChoiceOwed(
+        applicable.map((c) => {
+            const probe = cloneGameState(state);
+            const result = applyReplacementsLoop(
+                probe,
+                kind,
+                event,
+                NO_DAMAGE_LOCKS,
+                departing,
+                false,
+                { firstPick: replacementCandidateId(c), used }
+            );
+            return { event: result, state: probe };
+        })
+    );
 }
+
+/** CR 616.1e — is the affected player's choice owed, given what each choice
+ *  leads to (`outcomes`, one per choice: the settled event and the state the
+ *  rest of the event's replacements leave)? Owed exactly when two outcomes
+ *  differ in the event or in anything on the state — a card drawn, a shield
+ *  spent, an Aura destroyed, a permanent tapped. The family-agnostic
+ *  predicate of every event family whose replacements may do more than
+ *  rewrite the event (life change, discard, losing the game, tapping,
+ *  destruction): it reads the effects' behaviour off the engine itself, so a
+ *  new effect of these families needs no declaration to be ordered right.
+ *  Each outcome continues past its first choice in the conservative order;
+ *  a later round the affected player could still order is asked when it
+ *  comes (CR 616.1f). */
+export function isOutcomeChoiceOwed(
+    outcomes: readonly {
+        event: ReplacementEvent | null;
+        state: GameState;
+    }[]
+): boolean {
+    if (outcomes.length < 2) return false;
+    const first = outcomeFingerprint(outcomes[0].event, outcomes[0].state);
+    for (let i = 1; i < outcomes.length; i++) {
+        if (outcomeFingerprint(outcomes[i].event, outcomes[i].state) !== first)
+            return true;
+    }
+    return false;
+}
+
+/** A canonical spelling of an outcome for equality. A card's definition is
+ *  spelled by its id: the engine replaces the reference, never edits it. */
+function outcomeFingerprint(
+    event: ReplacementEvent | null,
+    state: GameState
+): string {
+    return `${canonicalEvent(event)}\u0000${JSON.stringify(
+        state,
+        (key, value) =>
+            key === "card" &&
+            value !== null &&
+            typeof value === "object" &&
+            !("card" in value)
+                ? (value as { id?: string }).id
+                : value
+    )}`;
+}
+
+/** CR 616.1e — a simulation's forced first choice (`isLoopChoiceOwed`): the
+ *  candidate applied at the current round, and the candidates the event
+ *  already used (CR 614.5). Every later round takes the conservative order. */
+type ForcedFirstPick = {
+    firstPick: string;
+    used: ReadonlySet<string>;
+};
 
 /** The key of the event the loop asks about, numbered by the session. */
 function nextLoopEventKey(
@@ -1630,6 +1980,7 @@ function nextLoopEventKey(
         return nextGraveyardBoundEventKey(session, event);
     if (event.kind === "enters-battlefield")
         return nextEntryEventKey(session, event);
+    if (isSubjectEvent(event)) return nextSubjectEventKey(session, event);
     return nextDamageEventKey(session, event as DamageReplacementEvent);
 }
 
@@ -1703,6 +2054,14 @@ function buildReplacementOrderRequest(
             round,
             departing
         );
+    if (isSubjectEvent(event))
+        return buildSubjectReplacementOrderRequest(
+            state,
+            event,
+            choices,
+            eventKey,
+            round
+        );
     return buildDamageReplacementOrderRequest(
         state,
         event as DamageReplacementEvent,
@@ -1710,6 +2069,99 @@ function buildReplacementOrderRequest(
         eventKey,
         round
     );
+}
+
+/** The affected player of a subject event (CR 616.1): the player whose life
+ *  changes, who discards (a card in hand has no controller, so its owner
+ *  chooses) or who would lose the game; the controller of the permanent that
+ *  would become tapped, be destroyed or get counters; the player the tokens
+ *  would be created under. */
+function subjectEventChooser(
+    state: GameState,
+    event: SubjectReplacementEvent
+): string {
+    if (event.kind === "token-created" || event.kind === "counter-placed")
+        return event.controllerId;
+    if (event.kind === "tap" || event.kind === "destroy") {
+        const id =
+            event.kind === "tap"
+                ? event.cardInstanceId
+                : event.targetInstanceId;
+        const card = findPermanent(state, id);
+        return card?.controllerId ?? card?.ownerId ?? state.activePlayerId;
+    }
+    return event.playerId;
+}
+
+/** What is about to happen, as both seats read it. A discarded card is not
+ *  named: the prompt reaches the other seat before the discard happens. The
+ *  pause itself can still tell that seat a hidden card carries its own
+ *  clause (tracked-by: #11896). */
+function subjectEventHappening(
+    state: GameState,
+    event: SubjectReplacementEvent
+): string {
+    const player = (id: string) => getPlayer(state, id).name;
+    switch (event.kind) {
+        case "lifegain":
+            return `${player(event.playerId)} would gain ${event.amount} life`;
+        case "lifeloss":
+        case "damage-lifeloss":
+            return `${player(event.playerId)} would lose ${event.amount} life`;
+        case "discard":
+            return `${player(event.playerId)} would discard a card`;
+        case "lose-game":
+            return `${player(event.playerId)} would lose the game`;
+        case "tap":
+            return `${eventObjectName(state, event.cardInstanceId, undefined)} would become tapped`;
+        case "destroy":
+            return `${eventObjectName(state, event.targetInstanceId, undefined)} would be destroyed`;
+        case "token-created":
+            return `${player(event.controllerId)} would create ${event.count} ${event.tokenName} token${event.count === 1 ? "" : "s"}`;
+        case "counter-placed":
+            return `${eventObjectName(state, event.cardInstanceId, undefined)} would get ${event.count} ${event.counterType} counter${event.count === 1 ? "" : "s"}`;
+    }
+}
+
+/** The option label of a subject event's candidate: the card and the clause
+ *  it comes from. */
+function subjectCandidateLabel(c: LoopCandidate): string {
+    switch (c.candidateClass) {
+        case "replacement":
+            return `${candidateSourceName(c.source)}: ${c.effect.oracleText}`;
+        case "destroy-shield": {
+            const name = candidateSourceName(c.holder);
+            if (c.shape === "regeneration-shield")
+                return `Regeneration shield on ${name}: regenerate it`;
+            if (c.shape === "auto-regenerate")
+                return `${name}: if it would be destroyed, regenerate it`;
+            return `${name} (umbra armor): remove all damage marked on the enchanted permanent and destroy ${name} instead`;
+        }
+        case "one-shot-replacement":
+            return "Destruction shield this turn: remove all damage marked on it instead";
+        case "source-prevention":
+            return "Prevention shield";
+    }
+}
+
+/** The open round of a subject event as a `replacement-order` request. */
+function buildSubjectReplacementOrderRequest(
+    state: GameState,
+    event: SubjectReplacementEvent,
+    choices: readonly LoopCandidate[],
+    eventKey: string,
+    round: number
+): ReplacementOrderRequest {
+    return {
+        eventKey,
+        round,
+        chooserId: subjectEventChooser(state, event),
+        options: choices.map((c) => ({
+            id: replacementCandidateId(c),
+            label: subjectCandidateLabel(c),
+        })),
+        prompt: `${subjectEventHappening(state, event)}. Choose which effect applies first.`,
+    };
 }
 
 function applyReplacementsLoop(
@@ -1721,10 +2173,12 @@ function applyReplacementsLoop(
     /** CR 614.5 — the event is a modified event whose CR 614 replacements
      *  already had their one opportunity (a split damage remainder): only the
      *  `source-prevention` candidates are consulted. */
-    replacementsSpent: boolean = false
+    replacementsSpent: boolean = false,
+    forced?: ForcedFirstPick
 ): ReplacementEvent | null {
     let event = initial;
-    const used = new Set<string>();
+    const used = new Set<string>(forced?.used);
+    let forcedPick = forced?.firstPick;
     // CR 616.1e — the affected player's choice is asked only for an event of
     // a seam kind inside a decision session (`gre/replacementOrder.ts`); a
     // split damage remainder has no CR 614 candidate left to order.
@@ -1769,7 +2223,7 @@ function applyReplacementsLoop(
                 locks,
                 replacementsSpent,
                 view,
-                session === undefined,
+                session === undefined && forcedPick === undefined,
                 session !== undefined
             );
             if (applicable.length > 0 || forced.length === pool.length) break;
@@ -1785,14 +2239,23 @@ function applyReplacementsLoop(
                     c.store === "damageRedirections"
                 )
         );
+        if (forcedPick !== undefined) {
+            // A simulation's forced first choice (`isLoopChoiceOwed`).
+            const id = forcedPick;
+            pick = applicable.find((c) => replacementCandidateId(c) === id);
+            forcedPick = undefined;
+        }
         const offered: readonly ReplacementCandidate[] = applicable;
         if (
             session !== undefined &&
             isLoopChoiceOwed(
                 state,
+                kind,
                 event,
                 applicable,
-                candidates.filter((c) => !offered.includes(c))
+                candidates.filter((c) => !offered.includes(c)),
+                used,
+                departing
             )
         ) {
             // CR 616.1e — the affected player picks; CR 616.1f — each round
@@ -1823,6 +2286,10 @@ function applyReplacementsLoop(
         // CR 614.5 — each effect gets one opportunity per event.
         used.add(replacementCandidateId(pick));
         if (pick.candidateClass === "source-prevention") return null;
+        if (pick.candidateClass === "destroy-shield") {
+            applyDestroyShield(state, pick, event as DestroyReplacementEvent);
+            return null;
+        }
         if (pick.candidateClass === "one-shot-replacement") {
             const grant = graveyardRedirectGrantOf(state, pick);
             if (grant !== undefined) {
@@ -1831,6 +2298,14 @@ function applyReplacementsLoop(
                     event as GraveyardBoundReplacementEvent
                 );
                 continue;
+            }
+            if (pick.store === "destroyReplacementShields") {
+                applyDestroyReplacementShield(
+                    state,
+                    pick.slot,
+                    event as DestroyReplacementEvent
+                );
+                return null;
             }
             applyOneShotPrevention(
                 state,
@@ -1919,57 +2394,20 @@ export function applyTapReplacements(
     return result === null ? null : (result as TapReplacementEvent);
 }
 
-/** Runs CR 614 destroy replacements (ADR 0125). Consults permanent-bound
- *  `replacementEffects[]` with `eventKind: "destroy"` first, then the transient
- *  `state.destroyReplacementShields` (Pyramids mode 2). Returns the event if
- *  the destruction should proceed, or null if a replacement intercepted it —
- *  in which case the permanent stays on the battlefield. Regeneration is
- *  deliberately NOT handled here (it remains a specialised shield inside
- *  `regenerateOrDestroy`). */
+/** Runs the destroy event's replacement set (ADR 0125, CR 616.1): the
+ *  permanent-bound `replacementEffects[]` with `eventKind: "destroy"`, the
+ *  transient `state.destroyReplacementShields` (Pyramids mode 2), and the
+ *  destroyed permanent's regeneration and umbra armor (CR 614.8 /
+ *  702.89a), ranked in that order. Returns the event if the destruction
+ *  should proceed, or null if a replacement intercepted it — in which case
+ *  the permanent stays on the battlefield. Called by
+ *  `destroyWithReplacements`, after the indestructible check. */
 export function applyDestroyReplacements(
     state: GameState,
     event: DestroyReplacementEvent
 ): DestroyReplacementEvent | null {
-    const continuous = applyReplacementsLoop(state, "destroy", event);
-    if (continuous === null) return null;
-    return applyTransientDestroyShields(
-        state,
-        continuous as DestroyReplacementEvent
-    );
-}
-
-/** Consumes a transient destroy-replacement shield keyed to the event's
- *  target (Pyramids mode 2). On a match: removes one charge, heals the saved
- *  permanent's marked damage (oracle "remove all damage marked on it
- *  instead"), and returns null so the destruction is replaced. Otherwise
- *  returns the event unchanged. */
-function applyTransientDestroyShields(
-    state: GameState,
-    event: DestroyReplacementEvent
-): DestroyReplacementEvent | null {
-    const shields = state.destroyReplacementShields;
-    if (!shields || shields.length === 0) return event;
-    const idx = shields.findIndex(
-        (s) => s.targetInstanceId === event.targetInstanceId && s.remaining > 0
-    );
-    if (idx === -1) return event;
-    const shield = shields[idx];
-    const kept = shields
-        .slice(0, idx)
-        .concat(
-            shield.remaining - 1 > 0
-                ? [{ ...shield, remaining: shield.remaining - 1 }]
-                : [],
-            shields.slice(idx + 1)
-        );
-    state.destroyReplacementShields = kept.length > 0 ? kept : undefined;
-    // Oracle "remove all damage marked on it instead" — the saved permanent
-    // sheds its marked damage so the same lethal hit doesn't re-destroy it.
-    const saved = findPermanent(state, event.targetInstanceId);
-    if (saved && saved.damageMarked !== undefined) {
-        delete saved.damageMarked;
-    }
-    return null;
+    const result = applyReplacementsLoop(state, "destroy", event);
+    return result === null ? null : (result as DestroyReplacementEvent);
 }
 
 /** Applies transient one-shot damage shields stored in
@@ -2543,14 +2981,12 @@ export function applyEnterBattlefieldReplacements(
  *  replacement is chosen first (the rule's own worked example is this family
  *  plus a token copy of Voice of All).
  *
- *  ORDER WHEN SEVERAL APPLY (CR 616.1). The affected object's controller picks;
- *  the engine has no such prompt (issue #2054) and applies the deterministic
- *  `orderReplacementCandidates` order instead — APNAP from the active player, then
- *  battlefield-declaration order within a player. For this kind the choice is
- *  UNOBSERVABLE while every member is a multiplier (multiplication commutes:
- *  two doublers give 4 either way, CR 614.5's own example), and becomes
- *  observable only once an additive member ships; the counter twin below
- *  already has one, and says so there.
+ *  ORDER WHEN SEVERAL APPLY (CR 616.1). Inside a unit of work the player the
+ *  tokens would be created under picks when the order can change the count
+ *  (`isOutcomeChoiceOwed`): two multipliers commute (two doublers give 4
+ *  either way, CR 614.5's own example) and raise nothing; an additive member
+ *  beside a multiplier does not commute. Otherwise the conservative order
+ *  holds — APNAP from the active player, then battlefield-declaration order.
  *
  *  Never returns null. "No tokens" is `count: 0`, so a `{ kind: "consumed" }`
  *  from a replacement author is a contract violation, not a shape to
@@ -2576,14 +3012,11 @@ export function applyTokenCreatedReplacements(
  *  the CR 614.5 one-shot bookkeeping and the ordering all live here, so the two
  *  seams cannot answer differently.
  *
- *  ORDER WHEN SEVERAL APPLY (CR 616.1) — OBSERVABLE for this kind, unlike the
- *  token twin above: Michelangelo's "+1" and a hypothetical doubler do not
- *  commute (1 → (1+1)×2 = 4 vs 1 → 1×2+1 = 3). Paper gives the choice to the
- *  affected permanent's controller; the engine has no such prompt (issue #2054)
- *  and applies `orderReplacementCandidates`'s deterministic order — APNAP from the
- *  active player, then battlefield-declaration order. With Michelangelo the
- *  only shipped member of the family there is nothing yet to order against, and
- *  the prompt is #2054's to add, not this seam's to invent.
+ *  ORDER WHEN SEVERAL APPLY (CR 616.1): Michelangelo's "+1" and a doubler do
+ *  not commute (1 → (1+1)×2 = 4 vs 1 → 1×2+1 = 3). Inside a unit of work the
+ *  affected permanent's controller picks when the order can change the count
+ *  (`isOutcomeChoiceOwed`); otherwise the conservative order holds — APNAP
+ *  from the active player, then battlefield-declaration order.
  *
  *  Never returns null, for the same reason the token twin does not. */
 export function applyCounterPlacedReplacements(

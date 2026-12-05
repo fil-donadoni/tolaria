@@ -10,7 +10,7 @@ import {
     addCounterToCard,
     createTokenPermanents,
     flushPendingEvents,
-    regenerateOrDestroy,
+    destroyWithReplacements,
     resolveTopOfStack,
 } from "../state";
 import type { FeedbackEvent, GameState } from "../state";
@@ -155,7 +155,7 @@ describe("Feedback Events — regeneration (CR 701.19a)", () => {
     it("a shield saving a destroyed permanent declares regenerated", () => {
         const state = withBear();
         state.players[1].battlefield[0]!.regenerationShields = 1;
-        expect(regenerateOrDestroy(state, "bear")).toBe(false);
+        expect(destroyWithReplacements(state, "bear")).toBe(false);
         expect(sealed(state)).toEqual([
             { kind: "regenerated", permanentId: "bear" },
         ]);

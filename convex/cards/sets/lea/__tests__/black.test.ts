@@ -7,7 +7,7 @@ import { describe, it, expect } from "vitest";
 // Cross-set: Blizzard is the shipped card carrying a card-level `castCondition`
 // (CR 601.3a, issue #2102) and Snow-Covered Forest satisfies it.
 import {
-    regenerateOrDestroy,
+    destroyWithReplacements,
     removePermanentTo,
     resolveTopOfStack,
     processPendingActionTriggers,
@@ -1050,7 +1050,7 @@ describe("Drudge Skeletons ({B}: regenerate self, CR 701.19a)", () => {
         const state = setup();
         const skel = state.players[0].battlefield[0];
         activate(state, skel);
-        regenerateOrDestroy(state, skel.id);
+        destroyWithReplacements(state, skel.id);
         const after = state.players[0].battlefield.find((c) => c.id === "skel");
         expect(after).toBeDefined();
         expect(after!.isTapped).toBe(true);

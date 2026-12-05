@@ -140,3 +140,45 @@ and the player an entering object enters under.
   permanent sacrificed as a cost are not inside a unit, and keep the
   conservative order. So does the CR 614 loop an as-enters resume runs
   outside a resolution (issue #11884).
+
+## Amendment III — the remaining families join (2026-12-05, issue #3353)
+
+Life change (`lifegain`, `lifeloss`, `damage-lifeloss`), discard, lose-game,
+tap, destroy, token-created and counter-placed events ask their affected
+player through the same session. Every family the CR 614 loop serves is now
+on the seam, and `orderReplacementCandidates` is only the stand-in outside a
+unit of work.
+
+- **Who is asked.** The player whose life changes, who discards (a card in
+  hand has no controller, so its owner), who would lose the game, or under
+  whose control the tokens would be created; the controller of the permanent
+  that would become tapped, be destroyed or get counters (CR 616.1).
+- **When.** These replacements may do more than rewrite the event: Lich draws
+  cards, Library of Leng moves the card, regeneration taps the permanent. So
+  the predicate does not read the effects' shape. It applies each choice on a
+  clone of the state (`cloneGameState`), lets the rest of the event's
+  replacements apply in the conservative order, and compares the settled
+  events and the states they leave (`isOutcomeChoiceOwed`). Two choices that
+  leave the same game are not owed: two Sulfuric Vortexes, two Lichs, two
+  token doublers. Lich beside Sulfuric Vortex is owed, and so is regeneration
+  beside umbra armor, or a `+1` counter replacement beside a doubler. A later
+  round the player could still order is asked when it comes (CR 616.1f). The
+  predicate runs only when two or more effects apply to one event inside a
+  session.
+- **Regeneration and umbra armor are destroy candidates** (CR 614.8,
+  702.89a). This amends ADR 0125, which kept regeneration outside the
+  framework. The destroy event's set is the permanent-bound destroy
+  replacements, then Pyramids' one-shot shields, then the destroyed
+  permanent's regeneration shield, its `auto-regenerate`, and each umbra
+  armor Aura on it. The conservative order is the order the old code
+  applied them in. "Can't be regenerated" (CR 701.19c) travels on the event
+  and keeps regeneration out of the set. Indestructible is checked before
+  the loop: a permanent that can't be destroyed meets no destruction
+  replacement (CR 702.12b), so a Pyramids shield is no longer spent on it.
+  `regenerateOrDestroy` is folded into `destroyWithReplacements`.
+- **Units.** `subjectReplacementChoicePossible` gates the probe of a stack
+  resolution and of a combat damage step, so a creature dying to combat
+  damage asks before any of the step's damage is dealt. A state-based action
+  (a creature with lethal damage, a player at 0 life), a cost, and the
+  cleanup discard are not inside a unit, and keep the conservative order,
+  like the graveyard-bound events in Amendment II (issue #11884).

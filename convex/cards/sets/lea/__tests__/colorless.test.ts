@@ -6,7 +6,7 @@
 import { describe, it, expect } from "vitest";
 import {
     commitLandsForCost,
-    regenerateOrDestroy,
+    destroyWithReplacements,
     removePermanentTo,
     resolveTopOfStack,
     runDamageReplacement,
@@ -4615,9 +4615,9 @@ describe("Living Wall (CR 701.19a regenerate)", () => {
         });
         resolveTopOfStack(state);
         expect(wall.regenerationShields).toBe(1);
-        // A destroy effect (e.g. Terror) now consults `regenerateOrDestroy`:
+        // A destroy effect (e.g. Terror) now consults `destroyWithReplacements`:
         // the shield is consumed and the Wall survives instead of dying.
-        const destroyed = regenerateOrDestroy(state, "wall");
+        const destroyed = destroyWithReplacements(state, "wall");
         expect(destroyed).toBe(false);
         const onBattlefield = state.players[0].battlefield.find(
             (c) => c.id === "wall"
@@ -4647,7 +4647,7 @@ describe("Living Wall (CR 701.19a regenerate)", () => {
             targets: [],
         });
         resolveTopOfStack(state);
-        regenerateOrDestroy(state, "wall");
+        destroyWithReplacements(state, "wall");
         const projected = projectPublicState(state, 1, "p1");
         expect(
             projected.players[0].battlefield.some((c) => c.id === "wall")
