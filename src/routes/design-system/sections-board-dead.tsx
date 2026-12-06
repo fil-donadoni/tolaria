@@ -116,9 +116,9 @@ export function BoardDeadSections() {
                         </Where>
                     </Specimen>
                     <Specimen
-                        label="cue dots (current emerald/amber)"
+                        label="cue dots (green go, grey waiting)"
                         tone="now"
-                        note="→ signal-self / signal-pending"
+                        note="→ signal-self / text-disabled; amber only when blocked"
                     >
                         <div className="flex items-center gap-3">
                             <span className="flex items-center gap-1.5 text-xs text-text-muted">
@@ -126,11 +126,11 @@ export function BoardDeadSections() {
                                 Your Go
                             </span>
                             <span className="flex items-center gap-1.5 text-xs text-text-muted">
-                                <span className="h-2 w-2 rounded-full bg-amber-400/70" />
+                                <span className="h-2 w-2 rounded-full bg-text-disabled" />
                                 Waiting
                             </span>
                         </div>
-                        <Where>controller-cue-badge:8-20</Where>
+                        <Where>controller-pod-tone.ts</Where>
                     </Specimen>
                 </div>
             </Section>

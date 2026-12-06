@@ -6,7 +6,7 @@ import { exertStatus } from "~/lib/exert-status";
 /** CR 701.43a — persistent "this permanent will not untap" marker.
  *
  *  Two states, one icon: a REVOCABLE exert chosen for the declaration being
- *  made (`combat.exertedIds`, dashed blue border) and a locked-in cost (the
+ *  made (`combat.exertedIds`, dashed muted border) and a locked-in cost (the
  *  permanent's own `skipNextUntap` flag, solid red ring — which also carries
  *  non-exert causes). Reads projected state, never the card name or art.
  *
@@ -25,7 +25,7 @@ export default function ExertBadge({ card }: { card: CardInstance }) {
             data-exert={status}
             className={`absolute bottom-1 left-1/2 -translate-x-1/2 z-20 pointer-events-none rounded-full bg-black/70 p-1 ${
                 pending
-                    ? "border border-dashed border-info"
+                    ? "border border-dashed border-text-muted"
                     : "ring-1 ring-danger-strong"
             } drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]`}
             title={
@@ -36,7 +36,7 @@ export default function ExertBadge({ card }: { card: CardInstance }) {
             aria-label={pending ? "Exert pending" : "Exerted"}
         >
             <ChevronsDown
-                className={`w-3 h-3 ${pending ? "text-info" : "text-danger-strong"}`}
+                className={`w-3 h-3 ${pending ? "text-text-muted" : "text-danger-strong"}`}
             />
         </div>
     );

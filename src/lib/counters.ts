@@ -69,7 +69,7 @@ function toneFor(type: string): CounterDisplay["tone"] {
 export const COUNTER_TONE_CLASS: Record<CounterDisplay["tone"], string> = {
     buff: "border border-success/60 bg-success text-surface-base",
     debuff: "border border-danger/60 bg-danger text-parchment",
-    neutral: "border border-info/60 bg-info text-surface-base",
+    neutral: "border border-text-muted/60 bg-text-muted text-surface-base",
 };
 
 /** Derive the ordered, non-empty counter list for a card. P/T counters first
