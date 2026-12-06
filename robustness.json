@@ -1,0 +1,11 @@
+{
+  "sha": "c9c2b69ad7e9d2cfcafd787f0628447d54c12e27",
+  "mode": "blade:robustness full — weekly: the weekly audit night",
+  "startedAt": "2026-12-06T12:44:46.974Z",
+  "pid": 57937,
+  "machine": "Filippos-MacBook-Pro.local",
+  "log": "/Users/filippo/code/mtg/tolaria/.claude/telemetry/health/c9c2b69ad7e9.robustness.log",
+  "status": "clean",
+  "finishedAt": "2026-12-06T14:34:23.650Z",
+  "filed": []
+}
