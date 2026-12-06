@@ -211,7 +211,7 @@ describe("check:ui surface table — Named Assertions", () => {
                 "reachable role=button name=View",
             ],
             "limited-antechamber": [
-                "reachable role=link name=← Back to Limited Events",
+                "reachable role=button name=Back to Limited Events",
                 'visible [data-slot="event-table"]',
                 "reachable role=button name=Event actions",
                 'reachable [data-hero-cta="start"]',

@@ -4669,7 +4669,7 @@ export const SURFACES: readonly Surface[] = [
         asserts: [
             {
                 label: "back to Limited Events",
-                locator: { role: "link", name: "← Back to Limited Events" },
+                locator: { role: "button", name: "Back to Limited Events" },
                 check: "reachable",
             },
             {
