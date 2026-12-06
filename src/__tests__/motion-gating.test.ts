@@ -49,6 +49,7 @@ describe("micro-motion is reduced-motion gated (issue #598)", () => {
         "kenBurns", // slow ken-burns on the background art
         "selectedPulse", // pulse on the selected Deck
         "arrivalGlow", // zone-arrival emphasis on a just-moved card
+        "podBreathe", // controller pod's breath on the player's go (#11674)
     ];
 
     it.each(motionAnimations)(
@@ -187,5 +188,41 @@ describe("motion tokens drive reduced motion (issue #2593)", () => {
         expect(rule).toContain("transition: opacity var(--motion-fast)");
         for (const property of ["left", "top", "transform"])
             expect(rule).not.toContain(`transition: ${property}`);
+    });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Press response (issue #11674): every button tone sinks on press, the
+// primary plate sweeps; both ride the motion tokens so reduced motion lands
+// the pressed state without a transition. The pod breathes on `--motion-breathe`.
+// ─────────────────────────────────────────────────────────────────────────────
+describe("press response and pod breath read the motion tokens (issue #11674)", () => {
+    it("the button base transitions through tokens, never a literal duration", () => {
+        const start = css.indexOf(".btn-base {");
+        const rule = css.slice(start, css.indexOf("}", start));
+        expect(rule).toContain("transform var(--motion-fast)");
+        expect(rule).not.toMatch(/\d+(\.\d+)?m?s (ease|linear)/);
+    });
+
+    it("every tone is pressed through the one base rule, disabled excluded", () => {
+        expect(css).toMatch(
+            /\.btn-base:active:not\(:is\(:disabled, \[data-disabled\]\)\)\s*\{[^}]*translateY\(1px\)/
+        );
+    });
+
+    it("the primary sweep is token-timed and only runs while pressed", () => {
+        expect(css).toMatch(
+            /\.btn-tone-primary:active:not\([^)]*\)\)::after\s*\{[^}]*translateX\(120%\);[^}]*var\(--motion-sweep\)/
+        );
+        const rest = css.slice(css.indexOf(".btn-tone-primary::after {"));
+        expect(rest.slice(0, rest.indexOf("}"))).not.toContain("transition");
+    });
+
+    it("the pod breathes only on `data-cue=mine`, on the breathe token", () => {
+        const rule = reducedMotionBlock(css).match(
+            /\[data-controller-pod\]\[data-cue="mine"\]::after\s*\{[^}]*\}/
+        );
+        expect(rule, "breath rule lives inside the gate").not.toBeNull();
+        expect(rule![0]).toContain("var(--motion-breathe)");
     });
 });

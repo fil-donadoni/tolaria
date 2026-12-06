@@ -60,6 +60,7 @@ export default function ControllerPod({
         // clears the pile row height in the corner.
         <div
             data-controller-pod
+            data-cue={cue}
             ref={podRef}
             // v4 (ADR 0103 §5, issue #2727): a HAIRLINE plate, not a heavy
             // rounded box with a seat-coloured frame. The turn-ownership
