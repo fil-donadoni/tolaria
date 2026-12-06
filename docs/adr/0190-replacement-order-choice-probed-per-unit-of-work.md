@@ -218,3 +218,35 @@ Dodecapod could never reach the battlefield. That outcome is legal under CR
   subject, rewrite and damage gates to probe the unit.
 - **Outside a unit** the preference still stands in for the answer, as
   before.
+
+## Amendment V — three more units of work (2026-12-06, issue #11884)
+
+Amendments II and III left four paths outside a unit. Three of them are now
+units: they are probed on a clone, suspend before any of their events happens,
+and resume from the answer through a `resume` value of their own.
+
+- **A state-based-action check** (`checkStateBasedActions`, `resume:
+"sba"`). A creature with lethal damage or 0 toughness, a destruction
+  meeting regeneration and umbra armor, and a player losing the game ask
+  their affected player. The probe runs the whole check, so CR 704.3's
+  simultaneity holds: nothing moves until every first round is answered. A
+  check made again while the answer is owed does nothing. A check inside a
+  resolution or a combat damage step belongs to that unit and is not probed
+  again. The answer re-runs the check, and priority goes back to the active
+  player, as after the legend-rule keep (`resumeStateBasedActions`).
+- **The cleanup step's hand-size discard** (`resume: "cleanup-discard"`,
+  CR 514.1). The cards the player picked wait on
+  `pendingCleanupDiscard.selectedIds`. The answer discards them and the rest
+  of the cleanup step runs (`resumeCleanupDiscard`).
+- **An as-enters answer** (`resume: "as-enters"`). A copy choice parks an
+  entry before its CR 614 entry replacements (Amendment II). The answer that
+  completes the entry runs them outside any resolution, before the parked
+  resolution resumes. The answer waits on `StagedEntry.awaitingOrderAnswer`
+  (`resumeAwaitingAsEnters`).
+- **Two umbra armor Auras on one creature** that would be destroyed by a
+  state-based action are now its controller's choice: destroying one Aura or
+  the other leaves a different game. Before, the battlefield order chose.
+- **Costs stay outside.** A permanent sacrificed as a cost and a card
+  discarded as a cost keep the conservative order. Their payments have no
+  single commit point, and that work is issue #11935, which the `tracked-by`
+  marker in `gre/replacements.ts` now names.

@@ -52,9 +52,11 @@
 // player (or the affected permanent's controller) when two applicable
 // effects lead to different outcomes (`isOutcomeChoiceOwed`, which applies
 // each choice on a clone and compares what it leaves).
-// An event outside a session (a state-based action, a cost, the cleanup
-// discard) takes the order above as the engine's fixed stand-in for the
-// affected player's choice (CR 616.1e). tracked-by: #11884
+// The session is open inside a unit of work: a stack resolution, a combat
+// damage step, the draw step's draw, a state-based-action check, the cleanup
+// hand-size discard and an as-enters answer (ADR 0190, issue #11884). An
+// event outside one (a cost) takes the order above as the engine's fixed
+// stand-in for the affected player's choice (CR 616.1e). tracked-by: #11935
 //
 // CR 616.1a–d ladder: before the order above is consulted,
 // `narrowByPrecedenceLadder` forces the pick onto the highest rung any

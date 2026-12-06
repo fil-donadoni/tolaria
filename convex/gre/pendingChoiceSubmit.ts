@@ -35,8 +35,8 @@ import { writeTaggedNumber } from "./numberBinding";
 import { hasName as isChooseableName } from "../cards/cardNames";
 import { meldBackFaceStandIn } from "../cards/modalDfc";
 import type { CardDefinition, EffectCardFilter } from "../cards/types";
-import { finalizeAsEnters } from "./asEnters";
-import { checkStateBasedActions } from "./sba";
+import { finalizeAsEnters, resumeAwaitingAsEnters } from "./asEnters";
+import { checkStateBasedActions, resumeStateBasedActions } from "./sba";
 import {
     lookupCardNameInIndex,
     tryGetCardByName,
@@ -52,7 +52,11 @@ import {
 } from "./pendingChoiceResume";
 import { pendingChoiceHandlerFor } from "./pendingChoiceHandlers";
 import { commitReplacementOrderPick } from "./replacementOrder";
-import { resumeCombatDamageStep, resumeDrawStepDraw } from "./phases";
+import {
+    resumeCleanupDiscard,
+    resumeCombatDamageStep,
+    resumeDrawStepDraw,
+} from "./phases";
 
 /** The epilogue the dedicated-mutation kinds return into: a resumed
  *  resolution may raise a copy-retarget, and SBAs are swept after it. */
@@ -371,6 +375,20 @@ export function applyReplacementOrderSubmit(
     }
     if (resume === "draw-step") {
         resumeDrawStepDraw(state);
+        return;
+    }
+    // CR 704.3 / 514.1 (issue #11884) — a state-based-action check and the
+    // cleanup step's hand-size discard are units of their own.
+    if (resume === "sba") {
+        resumeStateBasedActions(state);
+        return;
+    }
+    if (resume === "cleanup-discard") {
+        resumeCleanupDiscard(state);
+        return;
+    }
+    if (resume === "as-enters") {
+        resumeAwaitingAsEnters(state);
         return;
     }
     resumeAfterChoice(state, RESUME_WITH_RETARGET);

@@ -4166,12 +4166,20 @@ export type PendingChoice = {
      *  key of the damage or draw event the choice is about, the CR 616.1f
      *  round within it, and the unit of work the answer resumes once the
      *  queue is empty: the top stack item's resolution, the combat damage
-     *  step, or the draw step's turn-based draw. The answer is committed into
+     *  step, the draw step's turn-based draw, a state-based-action check,
+     *  the cleanup step's hand-size discard, or an as-enters answer that
+     *  completes an entry (issue #11884). The answer is committed into
      *  `GameState.replacementOrderDecisions` under `eventKey`. */
     replacementOrder?: {
         eventKey: string;
         round: number;
-        resume: "stack" | "combat-damage" | "draw-step";
+        resume:
+            | "stack"
+            | "combat-damage"
+            | "draw-step"
+            | "sba"
+            | "cleanup-discard"
+            | "as-enters";
     };
     /** For `kind: "may-pay"` only — a spend restriction the mana leg may draw
      *  on in addition to the fungible pool (CR 106.6, ADR 0022 / 0042). Set to
@@ -5983,7 +5991,12 @@ export type GameState = {
      *  cleanup discard rather than a spell-driven one (e.g. Disrupting
      *  Scepter). Cleared once the discards land and the remainder of CLEANUP
      *  (CR 514.2 — damage wipe, "until end of turn" expiry) runs. */
-    pendingCleanupDiscard?: { playerId: string };
+    pendingCleanupDiscard?: {
+        playerId: string;
+        /** The cards picked to discard, kept while the discard waits on a
+         *  replacement-order choice (CR 616.1, issue #11884). */
+        selectedIds?: string[];
+    };
     /** CR 514.3a (issue #2472) — "another cleanup step begins" marker. The
      *  cleanup step normally grants no priority (CR 514.3); the single
      *  exception fires when state-based actions or triggered abilities are
@@ -6990,6 +7003,11 @@ export interface StagedEntry {
      *  presented definition; the refresh pass appends the new definition's
      *  clauses exactly once. */
     consultedDefIds?: string[];
+    /** The answer to the entry's head owed choice, kept while applying it
+     *  waits on a replacement-order choice (CR 616.1, issue #11884): the
+     *  answer may complete the entry, whose CR 614 entry replacements run
+     *  outside any stack resolution. */
+    awaitingOrderAnswer?: string[];
     /** `origin: "token"` only — the remainder of the token entry tail
      *  (`createTokenPermanents`'s per-token loop body after the chokepoint),
      *  which cannot be re-derived from the instance alone. JSON-pure so the
