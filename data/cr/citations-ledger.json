@@ -12857,6 +12857,7 @@
         {"id":"205.1a","line":"// CR 205.1a — supertypes are a SEPARATE characteristic and survive","sites":1,"status":"baseline"},
         {"id":"400.7","line":"// damaged as the object it now is (CR 400.7) loses loyalty.","sites":1,"status":"confirmed","ruleHash":"7c6531f78518051c"},
         {"id":"205.4","line":"/** Valid `EffectTokenSpec.supertypes` members (CR 205.4). */","sites":1,"status":"baseline"},
+        {"id":"616.1","line":"describe(\"CR 616.1 — a check made between two answers of another unit leaves its picks alone\", () => {","sites":1,"status":"confirmed","ruleHash":"c6477859ea8240a2"},
         {"id":"702.33e","line":"it(\"rejects paying a single kicker more than once (CR 702.33 vs 702.33e)\", () => {","sites":1,"status":"baseline"},
         {"id":"601.2f","line":"describe(\"Fireball ({X}{R} — X damage divided, +{1}/target, CR 107.3 / 120.1 / 601.2f)\", () => {","sites":1,"status":"baseline"},
         {"id":"115.7d","line":"// CR 115.7d / 707.10c — the Bot can answer a raised \"choose new targets\" that","sites":1,"status":"confirmed","ruleHash":"9704f20b7ad47460"},
