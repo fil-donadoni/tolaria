@@ -19,6 +19,7 @@ export async function deleteGameStateRows(
         "gameLibraries",
         "gameCardIds",
         "gameOutsideZones",
+        "gameLifeSeries",
     ] as const) {
         const rows = await ctx.db
             .query(table)

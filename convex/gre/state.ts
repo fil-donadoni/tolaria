@@ -84,6 +84,7 @@ import {
 } from "../cards/registry";
 import { resolveTokenStaticEffects } from "../cards/tokenStaticEffects";
 import { declareFeedbackEvent, recordFeedbackEvents } from "./feedbackEvents";
+import { addGameCount, addGameCountFor } from "./gameRecord";
 import {
     expandMeldGroup,
     leaveMeldGroup,
@@ -613,6 +614,7 @@ export type {
     PileChoiceNotice,
     FeedbackEvent,
     FeedbackLeaveCause,
+    GameCounts,
     ChoiceAnnouncement,
     PlayerRestriction,
     PlayerRestrictionDuration,
@@ -7462,6 +7464,8 @@ export function dealDamageFromPermanentToPlayer(
     bumpDamageDealtToPlayer(state, finalTarget.id, reduced);
     recordSourceDamagedOpponent(state, source.id, finalTarget.id);
     bumpArtifactDamageToPlayer(state, finalTarget.id, reduced, desc.types);
+    // CR 120.1 — the end-of-game damage count of the source's controller.
+    addGameCountFor(state, sourceControllerId, "damageDealt", reduced);
     state.pendingEvents = (state.pendingEvents ?? []).concat([
         {
             type: "DAMAGE_DEALT",
@@ -7633,6 +7637,8 @@ function markDamageFromPermanentSource(
         bumpDamageDealtToPlayer(state, finalTarget.id, reduced);
         recordSourceDamagedOpponent(state, source.id, finalTarget.id);
         bumpArtifactDamageToPlayer(state, finalTarget.id, reduced, desc.types);
+        // CR 120.1 — the end-of-game damage count of the source's controller.
+        addGameCountFor(state, sourceControllerId, "damageDealt", reduced);
         state.pendingEvents = (state.pendingEvents ?? []).concat([
             {
                 type: "DAMAGE_DEALT",
@@ -7705,6 +7711,8 @@ function markDamageFromPermanentSource(
         source.id,
     ]);
     recordSourceDamagedPermanent(state, source.id, finalTarget.id);
+    // CR 120.1 — the end-of-game damage count of the source's controller.
+    addGameCountFor(state, sourceControllerId, "damageDealt", reduced);
     state.pendingEvents = (state.pendingEvents ?? []).concat([
         {
             type: "DAMAGE_DEALT",
@@ -9045,6 +9053,9 @@ export function removePermanentTo(
     // battlefield. Queued on `pendingEvents` so the caller can scan for
     // matching triggers (CR 603.2) once the current action settles.
     if (toZone === "graveyard" && wasCreature) {
+        // CR 700.4 — the end-of-game count of creatures lost, charged to the
+        // controller it died under (last known information).
+        addGameCountFor(state, snapshotControllerId, "creaturesLost", 1);
         state.pendingEvents = [
             ...(state.pendingEvents ?? []),
             {
@@ -10733,6 +10744,8 @@ export function gainLifeEmitting(
     const gainTally = { ...(state.lifeGainedThisTurn ?? {}) };
     gainTally[repl.playerId] = (gainTally[repl.playerId] ?? 0) + repl.amount;
     state.lifeGainedThisTurn = gainTally;
+    // CR 119.3 — the end-of-game life-gained count, same amount, same point.
+    addGameCountFor(state, repl.playerId, "lifeGained", repl.amount);
     emitLifeGained(state, repl.playerId, repl.amount);
 }
 
@@ -15666,6 +15679,13 @@ export function buildSpellContext(
                     reduced,
                     desc.types
                 );
+                // CR 120.1 — the end-of-game damage count of the source's controller.
+                addGameCountFor(
+                    state,
+                    item.controllerId,
+                    "damageDealt",
+                    reduced
+                );
                 state.pendingEvents = (state.pendingEvents ?? []).concat([
                     {
                         type: "DAMAGE_DEALT",
@@ -15764,6 +15784,13 @@ export function buildSpellContext(
                         found.card.id
                     );
                 }
+                // CR 120.1 — the end-of-game damage count of the source's controller.
+                addGameCountFor(
+                    state,
+                    item.controllerId,
+                    "damageDealt",
+                    reduced
+                );
                 state.pendingEvents = (state.pendingEvents ?? []).concat([
                     {
                         type: "DAMAGE_DEALT",
@@ -24293,6 +24320,9 @@ export function drawCard(player: PlayerState): CardInstanceState | null {
     // Full per-turn draw tally (CR 121.1) — Sylvan Library "cards drawn this
     // turn". Reset alongside lastDrawnCardId at turn start.
     player.drawnThisTurn = (player.drawnThisTurn ?? []).concat([drawn.id]);
+    // CR 121.1 — the end-of-game draw count (`gre/gameRecord.ts`); the
+    // opening hand's draws are wiped where the first turn begins.
+    addGameCount(player, "cardsDrawn", 1);
     return drawn;
 }
 

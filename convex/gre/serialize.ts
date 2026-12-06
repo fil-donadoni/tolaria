@@ -71,6 +71,7 @@ import {
 import { migrateLegacyAbilityLossHolds } from "./layer6";
 import { resolveZoneCharacteristics } from "./zoneCharacteristics";
 import { declaresAsEntersMode } from "./constants";
+import { packGameCounts, unpackGameCounts } from "./gameRecord";
 import type { GrantedAbilityOrigin } from "./activatedAbilities";
 import { resolveGrantedActivatedAbility } from "./activatedAbilities";
 import {
@@ -803,6 +804,10 @@ type CompactPlayer = {
     spellColorsCastThisTurn?: PlayerState["spellColorsCastThisTurn"];
     keywordsUntilEndOfTurn?: string[];
     spellsCastThisGame?: number;
+    /** `PlayerState.gameCounts`, one number per `GAME_COUNT_KEYS` entry
+     *  (`gre/gameRecord.ts`): the bound the Convex I/O analysis set for the
+     *  hot row holds only in this form. */
+    gameCounts?: number[];
     lastDrawnCardId?: string;
     drawnThisTurn?: string[];
     leftGraveyardThisTurn?: number;
@@ -903,6 +908,7 @@ function compactPlayer(player: PlayerState, ctx: CompactCtx): CompactPlayer {
     if (player.spellsCastThisGame) {
         out.spellsCastThisGame = player.spellsCastThisGame;
     }
+    if (player.gameCounts) out.gameCounts = packGameCounts(player.gameCounts);
     if (player.lastDrawnCardId) {
         out.lastDrawnCardId = player.lastDrawnCardId;
     }
@@ -1049,6 +1055,9 @@ function expandPlayer(
     }
     if (player.spellsCastThisGame !== undefined) {
         result.spellsCastThisGame = player.spellsCastThisGame;
+    }
+    if (player.gameCounts !== undefined) {
+        result.gameCounts = unpackGameCounts(player.gameCounts);
     }
     if (player.lastDrawnCardId !== undefined) {
         result.lastDrawnCardId = player.lastDrawnCardId;
@@ -1902,6 +1911,10 @@ export const PERSISTED_OPTIONAL_KEYS = [
     // PRD #11621 § A — the Feedback Events of the action that produced this
     // save; plain ids, numbers and strings. Rewritten by every save.
     "feedbackEvents",
+    // The end-of-game life series (`gre/gameRecord.ts`), plain integers. A
+    // split document keeps it in its own companion (`splitCompactState`);
+    // only the single-row form carries it inline.
+    "lifeSeries",
 ] as const;
 
 /** Issue #1917 — persisted keys renamed from the card that introduced them to
@@ -2147,6 +2160,11 @@ export type ColdParts = {
     /** The Game's shared cardId table. */
     cardIds?: readonly string[];
     outsideGame?: CompactOutsideGame | typeof OPAQUE_OUTSIDE_GAME;
+    /** The end-of-game life series companion (`GameState.lifeSeries`).
+     *  Absent = the game has none, or the reader skipped it on the writer's
+     *  proof that no seat's projection reads it
+     *  (`gameStates.publicViewNeedsLifeSeries`). */
+    lifeSeries?: readonly number[];
 };
 
 /** Expand a split document's hot half WITHOUT its libraries: every library
@@ -2206,6 +2224,10 @@ export function splitCompactState(
     libraries: CompactLibraries;
     outsideGame: CompactOutsideGame;
     cardIds: string[];
+    /** The end-of-game life series, `[]` when the game has none: it changes
+     *  once per turn and is read once the game is over, so it lives off the
+     *  hot row. */
+    lifeSeries: number[];
 } {
     const seats = state.players.map((p) => p.id);
     const hotCtx = makeCompactCtx(seats, cardIds);
@@ -2218,6 +2240,7 @@ export function splitCompactState(
     const hot = compactStateWith(
         {
             ...state,
+            lifeSeries: undefined,
             players: state.players.map((p) => {
                 const rest = { ...p, library: [] };
                 delete rest.outsideGame;
@@ -2254,7 +2277,13 @@ export function splitCompactState(
         ),
     };
     if (outCtx.tokens.count > 0) outsideGame.tokenSpecs = outCtx.tokens.map;
-    return { hot, libraries, outsideGame, cardIds: hotCtx.pool.list };
+    return {
+        hot,
+        libraries,
+        outsideGame,
+        cardIds: hotCtx.pool.list,
+        lifeSeries: state.lifeSeries?.slice() ?? [],
+    };
 }
 
 /** The per-player libraries of a split document, or `undefined` for a
@@ -2385,6 +2414,11 @@ export function expandState(
         if (outside?.length) player.outsideGame = outside;
         return player;
     });
+    // A `v: 3` hot half's life series lives in its companion.
+    const splitLifeSeries =
+        data.v === 3 && parts?.lifeSeries?.length
+            ? parts.lifeSeries.slice()
+            : undefined;
     const result: GameState = {
         players,
         stack: (data.stack as CompactCard[]).map((s) =>
@@ -2406,6 +2440,7 @@ export function expandState(
         (result as Record<string, unknown>)[k] = v;
     }
     migrateRenamedPlayerPreferences(result);
+    if (splitLifeSeries) result.lifeSeries = splitLifeSeries;
     // CR 702.50a — mirror of `compactState`.
     if (result.delayedTriggers?.some((t) => t.spellToCopy)) {
         result.delayedTriggers = result.delayedTriggers.map((t) =>

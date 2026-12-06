@@ -54,6 +54,7 @@ export type LoadedGameState = Doc<"gameStates"> & {
     libraryRow?: Doc<"gameLibraries"> | null;
     cardIdRow?: Doc<"gameCardIds"> | null;
     outsideGameRow?: Doc<"gameOutsideZones"> | null;
+    lifeSeriesRow?: Doc<"gameLifeSeries"> | null;
 };
 
 type ReadCtx = Pick<GenericQueryCtx<DataModel>, "db">;
@@ -99,6 +100,19 @@ async function readOutsideGameRow(
         .first();
 }
 
+/** The end-of-game life series companion; `null` for a game that has none
+ *  yet — every game saved before the companion existed, and any game whose
+ *  series is still empty (the row is first written with a non-empty one). */
+async function readLifeSeriesRow(
+    ctx: ReadCtx,
+    gameId: GenericId<"games">
+): Promise<Doc<"gameLifeSeries"> | null> {
+    return ctx.db
+        .query("gameLifeSeries")
+        .withIndex("by_gameId", (q) => q.eq("gameId", gameId))
+        .first();
+}
+
 /** A companion a `v: 3` row cannot expand without. */
 function required<T>(row: T | null, what: string, gameId: string): T {
     if (!row) throw new Error(`Game ${gameId} has no ${what} companion row`);
@@ -137,6 +151,7 @@ async function loadGameStateRows(
             libraryRow: null,
             cardIdRow: null,
             outsideGameRow: null,
+            lifeSeriesRow: null,
         };
     }
     const libraryRow = required(
@@ -151,6 +166,7 @@ async function loadGameStateRows(
             libraryRow,
             cardIdRow: null,
             outsideGameRow: null,
+            lifeSeriesRow: null,
         };
     }
     const cardIdRow = required(
@@ -163,15 +179,18 @@ async function loadGameStateRows(
         "outside-the-game",
         gameId
     );
+    const lifeSeriesRow = await readLifeSeriesRow(ctx, gameId);
     return {
         ...doc,
         state: expandState(stored, libraryRow.payload as CompactLibraries, {
             cardIds: cardIdRow.ids,
             outsideGame: outsideGameRow.payload as CompactOutsideGame,
+            lifeSeries: lifeSeriesRow?.series,
         }),
         libraryRow,
         cardIdRow,
         outsideGameRow,
+        lifeSeriesRow,
     };
 }
 
@@ -204,7 +223,8 @@ async function hydrateAutoOrderSeats(
 
 /** The position as the PUBLIC projection needs it (ADR 0179, issue #10897).
  *  Each cold companion the writer proved no seat's projection reads
- *  (`publicViewNeedsLibrary` / `publicViewNeedsOutsideGame === false`) is
+ *  (`publicViewNeedsLibrary` / `publicViewNeedsOutsideGame` /
+ *  `publicViewNeedsLifeSeries === false`) is
  *  skipped and comes back as a placeholder — `opaqueView` says so, and such a
  *  state may be projected for a SEAT only, exactly what the proof covered.
  *  The Game's cardId table is always read: every zone indexes into it. */
@@ -218,6 +238,7 @@ export async function getGameStateForPublicView(
     if (isSplitCompactState(stored) && isSharedCardIdState(stored)) {
         const skipLibraries = doc.publicViewNeedsLibrary === false;
         const skipOutside = doc.publicViewNeedsOutsideGame === false;
+        const skipLifeSeries = doc.publicViewNeedsLifeSeries === false;
         const cardIdRow = required(
             await readCardIdRow(ctx, gameId),
             "cardId table",
@@ -233,6 +254,9 @@ export async function getGameStateForPublicView(
                   "outside-the-game",
                   gameId
               );
+        const lifeSeriesRow = skipLifeSeries
+            ? undefined
+            : await readLifeSeriesRow(ctx, gameId);
         return {
             ...doc,
             state: expandState(
@@ -245,8 +269,11 @@ export async function getGameStateForPublicView(
                     outsideGame: outsideGameRow
                         ? (outsideGameRow.payload as CompactOutsideGame)
                         : OPAQUE_OUTSIDE_GAME,
+                    lifeSeries: lifeSeriesRow?.series,
                 }
             ),
+            // The series is gated on game over for EVERY viewer, seat or
+            // not, so skipping it leaves no view to re-read for.
             opaqueView: skipLibraries || skipOutside,
         };
     }
@@ -275,38 +302,54 @@ export function publicViewNeeds(
     libraries: CompactLibraries,
     outsideGame: CompactOutsideGame,
     cardIds: readonly string[],
-    seq: number
-): { library: boolean; outsideGame: boolean } {
+    seq: number,
+    lifeSeries: readonly number[] = []
+): { library: boolean; outsideGame: boolean; lifeSeries: boolean } {
     const project = (state: GameState) =>
         state.players.map((p) =>
             JSON.stringify(projectPublicState(state, seq, p.id, false))
         );
     let full: string[];
     try {
-        full = project(expandState(hot, libraries, { cardIds, outsideGame }));
+        full = project(
+            expandState(hot, libraries, { cardIds, outsideGame, lifeSeries })
+        );
     } catch {
-        return { library: true, outsideGame: true };
+        return { library: true, outsideGame: true, lifeSeries: true };
     }
     const differs = (
         lib: CompactLibraries | typeof OPAQUE_LIBRARIES,
-        out: CompactOutsideGame | typeof OPAQUE_OUTSIDE_GAME
+        out: CompactOutsideGame | typeof OPAQUE_OUTSIDE_GAME,
+        series: readonly number[] | undefined
     ) => {
         try {
             const views = project(
-                expandState(hot, lib, { cardIds, outsideGame: out })
+                expandState(hot, lib, {
+                    cardIds,
+                    outsideGame: out,
+                    lifeSeries: series,
+                })
             );
             return views.some((view, i) => view !== full[i]);
         } catch {
             return true;
         }
     };
-    const library = differs(OPAQUE_LIBRARIES, outsideGame);
+    const library = differs(OPAQUE_LIBRARIES, outsideGame, lifeSeries);
+    const readerLibraries = library ? libraries : OPAQUE_LIBRARIES;
+    const outside = differs(readerLibraries, OPAQUE_OUTSIDE_GAME, lifeSeries);
+    // The series proof runs on the libraries and holders the reader will
+    // hold. An empty series is no companion to read: nothing to project.
     return {
         library,
-        outsideGame: differs(
-            library ? libraries : OPAQUE_LIBRARIES,
-            OPAQUE_OUTSIDE_GAME
-        ),
+        outsideGame: outside,
+        lifeSeries:
+            lifeSeries.length > 0 &&
+            differs(
+                readerLibraries,
+                outside ? outsideGame : OPAQUE_OUTSIDE_GAME,
+                undefined
+            ),
     };
 }
 
@@ -389,11 +432,20 @@ export async function saveGameState(
         libraries,
         outsideGame,
         cardIds,
+        lifeSeries,
     } = splitCompactState(state as GameState, cardIdRow?.ids ?? []);
     await saveCardIdRow(ctx, gameId, cardIds, cardIdRow);
     await saveLibraryRow(ctx, gameId, libraries, existing);
     await saveOutsideGameRow(ctx, gameId, outsideGame, existing);
-    const needs = publicViewNeeds(stored, libraries, outsideGame, cardIds, seq);
+    await saveLifeSeriesRow(ctx, gameId, lifeSeries, existing);
+    const needs = publicViewNeeds(
+        stored,
+        libraries,
+        outsideGame,
+        cardIds,
+        seq,
+        lifeSeries
+    );
     // The owning `games` row, read only on the insert branch below (once per
     // Game) — the tick writer seeds a clocked Match's Game clock from it.
     let insertedGame: Doc<"games"> | null = null;
@@ -407,6 +459,7 @@ export async function saveGameState(
             state: stored,
             publicViewNeedsLibrary: needs.library,
             publicViewNeedsOutsideGame: needs.outsideGame,
+            publicViewNeedsLifeSeries: needs.lifeSeries,
             updatedAt: Date.now(),
         });
     } else {
@@ -432,6 +485,7 @@ export async function saveGameState(
             state: stored,
             publicViewNeedsLibrary: needs.library,
             publicViewNeedsOutsideGame: needs.outsideGame,
+            publicViewNeedsLifeSeries: needs.lifeSeries,
             solo: game?.solo === true,
             vsAi: game?.vsAi === true,
             updatedAt: Date.now(),
@@ -478,11 +532,48 @@ async function saveLibraryRow(
     await ctx.db.patch(row._id, { payload: libraries });
 }
 
+/** Write the life series companion iff this save changed the series — once
+ *  per turn (`recordTurnLife`), never on an unchanged save. No row is
+ *  inserted for an empty series: an absent row reads as none. The row
+ *  written is recorded on `existing`, so a second save in the same mutation
+ *  compares against it and never inserts a second row. */
+async function saveLifeSeriesRow(
+    ctx: SaveCtx,
+    gameId: GenericId<"games">,
+    series: number[],
+    existing: LoadedGameState | null
+) {
+    const row = await existingCompanion(existing, "lifeSeriesRow", () =>
+        readLifeSeriesRow(ctx, gameId)
+    );
+    if (!row) {
+        if (series.length === 0) return;
+        const _id = await ctx.db.insert("gameLifeSeries", { gameId, series });
+        if (existing) {
+            existing.lifeSeriesRow = {
+                _id,
+                _creationTime: Date.now(),
+                gameId,
+                series,
+            };
+        }
+        return;
+    }
+    if (
+        row.series.length === series.length &&
+        row.series.every((value, i) => value === series[i])
+    ) {
+        return;
+    }
+    await ctx.db.patch(row._id, { series });
+    if (existing) existing.lifeSeriesRow = { ...row, series };
+}
+
 /** The companion row `existing` was loaded with; read here when `existing`
  *  did not come from the loader. `null` for a first save, or a document
  *  older than the companion. */
 async function existingCompanion<
-    K extends "libraryRow" | "cardIdRow" | "outsideGameRow",
+    K extends "libraryRow" | "cardIdRow" | "outsideGameRow" | "lifeSeriesRow",
 >(
     existing: LoadedGameState | null,
     key: K,

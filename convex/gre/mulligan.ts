@@ -30,6 +30,7 @@ import {
     putHandCardOntoBattlefield,
 } from "./state";
 import { advancePhase, drainAutoPasses } from "./phases";
+import { beginLifeSeries } from "./gameRecord";
 import { seededShuffle } from "./rng";
 import type { Phase } from "./types";
 
@@ -558,6 +559,10 @@ export function startFirstTurn(state: GameState): void {
         // the turn number the game already reads; this walk never reaches the
         // turn boundary that would roll them over.
         player.qualifyingActionThisTurn = undefined;
+        // CR 103.5 — the end-of-game counts start with the first turn: the
+        // opening hand and any mulligan redraw went through `drawCard` and
+        // counted, and are not draws of the game (`gre/gameRecord.ts`).
+        player.gameCounts = undefined;
         const cardList2 = player.battlefield;
         for (let j = 0; j < cardList2.length; j++) {
             const card = cardList2[j];
@@ -570,6 +575,9 @@ export function startFirstTurn(state: GameState): void {
             }
         }
     }
+    // Entry 0 of the end-of-game life series: the starting life totals, as
+    // the first turn begins.
+    beginLifeSeries(state);
     state.phase = "UNTAP" as Phase;
     advancePhase(state);
 }

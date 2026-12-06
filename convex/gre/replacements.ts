@@ -85,6 +85,7 @@
 
 import { cloneGameState } from "./clone";
 import { findPermanent } from "./lookup";
+import { addGameCount } from "./gameRecord";
 import type {
     AsEntersChoice,
     CardType,
@@ -1240,6 +1241,8 @@ function buildApplyCtx(
                 player.drawnThisTurn = (player.drawnThisTurn ?? []).concat([
                     drawn.id,
                 ]);
+                // CR 121.1 — the end-of-game draw count (`gre/gameRecord.ts`).
+                addGameCount(player, "cardsDrawn", 1);
             }
         },
         moveHandCardToLibraryTop: (playerId, cardInstanceId) =>

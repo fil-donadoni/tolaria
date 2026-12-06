@@ -1424,6 +1424,16 @@ function projectLibraryPeek(
     return library.slice(0, peekCount).map(slimCard);
 }
 
+/** `value` once the game is over, else `undefined`: the end-of-game record
+ *  (`GameState.lifeSeries`, `PlayerState.gameCounts`) is for the end-of-game
+ *  screen only. */
+function endOfGameOnly<T>(
+    state: GameState,
+    value: T | undefined
+): T | undefined {
+    return state.gameOver !== undefined ? value : undefined;
+}
+
 /** CR 400.11 — the outside-the-game holder is hidden information: the
  *  `...player` spread would otherwise carry it onto the wire whole, to every
  *  viewer. The public projection re-adds it for its owner alone. */
@@ -1865,6 +1875,9 @@ export function projectPublicState(
         const graveyardLandPlayable = canPlayLandsFromGraveyard(state, player);
         const common = {
             ...withoutOutsideGame(player),
+            // The end-of-game counts cross the wire once the game is over,
+            // never during it (`gre/gameRecord.ts`).
+            gameCounts: endOfGameOnly(state, player.gameCounts),
             // CR 702.34 / 702.138 / 305.1-analog — the viewer's own graveyard
             // cards carry `legalActions` when they have a Flashback cost, an
             // Escape cost, or (for a LAND) an active play-from-graveyard
@@ -2153,6 +2166,10 @@ export function projectPublicState(
         // instance id, which a hidden zone never ships; the reveal it gates is
         // already applied to `players[].library` above (CR 401.5).
         announcementLibraryTops: undefined,
+        // The end-of-game life series, once the game is over: until then a
+        // reader skips its companion on the writer's proof
+        // (`publicViewNeedsLifeSeries`), which holds because of this gate.
+        lifeSeries: endOfGameOnly(state, state.lifeSeries),
         stack: state.stack.map((item) =>
             projectStackItem(item, viewerId, knowers)
         ),
