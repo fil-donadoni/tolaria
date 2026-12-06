@@ -432,6 +432,28 @@ describe("ControllerPod render beats", () => {
         ).toBe("waiting");
     });
 
+    it("the pod's tone: green on a plain go, amber when an input is owed, grey while waiting (issue #11686)", () => {
+        const tone = (c: HTMLElement) =>
+            c.querySelector("[data-controller-pod]")?.getAttribute("data-tone");
+        const go = renderPod();
+        expect(tone(go.container)).toBe("go");
+        expect(screen.getByRole("status").getAttribute("data-tone")).toBe("go");
+        go.unmount();
+        const blocked = renderPod({
+            phase: "DECLARE_ATTACKERS",
+            combat: { attackerIds: ["a1"], confirmed: false } as never,
+        });
+        expect(tone(blocked.container)).toBe("blocked");
+        blocked.unmount();
+        const waiting = renderPod({
+            phase: "DECLARE_BLOCKERS",
+            activePlayerId: "me",
+            priorityPlayerId: "opp",
+            combat: { blockersConfirmed: false } as never,
+        });
+        expect(tone(waiting.container)).toBe("waiting");
+    });
+
     it("waiting on opponent declaring blockers: cue is 'waiting', shows status pill", () => {
         renderPod({
             phase: "DECLARE_BLOCKERS",

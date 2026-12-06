@@ -53,7 +53,7 @@ function DamageRow({
 }) {
     return (
         <div
-            className={`flex items-center gap-2 ml-4 ${highlight ? "text-signal-pending" : ""}`}
+            className={`flex items-center gap-2 ml-4 ${highlight ? "text-signal-self-strong" : ""}`}
         >
             <span className="flex-1 truncate">{label}</span>
             {/* `w-11 h-11` (44px, #1770 mobile QA sweep touch-target audit):

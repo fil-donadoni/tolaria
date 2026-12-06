@@ -72,6 +72,10 @@ export type AttackAllConfirm = {
 export type ControllerState = {
     /** Plain priority cue for the collapsed pod header. */
     cue: ControllerCue;
+    /** Under the `mine` cue: the viewer owes an input (prompt, target,
+     *  payment, declaration) rather than holding plain priority — the game is
+     *  blocked on them (issue #11686). */
+    owesInput: boolean;
     /** The action buttons for the current step, in display order. */
     actions: ControllerAction[];
     isAutoPass: boolean;
@@ -1010,11 +1014,9 @@ export function useControllerActions(): ControllerState {
         !!mulligan &&
         !mulligan.bottoming &&
         mulligan.declaringPlayerId === playerId;
-    let cue: ControllerCue;
-    if (hasPassIntent) {
-        cue = "auto-passing";
-    } else if (
-        hasPriority ||
+    // An owed input, as opposed to a plain priority window (issue #11686):
+    // the game is BLOCKED on the viewer, which the pod paints amber.
+    const owesInput =
         isPayingCast ||
         isPayingActivation ||
         isPayingAttackTax ||
@@ -1023,8 +1025,11 @@ export function useControllerActions(): ControllerState {
         isAssigningDamage ||
         isChoosingTargets ||
         isDeclaringMulligan ||
-        pendingChoiceAction
-    ) {
+        !!pendingChoiceAction;
+    let cue: ControllerCue;
+    if (hasPassIntent) {
+        cue = "auto-passing";
+    } else if (hasPriority || owesInput) {
         cue = "mine";
     } else if (waitingOnOpponent) {
         cue = "waiting";
@@ -1085,6 +1090,7 @@ export function useControllerActions(): ControllerState {
 
     return {
         cue,
+        owesInput,
         actions,
         isAutoPass,
         isQueuedEndTurn,

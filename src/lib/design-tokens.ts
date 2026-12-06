@@ -468,7 +468,7 @@ export const SIGNAL_TOKENS: readonly ColorTokenSpec[] = [
         hex: "#fda4af",
         role: "opponent, bright",
     },
-    { name: "signal-pending", hex: "#fbbf24", role: "waiting/urgent" },
+    { name: "signal-pending", hex: "#fbbf24", role: "game blocked on you" },
     { name: "signal-pending-strong", hex: "#fcd34d", role: "pending, bright" },
     { name: "signal-target", hex: "#a78bfa", role: "targetable/pickable" },
     { name: "signal-target-strong", hex: "#c4b5fd", role: "target, bright" },

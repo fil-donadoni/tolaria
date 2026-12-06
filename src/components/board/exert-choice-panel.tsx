@@ -76,7 +76,7 @@ export default function ExertChoicePanel({
                                 onClick={() => void handleToggle(c.id)}
                                 className={`px-2 py-1 rounded border disabled:opacity-40 disabled:cursor-not-allowed ${
                                     on
-                                        ? "bg-signal-pending/40 border-signal-pending"
+                                        ? "bg-signal-self/40 border-signal-self"
                                         : "bg-surface-elevated border-border-subtle"
                                 }`}
                             >

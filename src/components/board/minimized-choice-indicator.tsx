@@ -52,7 +52,7 @@ export default function MinimizedChoiceIndicator({
                 animate-pulse` gold glow (whole-button pulse + a second,
                 redundant `animate-ping` dot) with the same "this needs your
                 input" language every other HUD badge now shares.
-                `signal-pending` (amber, "waiting/urgent") replaces `accent`,
+                `signal-pending` (amber, "game blocked on you") replaces `accent`,
                 which the ADR reserves for the one ivory primary action.
                 Edge is `border-border-strong`, NOT `V4_PLATE`'s decorative
                 hairline pair: this is a real `<button>` control, and

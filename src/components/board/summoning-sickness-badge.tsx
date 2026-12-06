@@ -33,7 +33,7 @@ export default function SummoningSicknessBadge({
             title="Summoning sick — can't attack or use tap abilities this turn"
             aria-label="Summoning sick"
         >
-            <Hourglass className="w-3 h-3 text-signal-pending" />
+            <Hourglass className="w-3 h-3 text-text-muted" />
         </div>
     );
 }
