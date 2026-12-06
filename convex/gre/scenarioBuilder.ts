@@ -1020,6 +1020,17 @@ export function buildStateFromScenario(
                         exiled.castableFromExileIncludesLand = true;
                     }
                 }
+                // CR 715.3d — an Adventured Card: the state an Adventure's
+                // resolution writes (`finalizeSpellResolution`). "For as long
+                // as that card remains exiled" is open-ended, so no
+                // `castableFromExileUntilTurn`; "it can't be cast as an
+                // Adventure this way" is the flag riding that grant.
+                if (entry.adventured) {
+                    const exiled = instance as CardInstanceState;
+                    exiled.castableFromExileBy = player.id;
+                    delete exiled.castableFromExileUntilTurn;
+                    exiled.castFromExileNotAsAdventure = true;
+                }
                 // CR 702.170c/d — plotted on an earlier turn: "any turn after
                 // the turn in which it became plotted" has arrived.
                 if (entry.plotted) {
@@ -3389,6 +3400,8 @@ export const CARD_STATE_ALLOWLIST = new Set<string>([
     "preCopyImagePrintId",
     "castableFromExileBy",
     "castableFromExileUntilTurn",
+    // CR 715.3d — lowered into the `adventured` spec field.
+    "castFromExileNotAsAdventure",
     // CR 702.185a/b (issue #1268) — the Warp trio: the cast-instance marker on
     // a permanent still awaiting its end step, the "warped card in exile"
     // referent, and the grant's LOWER turn bound. Spec-keyed state like the
@@ -3743,7 +3756,15 @@ function lowerCard(
         if (card.reboundExiled) entry.reboundExiled = true;
         if (card.madnessExiled) entry.madnessExiled = true;
         if (card.castableFromExileBy) {
-            if (card.castableFromExileBy === player.id) {
+            if (
+                card.castableFromExileBy === player.id &&
+                card.castFromExileNotAsAdventure
+            ) {
+                // CR 715.3d — an Adventured Card's permission, never the
+                // one-turn `castableFromExile` grant: that rebuild would
+                // re-offer the Adventure and lapse at cleanup.
+                entry.adventured = true;
+            } else if (card.castableFromExileBy === player.id) {
                 entry.castableFromExile = true;
                 if (card.castableFromExileIncludesLand) {
                     entry.castableFromExileIncludesLand = true;

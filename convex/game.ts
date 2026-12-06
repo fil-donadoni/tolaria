@@ -15691,6 +15691,9 @@ export const debugSetupScenario = mutation({
                 warped: v.optional(v.boolean()),
                 reboundExiled: v.optional(v.boolean()),
                 madnessExiled: v.optional(v.boolean()),
+                /** CR 715.3d — an Adventured Card; see
+                 *  `scenarioCardValidator`. Exile zone only. */
+                adventured: v.optional(v.boolean()),
                 /** Pre-seed counters (CR 122) on a battlefield permanent —
                  *  e.g. `{ "+1/+1": 3 }` for Triskelion or `{ doom: 2 }` for
                  *  Armageddon Clock. Keyed by counter type. Battlefield only. */
