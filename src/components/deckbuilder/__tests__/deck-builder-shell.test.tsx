@@ -14,7 +14,15 @@
 //     when — its slot/prop was supplied, which is what makes the third
 //     declared variant (the draft-time Pool, ADR 0075 §6) expressible without
 //     reopening the shell.
-import { describe, it, expect, vi, beforeAll, afterEach } from "vitest";
+import {
+    describe,
+    it,
+    expect,
+    vi,
+    beforeAll,
+    afterEach,
+    onTestFinished,
+} from "vitest";
 import { render, fireEvent, type RenderOptions } from "@testing-library/react";
 import { DragDropManager } from "@dnd-kit/dom";
 import { dragOnto, installDndJsdomShims } from "./dragHarness";
@@ -256,6 +264,9 @@ describe("DeckBuilderShell — declared-variant vocabulary (issue #1623)", () =>
     it("portals headerActions into the contextual bar's action slot", () => {
         const slot = document.createElement("div");
         document.body.appendChild(slot);
+        // Removed even when an assertion throws — a worker with isolate:false
+        // must not inherit it.
+        onTestFinished(() => slot.remove());
         const { container } = renderShell(
             { headerActions: <button type="button">Import</button> },
             {
@@ -270,7 +281,6 @@ describe("DeckBuilderShell — declared-variant vocabulary (issue #1623)", () =>
         );
         expect(slot.textContent).toBe("Import");
         expect(container.textContent).not.toContain("Import");
-        slot.remove();
     });
 
     it("carries the Sideboard cap only when the variant declares one — Limited's Sideboard stays uncapped", () => {
