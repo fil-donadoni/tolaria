@@ -359,7 +359,7 @@ describe("DeckBuilderShell — the phone pane strip (issue #2584)", () => {
 // copy; a row swipe never flips the pane".
 // ────────────────────────────────────────────────────────────────────────────
 describe("DeckBuilderShell — MV rows in portrait (issue #2584)", () => {
-    it("draws each Column as a row and collapses four copies into one tile with a x4 badge", () => {
+    it("draws each Column as a row and collapses four copies into one tile with a ×4 badge", () => {
         const { container } = renderShell({
             mainCards: Array.from({ length: 4 }, () =>
                 card(BOLT_ID, "Lightning Bolt")
@@ -370,7 +370,9 @@ describe("DeckBuilderShell — MV rows in portrait (issue #2584)", () => {
         )!;
         expect(row).toBeTruthy();
         expect(row.querySelectorAll("[role=button][title]")).toHaveLength(1);
-        expect(row.querySelector("[data-card-count]")!.textContent).toBe("x4");
+        expect(row.querySelector("[data-slot=card-count]")!.textContent).toBe(
+            "×4"
+        );
     });
 
     it("contains a row's horizontal overscroll so a row swipe never flips the pane", () => {

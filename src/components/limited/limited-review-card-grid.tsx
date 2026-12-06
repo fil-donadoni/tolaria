@@ -1,7 +1,8 @@
-import CardImage from "~/components/cards/card-image";
+import CardTile from "~/components/cards/card-tile";
 import type { ReviewCard } from "~/lib/limited/limitedReviewGroups";
 
-/** A wrapped grid of card faces at `zoom` px wide (issue #5392). A face with
+/** A wrapped grid of card faces at `zoom` px wide (issue #5392), each the
+ *  one `CardTile` in its `preview` context (issue #11638). A face with
  *  `count` > 1 wears a ×N badge, one with `caption` a pick label; both are
  *  labels, not controls. */
 export default function LimitedReviewCardGrid({
@@ -29,25 +30,14 @@ export default function LimitedReviewCardGrid({
                             ? `${card.caption} — ${card.cardName}`
                             : card.cardName
                     }
-                    className="relative aspect-5/7 w-(--card-w) shrink-0"
                 >
-                    <CardImage card={{ id: card.cardId }} lazy />
-                    {card.count !== undefined && card.count > 1 && (
-                        <span
-                            data-slot="card-count"
-                            className="pointer-events-none absolute right-0.5 bottom-0.5 rounded-sm border border-border-accent/70 bg-surface-base/90 px-1 text-xs font-semibold text-parchment"
-                        >
-                            ×{card.count}
-                        </span>
-                    )}
-                    {card.caption && (
-                        <span
-                            data-slot="card-caption"
-                            className="pointer-events-none absolute top-0.5 left-0.5 rounded-sm border border-border-accent/70 bg-surface-base/90 px-1 type-secondary leading-4 font-semibold text-parchment"
-                        >
-                            {card.caption}
-                        </span>
-                    )}
+                    <CardTile
+                        cardId={card.cardId}
+                        size="medium"
+                        context="preview"
+                        count={card.count}
+                        caption={card.caption}
+                    />
                 </li>
             ))}
         </Tag>
