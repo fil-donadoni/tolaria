@@ -272,7 +272,9 @@ export async function getGameStateForPublicView(
                     lifeSeries: lifeSeriesRow?.series,
                 }
             ),
-            opaqueView: skipLibraries || skipOutside || skipLifeSeries,
+            // The series is gated on game over for EVERY viewer, seat or
+            // not, so skipping it leaves no view to re-read for.
+            opaqueView: skipLibraries || skipOutside,
         };
     }
     if (isSplitCompactState(stored) && doc.publicViewNeedsLibrary === false) {
