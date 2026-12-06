@@ -86,6 +86,7 @@ import type { Move } from "../moves";
 import {
     IGNORED_INSTANCE_KEYS,
     IGNORED_MOVER_PLAYER_KEYS,
+    IGNORED_PLAYER_KEYS,
     IGNORED_STATE_KEYS,
 } from "./dominance";
 
@@ -171,9 +172,11 @@ function ignoreSets(
             ].filter((k) => !drop(k))
         ),
         player: new Set(
-            [...IGNORED_MOVER_PLAYER_KEYS, ...TALLY_PLAYER_KEYS].filter(
-                (k) => !drop(k)
-            )
+            [
+                ...IGNORED_MOVER_PLAYER_KEYS,
+                ...IGNORED_PLAYER_KEYS,
+                ...TALLY_PLAYER_KEYS,
+            ].filter((k) => !drop(k))
         ),
     };
 }
