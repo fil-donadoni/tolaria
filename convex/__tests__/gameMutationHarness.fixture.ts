@@ -71,6 +71,7 @@ const COMPANION_TABLES = [
     "gameLibraries",
     "gameCardIds",
     "gameOutsideZones",
+    "gameLifeSeries",
 ] as const;
 
 /** One companion row of a saved `gameStates` row, among `rows` —
@@ -101,6 +102,9 @@ export function expandSavedState(rows: Iterable<Row>, row: Row): GameState {
                 | undefined,
             outsideGame: companionOf(all, row, "gameOutsideZones")?.payload as
                 | CompactOutsideGame
+                | undefined,
+            lifeSeries: companionOf(all, row, "gameLifeSeries")?.series as
+                | number[]
                 | undefined,
         }
     );
