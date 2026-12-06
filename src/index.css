@@ -1457,7 +1457,7 @@
 
     /* 10. The controller pod's breath on the player's go (issue #11674).
        The period is `--motion-breathe`, which the Settings "reduced" choice
-       collapses to 0s (a zero-length loop rests) — the media gate covers the
+       collapses to 0s (a zero-length loop shows the base style, opacity 0) — the media gate covers the
        OS switch, the token the explicit choice. */
     [data-controller-pod][data-cue="mine"]::after {
         content: "";
@@ -1465,6 +1465,9 @@
         inset: 0;
         border-radius: inherit;
         pointer-events: none;
+        /* Rests invisible: a 0s loop (Settings "reduced") shows the base
+           style, so the base must be "no glow", never the glow's peak. */
+        opacity: 0;
         box-shadow: 0 0 22px 0
             color-mix(in srgb, var(--color-signal-self) 28%, transparent);
         animation: podBreathe var(--motion-breathe) var(--motion-ease-symmetric)
