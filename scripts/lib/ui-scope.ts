@@ -55,9 +55,9 @@
  *   - a SHARED MODEL (`SharedModelScope`: a page model or catalogue component
  *     declared in `scripts/ui-gate/shared-models.ts`) whose module both its
  *     specimen surface and its control surface hold in their closures →
- *     selects exactly those two, never every importer (issue #11640, ADR 0131
- *     amendment); a declaration either closure contradicts falls through to
- *     the rule below. Only the declared module narrows: a module in its
+ *     selects exactly those two, never every importer (ADR 0131's
+ *     shared-model amendment); a declaration either closure contradicts
+ *     falls through to the rule below. Only the declared module narrows: a module in its
  *     closure is placed by its own importers;
  *   - in one or more surfaces' closures → selects those surfaces;
  *   - in no closure at all, and SERVER-ONLY (`isServerOnlyPath`: `convex/**`
