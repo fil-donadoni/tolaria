@@ -455,11 +455,11 @@ describe("LimitedEventsPage — chips, History", () => {
 
         renderPage();
 
-        expect(screen.getByRole("button", { name: "Waiting 1" })).toBeTruthy();
-        expect(screen.getByRole("button", { name: "Drafting 1" })).toBeTruthy();
-        expect(screen.getByRole("button", { name: "Building 1" })).toBeTruthy();
-        expect(screen.getByRole("button", { name: "Playing 0" })).toBeTruthy();
-        expect(screen.getByRole("button", { name: "History 1" })).toBeTruthy();
+        expect(screen.getByRole("radio", { name: "Waiting 1" })).toBeTruthy();
+        expect(screen.getByRole("radio", { name: "Drafting 1" })).toBeTruthy();
+        expect(screen.getByRole("radio", { name: "Building 1" })).toBeTruthy();
+        expect(screen.getByRole("radio", { name: "Playing 0" })).toBeTruthy();
+        expect(screen.getByRole("radio", { name: "History 1" })).toBeTruthy();
     });
 
     it("status=drafting narrows both live sections to that phase", () => {
@@ -516,7 +516,7 @@ describe("LimitedEventsPage — chips, History", () => {
         const onStatusChange = vi.fn();
 
         renderPage({ onStatusChange });
-        fireEvent.click(screen.getByRole("button", { name: "Playing 0" }));
+        fireEvent.click(screen.getByRole("radio", { name: "Playing 0" }));
 
         expect(onStatusChange).toHaveBeenCalledWith("playing");
     });
@@ -525,7 +525,7 @@ describe("LimitedEventsPage — chips, History", () => {
         const onStatusChange = vi.fn();
 
         renderPage({ status: "playing", onStatusChange });
-        fireEvent.click(screen.getByRole("button", { name: "Playing 0" }));
+        fireEvent.click(screen.getByRole("radio", { name: "Playing 0" }));
 
         expect(onStatusChange).toHaveBeenCalledWith(undefined);
     });

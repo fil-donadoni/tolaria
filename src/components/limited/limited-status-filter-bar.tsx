@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import SegmentedControl from "@/components/ui/segmented-control";
 import {
     LIMITED_EVENT_STATUS_CHIPS,
     type LimitedEventStatusChip,
@@ -36,28 +36,22 @@ export default function LimitedStatusFilterBar({
     return (
         <div
             ref={ref}
-            role="group"
-            aria-label="Filter by status"
             data-slot="status-filter-scroller"
             onScroll={onScroll}
             style={{ maskImage: mask, WebkitMaskImage: mask }}
-            className="-my-1 flex min-w-0 max-w-full scroll-px-6 flex-nowrap gap-1.5 py-1 overflow-x-auto overscroll-x-contain"
+            className="-my-1 flex min-w-0 max-w-full scroll-px-6 flex-nowrap py-1 overflow-x-auto overscroll-x-contain"
         >
-            {LIMITED_EVENT_STATUS_CHIPS.map((chip) => {
-                const active = value === chip;
-                return (
-                    <Button
-                        key={chip}
-                        type="button"
-                        variant={active ? "secondary" : "ghost"}
-                        size="small"
-                        aria-pressed={active}
-                        onClick={() => onChange(active ? undefined : chip)}
-                    >
-                        {LIMITED_HUB_CHIP_LABEL[chip]} {counts[chip]}
-                    </Button>
-                );
-            })}
+            <SegmentedControl
+                ariaLabel="Filter by status"
+                value={value}
+                onChange={(chip) => onChange(chip === value ? undefined : chip)}
+                className="shrink-0"
+                itemClassName="shrink-0 whitespace-nowrap"
+                options={LIMITED_EVENT_STATUS_CHIPS.map((chip) => ({
+                    value: chip,
+                    label: `${LIMITED_HUB_CHIP_LABEL[chip]} ${counts[chip]}`,
+                }))}
+            />
         </div>
     );
 }

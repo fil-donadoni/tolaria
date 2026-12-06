@@ -192,3 +192,35 @@ describe("SegmentedControl (issue #2729, WAI-ARIA radiogroup pattern)", () => {
         expect(document.activeElement).toBe(creatures);
     });
 });
+
+describe("SegmentedControl — the migrated groups' needs (issue #11637)", () => {
+    it("moves and selects with the up and down arrows (a vertical rail)", () => {
+        const onChange = vi.fn();
+        render(
+            <SegmentedControl
+                options={OPTIONS}
+                value="creature"
+                onChange={onChange}
+                ariaLabel="Filter by card type"
+            />
+        );
+        const current = screen.getByRole("radio", { name: "Creatures" });
+        fireEvent.keyDown(current, { key: "ArrowDown" });
+        fireEvent.keyDown(current, { key: "ArrowUp" });
+        expect(onChange.mock.calls).toEqual([["land"], ["all"]]);
+    });
+
+    it("keeps one tab stop when nothing is chosen, as an optional filter starts", () => {
+        render(
+            <SegmentedControl
+                options={OPTIONS}
+                value={undefined}
+                onChange={vi.fn()}
+                ariaLabel="Filter by card type"
+            />
+        );
+        expect(screen.getAllByRole("radio").map((r) => r.tabIndex)).toEqual([
+            0, -1, -1,
+        ]);
+    });
+});

@@ -3,6 +3,7 @@ import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import SurfaceReadyMarker from "@/components/ui/surface-ready-marker";
 import { Banner } from "@/components/ui/banner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { FindingLaunchActions } from "@/lib/ai/bot-finding-launch";
 import { useScenarioTestGame } from "~/hooks/useScenarioTestGame";
 import ScenarioActiveGameDialog from "./scenario-active-game-dialog";
@@ -47,32 +48,23 @@ export default function BotFindingsAdminPanel() {
         measurement !== undefined;
 
     return (
-        <div className="flex flex-col gap-4">
+        <Tabs
+            value={tab}
+            onValueChange={(next) => setTab(next as BotFindingsTab)}
+            className="gap-4"
+        >
             {loaded && <SurfaceReadyMarker />}
-            <div
-                role="tablist"
-                aria-label="Bot Findings"
-                data-bot-findings-tabs=""
-                className="flex gap-1 border-b border-border-subtle/40"
-            >
+            <TabsList aria-label="Bot Findings" data-bot-findings-tabs="">
                 {TABS.map((t) => (
-                    <button
+                    <TabsTrigger
                         key={t.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={tab === t.id}
+                        value={t.id}
                         data-bot-findings-tab={t.id}
-                        onClick={() => setTab(t.id)}
-                        className={`px-3 py-1.5 text-sm font-semibold transition-colors ${
-                            tab === t.id
-                                ? "border-b-2 border-accent text-text"
-                                : "text-text-muted hover:text-text"
-                        }`}
                     >
                         {t.label}
-                    </button>
+                    </TabsTrigger>
                 ))}
-            </div>
+            </TabsList>
             {testGame.error && (
                 <Banner tone="danger" data-bot-findings-launch-error="">
                     {testGame.error}
@@ -86,11 +78,12 @@ export default function BotFindingsAdminPanel() {
                     onConfirm={testGame.resolveBlockingActiveGame}
                 />
             )}
-            {tab === "cards" ? (
+            <TabsContent value="cards">
                 <BotFindingsCardsPanel actions={actions} />
-            ) : (
+            </TabsContent>
+            <TabsContent value="classes">
                 <BotFindingsClassesPanel actions={actions} />
-            )}
-        </div>
+            </TabsContent>
+        </Tabs>
     );
 }

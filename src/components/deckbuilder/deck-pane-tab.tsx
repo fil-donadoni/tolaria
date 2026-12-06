@@ -1,7 +1,7 @@
 import { useDroppable } from "@dnd-kit/react";
+import { TabsTrigger } from "~/components/ui/tabs";
 import { cn } from "~/lib/utils";
 import type { DeckPane } from "./deckPanes";
-import { Button } from "~/components/ui/button";
 
 export interface DeckPaneTabProps {
     pane: DeckPane;
@@ -33,23 +33,23 @@ export default function DeckPaneTab({
 }: DeckPaneTabProps) {
     const { ref, isDropTarget } = useDroppable({ id: pane.dropId });
     return (
-        <Button
-            variant="ghost"
-            size="small"
+        <TabsTrigger
             ref={ref}
-            type="button"
-            role="tab"
-            aria-selected={active}
+            value={pane.id}
             data-deck-pane-tab={pane.id}
-            onClick={onSelect}
+            // The tabs report a CHANGE; a tap on the tab already active must
+            // still scroll its pane back into view.
+            onClick={() => {
+                if (active) onSelect();
+            }}
+            style={{ minHeight: "var(--control-h)" }}
             className={cn(
-                "min-w-[var(--touch-min)] flex-1 font-semibold",
-                active ? "bg-accent-soft/20 text-parchment" : "",
+                "min-w-[var(--touch-min)] flex-1 justify-center px-2 pb-0 text-xs",
                 isDropTarget ? "ring-2 ring-inset ring-accent" : ""
             )}
         >
             <span className="truncate">{pane.label}</span>
             <span className="shrink-0 text-text-disabled">{pane.count}</span>
-        </Button>
+        </TabsTrigger>
     );
 }

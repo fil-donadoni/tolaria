@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
-import { Button } from "~/components/ui/button";
+import SegmentedControl from "~/components/ui/segmented-control";
 import { FORMAT_RULES } from "@convex/formats";
 import { SHELF_FORMATS, type ShelfFormat } from "~/lib/deckShelfFormats";
 import type { LobbyDeck } from "~/lib/deckTypes";
@@ -28,33 +28,29 @@ export default function DeckFormatRail({
     onChange,
 }: DeckFormatRailProps) {
     return (
-        <div
-            role="radiogroup"
-            aria-label="Format"
-            className="flex gap-1.5 overflow-x-auto pb-1 md:w-48 md:shrink-0 md:flex-col md:overflow-visible md:pb-0"
-        >
-            {SHELF_FORMATS.map((format) => {
-                const { mine, presets } = shelfFormatCount(decks, format);
-                const on = format === value;
-                return (
-                    <Button
-                        size="large"
-                        key={format}
-                        type="button"
-                        role="radio"
-                        aria-checked={on}
-                        aria-label={`${FORMAT_RULES[format].label}, ${mine} of yours plus ${presets} presets`}
-                        variant={on ? "primary" : "secondary"}
-                        onClick={() => onChange(format)}
-                        className="min-h-11 justify-between gap-3 text-sm"
-                    >
-                        {FORMAT_RULES[format].label}
-                        <span className="text-xs font-medium tabular-nums opacity-70">
-                            {mine} + {presets}
-                        </span>
-                    </Button>
-                );
-            })}
+        <div className="flex gap-1.5 overflow-x-auto pb-1 md:w-48 md:shrink-0 md:flex-col md:overflow-visible md:pb-0">
+            <SegmentedControl
+                ariaLabel="Format"
+                value={value}
+                onChange={onChange}
+                className="flex shrink-0 gap-1.5 border-0 bg-transparent p-0 md:flex-col md:items-stretch"
+                itemClassName="min-h-11 shrink-0 justify-between gap-3 px-3 text-sm"
+                options={SHELF_FORMATS.map((format) => {
+                    const { mine, presets } = shelfFormatCount(decks, format);
+                    return {
+                        value: format,
+                        ariaLabel: `${FORMAT_RULES[format].label}, ${mine} of yours plus ${presets} presets`,
+                        label: (
+                            <>
+                                {FORMAT_RULES[format].label}
+                                <span className="text-xs font-medium tabular-nums opacity-70">
+                                    {mine} + {presets}
+                                </span>
+                            </>
+                        ),
+                    };
+                })}
+            />
             <Link
                 to="/limited/decks"
                 className={cn(

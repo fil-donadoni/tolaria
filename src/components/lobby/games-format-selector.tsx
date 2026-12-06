@@ -3,12 +3,12 @@
 // as `bestOf` for every start action (Solo, vs-AI, 2-player). Persisted by the
 // lobby.
 
-import type { GamesFormat } from "~/lib/session";
 import SegmentedControl from "~/components/ui/segmented-control";
+import type { GamesFormat } from "~/lib/session";
 
-const OPTIONS: { value: GamesFormat; label: string }[] = [
-    { value: 1, label: "Bo1" },
-    { value: 3, label: "Bo3" },
+const OPTIONS: readonly { value: `${GamesFormat}`; label: string }[] = [
+    { value: "1", label: "Bo1" },
+    { value: "3", label: "Bo3" },
 ];
 
 export default function GamesFormatSelector({
@@ -26,15 +26,12 @@ export default function GamesFormatSelector({
                 Games Format
             </span>
             <SegmentedControl
+                options={OPTIONS}
+                value={`${value}`}
+                onChange={(next) => onChange(Number(next) as GamesFormat)}
+                disabled={disabled}
                 ariaLabel="Games Format"
                 className="self-start"
-                disabled={disabled}
-                options={OPTIONS.map((opt) => ({
-                    value: String(opt.value),
-                    label: opt.label,
-                }))}
-                value={String(value)}
-                onChange={(next) => onChange(Number(next) as GamesFormat)}
             />
         </div>
     );

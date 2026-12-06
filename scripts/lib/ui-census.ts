@@ -379,6 +379,7 @@ export function debtFault(file: string, reason: string): string | null {
 export const CATALOGUE_ENTITIES = [
     "rawButton",
     "rawFormControl",
+    "handRolledChoice",
     "nativeTooltip",
     "arbitraryTextSize",
     "arbitraryRadius",
@@ -396,6 +397,8 @@ export const CATALOGUE_FIX: Readonly<Record<CatalogueEntity, string>> = {
     rawButton: "use the shared `Button` (`src/components/ui/button.tsx`)",
     rawFormControl:
         "use the shared form control (`Input`, `Textarea`, `Checkbox`, `NumberStepper`, …) under `src/components/ui/`",
+    handRolledChoice:
+        "use the shared `Tabs` (`src/components/ui/tabs.tsx`) for sibling views, the shared `SegmentedControl` (`src/components/ui/segmented-control.tsx`) for a single-choice pill group",
     nativeTooltip:
         "use the shared `Tooltip` (`src/components/ui/tooltip.tsx`), never a native `title=`",
     arbitraryTextSize: "use a named text step, never `text-[…]`",
@@ -605,6 +608,12 @@ function isHandRolledFrame(attrs: string): boolean {
     return border && radius && fill;
 }
 
+/** A literal tab or radio role, written by hand: the shared components wire
+ *  their own (and their keyboard). A computed `role={…}` is not followed. */
+const CHOICE_ROLE_RE = /\srole=["'](?:tab|tablist|radio|radiogroup)["']/;
+/** The pill recipe used outside the segmented control. */
+const SEGMENT_PILL_RE = /(?<![\w.-])segment-pill(?![\w-])/g;
+
 /** An arbitrary SIZE (`text-[10px]`, `text-[0.6rem]`, `text-[length:…]`,
  *  `text-[clamp(…)]`) — never an arbitrary colour (`text-[#…]`). */
 const ARBITRARY_TEXT_SIZE_RE =
@@ -645,6 +654,7 @@ export function countCatalogueOffenders(
     for (const { tag, attrs } of scanOpeningTags(code)) {
         if (tag === "button") add("rawButton", 1);
         if (FORM_CONTROL_TAGS.has(tag)) add("rawFormControl", 1);
+        if (CHOICE_ROLE_RE.test(attrs)) add("handRolledChoice", 1);
         if (
             (/^[a-z]/.test(tag) || DOM_TITLE_COMPONENTS.has(tag)) &&
             hasTopLevelTitle(attrs)
@@ -655,6 +665,7 @@ export function countCatalogueOffenders(
             add("handRolledFrame", 1);
         }
     }
+    add("handRolledChoice", countMatches(code, SEGMENT_PILL_RE));
     add("arbitraryTextSize", countMatches(code, ARBITRARY_TEXT_SIZE_RE));
     add("arbitraryRadius", countMatches(code, ARBITRARY_RADIUS_RE));
     add("arbitraryShadow", countMatches(code, ARBITRARY_SHADOW_RE));

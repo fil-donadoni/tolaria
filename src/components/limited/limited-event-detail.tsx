@@ -9,6 +9,7 @@ import {
     usePackSources,
 } from "~/hooks/useLimitedEvent";
 import { PanelBody } from "~/components/ui/panel";
+import { Tabs, TabsContent } from "~/components/ui/tabs";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import GameDialog from "~/components/ui/game-dialog";
@@ -22,10 +23,7 @@ import LimitedDeckPreview from "./limited-deck-preview";
 import LimitedVsAiPanel from "./limited-vs-ai-panel";
 import LimitedChallengePanel from "./limited-challenge-panel";
 import LimitedReviewPanel from "./limited-review-panel";
-import LimitedReviewTabs, {
-    EVENT_PANEL_ID,
-    type EventPageTab,
-} from "./limited-review-tabs";
+import LimitedReviewTabs, { type EventPageTab } from "./limited-review-tabs";
 import LimitedStandingsTable from "./limited-standings-table";
 import LimitedEventWinnerBanner from "./limited-event-winner-banner";
 import LimitedRoundPanel from "./limited-round-panel";
@@ -274,59 +272,67 @@ export default function LimitedEventDetail({
             }
         >
             <SurfaceReadyMarker />
-            <PanelBody>
-                <LimitedEventHeader event={event} source={source} />
-
-                <LimitedEventStepper phase={hero.phase} />
-
-                {showReviewTab && (
-                    <LimitedReviewTabs tab={pageTab} onChange={setPageTab} />
-                )}
-
-                {error && <Banner tone="danger">{error}</Banner>}
-
-                {/* Warned before sitting down, never after (issue #5386):
-                    joining an Open Decklists event accepts the disclosure. */}
-                {canJoin && event.openDecklists && (
-                    <Banner tone="info" data-slot="open-decklists-join-warning">
-                        {OPEN_DECKLISTS_JOIN_WARNING}
-                    </Banner>
-                )}
-
-                {!reviewing && (
-                    <LimitedEventHeroCard
-                        eventId={eventId}
-                        event={event}
-                        hero={hero}
-                        pending={pending}
-                        onJoin={handleJoin}
-                        onStart={handleStartRequest}
-                        onLeave={
-                            canLeave ? () => setConfirmLeave(true) : undefined
-                        }
-                        hint={
-                            canStart && !viewerSeat
-                                ? "Join a seat first, then start — or start without playing. The free seats will be managed by bots, both for draft and for gameplay"
-                                : canStart
-                                  ? "You can start the event at any time. The free seats will be managed by bots, both for draft and for gameplay"
-                                  : undefined
-                        }
-                    />
-                )}
-            </PanelBody>
-
-            <div
-                role={showReviewTab ? "tabpanel" : undefined}
-                id={showReviewTab ? EVENT_PANEL_ID : undefined}
-                aria-labelledby={
-                    showReviewTab ? `event-tab-${pageTab}` : undefined
-                }
+            <Tabs
+                value={reviewing ? "review" : "event"}
+                onValueChange={(next) => setPageTab(next as EventPageTab)}
+                className="gap-0"
             >
-                {reviewing ? (
+                <PanelBody>
+                    <LimitedEventHeader event={event} source={source} />
+
+                    <LimitedEventStepper phase={hero.phase} />
+
+                    {showReviewTab && <LimitedReviewTabs />}
+
+                    {error && <Banner tone="danger">{error}</Banner>}
+
+                    {/* Warned before sitting down, never after (issue #5386):
+                    joining an Open Decklists event accepts the disclosure. */}
+                    {canJoin && event.openDecklists && (
+                        <Banner
+                            tone="info"
+                            data-slot="open-decklists-join-warning"
+                        >
+                            {OPEN_DECKLISTS_JOIN_WARNING}
+                        </Banner>
+                    )}
+
+                    {!reviewing && (
+                        <LimitedEventHeroCard
+                            eventId={eventId}
+                            event={event}
+                            hero={hero}
+                            pending={pending}
+                            onJoin={handleJoin}
+                            onStart={handleStartRequest}
+                            onLeave={
+                                canLeave
+                                    ? () => setConfirmLeave(true)
+                                    : undefined
+                            }
+                            hint={
+                                canStart && !viewerSeat
+                                    ? "Join a seat first, then start — or start without playing. The free seats will be managed by bots, both for draft and for gameplay"
+                                    : canStart
+                                      ? "You can start the event at any time. The free seats will be managed by bots, both for draft and for gameplay"
+                                      : undefined
+                            }
+                        />
+                    )}
+                </PanelBody>
+
+                <TabsContent value="review">
                     <PanelBody className="mt-3">
                         <LimitedReviewPanel event={event} />
                     </PanelBody>
-                ) : (
+                </TabsContent>
+                {/* The same element with or without the tab bar, so the tabs
+                appearing never remounts the event view under the player. */}
+                <TabsContent
+                    value="event"
+                    role={showReviewTab ? "tabpanel" : "presentation"}
+                    tabIndex={showReviewTab ? 0 : -1}
+                >
                     <PanelBody className="mt-3">
                         {/* Games phase (issue #6919): Standings beside the viewer's
                     deck first, the round panel next, the table LAST — every
@@ -441,8 +447,8 @@ export default function LimitedEventDetail({
 
                         {showRoundPanel && tableBlock}
                     </PanelBody>
-                )}
-            </div>
+                </TabsContent>
+            </Tabs>
 
             <LimitedStartUnseatedDialog
                 open={confirmStartUnseated}

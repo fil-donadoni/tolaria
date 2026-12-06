@@ -25,7 +25,7 @@ interface LimitedScopePickerProps {
     ariaLabel: string;
 }
 
-/** Radiogroup scope picker shared by the Lobby's per-scope Admin editors —
+/** Scope picker shared by the Lobby's per-scope Admin editors —
  *  the Pick Rating editor (PRD #1296 Slice C, issue #1300) and the Card
  *  Profile editor (PRD #1607, issue #1614). Both edit rows keyed by the SAME
  *  `(scope, cardId)` Pack Source scope space over the SAME `listScopeCards`
@@ -52,13 +52,13 @@ export default function LimitedScopePicker({
     return (
         <SegmentedControl
             ariaLabel={ariaLabel}
-            className="flex-wrap"
+            value={value}
+            onChange={onChange}
+            className="flex flex-wrap"
             options={scopes.map((set) => ({
                 value: set.setCode,
                 label: scopeLabel(set),
             }))}
-            value={value ?? ""}
-            onChange={onChange}
         />
     );
 }

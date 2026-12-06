@@ -233,7 +233,7 @@ describe("Two-face preview — Permanent Copy (CR 707.2)", () => {
         open(slim, [{ ...makeState().players[0], battlefield: [slim] }]);
         const modeOf = () =>
             Array.from(anchored()!.querySelectorAll("[data-preview-mode]"))
-                .find((b) => b.getAttribute("aria-selected") === "true")
+                .find((b) => b.getAttribute("aria-checked") === "true")
                 ?.getAttribute("data-preview-mode");
         expect(modeOf()).toBe("computed");
         act(() => {

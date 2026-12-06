@@ -30,8 +30,10 @@ export default function SideboardPlayDrawSwitch({
                 options={OPTIONS}
                 value={value}
                 onChange={onChange}
-                ariaLabel="Play or draw first"
                 disabled={disabled}
+                ariaLabel="Play or draw first"
+                className="flex"
+                itemClassName="flex-1 px-4 text-sm md:min-w-28"
             />
         </div>
     );
