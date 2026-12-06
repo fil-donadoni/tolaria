@@ -8,8 +8,6 @@ import type { UserLobbyDeck } from "~/lib/deckTypes";
 import PoolDeckBuilderForm from "../pool-deck-builder-form";
 
 interface ShellProps {
-    title: string;
-    backLabel: string;
     onDone: () => void;
     mainCards: { cardId: string; pinKey?: string }[];
     sideCards: { cardId: string; pinKey?: string }[];

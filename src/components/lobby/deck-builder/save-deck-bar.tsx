@@ -13,8 +13,8 @@ interface SaveDeckBarProps {
     cardCount: number;
     /** Issue #11657: the Undo button, beside the save status. */
     undo?: DeckUndoSpec;
-    /** Issue #2056 defect 3 amplification: same short-viewport-only
-     *  treatment as `onBack`, folding a caller's standalone
+    /** Issue #2056 defect 3 amplification: short-viewport-only
+     *  treatment, folding a caller's standalone
      *  `DeckLegalityPanel` band into a compact `DeckLegalityChip` here. */
     legality?: { formatLabel: string; isLegal: boolean; reasons: Reason[] };
     /** Issue #2584: the deck-level "★ Featured" picker

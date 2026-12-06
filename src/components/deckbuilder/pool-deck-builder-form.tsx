@@ -753,7 +753,7 @@ export default function PoolDeckBuilderForm(props: PoolDeckBuilderFormProps) {
     // The Stats toolbar action (issue #1631) and Auto-Build ride the app's
     // contextual bar through `headerActions` (issue #11655).
 
-    // Auto-Build (issue #9976) rides the same two slots, seat-bound builders
+    // Auto-Build (issue #9976) rides `headerActions`, seat-bound builders
     // only: a detached deck has no event Pool to build from. It replaces the
     // working Maindeck/Sideboard with the server's suggestion, which the
     // player then edits like any other deck (and the autosave persists).
