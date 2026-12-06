@@ -303,7 +303,7 @@ describe("applyDeckZoneDragAction (issue #1622)", () => {
 //
 // The producer census behind these rows: a drag payload's `kind` is the whole
 // input space (`dnd-types.ts`), and there are exactly three producers of one —
-// `DraggableCard` (Constructed search results, `kind: "result"`) and
+// `ResultCard` (Constructed search results, `kind: "result"`) and
 // `DeckCardTile` under each of the two zones (`"main"` / `"side"`). Every row
 // below is one of those three against the new target, INCLUDING the two that
 // must NOT act.

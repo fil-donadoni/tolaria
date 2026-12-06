@@ -1,6 +1,5 @@
 import { tryGetCardByName } from "@convex/cards/catalogue";
-import CardImage from "~/components/cards/card-image";
-import { getImageUrl, getImageSrcSet } from "~/lib/images";
+import CardTile from "~/components/cards/card-tile";
 
 interface BanlistCardTileProps {
     cardName: string;
@@ -11,13 +10,14 @@ interface BanlistCardTileProps {
 }
 
 /**
- * One card in a `BanlistCardsDialog` pile (PRD #1138). The banlist is keyed by
- * NAME and deliberately includes cards with no `CardDefinition` (the point of
- * the DB-backed list — it reads as complete, unlike the built-pool-intersected
- * code lists). Rendering order: our own art when the name resolves via
- * `tryGetCardByName`; else the card's Scryfall image when a synced `scryfallId`
- * is present (so a never-built card like Amulet of Quoz still shows its face);
- * else a name-only placeholder frame. A corner badge tints banned vs restricted.
+ * One card in a `BanlistCardsDialog` pile (PRD #1138), the banlist's caller of
+ * the one `CardTile` (issue #11638). The banlist is keyed by NAME and
+ * deliberately includes cards with no `CardDefinition` (the point of the
+ * DB-backed list — it reads as complete, unlike the built-pool-intersected
+ * code lists): our own art when the name resolves via `tryGetCardByName`, else
+ * the synced Scryfall face, else a name-only frame (`card-tile-face.tsx`). A
+ * corner tag tints banned (danger) vs restricted (accent), the tints the
+ * sibling `DeckBanlistPanel` uses.
  */
 export default function BanlistCardTile({
     cardName,
@@ -25,49 +25,18 @@ export default function BanlistCardTile({
     scryfallId,
 }: BanlistCardTileProps) {
     const def = tryGetCardByName(cardName);
-    // Same badge tints the sibling `DeckBanlistPanel` uses (proven design
-    // tokens): danger for banned, accent for restricted.
-    const badgeClass =
-        status === "banned"
-            ? "bg-danger/20 text-danger-strong"
-            : "bg-accent-soft text-accent-strong";
-
     return (
-        <div className="flex w-28 flex-col gap-1">
-            <div className="relative aspect-5/7 w-full">
-                {def ? (
-                    <CardImage card={{ id: def.id }} lazy sizes="112px" />
-                ) : scryfallId ? (
-                    // Scryfall CDN image (WebP + srcset) via the project's
-                    // image authority (`~/lib/images`) — same source CardImage
-                    // uses — so a never-built banlist card (e.g. Amulet of Quoz)
-                    // still shows its real face.
-                    <img
-                        data-card-face="printed"
-                        src={getImageUrl(scryfallId)}
-                        srcSet={getImageSrcSet(scryfallId)}
-                        sizes="112px"
-                        alt={cardName}
-                        loading="lazy"
-                        className="h-full w-full card-corner object-cover"
-                    />
-                ) : (
-                    <div className="flex h-full w-full items-center justify-center card-corner border border-border-subtle/40 bg-surface-elevated p-2 text-center type-secondary leading-tight text-text-muted">
-                        {cardName}
-                    </div>
-                )}
-                <span
-                    className={`absolute right-1 top-1 rounded-sm px-1.5 py-0.5 type-label font-semibold ${badgeClass}`}
-                >
-                    {status}
-                </span>
-            </div>
-            <p
-                className="truncate text-center type-secondary text-text-muted"
-                title={cardName}
-            >
-                {cardName}
-            </p>
-        </div>
+        <CardTile
+            cardId={def?.id ?? null}
+            fallback={{ name: cardName, scryfallId }}
+            size="small"
+            context="preview"
+            label={cardName}
+            title={cardName}
+            tag={{
+                label: status,
+                tone: status === "banned" ? "danger" : "accent",
+            }}
+        />
     );
 }
