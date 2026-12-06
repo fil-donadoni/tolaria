@@ -7,15 +7,17 @@
 
 import { beforeAll, describe, expect, it } from "vitest";
 import { registerTokenDefinition } from "../../cards";
-import type { ReplacementEffect } from "../../cards/types";
+import type { EffectOp, ReplacementEffect } from "../../cards/types";
 import {
     makeInstance,
     makePlayer,
     makeState,
+    pushSpell,
 } from "../../cards/__tests__/setup.helper";
 import { restInPeace } from "../../cards/sets/big/white.cards";
 import { containmentPriest } from "../../cards/sets/c14/white.cards";
 import { blightsteelColossus } from "../../cards/sets/mbs/colorless.cards";
+import { dauthiVoidwalker } from "../../cards/sets/mh2/black.cards";
 import { phyrexianMetamorph } from "../../cards/sets/nph/blue.cards";
 import {
     applyPendingChoiceSubmit,
@@ -25,6 +27,7 @@ import { advancePhase, finalizeCleanupDiscard } from "../phases";
 import { checkStateBasedActions } from "../sba";
 import {
     putReanimatedSetOnBattlefield,
+    resolveTopOfStack,
     type CardInstanceState,
     type GameState,
 } from "../state";
@@ -33,6 +36,7 @@ import {
 const BEARS = "ce2d603a-3231-4a8c-bf39-1617586ea870";
 const UMBRA = "test-11884-umbra";
 const FREE_EXILE = "test-11884-entry-free-exile";
+const MILL_ONE = "test-11884-mill-one";
 const ENTER_AS_ARTIFACT = "test-11884-entry-as-artifact";
 
 const creatureEntryRewrite = (
@@ -59,6 +63,14 @@ const creatureEntryRewrite = (
 });
 
 beforeAll(() => {
+    registerTokenDefinition({
+        id: MILL_ONE,
+        name: MILL_ONE,
+        rarity: "common",
+        manaCost: { U: 1 },
+        types: ["Sorcery"],
+        effects: [{ op: "mill", player: "controller", count: 1 } as EffectOp],
+    });
     registerTokenDefinition({
         id: UMBRA,
         name: "Test Umbra",
@@ -441,5 +453,45 @@ describe("CR 614.12 / 616.1 — an as-enters answer that completes an entry is a
         reanimateAsBearsCopy(state);
         expect(state.pendingChoices ?? []).toHaveLength(0);
         expect(zoneIds(state, "exile")).toContain("meta");
+    });
+});
+
+describe("CR 616.1 — a check made between two answers of another unit leaves its picks alone", () => {
+    // p1 resolves "mill one card" under p2's Dauthi Voidwalker and p1's own
+    // Rest in Peace: the milled card and the resolving sorcery each owe p1 a
+    // choice, so the resolution queues two. A state-based-action check run
+    // after the first answer (the Bot's search applier does) must neither
+    // act nor clear the first pick from the ledger.
+    it("the second answer resumes the resolution with both picks", () => {
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    library: [
+                        makeInstance(BEARS, {
+                            id: "milled",
+                            controllerId: "p1",
+                            ownerId: "p1",
+                            zone: "library",
+                        }),
+                    ],
+                    battlefield: [permanent(restInPeace().id, "p1", "rip")],
+                }),
+                makePlayer("p2", {
+                    battlefield: [
+                        permanent(dauthiVoidwalker().id, "p2", "dauthi"),
+                    ],
+                }),
+            ],
+        });
+        pushSpell(state, MILL_ONE, "p1");
+        expect(resolveTopOfStack(state)).toBeNull();
+        expect(state.pendingChoices).toHaveLength(2);
+        answer(state, REST_IN_PEACE);
+        checkStateBasedActions(state);
+        expect(state.replacementOrderDecisions).toHaveLength(1);
+        answer(state, REST_IN_PEACE);
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+        expect(state.stack).toHaveLength(0);
+        expect(zoneIds(state, "exile")).toContain("milled");
     });
 });

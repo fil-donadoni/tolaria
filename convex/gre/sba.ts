@@ -1166,38 +1166,46 @@ function removeNoncreaturesFromCombat(state: GameState): void {
  *  simultaneously). The answer re-runs the check
  *  (`resumeStateBasedActions`). Inside another unit (a resolution, a combat
  *  damage step) the check belongs to that unit and is not probed again.
- *  While the check waits on its own answer it does nothing: a caller that
- *  checks again before the answer would otherwise act on the stand-in
- *  order. */
+ *  While any replacement-order answer is owed (this check's or another
+ *  unit's) it does nothing: a caller that checks again before the answer
+ *  would otherwise act on the stand-in order, or clear the picks another
+ *  unit committed. */
 export function checkStateBasedActions(state: GameState): void {
     if (isReplacementChoiceSessionOpen(state)) {
         checkStateBasedActionsInner(state);
         return;
     }
-    if (awaitsStateBasedActionOrder(state)) return;
+    if (awaitsReplacementOrder(state)) return;
     if (
-        rewriteReplacementChoicePossible(state) ||
-        subjectReplacementChoicePossible(state)
+        !rewriteReplacementChoicePossible(state) &&
+        !subjectReplacementChoicePossible(state)
     ) {
-        const requests = probeReplacementOrderChoices(state, (probe) =>
-            checkStateBasedActionsInner(probe)
-        );
-        if (requests.length > 0) {
-            enqueueReplacementOrderChoices(state, requests, "sba");
-            return;
-        }
+        // Nothing can owe a choice: no session, so the ledger of a unit
+        // waiting on its answers is never touched.
+        checkStateBasedActionsInner(state);
+        return;
+    }
+    const requests = probeReplacementOrderChoices(state, (probe) =>
+        checkStateBasedActionsInner(probe)
+    );
+    if (requests.length > 0) {
+        enqueueReplacementOrderChoices(state, requests, "sba");
+        return;
     }
     withReplacementChoiceSession(state, false, () =>
         checkStateBasedActionsInner(state)
     );
 }
 
-/** True while a `replacement-order` choice raised by a state-based-action
- *  check is queued: the check is suspended on it. */
-function awaitsStateBasedActionOrder(state: GameState): boolean {
+/** True while any `replacement-order` choice is queued: a unit of work (this
+ *  check, a resolution, a combat damage step, ...) is suspended on it, no
+ *  player gets priority until it is answered, and the picks already
+ *  committed to the ledger must survive until that unit resumes — a live
+ *  session closing here would clear them. */
+function awaitsReplacementOrder(state: GameState): boolean {
     const queue = state.pendingChoices ?? [];
     for (let i = 0; i < queue.length; i++) {
-        if (queue[i].replacementOrder?.resume === "sba") return true;
+        if (queue[i].kind === "replacement-order") return true;
     }
     return false;
 }

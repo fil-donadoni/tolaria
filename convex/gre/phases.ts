@@ -2982,10 +2982,12 @@ export function resumeCleanupDiscard(state: GameState): void {
             enqueueReplacementOrderChoices(state, requests, "cleanup-discard");
             return;
         }
+        withReplacementChoiceSession(state, false, () =>
+            discardCleanupCards(state, pending.playerId, selectedIds)
+        );
+    } else {
+        discardCleanupCards(state, pending.playerId, selectedIds);
     }
-    withReplacementChoiceSession(state, false, () =>
-        discardCleanupCards(state, pending.playerId, selectedIds)
-    );
     state.pendingCleanupDiscard = undefined;
     completeCleanupAfterDiscard(state);
 }

@@ -94,6 +94,10 @@ export function resumeAwaitingAsEnters(state: GameState): void {
 function resumeAsEnters(state: GameState, entry: StagedEntry): void {
     const selected = entry.awaitingOrderAnswer ?? [];
     const cardId = entry.card.id;
+    // Captured BEFORE the entry is advanced: `advanceStagedEntry` unstages the
+    // entry once its owed list empties, so the predicate's input has to be read
+    // while the entry still exists.
+    const parkedStackItemId = entry.parkedStackItemId;
     if (
         rewriteReplacementChoicePossible(state) ||
         subjectReplacementChoicePossible(state)
@@ -106,14 +110,12 @@ function resumeAsEnters(state: GameState, entry: StagedEntry): void {
             enqueueReplacementOrderChoices(state, requests, "as-enters");
             return;
         }
+        withReplacementChoiceSession(state, false, () =>
+            applyAsEntersAnswer(state, entry, selected)
+        );
+    } else {
+        applyAsEntersAnswer(state, entry, selected);
     }
-    // Captured BEFORE the entry is advanced: `advanceStagedEntry` unstages the
-    // entry once its owed list empties, so the predicate's input has to be read
-    // while the entry still exists.
-    const parkedStackItemId = entry.parkedStackItemId;
-    withReplacementChoiceSession(state, false, () =>
-        applyAsEntersAnswer(state, entry, selected)
-    );
     completeAsEnters(state, parkedStackItemId);
 }
 
