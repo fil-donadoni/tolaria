@@ -2240,6 +2240,26 @@ export type GrantedAbilityInstance = {
     grantedAtTurn: number;
 };
 
+/** A player's running counts for the end-of-game screen, whole game, never
+ *  reset (`gre/gameRecord.ts` increments them, each at the engine choke point
+ *  its rule names). Each value saturates at `GAME_RECORD_VALUE_LIMIT`. */
+export type GameCounts = {
+    /** CR 121.1 — cards drawn after the first turn began: the opening hand
+     *  and mulligan redraws (CR 103.5) are not counted, nor a replaced draw. */
+    cardsDrawn: number;
+    /** CR 305.1 — lands played; a land put onto the battlefield by an effect
+     *  is not played. */
+    landsPlayed: number;
+    /** CR 120.1 — damage actually dealt (after prevention and replacement)
+     *  by sources this player controlled, to any recipient. */
+    damageDealt: number;
+    /** CR 119.3 — life gained, summed over every life gain event. */
+    lifeGained: number;
+    /** CR 700.4 — creatures this player controlled that died, tokens
+     *  included, by last known information. */
+    creaturesLost: number;
+};
+
 export type PlayerState = {
     id: string;
     name: string;
@@ -2341,6 +2361,11 @@ export type PlayerState = {
      *  spell of the GAME" (Once Upon a Time's free-cast condition), a question
      *  the per-turn counter can't answer since it resets every turn. */
     spellsCastThisGame?: number;
+    /** The end-of-game counts this player has run up since the first turn
+     *  began (see {@link GameCounts}); absent while every count is zero. The
+     *  sixth count, spells cast, is `spellsCastThisGame` above. Never reset
+     *  during the game; projected only once the game is over. */
+    gameCounts?: GameCounts;
     /** Instance id of the last card this player drew during the current turn
      *  (the card most recently moved from library to hand by a draw). Set by
      *  `drawCard`, cleared at the start of each turn (`advanceTurn`). Used as
@@ -5779,6 +5804,16 @@ export type GameState = {
      *  `feedbackDraft`. Absent when the action declared none; every save
      *  rewrites it, so it never outlives the next one. */
     feedbackEvents?: FeedbackEvent[];
+    /** Both life totals turn by turn, for the end-of-game chart: a flat
+     *  array, `players.length` values per entry in `players` order. Entry 0
+     *  is the life totals as the first turn begins (`beginLifeSeries`),
+     *  entry `k` the life totals as global turn `k` ends (`recordTurnLife`).
+     *  At most `LIFE_SERIES_MAX_TURNS` turns, each value clamped to
+     *  ±`GAME_RECORD_VALUE_LIMIT` (`gre/gameRecord.ts`). Absent for a game
+     *  whose first turn this engine did not see begin. Persisted in its own
+     *  companion row (`gameLifeSeries`), projected only once the game is
+     *  over. */
+    lifeSeries?: number[];
     /** The engine's running list of Feedback Events since the state was
      *  loaded, appended at the single event drain (`flushPendingEvents`).
      *  Transient: never persisted, so every load starts without one. */

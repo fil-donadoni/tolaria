@@ -68,6 +68,7 @@ import { exileGrantPermitted } from "./castCost";
 import { linkedExilePlayGrant } from "./linkedExilePlay";
 import { checkStaticDesignationGrants } from "./designationGrants";
 import { tryGetDefinition } from "../cards";
+import { addGameCount } from "./gameRecord";
 import type { MayPayCost } from "../cards/types";
 import { playLandFaceDefinition, type PlayLandFace } from "./modalLandPlay";
 import { stampModalBackFace } from "./transform";
@@ -852,6 +853,8 @@ function settleEnteredLand(
     // CR 305.2 — track the land drop.
     if (card.types.includes("Land")) {
         player.landsPlayedThisTurn = (player.landsPlayedThisTurn ?? 0) + 1;
+        // CR 305.1 — the end-of-game count of lands played.
+        addGameCount(player, "landsPlayed", 1);
     }
 
     // CR 302.6 — control-continuity clock (summoning sickness for manlands).

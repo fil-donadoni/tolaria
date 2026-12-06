@@ -206,6 +206,7 @@ import { findCardInAnyZone } from "./lookup";
 import type { Phase } from "./types";
 import type { WireCharacteristics } from "./wireCharacteristics";
 import { openPeekTopCount } from "./libraryKnownRuns";
+import { beginLifeSeries } from "./gameRecord";
 
 /** CR 106.4 / 603.3 / 502.1 (issue #3451) — stamp one battlefield entry's
  *  TAP STATE onto the instance the rebuild just placed: the two markers that
@@ -652,6 +653,12 @@ export function buildStateFromScenario(
     // ever cleared here — a stale tally must not leak into a loaded position.
     state.lifeLostThisTurn = undefined;
     state.abilityResolutionCounts = undefined;
+    // The end-of-game record describes the game that reached a position, which
+    // a scenario does not replay (`gre/gameRecord.ts`): the counts start from
+    // nothing, and the life series is re-begun below only on a turn-1 board.
+    state.lifeSeries = undefined;
+    p1.gameCounts = undefined;
+    p2.gameCounts = undefined;
     // NOT exhaustive, and deliberately so: the cast tallies issue #3449
     // widened (`state.spellsCastThisTurn`, the two per-seat pairs) are NOT
     // cleared here, because that issue chose "absent means unchanged" for them
@@ -1865,6 +1872,11 @@ export function buildStateFromScenario(
     // checkpoint resumes the top object's resolution, which re-raises the
     // Pending Choice the position is suspended on.
     resumeDeclaredResolution(state, spec);
+
+    // A turn-1 position is where its game begins: entry 0 of the life series
+    // is its placed life totals. Any later turn has no entries to stand on, so
+    // it records none (`recordTurnLife`).
+    if (state.turn === 1) beginLifeSeries(state);
 
     return state;
 }

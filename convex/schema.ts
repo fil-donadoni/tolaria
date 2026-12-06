@@ -140,6 +140,11 @@ export default defineSchema({
         // `false` lets `getPublicState` skip that row. Absent on older
         // documents, which carry the holders inline.
         publicViewNeedsOutsideGame: v.optional(v.boolean()),
+        // The same proof for the end-of-game life series companion
+        // (`gameLifeSeries`): `false` lets `getPublicState` skip that row,
+        // which the projection reads only once the game is over. Absent on
+        // documents written before the companion existed.
+        publicViewNeedsLifeSeries: v.optional(v.boolean()),
         updatedAt: v.number(),
     }).index("by_gameId", ["gameId", "seq"]),
     // The Game's cardId string table (issue #10897): ONE per game, shared by
@@ -158,6 +163,16 @@ export default defineSchema({
     gameOutsideZones: defineTable({
         gameId: v.id("games"),
         payload: v.any(),
+    }).index("by_gameId", ["gameId"]),
+    // End-of-game life series companion of a `v: 3` `gameStates` row
+    // (`GameState.lifeSeries`, `convex/gre/gameRecord.ts`): both life totals
+    // per turn, at most ~3.3 KB. Written only on a save that changed it (once
+    // per turn) and read by public views only once the game is over
+    // (`docs/research/end-of-game-data-io-2026-12-04.md`).
+    // `convex/gameStateStore.ts` is the only module that reads or writes it.
+    gameLifeSeries: defineTable({
+        gameId: v.id("games"),
+        series: v.array(v.number()),
     }).index("by_gameId", ["gameId"]),
     // Library companion of `gameStates` (ADR 0179): one row per game holding
     // every seat's library in compact form (`CompactLibraries`,
