@@ -13,6 +13,7 @@ import {
 import { getCardByName } from "../../cards";
 import { registerTokenDefinition } from "../../cards/registry";
 import type { CardDefinition, EffectOp } from "../../cards/types";
+import { applyReplacementOrderSubmit } from "../pendingChoiceSubmit";
 import { checkStateBasedActions } from "../sba";
 import {
     destroyWithReplacements,
@@ -139,6 +140,16 @@ describe("umbra armor replaces the destruction (CR 702.89a)", () => {
             umbra("second"),
         ]);
         checkStateBasedActions(state);
+        // CR 616.1 (issue #11884) — the two Auras are two destroy
+        // replacements that leave different games, so the host's controller
+        // chooses which one is destroyed, once for the one event.
+        const head = state.pendingChoices?.[0];
+        expect(head?.kind).toBe("replacement-order");
+        expect(state.pendingChoices).toHaveLength(1);
+        applyReplacementOrderSubmit(state, {
+            playerId: head!.playerId,
+            optionId: "umbra-armor|first",
+        });
         expect(ids(state.players[0].battlefield)).toEqual(["host", "second"]);
         expect(ids(state.players[0].graveyard)).toEqual(["first"]);
         // The mark is spent: the next SBA check has nothing to destroy for.
