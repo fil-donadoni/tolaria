@@ -332,7 +332,7 @@ export default function PlayerNameplate({
             // `py-0.5` (`PORTRAIT_NAMEPLATE_PADDING_PX`), and the filigree was
             // an `absolute` overlay that never contributed height in the first
             // place.
-            className={`relative shrink-0 overflow-hidden rounded-[var(--panel-radius)] border border-[var(--hairline)] bg-surface/85 text-center backdrop-blur-md transition-shadow duration-200 ${
+            className={`relative shrink-0 overflow-hidden rounded-[var(--panel-radius)] border border-[var(--hairline)] bg-surface/85 text-center backdrop-blur-md inset-shadow-bevel transition-shadow duration-200 ${
                 compact ? "px-1.5 py-0.5" : "px-3 py-2"
             } ${interactive ? "cursor-pointer" : ""} ${className}`}
         >
