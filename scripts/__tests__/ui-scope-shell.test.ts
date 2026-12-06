@@ -46,6 +46,34 @@ describe("the real app shell (issue #5379)", () => {
     );
 });
 
+describe("a Set-table sync (issue #11858)", () => {
+    const scopeOf = (changed: string[]) =>
+        computeUiScope({ changed, surfaces: SURFACES, graph });
+
+    it("walks the deck builder, never the whole app, for a set-meta-sync diff", () => {
+        const scope = scopeOf([
+            "convex/cards/setMeta.ts",
+            "data/set-meta.json",
+            "public/set-icons/trk.svg",
+        ]);
+        expect(scope.kind).toBe("scoped");
+        if (scope.kind !== "scoped") return;
+        expect(scope.surfaces).toContain("deck-builder-filters");
+        expect(scope.surfaces.length).toBeLessThan(SURFACES.length);
+    });
+
+    it("places a vendored Set icon by the module naming its URL", () => {
+        const scope = scopeOf(["public/set-icons/trk.svg"]);
+        expect(scope.kind).toBe("scoped");
+        if (scope.kind !== "scoped") return;
+        expect(scope.surfaces).toContain("deck-builder-filters");
+    });
+
+    it("keeps every other public asset global", () => {
+        expect(scopeOf(["public/favicon.svg"]).kind).toBe("full");
+    });
+});
+
 describe("the real design-system census page (issue #6073)", () => {
     const scopeOf = (changed: string) =>
         computeUiScope({ changed: [changed], surfaces: SURFACES, graph });

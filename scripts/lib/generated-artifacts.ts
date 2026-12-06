@@ -452,6 +452,11 @@ export const UNREGENERATED_DATA: readonly UnregeneratedData[] = [
         why: "`gaps:sync` records the GitHub issues it files there",
     },
     {
+        pattern: "data/set-meta.json",
+        kind: "not-offline",
+        why: "`set-meta-sync` fetches Scryfall's /sets; moves only when a new Set enters the catalogue (issue #11858)",
+    },
+    {
         pattern: "data/oracle-corpus.pin.json",
         kind: "not-offline",
         why: "pins a downloaded corpus; moves only in a deliberate re-pin PR",

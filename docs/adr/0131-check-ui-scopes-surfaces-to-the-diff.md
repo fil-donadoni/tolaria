@@ -659,6 +659,17 @@ bent to avoid a disproportionate test; the scoping logic is fixed instead.
    shell's sole use of the module is that closed mount, closed it renders no
    element, and a specimen row mounts it. `ui-scope-shell.test.ts` pins the
    specimen half; the first two are a reviewed declaration. The opener stays in the shell and still forces FULL.
+4. **A shell display table is not the shell** (`SHELL_DISPLAY_TABLES`,
+   issue #11858). `convex/cards/setMeta.ts` and its generated
+   `data/set-meta.json` reach the shell only through the Limited return
+   banner, which prints a Limited event's own Set names — text a Set-table
+   sync regenerates verbatim. They stay in the shell closure, but their
+   surfaces' closures place them instead of FULL. A row is admitted only for
+   data (no component) the shell reads as text for a key it already holds,
+   with a surface whose closure contains it. Beside it, **a URL-owned public
+   asset** (`PUBLIC_ASSET_OWNERS`): `public/set-icons/**` is placed by
+   `set-symbol.tsx`, the one module naming the URL; every other `public/`
+   path stays global. `ui-scope-shell.test.ts` pins both.
 
 Owed-ness is unchanged: `uiWalkOwed` still owes a walk for any `ui/` diff.
 Only WHAT the owed walk covers narrows.
