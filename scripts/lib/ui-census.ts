@@ -450,8 +450,8 @@ const SURFACE_FORM_RE = /\bsurface-form:\s*([a-z][a-z-]*)/g;
 /**
  * The page container's tag (PRD #11621 §E, page model 1). A non-admin route
  * module uses the page model when it, or a module it imports DIRECTLY,
- * renders one of these. The container ships with issue #11635: if it lands
- * under another name, that slice renames it here.
+ * renders one of these: `src/components/ui/page-container.tsx` (issue
+ * #11635), which carries the one `PageHeader`.
  */
 export const PAGE_MODEL_PRIMITIVES = ["PageContainer"] as const;
 

@@ -19,6 +19,7 @@ import { CastPickersSection } from "./design-system/sections-cast-pickers";
 import { DeckTileSection } from "./design-system/sections-deck-tile";
 import { FormControlsSection } from "./design-system/sections-form-controls";
 import { MenusLoadingSection } from "./design-system/sections-menus-loading";
+import { PageModelSection } from "./design-system/sections-page-model";
 
 const TOC: Array<[string, string]> = [
     ["palette", "01 Palette & contrast"],
@@ -43,6 +44,7 @@ const TOC: Array<[string, string]> = [
     ["deck-tile", "19 Deck tile"],
     ["form-controls", "20 Form controls"],
     ["menus-loading", "21 Menus, confirm, badge, loading"],
+    ["page-model", "22 Page model"],
 ];
 
 export default function DesignSystemRoute() {
@@ -101,6 +103,7 @@ export default function DesignSystemRoute() {
                     <DeckTileSection />
                     <FormControlsSection />
                     <MenusLoadingSection />
+                    <PageModelSection />
                 </main>
             </div>
         </div>

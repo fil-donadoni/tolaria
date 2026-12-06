@@ -104,4 +104,21 @@ describe("LimitedDeckArchivePage", () => {
         expect(screen.queryByRole("link")).toBeNull();
         expect(screen.getByText(/No Limited decks yet/)).toBeTruthy();
     });
+
+    it("keeps its header while the deck list loads, with placeholders and no loading text (issue #11635)", () => {
+        listMine = undefined;
+        render(<LimitedDeckArchivePage />);
+
+        expect(
+            screen.getByRole("heading", {
+                level: 1,
+                name: "Limited Deck Archive",
+            })
+        ).toBeTruthy();
+        const status = screen.getByRole("status", {
+            name: "Loading your Limited decks",
+        });
+        expect(status.getAttribute("aria-busy")).toBe("true");
+        expect(screen.queryByText(/Loading\.\.\.|Loading…/)).toBeNull();
+    });
 });
