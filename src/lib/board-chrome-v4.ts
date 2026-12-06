@@ -41,7 +41,7 @@ export const V4_EYEBROW_FAINT =
  *  plate; a genuine PANEL — the stack, the phase list, the targeting prompt —
  *  uses the shared `Panel` primitive instead, which carries the grain. */
 export const V4_PLATE =
-    "rounded-[var(--panel-radius)] border border-[var(--hairline)] bg-surface/85 backdrop-blur-md";
+    "rounded-[var(--panel-radius)] border border-[var(--hairline)] bg-surface/85 backdrop-blur-md inset-shadow-bevel";
 
 /** The ivory count badge (ADR 0103 §3 — the one opaque ivory element carries
  *  the number the player scans for). Used on the pile thumbs and on the phone
@@ -144,4 +144,16 @@ export function isUnderAttack(
 export function isCombatLineHot(combat: Combat | undefined): boolean {
     if (!combat) return false;
     return !combat.confirmed || combat.attackerIds.length > 0;
+}
+
+/** Which half of the table the turn light marks (PRD #11670, issue #11673):
+ *  the seat of the player whose turn it is, relative to the viewer. Derived
+ *  from the projected `activePlayerId` alone — never from priority, which
+ *  moves within a turn. An empty id (no game yet) lights neither half. */
+export function turnLightSide(
+    activePlayerId: string,
+    viewerId: string
+): "viewer" | "opponent" | null {
+    if (!activePlayerId) return null;
+    return activePlayerId === viewerId ? "viewer" : "opponent";
 }
