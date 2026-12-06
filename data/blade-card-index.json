@@ -1611,13 +1611,6 @@
             "needsSetup": true
         }
     ],
-    "Syphon Soul": [
-        {
-            "label": "player-directed burn: casts Syphon Soul rather than hold it, its damage priced as life",
-            "tier": "must",
-            "needsSetup": false
-        }
-    ],
     "Tamiyo's Safekeeping": [
         {
             "label": "keep mana open: casts Tamiyo's Safekeeping in response to removal aimed at its creature",
