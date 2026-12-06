@@ -120,17 +120,33 @@ describe("the life series companion row", () => {
         expect(writtenTables(stub)).toEqual(["gameStates", "gameTicks"]);
     });
 
-    it("is rewritten, never duplicated, when a turn adds an entry — even by a second save in the same mutation", async () => {
+    it("is rewritten when a turn adds an entry", async () => {
         const stub = await savedGame(runningGame());
         const loaded = (await getLatestGameState(stub.ctx, GAME_ID))!;
         const next = structuredClone(loaded.state);
         next.lifeSeries = [...next.lifeSeries!, 15, 12];
+        stub.writes.length = 0;
         await saveGameState(stub.ctx, GAME_ID, 1, next, loaded);
-        next.lifeSeries = [...next.lifeSeries, 15, 10];
-        await saveGameState(stub.ctx, GAME_ID, 2, next, loaded);
+        expect(writtenTables(stub)).toContain("gameLifeSeries");
         const rows = stub.table("gameLifeSeries");
         expect(rows).toHaveLength(1);
         expect(rows[0].series).toEqual(next.lifeSeries);
+    });
+
+    it("is inserted once, never twice, by two saves in the same mutation", async () => {
+        const first = runningGame();
+        delete first.lifeSeries;
+        const stub = await savedGame(first);
+        const loaded = (await getLatestGameState(stub.ctx, GAME_ID))!;
+        expect(loaded.lifeSeriesRow).toBeNull();
+        const next = structuredClone(loaded.state);
+        next.lifeSeries = [20, 20];
+        await saveGameState(stub.ctx, GAME_ID, 1, next, loaded);
+        next.lifeSeries = [20, 20, 18, 20];
+        await saveGameState(stub.ctx, GAME_ID, 2, next, loaded);
+        const rows = stub.table("gameLifeSeries");
+        expect(rows).toHaveLength(1);
+        expect(rows[0].series).toEqual([20, 20, 18, 20]);
     });
 
     it("is never inserted for a game with no series", async () => {
