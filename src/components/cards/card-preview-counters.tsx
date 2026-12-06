@@ -3,7 +3,7 @@ import type { CounterDisplay } from "~/lib/counters";
 const TONE_TEXT: Record<string, string> = {
     buff: "text-success-strong",
     debuff: "text-danger-strong",
-    neutral: "text-signal-pending",
+    neutral: "text-info",
 };
 
 /** Counters section of the card preview (CR 122). Lists every counter on the
