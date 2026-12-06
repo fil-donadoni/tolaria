@@ -25,20 +25,24 @@
 //      `destroy-shield` — the destroyed permanent's regeneration (CR 614.8)
 //      and the umbra armor Auras on it (CR 702.89a), after the destroy
 //      shields;
-//   4. `target-prevention` — CR 615 shields keyed to the FINAL recipient.
+//   4. `target-prevention` — CR 615 shields keyed to the FINAL recipient, and
+//      protection's damage leg (CR 702.16e).
 // The apply loop below applies classes 1–3, except the damage store's
 // one-shot shields; it leaves those and class 4 to their own appliers once
 // the loop has settled the event (`applyTransientDamageRedirections`, the
-// sinks' `consumePreventionIfAny` / `applyTargetPrevention`), in exactly
-// that rank.
+// funnel tail, the sinks' `consumePreventionIfAny` /
+// `applyPlayerDamagePrevention` / protection / `applyTargetPrevention`), in
+// exactly that rank — unless the affected player picks one (below).
 //
 // For a DAMAGE event inside a decision session (ADR 0190,
 // `gre/replacementOrder.ts`), the affected player answers: when
 // `isReplacementChoiceOwed` says the order among the applicable effects can
 // change the outcome, the loop reads their pick from the ledger (a probe
-// records the open choice instead). The prevent-and-gain-life shield
-// (Reverse Damage) joins that choice and is applied in the loop when picked;
-// the other class 3–4 damage stores keep their rank (tracked-by: #11835).
+// records the open choice instead). Every damage candidate joins that choice
+// when it applies to the event as it stands, the class 3–4 damage stores too
+// (`isDownstreamDamageCandidate`): each is applied in the loop by its own
+// per-entry applier when picked (`applyDamageRedirectionAt`,
+// `gre/damageTargetCandidates.ts`), and at its downstream rank otherwise.
 // A DRAW event asks the same way: its candidates are the `draw-replacement`
 // class (ranked with the CR 614 replacements, the drawing player's own
 // first), applied one per round by `resolveDrawReplacements`, and the
@@ -142,6 +146,13 @@ import type {
 } from "./state";
 import { UMBRA_ARMOR_KEYWORD, umbraArmorAurasOf } from "./umbraArmor";
 import {
+    applyTargetCandidate,
+    protectionMayPreventDamage,
+    protectionPreventsDamage,
+    targetCandidateApplies,
+    targetCandidateLabel,
+} from "./damageTargetCandidates";
+import {
     addCounterToCard,
     applyUmbraArmor,
     bumpDamageDealtToPlayer,
@@ -156,6 +167,7 @@ import {
     reduceLifeFromDamage,
     regeneratePermanent,
     sourceShieldCoversEvent,
+    type PendingPreventionRider,
 } from "./state";
 
 /** Finds a card instance ANYWHERE in the game — every zone of every player,
@@ -262,13 +274,17 @@ export type OneShotReplacementStore =
     | "destroyReplacementShields"
     | "graveyardBoundRedirectThisTurn";
 
-/** The CR 615 shields keyed to an event's FINAL recipient, in the order the
- *  damage funnel (the first two) and then every sink (the last three) consult
- *  them. Each candidate's `seat` is its store's index here. */
+/** The CR 615 shields keyed to an event's FINAL recipient and protection's
+ *  damage leg (CR 702.16e), in the order the damage funnel (the first two)
+ *  and then every sink (the last four) consult them. Each candidate's `seat`
+ *  is its store's index here. `protection` is a characteristic, not a stored
+ *  entry: its one candidate is collected for an event whose recipient it
+ *  protects (`protectionPreventsDamage`). */
 export const TARGET_PREVENTION_STORES = [
     "recipientPreventionShields",
     "recipientKeyedSourceShields",
     "preventionEffects",
+    "protection",
     "playerDamagePrevention",
     "targetPreventionShields",
 ] as const;
@@ -598,6 +614,7 @@ function collectStoredCandidates(
                 state.sourcePreventionShields ?? []
             ).filter((sh) => sh.recipientPlayerId !== undefined).length,
             preventionEffects: (state.preventionEffects ?? []).length,
+            protection: 0,
             playerDamagePrevention: (state.playerDamagePrevention ?? []).length,
             targetPreventionShields: (state.targetPreventionShields ?? [])
                 .length,
@@ -672,6 +689,16 @@ export function collectReplacementCandidates(
     }
     collectContinuousCandidates(state, kind, out, event, departing);
     collectStoredCandidates(state, kind, out);
+    // CR 702.16e — protection's damage leg, when it protects the event's
+    // current recipient from its source.
+    if (event?.kind === "damage" && protectionPreventsDamage(state, event))
+        out.push({
+            candidateClass: "target-prevention",
+            store: "protection",
+            damageEffectKind: "prevention",
+            seat: TARGET_PREVENTION_STORES.indexOf("protection"),
+            slot: 0,
+        });
     if (event?.kind === "destroy") collectDestroyShields(state, event, out);
     return out;
 }
@@ -1339,8 +1366,10 @@ function damageLockSuppresses(
 
 /** CR 616.1e — could a damage event owe its affected player a choice now?
  *  True when at least two effects that can join the free choice are up: a
- *  source-scoped shield, a CR 614 damage replacement, or a one-shot
- *  prevention. A cheap over-approximation; the decision probes
+ *  source-scoped shield, a CR 614 damage replacement, a transient damage
+ *  entry (`damageRedirections`), a recipient-keyed CR 615 shield, or
+ *  protection on some permanent or player (counted once: one event has one
+ *  recipient). A cheap over-approximation; the decision probes
  *  (`gre/replacementOrder.ts`) run only when it holds, so the common board
  *  pays one candidate scan per unit of work and no clone. */
 export function damageReplacementChoicePossible(state: GameState): boolean {
@@ -1354,11 +1383,12 @@ export function damageReplacementChoicePossible(state: GameState): boolean {
         if (
             c.candidateClass === "source-prevention" ||
             c.candidateClass === "replacement" ||
-            oneShotPreventionOf(state, c) !== undefined
+            isDownstreamDamageCandidate(c)
         )
             joinable++;
         if (joinable >= 2) return true;
     }
+    if (joinable === 1 && protectionMayPreventDamage(state)) return true;
     return false;
 }
 
@@ -1545,32 +1575,52 @@ export function replacementCandidateId(c: ReplacementCandidate): string {
  *  replacement is applied by the draw seam (`resolveDrawReplacements`). */
 type LoopCandidate = Exclude<
     ReplacementCandidate,
-    { candidateClass: "target-prevention" | "draw-replacement" }
+    { candidateClass: "draw-replacement" }
 >;
 
-type OneShotPrevention = Extract<
-    DamageRedirection,
-    { kind: "prevent-from-source-gain-life" }
->;
+/** CR 616.1e (issue #11835) — a DOWNSTREAM damage candidate: a transient
+ *  damage entry (`damageRedirections`: Reverse Damage, Jade Monolith /
+ *  Mirrorwood Treefolk, Personal Incarnation, Eye for an Eye, Captain's
+ *  Maneuver) or a recipient-keyed CR 615 shield / protection
+ *  (`target-prevention`). Each has its own applier after the loop
+ *  (`applyTransientDamageRedirections`, the funnel tail, the sinks), which is
+ *  the conservative order; inside a decision session it also joins the free
+ *  choice, and the loop applies it when the affected player picks it
+ *  (`applyDamageRedirectionAt`, `applyTargetCandidate`). */
+function isDownstreamDamageCandidate(c: ReplacementCandidate): boolean {
+    return (
+        c.candidateClass === "target-prevention" ||
+        (c.candidateClass === "one-shot-replacement" &&
+            c.store === "damageRedirections")
+    );
+}
 
-/** CR 616.1e — the one-shot candidate that joins the free choice: a
- *  `damageRedirections` entry of the prevent-and-gain-life shape (Reverse
- *  Damage). Whether it applies reads only the event's recipient and source,
- *  so it can be offered beside the source-scoped shields and the CR 614
- *  replacements, and applied ahead of its store's downstream rank when the
- *  affected player picks it. The store's other kinds, and every
- *  `target-prevention` store, keep their downstream rank. */
-function oneShotPreventionOf(
+/** What the loop needs to apply a downstream damage candidate the affected
+ *  player picked, threaded from `runDamageReplacement`: the simultaneous
+ *  batch a "next time" redirect is spent in (CR 510.2), where a split
+ *  remainder goes (CR 614.9), where a CR 615.5 rider waits in combat, and the
+ *  stored entries the event already used (CR 614.5), which the downstream
+ *  appliers skip. A stored entry is tracked by identity, not by its
+ *  `store|slot` id: an entry used up shifts every later slot. */
+export type DamageLoopContext = {
+    batch?: SimultaneousDamageBatch;
+    residualOut?: TransientRedirectionResidual;
+    deferRiders?: PendingPreventionRider[];
+    spent: Set<object>;
+};
+
+/** The stored entry a downstream damage candidate names, for the CR 614.5
+ *  identity check; undefined for protection and for any other candidate. */
+function downstreamEntryOf(
     state: GameState,
     c: ReplacementCandidate
-): OneShotPrevention | undefined {
+): object | undefined {
     if (
-        c.candidateClass !== "one-shot-replacement" ||
-        c.store !== "damageRedirections"
+        c.candidateClass === "one-shot-replacement" &&
+        c.store === "damageRedirections"
     )
-        return undefined;
-    const sh = state.damageRedirections?.[c.slot];
-    return sh?.kind === "prevent-from-source-gain-life" ? sh : undefined;
+        return state.damageRedirections?.[c.slot];
+    return undefined;
 }
 
 /** CR 616.1e — a turn-scoped graveyard-bound redirect grant (`state
@@ -1617,9 +1667,9 @@ function applyGraveyardRedirectGrant(
 
 /** Whether the loop can apply the one-shot candidate `c` of an event of
  *  `kind`: a graveyard redirect grant and a Pyramids destroy shield always
- *  (neither has a downstream applier), the prevent-and-gain-life damage
- *  shield only when it is offered in a decision session. The damage store's
- *  other kinds keep their own downstream applier. */
+ *  (neither has a downstream applier), a transient damage entry only when it
+ *  is offered in a decision session (it keeps its own downstream applier
+ *  otherwise). */
 function loopAppliesOneShot(
     kind: ReplacementEventKind,
     c: ReplacementCandidate,
@@ -1632,39 +1682,12 @@ function loopAppliesOneShot(
     return c.store === "damageRedirections" && sessionOpen;
 }
 
-function oneShotPreventionApplies(
-    sh: OneShotPrevention,
-    event: ReplacementEvent
-): boolean {
-    return (
-        event.kind === "damage" &&
-        event.target.type === "player" &&
-        event.target.id === sh.playerId &&
-        event.sourceInstanceId === sh.sourceInstanceId
-    );
-}
-
-/** Applies the one-shot prevention at `slot` to `event`, as
- *  `applyTransientDamageRedirections` would: the shield is spent, the damage
- *  prevented, and its player gains life equal to the damage prevented
- *  (the life-gain choke runs after the store is written back). */
-function applyOneShotPrevention(
-    state: GameState,
-    slot: number,
-    event: DamageReplacementEvent
-): void {
-    const shields = state.damageRedirections ?? [];
-    const sh = shields[slot] as OneShotPrevention;
-    const kept = shields.slice(0, slot).concat(shields.slice(slot + 1));
-    state.damageRedirections = kept.length > 0 ? kept : undefined;
-    gainLifeEmitting(state, sh.playerId, event.amount);
-}
-
 /** Every candidate of `candidates` (ordered) that applies to `event` now, in
- *  order — or, with `firstOnly`, the first of them alone. A one-shot
- *  candidate is a member only when the loop applies it
- *  (`loopAppliesOneShot`); otherwise the walk ends at the first candidate of
- *  a downstream class, as the set is ordered by class. */
+ *  order — or, with `firstOnly`, the first of them alone. A downstream damage
+ *  candidate (`isDownstreamDamageCandidate`) is a member only when the loop
+ *  can apply it, inside a decision session (`offerOneShot`); otherwise the
+ *  walk ends at the first candidate of a downstream class, as the set is
+ *  ordered by class. */
 function applicableCandidates(
     state: GameState,
     kind: ReplacementEventKind,
@@ -1677,12 +1700,18 @@ function applicableCandidates(
      *  every player, the only expensive step of an iteration. */
     view: { stateView?: ReplacementStateView },
     firstOnly: boolean,
-    offerOneShot: boolean
+    offerOneShot: boolean,
+    /** The damage event's loop context (`DamageLoopContext`). */
+    damage: DamageLoopContext
 ): LoopCandidate[] {
     const out: LoopCandidate[] = [];
     for (let j = 0; j < candidates.length; j++) {
         const c = candidates[j];
-        if (c.candidateClass === "target-prevention") break;
+        if (
+            c.candidateClass === "target-prevention" &&
+            !(offerOneShot && kind === "damage")
+        )
+            break;
         if (c.candidateClass === "draw-replacement") continue;
         if (
             c.candidateClass === "one-shot-replacement" &&
@@ -1690,6 +1719,10 @@ function applicableCandidates(
         )
             break;
         if (used.has(replacementCandidateId(c))) continue;
+        // CR 614.5 — a stored damage entry the event already used, followed
+        // by identity (its slot may have shifted).
+        const entry = downstreamEntryOf(state, c);
+        if (entry !== undefined && damage.spent.has(entry)) continue;
         // CR 615.12 / 614.9 (issue #2231) — a locked damage event skips the
         // suppressed CLASS of replacement and nothing else. It is skipped
         // ENTIRELY rather than applied-and-discarded: CR 615.12's "any
@@ -1707,11 +1740,20 @@ function applicableCandidates(
         let applies: boolean;
         if (c.candidateClass === "destroy-shield") {
             applies = destroyShieldApplies(state, c, event);
+        } else if (c.candidateClass === "target-prevention") {
+            applies =
+                event.kind === "damage" &&
+                targetCandidateApplies(state, c, event, damage.spent);
         } else if (c.candidateClass === "one-shot-replacement") {
-            const sh = oneShotPreventionOf(state, c);
+            const sh =
+                c.store === "damageRedirections"
+                    ? state.damageRedirections?.[c.slot]
+                    : undefined;
             const grant = graveyardRedirectGrantOf(state, c);
             applies =
-                (sh !== undefined && oneShotPreventionApplies(sh, event)) ||
+                (sh !== undefined &&
+                    event.kind === "damage" &&
+                    damageRedirectionApplies(state, sh, event, damage.batch)) ||
                 (grant !== undefined &&
                     graveyardRedirectGrantApplies(grant, event)) ||
                 (c.store === "destroyReplacementShields" &&
@@ -1782,7 +1824,8 @@ function damageRecipientName(
 function replacementCandidateLabel(
     state: GameState,
     c: LoopCandidate,
-    event: DamageReplacementEvent
+    event: DamageReplacementEvent,
+    chooserId: string
 ): string {
     const sourceName = publicCardName(state, event.sourceInstanceId);
     if (c.candidateClass === "source-prevention") {
@@ -1790,12 +1833,63 @@ function replacementCandidateLabel(
             return `${sourceName} assigns no combat damage this turn`;
         return `Prevention shield: prevent all ${c.shield.combatOnly ? "combat " : ""}damage ${sourceName} would deal this turn`;
     }
+    if (c.candidateClass === "target-prevention")
+        return targetCandidateLabel(state, c, event, {
+            source: sourceName,
+            recipient: damageRecipientName(state, event, chooserId),
+        });
     if (c.candidateClass === "one-shot-replacement") {
-        const origin = oneShotPreventionOf(state, c)?.origin ?? "Shield";
-        return `${origin}: prevent this damage and gain ${event.amount} life`;
+        const sh = state.damageRedirections?.[c.slot];
+        return sh === undefined
+            ? "Shield"
+            : damageRedirectionLabel(state, sh, event, chooserId);
     }
     if (c.candidateClass === "destroy-shield") return subjectCandidateLabel(c);
     return `${publicCardName(state, c.source.id)}: ${c.effect.oracleText}`;
+}
+
+/** A player or permanent a transient damage entry names, as the chooser
+ *  reads it. */
+function damageSelectionName(
+    state: GameState,
+    selection: { type: "player" | "permanent"; id: string },
+    chooserId: string
+): string {
+    if (selection.type === "permanent")
+        return publicCardName(state, selection.id);
+    if (selection.id === chooserId) return "you";
+    return getPlayer(state, selection.id).name;
+}
+
+/** The option label of a transient damage entry (`damageRedirections`). */
+function damageRedirectionLabel(
+    state: GameState,
+    sh: DamageRedirection,
+    event: DamageReplacementEvent,
+    chooserId: string
+): string {
+    switch (sh.kind) {
+        case "prevent-from-source-gain-life":
+            return `${sh.origin ?? "Shield"}: prevent this damage and gain ${event.amount} life`;
+        case "to-self-redirect-to-owner": {
+            const ownerId = findPermanent(state, sh.targetInstanceId)?.ownerId;
+            const owner =
+                ownerId === undefined
+                    ? "its owner"
+                    : damageSelectionName(
+                          state,
+                          { type: "player", id: ownerId },
+                          chooserId
+                      );
+            return `Redirection: this damage is dealt to ${owner} instead`;
+        }
+        case "reflect-to-source-controller":
+            return `Reflection: ${damageSelectionName(state, { type: "player", id: event.sourceControllerId }, chooserId)} is also dealt ${event.amount} damage`;
+        case "from-source-to-permanent-redirect":
+            return `Redirection: this damage is dealt to ${damageSelectionName(state, sh.redirectTo, chooserId)} instead`;
+        case "next-n-to-recipient-redirect":
+            return `Redirection: ${Math.min(event.amount, sh.remaining)} of this damage is dealt to ${damageSelectionName(state, sh.redirectTo, chooserId)} instead`;
+    }
 }
 
 function buildDamageReplacementOrderRequest(
@@ -1814,7 +1908,7 @@ function buildDamageReplacementOrderRequest(
         chooserId,
         options: choices.map((c) => ({
             id: replacementCandidateId(c),
-            label: replacementCandidateLabel(state, c, event),
+            label: replacementCandidateLabel(state, c, event, chooserId),
         })),
         prompt: `${sourceName} would deal ${event.amount} ${event.isCombat ? "combat " : ""}damage to ${recipient}. Choose which effect applies first.`,
     };
@@ -2205,6 +2299,7 @@ function subjectCandidateLabel(c: LoopCandidate): string {
         case "one-shot-replacement":
             return "Destruction shield this turn: remove all damage marked on it instead";
         case "source-prevention":
+        case "target-prevention":
             return "Prevention shield";
     }
 }
@@ -2239,7 +2334,8 @@ function applyReplacementsLoop(
      *  already had their one opportunity (a split damage remainder): only the
      *  `source-prevention` candidates are consulted. */
     replacementsSpent: boolean = false,
-    forced?: ForcedFirstPick
+    forced?: ForcedFirstPick,
+    damage: DamageLoopContext = { spent: new Set() }
 ): ReplacementEvent | null {
     let event = initial;
     const used = new Set<string>(forced?.used);
@@ -2289,20 +2385,17 @@ function applyReplacementsLoop(
                 replacementsSpent,
                 view,
                 session === undefined && forcedPick === undefined,
-                session !== undefined
+                session !== undefined,
+                damage
             );
             if (applicable.length > 0 || forced.length === pool.length) break;
             pool = pool.filter((c) => !forced.includes(c));
         }
-        // The conservative order's pick: the first applicable effect. The
-        // one-shot damage prevention is left to its own store's applier
-        // downstream unless the affected player picks it here.
+        // The conservative order's pick: the first applicable effect. A
+        // downstream damage candidate is left to its own applier after the
+        // loop unless the affected player picks it here.
         let pick: LoopCandidate | undefined = applicable.find(
-            (c) =>
-                !(
-                    c.candidateClass === "one-shot-replacement" &&
-                    c.store === "damageRedirections"
-                )
+            (c) => !isDownstreamDamageCandidate(c)
         );
         if (forcedPick !== undefined) {
             // A simulation's forced first choice (`isLoopChoiceOwed`).
@@ -2364,9 +2457,23 @@ function applyReplacementsLoop(
             round++;
         }
         if (pick === undefined) return event;
-        // CR 614.5 — each effect gets one opportunity per event.
-        used.add(replacementCandidateId(pick));
+        // CR 614.5 — each effect gets one opportunity per event. A stored
+        // damage entry is followed by identity instead (`damage.spent`): its
+        // `store|slot` id moves when an earlier entry is used up.
+        if (downstreamEntryOf(state, pick) === undefined)
+            used.add(replacementCandidateId(pick));
         if (pick.candidateClass === "source-prevention") return null;
+        if (pick.candidateClass === "target-prevention") {
+            const next = applyTargetCandidate(
+                state,
+                pick,
+                event as DamageReplacementEvent,
+                damage
+            );
+            if (next === null) return null;
+            event = next;
+            continue;
+        }
         if (pick.candidateClass === "destroy-shield") {
             applyDestroyShield(state, pick, event as DestroyReplacementEvent);
             return null;
@@ -2388,12 +2495,15 @@ function applyReplacementsLoop(
                 );
                 return null;
             }
-            applyOneShotPrevention(
+            const next = applyDamageRedirectionAt(
                 state,
                 pick.slot,
-                event as DamageReplacementEvent
+                event as DamageReplacementEvent,
+                damage
             );
-            return null;
+            if (next === null) return null;
+            event = next;
+            continue;
         }
         const ctx = buildApplyCtx(state, pick.source);
         const result = pick.effect.replace(event, ctx);
@@ -2450,7 +2560,9 @@ export function applyDamageReplacements(
     state: GameState,
     event: DamageReplacementEvent,
     locks: DamageLocks = NO_DAMAGE_LOCKS,
-    replacementsSpent: boolean = false
+    replacementsSpent: boolean = false,
+    /** What a picked downstream candidate needs (`DamageLoopContext`). */
+    damage?: DamageLoopContext
 ): DamageReplacementEvent | null {
     const result = applyReplacementsLoop(
         state,
@@ -2458,7 +2570,9 @@ export function applyDamageReplacements(
         event,
         locks,
         undefined,
-        replacementsSpent
+        replacementsSpent,
+        undefined,
+        damage
     );
     return result === null ? null : (result as DamageReplacementEvent);
 }
@@ -2607,7 +2721,11 @@ export function applyTransientDamageRedirections(
     event: DamageReplacementEvent,
     locks: DamageLocks = NO_DAMAGE_LOCKS,
     residualOut?: TransientRedirectionResidual,
-    batch?: SimultaneousDamageBatch
+    batch?: SimultaneousDamageBatch,
+    /** CR 614.5 — entries the event's replacement-order loop already applied
+     *  to it (`applyDamageRedirectionAt`), each with its one opportunity
+     *  spent. */
+    spent?: ReadonlySet<object>
 ): DamageReplacementEvent | null {
     let current = event;
     // CR 510.2 — a "next time" redirect already spent by this simultaneous
@@ -2626,12 +2744,19 @@ export function applyTransientDamageRedirections(
         // (CR 614.5).
         const applied = new Set<NextTimeRedirectShield>();
         for (;;) {
-            const spent = batch.spentRedirects.find(
-                (sh) => !applied.has(sh) && nextTimeRedirectMatches(sh, current)
+            const spentRedirect = batch.spentRedirects.find(
+                (sh) =>
+                    !applied.has(sh) &&
+                    !spent?.has(sh) &&
+                    nextTimeRedirectMatches(sh, current)
             );
-            if (spent === undefined) break;
-            applied.add(spent);
-            current = redirectToShieldDestination(state, spent, current);
+            if (spentRedirect === undefined) break;
+            applied.add(spentRedirect);
+            current = redirectToShieldDestination(
+                state,
+                spentRedirect,
+                current
+            );
         }
     }
     const shields = state.damageRedirections;
@@ -2645,204 +2770,42 @@ export function applyTransientDamageRedirections(
     // effect mutate `state.damageRedirections` only for this function's
     // end-of-loop `kept` writeback to clobber it. Deferring keeps the
     // in-flight damage event and the shield bookkeeping untouched.
-    let pendingLifeGain: { playerId: string; amount: number } | null = null;
+    let pendingLifeGain: { playerId: string; amount: number } | undefined;
     for (let i = 0; i < shields.length; i++) {
         const sh = shields[i];
-        if (consumed) {
-            kept.push(sh);
-            continue;
-        }
         // CR 615.12 / 614.9 (issue #2231) — the locked class is skipped without
         // being consumed, so an unspent shield survives the locked event
         // ("existing damage prevention shields won't be reduced by damage that
         // can't be prevented", and CR 614.9's redirect simply "does nothing").
-        if (damageLockSuppresses(locks, SHIELD_DAMAGE_EFFECT_KIND[sh.kind])) {
+        // CR 614.5 — an entry the loop already applied to this event is kept
+        // as it is.
+        if (
+            consumed ||
+            spent?.has(sh) ||
+            damageLockSuppresses(locks, SHIELD_DAMAGE_EFFECT_KIND[sh.kind])
+        ) {
             kept.push(sh);
             continue;
         }
-        if (sh.kind === "prevent-from-source-gain-life") {
-            if (
-                current.target.type === "player" &&
-                current.target.id === sh.playerId &&
-                current.sourceInstanceId === sh.sourceInstanceId
-            ) {
-                // Reverse Damage: prevent the damage and gain life equal to
-                // the amount that was prevented. The shield is one-shot. The
-                // gain is routed through the single life-gain choke point
-                // (CR 119.3) — deferred to the end of this function so the
-                // tally/LIFE_GAINED emission can't disturb the shield loop.
-                pendingLifeGain = {
-                    playerId: sh.playerId,
-                    amount: current.amount,
-                };
-                consumed = true;
-                // splice this shield: do not push back
-                continue;
-            }
+        const step = stepDamageRedirection(
+            state,
+            sh,
+            current,
+            residualOut,
+            batch
+        );
+        if (step === undefined) {
             kept.push(sh);
-        } else if (sh.kind === "to-self-redirect-to-owner") {
-            if (
-                current.target.type === "permanent" &&
-                current.target.id === sh.targetInstanceId &&
-                sh.remaining > 0
-            ) {
-                const targetCard = findPermanent(state, sh.targetInstanceId);
-                if (!targetCard) {
-                    kept.push(sh);
-                    continue;
-                }
-                const ownerId = targetCard.ownerId;
-                // Redirect this damage to the permanent's owner. Decrement
-                // the shield's remaining count and keep it if it still has
-                // charges (Personal Incarnation's "{0}: next 1 damage to
-                // this creature" stacks one charge per activation).
-                const absorb = Math.min(current.amount, sh.remaining);
-                if (absorb >= current.amount) {
-                    current = {
-                        ...current,
-                        target: { type: "player", id: ownerId },
-                    };
-                    if (sh.remaining - current.amount > 0) {
-                        kept.push({
-                            ...sh,
-                            remaining: sh.remaining - current.amount,
-                        });
-                    }
-                } else {
-                    // Partial redirect: in current model we redirect the
-                    // full amount when the shield has any charge — splitting
-                    // a single damage event across both target and owner
-                    // would require emitting two events. LEA scope keeps
-                    // amounts compatible with sh.remaining = 1.
-                    current = {
-                        ...current,
-                        target: { type: "player", id: ownerId },
-                    };
-                }
-            } else {
-                kept.push(sh);
-            }
-        } else if (sh.kind === "reflect-to-source-controller") {
-            if (
-                current.target.type === "player" &&
-                current.target.id === sh.playerId &&
-                current.sourceInstanceId === sh.sourceInstanceId &&
-                sh.remaining > 0
-            ) {
-                // Eye for an Eye (CR 614): the damage to the chosen player is
-                // NOT reduced — it proceeds unchanged. Additionally, deal an
-                // equal amount to the source's controller. Applied as a raw
-                // life adjustment + tally (mirrors Reverse Damage's gain-life
-                // here) rather than re-entering the full damage pipeline.
-                const reflectTo = current.sourceControllerId;
-                // CR 119.3 — this reflected damage causes life loss; emit
-                // LIFE_LOST so "whenever you lose life" triggers fire.
-                emitLifeLost(
-                    state,
-                    reflectTo,
-                    reduceLifeFromDamage(state, reflectTo, current.amount),
-                    true
-                );
-                bumpDamageDealtToPlayer(state, reflectTo, current.amount);
-                if (sh.remaining - 1 > 0) {
-                    kept.push({ ...sh, remaining: sh.remaining - 1 });
-                }
-                // do not modify `current` — the original damage still lands.
-                continue;
-            }
-            kept.push(sh);
-        } else if (sh.kind === "from-source-to-permanent-redirect") {
-            if (batch?.charged.has(sh)) {
-                kept.push(sh);
-                continue;
-            }
-            if (nextTimeRedirectMatches(sh, current) && sh.remaining > 0) {
-                // Jade Monolith / Mirrorwood Treefolk (CR 614.9): redirect
-                // damage to the chosen destination — a player or a
-                // permanent. The "next time" is spent whether or not the
-                // redirect actually landed (charges decrement per match).
-                current = redirectToShieldDestination(state, sh, current);
-                // CR 510.2 — the rest of a simultaneous batch is the same
-                // "time": record the spend so later events of the batch are
-                // redirected too, and their charge is not taken again.
-                if (batch !== undefined) batch.spentRedirects.push(sh);
-                if (sh.remaining - 1 > 0) {
-                    const rest = { ...sh, remaining: sh.remaining - 1 };
-                    batch?.charged.add(rest);
-                    kept.push(rest);
-                }
-                continue;
-            }
-            kept.push(sh);
-        } else if (sh.kind === "next-n-to-recipient-redirect") {
-            if (
-                current.target.type === sh.from.type &&
-                current.target.id === sh.from.id &&
-                sh.remaining > 0 &&
-                current.amount > 0
-            ) {
-                // CR 614.9 — "If one of those permanents is no longer on the
-                // battlefield when the damage would be redirected, or is no
-                // longer a battle, creature, or planeswalker when the damage
-                // would be redirected, the effect does nothing." Captain's
-                // Maneuver's own ruling spells out the consequence: "the
-                // damage is dealt to the first target as if this spell was not
-                // cast". The budget is a points budget spent only on damage
-                // actually MOVED, so an effect that does nothing spends
-                // nothing — unlike the sibling charge-counting shields above,
-                // which spend the "next time" either way.
-                if (sh.redirectTo.type === "permanent") {
-                    const destCard = findPermanent(state, sh.redirectTo.id);
-                    if (
-                        destCard === undefined ||
-                        !isDamageablePermanent(destCard)
-                    ) {
-                        kept.push(sh);
-                        continue;
-                    }
-                }
-                // The budget is DAMAGE POINTS, not a charge (CR 615.7's
-                // vocabulary on the prevention side, which this mirrors): an
-                // event bigger than what is left splits. The redirected half
-                // rides `current`, so it goes through the caller's whole
-                // CR 615 → protection → application pipeline against the NEW
-                // recipient; the remainder is handed back through
-                // `residualOut` for the caller to deal to the original one.
-                const moved = Math.min(current.amount, sh.remaining);
-                const residual = current.amount - moved;
-                if (residual > 0) {
-                    // Fail CLOSED rather than silently losing the remainder: a
-                    // caller that does not pass the accumulator is a damage
-                    // path that would deal `moved` and drop `residual`, with
-                    // no error and no type complaint. A LIST, not one slot,
-                    // because a second shield keyed on this shield's
-                    // DESTINATION can split the moved half again and the two
-                    // remainders land on different recipients.
-                    if (residualOut === undefined)
-                        throw new Error(
-                            "applyTransientDamageRedirections: a recipient-keyed redirect split the event but the caller passed no `residualOut` — the remainder has nowhere to go (CR 614.9)"
-                        );
-                    residualOut.residuals.push({
-                        target: current.target,
-                        amount: residual,
-                    });
-                }
-                current = {
-                    ...current,
-                    target: sh.redirectTo,
-                    amount: moved,
-                };
-                if (sh.remaining - moved > 0) {
-                    kept.push({ ...sh, remaining: sh.remaining - moved });
-                }
-                continue;
-            }
-            kept.push(sh);
+            continue;
         }
+        if (step.kept !== undefined) kept.push(step.kept);
+        if (step.lifeGain !== undefined) pendingLifeGain = step.lifeGain;
+        if (step.event === null) consumed = true;
+        else current = step.event;
     }
     state.damageRedirections = kept.length > 0 ? kept : undefined;
     // Reverse Damage's gain, now that the shield bookkeeping is committed.
-    if (pendingLifeGain !== null) {
+    if (pendingLifeGain !== undefined) {
         gainLifeEmitting(
             state,
             pendingLifeGain.playerId,
@@ -2850,6 +2813,231 @@ export function applyTransientDamageRedirections(
         );
     }
     return consumed ? null : current;
+}
+
+/** CR 614 / 615 — does the transient damage entry `sh` apply to `event`
+ *  now? Reads the event's CURRENT recipient and source; the CR 615.12 /
+ *  614.9 lock is the caller's. The single test both the downstream walk
+ *  (`applyTransientDamageRedirections`) and the CR 616.1 candidate walk
+ *  read. */
+function damageRedirectionApplies(
+    state: GameState,
+    sh: DamageRedirection,
+    event: DamageReplacementEvent,
+    batch: SimultaneousDamageBatch | undefined
+): boolean {
+    switch (sh.kind) {
+        case "prevent-from-source-gain-life":
+            return (
+                event.target.type === "player" &&
+                event.target.id === sh.playerId &&
+                event.sourceInstanceId === sh.sourceInstanceId
+            );
+        case "to-self-redirect-to-owner":
+            return (
+                event.target.type === "permanent" &&
+                event.target.id === sh.targetInstanceId &&
+                sh.remaining > 0 &&
+                findPermanent(state, sh.targetInstanceId) !== undefined
+            );
+        case "reflect-to-source-controller":
+            return (
+                event.target.type === "player" &&
+                event.target.id === sh.playerId &&
+                event.sourceInstanceId === sh.sourceInstanceId &&
+                sh.remaining > 0
+            );
+        case "from-source-to-permanent-redirect":
+            return (
+                !batch?.charged.has(sh) &&
+                nextTimeRedirectMatches(sh, event) &&
+                sh.remaining > 0
+            );
+        case "next-n-to-recipient-redirect": {
+            if (
+                event.target.type !== sh.from.type ||
+                event.target.id !== sh.from.id ||
+                sh.remaining <= 0 ||
+                event.amount <= 0
+            )
+                return false;
+            // CR 614.9 — "If one of those permanents is no longer on the
+            // battlefield when the damage would be redirected, or is no
+            // longer a battle, creature, or planeswalker when the damage
+            // would be redirected, the effect does nothing." Captain's
+            // Maneuver's own ruling spells out the consequence: "the damage
+            // is dealt to the first target as if this spell was not cast".
+            // The budget is a points budget spent only on damage actually
+            // MOVED, so an effect that does nothing spends nothing — unlike
+            // the charge-counting shields, which spend the "next time" either
+            // way.
+            if (sh.redirectTo.type !== "permanent") return true;
+            const destCard = findPermanent(state, sh.redirectTo.id);
+            return destCard !== undefined && isDamageablePermanent(destCard);
+        }
+    }
+}
+
+/** What applying one transient damage entry did: the event left (null when
+ *  it is replaced whole), the entry that stays in the store (its decremented
+ *  copy; absent when it is used up), and a deferred life gain. */
+type DamageRedirectionStep = {
+    event: DamageReplacementEvent | null;
+    kept?: DamageRedirection;
+    lifeGain?: { playerId: string; amount: number };
+};
+
+/** Applies the transient damage entry `sh` to `event`, or returns undefined
+ *  when it does not apply (`damageRedirectionApplies`). The caller writes
+ *  the store back and runs the life gain after it. */
+function stepDamageRedirection(
+    state: GameState,
+    sh: DamageRedirection,
+    event: DamageReplacementEvent,
+    residualOut: TransientRedirectionResidual | undefined,
+    batch: SimultaneousDamageBatch | undefined
+): DamageRedirectionStep | undefined {
+    if (!damageRedirectionApplies(state, sh, event, batch)) return undefined;
+    switch (sh.kind) {
+        case "prevent-from-source-gain-life":
+            // Reverse Damage: prevent the damage and gain life equal to the
+            // amount that was prevented. The shield is one-shot. The gain is
+            // routed through the single life-gain choke point (CR 119.3),
+            // deferred by the caller so the tally/LIFE_GAINED emission can't
+            // disturb the shield bookkeeping.
+            return {
+                event: null,
+                lifeGain: { playerId: sh.playerId, amount: event.amount },
+            };
+        case "to-self-redirect-to-owner": {
+            // Redirect this damage to the permanent's owner. Decrement the
+            // shield's remaining count and keep it if it still has charges
+            // (Personal Incarnation's "{0}: next 1 damage to this creature"
+            // stacks one charge per activation). A partial redirect (more
+            // damage than charges) redirects the full amount and spends the
+            // shield: splitting one event across target and owner would take
+            // two events, and the LEA scope keeps `remaining` at 1.
+            const ownerId = findPermanent(state, sh.targetInstanceId)!.ownerId;
+            const left = sh.remaining - event.amount;
+            return {
+                event: { ...event, target: { type: "player", id: ownerId } },
+                kept: left > 0 ? { ...sh, remaining: left } : undefined,
+            };
+        }
+        case "reflect-to-source-controller": {
+            // Eye for an Eye (CR 614): the damage to the chosen player is NOT
+            // reduced — it proceeds unchanged. Additionally, deal an equal
+            // amount to the source's controller, applied as a raw life
+            // adjustment + tally rather than re-entering the full damage
+            // pipeline. CR 119.3 — this reflected damage causes life loss;
+            // LIFE_LOST is emitted so "whenever you lose life" triggers fire.
+            const reflectTo = event.sourceControllerId;
+            emitLifeLost(
+                state,
+                reflectTo,
+                reduceLifeFromDamage(state, reflectTo, event.amount),
+                true
+            );
+            bumpDamageDealtToPlayer(state, reflectTo, event.amount);
+            return {
+                event,
+                kept:
+                    sh.remaining - 1 > 0
+                        ? { ...sh, remaining: sh.remaining - 1 }
+                        : undefined,
+            };
+        }
+        case "from-source-to-permanent-redirect": {
+            // Jade Monolith / Mirrorwood Treefolk (CR 614.9): redirect damage
+            // to the chosen destination — a player or a permanent. The "next
+            // time" is spent whether or not the redirect actually landed
+            // (charges decrement per match). CR 510.2 — the rest of a
+            // simultaneous batch is the same "time": the spend is recorded so
+            // later events of the batch are redirected too, and their charge
+            // is not taken again.
+            if (batch !== undefined) batch.spentRedirects.push(sh);
+            let kept: DamageRedirection | undefined;
+            if (sh.remaining - 1 > 0) {
+                const rest = { ...sh, remaining: sh.remaining - 1 };
+                batch?.charged.add(rest);
+                kept = rest;
+            }
+            return {
+                event: redirectToShieldDestination(state, sh, event),
+                kept,
+            };
+        }
+        case "next-n-to-recipient-redirect": {
+            // The budget is DAMAGE POINTS, not a charge (CR 615.7's vocabulary
+            // on the prevention side, which this mirrors): an event bigger
+            // than what is left splits. The redirected half rides the
+            // returned event, so it goes through the caller's whole CR 615 →
+            // protection → application pipeline against the NEW recipient;
+            // the remainder is handed back through `residualOut` for the
+            // caller to deal to the original one.
+            const moved = Math.min(event.amount, sh.remaining);
+            const residual = event.amount - moved;
+            if (residual > 0) {
+                // Fail CLOSED rather than silently losing the remainder: a
+                // caller that does not pass the accumulator is a damage path
+                // that would deal `moved` and drop `residual`, with no error
+                // and no type complaint. A LIST, not one slot, because a
+                // second shield keyed on this shield's DESTINATION can split
+                // the moved half again and the two remainders land on
+                // different recipients.
+                if (residualOut === undefined)
+                    throw new Error(
+                        "applyTransientDamageRedirections: a recipient-keyed redirect split the event but the caller passed no `residualOut` — the remainder has nowhere to go (CR 614.9)"
+                    );
+                residualOut.residuals.push({
+                    target: event.target,
+                    amount: residual,
+                });
+            }
+            return {
+                event: { ...event, target: sh.redirectTo, amount: moved },
+                kept:
+                    sh.remaining - moved > 0
+                        ? { ...sh, remaining: sh.remaining - moved }
+                        : undefined,
+            };
+        }
+    }
+}
+
+/** CR 616.1e — applies the transient damage entry at `slot` alone to
+ *  `event`, as the affected player's pick in the replacement-order loop: the
+ *  store is written back (the entry used up, or its decremented copy in its
+ *  place), the copy is kept out of the downstream walk for this event
+ *  (CR 614.5, `ctx.spent`), and a life gain runs after the writeback.
+ *  Returns the event left, or null when it is replaced whole. */
+function applyDamageRedirectionAt(
+    state: GameState,
+    slot: number,
+    event: DamageReplacementEvent,
+    ctx: DamageLoopContext
+): DamageReplacementEvent | null {
+    const shields = state.damageRedirections ?? [];
+    const sh = shields[slot];
+    if (sh === undefined) return event;
+    const step = stepDamageRedirection(
+        state,
+        sh,
+        event,
+        ctx.residualOut,
+        ctx.batch
+    );
+    if (step === undefined) return event;
+    ctx.spent.add(sh);
+    const replacement = step.kept === undefined ? [] : [step.kept];
+    if (step.kept !== undefined) ctx.spent.add(step.kept);
+    const next = shields
+        .slice(0, slot)
+        .concat(replacement, shields.slice(slot + 1));
+    state.damageRedirections = next.length > 0 ? next : undefined;
+    if (step.lifeGain !== undefined)
+        gainLifeEmitting(state, step.lifeGain.playerId, step.lifeGain.amount);
+    return step.event;
 }
 
 export function applyLifeChangeReplacements(

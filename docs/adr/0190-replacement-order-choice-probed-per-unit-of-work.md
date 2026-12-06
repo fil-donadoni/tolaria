@@ -250,3 +250,42 @@ and resume from the answer through a `resume` value of their own.
   discarded as a cost keep the conservative order. Their payments have no
   single commit point, and that work is issue #11935, which the `tracked-by`
   marker in `gre/replacements.ts` now names.
+
+## Amendment VI — the remaining damage classes join (2026-12-06, issue #11835)
+
+Decision 5 left three damage classes at their downstream rank: the other
+transient damage entries (`state.damageRedirections`: Jade Monolith and
+Mirrorwood Treefolk, Personal Incarnation, Eye for an Eye, Captain's
+Maneuver), the CR 615 shields keyed to the recipient
+(`recipientPreventionShields`, the recipient-keyed `sourcePreventionShields`,
+`preventionEffects`, `playerDamagePrevention`, `targetPreventionShields`) and
+protection's damage leg (CR 702.16e). The affected player was never offered
+them. A damage-doubling replacement beside a 3-point target-keyed shield
+shows the cost: shield first absorbs 2 damage whole, replacement first leaves
+1 of the doubled 4.
+
+- **Each class joins the free choice when it applies to the event as it
+  stands.** Each entry has an applicability predicate on the current
+  recipient and source, and an applier (`gre/damageTargetCandidates.ts`, and
+  `stepDamageRedirection` for the transient store). The applier is the one the
+  downstream path runs for that entry, so a pick changes only when the entry
+  applies. Protection is not a stored entry: its one candidate (store
+  `protection`, ranked between `preventionEffects` and
+  `playerDamagePrevention`, as the sinks read them) is collected when it
+  protects the current recipient from the source.
+- **The conservative order is unchanged.** Outside a unit of work, or when
+  `isReplacementChoiceOwed` says the order cannot matter, the loop never
+  applies these classes. They keep their appliers after it: the transient walk,
+  the funnel tail and the sinks.
+- **One opportunity per event (CR 614.5), followed by identity.** A stored
+  entry the loop applied may stay in its store: a decremented copy, or a
+  per-player shield with uses left. The loop follows these entries by object
+  identity, not by their `store|slot` id, because using up an earlier entry
+  shifts every later slot. The downstream appliers skip them too:
+  `runDamageReplacement` returns the set as `spentShields` for
+  `applyPlayerDamagePrevention`. A picked split (Captain's Maneuver) keeps its
+  remainder even when a later pick prevents the redirected half. A picked
+  prevention rider still waits for the end of a combat damage step.
+- **The gate** counts every transient entry and every recipient-keyed shield,
+  and counts protection on any permanent or player once (one event has one
+  recipient).

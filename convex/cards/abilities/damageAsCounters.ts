@@ -8,11 +8,11 @@
 // "is dealt damage" trigger follows. The counters are put on by the
 // replacement's controller.
 //
-// divergence: CR 616.1 lets the damaged creature's controller apply a
-// prevention (protection, a target-keyed prevention shield) BEFORE this
-// replacement, so no counters land; the engine runs every CR 614 damage
-// replacement first, before the target-keyed CR 615 / 702.16e gates
-// (`runDamageReplacement`). tracked-by: #11835.
+// CR 616.1 — a prevention on the damaged creature (protection, a target-keyed
+// prevention shield) is an effect its controller may apply BEFORE this
+// replacement, so no counters land: both join the replacement-order choice
+// (`gre/damageTargetCandidates.ts`). Nobody asked, the replacement applies
+// first, the engine's conservative order.
 import type {
     CardDefinition,
     DamageAsCounters,
