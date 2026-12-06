@@ -52,6 +52,13 @@
  *   - reached from the shell only through the CATALOGUE GATE (the lazy chunk
  *     that loads the catalogue into the card registry) → selects
  *     every surface that reads that registry, or `full` if none does;
+ *   - a SHARED MODEL (`SharedModelScope`: a page model or catalogue component
+ *     declared in `scripts/ui-gate/shared-models.ts`) whose module both its
+ *     specimen surface and its control surface hold in their closures →
+ *     selects exactly those two, never every importer (issue #11640, ADR 0131
+ *     amendment); a declaration either closure contradicts falls through to
+ *     the rule below. Only the declared module narrows: a module in its
+ *     closure is placed by its own importers;
  *   - in one or more surfaces' closures → selects those surfaces;
  *   - in no closure at all, and SERVER-ONLY (`isServerOnlyPath`: `convex/**`
  *     or `data/**` outside `convex/_generated/`) → contributes nothing: the
@@ -149,6 +156,23 @@ export interface ScopeSurface {
      *  page's `section` module. Scoped by mounts + section + page scaffolding,
      *  never by the whole route closure every row on that page shares. */
     specimen?: { readonly section: string };
+}
+
+/**
+ * A SHARED MODEL and the two surfaces a diff to it walks (issue #11640, ADR
+ * 0131 amendment): a page model or catalogue component most pages render, so
+ * its closure placement would walk every importer. Its `specimen` (the
+ * `/admin/design-system` surface that shows it in isolation) and one real
+ * `control` page (a route that renders it in context) stand for them. The
+ * table is `SHARED_MODEL_SCOPE` (`scripts/ui-gate/shared-models.ts`).
+ */
+export interface SharedModelScope {
+    /** Repo-relative path of the model's module. */
+    module: string;
+    /** Surface id of its specimen on the design-system page. */
+    specimen: string;
+    /** Surface id of the one real page that renders it in context. */
+    control: string;
 }
 
 /**
@@ -369,6 +393,10 @@ export interface ComputeUiScopeInput {
      *  (issue #10474, `bootConfigOnlyModules`): outside the shell. Absent:
      *  derived from `SHELL_ENTRY` at the graph's root. */
     bootConfigOnly?: ReadonlySet<string>;
+    /** The shared models a diff walks by specimen + control page instead of
+     *  by every importer (issue #11640). Absent: none — every module is
+     *  placed by its closure. */
+    sharedModels?: readonly SharedModelScope[];
 }
 
 /** A JS/TS module: what an `import` names, so what `tsc` resolves. */
@@ -429,7 +457,9 @@ export function computeUiScope({
     stylesheetOwners = stylesheetOwnersSinceBase(changed, graph.root),
     renderInert = inertPaths(renderInertSinceBase(changed, graph.root)),
     bootConfigOnly = bootConfigOnlyModules(graph),
+    sharedModels = [],
 }: ComputeUiScopeInput): UiScope {
+    const modelByModule = new Map(sharedModels.map((m) => [m.module, m]));
     const shell = shellClosure(graph);
     // Reached only through the Sentry.init options (issue #10474): not the
     // shell. Placed below by surface closures, else nothing.
@@ -600,6 +630,11 @@ export function computeUiScope({
             );
             continue;
         }
+        const model = sharedModelSurfaces(modelByModule.get(path), hits);
+        if (model !== null) {
+            for (const id of model) selected.add(id);
+            continue;
+        }
         for (const hit of hits) selected.add(hit.id);
     }
     if (doubts.length > 0) return { kind: "undecided", reasons: doubts };
@@ -607,6 +642,22 @@ export function computeUiScope({
         kind: "scoped",
         surfaces: surfaces.map((s) => s.id).filter((id) => selected.has(id)),
     };
+}
+
+/** The two surfaces a shared model's diff walks (issue #11640): its specimen
+ *  and its control page — but only when BOTH hold the module in their
+ *  closures. A declaration a closure contradicts (a renamed surface, a page
+ *  that stopped rendering the model) is no evidence that the two still show
+ *  it, so the module falls back to its closure placement: fail-closed, it
+ *  walks more, never less. */
+function sharedModelSurfaces(
+    model: SharedModelScope | undefined,
+    hits: readonly { id: string }[]
+): string[] | null {
+    if (model === undefined) return null;
+    const ids = new Set(hits.map((h) => h.id));
+    if (!ids.has(model.specimen) || !ids.has(model.control)) return null;
+    return [model.specimen, model.control];
 }
 
 /** The paths a `renderInertSinceBase` map clears. */

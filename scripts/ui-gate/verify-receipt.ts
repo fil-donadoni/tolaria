@@ -78,6 +78,7 @@ import {
     receiptRegion,
     type DomEntry,
 } from "./batch-receipt.ts";
+import { SHARED_MODEL_SCOPE } from "./shared-models.ts";
 import { SURFACES, SURFACE_IDS } from "./surfaces.ts";
 import { VIEWPORT_IDS, viewportIdsFor } from "./viewports.ts";
 
@@ -133,6 +134,7 @@ export function landingDiffScope(
         surfaceEdits: changed.includes(SURFACES_FILE)
             ? surfaceEditsSinceBase(root)
             : null,
+        sharedModels: SHARED_MODEL_SCOPE,
     });
 }
 
