@@ -13,26 +13,10 @@ interface SaveDeckBarProps {
     cardCount: number;
     /** Issue #11657: the Undo button, beside the save status. */
     undo?: DeckUndoSpec;
-    /** Issue #2056 defect 3 amplification: a caller whose OWN header band
-     *  hides itself under `short-viewport:` (e.g. `PoolDeckBuilderForm`'s
-     *  "← Back to Event") passes this to fold that affordance into
-     *  `SaveDeckBar`'s single row instead of losing it. Rendered ONLY under
-     *  `short-viewport:` (`hidden short-viewport:inline-flex`) — at a normal
-     *  viewport it stays invisible so the caller's own always-visible header
-     *  button is the only one on screen. Omit for a caller (the catalogue
-     *  `DeckBuilder`) whose header stays put at every height. */
-    onBack?: () => void;
-    backLabel?: string;
     /** Issue #2056 defect 3 amplification: same short-viewport-only
      *  treatment as `onBack`, folding a caller's standalone
      *  `DeckLegalityPanel` band into a compact `DeckLegalityChip` here. */
     legality?: { formatLabel: string; isLegal: boolean; reasons: Reason[] };
-    /** Issue #1631 fixup: same short-viewport-only treatment as `onBack` /
-     *  `legality` — the compact twin of a `DeckBuilderHeader`
-     *  `foldableActions` control (e.g. the Limited pool builder's Stats
-     *  button), rendered here so it survives the header band hiding. Omitted
-     *  by a caller with no such control. */
-    foldableActions?: ReactNode;
     /** Issue #2584: the deck-level "★ Featured" picker
      *  (`deck-featured-select.tsx`). It rides in THIS row — not on a card —
      *  because Featured is deck metadata, exactly like the name beside it, and
@@ -55,10 +39,7 @@ export default function SaveDeckBar({
     onDelete,
     cardCount,
     undo,
-    onBack,
-    backLabel = "← Back",
     legality,
-    foldableActions,
     featured,
     dockAction,
 }: SaveDeckBarProps) {
@@ -68,8 +49,8 @@ export default function SaveDeckBar({
                 e.preventDefault();
                 onDone();
             }}
-            // `deck-source-dock:py-2` (issue #2670, same lever
-            // `DeckBuilderHeader` already uses, `deck-builder-header.tsx`):
+            // `deck-source-dock:py-2` (issue #2670, the
+            // lever the deleted header band used):
             // growing `DeckFeaturedSelect` to the 44px coarse-pointer rung
             // (`deck-featured-select.tsx`) costs this row ~4px of the
             // deck pane's `flex-1` share at 1180x820 with a search active —
@@ -90,25 +71,9 @@ export default function SaveDeckBar({
             // pointer it covered `Done`'s hit point.
             className={`flex flex-wrap items-center gap-2 border-t border-border-subtle/30 bg-surface/60 px-4 py-3 deck-source-dock:py-2 short-viewport:py-1 md:gap-3 md:pl-6 ${FLOATING_TRIGGER_CLEARANCE}`}
         >
-            {onBack && (
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="small"
-                    onClick={onBack}
-                    className="hidden short-viewport:inline-flex"
-                >
-                    {backLabel}
-                </Button>
-            )}
             {legality && (
                 <span className="hidden short-viewport:inline-flex">
                     <DeckLegalityChip {...legality} />
-                </span>
-            )}
-            {foldableActions && (
-                <span className="hidden short-viewport:inline-flex">
-                    {foldableActions}
                 </span>
             )}
             <span className="type-label text-text-disabled">

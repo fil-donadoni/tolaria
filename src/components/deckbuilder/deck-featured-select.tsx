@@ -70,8 +70,8 @@ export default function DeckFeaturedSelect({
                 against that row's already-tuned compact padding
                 (`short-viewport:py-0.5`), so the rung is dropped back to 0
                 there and the existing compact treatment governs — same
-                short-viewport carve-out `DeckBuilderHeader` and `SaveDeckBar`
-                itself already use for their own controls. */}
+                short-viewport carve-out `SaveDeckBar`
+                itself already uses for their own controls. */}
             <select
                 value={explicitCardId ?? ""}
                 onChange={(e) =>

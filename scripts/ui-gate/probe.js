@@ -151,7 +151,7 @@ window.__tolariaProbe = () => {
      * screen as designed. Every `ctrlsZero` reading the lane carried when the
      * floors were switched on was that shape — `SaveDeckBar`'s short-viewport
      * twins (`hidden short-viewport:inline-flex`) at every roomy viewport, and
-     * `DeckBuilderHeader`'s bare band (`short-viewport:hidden`) at 844x390x3 —
+     * a bare header band (`short-viewport:hidden`) at 844x390x3 —
      * so the floor was red on idiomatic Tailwind, not on anything a user could
      * see. The test is the computed `display` walk rather than
      * `getClientRects().length === 0`, which would also pass a `display:

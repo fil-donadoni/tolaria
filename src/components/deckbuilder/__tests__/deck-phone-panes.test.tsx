@@ -151,7 +151,6 @@ function renderShell(
     const { actions, ...rest } = props;
     return render(
         <DeckBuilderShell
-            title="Edit Deck"
             onDone={() => {}}
             mainCards={[]}
             sideCards={[]}
@@ -182,7 +181,6 @@ function renderStatefulShell(initial: DeckCard[]): string[] {
         const [main, setMain] = useState(initial);
         return (
             <DeckBuilderShell
-                title="Edit Deck"
                 onDone={() => {}}
                 mainCards={main}
                 sideCards={[]}

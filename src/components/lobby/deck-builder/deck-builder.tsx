@@ -1024,17 +1024,112 @@ export default function DeckBuilder({
         [trackedUpdate, deck, mainView, sideView, recordBasicLandArt]
     );
 
+    // Issue #11655: the search controls live in the Search pane itself, not in
+    // a header band — the app's contextual bar carries the builder's actions.
+    const searchToolbar = (
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border-subtle/30 px-2 py-2">
+            <CubeFilter
+                value={filters.cube}
+                onChange={handleSetCube}
+                disabled={cubeDisabled}
+            />
+            <DeckBanlistPanel format={deck.format} />
+            <SearchBar value={rawText} onChange={setText} />
+            {/* Issue #2585: the filter CONTROLS live behind this one
+                        button — a bottom sheet on a phone, a popover on tablet
+                        and desktop. They used to be a permanent second header
+                        row at every viewport a phone-shaped media query did not
+                        match, which is precisely the band the deck pane needed
+                        back (verified by check:ui's `deck-builder` surface
+                        walk, `scripts/ui-gate/surfaces.ts`). */}
+            <DeckFiltersButton
+                activeCount={filterTags.length}
+                // `null` while the search is IDLE. With no filter
+                // applied `useCardSearch` returns `entries: []` and
+                // `ResultsGrid` renders its "pick a filter" prompt, so
+                // a CTA reading "Show 0 cards" would be the first thing
+                // a phone user sees on opening Filters — and it would
+                // be false.
+                resultCount={idle ? null : (entries?.length ?? 0)}
+            >
+                <ColorFilter
+                    selectedColors={filters.colors}
+                    includeColorless={filters.includeColorless}
+                    mode={filters.colorMode}
+                    onToggleColor={toggleColor}
+                    onToggleColorless={toggleColorless}
+                    onChangeMode={setColorMode}
+                />
+                <TypeFilter
+                    selected={filters.types}
+                    onToggle={toggleType}
+                    mode={filters.typeMode}
+                    onChangeMode={setTypeMode}
+                />
+                <SetFilter
+                    selected={filters.sets}
+                    onToggle={toggleSet}
+                    mode={filters.setMode}
+                    onChangeMode={setSetMode}
+                />
+                <ManaValueFilter
+                    selected={filters.manaValues}
+                    onToggle={toggleManaValue}
+                />
+                <SortSelect
+                    value={filters.sort}
+                    onChange={setSort}
+                    direction={filters.sortDirection}
+                    onDirectionChange={setSortDirection}
+                />
+                {deck.format !== "manual" && fullCatalogue?.rows && (
+                    <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
+                        <input
+                            type="checkbox"
+                            checked={filters.hideUnavailable}
+                            onChange={toggleHideUnavailable}
+                            className="size-4 accent-accent"
+                        />
+                        <span className="text-text-muted">
+                            Hide unavailable
+                        </span>
+                    </label>
+                )}
+                {deck.format === "manual" && fullCatalogue?.rows && (
+                    <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
+                        <input
+                            type="checkbox"
+                            checked={filters.showTokens}
+                            onChange={toggleShowTokens}
+                            className="size-4 accent-accent"
+                        />
+                        <span className="text-text-muted">Tokens</span>
+                    </label>
+                )}
+                {/* Not a filter — it never changes WHICH cards match —
+                            but it is a results control, and the only band it
+                            used to have is gone. */}
+                <div className="flex items-center gap-2 text-xs text-text-muted">
+                    <span className="tracking-wide">Results</span>
+                    <CardZoomSlider
+                        value={resultsZoom.value}
+                        min={resultsZoom.min}
+                        max={resultsZoom.max}
+                        onChange={resultsZoom.set}
+                        label="Results card size"
+                    />
+                </div>
+            </DeckFiltersButton>
+            <AppliedFilterTags
+                tags={filterTags}
+                onRemove={handleRemoveTag}
+                onClearAll={handleClearAllFilters}
+            />
+        </div>
+    );
+
     return (
         <DeckBuilderShell
-            title={
-                isPreset
-                    ? mode === "create"
-                        ? "New Preset"
-                        : "Edit Preset"
-                    : initialDeck
-                      ? "Edit Deck"
-                      : "New Deck"
-            }
             onDone={() => void handleDone()}
             saveFailure={
                 saveError === null
@@ -1086,107 +1181,8 @@ export default function DeckBuilder({
                         }
                         onChange={handleSetFormat}
                     />
-                    <CubeFilter
-                        value={filters.cube}
-                        onChange={handleSetCube}
-                        disabled={cubeDisabled}
-                    />
-                    <DeckBanlistPanel format={deck.format} />
-                    <SearchBar value={rawText} onChange={setText} />
-                    {/* Issue #2585: the filter CONTROLS live behind this one
-                        button — a bottom sheet on a phone, a popover on tablet
-                        and desktop. They used to be a permanent second header
-                        row at every viewport a phone-shaped media query did not
-                        match, which is precisely the band the deck pane needed
-                        back (verified by check:ui's `deck-builder` surface
-                        walk, `scripts/ui-gate/surfaces.ts`). */}
-                    <DeckFiltersButton
-                        activeCount={filterTags.length}
-                        // `null` while the search is IDLE. With no filter
-                        // applied `useCardSearch` returns `entries: []` and
-                        // `ResultsGrid` renders its "pick a filter" prompt, so
-                        // a CTA reading "Show 0 cards" would be the first thing
-                        // a phone user sees on opening Filters — and it would
-                        // be false.
-                        resultCount={idle ? null : (entries?.length ?? 0)}
-                    >
-                        <ColorFilter
-                            selectedColors={filters.colors}
-                            includeColorless={filters.includeColorless}
-                            mode={filters.colorMode}
-                            onToggleColor={toggleColor}
-                            onToggleColorless={toggleColorless}
-                            onChangeMode={setColorMode}
-                        />
-                        <TypeFilter
-                            selected={filters.types}
-                            onToggle={toggleType}
-                            mode={filters.typeMode}
-                            onChangeMode={setTypeMode}
-                        />
-                        <SetFilter
-                            selected={filters.sets}
-                            onToggle={toggleSet}
-                            mode={filters.setMode}
-                            onChangeMode={setSetMode}
-                        />
-                        <ManaValueFilter
-                            selected={filters.manaValues}
-                            onToggle={toggleManaValue}
-                        />
-                        <SortSelect
-                            value={filters.sort}
-                            onChange={setSort}
-                            direction={filters.sortDirection}
-                            onDirectionChange={setSortDirection}
-                        />
-                        {deck.format !== "manual" && fullCatalogue?.rows && (
-                            <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
-                                <input
-                                    type="checkbox"
-                                    checked={filters.hideUnavailable}
-                                    onChange={toggleHideUnavailable}
-                                    className="size-4 accent-accent"
-                                />
-                                <span className="text-text-muted">
-                                    Hide unavailable
-                                </span>
-                            </label>
-                        )}
-                        {deck.format === "manual" && fullCatalogue?.rows && (
-                            <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
-                                <input
-                                    type="checkbox"
-                                    checked={filters.showTokens}
-                                    onChange={toggleShowTokens}
-                                    className="size-4 accent-accent"
-                                />
-                                <span className="text-text-muted">Tokens</span>
-                            </label>
-                        )}
-                        {/* Not a filter — it never changes WHICH cards match —
-                            but it is a results control, and the only band it
-                            used to have is gone. */}
-                        <div className="flex items-center gap-2 text-xs text-text-muted">
-                            <span className="tracking-wide">Results</span>
-                            <CardZoomSlider
-                                value={resultsZoom.value}
-                                min={resultsZoom.min}
-                                max={resultsZoom.max}
-                                onChange={resultsZoom.set}
-                                label="Results card size"
-                            />
-                        </div>
-                    </DeckFiltersButton>
                     <DeckStatsButton mainCards={deck.cards} />
                 </>
-            }
-            headerFilters={
-                <AppliedFilterTags
-                    tags={filterTags}
-                    onRemove={handleRemoveTag}
-                    onClearAll={handleClearAllFilters}
-                />
             }
             sourcePanel={{
                 // The pane's tab (issue #2584): one short word plus the live
@@ -1198,19 +1194,27 @@ export default function DeckBuilder({
                 content: (
                     // `h-full` (issue #11656): the idle hint centres in the pane's
                     // free space only if this wrapper has that height to give.
-                    <div className="h-full" style={zoomVars(resultsZoom.value)}>
-                        <ResultsGrid
-                            entries={entries}
-                            idle={idle}
-                            loading={searchLoading}
-                            error={searchError}
-                            activeSets={filters.sets}
-                            allowedSets={FORMAT_RULES[deck.format].allowedSets}
-                            enforceAvailability={deck.format !== "manual"}
-                            onAdd={(cardId, cardName, definitionId) =>
-                                handleAdd(cardId, cardName, 1, definitionId)
-                            }
-                        />
+                    <div
+                        className="flex h-full flex-col"
+                        style={zoomVars(resultsZoom.value)}
+                    >
+                        {searchToolbar}
+                        <div className="min-h-0 flex-1">
+                            <ResultsGrid
+                                entries={entries}
+                                idle={idle}
+                                loading={searchLoading}
+                                error={searchError}
+                                activeSets={filters.sets}
+                                allowedSets={
+                                    FORMAT_RULES[deck.format].allowedSets
+                                }
+                                enforceAvailability={deck.format !== "manual"}
+                                onAdd={(cardId, cardName, definitionId) =>
+                                    handleAdd(cardId, cardName, 1, definitionId)
+                                }
+                            />
+                        </div>
                     </div>
                 ),
             }}

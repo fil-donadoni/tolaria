@@ -13,7 +13,7 @@ import CardImage from "~/components/cards/card-image";
 import type { CardDragData } from "~/components/lobby/deck-builder/dnd-types";
 import DeckLegalityPanel from "~/components/lobby/deck-builder/deck-legality-panel";
 import SaveDeckBar from "~/components/lobby/deck-builder/save-deck-bar";
-import DeckBuilderHeader from "./deck-builder-header";
+import ContextBarActions from "~/components/chrome/context-bar-actions";
 import DeckZonesSurface from "./deck-zones-surface";
 import DeckPaneTabs from "./deck-pane-tabs";
 import DeckBottomBar from "./deck-bottom-bar";
@@ -40,11 +40,6 @@ import {
 import { useDeckDragSensors } from "./useDeckDragSensors";
 
 export interface DeckBuilderShellProps extends DeckBuilderSlots {
-    /** Header heading, e.g. `Edit Deck` / `Build Limited Deck`. */
-    title: string;
-    /** Back affordance label; the header button and `SaveDeckBar`'s
-     *  short-viewport twin are rendered from this one string. */
-    backLabel?: string;
     /** Back AND Done are the same action in every variant: flush, then leave. */
     onDone: () => void;
 
@@ -96,12 +91,8 @@ export interface DeckBuilderShellProps extends DeckBuilderSlots {
  * (`flex-1 min-h-0`), never a whole viewport (issue #2056 defect 3).
  */
 export default function DeckBuilderShell({
-    title,
-    backLabel = "← Back",
     onDone,
     headerActions,
-    headerFoldableActions,
-    headerFilters,
     sourcePanel,
     basicsBar,
     overlays,
@@ -247,14 +238,10 @@ export default function DeckBuilderShell({
                     portrait ? "overflow-hidden" : "overflow-y-auto"
                 )}
             >
-                <DeckBuilderHeader
-                    title={title}
-                    backLabel={backLabel}
-                    onBack={onDone}
-                    actions={headerActions}
-                    foldableActions={headerFoldableActions}
-                    filters={headerFilters}
-                />
+                {/* Issue #11655: no header band of its own — title and exit
+                    are the app's contextual bar's, and the builder's actions
+                    are rendered THROUGH that bar. */}
+                <ContextBarActions>{headerActions}</ContextBarActions>
 
                 {/* The basics bar moves into a SHEET on a phone (issue #2584):
                     five steppers plus an art picker is a permanent band the
@@ -561,8 +548,6 @@ export default function DeckBuilderShell({
                         onDelete={saveBar.onDelete}
                         undo={saveBar.undo}
                         cardCount={saveBar.cardCount}
-                        onBack={onDone}
-                        backLabel={backLabel}
                         legality={legality}
                         dockAction={
                             basicsBar && isSourceDock ? (
@@ -576,17 +561,6 @@ export default function DeckBuilderShell({
                                     Add Basic
                                 </Button>
                             ) : undefined
-                        }
-                        // Issue #1631 fixup R-F7: defaults to
-                        // `headerFoldableActions` when the caller passes ONE
-                        // control to both slots (the pool builder's
-                        // `statsAction`/`compactStatsAction` pair still wins
-                        // when they differ, e.g. R-F6's compact className) —
-                        // so a future caller that supplies
-                        // `headerFoldableActions` and forgets this twin does
-                        // not silently lose the control at short viewport.
-                        foldableActions={
-                            saveBar.foldableActions ?? headerFoldableActions
                         }
                         // Issue #2584: `★ Featured`'s pointer home. The Peek
                         // Panel carries the same CTA for a finger, but the

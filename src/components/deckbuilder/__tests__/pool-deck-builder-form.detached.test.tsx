@@ -220,7 +220,6 @@ describe("PoolDeckBuilderForm detached — the Deck Pool is the universe (ADR 01
 describe("PoolDeckBuilderForm detached — leaving (ADR 0106)", () => {
     it("Done returns to the deck's own page, and never creates a row", async () => {
         mount(savedDeck());
-        expect(props().backLabel).toBe("← Back to Deck");
         await done();
         expect(navigate).toHaveBeenCalledWith({
             to: "/decks/$slug",

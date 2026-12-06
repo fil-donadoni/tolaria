@@ -41,14 +41,14 @@ describe("SaveDeckBar — short-viewport chrome treatment (issue #2056)", () => 
     });
 });
 
-// Issue #2056 defect 3 amplification: `onBack`/`legality` let a caller whose
-// OWN header/legality bands hide themselves under `short-viewport:` (e.g.
+// Issue #2056 defect 3 amplification: `legality` lets a caller whose
+// OWN legality band hide themselves under `short-viewport:` (e.g.
 // `PoolDeckBuilderForm`) fold that functionality into this single row
 // instead of losing it outright. Both are opt-in (omitted entirely by the
 // catalogue `DeckBuilder`, which keeps its own bands at every height) and
 // rendered ONLY under `short-viewport:` even when passed.
-describe("SaveDeckBar — onBack/legality (issue #2056 defect 3 amplification)", () => {
-    it("without onBack/legality, renders neither a Back button nor a legality chip", () => {
+describe("SaveDeckBar — legality (issue #2056 defect 3 amplification)", () => {
+    it("without legality, renders no legality chip", () => {
         const { queryByText } = render(
             <SaveDeckBar
                 name="My Deck"
@@ -57,28 +57,7 @@ describe("SaveDeckBar — onBack/legality (issue #2056 defect 3 amplification)",
                 cardCount={40}
             />
         );
-        expect(queryByText("← Back")).toBeNull();
         expect(queryByText("Legal")).toBeNull();
-    });
-
-    it("with onBack, renders a Back button (short-viewport-only) that fires onBack when clicked", () => {
-        const onBack = vi.fn();
-        const { getByText } = render(
-            <SaveDeckBar
-                name="My Deck"
-                onChangeName={vi.fn()}
-                onDone={vi.fn()}
-                cardCount={40}
-                onBack={onBack}
-                backLabel="← Back to Event"
-            />
-        );
-        const backButton = getByText("← Back to Event");
-        const classes = backButton.className.split(/\s+/);
-        expect(classes).toContain("hidden");
-        expect(classes).toContain("short-viewport:inline-flex");
-        fireEvent.click(backButton);
-        expect(onBack).toHaveBeenCalledTimes(1);
     });
 
     it("with legality, renders a DeckLegalityChip wrapped in a short-viewport-only span", () => {

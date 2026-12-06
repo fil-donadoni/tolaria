@@ -107,7 +107,6 @@ interface Wrapper {
 
 const constructed: Wrapper = {
     name: "Constructed (DeckBuilder)",
-    title: "Edit Deck",
     sidePane: /^Sideboard /,
     mainTile: /Remove Lightning Bolt/,
     sideTile: /Remove Lightning Bolt from the Sideboard/,
@@ -148,7 +147,6 @@ const constructed: Wrapper = {
 
 const limited: Wrapper = {
     name: "Limited (PoolDeckBuilderForm)",
-    title: "Build Limited Deck",
     sidePane: /^Pool \(Sideboard\) /,
     mainTile: /Move Lightning Bolt to Sideboard/,
     sideTile: /Add Lightning Bolt to Maindeck/,
@@ -223,15 +221,15 @@ beforeEach(() => {
 describe.each([constructed, limited])(
     "deckbuilder parity — $name (issue #1623)",
     (wrapper: Wrapper) => {
-        it("renders the whole shell: header, both zones on the fixed ladder, the split, both zoom sliders, the legality panel and the save bar", () => {
-            const { container, getByText, getByLabelText, getByDisplayValue } =
+        it("renders the whole shell: both zones on the fixed ladder, the split, both zoom sliders, the legality panel and the save bar", () => {
+            const { container, getByLabelText, getByDisplayValue } =
                 wrapper.render();
 
-            // Header band — one per screen, carrying the variant's title.
+            // No header band of its own (issue #11655): title and exit are the
+            // app's contextual bar's.
             expect(
                 container.querySelectorAll("[data-deckbuilder-header]")
-            ).toHaveLength(1);
-            expect(getByText(wrapper.title)).toBeTruthy();
+            ).toHaveLength(0);
 
             // Maindeck: the FULL fixed ladder, empty columns included, because
             // an empty column is exactly where a card gets dropped — plus the
