@@ -90,7 +90,6 @@ const PLAINS = {
 /** One deckbuilder variant, mounted the way its own route mounts it. */
 interface Wrapper {
     name: string;
-    title: string;
     /** Matches the Sideboard pane's header line. */
     sidePane: RegExp;
     /** A Lightning Bolt tile's tooltip in each zone (issue #9993: it names the
