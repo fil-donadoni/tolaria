@@ -44,16 +44,19 @@ wrong declaration, not a migrated surface.
 
 ## The five page models
 
-1. **Page container** — ground, width, padding, and one header (title,
-   subtitle, back, actions). Its tag is `PAGE_MODEL_PRIMITIVES` in
-   `scripts/lib/ui-census.ts` (it ships with issue #11635; that slice renames
-   the entry if its component lands under another name).
+1. **Page container** — ground, width (`narrow` or `wide`), padding, and one
+   header (title, subtitle, back, actions): `PageContainer`
+   (`src/components/ui/page-container.tsx`), whose props are the header's
+   slots (`PageHeader`), so a page has exactly one. Its tag is
+   `PAGE_MODEL_PRIMITIVES` in `scripts/lib/ui-census.ts`.
 2. **Tabs** — the shared tabs for real tabs.
 3. **Choice group** — the segmented control for filter pills.
 4. **Card tile and deck tile** — one each, with declared size and context
    variants.
-5. **Empty, loading and error states** — one form each; the empty state centres
-   itself in its container.
+5. **Empty, loading and error states** — one form each: `EmptyState`,
+   `LoadingState` (placeholders in the shape of what arrives, no text) and
+   `ErrorState` (`src/components/ui/`). The empty state centres itself in its
+   container: it grows into a flex or grid parent's free space.
 
 A non-admin route module is inside the [page model](#g-page-model) when it, or
 a module it imports directly, renders the page container. Admin pages are out
