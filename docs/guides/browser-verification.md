@@ -67,6 +67,13 @@ stylesheet, a design token, the shell, the router, the catalogue gate,
 scoper cannot place forces the full run. A shared UI primitive
 (`src/components/ui/**`) is scoped by the surfaces that import it, like any
 module; one the shell renders is FULL through the shell (issue #10230). A
+**shared model** declared in `scripts/ui-gate/shared-models.ts` (the page
+header and container, the empty / loading / error states) walks two surfaces
+instead of every importer: its specimen on `/admin/design-system` and one real
+control page — the page header walks `design-system` and `settings` (issue
+#11640, ADR 0131 amendment). A row holds only while both surfaces import the
+module, else the closure rule applies; a file the table does not name keeps
+the closure rule. A
 module `src/main.tsx` imports only for its `Sentry.init` options (a trace
 sampler, a send filter, the DSN; never one a feedback or report-dialog option
 reads) is no shell module: placed by the surfaces that import it, else

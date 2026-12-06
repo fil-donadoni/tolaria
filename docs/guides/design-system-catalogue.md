@@ -64,6 +64,11 @@ of scope by the PRD's own wording ("every non-admin page"); immersive routes
 (the board, the draft room, the deckbuilders) are reasoned
 [exceptions](#g-exception).
 
+A diff to a model's module walks two `check:ui` surfaces, its specimen on
+`/admin/design-system` and one declared control page, not every page that
+renders it: the table is `scripts/ui-gate/shared-models.ts`, and a new model
+owes its row there (issue #11640, ADR 0131 amendment).
+
 ## The entity catalogue
 
 One form per entity, variants declared. The shadcn component (base-ui flavour)

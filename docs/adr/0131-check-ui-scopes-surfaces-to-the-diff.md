@@ -671,3 +671,46 @@ diff still walks every surface that imports any dialog (67 of 83 surfaces on
 content-aware rule — a diff confined to a new variant scopes to the call
 sites passing it — was considered and deferred: it is heuristic and needs its
 own fail-closed design.
+
+## Amendment (issue #11640) — a shared model walks its specimen and one control page
+
+### What closure scoping cost
+
+PRD #11621 § E moves every non-admin page onto five page models (container
+and header, tabs, choice group, tiles, the three states). A model every page
+renders sits in every page's closure, so the issue #10230 rule walks every
+importer for a restyle of it. Measured at `7af3a66c8` (84 surfaces): a diff
+to `empty-state.tsx` scoped 39 surfaces, `error-state.tsx` 36; the page
+header and container 4 each, with the migration slices still to come. A
+model's restyle is the change the PRD wants cheap (user story 48).
+
+### The rule
+
+1. **A declared shared model selects two surfaces.** `SHARED_MODEL_SCOPE`
+   (`scripts/ui-gate/shared-models.ts`) maps a model's module to its
+   **specimen** surface (`/admin/design-system`, the model alone) and one
+   real **control** page (the model in context, on real data). A diff to that
+   module walks those two, not every importer.
+2. **Only while both closures agree.** The row holds only when the
+   specimen's and the control's import closures both contain the module; a
+   renamed surface or a page that stopped rendering the model falls back to
+   the closure placement — it walks more, never less.
+   `ui-scope-shared-models.test.ts` pins every row against the real tree, so
+   a stale row is red rather than silently dead.
+3. **Only the declared module narrows.** A module in its closure (the ambient
+   ground under the page container) is placed by its own importers; a model
+   the shell renders is still FULL through the shell rule, which runs first.
+   An unmapped shared file keeps today's behaviour.
+4. **One derivation.** The table enters through `landingDiffScope`, which
+   `check:ui` and `land:ready` both call, so `land` re-derives the same
+   two-surface scope. Editing the table is a `scripts/ui-gate/**` diff, so
+   FULL by the lane rule.
+
+Owed-ness is unchanged: `uiWalkOwed` still owes a walk for any `ui/` diff.
+
+### Residual
+
+An importer that composes the model in a way neither the specimen nor the
+control page shows (a cramped container, an unusual prop combination) is
+not walked by a model diff. The full walk (`check:ui --all`, by hand) is the
+only one that sees it; no automated run backstops it (issue #6143).
