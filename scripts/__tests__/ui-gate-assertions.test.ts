@@ -200,7 +200,7 @@ describe("check:ui surface table — Named Assertions", () => {
                 "contrast role=button name=Back",
             ],
             "limited-list": [
-                "visible role=group name=Filter by status",
+                "visible role=radiogroup name=Filter by status",
                 "reachable role=button name=Choose format, seats, timers…",
                 "visible [data-limited-event-label]",
                 "reachable role=button name=View",
