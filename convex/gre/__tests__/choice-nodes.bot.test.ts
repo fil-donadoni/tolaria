@@ -1679,7 +1679,7 @@ describe("dslChoicePrior: OP_VALUERS context-aware (issue #1433)", () => {
         const shockRodId = registerArtifact(
             "test-1433-zzz-shock-rod",
             "ZZZ Shock Rod",
-            [{ op: "dealDamage", amount: 15, to: { player: "opponent" } }]
+            [{ op: "dealDamage", amount: 5, to: { player: "opponent" } }]
         );
         const state = stateWithLibrarySearch([doNothingId, shockRodId]);
         const cands = choiceCandidates(state, state.pendingChoices![0]);
@@ -1715,13 +1715,13 @@ describe("dslChoicePrior: OP_VALUERS context-aware (issue #1433)", () => {
         // 20) — the assertions below would stay green with the ability-site
         // fold reverted entirely. A 4/4 (`permanentWorth` =
         // 4*4+4*4+10 = 42) sits ABOVE the floor, so the disk only wins if its
-        // ability-derived worth (real dealDamage script, ~77) genuinely beats
+        // ability-derived worth (real dealDamage script, ~73) genuinely beats
         // a 42 — reverting the fold collapses the disk to the flat 30 and
         // flips this comparison, redding the test.
         const diskId = registerAbilityOnlyArtifact(
             "test-1433-finding1-disk",
             "Finding1 Disk",
-            [{ op: "dealDamage", amount: 60, to: { player: "opponent" } }]
+            [{ op: "dealDamage", amount: 20, to: { player: "opponent" } }]
         );
         const aboveFloorCreatureId = "test-1433-finding1-above-floor-creature";
         registerTokenDefinition({
@@ -2084,12 +2084,12 @@ describe("dslChoicePrior: OP_VALUERS context-aware (issue #1433)", () => {
         const midBurnId = registerArtifact(
             "test-1433-mp-mid-burn",
             "MP Mid Burn",
-            [{ op: "dealDamage", amount: 24, to: { player: "opponent" } }]
+            [{ op: "dealDamage", amount: 8, to: { player: "opponent" } }]
         );
         const bigBurnId = registerArtifact(
             "test-1433-mp-big-burn",
             "MP Big Burn",
-            [{ op: "dealDamage", amount: 60, to: { player: "opponent" } }]
+            [{ op: "dealDamage", amount: 20, to: { player: "opponent" } }]
         );
         const cost: MayPayCost = {
             hand: {

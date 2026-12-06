@@ -1789,9 +1789,9 @@ const dealDamage: Valuer<"dealDamage"> = (op, ctx) => {
     // from its caster's POV, always aimed at a threat — an object can't be
     // "the caster" the way a player ref can.
     const toPlayer = "player" in op.to;
+    const tags: ValueTag[] = tagScaling(scaling, "damage");
+    if (!toPlayer && isAnnouncedTarget(op.to)) tags.push("targeted");
     if (!toPlayer) {
-        const tags: ValueTag[] = tagScaling(scaling, "damage");
-        if (isAnnouncedTarget(op.to)) tags.push("targeted");
         // Issue #5014 — an ETB Ability's damage on a board with no legal
         // permanent victim can only reach the face: a life swing, not removal.
         const slot = announcedSlot(op.to);
@@ -1809,11 +1809,6 @@ const dealDamage: Valuer<"dealDamage"> = (op, ctx) => {
     // genuine self-cost, and an Earthquake/Flame Rift-style effect names the
     // `$each` forEach-over-players iteration variable, which hits everyone
     // (net neutral — see `isEachPlayerRef`).
-    // Damage dealt to a player causes that player to lose that much life: a
-    // player-directed point is a life point (`lifeSwing`, the price
-    // `loseLife` pays and the leaf's life term realises), never the `damage`
-    // price a point aimed at a creature earns by what it kills.
-    const tags: ValueTag[] = tagScaling(scaling, "lifeSwing");
     if (isEachPlayerRef(playerRef)) {
         return { points: 0, tags };
     }
@@ -1835,10 +1830,7 @@ const dealDamage: Valuer<"dealDamage"> = (op, ctx) => {
             ? false
             : ctx.isSelf(playerRef, "opponent");
     if (self) tags.push("self-cost");
-    return {
-        points: priced(ctx, "lifeSwing", amount * (self ? -1 : 1)),
-        tags,
-    };
+    return { points: priced(ctx, "damage", amount * (self ? -1 : 1)), tags };
 };
 
 /** CR 120.3 — a no-target sweep. Each half's stake is read off its scope
