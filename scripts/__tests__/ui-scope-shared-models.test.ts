@@ -177,6 +177,8 @@ describe("the real SHARED_MODEL_SCOPE (issue #11640)", () => {
     });
 
     it("a diff to the page header walks two surfaces, through the derivation land:ready re-runs", () => {
+        // live-walk: the claim IS the scope `land:ready` re-derives over the
+        // real tree, surface table and shared-model table.
         const scope = landingDiffScope(
             ["src/components/ui/page-header.tsx"],
             root
