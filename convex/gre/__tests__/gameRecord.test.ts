@@ -345,6 +345,13 @@ describe("the life series, one entry per global turn", () => {
         expect(state.lifeSeries).toHaveLength((LIFE_SERIES_MAX_TURNS + 1) * 2);
     });
 
+    it("records a turn once, however often its end is reached", () => {
+        const state = startedGame();
+        recordTurnLife(state);
+        recordTurnLife(state);
+        expect(state.lifeSeries).toEqual([20, 20, 20, 20]);
+    });
+
     it("records nothing for a game whose first turn it did not see begin", () => {
         const state = build({ cards: [], turn: 5 });
         expect(state.lifeSeries).toBeUndefined();
