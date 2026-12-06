@@ -36699,4 +36699,32 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         classification: { kind: "absolute" },
         note: "Issue #3350. The `replacement-order` choice is an in-tree search decision (`replacementOrderCandidates`): each option resumes the Fireball's resolution with that effect applied first, so the life gained decides — 25 against 23. A predicate, kept out of the weight fit: it pins the answer without moving a fitted weight. Proof of failure: a generator offering only the first option turns it red (0/4).",
     },
+    {
+        // Damage dealt to a player is that much life lost. Two
+        // Syphon Souls ({2}{B} sorcery: 2 damage to the opponent, gain 2 life)
+        // in the postcombat main, three Swamps and the land drop spent: one
+        // cast a turn, so holding both queues the second a turn behind the
+        // first (the hand term's deployment decay).
+        label: "player-directed burn: casts Syphon Soul rather than hold it, its damage priced as life",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Syphon Soul", owner: "me", zone: "hand", count: 2 },
+                { name: "Swamp", owner: "me", zone: "battlefield", count: 3 },
+                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
+                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 3,
+            landCount: 0,
+            libraryCount: 20,
+            landsPlayed: { me: 1 },
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "cast-spell", card: "Syphon Soul" }] },
+        note: "Issue #8027. `dealDamage` aimed at a player was priced at the removal-grade `damage` weight (about 23 a point), so the card in hand outweighed the life its cast takes (8 a point on the leaf's life term) and the Bot never cast a face-burn sorcery (Boltwave, Sizzle). It now prices at `lifeSwing`, the price `loseLife` pays (`opValuers.ts`). Holding both reads the pair at one copy plus a decayed one; casting one realises its life swing and keeps the other undecayed, about 9 points ahead on the material tie-break. Proof of failure: pricing the player branch at `damage` again turns this entry red (0/8 seeds, the pass about 14 points ahead).",
+    },
 ];
