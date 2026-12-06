@@ -14,17 +14,23 @@ type EmptyStateProps = {
 /**
  * The ONE empty state (issue #2592, PRD #2405 D51): "nothing to show here
  * yet" content, used inside whatever layout the caller already has (a Panel
- * body, a dialog, a grid pane, a zone header). Deliberately NOT its own
- * shell-filling page frame — the codebase already has one shell recipe for a
- * whole route root (`LoadingScreen`, `JoinAntechamberShell`,
- * `LimitedEventPageFrame`) and this composes inside those exactly like
- * `Banner` does, rather than forking a second one. A route root with no
- * frame of its own wraps this the same way it would wrap a spinner.
+ * body, a dialog, a grid pane, a zone header, a `PageContainer` body).
+ * Deliberately NOT its own shell-filling page frame — the page frame is
+ * `PageContainer` and this composes inside it exactly like `Banner` does.
  *
- * Renders a bare `<p>` when only `message` is set — the same DOM shape the
- * 10+ call sites this replaces already had — so a caller overriding
- * `className` (e.g. `deck-list.tsx`'s dashed-border recipe) still lands the
- * text-size/color classes on the actual text via inheritance.
+ * It CENTRES ITSELF in its container, horizontally and vertically (PRD
+ * #11621 §E, page model 5; owner ruling L on issue #11664: "centred title,
+ * one line of hint, at most one action"). It grows into the
+ * free space of a flex or grid container (`flex-1`, `self-stretch`) and
+ * centres its lines inside the box it gets, so a caller never adds its own
+ * `text-center` / `items-center` wrapper again. A plain block parent with a
+ * fixed height gives it no free space to grow into: make that parent a flex
+ * column. No `h-full`: beside a sibling (a heading, a toolbar) a 100% height
+ * would overflow the container by the sibling's height.
+ *
+ * A caller's `className` lands on the root, so a text-size/colour override
+ * (`text-xs`, `deck-list.tsx`'s dashed-border recipe) still reaches the
+ * message line through inheritance.
  */
 export default function EmptyState({
     message,
@@ -35,7 +41,10 @@ export default function EmptyState({
     return (
         <div
             data-slot="empty-state"
-            className={cn("text-sm text-text-muted", className)}
+            className={cn(
+                "flex flex-1 flex-col items-center justify-center self-stretch text-center text-sm text-text-muted",
+                className
+            )}
         >
             <p>{message}</p>
             {description && (

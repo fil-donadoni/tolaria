@@ -598,6 +598,16 @@ function deckBuilderShellRoot(wrapperRel: string): RouteRootFile {
     };
 }
 
+/** A page rendered through the page model (PRD #11621 §E, issue #11635):
+ *  `PageContainer` supplies the root element `<main>` lays out, the page
+ *  file is the wrapper that mounts it. */
+function pageContainerRoot(wrapperRel: string): RouteRootFile {
+    return {
+        rel: "components/ui/page-container.tsx",
+        renderedThrough: [{ rel: wrapperRel, component: "PageContainer" }],
+    };
+}
+
 /**
  * Every route component `router.tsx` mounts → the files that can supply that
  * route's ROOT element. A route wrapper that only renders another component
@@ -658,9 +668,10 @@ const ROUTE_ROOTS: Record<
     },
     LimitedDecksRoute: {
         routePath: "/limited/decks",
+        // Issue #11635: both branches (placeholders, then the list) return
+        // the page model's `PageContainer`, which supplies the root.
         files: [
-            { rel: "components/lobby/limited-deck-archive-page.tsx" },
-            { rel: "components/ui/loading-screen.tsx" },
+            pageContainerRoot("components/lobby/limited-deck-archive-page.tsx"),
         ],
     },
     LimitedEventDetailRoute: {
@@ -775,11 +786,12 @@ const ROUTE_ROOTS: Record<
     },
     SettingsRoute: {
         // issue #2595: density/motion/phase-stops/preview Settings surface.
-        // Single-file root, same shape as DesignSystemRoute — no ownScroller,
-        // the page's own content grows the route root, which `<main>`'s
-        // ambient scroller (not this route) is responsible for reaching.
+        // Rendered through the page model's `PageContainer` (issue #11635) —
+        // no ownScroller, the page's own content grows the route root, which
+        // `<main>`'s ambient scroller (not this route) is responsible for
+        // reaching.
         routePath: "/settings",
-        files: [{ rel: "routes/settings.route.tsx" }],
+        files: [pageContainerRoot("routes/settings.route.tsx")],
     },
     MatchSetupRoute: {
         // PRD #5334 / issue #5340: the Constructed setup flow. Same
