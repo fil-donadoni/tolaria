@@ -78,7 +78,6 @@ function mount(
 ) {
     return render(
         <DeckBuilderShell
-            title="Build Limited Deck"
             onDone={() => {}}
             mainCards={[
                 card(SERRA, "Serra Angel"),

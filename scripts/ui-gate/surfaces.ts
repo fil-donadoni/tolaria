@@ -4890,11 +4890,9 @@ export const SURFACES: readonly Surface[] = [
                 "build"
             );
             const eventId = currentEventId(page);
-            // A CARD TILE, not the "Build Limited Deck" heading: on a short
-            // viewport `DeckBuilderHeader` hides the whole Back+title band by
-            // design (`short-viewport:hidden`), so a title assertion reports
-            // the builder unreachable at 844x390 while it is rendering fine.
-            // A tile also distinguishes the real builder from
+            // A CARD TILE, not a heading: the title lives in the shell's
+            // contextual bar (issue #11655), which says nothing about the
+            // builder having rendered its zones. A tile also distinguishes the real builder from
             // `PoolDeckBuilder`'s "No Pool has been generated for your seat
             // yet" empty state, which is the failure actually worth catching.
             if (!(await visible(page, "[data-card-tile]", 10_000))) {

@@ -8,8 +8,6 @@ import type { UserLobbyDeck } from "~/lib/deckTypes";
 import PoolDeckBuilderForm from "../pool-deck-builder-form";
 
 interface ShellProps {
-    title: string;
-    backLabel: string;
     onDone: () => void;
     mainCards: { cardId: string; pinKey?: string }[];
     sideCards: { cardId: string; pinKey?: string }[];
@@ -220,7 +218,6 @@ describe("PoolDeckBuilderForm detached — the Deck Pool is the universe (ADR 01
 describe("PoolDeckBuilderForm detached — leaving (ADR 0106)", () => {
     it("Done returns to the deck's own page, and never creates a row", async () => {
         mount(savedDeck());
-        expect(props().backLabel).toBe("← Back to Deck");
         await done();
         expect(navigate).toHaveBeenCalledWith({
             to: "/decks/$slug",

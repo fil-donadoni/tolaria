@@ -14,8 +14,16 @@
 //     when — its slot/prop was supplied, which is what makes the third
 //     declared variant (the draft-time Pool, ADR 0075 §6) expressible without
 //     reopening the shell.
-import { describe, it, expect, vi, beforeAll, afterEach } from "vitest";
-import { render, fireEvent } from "@testing-library/react";
+import {
+    describe,
+    it,
+    expect,
+    vi,
+    beforeAll,
+    afterEach,
+    onTestFinished,
+} from "vitest";
+import { render, fireEvent, type RenderOptions } from "@testing-library/react";
 import { DragDropManager } from "@dnd-kit/dom";
 import { dragOnto, installDndJsdomShims } from "./dragHarness";
 import {
@@ -26,6 +34,7 @@ import {
 import type { DeckCard } from "~/types/game";
 import { cardBase } from "~/lib/cardSizing";
 import { DECK_SOURCE_DOCK_QUERY } from "~/hooks/useDeckSourceDock";
+import { ContextBarSlotContext } from "~/components/chrome/context-bar-slot";
 import DeckBuilderShell, {
     type DeckBuilderShellProps,
 } from "../deck-builder-shell";
@@ -67,13 +76,12 @@ const NO_ACTIONS: DeckZoneActions = {
 function renderShell(
     props: Omit<Partial<DeckBuilderShellProps>, "actions"> & {
         actions?: Partial<DeckZoneActions>;
-    } = {}
+    } = {},
+    options?: RenderOptions
 ) {
     const { actions, ...rest } = props;
     return render(
         <DeckBuilderShell
-            title="Build Limited Deck"
-            backLabel="← Back to Event"
             onDone={() => {}}
             mainCards={[]}
             sideCards={[]}
@@ -86,7 +94,8 @@ function renderShell(
             }}
             {...rest}
             actions={{ ...NO_ACTIONS, ...actions }}
-        />
+        />,
+        options
     );
 }
 
@@ -236,84 +245,42 @@ describe("DeckBuilderShell — declared-variant vocabulary (issue #1623)", () =>
         expect(container.querySelector("form")).toBeTruthy();
     });
 
-    it("hides the header band under short-viewport when it carries nothing but Back + title, and compacts it instead once it carries controls", () => {
-        // The rule is derived from SLOT PRESENCE, never from the caller's
-        // identity: a band carrying only Back + title can hide (SaveDeckBar
-        // reproduces both), a band carrying search/Format/filters cannot
-        // without taking those controls off screen with it.
-        const bare = renderShell().container.querySelector(
-            "[data-deckbuilder-header]"
-        )!;
-        expect(bare.className.split(/\s+/)).toContain("short-viewport:hidden");
-
-        const withControls = renderShell({
-            headerActions: <button type="button">Import</button>,
-        }).container.querySelector("[data-deckbuilder-header]")!;
-        const classes = withControls.className.split(/\s+/);
-        expect(classes).not.toContain("short-viewport:hidden");
-        expect(classes).toContain("short-viewport:py-1");
-    });
-
-    it("a foldable action alone does NOT flip carriesControls — it renders but the band still hides (issue #1631 fixup F1)", () => {
-        // `headerFoldableActions` exists precisely for a control that is
-        // nice-to-have in the header but not worth keeping the band on
-        // screen for (the Limited pool builder's Stats button, whose header
-        // otherwise carries only Back + title and must keep hiding under
-        // short-viewport per issue #2056). Real `headerActions` still wins
-        // when both are present, since the band then genuinely carries a
-        // control it cannot afford to hide.
-        const { container, getByText } = renderShell({
-            headerFoldableActions: <button type="button">Stats</button>,
-        });
-        expect(getByText("Stats")).toBeTruthy();
-        const header = container.querySelector("[data-deckbuilder-header]")!;
-        expect(header.className.split(/\s+/)).toContain(
-            "short-viewport:hidden"
-        );
-
-        const withBoth = renderShell({
-            headerActions: <button type="button">Import</button>,
-            headerFoldableActions: <button type="button">Stats</button>,
-        }).container.querySelector("[data-deckbuilder-header]")!;
-        const classes = withBoth.className.split(/\s+/);
-        expect(classes).not.toContain("short-viewport:hidden");
-        expect(classes).toContain("short-viewport:py-1");
-    });
-
-    it("defaults SaveDeckBar's folded twin to headerFoldableActions when the caller omits saveBar.foldableActions (issue #1631 fixup R-F7)", () => {
-        // The pairing used to be enforced by prose only ("a caller supplying
-        // headerFoldableActions MUST also supply saveBar.foldableActions or
-        // the control is lost"). This proves the structural fallback: a
-        // caller that sets ONLY `headerFoldableActions` still gets the
-        // control folded into `SaveDeckBar`'s short-viewport row, with no
-        // separate `saveBar.foldableActions` at all.
+    // Issue #11655: the builder draws no header band; its actions are rendered
+    // THROUGH the app's contextual bar (CR-free UI chrome).
+    it("renders no header band of its own", () => {
         const { container } = renderShell({
-            headerFoldableActions: <button type="button">Stats</button>,
-            saveBar: { name: "Deck", cardCount: 0, onChangeName: () => {} },
+            headerActions: <button type="button">Import</button>,
         });
-        const form = container.querySelector("form")!;
-        // Adapted for happy-dom (issue #2435): `getAllByText("Stats").find(el
-        // => form.contains(el))` — an UPWARD walk from the found node — no
-        // longer distinguishes the two "Stats" buttons under happy-dom.
-        // Root-caused with a standalone debug run (not a CSSOM string quirk):
-        // for this component's `<form>`, `realSpan.parentElement !== form`
-        // even though `realSpan` was itself obtained via `form.
-        // querySelectorAll("span")` — happy-dom's own downward query and its
-        // `.parentElement` back-pointer disagree about this element's parent.
-        // `form.contains(el)` (jsdom, and the DOM spec) is defined as exactly
-        // that upward walk, so it inherits the same divergence.
-        // A DOWNWARD query rooted at `form` sidesteps the broken back-pointer
-        // entirely and asserts the identical fact — "the folded Stats control
-        // is a descendant of the save-bar form" — the same coverage as
-        // before, reached without the affected primitive.
-        const foldedStats = Array.from(form.querySelectorAll("button")).find(
-            (el) => el.textContent === "Stats"
+        expect(container.querySelector("[data-deckbuilder-header]")).toBe(null);
+    });
+
+    it("renders headerActions inline when mounted outside an app shell", () => {
+        const { getByText } = renderShell({
+            headerActions: <button type="button">Import</button>,
+        });
+        expect(getByText("Import")).toBeTruthy();
+    });
+
+    it("portals headerActions into the contextual bar's action slot", () => {
+        const slot = document.createElement("div");
+        document.body.appendChild(slot);
+        // Removed even when an assertion throws — a worker with isolate:false
+        // must not inherit it.
+        onTestFinished(() => slot.remove());
+        const { container } = renderShell(
+            { headerActions: <button type="button">Import</button> },
+            {
+                wrapper: ({ children }) => (
+                    <ContextBarSlotContext.Provider
+                        value={{ element: slot, setElement: () => {} }}
+                    >
+                        {children}
+                    </ContextBarSlotContext.Provider>
+                ),
+            }
         );
-        expect(foldedStats).toBeTruthy();
-        const wrapper = foldedStats!.closest("span")!;
-        expect(wrapper.className.split(/\s+/)).toEqual(
-            expect.arrayContaining(["hidden", "short-viewport:inline-flex"])
-        );
+        expect(slot.textContent).toBe("Import");
+        expect(container.textContent).not.toContain("Import");
     });
 
     it("carries the Sideboard cap only when the variant declares one — Limited's Sideboard stays uncapped", () => {

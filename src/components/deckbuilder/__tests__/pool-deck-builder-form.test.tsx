@@ -862,18 +862,7 @@ describe("PoolDeckBuilderForm — root surface height (issue #2056 defect 3)", (
 // (rather than merely shrinking) and fold into `SaveDeckBar`'s single row
 // instead — see `save-deck-bar.tsx`'s `onBack`/`legality` props.
 describe("PoolDeckBuilderForm — short-viewport chrome treatment (issue #2056 defects 2 & 3)", () => {
-    it("the header band still hides entirely under short-viewport — Stats (issue #1631) is a FOLDABLE action, not a control", () => {
-        // Review finding F1 (PR #2324 fixup): a first pass put the Stats
-        // button in `headerActions`, which flips `DeckBuilderHeader`'s
-        // `carriesControls` rule and makes the band compact instead of
-        // hiding — handing #2056's reclaimed ~39px back to the chrome on the
-        // exact route (`/limited/$eventId/build`, landscape phone) whose bug
-        // report was measured with only ~4px of slack. Stats is wired
-        // through `headerFoldableActions` instead, which deliberately does
-        // NOT flip `carriesControls`, so this builder's header — which
-        // carries no other controls — keeps hiding exactly as #2056 shipped
-        // it. Stats itself is not lost: its compact twin lives in
-        // `SaveDeckBar`'s short-viewport row (asserted below).
+    it("Stats is reachable through the builder's actions (issue #11655: rendered via the contextual bar) and opens the real dialog", () => {
         setup();
         const { container } = render(
             <PoolDeckBuilderForm
@@ -886,51 +875,16 @@ describe("PoolDeckBuilderForm — short-viewport chrome treatment (issue #2056 d
                 poolArrangement={[]}
             />
         );
-        const header = container.querySelector("h1")!.parentElement!;
-        const classes = header.className.split(/\s+/);
-        expect(classes).toContain("short-viewport:hidden");
-    });
-
-    it("Stats stays reachable at short viewport via SaveDeckBar's folded, compact twin of the header button", () => {
-        setup();
-        const { container } = render(
-            <PoolDeckBuilderForm
-                eventId={"event-1" as never}
-                seatIndex={0}
-                pool={POOL}
-                existingDeck={null}
-                eventType="sealed"
-                packSlots={["lea"]}
-                poolArrangement={[]}
-            />
-        );
+        // Mounted bare (no AppShell) the actions render inline; the save bar
+        // carries no twin of them any more.
         const form = container.querySelector("form")!;
-        const foldedStats = within(form).getByRole("button", {
-            name: "Stats",
-        });
-        const wrapper = foldedStats.parentElement as HTMLElement;
-        expect(wrapper.className.split(/\s+/)).toEqual(
-            expect.arrayContaining(["hidden", "short-viewport:inline-flex"])
+        expect(within(form).queryByRole("button", { name: "Stats" })).toBe(
+            null
         );
-
-        // Issue #1631 fixup R-F6: the twin must actually be compact, not
-        // merely documented as such. Without a `short-viewport:` override it
-        // renders at the base `size="sm"` padding (py-1.5, ~30px tall) —
-        // taller than every other control in this row (Back is `xs`,
-        // Delete/Done/the name input all carry `short-viewport:py-1`,
-        // ~26px), handing back roughly the same ~4px of chrome the #2056
-        // budget this row exists to protect was short by. Matching
-        // Delete/Done's own override keeps it at that ~26px ceiling instead.
-        expect(foldedStats.className.split(/\s+/)).toEqual(
-            expect.arrayContaining([
-                "short-viewport:py-1",
-                "short-viewport:px-2",
-            ])
+        expect(container.querySelector("h1")).toBe(null);
+        fireEvent.click(
+            within(container).getByRole("button", { name: "Stats" })
         );
-
-        // It is the SAME real toolbar affordance, not a stand-in — clicking
-        // it opens the actual Stats dialog.
-        fireEvent.click(foldedStats);
         expect(container.ownerDocument.body.textContent).toContain(
             "Deck Statistics"
         );
@@ -956,7 +910,7 @@ describe("PoolDeckBuilderForm — short-viewport chrome treatment (issue #2056 d
         );
     });
 
-    it("SaveDeckBar's row carries a short-viewport-only Back button and legality chip so the two hidden bands' functionality survives", () => {
+    it("SaveDeckBar's row carries a short-viewport-only legality chip, and no second Back (issue #11655: one exit)", () => {
         setup();
         const { container } = render(
             <PoolDeckBuilderForm
@@ -970,12 +924,7 @@ describe("PoolDeckBuilderForm — short-viewport chrome treatment (issue #2056 d
             />
         );
         const form = container.querySelector("form")!;
-        const backButtons = within(form).getAllByText("← Back to Event");
-        const shortViewportBack = backButtons.find((el) =>
-            el.className.split(/\s+/).includes("short-viewport:inline-flex")
-        );
-        expect(shortViewportBack).toBeTruthy();
-
+        expect(within(form).queryByText("← Back to Event")).toBe(null);
         const chipWrapper = form.querySelector(
             "span.hidden.short-viewport\\:inline-flex"
         );

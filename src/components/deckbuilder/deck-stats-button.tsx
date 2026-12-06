@@ -24,10 +24,8 @@ export interface DeckStatsButtonProps {
  * One component per file (project rule): the button owns the open/close
  * state and mounts the dialog, but the dialog's content lives in its own
  * file. A deckbuilder wrapper only ever renders `<DeckStatsButton
- * mainCards={...} />` in its `headerActions` (or, for a builder whose header
- * band hides itself under `short-viewport:`, `headerFoldableActions` PLUS a
- * compact twin — `className` set to a `short-viewport:` override — on
- * `saveBar.foldableActions` — issue #1631 fixup) — never the dialog inline.
+ * mainCards={...} />` in its `headerActions` (rendered through the app's
+ * contextual bar, issue #11655) — never the dialog inline.
  */
 export default function DeckStatsButton({
     mainCards,
