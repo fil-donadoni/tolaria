@@ -882,7 +882,13 @@ describe("CR 616.1 — both counter-placement seams ask one question for the sam
     function place(state: GameState, seam: "mutator" | "entry"): void {
         const subject = subjectOf(state);
         if (seam === "mutator") addCounterToCard(state, subject, "+1/+1", 1);
-        else applyEntersWithCounters(subject, ENTRY, {}, state);
+        else
+            applyEntersWithCounters(
+                subject,
+                ENTRY,
+                { manaSpentToCast: {} },
+                state
+            );
     }
 
     it("a +1 beside a doubler: the mutator and the entry declaration record the same request", () => {
