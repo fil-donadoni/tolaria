@@ -14,8 +14,17 @@
  *  AND `drainAutoPasses` (phases), and `state.ts` cannot import `phases.ts`. */
 import { resumeOpeningHandWindow } from "./mulligan";
 import { drainAutoPasses } from "./phases";
+import {
+    rewriteReplacementChoicePossible,
+    subjectReplacementChoicePossible,
+} from "./replacements";
+import {
+    enqueueReplacementOrderChoices,
+    probeReplacementOrderChoices,
+    withReplacementChoiceSession,
+} from "./replacementOrder";
 import { checkStateBasedActions } from "./sba";
-import type { GameState } from "./state";
+import type { GameState, StagedEntry } from "./state";
 import {
     advanceStagedEntry,
     findStagedEntry,
@@ -56,13 +65,74 @@ export function finalizeAsEnters(state: GameState, selected: string[]): void {
     const entry = findStagedEntry(state, head.asEntersCardId);
     queue.shift();
     state.pendingChoices = queue.length > 0 ? queue : undefined;
+    if (!entry) {
+        completeAsEnters(state, undefined);
+        return;
+    }
+    entry.awaitingOrderAnswer = [...selected];
+    resumeAsEnters(state, entry);
+}
 
+/** Resumes the as-enters finalize whose answer waits on a staged entry's
+ *  `awaitingOrderAnswer`, once every replacement-order choice it suspended
+ *  on is answered (`applyReplacementOrderSubmit`, `resume: "as-enters"`).
+ *  No-op when no entry waits. */
+export function resumeAwaitingAsEnters(state: GameState): void {
+    const entry = (state.stagedEntries ?? []).find(
+        (e) => e.awaitingOrderAnswer !== undefined
+    );
+    if (entry) resumeAsEnters(state, entry);
+}
+
+/** CR 616.1 (ADR 0190 Amendment II, issue #11884) — the answer that completes
+ *  an entry runs its CR 614 entry replacements (and the graveyard-bound and
+ *  subject events its tail causes) outside any stack resolution: the parked
+ *  resolution resumes only after. So the answer is a unit of work of its own.
+ *  When two such effects are up, the answer is applied on a clone first; an
+ *  open choice suspends it before the permanent enters, and the answer waits
+ *  on the entry (`awaitingOrderAnswer`) until the order is chosen. */
+function resumeAsEnters(state: GameState, entry: StagedEntry): void {
+    const selected = entry.awaitingOrderAnswer ?? [];
+    const cardId = entry.card.id;
+    if (
+        rewriteReplacementChoicePossible(state) ||
+        subjectReplacementChoicePossible(state)
+    ) {
+        const requests = probeReplacementOrderChoices(state, (probe) => {
+            const probed = findStagedEntry(probe, cardId);
+            if (probed) applyAsEntersAnswer(probe, probed, selected);
+        });
+        if (requests.length > 0) {
+            enqueueReplacementOrderChoices(state, requests, "as-enters");
+            return;
+        }
+    }
     // Captured BEFORE the entry is advanced: `advanceStagedEntry` unstages the
     // entry once its owed list empties, so the predicate's input has to be read
     // while the entry still exists.
-    const parkedStackItemId = entry?.parkedStackItemId;
-    if (entry) advanceStagedEntry(state, entry, selected);
+    const parkedStackItemId = entry.parkedStackItemId;
+    withReplacementChoiceSession(state, false, () =>
+        applyAsEntersAnswer(state, entry, selected)
+    );
+    completeAsEnters(state, parkedStackItemId);
+}
 
+/** Commits the answer waiting on `entry` and advances it. */
+function applyAsEntersAnswer(
+    state: GameState,
+    entry: StagedEntry,
+    selected: string[]
+): void {
+    delete entry.awaitingOrderAnswer;
+    advanceStagedEntry(state, entry, selected);
+}
+
+/** What follows an applied as-enters answer: the opening-hand window, or the
+ *  SBA check and the resume of the parked resolution. */
+function completeAsEnters(
+    state: GameState,
+    parkedStackItemId: string | undefined
+): void {
     // CR 103.6a — an opening-hand card put onto the battlefield before the
     // first turn: no player receives priority yet, so neither the SBA check
     // (CR 704.3) nor the priority tail below applies; the window carries on.

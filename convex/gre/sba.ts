@@ -51,7 +51,17 @@ import { checkCardCopySBA } from "./castCopy";
 import { checkPreparedCopySBA } from "./prepare";
 import { isProtectedFromSource } from "./protection";
 import { isGuardedAgainst } from "./permanentGuard";
-import { applyLoseGameReplacements } from "./replacements";
+import {
+    applyLoseGameReplacements,
+    rewriteReplacementChoicePossible,
+    subjectReplacementChoicePossible,
+} from "./replacements";
+import {
+    enqueueReplacementOrderChoices,
+    isReplacementChoiceSessionOpen,
+    probeReplacementOrderChoices,
+    withReplacementChoiceSession,
+} from "./replacementOrder";
 import { applyStateTriggers } from "./triggers";
 import { tryGetDefinition } from "../cards";
 import {
@@ -1145,7 +1155,67 @@ function removeNoncreaturesFromCombat(state: GameState): void {
     }
 }
 
+/** CR 704.3 / 616.1 (ADR 0190, issue #11884) — one state-based-action check
+ *  is a unit of work for the replacement-order seam. Its graveyard-bound
+ *  moves (a creature with lethal damage or 0 toughness), its destructions
+ *  (regeneration beside umbra armor) and its game losses ask their affected
+ *  player which replacement applies first: when two such effects are up
+ *  (`rewriteReplacementChoicePossible`, `subjectReplacementChoicePossible`),
+ *  the check is probed on a clone first, and an open choice suspends it
+ *  BEFORE any of its actions happens (CR 704.3 performs them
+ *  simultaneously). The answer re-runs the check
+ *  (`resumeStateBasedActions`). Inside another unit (a resolution, a combat
+ *  damage step) the check belongs to that unit and is not probed again.
+ *  While the check waits on its own answer it does nothing: a caller that
+ *  checks again before the answer would otherwise act on the stand-in
+ *  order. */
 export function checkStateBasedActions(state: GameState): void {
+    if (isReplacementChoiceSessionOpen(state)) {
+        checkStateBasedActionsInner(state);
+        return;
+    }
+    if (awaitsStateBasedActionOrder(state)) return;
+    if (
+        rewriteReplacementChoicePossible(state) ||
+        subjectReplacementChoicePossible(state)
+    ) {
+        const requests = probeReplacementOrderChoices(state, (probe) =>
+            checkStateBasedActionsInner(probe)
+        );
+        if (requests.length > 0) {
+            enqueueReplacementOrderChoices(state, requests, "sba");
+            return;
+        }
+    }
+    withReplacementChoiceSession(state, false, () =>
+        checkStateBasedActionsInner(state)
+    );
+}
+
+/** True while a `replacement-order` choice raised by a state-based-action
+ *  check is queued: the check is suspended on it. */
+function awaitsStateBasedActionOrder(state: GameState): boolean {
+    const queue = state.pendingChoices ?? [];
+    for (let i = 0; i < queue.length; i++) {
+        if (queue[i].replacementOrder?.resume === "sba") return true;
+    }
+    return false;
+}
+
+/** Resumes a state-based-action check suspended on a replacement-order
+ *  choice (`checkStateBasedActions`) once every choice it raised is
+ *  answered: the check runs again, reading the answers back — or suspends
+ *  again on a CR 616.1f round they opened — and priority returns to the
+ *  active player once nothing else is pending: the `finalizeLegendKeep`
+ *  shape. */
+export function resumeStateBasedActions(state: GameState): void {
+    checkStateBasedActions(state);
+    if ((state.pendingChoices?.length ?? 0) === 0 && !state.gameOver) {
+        state.priorityPlayerId = state.activePlayerId;
+    }
+}
+
+function checkStateBasedActionsInner(state: GameState): void {
     // CR 113.6c — same "canonical recompute point" placement as the two
     // refreshes inside the loop below, but hoisted OUT of the fixpoint: it
     // depends only on where cards are, never on what an SBA iteration did to

@@ -99,6 +99,7 @@ import {
     describeDamageSource,
     damageReplacementChoicePossible,
     drawReplacementChoicePossible,
+    rewriteReplacementChoicePossible,
     subjectReplacementChoicePossible,
 } from "./replacements";
 import {
@@ -2921,7 +2922,16 @@ function tryEnqueueCleanupDiscard(state: GameState): boolean {
  *  like Library of Leng, CR 614), clears the suspension marker, runs the
  *  remainder of CLEANUP (CR 514.2 — damage wipe, "until end of turn"
  *  expiry), then leaves CLEANUP via the normal auto-phase recursion. No-op
- *  if the head choice is not a cleanup discard. */
+ *  if the head choice is not a cleanup discard.
+ *
+ *  CR 616.1 (ADR 0190, issue #11884) — the discard is a unit of work for the
+ *  replacement-order seam. Each discarded card is a discard event and a
+ *  graveyard-bound event its owner may owe a choice on (Library of Leng
+ *  beside Dodecapod, Rest in Peace beside Blightsteel Colossus): when two
+ *  such effects are up, the discard is probed on a clone first, and an open
+ *  choice suspends it before any card leaves the hand. The picked cards wait
+ *  on `pendingCleanupDiscard.selectedIds`, and the answer resumes the discard
+ *  (`resumeCleanupDiscard`). */
 export function finalizeCleanupDiscard(
     state: GameState,
     selectedIds: string[]
@@ -2936,7 +2946,57 @@ export function finalizeCleanupDiscard(
     ) {
         return;
     }
-    const player = getPlayer(state, state.pendingCleanupDiscard.playerId);
+    // ADR 0026 (revised): the cleanup discard (CR 514.1) does NOT clear a
+    // non-owner knower's knowledge of the remaining hand. Discarded cards go to
+    // the public graveyard and knowledge is per-instance, so every card left in
+    // hand stays identifiable to any prior knower. Only a genuine uncertainty
+    // event (shuffle / hidden return to library) revokes hand knowledge.
+    queue.shift();
+    state.pendingChoices = queue.length > 0 ? queue : undefined;
+    state.pendingCleanupDiscard = {
+        playerId: state.pendingCleanupDiscard.playerId,
+        selectedIds: [...selectedIds],
+    };
+    resumeCleanupDiscard(state);
+}
+
+/** Runs the CR 514.1 cleanup discard whose cards wait on
+ *  `pendingCleanupDiscard.selectedIds` — or suspends it on a replacement-order
+ *  choice the probe found, before any card moves — then the rest of the
+ *  cleanup step. Entered from `finalizeCleanupDiscard`, and again from
+ *  `applyReplacementOrderSubmit` once every choice it suspended on is
+ *  answered: the re-run reads the answers back, or suspends on a CR 616.1f
+ *  round they opened. */
+export function resumeCleanupDiscard(state: GameState): void {
+    const pending = state.pendingCleanupDiscard;
+    if (pending === undefined) return;
+    const selectedIds = pending.selectedIds ?? [];
+    if (
+        rewriteReplacementChoicePossible(state) ||
+        subjectReplacementChoicePossible(state)
+    ) {
+        const requests = probeReplacementOrderChoices(state, (probe) =>
+            discardCleanupCards(probe, pending.playerId, selectedIds)
+        );
+        if (requests.length > 0) {
+            enqueueReplacementOrderChoices(state, requests, "cleanup-discard");
+            return;
+        }
+    }
+    withReplacementChoiceSession(state, false, () =>
+        discardCleanupCards(state, pending.playerId, selectedIds)
+    );
+    state.pendingCleanupDiscard = undefined;
+    completeCleanupAfterDiscard(state);
+}
+
+/** CR 514.1 — moves each selected card out of `playerId`'s hand. */
+function discardCleanupCards(
+    state: GameState,
+    playerId: string,
+    selectedIds: readonly string[]
+): void {
+    const player = getPlayer(state, playerId);
     // issue #3242 (CR 603.2c) — the cleanup discard is one event: several cards
     // a discard replacement sends to the library are ONE library-entry event.
     withCardsPutIntoLibraryBatch(state, () => {
@@ -2957,14 +3017,11 @@ export function finalizeCleanupDiscard(
             });
         }
     });
-    // ADR 0026 (revised): the cleanup discard (CR 514.1) does NOT clear a
-    // non-owner knower's knowledge of the remaining hand. Discarded cards go to
-    // the public graveyard and knowledge is per-instance, so every card left in
-    // hand stays identifiable to any prior knower. Only a genuine uncertainty
-    // event (shuffle / hidden return to library) revokes hand knowledge.
-    queue.shift();
-    state.pendingChoices = queue.length > 0 ? queue : undefined;
-    state.pendingCleanupDiscard = undefined;
+}
+
+/** CR 514.2 / 514.3 — the rest of the cleanup step once its hand-size
+ *  discard has landed. */
+function completeCleanupAfterDiscard(state: GameState): void {
     // CR 514.2 — runs only after the discard lands.
     finalizeCleanup(state);
 
