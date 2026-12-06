@@ -37,6 +37,7 @@ import BoardPiles from "./board-piles";
 import BoardPortraitChips from "./board-portrait-chips";
 import BoardArrowLayers from "./board-arrow-layers";
 import BoardMidLine from "./board-mid-line";
+import BoardTurnLight from "./board-turn-light";
 import GameStack from "./game-stack";
 import ManualStackDropZone from "./manual-stack-drop-zone";
 import PriorityIndicator from "./priority-indicator";
@@ -230,6 +231,11 @@ export default function BoardSurface({
                             isPortrait={isPortrait}
                             landscapeCompact={landscapeCompact}
                             hot={isCombatLineHot(combat)}
+                        />
+
+                        <BoardTurnLight
+                            activePlayerId={activePlayerId}
+                            viewerId={viewerId}
                         />
 
                         {/* Opponent: hand on the top edge,

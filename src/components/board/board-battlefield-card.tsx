@@ -223,8 +223,7 @@ export default function BoardBattlefieldCard({
     // Base chrome (black hairline + drop shadow) the wrapper normally gets from
     // Tailwind; inlined here so the glow composes with it instead of the inline
     // `boxShadow` wiping the Tailwind shadow out.
-    const BASE_SHADOW =
-        "0 0 0 1px rgba(0,0,0,0.4), 0 6px 16px rgba(0,0,0,0.55)";
+    const BASE_SHADOW = "0 0 0 1px rgba(0,0,0,0.4), var(--shadow-resting)";
 
     // Phased-out permanents are set aside (CR 702.26) — no abilities, no clicks.
     const abilities = phased ? [] : (activatableAbilities ?? []);
@@ -407,8 +406,7 @@ export default function BoardBattlefieldCard({
     // outline in every state and the hairline no longer has to be sacrificed to
     // show a ring. The `targetGlow` branch only ADDS its outward glow to the
     // same shadow stack.
-    const baseChrome =
-        "ring-1 ring-black/40 shadow-[0_6px_16px_rgba(0,0,0,0.55)]";
+    const baseChrome = "ring-1 ring-black/40 shadow-resting";
 
     const phasedBadge = phased ? (
         <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-center pointer-events-none z-20">
