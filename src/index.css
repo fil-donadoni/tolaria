@@ -650,12 +650,24 @@
         font-weight: var(--display-weight);
         letter-spacing: var(--display-tracking);
         font-variant-numeric: var(--display-numerals);
+        /* Token durations (issue #11674): reduced motion — the OS switch or
+           the Settings choice — collapses `--motion-fast` to 1ms, so the
+           pressed state below lands without a visible transition. */
         transition:
-            background-color 0.15s ease,
-            border-color 0.15s ease,
-            color 0.15s ease,
-            box-shadow 0.2s ease,
-            filter 0.12s ease;
+            background-color var(--motion-fast) var(--motion-ease-standard),
+            border-color var(--motion-fast) var(--motion-ease-standard),
+            color var(--motion-fast) var(--motion-ease-standard),
+            box-shadow var(--motion-fast) var(--motion-ease-standard),
+            transform var(--motion-fast) var(--motion-ease-standard),
+            filter var(--motion-fast) var(--motion-ease-standard);
+    }
+
+    /* The press answers BEFORE the server does (issue #11674): every tone
+       sinks 1px under the pointer (`translateY`) and dims — the tone rules
+       below add their own plate response. A disabled control never presses
+       (`control-disabled` zeroes colour and shadow but not transform). */
+    .btn-base:active:not(:is(:disabled, [data-disabled])) {
+        transform: translateY(1px);
     }
 
     /* Primary — the ONE opaque ivory plate, dark label, soft resting glow.
@@ -673,8 +685,39 @@
         box-shadow: 0 10px 28px -10px
             color-mix(in srgb, var(--color-accent) 75%, transparent);
     }
-    .btn-tone-primary:active {
+    .btn-tone-primary:active:not(:is(:disabled, [data-disabled])) {
         filter: brightness(0.92);
+        /* The lit plate sinks: the resting glow gives way to an inner
+           shadow, the bevel's opposite. */
+        box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.3);
+    }
+
+    /* The press SWEEP, discreet (issue #11674; prototype
+       `prototype/board-ground`, `juice-sweep`, at its quiet intensity): one
+       soft diagonal light crosses the plate while it is held. At rest the
+       band waits off-plate with NO transition, so a release snaps it back
+       unseen instead of sweeping home. `--motion-sweep` collapses to 1ms
+       under reduced motion: the band jumps off-plate, nothing is seen. */
+    .btn-tone-primary {
+        position: relative;
+        overflow: hidden;
+    }
+    .btn-tone-primary::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(
+            105deg,
+            transparent 38%,
+            rgb(255 255 255 / 0.4) 50%,
+            transparent 62%
+        );
+        transform: translateX(-120%);
+    }
+    .btn-tone-primary:active:not(:is(:disabled, [data-disabled]))::after {
+        transform: translateX(120%);
+        transition: transform var(--motion-sweep) var(--motion-ease-standard);
     }
 
     /* Secondary — hairline: no plate, a control edge and the text colour. */
@@ -1410,6 +1453,36 @@
        button itself (`in-data-[motion=reduced]:animate-none`). */
     .ready-glow {
         animation: readyGlow 2.4s var(--motion-ease-symmetric) infinite;
+    }
+
+    /* 10. The controller pod's breath on the player's go (issue #11674).
+       The period is `--motion-breathe`, which the Settings "reduced" choice
+       collapses to 0s (a zero-length loop rests) — the media gate covers the
+       OS switch, the token the explicit choice. */
+    [data-controller-pod][data-cue="mine"]::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        box-shadow: 0 0 22px 0
+            color-mix(in srgb, var(--color-signal-self) 28%, transparent);
+        animation: podBreathe var(--motion-breathe) var(--motion-ease-symmetric)
+            infinite;
+    }
+}
+
+/* The controller pod breathes while it is the player's go (issue #11674):
+   a soft glow in the player's signal colour, on a pseudo-element so the pod's
+   own shadow stays untouched. Only `data-cue="mine"` breathes — the moment
+   the cue changes the attribute (and the animation with it) is gone. */
+@keyframes podBreathe {
+    0%,
+    100% {
+        opacity: 0;
+    }
+    50% {
+        opacity: 1;
     }
 }
 

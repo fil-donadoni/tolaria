@@ -414,6 +414,24 @@ describe("ControllerPod render beats", () => {
         });
     });
 
+    it("the pod wears its cue on the root, so the breath (CSS) follows the state (issue #11674)", () => {
+        const { container, unmount } = renderPod();
+        const pod = container.querySelector("[data-controller-pod]");
+        expect(pod?.getAttribute("data-cue")).toBe("mine");
+        unmount();
+        const waiting = renderPod({
+            phase: "DECLARE_BLOCKERS",
+            activePlayerId: "me",
+            priorityPlayerId: "opp",
+            combat: { blockersConfirmed: false } as never,
+        });
+        expect(
+            waiting.container
+                .querySelector("[data-controller-pod]")
+                ?.getAttribute("data-cue")
+        ).toBe("waiting");
+    });
+
     it("waiting on opponent declaring blockers: cue is 'waiting', shows status pill", () => {
         renderPod({
             phase: "DECLARE_BLOCKERS",
