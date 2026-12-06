@@ -242,7 +242,6 @@
     "src/components/debug/__tests__/scenario-spec-preservation.test.tsx#675665a6ec",
     "src/components/debug/debug-scenario-spec-fields.tsx#fbbff26abb",
     "src/components/deckbuilder/__tests__/pool-basic-lands-bar.test.tsx#2284dc0660",
-    "src/components/deckbuilder/deck-builder-header.tsx#65a5811b77",
     "src/components/deckbuilder/deck-builder-shell.tsx#54fd16b762",
     "src/components/deckbuilder/deck-builder-shell.tsx#c8f1d21a8b",
     "src/components/deckbuilder/deck-card-tile.tsx#5ff1426486",
