@@ -240,7 +240,7 @@ describe("end-of-game counts, recorded at the engine's choke points", () => {
     });
 });
 
-describe("the life series, one entry per global turn (CR 500.1)", () => {
+describe("the life series, one entry per global turn", () => {
     it("entry 0 is the starting life totals; entry k the totals as turn k ends", () => {
         const state = startedGame();
         expect(state.lifeSeries).toEqual([20, 20]);

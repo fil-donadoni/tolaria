@@ -4014,7 +4014,7 @@ function tickAllDurations(state: GameState): void {
  *  their turn — "must skip the next two", not "skip once no matter how many
  *  effects said so". */
 function advanceTurn(state: GameState): void {
-    // CR 500.1 — the turn ending now is entry `state.turn` of the end-of-game
+    // The turn ending now is entry `state.turn` of the end-of-game
     // life series (`gre/gameRecord.ts`); a skipped turn (CR 614.10) recurses
     // through here and records its own.
     recordTurnLife(state);
