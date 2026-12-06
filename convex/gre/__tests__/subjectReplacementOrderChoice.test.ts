@@ -40,6 +40,8 @@ import {
 } from "../replacements";
 import { withReplacementChoiceSession } from "../replacementOrder";
 import {
+    addCounterToCard,
+    applyEntersWithCounters,
     destroyWithReplacements,
     resolveTopOfStack,
     type CardInstanceState,
@@ -763,20 +765,27 @@ function countDef(
     };
 }
 
+/** Two count replacements under `holder` (p1 unless said otherwise) and
+ *  p1's Grizzly Bears, the creature counters go on; p2 is active. */
 function countBoard(
     kind: "token-created" | "counter-placed",
-    names: [string, string]
+    names: [string, string],
+    holder: "p1" | "p2" = "p1"
 ): GameState {
+    const replacements = [
+        permanent(countId(kind, names[0]), holder, "first"),
+        permanent(countId(kind, names[1]), holder, "second"),
+    ];
+    const subject = permanent(BEARS, "p1", "subject");
     return makeState({
         players: [
             makePlayer("p1", {
-                battlefield: [
-                    permanent(countId(kind, names[0]), "p1", "first"),
-                    permanent(countId(kind, names[1]), "p1", "second"),
-                    permanent(BEARS, "p1", "subject"),
-                ],
+                battlefield:
+                    holder === "p1" ? [...replacements, subject] : [subject],
             }),
-            makePlayer("p2", {}),
+            makePlayer("p2", {
+                battlefield: holder === "p2" ? replacements : [],
+            }),
         ],
         activePlayerId: "p2",
         priorityPlayerId: "p2",
@@ -840,6 +849,85 @@ describe("CR 616.1e — token and counter counts: the order is asked only when i
             withReplacementChoiceSession(state, false, () => {
                 expect(runCount(state, kind)).toBe(4);
             });
+        });
+    }
+});
+
+describe("CR 616.1 — the token and counter chooser is the affected side, not the replacements' controller", () => {
+    for (const kind of ["token-created", "counter-placed"] as const) {
+        it(`${kind}: p2's +1 and doubler on p1's event are asked of p1`, () => {
+            // p2 is active and controls both replacements: only the player the
+            // tokens would be created under, or the controller of the creature
+            // getting the counters, is the affected player (CR 616.1).
+            const state = countBoard(kind, ["DOUBLE", "PLUS"], "p2");
+            const requests = withReplacementChoiceSession(state, true, () => {
+                runCount(state, kind);
+            });
+            expect(requests).toHaveLength(1);
+            expect(requests[0].chooserId).toBe("p1");
+        });
+    }
+});
+
+describe("CR 616.1 — both counter-placement seams ask one question for the same pair", () => {
+    const kind = "counter-placed";
+    const ENTRY: Parameters<typeof applyEntersWithCounters>[1] = {
+        entersWith: { counters: [{ type: "+1/+1", count: 1 }] },
+    };
+    const subjectOf = (state: GameState) =>
+        state.players[0].battlefield.find((c) => c.id === "subject")!;
+
+    /** One +1/+1 counter put on p1's Bears through the named seam: the shared
+     *  mutator, or the CR 614.1c "enters with" declaration. */
+    function place(state: GameState, seam: "mutator" | "entry"): void {
+        const subject = subjectOf(state);
+        if (seam === "mutator") addCounterToCard(state, subject, "+1/+1", 1);
+        else
+            applyEntersWithCounters(
+                subject,
+                ENTRY,
+                { manaSpentToCast: {} },
+                state
+            );
+    }
+
+    it("a +1 beside a doubler: the mutator and the entry declaration record the same request", () => {
+        const viaMutator = countBoard(kind, ["DOUBLE", "PLUS"]);
+        const viaEntry = countBoard(kind, ["DOUBLE", "PLUS"]);
+        const fromMutator = withReplacementChoiceSession(viaMutator, true, () =>
+            place(viaMutator, "mutator")
+        );
+        const fromEntry = withReplacementChoiceSession(viaEntry, true, () =>
+            place(viaEntry, "entry")
+        );
+        expect(fromMutator).toHaveLength(1);
+        expect(fromMutator[0].chooserId).toBe("p1");
+        expect(fromEntry).toEqual(fromMutator);
+    });
+
+    for (const [pick, counters] of [
+        [`second|count-${kind}-PLUS`, 4],
+        [`first|count-${kind}-DOUBLE`, 3],
+    ] as const) {
+        it(`the answer ${pick.split("-").pop()} first puts ${counters} counters on through either seam`, () => {
+            for (const seam of ["mutator", "entry"] as const) {
+                // The probe puts counters on its own board; the live run on
+                // a fresh one reads the committed pick back by event key.
+                const probe = countBoard(kind, ["DOUBLE", "PLUS"]);
+                const [request] = withReplacementChoiceSession(
+                    probe,
+                    true,
+                    () => place(probe, seam)
+                );
+                const state = countBoard(kind, ["DOUBLE", "PLUS"]);
+                state.replacementOrderDecisions = [
+                    { eventKey: request.eventKey, picks: [pick] },
+                ];
+                withReplacementChoiceSession(state, false, () =>
+                    place(state, seam)
+                );
+                expect(subjectOf(state).counters?.["+1/+1"]).toBe(counters);
+            }
         });
     }
 });
