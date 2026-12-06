@@ -19,7 +19,8 @@ import {
 import { buildHub } from "~/lib/limited/limitedHub";
 import { Banner } from "@/components/ui/banner";
 import { buttonVariants } from "@/components/ui/button";
-import LoadingScreen from "~/components/ui/loading-screen";
+import LoadingState from "~/components/ui/loading-state";
+import PageContainer from "~/components/ui/page-container";
 import SurfaceReadyMarker from "~/components/ui/surface-ready-marker";
 import LimitedHubHistory from "./limited-hub/limited-hub-history";
 import LimitedHubJoinTable from "./limited-hub/limited-hub-join-table";
@@ -29,6 +30,7 @@ import LimitedHubYourEvents from "./limited-hub/limited-hub-your-events";
 import LimitedStatusFilterBar from "./limited-status-filter-bar";
 
 const NO_SOURCES: never[] = [];
+const TITLE = "Limited Events";
 
 /** The Limited hub, `/limited` (PRD #1107, ADR 0054/0055; reshaped by PRD
  *  #5383 / issue #5388): "Your events" first — one art tile per event the
@@ -105,7 +107,11 @@ export default function LimitedEventsPage({
         myEvents === undefined ||
         user === undefined
     ) {
-        return <LoadingScreen />;
+        return (
+            <PageContainer title={TITLE}>
+                <LoadingState label="Loading Limited events" />
+            </PageContainer>
+        );
     }
 
     const sources = packSources ?? NO_SOURCES;
@@ -125,13 +131,10 @@ export default function LimitedEventsPage({
     );
 
     return (
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-6 py-8">
-            <SurfaceReadyMarker />
-            <header className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-3">
-                    <h1 className="type-page-title text-parchment">
-                        Limited Events
-                    </h1>
+        <PageContainer
+            title={TITLE}
+            actions={
+                <>
                     <Link
                         to="/limited/decks"
                         className={buttonVariants({
@@ -141,13 +144,15 @@ export default function LimitedEventsPage({
                     >
                         Your decks
                     </Link>
-                </div>
-                <LimitedStatusFilterBar
-                    value={status}
-                    counts={hub.counts}
-                    onChange={onStatusChange}
-                />
-            </header>
+                    <LimitedStatusFilterBar
+                        value={status}
+                        counts={hub.counts}
+                        onChange={onStatusChange}
+                    />
+                </>
+            }
+        >
+            <SurfaceReadyMarker />
             {joinError && <Banner tone="danger">{joinError}</Banner>}
 
             {showHistory ? (
@@ -212,6 +217,6 @@ export default function LimitedEventsPage({
                     />
                 </>
             )}
-        </div>
+        </PageContainer>
     );
 }

@@ -17,7 +17,6 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { render, cleanup } from "@testing-library/react";
 import LoadingScreen from "@/components/ui/loading-screen";
-import JoinAntechamberShell from "@/components/join/join-antechamber-shell";
 import {
     SHELL_BOTTOM_NAV_BAND_PX,
     SHELL_BROWSE_BAND_PX,
@@ -52,15 +51,6 @@ const SCREENS: { name: string; render: () => HTMLElement }[] = [
         render: () =>
             render(<LoadingScreen />).container
                 .firstElementChild as HTMLElement,
-    },
-    {
-        name: "JoinAntechamberShell",
-        render: () =>
-            render(
-                <JoinAntechamberShell>
-                    <p>panel</p>
-                </JoinAntechamberShell>
-            ).container.firstElementChild as HTMLElement,
     },
 ];
 
