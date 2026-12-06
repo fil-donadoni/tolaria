@@ -22,10 +22,6 @@ const SHELL_SRC = readFileSync(
     join(SHELL_DIR, "deck-builder-shell.tsx"),
     "utf8"
 );
-const HEADER_SRC = readFileSync(
-    join(SHELL_DIR, "deck-builder-header.tsx"),
-    "utf8"
-);
 
 describe("DeckBuilderShell — root surface height (issue #2056 defect 3)", () => {
     it("the root claims flex-1 min-h-0 (the shell's remaining height), never h-dvh", () => {
@@ -50,10 +46,11 @@ describe("DeckBuilder — card-size floor (issue #2056 defect 1)", () => {
     });
 });
 
-describe("DeckBuilderHeader — short-viewport chrome treatment (issue #2056 defect 2)", () => {
-    it("the header band and title carry short-viewport overrides", () => {
-        expect(HEADER_SRC).toContain("short-viewport:py-1");
-        expect(HEADER_SRC).toContain("short-viewport:type-body");
+describe("DeckBuilderShell — no header band of its own (issue #11655)", () => {
+    it("title and exit are the app's contextual bar's; the shell draws no header", () => {
+        expect(SHELL_SRC).not.toContain("DeckBuilderHeader");
+        expect(SHELL_SRC).not.toContain("data-deckbuilder-header");
+        expect(SHELL_SRC).toContain("ContextBarActions");
     });
 });
 

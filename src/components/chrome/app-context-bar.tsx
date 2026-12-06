@@ -37,6 +37,8 @@ import {
 } from "@/components/ui/popover";
 import OverflowNavLink from "./overflow-nav-link";
 import ContextualBarFrame from "./contextual-bar-frame";
+import ContextBarActionsSlot from "./context-bar-actions-slot";
+import { useViewportMode } from "~/hooks/useViewportMode";
 
 export default function AppContextBar({
     title,
@@ -48,12 +50,14 @@ export default function AppContextBar({
     exitTo: string | null;
 }) {
     const [open, setOpen] = useState(false);
+    // Issue #11655: a surface's own actions (`ContextBarActions`) land in this
+    // element. On a desktop/tablet bar it sits inline beside the overflow; on
+    // a phone it folds into the overflow menu, mounted while closed so a
+    // control that owns an open dialog survives the menu closing.
+    const folded = useViewportMode() !== "desktop";
 
     return (
-        <ContextualBarFrame
-            slot="app-context-bar"
-            className="justify-between gap-2"
-        >
+        <ContextualBarFrame slot="app-context-bar" className="gap-2">
             {exitTo ? (
                 <Link
                     to={exitTo}
@@ -65,11 +69,10 @@ export default function AppContextBar({
             ) : (
                 <span />
             )}
-            {title && (
-                <span className="min-w-0 truncate type-body font-medium text-accent-strong">
-                    {title}
-                </span>
-            )}
+            <span className="min-w-0 flex-1 truncate type-body font-medium text-accent-strong">
+                {title}
+            </span>
+            {!folded && <ContextBarActionsSlot folded={false} />}
             <Popover open={open} onOpenChange={setOpen}>
                 <PopoverTrigger
                     aria-label="More"
@@ -77,7 +80,13 @@ export default function AppContextBar({
                 >
                     <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                 </PopoverTrigger>
-                <PopoverContent side="bottom" align="end" className="p-1">
+                <PopoverContent
+                    side="bottom"
+                    align="end"
+                    className="p-1"
+                    keepMounted={folded}
+                >
+                    {folded && <ContextBarActionsSlot folded />}
                     <nav
                         aria-label="Overflow"
                         className="flex min-w-40 flex-col gap-[var(--menu-row-gap)]"

@@ -17,15 +17,20 @@ function PopoverContent({
     align = "center",
     alignOffset = 0,
     anchor,
+    keepMounted,
     children,
     ...props
 }: PopoverPrimitive.Popup.Props &
     Pick<
         PopoverPrimitive.Positioner.Props,
         "align" | "alignOffset" | "side" | "sideOffset" | "anchor"
-    >) {
+    > & {
+        /** Keep the content in the DOM while closed — for a menu whose items
+         *  own state (an open dialog) that must outlive the menu. */
+        keepMounted?: boolean;
+    }) {
     return (
-        <PopoverPrimitive.Portal>
+        <PopoverPrimitive.Portal keepMounted={keepMounted}>
             <PopoverPrimitive.Positioner
                 align={align}
                 alignOffset={alignOffset}
