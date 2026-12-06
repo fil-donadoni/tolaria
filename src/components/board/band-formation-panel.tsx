@@ -97,7 +97,7 @@ export default function BandFormationPanel({
                                         onClick={() => toggle(c.id)}
                                         className={`px-2 py-1 rounded border ${
                                             isSel
-                                                ? "bg-signal-pending/40 border-signal-pending"
+                                                ? "bg-signal-self/40 border-signal-self"
                                                 : "bg-surface-elevated border-border-subtle"
                                         }`}
                                     >
@@ -110,7 +110,7 @@ export default function BandFormationPanel({
                         <button
                             disabled={!canCreate || busy}
                             onClick={handleCreate}
-                            className="px-3 py-1 rounded bg-signal-pending/40 border border-signal-pending/50 disabled:opacity-40 disabled:cursor-not-allowed mb-2"
+                            className="px-3 py-1 rounded bg-signal-self/40 border border-signal-self/50 disabled:opacity-40 disabled:cursor-not-allowed mb-2"
                         >
                             Create band
                         </button>

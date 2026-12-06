@@ -11,6 +11,7 @@ import {
     selectPodCommandSlots,
 } from "~/lib/controller-action-slots";
 import { CONTROLLER_CUE_COPY } from "~/lib/controller-cue-copy";
+import { controllerPodTone } from "~/lib/controller-pod-tone";
 import ControllerCueBadge from "./controller-cue-badge";
 import ControllerPodActionList from "./controller-pod-action-list";
 import ControllerPodCommandRow from "./controller-pod-command-row";
@@ -40,8 +41,15 @@ export default function ControllerPod({
     // absent a provider. One call, at a stable position — the pod is the ONE
     // controller layout `controller.tsx` mounted this render.
     const useControllerState = useControllerActionsSource();
-    const { cue, actions, attackAllConfirm, hotkeyScope, queuedPasses } =
-        useControllerState();
+    const {
+        cue,
+        owesInput,
+        actions,
+        attackAllConfirm,
+        hotkeyScope,
+        queuedPasses,
+    } = useControllerState();
+    const tone = controllerPodTone(cue, owesInput);
     // The GRE board's priority comes and goes, so its pod draws the
     // constant-height command row (issue #9835). The Manual Board has no
     // priority — its verbs never change — and keeps the plain list, which
@@ -61,6 +69,7 @@ export default function ControllerPod({
         <div
             data-controller-pod
             data-cue={cue}
+            data-tone={tone}
             ref={podRef}
             // v4 (ADR 0103 §5, issue #2727): a HAIRLINE plate, not a heavy
             // rounded box with a seat-coloured frame. The turn-ownership
@@ -121,7 +130,7 @@ export default function ControllerPod({
 
             {isManual ? (
                 <>
-                    <ControllerCueBadge cue={cue} />
+                    <ControllerCueBadge cue={cue} tone={tone} />
                     <ControllerPodActionList
                         actions={actions}
                         slots={selectCommandSlots(actions)}
@@ -134,7 +143,7 @@ export default function ControllerPod({
                         CONTROLLER_CUE_COPY[cue],
                         queuedPasses
                     )}
-                    cueBadge={<ControllerCueBadge cue={cue} />}
+                    cueBadge={<ControllerCueBadge cue={cue} tone={tone} />}
                 />
             )}
 

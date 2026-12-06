@@ -173,6 +173,7 @@ export function makeManualControllerActions(
     ];
     return () => ({
         cue: "mine",
+        owesInput: false,
         actions,
         hotkeyScope: "manual",
         isAutoPass: false,
