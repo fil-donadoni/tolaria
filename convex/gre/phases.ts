@@ -2,6 +2,7 @@ import { phaseStopSkips } from "./autoPass";
 import { beginTurnScopedControl, endTurnScopedControl } from "./turnControl";
 import { findPermanent } from "./lookup";
 import { recordFeedbackEvents } from "./feedbackEvents";
+import { addGameCountFor, recordTurnLife } from "./gameRecord";
 import { checkStateBasedActions } from "./sba";
 import type { Phase } from "./types";
 import { clearCardFieldsAt } from "./state/cardFieldLifecycle";
@@ -1751,6 +1752,8 @@ export function applyAllCombatDamage(
                 reduced,
                 desc.types
             );
+            // CR 120.1 — the end-of-game damage count of the source's controller.
+            addGameCountFor(state, source.controllerId, "damageDealt", reduced);
             events.push({
                 type: "DAMAGE_DEALT",
                 sourceInstanceId: source.id,
@@ -1842,6 +1845,8 @@ export function applyAllCombatDamage(
                 damageReceived[finalTarget.id] =
                     (damageReceived[finalTarget.id] ?? 0) + reduced;
             }
+            // CR 120.1 — the end-of-game damage count of the source's controller.
+            addGameCountFor(state, source.controllerId, "damageDealt", reduced);
             events.push({
                 type: "DAMAGE_DEALT",
                 sourceInstanceId: source.id,
@@ -4009,6 +4014,10 @@ function tickAllDurations(state: GameState): void {
  *  their turn — "must skip the next two", not "skip once no matter how many
  *  effects said so". */
 function advanceTurn(state: GameState): void {
+    // The turn ending now is entry `state.turn` of the end-of-game
+    // life series (`gre/gameRecord.ts`); a skipped turn (CR 614.10) recurses
+    // through here and records its own.
+    recordTurnLife(state);
     state.turn += 1;
     // CR 723.1 / 500.7 — the turn that just ended takes its Turn Control with
     // it and releases the extra turns scheduled directly after it, BEFORE the

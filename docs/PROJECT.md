@@ -100,7 +100,7 @@ Il timeout non è un vincolo reale — l'engine si ferma sempre ad aspettare inp
 umano — ma **il costo di lettura sì**. Convex fattura la lettura per byte del
 documento intero, e ogni scrittura ri-esegue tutte le query sottoscritte. Questo
 ha già prodotto due interventi architetturali visibili nello schema: la tabella
-`gameTicks` (§ 4), lo split `gameStates`/`gameLibraries`/`gameCardIds`/`gameOutsideZones` (§ 4, ADR 0179) e lo
+`gameTicks` (§ 4), lo split `gameStates`/`gameLibraries`/`gameCardIds`/`gameOutsideZones`/`gameLifeSeries` (§ 4, ADR 0179) e lo
 split `limitedEvents`/`limitedSeats` (§ 8.3). È il vincolo
 non ovvio da tenere presente quando si aggiunge una tabella o una subscription.
 
@@ -189,16 +189,17 @@ pena leggerlo per intero una volta.
 
 ### Gameplay
 
-| Tabella            | Contenuto                                                                                                                       |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `games`            | una partita: giocatori, mazzi, stato del ciclo di vita, vincitore                                                               |
-| `gameStates`       | **una riga calda per partita**: lo snapshot (`state: v.any()`) + `seq`, senza le library                                        |
-| `gameLibraries`    | le library di ogni seat, una riga per partita, scritta solo quando cambiano (ADR 0179)                                          |
-| `gameCardIds`      | la tabella delle stringhe cardId della partita, append-only, condivisa da `gameStates` e dai companion (ADR 0179, issue #10897) |
-| `gameOutsideZones` | le zone fuori dal gioco (sideboard, CR 400.11) di ogni seat, scritte solo quando cambiano (ADR 0179, issue #10897)              |
-| `gamePrefs`        | i Phase Stop di ogni seat, letti dal drain lato server (ADR 0077)                                                               |
-| `gameTicks`        | riga di segnalazione (~150 byte) scritta insieme a ogni `gameStates`                                                            |
-| `matches`          | un Match Bo1/Bo3: punteggio, copia mutabile dei mazzi, sideboarding, play/draw                                                  |
+| Tabella            | Contenuto                                                                                                                                          |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `games`            | una partita: giocatori, mazzi, stato del ciclo di vita, vincitore                                                                                  |
+| `gameStates`       | **una riga calda per partita**: lo snapshot (`state: v.any()`) + `seq`, senza le library                                                           |
+| `gameLibraries`    | le library di ogni seat, una riga per partita, scritta solo quando cambiano (ADR 0179)                                                             |
+| `gameCardIds`      | la tabella delle stringhe cardId della partita, append-only, condivisa da `gameStates` e dai companion (ADR 0179, issue #10897)                    |
+| `gameOutsideZones` | le zone fuori dal gioco (sideboard, CR 400.11) di ogni seat, scritte solo quando cambiano (ADR 0179, issue #10897)                                 |
+| `gameLifeSeries`   | la serie dei punti vita per turno per la schermata di fine partita, scritta una volta per turno, letta dalle viste a partita finita (issue #11684) |
+| `gamePrefs`        | i Phase Stop di ogni seat, letti dal drain lato server (ADR 0077)                                                                                  |
+| `gameTicks`        | riga di segnalazione (~150 byte) scritta insieme a ogni `gameStates`                                                                               |
+| `matches`          | un Match Bo1/Bo3: punteggio, copia mutabile dei mazzi, sideboarding, play/draw                                                                     |
 
 **Non esiste un event log.** Il design iniziale prevedeva una tabella
 `game_events` append-only come source of truth per il replay: non è mai stata

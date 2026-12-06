@@ -1814,7 +1814,17 @@ export const IGNORED_STATE_KEYS = [
     // what it did to the position.
     "feedbackEvents",
     "feedbackDraft",
+    // The end-of-game life series (`gre/gameRecord.ts`): display-only, read
+    // by no rule, grown at every turn boundary.
+    "lifeSeries",
 ] as const;
+
+/** Per-player keys stripped on EVERY player, not only the mover: display-only
+ *  records no rule reads. `gameCounts` (`gre/gameRecord.ts`) moves with the
+ *  damage, sacrifices and draws a move makes, so comparing it would keep a
+ *  move whose board change the compare otherwise forgives (marked damage that
+ *  cannot become lethal, a paid sacrifice). */
+export const IGNORED_PLAYER_KEYS = ["gameCounts"] as const;
 
 /** Per-card allocator/bookkeeping cursors, stripped on EVERY instance. */
 export const IGNORED_INSTANCE_KEYS = [
@@ -2074,7 +2084,8 @@ function normalize(
 }
 
 /** Delete, in place, every key the ignore lists name: the state's
- *  (`IGNORED_STATE_KEYS`), the mover's (`IGNORED_MOVER_PLAYER_KEYS`) and every
+ *  (`IGNORED_STATE_KEYS`), every player's (`IGNORED_PLAYER_KEYS`), the
+ *  mover's (`IGNORED_MOVER_PLAYER_KEYS`) and every
  *  card instance's in every zone and on the stack (`IGNORED_INSTANCE_KEYS`).
  *  What is left is what a fail-closed `deepEqual` compares. Shared with the
  *  sequencing proof (`sequencingDominance.ts`, issue #10645), which compares
@@ -2089,6 +2100,11 @@ export function stripBookkeeping(state: GameState, moverId: string): void {
     const playerList = state.players;
     for (let j = 0; j < playerList.length; j++) {
         const player = playerList[j];
+        for (let k = 0; k < IGNORED_PLAYER_KEYS.length; k++) {
+            delete (player as unknown as Record<string, unknown>)[
+                IGNORED_PLAYER_KEYS[k]
+            ];
+        }
         if (player.id === moverId) {
             const pbag = player as unknown as Record<string, unknown>;
             for (let k = 0; k < IGNORED_MOVER_PLAYER_KEYS.length; k++) {
