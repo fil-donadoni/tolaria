@@ -157,6 +157,12 @@ export const scenarioCardValidator = v.object({
     // flag, for the same reason as `warped` above.
     reboundExiled: v.optional(v.boolean()),
     madnessExiled: v.optional(v.boolean()),
+    // CR 715.3d — EXILE: an Adventured Card. Its Adventure resolved, so its
+    // owner may play it for as long as it remains exiled, but not as an
+    // Adventure under that permission. Lowered to the open-ended grant plus
+    // `CardInstanceState.castFromExileNotAsAdventure`; `castableFromExile`'s
+    // one-turn grant would re-offer the Adventure.
+    adventured: v.optional(v.boolean()),
     counters: v.optional(v.record(v.string(), v.number())),
     // CR 602.5 (issue #3448) — per-turn activation tallies ALREADY SPENT,
     // keyed by ability id exactly as the engine's
@@ -1253,6 +1259,8 @@ export type ScenarioCard = {
      *  Rebound / Madness cast-trigger. See the validator's own note. */
     reboundExiled?: boolean;
     madnessExiled?: boolean;
+    /** CR 715.3d — exile: an Adventured Card. See the validator's own note. */
+    adventured?: boolean;
     counters?: Record<string, number>;
     /** CR 602.5 (issue #3448) — per-turn activation tallies already spent,
      *  keyed by ability id. Any zone; see the validator's own note. */
@@ -2265,6 +2273,7 @@ function normalizeCard(raw: unknown): ScenarioCard | null {
     set(card, "warped", pickBoolean(raw.warped));
     set(card, "reboundExiled", pickBoolean(raw.reboundExiled));
     set(card, "madnessExiled", pickBoolean(raw.madnessExiled));
+    set(card, "adventured", pickBoolean(raw.adventured));
     set(
         card,
         "castableFromExileIncludesLand",

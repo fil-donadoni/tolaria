@@ -404,6 +404,18 @@ describe("scenario spec field ownership", () => {
         ).toEqual({ ...warped, warped: true, madnessExiled: true });
     });
 
+    it("keeps an Adventured Card's permission shape through the draft round trip (CR 715.3d)", () => {
+        // The form has no input for it, and `castableFromExile` cannot stand
+        // in: a save that dropped it would re-offer the Adventure.
+        const adventured = {
+            name: "Brazen Borrower",
+            owner: "me" as const,
+            zone: "exile" as const,
+            adventured: true,
+        };
+        expect(draftToCard(cardToDraft(adventured))).toEqual(adventured);
+    });
+
     it("drops an entry the edit made unresolvable by SEAT or by COUNT (issue #3488)", () => {
         // `seedContinuousEffects` resolves an entry's names against ONE
         // battlefield and consumes one instance per name, so a presence-only
