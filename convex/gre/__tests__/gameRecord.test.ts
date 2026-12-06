@@ -27,9 +27,11 @@ import { buildStateFromScenario } from "../scenarioBuilder";
 import { compactState, expandState, splitCompactState } from "../serialize";
 import { createInitialGameState, type PlayerInput } from "../setup";
 import {
+    dealDamageFromPermanentToPlayer,
     drawCard,
     gainLifeEmitting,
     getPlayer,
+    resolveFight,
     resolveTopOfStack,
     type CardInstanceState,
     type GameState,
@@ -220,6 +222,61 @@ describe("end-of-game counts, recorded at the engine's choke points", () => {
         expect(counts(state, "p2")?.damageDealt).toBe(3);
         expect(counts(state, "p1")?.creaturesLost).toBe(1);
         expect(counts(state, "p2")?.creaturesLost ?? 0).toBe(0);
+    });
+
+    it("unblocked combat damage to the defending player counts for the attacker's controller (CR 120.1)", () => {
+        const state = build({
+            cards: [
+                {
+                    name: "Grizzly Bears",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+            ],
+            phase: "DECLARE_BLOCKERS",
+            combat: {
+                attackers: ["Grizzly Bears"],
+                confirmed: true,
+                blockers: [],
+                blockersConfirmed: true,
+            },
+        });
+        resolveCombatDamage(state);
+        expect(getPlayer(state, "p2").life).toBe(18);
+        expect(counts(state, "p1")?.damageDealt).toBe(2);
+    });
+
+    it("damage a permanent deals outside combat counts for its controller: a fight, a source hitting a player (CR 120.1)", () => {
+        const state = build({
+            cards: [
+                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
+                { name: "Hill Giant", owner: "opp", zone: "battlefield" },
+            ],
+        });
+        const bears = permanentNamed(state, "Grizzly Bears")!;
+        const giant = permanentNamed(state, "Hill Giant")!;
+        resolveFight(state, bears.id, giant.id);
+        expect(counts(state, "p1")?.damageDealt).toBe(2);
+        expect(counts(state, "p2")?.damageDealt).toBe(3);
+        dealDamageFromPermanentToPlayer(state, giant, "p2", "p1", 4);
+        expect(getPlayer(state, "p1").life).toBe(16);
+        expect(counts(state, "p2")?.damageDealt).toBe(7);
+    });
+
+    it("a life gain replaced by draws counts the draws, not the gain (CR 121.1 / CR 614.1a)", () => {
+        const state = build({
+            cards: [
+                { name: "Lich", owner: "me", zone: "battlefield" },
+                { name: "Forest", owner: "me", zone: "library" },
+                { name: "Forest", owner: "me", zone: "library" },
+                { name: "Forest", owner: "me", zone: "library" },
+            ],
+        });
+        gainLifeEmitting(state, "p1", 2);
+        expect(getPlayer(state, "p1").hand).toHaveLength(2);
+        expect(counts(state, "p1")?.cardsDrawn).toBe(2);
+        expect(counts(state, "p1")?.lifeGained ?? 0).toBe(0);
     });
 
     it("life gained sums every gain event; a gain of 0 is none (CR 119.3 / CR 119.9)", () => {
