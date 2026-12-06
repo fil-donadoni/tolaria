@@ -500,6 +500,7 @@ import {
     subjectReplacementChoicePossible,
     type TransientRedirectionResidual,
     type SimultaneousDamageBatch,
+    type DamageLoopContext,
     describeDamageSource,
     enterBattlefieldDestinationFor,
     resolveDrawReplacements,
@@ -1656,16 +1657,45 @@ export function consumePreventionIfAny(
     if (!state.preventionEffects || state.preventionEffects.length === 0) {
         return false;
     }
-    const idx = state.preventionEffects.findIndex(
-        (e) =>
-            e.sourceInstanceId === sourceInstanceId &&
-            e.playerId === playerId &&
-            preventionMatchHolds(state, sourceInstanceId, e.match)
+    const idx = state.preventionEffects.findIndex((e) =>
+        preventionEffectCovers(state, e, sourceInstanceId, playerId)
     );
     if (idx === -1) return false;
-    const [used] = state.preventionEffects.splice(idx, 1);
-    declareDamagePrevented(state, "player", playerId, prevented.amount);
-    if (state.preventionEffects.length === 0) {
+    consumePreventionEffectAt(state, idx, prevented, deferRiders);
+    return true;
+}
+
+/** CR 615.1 / 609.7b — does ONE `preventionEffects` entry prevent damage from
+ *  `sourceInstanceId` to the player `playerId`? The per-entry form of
+ *  `consumePreventionIfAny`'s match, read by the CR 616.1 candidate walk too
+ *  (`gre/damageTargetCandidates.ts`). */
+export function preventionEffectCovers(
+    state: GameState,
+    effect: NonNullable<GameState["preventionEffects"]>[number],
+    sourceInstanceId: string,
+    playerId: string
+): boolean {
+    return (
+        effect.sourceInstanceId === sourceInstanceId &&
+        effect.playerId === playerId &&
+        preventionMatchHolds(state, sourceInstanceId, effect.match)
+    );
+}
+
+/** CR 615.1 / 615.5 — uses up the `preventionEffects` entry at `idx`, which
+ *  prevented the event `prevented`: the entry leaves the list, the
+ *  prevention is declared, and its rider runs (or waits in `deferRiders`). */
+export function consumePreventionEffectAt(
+    state: GameState,
+    idx: number,
+    prevented: { amount: number; sourceControllerId: string },
+    deferRiders?: PendingPreventionRider[]
+): void {
+    const list = state.preventionEffects;
+    if (list === undefined || idx < 0 || idx >= list.length) return;
+    const [used] = list.splice(idx, 1);
+    declareDamagePrevented(state, "player", used.playerId, prevented.amount);
+    if (list.length === 0) {
         state.preventionEffects = undefined;
     }
     if (used.then !== undefined && prevented.amount > 0) {
@@ -1677,7 +1707,6 @@ export function consumePreventionIfAny(
         if (deferRiders) deferRiders.push(pending);
         else firePreventionRider(state, pending);
     }
-    return true;
 }
 
 /** CR 615.1 — declares the damage a prevention effect just stopped (nothing
@@ -1721,6 +1750,27 @@ function lkiDamageSource(lki: DamageSourceLki): CardInstanceState {
         staticAbilities: lki.staticAbilities.slice(),
         isTapped: false,
     };
+}
+
+/** CR 702.16e — the object dealing a damage event, as protection's damage
+ *  leg reads it: the permanent (CR 112.1: never a spell), else the stack
+ *  object, a spell or an ability (`isSpellStackItem`), else its last known
+ *  information (CR 608.2h). Undefined for a source with no object left. The
+ *  sinks hold the object they deal from; the CR 616.1 candidate walk
+ *  (`gre/damageTargetCandidates.ts`) has only the event's source id. */
+export function damageSourceObject(
+    state: GameState,
+    sourceInstanceId: string
+): { card: CardInstanceState; isSpell: boolean } | undefined {
+    const permanent = findOnBattlefield(state, sourceInstanceId)?.card;
+    if (permanent !== undefined) return { card: permanent, isSpell: false };
+    const item = state.stack.find((s) => s.id === sourceInstanceId);
+    if (item !== undefined)
+        return { card: item, isSpell: isSpellStackItem(item) };
+    const lki = state.damageSourceLki?.[sourceInstanceId];
+    if (lki !== undefined)
+        return { card: lkiDamageSource(lki), isSpell: false };
+    return undefined;
 }
 
 /** CR 615.5 / 608.2h — runs one prevention rider: the shield's creator (by
@@ -1918,6 +1968,33 @@ export function sourceShieldCoversEvent(
     });
 }
 
+/** CR 615.1a (issue #5410) — does ONE recipient-KEYED source shield ("dealt
+ *  to you by a source of your choice") cover a damage event from
+ *  `sourceInstanceId` to `recipient`? The per-shield form of the recipient
+ *  call of `findSourcePreventionShield`, for the CR 616.1 candidate walk
+ *  (`gre/damageTargetCandidates.ts`); like `sourceShieldCoversEvent` it
+ *  takes no `unpreventable`. */
+export function recipientKeyedSourceShieldCovers(
+    state: SourcePreventionStateView,
+    shield: SourceDamagePreventionShield,
+    sourceInstanceId: string,
+    isCombat: boolean,
+    recipient: Pick<TargetSelection, "type" | "id">
+): boolean {
+    if (shield.combatOnly && !isCombat) return false;
+    if (
+        shield.recipientPlayerId === undefined ||
+        recipient.type !== "player" ||
+        recipient.id !== shield.recipientPlayerId
+    )
+        return false;
+    return sourceShieldArmsMatch(shield, sourceInstanceId, () =>
+        state.players
+            .flatMap((p) => p.battlefield)
+            .find((c) => c.id === sourceInstanceId)
+    );
+}
+
 /** Registers a SOURCE-scoped prevention shield (CR 615), de-duplicating the
  *  common "same creature shielded twice this turn" case so the list does not
  *  grow without bound. */
@@ -1995,40 +2072,80 @@ export function recipientPreventionShieldApplies(
         return live;
     };
     for (let i = 0; i < shields.length; i++) {
-        const shield = shields[i];
-        // CR 510 — a combat-only shield ignores non-combat damage entirely.
-        if (shield.combatOnly && !isCombat) continue;
-        const match = shield.match;
-        // CR 105.1 — "black and/or red sources": the source need only
-        // be one of the named colours, read as the damage would be dealt. A
-        // colourless source (no colours) matches none.
         if (
-            match.sourceColors !== undefined &&
-            !match.sourceColors.some((c) => sourceColors.includes(c))
-        ) {
-            continue;
-        }
-        if (match.cardType !== undefined) {
-            // A player has no card type, so a typed shield never covers one.
-            if (target.type !== "permanent") continue;
-            const card = liveTarget();
-            if (!card || !card.types.includes(match.cardType)) continue;
-        }
-        if (match.controllerId !== undefined) {
-            // CR 109.4 — only a PERMANENT has a controller. A player is never
-            // matched by this arm, so a `{ controller }`-only shield is a
-            // shield on that player's permanents and not on the player: the
-            // fail-CLOSED reading, and the one both doc comments state. A card
-            // that shields the PLAYER needs its own arm, not this one
-            // widened, or "prevent all damage dealt to creatures you control"
-            // would start shielding its controller's face.
-            if (target.type !== "permanent") continue;
-            const card = liveTarget();
-            if (!card || card.controllerId !== match.controllerId) continue;
-        }
-        return true;
+            recipientShieldMatches(
+                shields[i],
+                target,
+                isCombat,
+                sourceColors,
+                liveTarget
+            )
+        )
+            return true;
     }
     return false;
+}
+
+/** CR 615.1a — does ONE recipient-scoped shield cover a damage event to
+ *  `target`? The per-shield form of `recipientPreventionShieldApplies`, for
+ *  the CR 616.1 candidate walk (`gre/damageTargetCandidates.ts`), which
+ *  filters the CR 615.12 lock by effect class itself. */
+export function recipientPreventionShieldCovers(
+    state: RecipientPreventionStateView,
+    shield: RecipientDamagePreventionShield,
+    target: Pick<TargetSelection, "type" | "id">,
+    isCombat: boolean,
+    sourceColors: readonly string[]
+): boolean {
+    return recipientShieldMatches(shield, target, isCombat, sourceColors, () =>
+        target.type === "permanent"
+            ? state.players
+                  .flatMap((p) => p.battlefield)
+                  .find((c) => c.id === target.id)
+            : undefined
+    );
+}
+
+/** The arms of one recipient-scoped shield, read against the live recipient
+ *  (`liveTarget`, a thunk so a walk over several shields scans once). */
+function recipientShieldMatches(
+    shield: RecipientDamagePreventionShield,
+    target: Pick<TargetSelection, "type" | "id">,
+    isCombat: boolean,
+    sourceColors: readonly string[],
+    liveTarget: () => PermanentView | undefined
+): boolean {
+    // CR 510 — a combat-only shield ignores non-combat damage entirely.
+    if (shield.combatOnly && !isCombat) return false;
+    const match = shield.match;
+    // CR 105.1 — "black and/or red sources": the source need only
+    // be one of the named colours, read as the damage would be dealt. A
+    // colourless source (no colours) matches none.
+    if (
+        match.sourceColors !== undefined &&
+        !match.sourceColors.some((c) => sourceColors.includes(c))
+    ) {
+        return false;
+    }
+    if (match.cardType !== undefined) {
+        // A player has no card type, so a typed shield never covers one.
+        if (target.type !== "permanent") return false;
+        const card = liveTarget();
+        if (!card || !card.types.includes(match.cardType)) return false;
+    }
+    if (match.controllerId !== undefined) {
+        // CR 109.4 — only a PERMANENT has a controller. A player is never
+        // matched by this arm, so a `{ controller }`-only shield is a
+        // shield on that player's permanents and not on the player: the
+        // fail-CLOSED reading, and the one both doc comments state. A card
+        // that shields the PLAYER needs its own arm, not this one
+        // widened, or "prevent all damage dealt to creatures you control"
+        // would start shielding its controller's face.
+        if (target.type !== "permanent") return false;
+        const card = liveTarget();
+        if (!card || card.controllerId !== match.controllerId) return false;
+    }
+    return true;
 }
 
 /** Registers a RECIPIENT-scoped prevention shield (CR 615.1a), de-duplicating
@@ -2058,13 +2175,13 @@ export function addRecipientPreventionShield(
  *  cleared when empty.
  *
  *  CR 616.1 — every damage sink calls this AFTER `runDamageReplacement` has
- *  applied each CR 614 replacement, so a target-keyed shield only ever sees
- *  the rewritten target/amount. That order is the engine's hard-coded pick,
- *  not the affected player's choice, and it is not an equivalence: against a
- *  damage-doubling replacement, shield-first lets a 3-point shield absorb
- *  2 damage entirely, while replacement-first leaves 1 of the doubled 4.
- *  The target-keyed shields have not joined the replacement-order choice
- *  `runDamageReplacement` offers (ADR 0190). tracked-by: #11835. */
+ *  applied each CR 614 replacement: the conservative order, which a shield
+ *  the affected player did not pick keeps. The order is not an equivalence
+ *  (against a damage-doubling replacement, shield-first lets a 3-point
+ *  shield absorb 2 damage entirely, while replacement-first leaves 1 of the
+ *  doubled 4), so inside a decision session each shield joins the
+ *  replacement-order choice and is applied in the loop when picked
+ *  (`absorbWithTargetShieldAt`, ADR 0190). */
 export function applyTargetPrevention(
     state: GameState,
     targetType: "permanent" | "player",
@@ -2078,26 +2195,75 @@ export function applyTargetPrevention(
     for (let i = 0; i < shields.length; i++) {
         const s = shields[i];
         if (remaining <= 0) break;
-        if (s.targetType !== targetType) continue;
-        if (s.targetId !== targetId) continue;
-        const absorbed = Math.min(s.remaining, remaining);
-        s.remaining -= absorbed;
-        remaining -= absorbed;
-        // CR 615.1 readback — record how much this tagged shield prevented so
-        // a follow-up effect ("+0/+1 counter per 1 damage prevented this way",
-        // Sacred Boon) can read the total even after the shield is spent.
-        if (s.tallyId !== undefined && absorbed > 0) {
-            const tallies = state.preventionTallies ?? {};
-            tallies[s.tallyId] = (tallies[s.tallyId] ?? 0) + absorbed;
-            state.preventionTallies = tallies;
-        }
+        if (!targetPreventionShieldCovers(s, targetType, targetId)) continue;
+        remaining -= absorbIntoTargetShield(state, s, remaining);
     }
-    state.targetPreventionShields = shields.filter((s) => s.remaining > 0);
-    if (state.targetPreventionShields.length === 0) {
-        state.targetPreventionShields = undefined;
-    }
+    settleTargetPreventionShields(state);
     declareDamagePrevented(state, targetType, targetId, amount - remaining);
     return remaining;
+}
+
+type TargetPreventionShieldEntry = NonNullable<
+    GameState["targetPreventionShields"]
+>[number];
+
+/** CR 615.1 — is ONE target-keyed shield keyed to this recipient, with points
+ *  left? */
+export function targetPreventionShieldCovers(
+    shield: TargetPreventionShieldEntry,
+    targetType: "permanent" | "player",
+    targetId: string
+): boolean {
+    return (
+        shield.targetType === targetType &&
+        shield.targetId === targetId &&
+        shield.remaining > 0
+    );
+}
+
+/** The damage `shield` absorbs out of `amount`: its points are spent, and a
+ *  tagged shield's tally records them (CR 615.1 readback — "+0/+1 counter
+ *  per 1 damage prevented this way", Sacred Boon, read even after the shield
+ *  is spent). The caller settles the list. */
+function absorbIntoTargetShield(
+    state: GameState,
+    shield: TargetPreventionShieldEntry,
+    amount: number
+): number {
+    const absorbed = Math.min(shield.remaining, amount);
+    shield.remaining -= absorbed;
+    if (shield.tallyId !== undefined && absorbed > 0) {
+        const tallies = state.preventionTallies ?? {};
+        tallies[shield.tallyId] = (tallies[shield.tallyId] ?? 0) + absorbed;
+        state.preventionTallies = tallies;
+    }
+    return absorbed;
+}
+
+/** Spent target-keyed shields leave the list; an empty list is cleared. */
+function settleTargetPreventionShields(state: GameState): void {
+    const kept = (state.targetPreventionShields ?? []).filter(
+        (s) => s.remaining > 0
+    );
+    state.targetPreventionShields = kept.length > 0 ? kept : undefined;
+}
+
+/** CR 615.1 / 616.1 — the target-keyed shield at `idx` alone absorbs what it
+ *  can of a damage event of `amount` to its recipient, as the affected
+ *  player's pick (`gre/damageTargetCandidates.ts`). Returns what is left. A
+ *  shield applied here is spent whole or has absorbed the whole event, so the
+ *  sinks' `applyTargetPrevention` cannot apply it to the event again. */
+export function absorbWithTargetShieldAt(
+    state: GameState,
+    idx: number,
+    amount: number
+): number {
+    const shield = state.targetPreventionShields?.[idx];
+    if (shield === undefined || amount <= 0) return amount;
+    const absorbed = absorbIntoTargetShield(state, shield, amount);
+    settleTargetPreventionShields(state);
+    declareDamagePrevented(state, shield.targetType, shield.targetId, absorbed);
+    return amount - absorbed;
 }
 
 /** Applies any matching `playerDamagePrevention` shields to damage headed at a
@@ -2114,7 +2280,11 @@ export function applyPlayerDamagePrevention(
     playerId: string,
     sourceInstanceId: string,
     sourceStaticAbilities: ReadonlyArray<string> | undefined,
-    amount: number
+    amount: number,
+    /** CR 614.5 — shields the event's replacement-order loop already applied
+     *  to it (`runDamageReplacement`'s `spentShields`): each had its one
+     *  opportunity. */
+    skip?: ReadonlySet<object>
 ): number {
     // CR 702.16e/i (issue #674, The One Ring) — a player with protection from
     // everything has ALL damage headed at them prevented, from every source
@@ -2130,34 +2300,89 @@ export function applyPlayerDamagePrevention(
     for (let j = 0; j < shields.length; j++) {
         const s = shields[j];
         if (remaining <= 0) break;
-        if (s.remaining <= 0) continue;
-        if (s.playerId !== playerId) continue;
+        if (skip?.has(s)) continue;
         if (
-            s.match.sourceInstanceId !== undefined &&
-            s.match.sourceInstanceId !== sourceInstanceId
-        ) {
+            !playerDamagePreventionCovers(
+                s,
+                playerId,
+                sourceInstanceId,
+                sourceStaticAbilities
+            )
+        )
             continue;
-        }
-        if (
-            s.match.sourceStaticAbility !== undefined &&
-            !(sourceStaticAbilities ?? []).includes(s.match.sourceStaticAbility)
-        ) {
-            continue;
-        }
-        if (s.mode === "all") {
-            remaining = 0;
-        } else {
-            // "prevent half that damage, rounded down" (CR 615.1, Dark Sphere).
-            remaining -= Math.floor(remaining / 2);
-        }
-        s.remaining -= 1;
+        remaining = reduceByPlayerShield(s, remaining);
     }
-    state.playerDamagePrevention = shields.filter((s) => s.remaining > 0);
-    if (state.playerDamagePrevention.length === 0) {
-        state.playerDamagePrevention = undefined;
-    }
+    settlePlayerDamagePrevention(state);
     declareDamagePrevented(state, "player", playerId, amount - remaining);
     return remaining;
+}
+
+type PlayerDamagePreventionEntry = NonNullable<
+    GameState["playerDamagePrevention"]
+>[number];
+
+/** CR 615.1 — does ONE per-player shield fit a damage event from
+ *  `sourceInstanceId` to `playerId`: its player, a use left, and its match
+ *  (a specific source, a source keyword, or unconditional)? */
+export function playerDamagePreventionCovers(
+    shield: PlayerDamagePreventionEntry,
+    playerId: string,
+    sourceInstanceId: string,
+    sourceStaticAbilities: ReadonlyArray<string> | undefined
+): boolean {
+    if (shield.remaining <= 0) return false;
+    if (shield.playerId !== playerId) return false;
+    if (
+        shield.match.sourceInstanceId !== undefined &&
+        shield.match.sourceInstanceId !== sourceInstanceId
+    )
+        return false;
+    return (
+        shield.match.sourceStaticAbility === undefined ||
+        (sourceStaticAbilities ?? []).includes(shield.match.sourceStaticAbility)
+    );
+}
+
+/** Spends one use of `shield` on an event of `amount`; returns what is left:
+ *  nothing ("all"), or half, rounded down, prevented ("half-down", CR 615.1,
+ *  Dark Sphere). The caller settles the list. */
+function reduceByPlayerShield(
+    shield: PlayerDamagePreventionEntry,
+    amount: number
+): number {
+    shield.remaining -= 1;
+    return shield.mode === "all" ? 0 : amount - Math.floor(amount / 2);
+}
+
+/** Spent per-player shields leave the list; an empty list is cleared. */
+function settlePlayerDamagePrevention(state: GameState): void {
+    const kept = (state.playerDamagePrevention ?? []).filter(
+        (s) => s.remaining > 0
+    );
+    state.playerDamagePrevention = kept.length > 0 ? kept : undefined;
+}
+
+/** CR 615.1 / 616.1 — the per-player shield at `idx` alone shapes a damage
+ *  event of `amount`, as the affected player's pick
+ *  (`gre/damageTargetCandidates.ts`). Returns what is left and the shield
+ *  object, which the caller keeps out of the sinks' walk for this event
+ *  (CR 614.5) when it has uses left. */
+export function applyPlayerDamagePreventionAt(
+    state: GameState,
+    idx: number,
+    amount: number
+): { remaining: number; shield: object | undefined } {
+    const shield = state.playerDamagePrevention?.[idx];
+    if (shield === undefined) return { remaining: amount, shield: undefined };
+    const remaining = reduceByPlayerShield(shield, amount);
+    settlePlayerDamagePrevention(state);
+    declareDamagePrevented(
+        state,
+        "player",
+        shield.playerId,
+        amount - remaining
+    );
+    return { remaining, shield };
 }
 
 /** Resolves the top item of the stack (CR 608.3). Returns the resolved
@@ -7095,7 +7320,12 @@ export function runDamageReplacement(
     /** CR 510.2 — the simultaneous damage instance this event belongs to
      *  (`beginSimultaneousDamageBatch`), so a "next time" redirect spent by
      *  one source still redirects the others dealt at the same time. */
-    batch?: SimultaneousDamageBatch
+    batch?: SimultaneousDamageBatch,
+    /** CR 510.2 / 615.5 — where a prevention rider waits inside a
+     *  simultaneous damage instance, when the affected player picks its
+     *  shield in the replacement-order loop (`consumePreventionIfAny`'s
+     *  `deferRiders`). */
+    deferRiders?: PendingPreventionRider[]
 ): {
     target: TargetSelection;
     amount: number;
@@ -7106,6 +7336,10 @@ export function runDamageReplacement(
      *  on the primary means the primary half was fully prevented/consumed and
      *  only the remainders survive. */
     residuals?: { target: TargetSelection; amount: number }[];
+    /** CR 614.5 — stored shields the replacement-order loop applied to this
+     *  event and left with uses (a per-player shield): the sinks pass it to
+     *  `applyPlayerDamagePrevention`, which skips them. Absent when none. */
+    spentShields?: ReadonlySet<object>;
 } | null {
     const desc = describeDamageSource(state, sourceInstanceId);
     // CR 105.1 — a recipient shield's `sourceColors` arm reads the
@@ -7128,6 +7362,16 @@ export function runDamageReplacement(
     // prevention, CR 614.9), and skipping it under `unredirectable` would stop
     // Divine Presence's clamp, which is neither.
     const locks = { unpreventable, unredirectable };
+    // CR 616.1 (issue #11835) — what the loop needs to apply a downstream
+    // candidate (a transient damage entry, a recipient-keyed CR 615 shield,
+    // protection) the affected player picks ahead of its rank.
+    const split: TransientRedirectionResidual = { residuals: [] };
+    const loop: DamageLoopContext = {
+        batch,
+        residualOut: split,
+        deferRiders,
+        spent: new Set(),
+    };
     // CR 616.1 — the source-scoped shields are the FIRST-ranked candidates of
     // the CR 614 walk (`orderReplacementCandidates`), so they are consulted
     // here, at the one funnel, ahead of every replacement.
@@ -7152,9 +7396,15 @@ export function runDamageReplacement(
         // let a continuous replacement apply a SECOND time to one event:
         // Lashknife Barrier reduced the primary half by 1 and would reduce the
         // remainder by 1 again, losing a point of damage outright.
-        replacementsSpent
+        replacementsSpent,
+        loop
     );
-    if (continuous === null) return null;
+    // CR 614.9 — a split the loop made (a picked Captain's Maneuver) still
+    // owes its remainder when a later pick prevented the redirected half.
+    if (continuous === null)
+        return split.residuals.length === 0
+            ? null
+            : { target, amount: 0, residuals: split.residuals };
     if (replacementsSpent) {
         if (
             recipientPreventionShieldApplies(
@@ -7176,13 +7426,13 @@ export function runDamageReplacement(
             return null;
         return { target, amount };
     }
-    const split: TransientRedirectionResidual = { residuals: [] };
     const transient = applyTransientDamageRedirections(
         state,
         continuous,
         locks,
         split,
-        batch
+        batch,
+        loop.spent
     );
     // CR 614.9 (issue #3810) — a recipient-keyed redirect with a points budget
     // smaller than the event splits it. The remainder still goes to the
@@ -7190,6 +7440,7 @@ export function runDamageReplacement(
     // event; it must NOT be dropped here, or a 5-damage bolt against a
     // budget-3 Captain's Maneuver would lose 2 damage outright.
     const residuals = split.residuals.length > 0 ? split.residuals : undefined;
+    const spentShields = loop.spent.size > 0 ? loop.spent : undefined;
     if (transient === null)
         return residuals === undefined
             ? null
@@ -7227,6 +7478,7 @@ export function runDamageReplacement(
         target: transient.target,
         amount: transient.amount,
         ...(residuals === undefined ? {} : { residuals }),
+        ...(spentShields === undefined ? {} : { spentShields }),
     };
 }
 
@@ -7255,23 +7507,43 @@ function recipientKeyedSourceShieldPrevents(
         target
     );
     if (shield === undefined) return false;
-    if (shield.preventionWatchId !== undefined && amount > 0) {
-        const live = findOnBattlefield(state, sourceInstanceId)?.card;
-        state.pendingEvents = (state.pendingEvents ?? []).concat([
-            {
-                type: "DAMAGE_PREVENTED",
-                sourceInstanceId,
-                target,
-                amount,
-                isCombat,
-                sourceColors: live
-                    ? STATIC_EFFECT_CTX.getColors(live)
-                    : describeDamageSource(state, sourceInstanceId).colors,
-                preventionWatchId: shield.preventionWatchId,
-            },
-        ]);
-    }
+    reportSourceShieldPrevention(
+        state,
+        shield,
+        sourceInstanceId,
+        isCombat,
+        target,
+        amount
+    );
     return true;
+}
+
+/** CR 603.7b — a source shield that reports its preventions
+ *  (`preventionWatchId`) emits one `DAMAGE_PREVENTED` for the `amount` it
+ *  just stopped; nothing for a zero amount. */
+export function reportSourceShieldPrevention(
+    state: GameState,
+    shield: SourceDamagePreventionShield,
+    sourceInstanceId: string,
+    isCombat: boolean,
+    target: TargetSelection,
+    amount: number
+): void {
+    if (shield.preventionWatchId === undefined || amount <= 0) return;
+    const live = findOnBattlefield(state, sourceInstanceId)?.card;
+    state.pendingEvents = (state.pendingEvents ?? []).concat([
+        {
+            type: "DAMAGE_PREVENTED",
+            sourceInstanceId,
+            target,
+            amount,
+            isCombat,
+            sourceColors: live
+                ? STATIC_EFFECT_CTX.getColors(live)
+                : describeDamageSource(state, sourceInstanceId).colors,
+            preventionWatchId: shield.preventionWatchId,
+        },
+    ]);
 }
 
 /** CR 615.12 / 614.9 (issue #2231) — does the TARGET of a would-be damage event
@@ -7433,7 +7705,8 @@ export function dealDamageFromPermanentToPlayer(
               finalTarget.id,
               source.id,
               desc.staticAbilities,
-              finalAmount
+              finalAmount,
+              replaced.spentShields
           );
     if (reduced <= 0) return;
     reduced = unpreventable
@@ -7609,7 +7882,8 @@ function markDamageFromPermanentSource(
                   finalTarget.id,
                   source.id,
                   desc.staticAbilities,
-                  finalAmount
+                  finalAmount,
+                  replaced.spentShields
               );
         if (reduced <= 0) return;
         reduced = unpreventable
@@ -15638,7 +15912,8 @@ export function buildSpellContext(
                           target.id,
                           item.id,
                           desc.staticAbilities,
-                          amount
+                          amount,
+                          replaced.spentShields
                       );
                 if (reduced <= 0) return;
                 // CR 615.1: target-keyed prevention shields absorb up to N

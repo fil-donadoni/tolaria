@@ -1622,7 +1622,8 @@ export function applyAllCombatDamage(
             unpreventable,
             unredirectable,
             replacementsSpent,
-            damageBatch
+            damageBatch,
+            preventionRiders
         );
         if (!repl) return;
         // CR 614.9 (issue #3810) — a recipient-keyed redirect whose points
@@ -1682,7 +1683,8 @@ export function applyAllCombatDamage(
                       finalTarget.id,
                       source.id,
                       desc.staticAbilities,
-                      finalAmount
+                      finalAmount,
+                      repl.spentShields
                   );
             if (reduced <= 0) return;
             reduced = unpreventable

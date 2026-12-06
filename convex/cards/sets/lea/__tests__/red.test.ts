@@ -16,7 +16,10 @@ import {
     type GameState,
     type StackItem,
 } from "../../../../gre/state";
-import { applyPendingChoiceSubmit } from "../../../../gre/pendingChoiceSubmit";
+import {
+    applyPendingChoiceSubmit,
+    applyReplacementOrderSubmit,
+} from "../../../../gre/pendingChoiceSubmit";
 import {
     getEffectivePower,
     getEffectiveToughness,
@@ -1772,12 +1775,14 @@ describe("Rock Hydra (CR 107.3 — enters with X +1/+1 counters)", () => {
         ).toBeDefined();
     });
 
-    it("{R}: prevent next 1 damage to Rock Hydra this turn", () => {
+    // CR 616.1e — the shield and the counter-removal prevention both apply to
+    // the bolt, so Rock Hydra's controller picks which applies first.
+    function boltHydraWithShield(counters: number) {
         const hydra = makeInstance(rockHydra.id, {
             id: "hydra",
             controllerId: "p1",
             ownerId: "p1",
-            counters: { "+1/+1": 2 },
+            counters: { "+1/+1": counters },
         });
         const state = makeState({
             players: [
@@ -1790,12 +1795,53 @@ describe("Rock Hydra (CR 107.3 — enters with X +1/+1 counters)", () => {
             { type: "permanent", id: "hydra" },
         ]);
         resolveTopOfStack(state);
-        const after = state.players[0].battlefield.find(
-            (c) => c.id === "hydra"
+        const head = state.pendingChoices?.[0];
+        expect(head?.kind).toBe("replacement-order");
+        return state;
+    }
+
+    function answerHydraOrder(state: GameState, firstOptionId: string) {
+        applyReplacementOrderSubmit(state, {
+            playerId: "p1",
+            optionId: firstOptionId,
+        });
+        return state.players[0].battlefield.find((c) => c.id === "hydra");
+    }
+
+    it.each([
+        ["the shield", "targetPreventionShields|0"],
+        ["the counters", "hydra|rock-hydra-counter-prevent"],
+    ])(
+        "{R}: prevent next 1 damage to Rock Hydra this turn (%s first)",
+        (_label, firstOptionId) => {
+            // 3 damage bolt, 2 counters: either order prevents all 3 and
+            // spends both counters and the shield; the 0/0 Hydra then dies
+            // (CR 704.5f).
+            const state = boltHydraWithShield(2);
+            answerHydraOrder(state, firstOptionId);
+            expect(state.targetPreventionShields ?? []).toHaveLength(0);
+            expect(
+                state.players[0].graveyard.some((c) => c.id === "hydra")
+            ).toBe(true);
+        }
+    );
+
+    it("the order matters when Rock Hydra has more counters than the damage (CR 616.1e)", () => {
+        // Shield first: 1 prevented, 2 counters spent, 3 left.
+        const shieldFirst = boltHydraWithShield(5);
+        const a = answerHydraOrder(shieldFirst, "targetPreventionShields|0")!;
+        expect(a.counters?.["+1/+1"]).toBe(3);
+        expect(shieldFirst.targetPreventionShields ?? []).toHaveLength(0);
+        // Counters first: 3 counters spent, the shield is never reached.
+        const countersFirst = boltHydraWithShield(5);
+        const b = answerHydraOrder(
+            countersFirst,
+            "hydra|rock-hydra-counter-prevent"
         )!;
-        // 3 damage bolt: 1 prevented by shield, 2 absorbed by counter-removal
-        expect(after.counters?.["+1/+1"]).toBeUndefined();
-        expect(after.damageMarked).toBeFalsy();
+        expect(b.counters?.["+1/+1"]).toBe(2);
+        expect(countersFirst.targetPreventionShields).toHaveLength(1);
+        expect(a.damageMarked).toBeFalsy();
+        expect(b.damageMarked).toBeFalsy();
     });
 
     it("{RRR}: adds a +1/+1 counter (only during upkeep)", () => {
