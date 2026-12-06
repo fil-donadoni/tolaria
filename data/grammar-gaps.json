@@ -411,6 +411,11 @@
         },
         {
             "kind": "bot",
+            "key": "never-chosen › Instant target:any › draw+if+mayPay+preventDamage",
+            "issue": 11925
+        },
+        {
+            "kind": "bot",
             "key": "never-chosen › Instant target:player [storm] › choice+sacrifice",
             "issue": 4292
         },
