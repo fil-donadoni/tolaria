@@ -19,6 +19,7 @@ import { castOptionAlternativeCosts } from "../castPermissions";
 import { NO_BOARD_LAYER_VIEW } from "../layers";
 import { getLegalActions } from "../rules";
 import { buildStateFromScenario, specFromState } from "../scenarioBuilder";
+import type { ScenarioSpec } from "../../debugScenarioSpec";
 import { resolveTopOfStack } from "../state";
 import type { CardInstanceState, GameState, StackItem } from "../state";
 
@@ -122,5 +123,38 @@ describe("an Adventured Card round-trips through the scenario spec (CR 715.3d)",
         expect(getLegalActions(rebuilt, me, exiled)).toContain("cast");
         expect(offersAdventure(rebuilt, exiled)).toBe(false);
         expect(offersAdventure(live, live.players[0].exile[0])).toBe(false);
+    });
+
+    it("wins over a `castableFromExile` set beside it", () => {
+        const spec: ScenarioSpec = {
+            cards: [
+                {
+                    name: "Brazen Borrower",
+                    owner: "me",
+                    zone: "exile",
+                    castableFromExile: true,
+                    castableFromExileIncludesLand: true,
+                    adventured: true,
+                },
+            ],
+        };
+        const exiled = buildStateFromScenario(makeState({ turn: 6 }), spec)
+            .players[0].exile[0];
+        expect(exiled.castableFromExileUntilTurn).toBeUndefined();
+        expect(exiled.castableFromExileIncludesLand).toBeUndefined();
+        expect(exiled.castFromExileNotAsAdventure).toBe(true);
+    });
+
+    it("names the lost restriction when the grant is another player's", () => {
+        const live = adventuredPosition();
+        live.players[0].exile[0].castableFromExileBy = "p2";
+
+        const { spec, dropped } = specFromState(live, { mySeatId: "p1" });
+
+        const borrower = spec.cards.find((c) => c.name === "Brazen Borrower");
+        expect(borrower?.adventured).toBeUndefined();
+        expect(dropped.join("\n")).toContain(
+            "DIFFERENT player than the pile's owner (an Adventured Card's permission)"
+        );
     });
 });

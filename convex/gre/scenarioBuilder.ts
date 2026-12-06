@@ -1029,6 +1029,9 @@ export function buildStateFromScenario(
                     const exiled = instance as CardInstanceState;
                     exiled.castableFromExileBy = player.id;
                     delete exiled.castableFromExileUntilTurn;
+                    // Never written by an Adventure's grant: `adventured`
+                    // wins over a `castableFromExile` set beside it.
+                    delete exiled.castableFromExileIncludesLand;
                     exiled.castFromExileNotAsAdventure = true;
                 }
                 // CR 702.170c/d — plotted on an earlier turn: "any turn after
@@ -3771,7 +3774,7 @@ function lowerCard(
                 }
             } else {
                 dropped.push(
-                    `${label}: castable from exile by a DIFFERENT player than the pile's owner — the scenario spec always grants the permission to the pile's own owner; not lowered`
+                    `${label}: castable from exile by a DIFFERENT player than the pile's owner${card.castFromExileNotAsAdventure ? " (an Adventured Card's permission)" : ""} — the scenario spec always grants the permission to the pile's own owner; not lowered`
                 );
             }
         }
