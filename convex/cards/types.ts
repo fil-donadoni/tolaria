@@ -23675,9 +23675,9 @@ export type EffectOp =
      *  is REQUIRED — unlike `counter`'s, which defaults to CR 701.6a's
      *  graveyard, there is no default zone a non-counter move belongs in.
      *  What it deliberately does NOT do: choose the destination for a player
-     *  (Subtlety's owner-picks-the-end stays `resolve()` — the pick is raised
-     *  to a FOREIGN player mid-resolution), and it never touches a permanent
-     *  on the battlefield (that is `moveZone`). */
+     *  (an owner-picks-the-end clause is an `optionChoice` raised to that
+     *  player, one literal destination per mode — Subtlety), and it never
+     *  touches a permanent on the battlefield (that is `moveZone`). */
     | {
           op: "moveSpellFromStack";
           target: EffectTargetRef;

@@ -472,3 +472,62 @@ describe("a TRIGGER suspended on a Pending Choice lowers and rebuilds, counted o
         );
     });
 });
+
+/** Subtlety's enter trigger resolving against the Bot's creature spell: the
+ *  trigger belongs to the opponent, the top-or-bottom pick to the Bot, the
+ *  spell's owner. */
+const SUBTLETY_ON_THE_BOTS_SPELL: ScenarioSpec = {
+    cards: [
+        { name: "Hill Giant", owner: "me", zone: "hand" },
+        { name: "Mountain", owner: "me", count: 4 },
+        { name: "Subtlety", owner: "opp", zone: "hand" },
+        { name: "Island", owner: "opp", count: 4 },
+    ],
+    phase: "PRECOMBAT_MAIN",
+    turn: 5,
+    activePlayer: "me",
+    landCount: 0,
+    libraryCount: 20,
+};
+
+describe("Subtlety's top-or-bottom pick lowers as the trigger's checkpoint (CR 608.2)", () => {
+    it("rebuilds the same pick for the spell's owner, tallied once", () => {
+        const state = engineBuilt(SUBTLETY_ON_THE_BOTS_SPELL, [
+            { kind: "cast", card: "Hill Giant" },
+            { kind: "cast", card: "Subtlety", by: "opp" },
+            { kind: "resolve-top" },
+            { kind: "submit-target", target: "Hill Giant" },
+            { kind: "resolve-top" },
+        ]);
+        const botId = state.players[0].id;
+        const item = top(state);
+        expect(item.triggeredAbilityId).toBe("subtlety-etb");
+        expect(state.pendingChoices?.[0].kind).toBe("option-pick");
+        expect(state.pendingChoices?.[0].playerId).toBe(botId);
+        expect(candidateMoves(state, botId)).toHaveLength(2);
+        expect(resolutionTallies(state)).toEqual({ "subtlety-etb": 1 });
+
+        const outcome = lower(state, botId);
+        if (!outcome.ok) {
+            throw new Error(`refused ${outcome.kind}: ${outcome.error}`);
+        }
+        const stack = outcome.lowered.spec.stack!;
+        const entry = stack[stack.length - 1];
+        expect(entry?.resolution?.step).toBe(item.resolutionStep);
+        expect(outcome.lowered.candidates).toHaveLength(2);
+
+        const rebuilt = buildVerdictPosition(outcome.lowered.spec);
+        const rebuiltBot = rebuilt.players[0].id;
+        expect(rebuilt.pendingChoices?.[0].kind).toBe("option-pick");
+        expect(rebuilt.pendingChoices?.[0].playerId).toBe(rebuiltBot);
+        expect(resolutionTallies(rebuilt)).toEqual({ "subtlety-etb": 1 });
+        expect(
+            stackRebuildMismatch(
+                state,
+                seatsOf(state, botId),
+                rebuilt,
+                seatsOf(rebuilt, rebuiltBot)
+            )
+        ).toBeNull();
+    });
+});
