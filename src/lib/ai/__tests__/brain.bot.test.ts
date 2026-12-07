@@ -9,12 +9,19 @@ import {
     type BotView,
     type ChoiceCandidate,
     type ManaSituation,
+    type MulliganHandCard,
     type OwedChoice,
 } from "../brain";
 import type { ExpectedInputKind } from "@convex/gre/expectedInput";
 
 const BOT = "u1-p2";
 const HUMAN = "u1-p1";
+
+/** A hand-built mulligan hand card: the land-count heuristic reads only `id`
+ *  and `isLand`; the rest of the view's shape (issue #12021) is neutral. */
+function handCard(id: string, isLand: boolean): MulliganHandCard {
+    return { id, name: id, isLand, colors: [], producedColors: [] };
+}
 
 function view(overrides: Partial<BotView>): BotView {
     const base: BotView = {
@@ -81,10 +88,10 @@ describe("decideBotAction (pass-only bot, issue #109)", () => {
                     mulliganDeclaringId: BOT,
                     mulligansTaken: 0,
                     mulliganHand: [
-                        { id: "l1", isLand: true },
-                        { id: "l2", isLand: true },
-                        { id: "s1", isLand: false },
-                        { id: "s2", isLand: false },
+                        handCard("l1", true),
+                        handCard("l2", true),
+                        handCard("s1", false),
+                        handCard("s2", false),
                     ],
                 })
             )
@@ -98,10 +105,9 @@ describe("decideBotAction (pass-only bot, issue #109)", () => {
                     phase: "MULLIGAN",
                     mulliganDeclaringId: BOT,
                     mulligansTaken: 0,
-                    mulliganHand: Array.from({ length: 7 }, (_, i) => ({
-                        id: `s${i}`,
-                        isLand: false,
-                    })),
+                    mulliganHand: Array.from({ length: 7 }, (_, i) =>
+                        handCard(`s${i}`, false)
+                    ),
                 })
             )
         ).toEqual({ kind: "mull" });
@@ -114,10 +120,9 @@ describe("decideBotAction (pass-only bot, issue #109)", () => {
                     phase: "MULLIGAN",
                     mulliganDeclaringId: BOT,
                     mulligansTaken: 0,
-                    mulliganHand: Array.from({ length: 7 }, (_, i) => ({
-                        id: `l${i}`,
-                        isLand: true,
-                    })),
+                    mulliganHand: Array.from({ length: 7 }, (_, i) =>
+                        handCard(`l${i}`, true)
+                    ),
                 })
             )
         ).toEqual({ kind: "mull" });
@@ -131,10 +136,9 @@ describe("decideBotAction (pass-only bot, issue #109)", () => {
                     mulliganDeclaringId: BOT,
                     mulligansTaken: MULLIGAN_FLOOR,
                     // Unkeepable (0 lands) — but the floor forces a keep.
-                    mulliganHand: Array.from({ length: 7 }, (_, i) => ({
-                        id: `s${i}`,
-                        isLand: false,
-                    })),
+                    mulliganHand: Array.from({ length: 7 }, (_, i) =>
+                        handCard(`s${i}`, false)
+                    ),
                 })
             )
         ).toEqual({ kind: "keep" });
@@ -178,13 +182,13 @@ describe("decideBotAction (pass-only bot, issue #109)", () => {
                 mulliganBottoming: true,
                 mulliganBottomCount: 2,
                 mulliganHand: [
-                    { id: "l1", isLand: true },
-                    { id: "l2", isLand: true },
-                    { id: "l3", isLand: true },
-                    { id: "s1", isLand: false },
-                    { id: "s2", isLand: false },
-                    { id: "s3", isLand: false },
-                    { id: "s4", isLand: false },
+                    handCard("l1", true),
+                    handCard("l2", true),
+                    handCard("l3", true),
+                    handCard("s1", false),
+                    handCard("s2", false),
+                    handCard("s3", false),
+                    handCard("s4", false),
                 ],
             })
         );

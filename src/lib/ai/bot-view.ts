@@ -53,7 +53,11 @@ import {
     canBeholdFrom,
 } from "@convex/gre/behold";
 import { hasControlledSinceTurnStart } from "@convex/gre/controlContinuity";
-import { getColorsFromCost, getCardColorIdentity } from "@convex/cards/colors";
+import {
+    getCardColors,
+    getColorsFromCost,
+    getCardColorIdentity,
+} from "@convex/cards/colors";
 // `@convex/cards` is the CLIENT entry (`convex/cards/client.ts` via the Vite
 // alias): the runtime registry only, never the catalogue. Both names below are
 // registry seams — see `nameCardDefaultFor` for why the fallback enumerates the
@@ -89,6 +93,7 @@ import type {
     ConvokeChoiceView,
     ManaSituation,
     ManaSpendChoiceView,
+    MulliganHandCard,
     OwedChoice,
 } from "./brain";
 
@@ -115,6 +120,27 @@ function botOwesDamageConfirm(
  *  is any card whose printed types include "Land" (CR 305.1). */
 function handCardIsLand(types: string[] | undefined): boolean {
     return (types ?? []).includes("Land");
+}
+
+/** One card of the bot's OWN hand as the mulligan view carries it (issue
+ *  #12021): identity, printed colours and cost from the card's definition,
+ *  the land flag from its projected types, and — for a land — the colours it
+ *  can produce. Reads only the seat's own hand card. */
+function toMulliganHandCard(card: SlimCardInstance): MulliganHandCard {
+    const def = tryGetDefinition(card.card.id);
+    // CR 205.2a — a land has "Land" among its printed card types.
+    const isLand = handCardIsLand(card.types);
+    return {
+        id: card.id,
+        name: def?.name ?? card.card.id,
+        isLand,
+        // CR 105.2 / 202.2 — printed colours: cost plus colour indicator.
+        colors: def ? getCardColors(def) : [],
+        ...(def?.manaCost ? { manaCost: { ...def.manaCost } } : {}),
+        // A land's produced colours: basic land types + declared mana
+        // abilities, the same reading `producibleColors` makes in play.
+        producedColors: isLand && def ? getCardColorIdentity(def) : [],
+    };
 }
 
 /** Map a slim card the bot can see into a {@link ChoiceCandidate} for the
@@ -1234,15 +1260,19 @@ export function buildBotView(state: PublicGameState, botId: string): BotView {
         view.attackManaTaxAffordable = poolTotal + untappedSources >= need;
     }
 
-    // Mulligan window: expose the bot's hand (land flags) and counts so the
-    // gate can run the land-count keep/mull heuristic and the bottom-N pick.
+    // Mulligan window: expose the bot's hand (identity, colours, cost, land
+    // flag), play or draw and counts so the gate can run the land-count
+    // keep/mull heuristic and the bottom-N pick (issue #12021).
     if (state.phase === "MULLIGAN" && state.mulligan) {
         const myIndex = state.players.findIndex((p) => p.id === botId);
         if (myIndex !== -1) {
             view.mulligansTaken = state.mulligan.mulligansTaken[myIndex] ?? 0;
             view.mulliganHand = state.players[myIndex].hand
                 .filter((c): c is NonNullable<typeof c> => c !== null)
-                .map((c) => ({ id: c.id, isLand: handCardIsLand(c.types) }));
+                .map(toMulliganHandCard);
+            // CR 103.1 — the starting player takes the first turn, so during
+            // the mulligan it is the first turn's active player.
+            view.mulliganOnThePlay = state.activePlayerId === botId;
         }
         const head = state.pendingChoices?.[0];
         if (

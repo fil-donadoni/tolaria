@@ -44,7 +44,7 @@ import {
     chooseConvokeCreatures,
     chooseManaSpendOrder,
 } from "@convex/gre/paymentPicks";
-import type { Color, TargetSelection } from "@convex/cards/types";
+import type { Color, ManaCost, TargetSelection } from "@convex/cards/types";
 import {
     canAddCategorizedPick,
     type PickCategory,
@@ -54,6 +54,26 @@ import {
     asEntersDiscardPays,
     LAND_LIGHT_LANDS_IN_PLAY,
 } from "@convex/gre/ai/asEntersDiscard";
+
+/** One card of the bot's OWN hand as the mulligan view carries it (issue
+ *  #12021). Every field comes from the seat's own hand, which the bot's seat
+ *  already sees — nothing of the opponent's. */
+export type MulliganHandCard = {
+    /** The card INSTANCE id — what a `mulligan-bottom` submission selects. */
+    id: string;
+    /** The card's name (its definition's; the definition id when unknown). */
+    name: string;
+    /** CR 205.2a — "Land" among the card's printed card types. */
+    isLand: boolean;
+    /** CR 105.2 / 202.2 — the card's printed colours (cost + colour
+     *  indicator); a basic land is colourless. */
+    colors: Color[];
+    /** CR 202.1 — the printed mana cost; absent for a card with none (lands). */
+    manaCost?: ManaCost;
+    /** The colours a land can produce (basic land types + declared mana
+     *  abilities); empty for a nonland. */
+    producedColors: Color[];
+};
 
 /** The minimal slice of game state the bot needs to decide. Built on the
  *  driving client from the full state (the bot's hand is visible to the human's
@@ -87,9 +107,14 @@ export type BotView = {
      *  Combined with `mulliganBottomCount` to tell whose turn it is. */
     mulliganBottoming?: boolean;
     /** The bot's opening hand while a mulligan decision (declaration or
-     *  bottoming) is owed — `id` + `isLand` per card, enough for the
-     *  land-count keep/mull heuristic and the bottom-N selection. */
-    mulliganHand?: { id: string; isLand: boolean }[];
+     *  bottoming) is owed — one {@link MulliganHandCard} per card of the
+     *  bot's OWN hand (issue #12021). The land-count keep/mull heuristic and
+     *  the bottom-N selection read only `id` + `isLand`. */
+    mulliganHand?: MulliganHandCard[];
+    /** CR 103.1 — true when the bot is the starting player (on the play),
+     *  false when on the draw. Set only in the mulligan window, beside
+     *  `mulliganHand`. Read by no decision yet (issue #12021). */
+    mulliganOnThePlay?: boolean;
     /** Mulligans the bot has already taken this game (CR 103.5). Drives the
      *  keep floor and is the count of cards to bottom on keep. */
     mulligansTaken?: number;
