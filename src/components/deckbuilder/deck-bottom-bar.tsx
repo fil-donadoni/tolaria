@@ -72,7 +72,7 @@ export default function DeckBottomBar({
     return (
         <div
             data-deck-bottom-bar
-            className="flex shrink-0 flex-col gap-1 border-t border-border-subtle/30 bg-surface/80 px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]"
+            className="flex shrink-0 flex-col gap-1 border-t border-border-subtle/30 bg-surface/80 inset-shadow-bevel px-2 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]"
         >
             <div className="flex items-center gap-2 overflow-x-auto type-secondary text-text-muted">
                 <span className="shrink-0 font-semibold text-parchment">

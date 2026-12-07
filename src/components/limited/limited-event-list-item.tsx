@@ -39,7 +39,7 @@ export default function LimitedEventListItem({
             // (`convex/limitedFixtures.ts`); a player-created row has no label
             // and gets no attribute.
             data-limited-event-label={event.label}
-            className="flex items-center justify-between rounded-sm border border-border-subtle/40 px-4 py-3"
+            className="flex items-center justify-between rounded-sm border border-border-subtle/40 px-4 py-3 inset-shadow-bevel"
         >
             <div className="flex flex-col gap-0.5">
                 <span className="text-sm font-medium text-text">

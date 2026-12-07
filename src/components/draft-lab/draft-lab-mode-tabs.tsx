@@ -1,6 +1,8 @@
 // Synthetic / Replay mode switcher (issue #1613, ADR 0074: "Two modes —
 // Synthetic ... Replay"). A plain two-button toggle, no routing — both modes
 // live on the SAME `/draft-lab` route.
+import { PRESS_RESPONSE, RESPONSE_MOTION } from "~/lib/surface-response";
+
 export type DraftLabMode = "synthetic" | "replay";
 
 export default function DraftLabModeTabs({
@@ -23,7 +25,7 @@ export default function DraftLabModeTabs({
                     type="button"
                     onClick={() => onChange(tab.key)}
                     aria-pressed={mode === tab.key}
-                    className={`rounded-sm px-3 py-1 text-xs font-semibold tracking-wide uppercase transition-colors ${
+                    className={`rounded-sm px-3 py-1 text-xs font-semibold tracking-wide uppercase ${RESPONSE_MOTION} ${PRESS_RESPONSE} ${
                         mode === tab.key
                             ? "bg-accent/20 text-accent"
                             : "text-text-muted hover:text-text"

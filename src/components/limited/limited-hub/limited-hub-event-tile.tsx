@@ -55,7 +55,7 @@ export default function LimitedHubEventTile({
             data-hub-tile="event"
             data-hub-phase={phase}
             className={cn(
-                "relative isolate flex flex-col justify-between overflow-hidden rounded-panel border border-accent/50 bg-surface p-4",
+                "relative isolate flex flex-col justify-between overflow-hidden rounded-panel border border-accent/50 bg-surface p-4 shadow-resting",
                 className
             )}
         >

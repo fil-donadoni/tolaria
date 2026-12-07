@@ -14,6 +14,7 @@ import type { LimitedEventSeat } from "@convex/limited/eventTypes";
 import type { DraftLabPickRecord } from "@/lib/limited/draftLabEngine";
 import type { GetCardProfile } from "@convex/limited/cardProfilesCore";
 import DraftLabProfileBadge from "./draft-lab-profile-badge";
+import { TILE_RESPONSE } from "~/lib/surface-response";
 
 export default function DraftLabSeatCard({
     seat,
@@ -37,7 +38,7 @@ export default function DraftLabSeatCard({
             type="button"
             onClick={onFocus}
             aria-pressed={focused}
-            className={`flex flex-col gap-1 rounded-sm border p-2 text-left transition-colors ${
+            className={`flex flex-col gap-1 rounded-sm border p-2 text-left inset-shadow-bevel ${TILE_RESPONSE} ${
                 focused
                     ? "border-accent bg-accent-soft/10"
                     : "border-border-strong hover:border-accent/60"

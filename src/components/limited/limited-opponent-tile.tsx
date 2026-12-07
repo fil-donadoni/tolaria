@@ -21,7 +21,7 @@ export default function LimitedOpponentTile({
     disabled?: boolean;
 }) {
     return (
-        <div className="flex items-center gap-2 rounded-sm border border-border-subtle/40 px-2 py-1.5">
+        <div className="flex items-center gap-2 rounded-sm border border-border-subtle/40 px-2 py-1.5 inset-shadow-bevel">
             <span className="min-w-0 flex-1 truncate text-sm text-text">
                 {name}
             </span>
