@@ -2563,6 +2563,15 @@ const SCENARIO_SKIPS = {
         code: "suspends-for-input",
         reason: `Op "manifestDread" suspends for a look-distribute pick and manifests face down — covered by the Op's interpreter tests`,
     },
+    // CR 701.58a (issue #11962) — cloak puts the top card of a library onto
+    // the battlefield FACE DOWN: the canned generator seeds only a minimal
+    // filler library, and the outcome is a face-down permanent whose identity
+    // is per-viewer. Explicit skip; execution coverage is the Op's own
+    // interpreter tests plus the wire-format both-viewpoints assertion.
+    cloak: {
+        code: "op-own-tests",
+        reason: `Op "cloak" puts the top library card onto the battlefield face down — covered by the Op's interpreter tests`,
+    },
     // Same shape as `lookDistribute` (issue #1364): the Op suspends on a
     // live categorized look-distribute pick, which a canned scenario
     // cannot submit. Explicit skip; execution coverage is the Op's own

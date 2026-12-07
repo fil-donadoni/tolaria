@@ -6884,6 +6884,24 @@ export const OP_EXECUTORS: {
             "graveyard"
         );
     },
+    // CR 701.58a (issue #11962) — CLOAK the top card of a library: turned face
+    // down BEFORE it enters (CR 708.3) and put onto the battlefield as the
+    // 2/2 ward {2} body, through the canonical entry chokepoint, which turns a
+    // card that does not enter back up where it went (CR 701.58f). CR 608.2b —
+    // a gone player or an empty library is a no-op, and the binding is left
+    // undeclared when nothing entered, so a follow-up Op skips.
+    cloak(ctx, op) {
+        const playerId = resolvePlayerRef(ctx, op.player);
+        if (playerId === undefined) return; // CR 608.2b — player gone, skip
+        const top = ctx.peekLibraryTop(playerId, 1)[0];
+        // no-op (CR 609.3): nothing left to act on; it does what it can.
+        if (top === undefined) return;
+        const entered = ctx.putFromLibraryOntoBattlefield(playerId, top, {
+            faceDown: "cloak",
+        });
+        if (entered && op.bind)
+            bindSnapshot(ctx, op.bind, { type: "permanent", id: top });
+    },
     // CR 701.20a + CR 401.4 (issue #1364) — reveal a fixed top-N window ONCE,
     // keep AT MOST ONE card per category out of that single shared window, and
     // send everything unkept to `destination`. Atraxa, Grand Unifier.

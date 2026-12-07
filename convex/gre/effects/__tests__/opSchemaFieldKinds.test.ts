@@ -24,6 +24,7 @@ const DECLARATIONS = [
     "chooseCreatureType.bind:picks",
     "chooseLandType.bind:picks",
     "chooseNumber.bind:number",
+    "cloak.bind:snapshot",
     "choice.bind:picks",
     "choice.bindOther:snapshot",
     "coinFlipSeries.bindFlips:number",

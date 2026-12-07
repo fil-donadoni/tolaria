@@ -20916,6 +20916,16 @@
         "source": "compiled"
     },
     {
+        "name": "Cryptic Coat",
+        "scryfallId": "0c3d7e2c-a104-4757-9984-fb31088f92c4",
+        "oracleId": "73b8adea-1786-44fc-b190-bf240b07f5b6",
+        "firstSet": "mkm",
+        "firstPrintId": "0c3d7e2c-a104-4757-9984-fb31088f92c4",
+        "firstPrintSet": "mkm",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Cryptic Serpent",
         "scryfallId": "43d11a24-8abf-46ff-8cc6-57b8ac3013f6",
         "oracleId": "0f26c04a-9bf7-4cbd-a95f-73ee4a3b1af1",
