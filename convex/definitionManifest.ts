@@ -22,7 +22,7 @@
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { getDefinitionSetCode } from "./cards/catalogue";
-import { FACE_DOWN_CARD_ID } from "./cards/registry";
+import { isFaceDownSentinelId } from "./cards/registry";
 import { isTwinDefinitionId, parentIdOfTwin } from "./cards/twinId";
 import { loadDefinitionManifests, writeDefinitionManifests } from "./deckStore";
 import type { DefinitionManifestEntry } from "./definitionManifestEntry";
@@ -49,7 +49,7 @@ interface ManifestSeat {
  *  without one, and a twin (an inset spell, a split half, a modal back face)
  *  is derived from its parent, so it names the parent. */
 function manifestIdOf(cardId: string | undefined): string | undefined {
-    if (!cardId || cardId.startsWith("token:") || cardId === FACE_DOWN_CARD_ID)
+    if (!cardId || cardId.startsWith("token:") || isFaceDownSentinelId(cardId))
         return undefined;
     return isTwinDefinitionId(cardId) ? parentIdOfTwin(cardId) : cardId;
 }

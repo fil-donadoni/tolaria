@@ -15654,6 +15654,7 @@ export const debugSetupScenario = mutation({
                  *  colourless vanilla creature whose real identity is hidden
                  *  from the opponent. Battlefield only. */
                 faceDown: v.optional(v.boolean()),
+                cloaked: v.optional(v.boolean()),
                 /** Exile this card FACE DOWN (CR 406.3, ADR 0026 slice 6):
                  *  a card in the exile pile whose identity is known only to
                  *  its controller (`knownTo`) — the shape of the cards whose

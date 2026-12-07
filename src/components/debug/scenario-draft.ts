@@ -73,6 +73,9 @@ export type CardDraft = {
     /** Carried opaquely like the three above: the CR 715.3d permission shape
      *  of an Adventured Card, which `castableFromExile` cannot stand in for. */
     adventured?: boolean;
+    /** Carried opaquely like the four above: CR 701.58a — which face-down
+     *  body `faceDown` stages (a cloaked 2/2 with ward {2}). */
+    cloaked?: boolean;
 };
 
 /** A fresh, empty card row (defaults to a battlefield permanent the player
@@ -139,6 +142,7 @@ export function cardToDraft(card: ScenarioCard): CardDraft {
         reboundExiled: card.reboundExiled,
         madnessExiled: card.madnessExiled,
         adventured: card.adventured,
+        cloaked: card.cloaked,
     };
 }
 
@@ -202,6 +206,7 @@ export function draftToCard(draft: CardDraft): ScenarioCard {
     if (draft.reboundExiled) card.reboundExiled = true;
     if (draft.madnessExiled) card.madnessExiled = true;
     if (draft.adventured) card.adventured = true;
+    if (draft.cloaked) card.cloaked = true;
 
     return card;
 }

@@ -11,7 +11,11 @@
  * turn-up (#124) and for the controller's own projected view.
  */
 
-import { FACE_DOWN_CARD_ID, tryGetDefinition } from "../cards";
+import {
+    FACE_DOWN_CARD_ID,
+    FACE_DOWN_WARD_CARD_ID,
+    tryGetDefinition,
+} from "../cards";
 import { withdrawFullText } from "./fullText";
 import { rebuildCopiableValuesAndReplayOverlays } from "./identitySwap";
 import type { CardInstanceState, GameState } from "./state/declarations";
@@ -58,6 +62,11 @@ export type FaceDownProducer =
      *  controller may turn it face up for the real card's mana cost when that
      *  card is a creature card (CR 701.40b). */
     | "manifest"
+    /** CR 701.58a — CLOAKED: turned face down and put onto the battlefield as
+     *  a 2/2 with ward {2} by an effect. Its own member, not `"manifest"`'s:
+     *  the body differs (the ward, {@link faceDownBodyOf}), though the
+     *  turn-face-up procedure is the same one (CR 701.58b mirrors 701.40b). */
+    | "cloak"
     /** CR 406.3 — exiled FACE DOWN because the card's own oracle text says so
      *  (Memory Jar, Necropotence, Headliner Scarlett, CR 702.75a hideaway).
      *  The object is a CARD in exile, not a permanent, and it is face down for
@@ -80,6 +89,7 @@ const FACE_DOWN_PRODUCER_CENSUS: Record<FaceDownProducer, true> = {
     morph: true,
     "cast-face-down": true,
     manifest: true,
+    cloak: true,
     "face-down-exile": true,
 };
 
@@ -144,11 +154,12 @@ export function turnFaceDown(
     // CR 708.2 — a face-down permanent has no text, so a full-text effect on
     // it ends, and the hidden identity is the layer-1 one underneath it.
     withdrawFullText(state, card);
+    const body = faceDownBodyOf(producer);
     card.faceDownOf = (card.card as { id?: string }).id;
     card.faceDownBy = producer;
-    card.card = { id: FACE_DOWN_CARD_ID };
+    card.card = { id: body.cardId };
     card.faceDown = true;
-    // CR 708.2a — the 2/2 vanilla values are the permanent's new COPIABLE
+    // CR 708.2a — the face-down values are the permanent's new COPIABLE
     // VALUES (layer 1). Turning face down is not a zone change (CR 400.7), so
     // the permanent's own layers 2–7 are replayed on top (issue #1705).
     rebuildCopiableValuesAndReplayOverlays(state, card, {
@@ -156,8 +167,59 @@ export function turnFaceDown(
         subtypes: [],
         power: 2,
         toughness: 2,
-        staticAbilities: [],
+        staticAbilities: body.staticAbilities.slice(),
     });
+}
+
+/** The characteristics the rule or ability that turned an object face down
+ *  lists (CR 708.2a / 708.10): the sentinel definition the object presents and
+ *  its keyword strings. Every producer is the vanilla 2/2 (CR 708.2a) except
+ *  `"cloak"`, whose 2/2 has ward {2} (CR 701.58a) — carried by its own
+ *  sentinel so the ward's trigger, which lives on a definition, exists. */
+export function faceDownBodyOf(producer: FaceDownProducer): {
+    cardId: string;
+    staticAbilities: readonly string[];
+} {
+    return producer === "cloak"
+        ? { cardId: FACE_DOWN_WARD_CARD_ID, staticAbilities: ["ward {2}"] }
+        : { cardId: FACE_DOWN_CARD_ID, staticAbilities: [] };
+}
+
+/** CR 701.40g / 701.58g — a MANIFESTED or CLOAKED permanent represented by an
+ *  instant or sorcery card never turns face up: "its controller reveals it and
+ *  leaves it face down", and turned-face-up triggers do not fire. */
+function revealsInsteadOfTurningUp(card: CardInstanceState): boolean {
+    if (card.faceDownBy !== "manifest" && card.faceDownBy !== "cloak") {
+        return false;
+    }
+    const types = tryGetDefinition(card.faceDownOf ?? "")?.types ?? [];
+    return types.includes("Instant") || types.includes("Sorcery");
+}
+
+/** CR 701.40g / 701.58g — the reveal of a permanent that stays face down:
+ *  every player is shown the card (a one-shot reveal notification, the same
+ *  entry `SpellContext.notifyReveal` enqueues), and the permanent keeps its
+ *  face-down body and its hidden `faceDownOf` on the wire. */
+function revealFaceDownPermanent(
+    state: GameState,
+    card: CardInstanceState
+): void {
+    if (!card.faceDownOf) return;
+    state.nextRevealSeq = (state.nextRevealSeq ?? 0) + 1;
+    state.pendingReveals = (state.pendingReveals ?? []).concat([
+        {
+            id: `${card.id}:face-up-refused:${state.nextRevealSeq}`,
+            audience: state.players.map((p) => p.id),
+            // The source is the face-down permanent itself, presented as
+            // the sentinel it still is.
+            source: (card.card as { id?: string }).id ?? FACE_DOWN_CARD_ID,
+            kind: "reveal",
+            cards: [{ instanceId: card.id, cardId: card.faceDownOf }],
+            // Raised outside any resolution (a turn-up is a special action
+            // or a replacement), so the next resolution's clear keeps it.
+            retained: true,
+        },
+    ]);
 }
 
 /** Turns a face-down permanent face up in place (CR 708.9, ADR 0013) — the
@@ -202,12 +264,18 @@ export function turnFaceUp(
  *  is revealed as it moves, never turned face up as a permanent.
  *
  *  The event is queued only when the turn-up happened (a card whose real id is
- *  missing from the registry stays face down, and nothing was turned up). */
+ *  missing from the registry stays face down, and nothing was turned up). A
+ *  manifested or cloaked instant or sorcery is revealed and stays face down
+ *  (CR 701.40g / 701.58g) — no turn-up, so no event either. */
 export function turnFaceUpOnBattlefield(
     state: GameState,
     card: CardInstanceState
 ): void {
     if (!card.faceDown) return;
+    if (revealsInsteadOfTurningUp(card)) {
+        revealFaceDownPermanent(state, card);
+        return;
+    }
     turnFaceUp(state, card);
     if (card.faceDown) return;
     state.pendingEvents = (state.pendingEvents ?? []).concat([

@@ -90,6 +90,7 @@ vi.mock("@convex/cards", () => ({
     getInstanceManaCost: (c: ManaCostSource) => mockInstanceManaCost(c),
     tryGetDefinition: () => undefined,
     FACE_DOWN_CARD_ID: "__faceDownDef",
+    isFaceDownSentinelId: (id: string | undefined) => id === "__faceDownDef",
 }));
 vi.mock("~/lib/fullCatalogue", () => ({
     useFullCatalogue: () => ({ rows: undefined, error: null }),
