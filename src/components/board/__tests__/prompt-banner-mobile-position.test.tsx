@@ -14,7 +14,6 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, cleanup } from "@testing-library/react";
 import type {
     AttackManaTaxPayment,
-    MulliganState,
     PendingActivation,
     PendingChoice,
     PendingTarget,
@@ -86,7 +85,6 @@ const { default: PendingChoicePrompt } =
     await import("../pending-choice-prompt");
 const { default: SacrificeBanner } = await import("../sacrifice-banner");
 const { default: PaymentBanner } = await import("../payment-banner");
-const { default: MulliganPrompt } = await import("../mulligan-prompt");
 const { default: AttackManaTaxBanner } =
     await import("../attack-mana-tax-banner");
 
@@ -295,22 +293,6 @@ describe("Prompt banners — portrait pins to the safe-area strip when board tap
 // mid-board for the player to tap renders vertically centered instead of
 // pinned to the safe-area strip.
 describe("Prompt banners — portrait centers vertically when no board tap is required (issue #1813)", () => {
-    it("MulliganPrompt", () => {
-        const mulligan: MulliganState = {
-            declaringPlayerId: "me",
-            mulligansTaken: [0, 0],
-        } as MulliganState;
-        const { container } = render(
-            <MulliganPrompt
-                gameId={"g1" as never}
-                viewerId="me"
-                mulligan={mulligan}
-                allPlayers={[player()]}
-            />
-        );
-        expectPortraitCenteredPosition(container);
-    });
-
     // A zone-less `may-pay` choice with a LIFE-only cost (no mana leg) — the
     // review-fixup replacement for the old `search-library` case (issue
     // #1823): a library pick's real dialog surface is the full-screen pile

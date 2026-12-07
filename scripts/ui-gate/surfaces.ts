@@ -2441,6 +2441,23 @@ const BOARD_DIALOG_SPECIMENS: readonly DialogSpecimen[] = [
  */
 const OVERLAY_SPECIMENS: readonly DialogSpecimen[] = [
     {
+        slug: "opening-hand",
+        cards: true,
+        module: "board/mulligan-prompt.tsx",
+        label: "Opening hand",
+        layer: "[role=dialog]",
+        layerAssert: {
+            label: "dialog: Opening hand",
+            locator: { role: "dialog", name: "Opening hand" },
+            check: "visible",
+        },
+        entry: {
+            label: "confirm: Keep",
+            locator: { role: "button", name: "Keep" },
+            check: "reachable",
+        },
+    },
+    {
         slug: "disclaimer",
         module: "legal/disclaimer-dialog.tsx",
         label: "Legal & Disclaimer",

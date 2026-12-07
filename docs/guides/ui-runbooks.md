@@ -64,9 +64,10 @@ Tables, Decks. Every choice of a match lives in the **Constructed setup flow**
    same setup in one click.)
 6. Click `Play` (or `Draw`). The toss is decided server-side; the dialog only
    asks the winner to choose.
-7. Mulligan prompt, **once per seat**. Click `Keep` for the first seat; the
-   viewer auto-switches to the other seat and the prompt reappears — click
-   `Keep` again.
+7. The opening-hand scene, **once per seat**. Click `Keep` for the first seat;
+   the viewer auto-switches to the other seat and the scene shows that hand —
+   click `Keep` again. A seat that took a mulligan then picks its bottom cards
+   inside the same scene.
 
     Automating this? Match `Keep` EXACTLY (`button:text-is('Keep')`, issue
     #3493). Playwright's `:has-text()` matches any descendant text, and the
