@@ -471,18 +471,40 @@ describe("each player's amount counts that player's own zone (CR 608.2h)", () =>
         expect(failures(plan)).not.toEqual([]);
     });
 
+    // CR 205.4c — "nonbasic land": the filler carries no supertype and is
+    // counted; a Basic decoy beside it on each seat must not be.
+    const NONBASIC: EffectCardFilter = {
+        type: "Land",
+        excludeSupertype: "Basic",
+    };
+
+    it("damage equal to twice the nonbasic lands that player controls", () => {
+        const effects = eachPlayerCount(EACH, "battlefield", NONBASIC);
+        const plan = runPlan(effects);
+        resolveSpell(plan, effects);
+        expect(failures(plan)).toEqual([]);
+    });
+
+    // The decoy is what makes the exclusion observable: a body that counts
+    // every land reads the Basic decoy too and mispredicts.
+    it("a body counting basic lands too breaks the nonbasic plan", () => {
+        const plan = runPlan(eachPlayerCount(EACH, "battlefield", NONBASIC));
+        resolveSpell(plan, eachPlayerCount(EACH));
+        expect(failures(plan)).not.toEqual([]);
+    });
+
     // A filter clause the filler cannot seed names only its own reason: the
     // sweep planned, so its body's `$each` reads are no reasons of their own.
     it("an unseedable filter clause is the only reason the sweep keeps", () => {
         expect(
             skipReasons(
                 eachPlayerCount(EACH, "battlefield", {
-                    type: "Land",
-                    excludeSupertype: "Basic",
+                    type: "Creature",
+                    color: "B",
                 })
             )
         ).toEqual([
-            "count set excludes supertype(s) — the filler doesn't model supertype exclusion",
+            'count set filters by color "B" — the filler doesn\'t model color',
         ]);
     });
 });
