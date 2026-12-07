@@ -16,7 +16,10 @@ import {
 } from "../cards/__tests__/setup.helper";
 import { getCardByName } from "../cards";
 import { getManaTapOptionsDetailed } from "../gre/constants";
-import { getProducibleManaSourceView } from "../gre/rules";
+import {
+    getProducibleManaSourceView,
+    manaTapOptionChoiceIndex,
+} from "../gre/rules";
 import { buildAutoTapSources } from "../gre/autoTap";
 import type { GameState, PendingCast, PlayerState } from "../gre/state";
 import type { Id } from "../_generated/dataModel";
@@ -105,15 +108,21 @@ describe("the mana-tap option lists (CR 605.3a, issue #3630)", () => {
         ]);
     });
 
-    it("the automatic planner sees only the plain ability, and taps it index-free", () => {
+    it("the automatic list carries the alternative at the SAME index, and the plain option still taps index-free", () => {
         const { state, player } = boardWith(HAVENWOOD);
         const view = getProducibleManaSourceView(
             player.battlefield[0],
             "p1",
             battlefieldsOf(state)
         );
-        expect(view.detailed.map((o) => o.mana)).toEqual([{ G: 1 }]);
+        expect(view.detailed.map((o) => o.mana)).toEqual([{ G: 1 }, { G: 2 }]);
+        expect(view.detailed.map((o) => o.sacrificesSource === true)).toEqual([
+            false,
+            true,
+        ]);
         expect(view.needIndex).toBe(false);
+        expect(manaTapOptionChoiceIndex(view, 0)).toBeUndefined();
+        expect(manaTapOptionChoiceIndex(view, 1)).toBe(1);
     });
 });
 

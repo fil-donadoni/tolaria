@@ -43,6 +43,8 @@ import {
     takeGenericPoints,
     resolvePendingTargetKind,
     liveStaticDefinition,
+    primaryManaTapOptions,
+    isAppendedSacrificeManaTapOption,
 } from "./constants";
 import { getEffectiveActivatedAbilities } from "./activatedAbilities";
 import { STATIC_EFFECT_CTX, getEffectivePower } from "./layers";
@@ -2696,7 +2698,30 @@ export function getProducibleManaSourceView(
                 !a.useStack &&
                 (a.manaChoices || a.getManaChoices || a.manaColorSource)
         );
-    return { detailed, needIndex: detailed.length >= 2 || hasChoiceAbility };
+    // CR 605.3a — counted over the PRIMARY options, exactly as
+    // `manaTapNeedsChoice` counts them: a sacrifice alternative appended behind
+    // a plain `{T}` ability does not make that ability need an index (the
+    // alternative itself always carries one, `manaTapOptionChoiceIndex`).
+    return {
+        detailed,
+        needIndex:
+            primaryManaTapOptions(detailed).length >= 2 || hasChoiceAbility,
+    };
+}
+
+/** CR 605.1a / 605.3a — the `manaChoiceIndex` a tap of `view.detailed[index]`
+ *  submits: the index whenever the source demands one (`needIndex`), and always
+ *  for a destructive alternative appended behind non-destructive options — an
+ *  index-free tap resolves to a primary option, so naming the index is the
+ *  only way to reach the alternative (`isAppendedSacrificeManaTapOption`). */
+export function manaTapOptionChoiceIndex(
+    view: ProducibleManaSourceView,
+    index: number
+): number | undefined {
+    return view.needIndex ||
+        isAppendedSacrificeManaTapOption(view.detailed, index)
+        ? index
+        : undefined;
 }
 
 /** Maps each color a permanent can produce when tapped to the
@@ -2729,18 +2754,14 @@ export function getProducibleManaOptions(
         battlefield: readonly CardInstanceState[];
     }>
 ): Map<Color, number | undefined> {
-    const { detailed, needIndex } = getProducibleManaSourceView(
-        card,
-        controllerId,
-        battlefields
-    );
+    const view = getProducibleManaSourceView(card, controllerId, battlefields);
     const options = new Map<Color, number | undefined>();
-    detailed.forEach((opt, index) => {
+    view.detailed.forEach((opt, index) => {
         const cList = MANA_COLORS;
         for (let i = 0; i < cList.length; i++) {
             const c = cList[i];
             if ((opt.mana[c] ?? 0) > 0 && !options.has(c)) {
-                options.set(c, needIndex ? index : undefined);
+                options.set(c, manaTapOptionChoiceIndex(view, index));
             }
         }
     });

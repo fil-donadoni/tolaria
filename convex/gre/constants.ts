@@ -2640,6 +2640,20 @@ export function manaTapSacrificesSource(
     );
 }
 
+/** CR 605.1a — the mana-ability costs the MANUAL tap list offers: a `{T}` or
+ *  self-sacrifice leg, or a FILTERED give-up cost (CR 118.5, issue #3455):
+ *  Ashnod's Altar and Skirk Prospector have neither a {T} leg nor a
+ *  self-sacrifice leg, and skipping them is what kept them out of the option
+ *  list the client menu, the payment-source click and the castability census
+ *  all read. They are NOT admitted to the `requireTap` (automatic planner)
+ *  list — giving up a creature is a decision, never an auto-payment, which is
+ *  the same rule `NEVER_AUTO_PAYABLE_COST_LEGS` already applies. */
+function manualListAdmitsManaAbilityCost(
+    cost: ActivatedAbility["cost"]
+): boolean {
+    return !!cost.tap || !!cost.sacrifice || hasFilteredGiveUpCost(cost);
+}
+
 /** The mana ability this tap plan entry activates when it SACRIFICES its
  *  source, else null — {@link manaTapSacrificesSource} with the ability
  *  handed back, for a caller that must also read the rest of its cost and
@@ -2726,6 +2740,10 @@ export function getManaTapOptionsDetailed(
     const nonSacrifice: ManaTapOption[] = [];
     const sacrifice: ManaTapOption[] = [];
     const requireTap = opts?.requireTap ?? false;
+    /** Under `requireTap`: an ability the MANUAL list admits was refused by the
+     *  automatic gate, so the two lists no longer share indices past the
+     *  automatic list's primary options — see the sacrifice append below. */
+    let requireTapRefusedManualOption = false;
 
     const cardId = (card.card as { id?: string }).id;
     const def = cardId ? tryGetDefinition(cardId) : undefined;
@@ -2769,22 +2787,11 @@ export function getManaTapOptionsDetailed(
                         isHandDiscardManaCost(ability.cost)
                     )
                 ) {
+                    if (manualListAdmitsManaAbilityCost(ability.cost))
+                        requireTapRefusedManualOption = true;
                     continue;
                 }
-            } else if (
-                !ability.cost.tap &&
-                !ability.cost.sacrifice &&
-                // CR 605.1a / 118.5 (issue #3455) — a FILTERED give-up cost is
-                // a mana-source cost like any other: Ashnod's Altar and Skirk
-                // Prospector have neither a {T} leg nor a self-sacrifice leg,
-                // and skipping them here is what kept them out of the option
-                // list the client menu, the payment-source click and the
-                // castability census all read. They are NOT admitted to the
-                // `requireTap` (automatic planner) branch above — giving up a
-                // creature is a decision, never an auto-payment, which is the
-                // same rule `NEVER_AUTO_PAYABLE_COST_LEGS` already applies.
-                !hasFilteredGiveUpCost(ability.cost)
-            ) {
+            } else if (!manualListAdmitsManaAbilityCost(ability.cost)) {
                 continue;
             }
             // CR 602.5b (issue #947) — an ability whose own `canActivate`
@@ -2996,15 +3003,23 @@ export function getManaTapOptionsDetailed(
             ? dedupByProducedMana(expandToChosenColors(options))
             : dedupByProducedMana(options);
     const out = group(dedupByProducedMana(primary));
-    // CR 605.3a (issue #3630) — that preference belongs to the AUTOMATIC
-    // planner (`requireTap`), which must never commit a sacrifice while a
-    // non-destructive option exists. A PLAYER may activate any mana ability, so
-    // the manual list keeps the destructive alternatives (a sacrifice land's
-    // "{T}, Sacrifice this land: Add {G}{G}" beside its "{T}: Add {G}"),
-    // APPENDED: every primary option sits at the same index in both lists, so a
-    // planner-built `manaChoiceIndex` names the same ability to the tap
-    // mutations. Dropping them here left no mutation able to name the ability.
-    if (!requireTap && primary !== sacrifice) {
+    // CR 605.3a / 601.2g — a PLAYER may activate any mana ability while paying,
+    // so the destructive alternatives (a sacrifice land's "{T}, Sacrifice this
+    // land: Add {G}{G}" beside its "{T}: Add {G}") are offered APPENDED behind
+    // the primary options: every primary option sits at the same index in both
+    // lists, and so does every alternative, so an index the automatic planner
+    // builds names the same ability to the tap mutations. The automatic list
+    // (`requireTap`) carries them too — the castability census and the Bot's
+    // planner must see a cast only the alternative pays (issue #11968) — and
+    // its consumers decide when one may be spent (`planManaPayment` only once
+    // no plan without it pays; the human Auto-Tap never, `buildAutoTapSources`).
+    // When the automatic gate refused an ability the manual list keeps, the
+    // two lists part ways past the primary options, so the automatic list
+    // stops there rather than emit an index that names a different ability.
+    if (
+        primary !== sacrifice &&
+        !(requireTap && requireTapRefusedManualOption)
+    ) {
         out.push(...group(dedupByProducedMana(sacrifice)));
     }
     const substituted = substituteTapOptionMana(
