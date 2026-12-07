@@ -170,12 +170,16 @@ describe("DeckBuilderShell — zones (issue #1575, on the shared surface #1622)"
     });
 
     it("renders a per-zone zoom slider for both Maindeck and Sideboard", () => {
-        const { getByLabelText } = renderShell({
+        const { getByRole } = renderShell({
             mainCards: [card(BOLT_ID)],
             sideCards: [card(PLAINS_ID)],
         });
-        expect(getByLabelText("Maindeck card size")).toBeTruthy();
-        expect(getByLabelText("Sideboard card size")).toBeTruthy();
+        expect(
+            getByRole("slider", { name: "Maindeck card size" })
+        ).toBeTruthy();
+        expect(
+            getByRole("slider", { name: "Sideboard card size" })
+        ).toBeTruthy();
     });
 
     it("renders the draggable Maindeck/Sideboard split handle", () => {

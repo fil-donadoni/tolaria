@@ -1,96 +1,10 @@
-// Inputs + chips/badges: field languages and every small labelled atom.
-import { Input } from "@/components/ui/input";
+// Chips/badges: every small labelled atom. The fields are specimens of their
+// own, in `sections-form-controls.tsx`.
 import { Section, Specimen, Where, NextScope } from "./lib";
 
-export function InputsChipsSections() {
+export function ChipsSections() {
     return (
         <>
-            <Section
-                id="inputs"
-                index="09"
-                title="Inputs"
-                blurb={
-                    <>
-                        Three field languages: <code>.input-field</code> (8
-                        consumers: auth, search, selects), shadcn{" "}
-                        <code>&lt;Input&gt;</code> (8 uses), and debug
-                        black-glass (duplicated consts). Resting border is
-                        1.19:1 and the focus indicator 1.41:1 — both fail. One
-                        recipe, stronger edge, visible focus.
-                    </>
-                }
-            >
-                <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-                    <Specimen label=".input-field (current)" tone="now">
-                        <input
-                            aria-label=".input-field specimen"
-                            className="input-field w-full"
-                            placeholder="border-border-subtle/40 — 1.19:1"
-                        />
-                        <Where>
-                            auth-form ×3 · search-bar · save-deck-bar ·
-                            deck-import (textarea) · 4 selects
-                        </Where>
-                    </Specimen>
-                    <Specimen label="shadcn Input (current)" tone="now">
-                        <Input
-                            aria-label="shadcn Input specimen"
-                            placeholder="border-input — near-invisible"
-                        />
-                        <Where>
-                            bug-report ×3 · create-limited-event ×2 ·
-                            dashboard-top-bar · pick-rating ×2
-                        </Where>
-                    </Specimen>
-                    <Specimen label="debug black-glass (stays)" tone="now">
-                        <input
-                            aria-label="Debug black-glass field specimen"
-                            className="w-full rounded border border-white/20 bg-black/40 px-2 py-1 text-xs text-white outline-none placeholder:text-white/30"
-                            placeholder="debug only"
-                        />
-                        <Where>debug/* — dev tooling, exempt</Where>
-                    </Specimen>
-                </div>
-                <NextScope>
-                    <Specimen
-                        label="Proposed unified field"
-                        tone="next"
-                        note="border-strong (≥3:1) · focus: accent border + ring · disabled/invalid states"
-                    >
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            <input
-                                aria-label="Proposed field — resting"
-                                className="w-full rounded-sm border border-border-strong bg-surface-elevated/20 px-3 py-2 text-sm text-text placeholder:text-text-disabled focus:border-accent focus:ring-2 focus:ring-accent/50 focus:outline-none"
-                                placeholder="Resting — border-strong 3.6:1"
-                            />
-                            <input
-                                aria-label="Proposed field — focused"
-                                className="w-full rounded-sm border border-accent bg-surface-elevated/30 px-3 py-2 text-sm text-text ring-2 ring-accent/50 outline-none"
-                                defaultValue="Focused (simulated)"
-                            />
-                            <input
-                                aria-label="Proposed field — disabled"
-                                className="w-full rounded-sm border border-border-subtle bg-surface px-3 py-2 text-sm text-text-disabled"
-                                disabled
-                                value="Disabled"
-                                readOnly
-                            />
-                            <input
-                                aria-label="Proposed field — invalid"
-                                className="w-full rounded-sm border border-danger bg-surface-elevated/20 px-3 py-2 text-sm text-text ring-2 ring-danger/40 outline-none"
-                                defaultValue="Invalid — danger ring"
-                                readOnly
-                            />
-                        </div>
-                        <p className="mt-2 text-xs text-text-muted">
-                            shadcn &lt;Input&gt; re-points at the same recipe;
-                            selects keep .input-field. Focus indicator: ring
-                            accent at 8.2:1 (was 1.41).
-                        </p>
-                    </Specimen>
-                </NextScope>
-            </Section>
-
             <Section
                 id="chips"
                 index="10"

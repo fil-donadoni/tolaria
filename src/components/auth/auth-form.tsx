@@ -14,6 +14,7 @@ import LobbyBackground from "~/components/lobby/lobby-background";
 import { useDocumentTitle } from "~/hooks/useDocumentTitle";
 import { friendlyAuthError } from "~/lib/auth-errors";
 import { ForgotPasswordForm } from "./forgot-password-form";
+import { Input } from "~/components/ui/input";
 
 /**
  * The credentials flows this component owns. `"forgotPassword"` is not one of
@@ -137,7 +138,7 @@ export function AuthForm() {
                         <PanelBody>
                             <label className="flex flex-col gap-1.5">
                                 <span className="text-label">Email</span>
-                                <input
+                                <Input
                                     type="email"
                                     autoComplete="email"
                                     required
@@ -145,13 +146,12 @@ export function AuthForm() {
                                     onChange={(e) =>
                                         setEmail(e.currentTarget.value)
                                     }
-                                    className="input-field"
                                 />
                             </label>
 
                             <label className="flex flex-col gap-1.5">
                                 <span className="text-label">Password</span>
-                                <input
+                                <Input
                                     type="password"
                                     // `input[type=password]` maps to NO ARIA
                                     // role, so `getByRole` cannot reach it and
@@ -171,14 +171,13 @@ export function AuthForm() {
                                     onChange={(e) =>
                                         setPassword(e.currentTarget.value)
                                     }
-                                    className="input-field"
                                 />
                             </label>
 
                             {flow === "signUp" && (
                                 <label className="flex flex-col gap-1.5">
                                     <span className="text-label">Nickname</span>
-                                    <input
+                                    <Input
                                         type="text"
                                         autoComplete="nickname"
                                         required
@@ -187,7 +186,6 @@ export function AuthForm() {
                                         onChange={(e) =>
                                             setNickname(e.currentTarget.value)
                                         }
-                                        className="input-field"
                                     />
                                 </label>
                             )}

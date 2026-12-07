@@ -49,6 +49,12 @@ import type { ScenarioSpec } from "@convex/debugScenarioSpec";
 import type { VerdictJudgement } from "@convex/gre/ai/verdicts/identity";
 import type { HalfToReview, MissingHalf } from "@convex/verdictReview";
 import MissingHalvesQueue from "../missing-halves-queue";
+import {
+    chooseOption,
+    cleanUpSelectLeftovers,
+} from "@/components/ui/__tests__/select-field.helper";
+
+cleanUpSelectLeftovers();
 
 const MAIN_PHASE: ScenarioSpec = {
     cards: [
@@ -146,9 +152,10 @@ describe("the missing-halves queue", () => {
         expect(screen.getByTestId("pair-discriminant").textContent).toBe(
             "life: opp life 5"
         );
-        fireEvent.change(screen.getByLabelText("Seat"), {
-            target: { value: "opp" },
-        });
+        await chooseOption(
+            screen.getByRole("combobox", { name: /^Seat/ }),
+            "Opponent"
+        );
         fireEvent.change(screen.getByLabelText("Life total"), {
             target: { value: "5" },
         });
@@ -213,9 +220,10 @@ describe("the missing-halves queue", () => {
                 name: "Write the right-hand half",
             })
         );
-        fireEvent.change(screen.getByLabelText("Seat"), {
-            target: { value: "opp" },
-        });
+        await chooseOption(
+            screen.getByRole("combobox", { name: /^Seat/ }),
+            "Opponent"
+        );
         fireEvent.change(screen.getByLabelText("Life total"), {
             target: { value: "5" },
         });

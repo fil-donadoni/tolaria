@@ -4,6 +4,7 @@ import { Button } from "~/components/ui/button";
 import { FLOATING_TRIGGER_CLEARANCE } from "~/lib/floating-trigger-clearance";
 import type { DeckUndoSpec } from "~/components/deckbuilder/deckBuilderVariant";
 import DeckLegalityChip from "./deck-legality-chip";
+import { Input } from "~/components/ui/input";
 
 interface SaveDeckBarProps {
     name: string;
@@ -80,7 +81,7 @@ export default function SaveDeckBar({
                 {cardCount} cards
             </span>
             {featured}
-            <input
+            <Input
                 type="text"
                 value={name}
                 onChange={(e) => onChangeName(e.target.value)}
@@ -92,7 +93,7 @@ export default function SaveDeckBar({
                 // the placeholder's accname fallback here and on a real label
                 // there, i.e. on two different rules for the same element.
                 aria-label="Deck name"
-                className="input-field min-w-0 flex-1 basis-40 px-3 short-viewport:py-1 short-viewport:text-xs md:max-w-md"
+                className="flex-1 basis-40 short-viewport:text-xs md:max-w-md"
             />
             {/* `/85`, not `/70` (issue #2593): at 10px on `--color-surface-base`
                 the 70% mix resolves to #927637, which axe measures at 4.43:1 —

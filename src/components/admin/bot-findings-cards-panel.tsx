@@ -28,6 +28,7 @@ import type { FindingLaunchActions } from "@/lib/ai/bot-finding-launch";
 import BotFindingReportForm from "./bot-finding-report-form";
 import BotFindingRow from "./bot-finding-row";
 import BotFindingsFilterSelect from "./bot-findings-filter-select";
+import { Input } from "~/components/ui/input";
 
 const STATUS_OPTIONS = (
     Object.entries(FINDING_STATUS_LABEL) as [FindingStatus, string][]
@@ -199,7 +200,7 @@ export default function BotFindingsCardsPanel({
                                 }))
                             }
                         />
-                        <input
+                        <Input
                             aria-label="Filter by card name"
                             placeholder="Card name…"
                             value={filters.query}
@@ -209,7 +210,7 @@ export default function BotFindingsCardsPanel({
                                     query: e.target.value,
                                 }))
                             }
-                            className="rounded-sm border border-border-subtle bg-surface px-2 py-1 text-xs text-text"
+                            className="w-auto text-xs md:text-xs"
                         />
                     </div>
                 )}

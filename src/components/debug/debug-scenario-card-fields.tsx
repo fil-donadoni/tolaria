@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { CardDraft, CounterDraft } from "./scenario-draft";
 import {
-    DEBUG_CHECKBOX_CLASS,
     DEBUG_INPUT_CLASS,
     DEBUG_NUMBER_INPUT_CLASS,
     DEBUG_SEAT_SELECT_CLASS,
 } from "./debug-form-styles";
 import DebugButton from "./debug-button";
 import DebugCardNameField from "./debug-card-name-field";
+import SelectField from "~/components/ui/select-field";
+import { Input } from "~/components/ui/input";
+import { Checkbox } from "~/components/ui/checkbox";
 
 const ZONES = ["battlefield", "hand", "library", "graveyard", "exile"] as const;
 
@@ -39,6 +41,9 @@ export default function DebugScenarioCardFields({
     onRemove: () => void;
 }) {
     const [showMore, setShowMore] = useState(false);
+    // base-ui names a checkbox after its wrapping `<label>` ("token") and
+    // ignores `aria-label`, so the row's full name is referenced instead.
+    const tokenNameId = useId();
 
     const patchCounter = (i: number, patch: Partial<CounterDraft>) => {
         const counters = draft.counters.map((c, j) =>
@@ -67,17 +72,16 @@ export default function DebugScenarioCardFields({
                     source={draft.token ? "tokens" : "cards"}
                     placeholder={draft.token ? "Token…" : "Card name…"}
                 />
-                <select
+                <SelectField<CardDraft["owner"]>
                     value={draft.owner}
-                    onChange={(e) =>
-                        onPatch({ owner: e.target.value as CardDraft["owner"] })
-                    }
+                    onValueChange={(owner) => onPatch({ owner })}
                     aria-label={`Card ${index + 1} owner`}
+                    options={[
+                        { value: "me", label: "me" },
+                        { value: "opp", label: "opp" },
+                    ]}
                     className={DEBUG_SEAT_SELECT_CLASS}
-                >
-                    <option value="me">me</option>
-                    <option value="opp">opp</option>
-                </select>
+                />
                 <button
                     type="button"
                     onClick={onRemove}
@@ -96,26 +100,17 @@ export default function DebugScenarioCardFields({
                 crushed it to 27px at the phone sheet width (PR review). */}
             <div data-card-placement className="flex flex-col gap-1.5 pl-6">
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2">
-                    <select
+                    <SelectField<CardDraft["zone"]>
                         value={draft.zone}
                         disabled={draft.token}
-                        onChange={(e) =>
-                            onPatch({
-                                zone: e.target.value as CardDraft["zone"],
-                            })
-                        }
+                        onValueChange={(zone) => onPatch({ zone })}
                         aria-label={`Card ${index + 1} zone`}
-                        className={`${DEBUG_INPUT_CLASS} w-full min-w-0 disabled:opacity-50`}
-                    >
-                        {ZONES.map((z) => (
-                            <option key={z} value={z}>
-                                {z}
-                            </option>
-                        ))}
-                    </select>
+                        options={ZONES.map((z) => ({ value: z, label: z }))}
+                        className={DEBUG_INPUT_CLASS}
+                    />
                     <label className={CHECK_LABEL_CLASS}>
                         count
-                        <input
+                        <Input
                             type="number"
                             min={1}
                             value={draft.count}
@@ -129,40 +124,35 @@ export default function DebugScenarioCardFields({
                     catalogue instead of a card, and (CR 111.7) can only be
                     placed on the battlefield, so the zone picker is locked. */}
                     <label className={CHECK_LABEL_CLASS}>
-                        <input
-                            type="checkbox"
+                        <Checkbox
                             checked={draft.token}
-                            onChange={(e) =>
+                            onCheckedChange={(token) =>
                                 onPatch({
-                                    token: e.target.checked,
+                                    token,
                                     name: "",
                                     zone: "battlefield",
                                 })
                             }
-                            aria-label={`Card ${index + 1} is token`}
-                            className={DEBUG_CHECKBOX_CLASS}
+                            aria-labelledby={tokenNameId}
                         />
                         token
+                        <span id={tokenNameId} hidden>
+                            Card {index + 1} is token
+                        </span>
                     </label>
                     <label className={CHECK_LABEL_CLASS}>
-                        <input
-                            type="checkbox"
+                        <Checkbox
                             checked={draft.tapped}
-                            onChange={(e) =>
-                                onPatch({ tapped: e.target.checked })
-                            }
-                            className={DEBUG_CHECKBOX_CLASS}
+                            onCheckedChange={(tapped) => onPatch({ tapped })}
                         />
                         tapped
                     </label>
                     <label className={CHECK_LABEL_CLASS}>
-                        <input
-                            type="checkbox"
+                        <Checkbox
                             checked={draft.summoningSick}
-                            onChange={(e) =>
-                                onPatch({ summoningSick: e.target.checked })
+                            onCheckedChange={(summoningSick) =>
+                                onPatch({ summoningSick })
                             }
-                            className={DEBUG_CHECKBOX_CLASS}
                         />
                         sick
                     </label>
@@ -186,7 +176,7 @@ export default function DebugScenarioCardFields({
                         <span className="text-label">Counters</span>
                         {draft.counters.map((c, i) => (
                             <div key={i} className="flex items-center gap-1">
-                                <input
+                                <Input
                                     type="text"
                                     value={c.type}
                                     placeholder="type e.g. +1/+1"
@@ -197,7 +187,7 @@ export default function DebugScenarioCardFields({
                                     }
                                     className={`${DEBUG_INPUT_CLASS} flex-1`}
                                 />
-                                <input
+                                <Input
                                     type="number"
                                     value={c.count}
                                     onChange={(e) =>
@@ -228,7 +218,7 @@ export default function DebugScenarioCardFields({
                     <div className="flex flex-wrap items-center gap-2">
                         <label className={CHECK_LABEL_CLASS}>
                             dmg
-                            <input
+                            <Input
                                 type="number"
                                 value={draft.damageMarked}
                                 onChange={(e) =>
@@ -239,7 +229,7 @@ export default function DebugScenarioCardFields({
                         </label>
                         <label className={CHECK_LABEL_CLASS}>
                             pos
-                            <input
+                            <Input
                                 type="number"
                                 value={draft.position}
                                 onChange={(e) =>
@@ -271,37 +261,31 @@ export default function DebugScenarioCardFields({
 
                     <div className="flex flex-wrap items-center gap-2">
                         <label className={CHECK_LABEL_CLASS}>
-                            <input
-                                type="checkbox"
+                            <Checkbox
                                 checked={draft.faceDown}
-                                onChange={(e) =>
-                                    onPatch({ faceDown: e.target.checked })
+                                onCheckedChange={(faceDown) =>
+                                    onPatch({ faceDown })
                                 }
-                                className={DEBUG_CHECKBOX_CLASS}
                             />
                             faceDown
                         </label>
                         <label className={CHECK_LABEL_CLASS}>
-                            <input
-                                type="checkbox"
+                            <Checkbox
                                 checked={draft.faceDownExile}
-                                onChange={(e) =>
-                                    onPatch({ faceDownExile: e.target.checked })
+                                onCheckedChange={(faceDownExile) =>
+                                    onPatch({ faceDownExile })
                                 }
-                                className={DEBUG_CHECKBOX_CLASS}
                             />
                             fdExile
                         </label>
                         <label className={CHECK_LABEL_CLASS}>
-                            <input
-                                type="checkbox"
+                            <Checkbox
                                 checked={draft.castableFromExile}
-                                onChange={(e) =>
+                                onCheckedChange={(castableFromExile) =>
                                     onPatch({
-                                        castableFromExile: e.target.checked,
+                                        castableFromExile,
                                     })
                                 }
-                                className={DEBUG_CHECKBOX_CLASS}
                             />
                             castExile
                         </label>
@@ -312,29 +296,22 @@ export default function DebugScenarioCardFields({
                             legal land-play case and the no-action-at-all
                             case. */}
                         <label className={CHECK_LABEL_CLASS}>
-                            <input
-                                type="checkbox"
+                            <Checkbox
                                 checked={draft.castableFromExileIncludesLand}
-                                onChange={(e) =>
-                                    onPatch({
-                                        castableFromExileIncludesLand:
-                                            e.target.checked,
-                                    })
-                                }
-                                className={DEBUG_CHECKBOX_CLASS}
+                                onCheckedChange={(
+                                    castableFromExileIncludesLand
+                                ) => onPatch({ castableFromExileIncludesLand })}
                             />
                             +land
                         </label>
                         <label className={CHECK_LABEL_CLASS}>
-                            <input
-                                type="checkbox"
+                            <Checkbox
                                 checked={draft.attackedLastTurn}
-                                onChange={(e) =>
+                                onCheckedChange={(attackedLastTurn) =>
                                     onPatch({
-                                        attackedLastTurn: e.target.checked,
+                                        attackedLastTurn,
                                     })
                                 }
-                                className={DEBUG_CHECKBOX_CLASS}
                             />
                             attacked
                         </label>
@@ -345,28 +322,24 @@ export default function DebugScenarioCardFields({
                             is already spent, or whose tap put a triggered
                             ability on the stack (City of Brass). */}
                         <label className={CHECK_LABEL_CLASS}>
-                            <input
-                                type="checkbox"
+                            <Checkbox
                                 checked={draft.manaCommitted}
-                                onChange={(e) =>
+                                onCheckedChange={(manaCommitted) =>
                                     onPatch({
-                                        manaCommitted: e.target.checked,
+                                        manaCommitted,
                                     })
                                 }
-                                className={DEBUG_CHECKBOX_CLASS}
                             />
                             mana spent
                         </label>
                         <label className={CHECK_LABEL_CLASS}>
-                            <input
-                                type="checkbox"
+                            <Checkbox
                                 checked={draft.tapTriggerCommitted}
-                                onChange={(e) =>
+                                onCheckedChange={(tapTriggerCommitted) =>
                                     onPatch({
-                                        tapTriggerCommitted: e.target.checked,
+                                        tapTriggerCommitted,
                                     })
                                 }
-                                className={DEBUG_CHECKBOX_CLASS}
                             />
                             tap trigger
                         </label>
@@ -376,15 +349,13 @@ export default function DebugScenarioCardFields({
                             `tapped`: the permanent may have been tapped or
                             untapped since the step. */}
                         <label className={CHECK_LABEL_CLASS}>
-                            <input
-                                type="checkbox"
+                            <Checkbox
                                 checked={draft.startedTurnUntapped}
-                                onChange={(e) =>
+                                onCheckedChange={(startedTurnUntapped) =>
                                     onPatch({
-                                        startedTurnUntapped: e.target.checked,
+                                        startedTurnUntapped,
                                     })
                                 }
-                                className={DEBUG_CHECKBOX_CLASS}
                             />
                             started untapped
                         </label>

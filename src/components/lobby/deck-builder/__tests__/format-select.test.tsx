@@ -1,13 +1,21 @@
 // Deck Format picker (PRD #509, ADR 0036, issue #510): a required select on
 // create, a read-only label on edit (Format is immutable once chosen).
 import { describe, it, expect, vi } from "vitest";
-import { render, fireEvent } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { DECK_CREATION_FORMATS, FORMAT_RULES } from "@convex/formats";
 import FormatSelect from "../format-select";
+import {
+    fieldText,
+    chooseOption,
+    optionLabels,
+    cleanUpSelectLeftovers,
+} from "@/components/ui/__tests__/select-field.helper";
+
+cleanUpSelectLeftovers();
 
 describe("FormatSelect (ADR 0036)", () => {
-    it("renders a select with an option per registered Format in create mode", () => {
-        const { getByRole, getAllByRole } = render(
+    it("renders a select with an option per registered Format in create mode", async () => {
+        const { getByRole } = render(
             <FormatSelect
                 value="freeform"
                 readOnly={false}
@@ -15,25 +23,24 @@ describe("FormatSelect (ADR 0036)", () => {
             />
         );
         const select = getByRole("combobox", { name: "Deck format" });
-        expect(select).toBeDefined();
-        expect(getAllByRole("option")).toHaveLength(
-            DECK_CREATION_FORMATS.length
+        expect(await optionLabels(select)).toEqual(
+            DECK_CREATION_FORMATS.map((id) => FORMAT_RULES[id].label)
         );
     });
 
-    it("never offers Limited, whose deck only its Event can create", () => {
-        const { getAllByRole } = render(
+    it("never offers Limited, whose deck only its Event can create", async () => {
+        const { getByRole } = render(
             <FormatSelect
                 value="freeform"
                 readOnly={false}
                 onChange={() => {}}
             />
         );
-        const values = getAllByRole("option").map(
-            (option) => (option as HTMLOptionElement).value
+        const labels = await optionLabels(
+            getByRole("combobox", { name: "Deck format" })
         );
-        expect(values).toContain("freeform");
-        expect(values).not.toContain("limited");
+        expect(labels).toContain(FORMAT_RULES.freeform.label);
+        expect(labels).not.toContain(FORMAT_RULES.limited.label);
     });
 
     it("still labels an existing Limited deck read-only", () => {
@@ -51,13 +58,11 @@ describe("FormatSelect (ADR 0036)", () => {
                 onChange={() => {}}
             />
         );
-        const select = getByRole("combobox", {
-            name: "Deck format",
-        }) as HTMLSelectElement;
-        expect(select.value).toBe("old-school");
+        const select = getByRole("combobox", { name: "Deck format" });
+        expect(fieldText(select)).toBe(FORMAT_RULES["old-school"].label);
     });
 
-    it("reports the chosen FormatId on change", () => {
+    it("reports the chosen FormatId on change", async () => {
         const onChange = vi.fn();
         const { getByRole } = render(
             <FormatSelect
@@ -66,9 +71,10 @@ describe("FormatSelect (ADR 0036)", () => {
                 onChange={onChange}
             />
         );
-        fireEvent.change(getByRole("combobox", { name: "Deck format" }), {
-            target: { value: "alpha-40" },
-        });
+        await chooseOption(
+            getByRole("combobox", { name: "Deck format" }),
+            FORMAT_RULES["alpha-40"].label
+        );
         expect(onChange).toHaveBeenCalledWith("alpha-40");
     });
 

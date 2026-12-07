@@ -7,6 +7,7 @@ import DeckStatsButton from "./deck-stats-button";
 import DeckMiniCurve from "./deck-mini-curve";
 import DeckMiniPips from "./deck-mini-pips";
 import type { DeckLegalitySpec, DeckSaveBarSpec } from "./deckBuilderVariant";
+import { Input } from "~/components/ui/input";
 
 export interface DeckBottomBarProps {
     mainCards: ZoneCard[];
@@ -100,14 +101,13 @@ export default function DeckBottomBar({
                 className="flex items-center gap-1.5"
             >
                 {saveBar && (
-                    <input
+                    <Input
                         type="text"
                         value={saveBar.name}
                         onChange={(e) => saveBar.onChangeName(e.target.value)}
                         placeholder="Deck name"
                         aria-label="Deck name"
-                        style={{ minHeight: "var(--control-h)" }}
-                        className="input-field min-w-0 flex-1 px-2 py-1 text-xs"
+                        className="flex-1"
                     />
                 )}
                 {onOpenLands && (

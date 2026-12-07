@@ -9,6 +9,12 @@ import type { LobbyDeck } from "~/lib/deckTypes";
 import { BOT_KNOWS_DECKLIST_LINE } from "~/lib/difficultyLabels";
 import { applyChange, loadSetup, type MatchSetup } from "~/lib/matchSetup";
 import MatchSetupPanes from "../match-setup-panes";
+import {
+    chooseOption,
+    cleanUpSelectLeftovers,
+} from "@/components/ui/__tests__/select-field.helper";
+
+cleanUpSelectLeftovers();
 
 function deck(overrides: Partial<LobbyDeck>): LobbyDeck {
     return {
@@ -169,11 +175,12 @@ describe("Limited Origin (issue #5394)", () => {
         ]);
     });
 
-    it("the origin select narrows the grid to one origin", () => {
+    it("the origin select narrows the grid to one origin", async () => {
         render(<Harness initial={limitedSetup} decks={LIMITED} />);
-        fireEvent.change(screen.getByLabelText("Limited Origin"), {
-            target: { value: "draft:cube:vintage" },
-        });
+        await chooseOption(
+            screen.getByLabelText("Limited Origin"),
+            /^Vintage Cube Draft/
+        );
         expect(gridDecks()).toEqual(["cube-a", "cube-b"]);
     });
 
@@ -207,10 +214,8 @@ describe("Limited Origin under Freeform", () => {
         deck({ presetId: "burn", kind: "user", name: "Burn" }),
     ];
     const originSelect = () => screen.queryByLabelText("Limited Origin");
-    const pickFormat = (value: string) =>
-        fireEvent.change(screen.getByLabelText("Deck Format"), {
-            target: { value },
-        });
+    const pickFormat = (label: string) =>
+        chooseOption(screen.getByLabelText("Deck Format"), label);
     const steps: [string, Partial<MatchSetup>][] = [
         ["your deck", {}],
         ["the opponent's deck", { myDeckId: "burn" }],
@@ -229,31 +234,29 @@ describe("Limited Origin under Freeform", () => {
                     />
                 );
 
-            it("shows the origin select only while Deck Format is Limited", () => {
+            it("shows the origin select only while Deck Format is Limited", async () => {
                 open();
                 expect(originSelect()).toBeNull();
-                pickFormat("limited");
+                await pickFormat("Limited");
                 expect(originSelect()).not.toBeNull();
-                pickFormat("premodern");
+                await pickFormat("Premodern");
                 expect(originSelect()).toBeNull();
             });
 
-            it("narrows the grid, and leaving Limited drops the narrowing", () => {
+            it("narrows the grid, and leaving Limited drops the narrowing", async () => {
                 open();
-                pickFormat("limited");
-                fireEvent.change(originSelect()!, {
-                    target: { value: "draft:cube:vintage" },
-                });
+                await pickFormat("Limited");
+                await chooseOption(originSelect()!, /^Vintage Cube Draft/);
                 expect(gridDecks()).toEqual(["cube-a"]);
-                pickFormat("all");
+                await pickFormat("All Formats");
                 expect(gridDecks()).toHaveLength(4);
-                pickFormat("limited");
+                await pickFormat("Limited");
                 expect(gridDecks()).toHaveLength(3);
             });
 
-            it("shows an illegal Limited deck but cannot select it", () => {
+            it("shows an illegal Limited deck but cannot select it", async () => {
                 open();
-                pickFormat("limited");
+                await pickFormat("Limited");
                 expect(tileButton("alpha-bad").disabled).toBe(true);
                 expect(tileButton("alpha").disabled).toBe(false);
             });

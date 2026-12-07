@@ -7,6 +7,9 @@
 
 import { visibleFieldRows, type DiscriminantKind } from "~/lib/ai/verdict-pair";
 import { DEBUG_INPUT_CLASS } from "./debug-form-styles";
+import SelectField from "~/components/ui/select-field";
+import { Input } from "~/components/ui/input";
+import { Textarea } from "~/components/ui/textarea";
 
 export default function AiDecisionQuizChangeFields({
     kind,
@@ -28,20 +31,15 @@ export default function AiDecisionQuizChangeFields({
                 >
                     {row.label}
                     {row.input === "select" ? (
-                        <select
+                        <SelectField
                             value={fields[row.key] ?? ""}
                             disabled={disabled}
-                            onChange={(e) => onChange(row.key, e.target.value)}
+                            onValueChange={(value) => onChange(row.key, value)}
+                            options={row.options!}
                             className={DEBUG_INPUT_CLASS}
-                        >
-                            {row.options!.map((option) => (
-                                <option key={option.value} value={option.value}>
-                                    {option.label}
-                                </option>
-                            ))}
-                        </select>
+                        />
                     ) : row.input === "textarea" ? (
-                        <textarea
+                        <Textarea
                             value={fields[row.key] ?? ""}
                             disabled={disabled}
                             placeholder={row.placeholder}
@@ -50,7 +48,7 @@ export default function AiDecisionQuizChangeFields({
                             className={`${DEBUG_INPUT_CLASS} font-mono`}
                         />
                     ) : (
-                        <input
+                        <Input
                             type={row.input}
                             value={fields[row.key] ?? ""}
                             disabled={disabled}

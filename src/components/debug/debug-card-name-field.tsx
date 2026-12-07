@@ -3,6 +3,7 @@ import { getAllCardNames } from "@convex/cards/catalogue";
 import { getAllTokenKeys } from "@convex/cards/tokenCatalogue";
 import { hydrateCatalogue, isCatalogueHydrated } from "~/lib/catalogueArtifact";
 import { useCompiledIndex } from "~/hooks/useCompiledIndex";
+import { Input } from "~/components/ui/input";
 
 /** Controlled card-name autocomplete for the debug scenario builder. Unlike
  *  `CardNameInput` (which owns a submit button for a `name-card` choice), this
@@ -91,7 +92,7 @@ export default function DebugCardNameField({
 
     return (
         <div className="relative flex-1">
-            <input
+            <Input
                 type="text"
                 value={value}
                 placeholder={placeholder}
@@ -100,7 +101,7 @@ export default function DebugCardNameField({
                 onFocus={() => setFocused(true)}
                 // Delay blur so a suggestion click registers before the list unmounts.
                 onBlur={() => setTimeout(() => setFocused(false), 120)}
-                className="input-field w-full px-2 py-1 text-xs"
+                className="px-2 text-xs md:text-xs"
             />
             {showList && (
                 <ul className="absolute top-full right-0 left-0 z-10 mt-0.5 max-h-40 overflow-y-auto rounded-sm border border-border-strong bg-surface shadow-xl">

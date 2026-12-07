@@ -9,6 +9,7 @@ import {
 import { clampClockMinutes, type MatchSetup } from "~/lib/matchSetup";
 import { cn } from "~/lib/utils";
 import { Switch } from "~/components/ui/switch";
+import { Input } from "~/components/ui/input";
 
 export default function MatchClockField({
     on,
@@ -39,7 +40,7 @@ export default function MatchClockField({
                         !on && "opacity-40"
                     )}
                 >
-                    <input
+                    <Input
                         type="number"
                         inputMode="numeric"
                         min={MATCH_CLOCK_MIN_MINUTES}
@@ -58,7 +59,7 @@ export default function MatchClockField({
                                 ),
                             });
                         }}
-                        className="w-16 rounded-sm border border-border-subtle/40 bg-surface-elevated/30 px-2 py-1 tabular-nums disabled:cursor-not-allowed"
+                        className="w-16 tabular-nums"
                     />
                     minutes per player, for the whole Match
                 </label>

@@ -19,6 +19,12 @@ import {
 import LimitedDraftPool from "../limited-draft-pool";
 import { resolveDraftDragAction } from "../limitedDraftDrag";
 import { zonePaneDropId } from "~/components/deckbuilder/deckZoneDrag";
+import {
+    chooseOption,
+    cleanUpSelectLeftovers,
+} from "@/components/ui/__tests__/select-field.helper";
+
+cleanUpSelectLeftovers();
 
 const setPoolArrangementEntryMock = vi.fn().mockResolvedValue(null);
 const useMutationMock = vi.fn();
@@ -621,11 +627,9 @@ describe("LimitedDraftPool — view preferences are the draft's own (issue #1632
         );
     }
 
-    it("writes a Grouping change to the DRAFT key and leaves the build view's zones untouched", () => {
+    it("writes a Grouping change to the DRAFT key and leaves the build view's zones untouched", async () => {
         const { getByLabelText } = renderPool();
-        fireEvent.change(getByLabelText("Pool grouping"), {
-            target: { value: "color" },
-        });
+        await chooseOption(getByLabelText("Pool grouping"), "Colour");
         expect(window.localStorage.getItem(GROUPING_KEY + "draft")).toBe(
             '"color"'
         );
@@ -633,11 +637,9 @@ describe("LimitedDraftPool — view preferences are the draft's own (issue #1632
         expect(window.localStorage.getItem(GROUPING_KEY + "side")).toBeNull();
     });
 
-    it("writes an Ordering change to the DRAFT key too", () => {
+    it("writes an Ordering change to the DRAFT key too", async () => {
         const { getByLabelText } = renderPool();
-        fireEvent.change(getByLabelText("Pool ordering"), {
-            target: { value: "mv" },
-        });
+        await chooseOption(getByLabelText("Pool ordering"), "Mana Value");
         expect(window.localStorage.getItem(ORDERING_KEY + "draft")).toBe(
             '"mv"'
         );
@@ -655,7 +657,7 @@ describe("LimitedDraftPool — view preferences are the draft's own (issue #1632
         expect(queryByText("MV 1")).toBeNull();
     });
 
-    it("a Grouping change re-buckets the Pool live, and every Card Pin survives it (ADR 0075 §3)", () => {
+    it("a Grouping change re-buckets the Pool live, and every Card Pin survives it (ADR 0075 §3)", async () => {
         const view = projectLimitedEvent(
             eventRow([{ poolIndex: 0, pins: { mv: "mv:6" } }]),
             "user1"
@@ -674,14 +676,10 @@ describe("LimitedDraftPool — view preferences are the draft's own (issue #1632
             ).queryAllByTitle(/Move Lightning Bolt to Sideboard/).length;
 
         expect(boltsIn("mv:6")).toBe(1);
-        fireEvent.change(getByLabelText("Pool grouping"), {
-            target: { value: "color" },
-        });
+        await chooseOption(getByLabelText("Pool grouping"), "Colour");
         // The `mv` Pin is namespaced, so the colour view buckets by colour…
         expect(boltsIn("color:R")).toBe(2);
-        fireEvent.change(getByLabelText("Pool grouping"), {
-            target: { value: "mv" },
-        });
+        await chooseOption(getByLabelText("Pool grouping"), "Mana Value");
         // …and flipping back finds the arrangement exactly as it was.
         expect(boltsIn("mv:6")).toBe(1);
     });

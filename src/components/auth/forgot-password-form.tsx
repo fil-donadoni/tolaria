@@ -10,6 +10,7 @@ import {
 import { Banner } from "~/components/ui/banner";
 import { Button } from "~/components/ui/button";
 import { friendlyAuthError, isUnknownAccountError } from "~/lib/auth-errors";
+import { Input } from "~/components/ui/input";
 
 /**
  * `request` asks for the address; `verify` takes the emailed code plus the new
@@ -145,7 +146,7 @@ export function ForgotPasswordForm({ onCancel }: { onCancel: () => void }) {
                     {step === "request" ? (
                         <label className="flex flex-col gap-1.5">
                             <span className="text-label">Email</span>
-                            <input
+                            <Input
                                 type="email"
                                 autoComplete="email"
                                 required
@@ -154,7 +155,6 @@ export function ForgotPasswordForm({ onCancel }: { onCancel: () => void }) {
                                 onChange={(e) =>
                                     setEmail(e.currentTarget.value)
                                 }
-                                className="input-field"
                             />
                         </label>
                     ) : (
@@ -163,7 +163,7 @@ export function ForgotPasswordForm({ onCancel }: { onCancel: () => void }) {
                                 <span className="text-label">
                                     Verification code
                                 </span>
-                                <input
+                                <Input
                                     type="text"
                                     inputMode="numeric"
                                     pattern="[0-9]*"
@@ -183,13 +183,13 @@ export function ForgotPasswordForm({ onCancel }: { onCancel: () => void }) {
                                             )
                                         )
                                     }
-                                    className="input-field font-mono tracking-[0.3em]"
+                                    className="font-mono tracking-[0.3em]"
                                 />
                             </label>
 
                             <label className="flex flex-col gap-1.5">
                                 <span className="text-label">New password</span>
-                                <input
+                                <Input
                                     type="password"
                                     autoComplete="new-password"
                                     required
@@ -197,7 +197,6 @@ export function ForgotPasswordForm({ onCancel }: { onCancel: () => void }) {
                                     onChange={(e) =>
                                         setNewPassword(e.currentTarget.value)
                                     }
-                                    className="input-field"
                                 />
                             </label>
 
@@ -205,7 +204,7 @@ export function ForgotPasswordForm({ onCancel }: { onCancel: () => void }) {
                                 <span className="text-label">
                                     Confirm new password
                                 </span>
-                                <input
+                                <Input
                                     type="password"
                                     autoComplete="new-password"
                                     required
@@ -215,7 +214,6 @@ export function ForgotPasswordForm({ onCancel }: { onCancel: () => void }) {
                                             e.currentTarget.value
                                         )
                                     }
-                                    className="input-field"
                                 />
                             </label>
                         </>

@@ -1,5 +1,6 @@
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
+import SelectField from "~/components/ui/select-field";
 
 interface CubeFilterProps {
     /** Selected cube slug, or `""` for no cube. */
@@ -30,25 +31,25 @@ export default function CubeFilter({
     return (
         <label className="flex items-center gap-2 text-sm">
             <span className="type-label text-text-muted">Cube</span>
-            <select
+            <SelectField
                 value={value}
-                onChange={(e) => onChange(e.target.value)}
+                onValueChange={onChange}
                 disabled={disabled}
                 title={
                     disabled
                         ? "Cube is unavailable while the deck's Format is fixed to a non-Freeform format"
                         : undefined
                 }
-                className="input-field px-2 py-1 disabled:cursor-not-allowed disabled:opacity-50"
+                options={[
+                    { value: "", label: "None" },
+                    ...cubes.map((cube) => ({
+                        value: cube.slug as string,
+                        label: `${cube.name} (${cube.count})`,
+                    })),
+                ]}
+                className="w-auto"
                 aria-label="Cube filter"
-            >
-                <option value="">None</option>
-                {cubes.map((cube) => (
-                    <option key={cube.slug} value={cube.slug}>
-                        {cube.name} ({cube.count})
-                    </option>
-                ))}
-            </select>
+            />
         </label>
     );
 }

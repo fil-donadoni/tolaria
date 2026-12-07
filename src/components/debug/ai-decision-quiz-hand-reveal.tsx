@@ -11,6 +11,7 @@ import {
     HAND_REVEAL_CONSENT,
     HAND_REVEAL_LABEL,
 } from "./ai-decision-quiz-copy";
+import { Checkbox } from "~/components/ui/checkbox";
 
 export default function AiDecisionQuizHandReveal({
     revealed,
@@ -24,11 +25,10 @@ export default function AiDecisionQuizHandReveal({
     const consentId = useId();
     return (
         <label className="flex items-start gap-1.5 rounded-sm border border-signal-pending/40 px-1.5 py-1 text-[10px] leading-snug">
-            <input
-                type="checkbox"
+            <Checkbox
                 checked={revealed}
                 disabled={disabled}
-                onChange={(event) => onChange(event.target.checked)}
+                onCheckedChange={onChange}
                 aria-describedby={consentId}
                 className="mt-0.5 shrink-0"
             />

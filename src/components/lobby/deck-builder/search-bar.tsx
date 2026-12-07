@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { acceptsShortcut } from "~/lib/keyboard-shortcuts";
 import { CloseButton } from "~/components/ui/close-button";
+import { Input } from "~/components/ui/input";
 
 interface SearchBarProps {
     value: string;
@@ -41,7 +42,7 @@ export default function SearchBar({
 
     return (
         <div className="relative min-w-0 flex-1 overflow-hidden">
-            <input
+            <Input
                 ref={inputRef}
                 type="text"
                 aria-label="Search cards"
@@ -54,7 +55,7 @@ export default function SearchBar({
                 autoCorrect="off"
                 autoCapitalize="off"
                 spellCheck={false}
-                className="input-field w-full"
+                className="pr-9"
             />
             {value.length > 0 && (
                 <CloseButton

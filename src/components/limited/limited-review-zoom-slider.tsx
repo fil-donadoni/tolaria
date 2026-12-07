@@ -1,4 +1,5 @@
 import { ZoomIn, ZoomOut } from "lucide-react";
+import { Slider } from "~/components/ui/slider";
 
 export const REVIEW_ZOOM_MIN = 70;
 export const REVIEW_ZOOM_MAX = 220;
@@ -14,19 +15,18 @@ export default function LimitedReviewZoomSlider({
     onChange: (value: number) => void;
 }) {
     return (
-        <label className="flex items-center gap-2 text-text-muted">
+        <div className="flex items-center gap-2 text-text-muted">
             <ZoomOut className="size-4 shrink-0" aria-hidden />
-            <input
-                type="range"
+            <Slider
                 min={REVIEW_ZOOM_MIN}
                 max={REVIEW_ZOOM_MAX}
                 step={5}
                 value={value}
-                onChange={(e) => onChange(Number(e.target.value))}
+                onValueChange={(next) => onChange(next as number)}
                 aria-label="Card size"
-                className="h-1 w-24 cursor-pointer accent-(--color-accent) sm:w-32"
+                className="w-24 sm:w-32"
             />
             <ZoomIn className="size-4 shrink-0" aria-hidden />
-        </label>
+        </div>
     );
 }

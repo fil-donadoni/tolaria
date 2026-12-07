@@ -1,4 +1,5 @@
 import type { OrderingKind } from "@convex/deckLayout";
+import SelectField from "~/components/ui/select-field";
 
 /** In render/option order. `name` is the engine's own default
  *  (`createColumnLayout`, `convex/deckLayout.ts`). */
@@ -34,18 +35,13 @@ export default function ZoneOrderingSelect({
     return (
         <label className="flex items-center gap-1 text-xs text-text-muted">
             <span className="tracking-wide">Order</span>
-            <select
+            <SelectField<OrderingKind>
                 value={value}
-                onChange={(e) => onChange(e.target.value as OrderingKind)}
-                className="input-field px-1 py-0.5 text-xs"
+                onValueChange={onChange}
+                options={ORDERING_OPTIONS}
+                className="w-auto text-xs"
                 aria-label={`${zoneLabel} ordering`}
-            >
-                {ORDERING_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                    </option>
-                ))}
-            </select>
+            />
         </label>
     );
 }
