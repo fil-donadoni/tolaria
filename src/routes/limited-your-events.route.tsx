@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import LoadingScreen from "~/components/ui/loading-screen";
+import LoadingState from "~/components/ui/loading-state";
+import PageContainer from "~/components/ui/page-container";
 import { useDocumentTitle } from "~/hooks/useDocumentTitle";
 
 /** `/limited/events` (issue #2590) — retired as its own page, kept as a
@@ -14,7 +15,8 @@ import { useDocumentTitle } from "~/hooks/useDocumentTitle";
  *  `useDraftRoomRedirect`): there is no "stay put after leaving" concern here
  *  — the route has nothing else to offer, ever, so every visit redirects.
  *
- *  Renders `LoadingScreen` rather than `null` while the effect fires so the
+ *  Renders a `PageContainer` with the loading state rather
+ *  than `null` while the effect fires so the
  *  route still has a static root element (the shell-height census in
  *  `shell-height-claims.guard.test.tsx` asserts every registered route root
  *  reaches the bottom of its own content) and so a slow navigation shows
@@ -36,5 +38,9 @@ export default function LimitedYourEventsRoute() {
         });
     }, [navigate, label]);
 
-    return <LoadingScreen />;
+    return (
+        <PageContainer title="Your Limited Events">
+            <LoadingState label="Opening Limited Events" />
+        </PageContainer>
+    );
 }

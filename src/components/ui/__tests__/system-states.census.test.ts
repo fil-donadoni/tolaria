@@ -23,6 +23,7 @@ const COMPONENT_MODULE: Record<string, string> = {
     EmptyState: "empty-state",
     ErrorState: "error-state",
     LoadingScreen: "loading-screen",
+    LoadingState: "loading-state",
     OfflineBanner: "offline-banner",
 };
 
@@ -47,7 +48,11 @@ function usesComponent(source: string, componentName: string): boolean {
     return importsIt && rendersIt;
 }
 
-type RequiredComponent = "EmptyState" | "ErrorState" | "LoadingScreen";
+type RequiredComponent =
+    | "EmptyState"
+    | "ErrorState"
+    | "LoadingScreen"
+    | "LoadingState";
 
 type SurfaceRow = {
     surface: string;
@@ -68,7 +73,7 @@ const SURFACES: SurfaceRow[] = [
     {
         surface: "Lobby",
         file: "src/components/lobby/lobby.tsx",
-        requires: ["LoadingScreen"],
+        requires: ["LoadingState"],
     },
     {
         surface: "Decks (deck list)",
@@ -88,12 +93,12 @@ const SURFACES: SurfaceRow[] = [
         // lives), so this row narrows to the page's OWN loading moment.
         surface: "Limited list — events page (loading)",
         file: "src/components/limited/limited-events-page.tsx",
-        requires: ["LoadingScreen"],
+        requires: ["LoadingState"],
     },
     {
         surface: "Antechamber (join game)",
         file: "src/components/join/join-game.tsx",
-        requires: ["LoadingScreen", "ErrorState"],
+        requires: ["LoadingState", "ErrorState"],
     },
     {
         surface: "Pool deck builder (Limited)",
@@ -113,7 +118,7 @@ const SURFACES: SurfaceRow[] = [
     {
         surface: "Draft Room — event shell (the event page it is entered from)",
         file: "src/components/limited/limited-event-detail.tsx",
-        requires: ["LoadingScreen", "ErrorState"],
+        requires: ["LoadingState", "ErrorState"],
     },
     {
         surface: "Draft Room — room (/limited/$eventId/draft)",

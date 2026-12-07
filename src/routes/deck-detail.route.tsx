@@ -3,6 +3,8 @@ import { useNavigate, useParams } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import DeckDetail from "~/components/lobby/deck-detail";
+import LoadingState from "~/components/ui/loading-state";
+import PageContainer from "~/components/ui/page-container";
 import { useCurrentUser } from "~/hooks/useCurrentUser";
 import { useDocumentTitle } from "~/hooks/useDocumentTitle";
 import { usePageVisible } from "~/hooks/usePageVisible";
@@ -50,11 +52,16 @@ export default function DeckDetailRoute() {
         }
     }, [deck, presetDecks, userDecks, navigate]);
 
+    const goHome = () => void navigate({ to: "/" });
+
     if (presetDecks === undefined || userDecks === undefined) {
         return (
-            <div className="flex min-h-full items-center justify-center text-text">
-                Loading...
-            </div>
+            <PageContainer
+                title="Deck"
+                back={{ label: "Back", onBack: goHome }}
+            >
+                <LoadingState label="Loading the deck" />
+            </PageContainer>
         );
     }
 

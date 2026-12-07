@@ -223,14 +223,12 @@ describe("no component under the shared header claims a whole viewport height (i
     });
 
     it("the fixed state screens claim the shell's remainder instead", () => {
-        // The four sites issue #2274 names: the shared loading screen, the join
-        // antechamber shell, and the deck-builder / deck-detail route branches.
+        // The sites issue #2274 names: the shared loading screen, the join
+        // page, and the deck-builder / deck-detail route branches. The join
+        // and deck-detail pages claim it through `PageContainer` now.
         for (const rel of [
             "components/ui/loading-screen.tsx",
-            "components/join/join-antechamber-shell.tsx",
-            "components/join/join-game.tsx",
             "routes/deck-builder.route.tsx",
-            "routes/deck-detail.route.tsx",
         ]) {
             const file = SOURCE_FILES.find((f) => f.rel === rel)!;
             expect(file, `${rel} not found`).toBeTruthy();
@@ -600,11 +598,14 @@ function deckBuilderShellRoot(wrapperRel: string): RouteRootFile {
 
 /** A page rendered through the page model (PRD #11621 §E, issue #11635):
  *  `PageContainer` supplies the root element `<main>` lays out, the page
- *  file is the wrapper that mounts it. */
-function pageContainerRoot(wrapperRel: string): RouteRootFile {
+ *  file(s) are the wrappers that mount it. */
+function pageContainerRoot(...wrapperRels: string[]): RouteRootFile {
     return {
         rel: "components/ui/page-container.tsx",
-        renderedThrough: [{ rel: wrapperRel, component: "PageContainer" }],
+        renderedThrough: wrapperRels.map((rel) => ({
+            rel,
+            component: "PageContainer",
+        })),
     };
 }
 
@@ -621,10 +622,7 @@ const ROUTE_ROOTS: Record<
 > = {
     LobbyRoute: {
         routePath: "/",
-        files: [
-            { rel: "components/lobby/lobby.tsx" },
-            { rel: "components/ui/loading-screen.tsx" },
-        ],
+        files: [pageContainerRoot("components/lobby/lobby.tsx")],
     },
     DeckBuilderRoute: {
         routePath: "/decks/create",
@@ -637,34 +635,46 @@ const ROUTE_ROOTS: Record<
     },
     DeckDetailRoute: {
         routePath: "/decks/some-slug",
+        // The route returns `PageContainer` while the decks load and
+        // `DeckDetail` (itself a `PageContainer`) once they have.
         files: [
-            { rel: "routes/deck-detail.route.tsx" },
-            { rel: "components/lobby/deck-detail.tsx" },
+            {
+                rel: "components/ui/page-container.tsx",
+                renderedThrough: [
+                    {
+                        rel: "routes/deck-detail.route.tsx",
+                        component: "PageContainer",
+                    },
+                    {
+                        rel: "routes/deck-detail.route.tsx",
+                        component: "DeckDetail",
+                    },
+                    {
+                        rel: "components/lobby/deck-detail.tsx",
+                        component: "PageContainer",
+                    },
+                ],
+            },
         ],
     },
     JoinRoute: {
         routePath: "/join/abc123",
-        files: [
-            { rel: "components/join/join-game.tsx" },
-            { rel: "components/join/join-antechamber-shell.tsx" },
-            { rel: "components/ui/loading-screen.tsx" },
-        ],
+        files: [pageContainerRoot("components/join/join-game.tsx")],
     },
     LimitedEventsRoute: {
         routePath: "/limited",
         files: [
-            { rel: "components/limited/limited-events-page.tsx" },
-            { rel: "components/ui/loading-screen.tsx" },
+            pageContainerRoot("components/limited/limited-events-page.tsx"),
         ],
     },
     LimitedYourEventsRoute: {
         // Redirect stub (issue #2590): the your-events page was absorbed
         // into the merged `/limited` list in the hub, so this
-        // route renders NOTHING of its own — just `LoadingScreen` while a
-        // `useEffect` redirects to `/limited`
+        // route renders NOTHING of its own — just the page model's loading
+        // state while a `useEffect` redirects to `/limited`
         // (`limited-your-events.route.tsx`).
         routePath: "/limited/events",
-        files: [{ rel: "components/ui/loading-screen.tsx" }],
+        files: [pageContainerRoot("routes/limited-your-events.route.tsx")],
     },
     LimitedDecksRoute: {
         routePath: "/limited/decks",
@@ -677,8 +687,7 @@ const ROUTE_ROOTS: Record<
     LimitedEventDetailRoute: {
         routePath: "/limited/abc123",
         files: [
-            { rel: "components/limited/limited-event-page-frame.tsx" },
-            { rel: "components/ui/loading-screen.tsx" },
+            pageContainerRoot("components/limited/limited-event-detail.tsx"),
         ],
     },
     LimitedDraftRoomRoute: {
@@ -794,16 +803,16 @@ const ROUTE_ROOTS: Record<
         files: [pageContainerRoot("routes/settings.route.tsx")],
     },
     MatchSetupRoute: {
-        // PRD #5334 / issue #5340: the Constructed setup flow. Same
-        // `min-h-full` claim as the lobby root it branches from.
+        // PRD #5334 / issue #5340: the Constructed setup flow, through the
+        // page model (issue #11636).
         routePath: "/play/constructed",
-        files: [{ rel: "routes/match-setup.route.tsx" }],
+        files: [pageContainerRoot("routes/match-setup.route.tsx")],
     },
     LimitedNewRoute: {
-        // PRD #5383 / issue #5387: the Limited setup flow. Same `min-h-full`
-        // claim as the Constructed setup route it is shaped like.
+        // PRD #5383 / issue #5387: the Limited setup flow, through the page
+        // model (issue #11636).
         routePath: "/limited/new",
-        files: [{ rel: "routes/limited-new.route.tsx" }],
+        files: [pageContainerRoot("routes/limited-new.route.tsx")],
     },
     NotFoundPage: {
         routePath: "/no-such-route",
@@ -936,11 +945,17 @@ describe("every route root reaches its own bottom, at every desktop height (issu
                         roots.length,
                         `${component}: ${hop.rel} returns no element at all — it cannot be the wrapper that mounts <${hop.component}>`
                     ).toBeGreaterThan(0);
+                    // A wrapper may hand off to more than one component (a
+                    // loading branch and a loaded branch): every tag it
+                    // returns must be one the file declares for this wrapper.
+                    const declared = (file.renderedThrough ?? [])
+                        .filter((h) => h.rel === hop.rel)
+                        .map((h) => h.component);
                     for (const root of roots) {
                         expect(
-                            root.tag,
+                            declared,
                             `${component}: ${hop.rel}:${root.line} returns <${root.tag}>, not <${hop.component}> — that element IS a route root and must be registered as one rather than followed through`
-                        ).toBe(hop.component);
+                        ).toContain(root.tag);
                         expect(
                             staticClassName(root.text),
                             `${component}: ${hop.rel}:${root.line} gives <${hop.component}> a className of its own, so ${file.rel}'s root is no longer what <main> lays out`

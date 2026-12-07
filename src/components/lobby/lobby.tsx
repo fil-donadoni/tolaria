@@ -18,7 +18,8 @@ import { storeSession } from "~/lib/session";
 import type { FormatId } from "@convex/formats";
 import { LOBBY_BG } from "~/components/ui/ambient-backgrounds";
 import { Banner } from "~/components/ui/banner";
-import LoadingScreen from "~/components/ui/loading-screen";
+import LoadingState from "~/components/ui/loading-state";
+import PageContainer from "~/components/ui/page-container";
 import SurfaceReadyMarker from "~/components/ui/surface-ready-marker";
 import LobbyFooter from "~/components/legal/lobby-footer";
 import { cn } from "~/lib/utils";
@@ -26,11 +27,13 @@ import ActiveGameNotice from "./active-game-notice";
 import HomeArtCard from "./home-art-card";
 import HomeDecksSection from "./home-decks-section";
 import LastMatchTile from "./last-match-tile";
-import LobbyBackground from "./lobby-background";
 import YourTablesSection from "./your-tables-section";
 
 /** The two Play tiles' art: local lobby frames, deterministic offline. */
 const PLAY_ART = { constructed: LOBBY_BG[4], limited: LOBBY_BG[5] } as const;
+
+const TITLE = "Lobby";
+const SUBTITLE = "Replay your last match, start a new one, or pick up a table.";
 
 function Lobby() {
     const navigate = useNavigate();
@@ -66,7 +69,11 @@ function Lobby() {
         user === undefined ||
         myLimitedEvents === undefined
     ) {
-        return <LoadingScreen />;
+        return (
+            <PageContainer title={TITLE} subtitle={SUBTITLE}>
+                <LoadingState label="Loading the lobby" />
+            </PageContainer>
+        );
     }
 
     // The flow's own remembered setup, reconciled exactly as the flow does,
@@ -106,77 +113,65 @@ function Lobby() {
     );
 
     return (
-        // NO `overflow-hidden` here (issue #2274): this root is a flex ITEM
-        // of the shell's scrolling `<main>`, and hiding its overflow would
-        // drop its `min-height: auto` floor and CLIP a home taller than the
-        // viewport instead of letting `<main>` scroll to its footer.
-        // `min-h-full` is the claim — the shell's remainder as a floor.
-        // `shell-height-claims.guard.test.tsx` re-derives this className.
-        <div className="relative min-h-full bg-surface-base text-text">
+        <PageContainer title={TITLE} subtitle={SUBTITLE}>
             <SurfaceReadyMarker />
-            <LobbyBackground />
-            <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-4">
-                {activeGame && user && (
-                    <ActiveGameNotice
-                        activeGame={activeGame}
-                        userId={user._id}
+            {activeGame && user && (
+                <ActiveGameNotice activeGame={activeGame} userId={user._id} />
+            )}
+            {error && <Banner tone="danger">{error}</Banner>}
+
+            <div className="grid grid-cols-2 gap-3 md:auto-rows-[9rem] md:grid-cols-4">
+                {lastMatch && (
+                    <LastMatchTile
+                        view={lastMatch}
+                        onPlayAgain={playAgain}
+                        onChangeSetup={openFlow}
+                        busy={busy}
+                        blocked={!!activeGame}
+                        className="col-span-2 h-[240px] md:row-span-2 md:h-auto"
                     />
                 )}
-                {error && <Banner tone="danger">{error}</Banner>}
-
-                <div className="grid grid-cols-2 gap-3 md:auto-rows-[9rem] md:grid-cols-4">
-                    {lastMatch && (
-                        <LastMatchTile
-                            view={lastMatch}
-                            onPlayAgain={playAgain}
-                            onChangeSetup={openFlow}
-                            busy={busy}
-                            blocked={!!activeGame}
-                            className="col-span-2 h-[240px] md:row-span-2 md:h-auto"
-                        />
-                    )}
-                    {/* `contents`: the Play tiles are cells of the same grid
+                {/* `contents`: the Play tiles are cells of the same grid
                         as Last Match, the wrapper only names the section. */}
-                    <div data-home-section="play" className="contents">
-                        <HomeArtCard
-                            art={{ image: PLAY_ART.constructed }}
-                            chip="Play"
-                            title="Constructed"
-                            line="vs Bot · Solo · Human"
-                            titleClass="type-section-title md:type-page-title"
-                            className={playTile}
-                            onClick={openFlow}
-                            seam={{ "data-home-play": "constructed" }}
-                        />
-                        <HomeArtCard
-                            art={{ image: PLAY_ART.limited }}
-                            chip="Play"
-                            title="Limited"
-                            line="Sealed · Draft events"
-                            titleClass="type-section-title md:type-page-title"
-                            className={playTile}
-                            onClick={() => void navigate({ to: "/limited" })}
-                            seam={{ "data-home-play": "limited" }}
-                        />
-                    </div>
+                <div data-home-section="play" className="contents">
+                    <HomeArtCard
+                        art={{ image: PLAY_ART.constructed }}
+                        chip="Play"
+                        title="Constructed"
+                        line="vs Bot · Solo · Human"
+                        titleClass="type-section-title md:type-page-title"
+                        className={playTile}
+                        onClick={openFlow}
+                        seam={{ "data-home-play": "constructed" }}
+                    />
+                    <HomeArtCard
+                        art={{ image: PLAY_ART.limited }}
+                        chip="Play"
+                        title="Limited"
+                        line="Sealed · Draft events"
+                        titleClass="type-section-title md:type-page-title"
+                        className={playTile}
+                        onClick={() => void navigate({ to: "/limited" })}
+                        seam={{ "data-home-play": "limited" }}
+                    />
                 </div>
-
-                <YourTablesSection rows={tables} onOpen={openTable} />
-
-                <HomeDecksSection
-                    decks={decks}
-                    onOpen={(presetId) =>
-                        void navigate({
-                            to: "/decks/$slug",
-                            params: { slug: presetId },
-                        })
-                    }
-                    onNew={newDeck}
-                />
-
-                <LobbyFooter />
             </div>
-        </div>
+
+            <YourTablesSection rows={tables} onOpen={openTable} />
+
+            <HomeDecksSection
+                decks={decks}
+                onOpen={(presetId) =>
+                    void navigate({
+                        to: "/decks/$slug",
+                        params: { slug: presetId },
+                    })
+                }
+                onNew={newDeck}
+            />
+
+            <LobbyFooter />
+        </PageContainer>
     );
 }
 

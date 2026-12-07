@@ -17,7 +17,7 @@ import {
     type LimitedSetup,
 } from "~/lib/limited/limitedSetup";
 import { extractMutationErrorMessage } from "~/lib/mutation-error";
-import LoadingScreen from "~/components/ui/loading-screen";
+import LoadingState from "~/components/ui/loading-state";
 import LimitedSetupPanes from "./limited-setup-panes";
 
 export default function LimitedSetupFlow() {
@@ -36,7 +36,8 @@ export default function LimitedSetupFlow() {
         [stored, sources]
     );
 
-    if (packSources === undefined) return <LoadingScreen />;
+    if (packSources === undefined)
+        return <LoadingState label="Loading the setup" />;
 
     const payload = createPayload(setup, sources);
 
