@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 574;
+export const UNGUARDED_SMOKE_SITES_CEILING = 573;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -396,7 +396,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Powder Keg (4d9715c2-9036-4ae2-a5b4-1b190d50c963) ability "powder-keg-detonate"',
     'Power Armor (ed1981dd-c0f3-4e9d-a1f1-8bea823326ef) ability "power-armor-pump"',
     'Power Leak (ccc982b6-35b2-4e33-ace2-86cb79123e4f) ability "power-leak-upkeep"',
-    "Price of Progress (8e5283db-3e22-4862-9d95-56d03d09c2ae)",
     "Prismatic Ending (825969b9-3c70-4fca-8cab-696e9ca7cdb2)",
     'Proft\'s Eidetic Memory (af5b29b3-974c-4200-8df8-b072c11e1600) ability "profts-eidetic-memory-combat"',
     'Protective Sphere (ef5ef13e-1cf0-42a9-95d0-30ade254d6a8) ability "protective-sphere-prevent"',
