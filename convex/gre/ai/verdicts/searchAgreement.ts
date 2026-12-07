@@ -14,7 +14,10 @@
 // is a measurement, and the verdicts it names are what a root rule or a term
 // has to answer for.
 
-import { moveKey, searchWithTrace } from "../../search";
+import { moveKey, playbookRootCandidates, searchWithTrace } from "../../search";
+import type { DeckKnowledgeBySeat } from "../../deckKnowledge";
+import type { Playbook } from "../playbook/consult";
+import { getSearchVariant, resolveEvalWeights } from "../searchVariant";
 import type { Move } from "../../moves";
 import type { GameState } from "../../state";
 import { makeInterchangeableKeyer } from "../interchangeable";
@@ -56,6 +59,30 @@ export type VerdictSearchRow = {
      *  weight, so it is not searched (`seeds` 0) and every tally leaves it
      *  out, counting it on its own line. */
     indifferent?: true;
+    /** Wall-clock milliseconds the searches took, every seed together: a
+     *  cost reading, never an input to a pick. */
+    searchMs?: number;
+    /** What a Playbook handed to the run proposed here (ADR 0187). */
+    playbook?: VerdictPlaybookReading;
+};
+
+/** The Playbook's first proposal on a verdict's position, read once, with no
+ *  search behind it — and, per seed, whether the search played it. */
+export type VerdictPlaybookReading = {
+    /** The verdict candidate the proposal is, or `null`: nothing proposed,
+     *  or a move that is none of the verdict's candidates. */
+    proposed: number | null;
+    /** "Playbook alone": the proposal, taken as the pick, agrees with the
+     *  verdict (`agreesWithVerdict`). `false` when nothing is proposed. */
+    agrees: boolean;
+    /** L1 to the nearest entry read, or `null` with no proposal. */
+    nearestDistance: number | null;
+    /** Entries supporting the proposed move. */
+    support: number;
+    /** Wall-clock milliseconds the question took, in memory. */
+    ms: number;
+    /** Per seed: the search's pick is the proposed move. */
+    pickIsProposal: boolean[];
 };
 
 /**
@@ -70,7 +97,13 @@ export type VerdictSearchRow = {
  */
 export function searchVerdict(
     verdict: Verdict,
-    budget: VerdictSearchBudget
+    budget: VerdictSearchBudget,
+    // ADR 0187 — a Playbook to read the position with. It is asked once,
+    // before any seed, and its proposal is read against the verdict and each
+    // seed's pick. The SEARCH is handed it only when the run's weights give
+    // it a pull (`playbookRootWeight` above 0, a search variant): at 0 the
+    // searches are today's, byte for byte, and the reading is beside them.
+    playbook?: Playbook
 ): VerdictSearchRow {
     const cls = verdictDecisionClass(verdict) ?? "unclassified";
     const base = {
@@ -89,7 +122,13 @@ export function searchVerdict(
         return { ...base, timing, error: pairs.error };
     }
 
+    const steer =
+        playbook !== undefined &&
+        resolveEvalWeights(getSearchVariant()).playbookRootWeight > 0;
+    let reading: VerdictPlaybookReading | undefined;
+    let proposedMove: Move | null = null;
     let agreed = 0;
+    let searchMs = 0;
     const picks: string[] = [];
     const seedList = budget.seeds;
     for (let i = 0; i < seedList.length; i++) {
@@ -100,18 +139,93 @@ export function searchVerdict(
         if ("error" in resolved) {
             return { ...base, timing, error: resolved.error };
         }
+        const deckKnowledge = bladeDeckKnowledge(
+            state,
+            scenarioOfVerdict(verdict)
+        );
+        if (playbook && reading === undefined) {
+            const asked = askPlaybook(
+                verdict,
+                playbook,
+                state,
+                botId,
+                resolved.moves,
+                deckKnowledge
+            );
+            reading = asked.reading;
+            proposedMove = asked.move;
+        }
+        const started = performance.now();
         const { move } = searchWithTrace(
             state,
             botId,
             { iterations: budget.iterations },
             seed,
-            bladeDeckKnowledge(state, scenarioOfVerdict(verdict))
+            deckKnowledge,
+            undefined,
+            undefined,
+            steer ? playbook : undefined
         );
+        searchMs += performance.now() - started;
         picks.push(move ? describeMove(move, state) : "(no move)");
         const index = move ? candidateIndexOf(state, resolved.moves, move) : -1;
         if (index >= 0 && agreesWithVerdict(verdict, index)) agreed++;
+        if (reading) {
+            reading.pickIsProposal.push(
+                move !== null &&
+                    proposedMove !== null &&
+                    candidateIndexOf(state, [proposedMove], move) === 0
+            );
+        }
     }
-    return { ...base, timing, agreed, picks };
+    return {
+        ...base,
+        timing,
+        agreed,
+        picks,
+        searchMs: Math.round(searchMs),
+        ...(reading ? { playbook: reading } : {}),
+    };
+}
+
+/** Ask `playbook` the question the search would ask on this position — the
+ *  real root's candidates (`playbookRootCandidates`) — and read its first
+ *  proposal against the verdict. */
+function askPlaybook(
+    verdict: Verdict,
+    playbook: Playbook,
+    state: GameState,
+    botId: string,
+    verdictMoves: readonly Move[],
+    deckKnowledge: DeckKnowledgeBySeat | undefined
+): { reading: VerdictPlaybookReading; move: Move | null } {
+    const started = performance.now();
+    const root = playbookRootCandidates(state, botId, deckKnowledge);
+    const proposal = root
+        ? playbook.propose({
+              state: root.state,
+              seatId: botId,
+              moves: root.moves,
+              deckKnowledge,
+          })
+        : null;
+    const ms = performance.now() - started;
+    const move =
+        root && proposal && proposal.index >= 0
+            ? (root.moves[proposal.index] ?? null)
+            : null;
+    const index = move ? candidateIndexOf(state, verdictMoves, move) : -1;
+    return {
+        move,
+        reading: {
+            proposed: index >= 0 ? index : null,
+            agrees: index >= 0 && agreesWithVerdict(verdict, index),
+            nearestDistance: move ? (proposal?.nearestDistance ?? null) : null,
+            support: move ? (proposal?.support.length ?? 0) : 0,
+            ms: Math.round(ms * 10) / 10,
+            pickIsProposal: [],
+        },
+    };
 }
 
 function candidateIndexOf(
@@ -268,5 +382,82 @@ export function formatHeldOutPickAgreement(
             `    ${cls.padEnd(16)} : ${verdictTally(searched.filter((r) => r.class === cls))}`
         );
     }
+    return out.join("\n");
+}
+
+/** The Playbook's reading of a held-out run (ADR 0187), beside its pick
+ *  agreement: "Playbook alone" — the first proposal taken as the pick, no
+ *  search, a verdict with no proposal a miss — with the answered share, per
+ *  Decision Class; then how often the search played the proposal, by the
+ *  distance to the nearest entry (quartiles of this run's distances); then
+ *  what asking and searching cost. Rows with no reading are left out. */
+export function formatPlaybookReading(
+    rows: readonly VerdictSearchRow[]
+): string {
+    const read = rows.filter(
+        (r): r is VerdictSearchRow & { playbook: VerdictPlaybookReading } =>
+            r.indifferent !== true &&
+            r.error === undefined &&
+            r.playbook !== undefined
+    );
+    const pct = (a: number, n: number) =>
+        n === 0 ? "—" : `${a}/${n} (${((100 * a) / n).toFixed(1)}%)`;
+    const alone = (subset: typeof read) =>
+        `${pct(subset.filter((r) => r.playbook.agrees).length, subset.length)}  answered ${pct(subset.filter((r) => r.playbook.proposed !== null).length, subset.length)}`;
+    const out = [
+        "== Playbook alone — the first proposal as the pick, no search; no proposal = a miss",
+        `  all                : ${alone(read)}`,
+        "  by Decision Class",
+    ];
+    const classes = [...new Set(read.map((r) => r.class))].sort();
+    for (let c = 0; c < classes.length; c++) {
+        const cls = classes[c];
+        out.push(
+            `    ${cls.padEnd(16)} : ${alone(read.filter((r) => r.class === cls))}`
+        );
+    }
+
+    const proposed = read.filter((r) => r.playbook.nearestDistance !== null);
+    const distances = proposed
+        .map((r) => r.playbook.nearestDistance as number)
+        .sort((a, b) => a - b);
+    const cut = (q: number) =>
+        distances[
+            Math.min(distances.length - 1, Math.floor(q * distances.length))
+        ];
+    const edges = distances.length ? [cut(0.25), cut(0.5), cut(0.75)] : [];
+    const bandOf = (d: number) => edges.filter((e) => d > e).length;
+    out.push(
+        "\n== the search's pick is the Playbook's first proposal — seeds, by distance to the nearest entry (quartiles)"
+    );
+    for (let b = 0; b <= edges.length && distances.length; b++) {
+        const inBand = proposed.filter(
+            (r) => bandOf(r.playbook.nearestDistance as number) === b
+        );
+        const lo = b === 0 ? distances[0] : edges[b - 1];
+        const hi =
+            b === edges.length ? distances[distances.length - 1] : edges[b];
+        const seeds = inBand.flatMap((r) => r.playbook.pickIsProposal);
+        out.push(
+            `  ${`${b === 0 ? "[" : "("}${lo}, ${hi}]`.padEnd(18)} : ${pct(seeds.filter(Boolean).length, seeds.length)} seeds, ${inBand.length} verdicts; alone ${pct(inBand.filter((r) => r.playbook.agrees).length, inBand.length)}`
+        );
+    }
+    const seedsAll = proposed.flatMap((r) => r.playbook.pickIsProposal);
+    out.push(
+        `  any distance       : ${pct(seedsAll.filter(Boolean).length, seedsAll.length)} seeds`
+    );
+
+    const askMs = read.map((r) => r.playbook.ms).sort((a, b) => a - b);
+    const seedMs = read
+        .filter((r) => r.searchMs !== undefined && r.seeds > 0)
+        .map((r) => (r.searchMs as number) / r.seeds)
+        .sort((a, b) => a - b);
+    const median = (xs: number[]) =>
+        xs.length ? xs[Math.floor(xs.length / 2)].toFixed(1) : "—";
+    out.push(
+        "\n== cost (wall-clock, this machine)",
+        `  asking, in memory  : median ${median(askMs)} ms per decision`,
+        `  one search         : median ${median(seedMs)} ms per decision`
+    );
     return out.join("\n");
 }
