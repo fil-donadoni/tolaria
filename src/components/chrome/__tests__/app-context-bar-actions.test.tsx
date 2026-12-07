@@ -71,6 +71,23 @@ describe("AppContextBar — action slot (issue #11655)", () => {
         ).toBeTruthy();
     });
 
+    // Issue #11951: left open, the menu covers the dialog its own item opened.
+    it("on a phone the menu closes once focus enters a dialog an action opened", () => {
+        viewport = "landscape-compact";
+        const { getByLabelText, getByText } = mount();
+        const more = getByLabelText("More");
+        fireEvent.click(more);
+        fireEvent.focusIn(getByText("Import"));
+        expect(more.getAttribute("aria-expanded")).toBe("true");
+
+        const dialog = document.createElement("div");
+        dialog.setAttribute("role", "dialog");
+        document.body.appendChild(dialog);
+        fireEvent.focusIn(dialog);
+        expect(more.getAttribute("aria-expanded")).toBe("false");
+        dialog.remove();
+    });
+
     it("renders inline outside any shell", () => {
         const { getByTestId } = render(
             <section data-testid="surface">

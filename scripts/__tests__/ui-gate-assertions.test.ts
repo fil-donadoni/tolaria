@@ -186,7 +186,7 @@ describe("check:ui surface table — Named Assertions", () => {
     it("the deck, Limited and draft surfaces promise their entry points", () => {
         expectPromised({
             "deck-builder": [
-                "reachable role=button name=Import",
+                "reachable role=button name=More",
                 "reachable role=textbox name=Deck name",
                 "reachable role=button name=Done",
                 'visible [data-deck-pane="maindeck"]',
