@@ -1,5 +1,5 @@
 // mh2 — blue cards (ADR 0043 colour split).
-import { defineCard, type SpellContext } from "../../types";
+import { defineCard } from "../../types";
 import { enteredTrigger } from "../../abilities/triggers/enteredTrigger";
 import { cardLeftGraveyardTrigger } from "../../abilities/triggers/cardLeftGraveyardTrigger";
 import { evokeTrigger } from "../../abilities/evoke";
@@ -57,40 +57,42 @@ export const subtlety = defineCard(() => ({
                 spellStackKind: "spell",
                 spellTypeFilter: ["Creature", "Planeswalker"],
             },
-            // protocol card: the destination is the OWNER's own top/bottom
-            // choice (a mid-resolution option-pick raised to the spell's owner,
-            // not the trigger's controller), then `moveSpellFromStack` moves
-            // the stack spell. The `moveSpellFromStack` Op (issue #2605) takes
-            // a LITERAL destination, so it cannot express "put target spell on
-            // its owner's library, owner chooses the end" — a stack-object move
-            // gated on a foreign player's option pick.
-            resolve: (ctx: SpellContext) => {
-                const target = ctx.targets[0];
-                // "Up to one" — no target chosen, or it left the stack.
-                if (!target || target.type !== "spell") return;
-                // CR 113 — the spell's OWNER chooses the library end. A spell's
-                // owner equals its caster (controller) except in the rare
-                // cast-from-elsewhere case; `getController` is the only ctx
-                // lookup that resolves a STACK item (`getOwnerId` is battlefield-
-                // only), and `moveSpellFromStack` sends the card to the true
-                // `ownerId`'s library regardless.
-                const ownerId = ctx.getController(target);
-                // CR 113 — the spell's OWNER chooses the library end.
-                const choice = ctx.requestOptionChoice({
-                    playerId: ownerId,
-                    choiceId: `subtlety-end-${ctx.sourceInstanceId}`,
-                    options: [
-                        { id: "top", label: "Top of library" },
-                        { id: "bottom", label: "Bottom of library" },
-                    ],
+            // CR 108.3 — "its owner ... their choice": the pick is raised to
+            // the target spell's player, not the trigger's controller. A STACK
+            // object is reachable through `controllerOf` (`ownerOf` reads the
+            // battlefield); a spell's owner is its caster, and
+            // `moveSpellFromStack` sends the card to the true owner's library.
+            effects: [
+                {
+                    op: "optionChoice",
+                    player: { controllerOf: { target: 0 } },
                     prompt: "Put the spell on the top or bottom of your library?",
-                });
-                if (choice === undefined) return; // suspended on the choice
-                ctx.moveSpellFromStack(
-                    target,
-                    choice === "top" ? "library-top" : "library-bottom"
-                );
-            },
+                    modes: [
+                        {
+                            id: "top",
+                            label: "Top of library",
+                            effects: [
+                                {
+                                    op: "moveSpellFromStack",
+                                    target: { target: 0 },
+                                    destination: "library-top",
+                                },
+                            ],
+                        },
+                        {
+                            id: "bottom",
+                            label: "Bottom of library",
+                            effects: [
+                                {
+                                    op: "moveSpellFromStack",
+                                    target: { target: 0 },
+                                    destination: "library-bottom",
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
         }),
         evokeTrigger("Subtlety"),
     ],

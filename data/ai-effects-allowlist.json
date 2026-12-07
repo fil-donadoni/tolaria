@@ -2211,13 +2211,6 @@
     },
     {
         "class": "ability",
-        "cardId": "701256d5-1389-48b7-9581-d6037209bd06",
-        "name": "Subtlety",
-        "abilityId": "subtlety-etb",
-        "note": "no honest shadow script: pre-existing ability-level resolve()/resolveSteps ability, scope extension tracked by #1519"
-    },
-    {
-        "class": "ability",
         "cardId": "79955e27-eef7-43bd-9895-e9209ed1537f",
         "name": "Sulfuric Vortex",
         "abilityId": "sulfuric-vortex-upkeep-ping",
