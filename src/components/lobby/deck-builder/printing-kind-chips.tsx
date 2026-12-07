@@ -1,5 +1,5 @@
-import { cn } from "~/lib/utils";
 import { PRINTING_KINDS, type PrintingKindFilter } from "~/lib/printingPicker";
+import SegmentedControl from "~/components/ui/segmented-control";
 
 interface PrintingKindChipsProps {
     counts: Record<PrintingKindFilter, number>;
@@ -31,29 +31,22 @@ export default function PrintingKindChips({
         ...PRINTING_KINDS.filter((k) => counts[k] > 0 || k === value),
     ];
     return (
-        <div
-            role="group"
-            aria-label="Printing kind"
-            className="flex items-center gap-1 rounded-sm border border-border-subtle/40 bg-surface-elevated/20 p-0.5 type-secondary"
-        >
-            {kinds.map((k) => (
-                <button
-                    key={k}
-                    type="button"
-                    onClick={() => onChange(k)}
-                    aria-pressed={value === k}
-                    className={cn(
-                        "segment-pill",
-                        value === k ? "segment-active" : "segment-inactive"
-                    )}
-                >
-                    {KIND_LABELS[k]}{" "}
-                    <span className="tabular-nums opacity-70">
-                        {counts[k]}
-                        {partial ? "+" : ""}
-                    </span>
-                </button>
-            ))}
-        </div>
+        <SegmentedControl
+            ariaLabel="Printing kind"
+            options={kinds.map((k) => ({
+                value: k,
+                label: (
+                    <>
+                        {KIND_LABELS[k]}{" "}
+                        <span className="ml-1 tabular-nums opacity-70">
+                            {counts[k]}
+                            {partial ? "+" : ""}
+                        </span>
+                    </>
+                ),
+            }))}
+            value={value}
+            onChange={onChange}
+        />
     );
 }

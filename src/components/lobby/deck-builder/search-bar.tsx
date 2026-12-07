@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { acceptsShortcut } from "~/lib/keyboard-shortcuts";
+import { CloseButton } from "~/components/ui/close-button";
 
 interface SearchBarProps {
     value: string;
@@ -56,13 +57,11 @@ export default function SearchBar({
                 className="input-field w-full"
             />
             {value.length > 0 && (
-                <button
+                <CloseButton
                     onClick={() => onChange("")}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-2 text-xs text-text-disabled hover:text-parchment"
+                    className="absolute right-2 top-1/2 -translate-y-1/2"
                     aria-label="Clear search"
-                >
-                    ×
-                </button>
+                />
             )}
         </div>
     );

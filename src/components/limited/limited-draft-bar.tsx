@@ -8,6 +8,7 @@ import {
 import { cn } from "~/lib/utils";
 import OverflowNavLink from "@/components/chrome/overflow-nav-link";
 import ContextualBarFrame from "@/components/chrome/contextual-bar-frame";
+import { Button } from "~/components/ui/button";
 
 /** What the bar counts while a Draft is running. `null` in Sealed reveal
  *  mode, where there is no pack and no pass. */
@@ -142,7 +143,8 @@ export default function LimitedDraftBar({
 
             <span className="flex-1" />
 
-            <button
+            <Button
+                variant="ghost"
                 type="button"
                 onClick={onOpenTable}
                 // Seams, not names, for this bar's two controls (issue #3650).
@@ -152,23 +154,24 @@ export default function LimitedDraftBar({
                 // a stake in. The sibling `More` keeps its role+name promise
                 // because an `aria-label` is authoritative either way.
                 data-draft-table-entry=""
-                className="flex min-h-[var(--control-h)] shrink-0 items-center rounded-sm px-2 tracking-caps uppercase transition-colors hover:text-parchment short-viewport:min-h-[var(--control-h-xs)]"
+                className="min-h-[var(--control-h)] tracking-caps uppercase short-viewport:min-h-[var(--control-h-xs)]"
             >
                 Table
-            </button>
-            <button
+            </Button>
+            <Button
+                variant="ghost"
                 type="button"
                 onClick={onTogglePool}
                 aria-pressed={poolVisible}
                 // See the Table entry above (issue #3650).
                 data-draft-pool-toggle=""
                 className={cn(
-                    "flex min-h-[var(--control-h)] shrink-0 items-center rounded-sm px-2 tracking-caps uppercase transition-colors hover:text-parchment short-viewport:min-h-[var(--control-h-xs)]",
+                    "min-h-[var(--control-h)] tracking-caps uppercase short-viewport:min-h-[var(--control-h-xs)]",
                     poolVisible && "text-accent-strong"
                 )}
             >
                 Pool
-            </button>
+            </Button>
 
             <Popover open={open} onOpenChange={setOpen}>
                 <PopoverTrigger

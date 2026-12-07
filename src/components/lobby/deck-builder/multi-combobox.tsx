@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from "react";
-import { ChevronDownIcon, X } from "lucide-react";
+import { ChevronDownIcon } from "lucide-react";
 import {
     Command,
     CommandEmpty,
@@ -15,6 +15,7 @@ import {
     PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "~/lib/utils";
+import { CloseButton } from "~/components/ui/close-button";
 
 export interface ComboboxOption {
     value: string;
@@ -148,13 +149,10 @@ export default function MultiCombobox({
                             {renderTag
                                 ? renderTag(optionOf(value))
                                 : labelOf(value)}
-                            <button
+                            <CloseButton
                                 onClick={() => onToggle(value)}
-                                className="text-text-muted hover:text-parchment"
                                 aria-label={`Remove ${labelOf(value)}`}
-                            >
-                                <X className="size-3" />
-                            </button>
+                            />
                         </span>
                     ))}
                 </div>

@@ -180,7 +180,7 @@ describe("Lobby home — Last Match (stories 1–4)", () => {
             JSON.stringify(BOT_SETUP)
         );
         const { getByRole } = render(<Lobby />);
-        fireEvent.click(getByRole("button", { name: "Play again →" }));
+        fireEvent.click(getByRole("button", { name: "Play again" }));
         await waitFor(() =>
             expect(navigate).toHaveBeenCalledWith({ to: "/game" })
         );
@@ -214,7 +214,7 @@ describe("Lobby home — Last Match (stories 1–4)", () => {
             mode: null,
         };
         const { getByRole } = render(<Lobby />);
-        const button = getByRole("button", { name: "Play again →" });
+        const button = getByRole("button", { name: "Play again" });
         expect((button as HTMLButtonElement).disabled).toBe(true);
         fireEvent.click(button);
         expect(createSoloGame).not.toHaveBeenCalled();

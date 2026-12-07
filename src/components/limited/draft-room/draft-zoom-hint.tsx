@@ -1,5 +1,6 @@
 import { Keycap } from "~/components/ui/keycap";
 import { HOTKEYS } from "~/lib/hotkeys";
+import { CloseButton } from "~/components/ui/close-button";
 
 /** One-time hint (issue #9166): hover reads a card, ⌘/Ctrl + scroll resizes
  *  the pack. Visibility lives in `useDraftZoomHint`. */
@@ -23,14 +24,7 @@ export default function DraftZoomHint({
                 <span className="sr-only">Command or Control + scroll</span> to
                 resize the whole pack
             </span>
-            <button
-                type="button"
-                aria-label="Dismiss hint"
-                onClick={onDismiss}
-                className="text-text-muted hover:text-parchment"
-            >
-                ✕
-            </button>
+            <CloseButton aria-label="Dismiss hint" onClick={onDismiss} />
         </div>
     );
 }

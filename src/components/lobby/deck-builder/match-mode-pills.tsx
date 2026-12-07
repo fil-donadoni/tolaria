@@ -1,5 +1,5 @@
-import { cn } from "~/lib/utils";
 import type { MatchMode } from "./useCardSearch";
+import SegmentedControl from "~/components/ui/segmented-control";
 
 interface MatchModePillsProps {
     mode: MatchMode;
@@ -21,20 +21,11 @@ export default function MatchModePills({
     onChange,
 }: MatchModePillsProps) {
     return (
-        <div className="flex items-center gap-1 rounded-sm border border-border-subtle/40 bg-surface-elevated/20 p-0.5 type-secondary">
-            {ORDER.map((m) => (
-                <button
-                    key={m}
-                    onClick={() => onChange(m)}
-                    className={cn(
-                        "segment-pill",
-                        mode === m ? "segment-active" : "segment-inactive"
-                    )}
-                    aria-pressed={mode === m}
-                >
-                    {MODE_LABELS[m]}
-                </button>
-            ))}
-        </div>
+        <SegmentedControl
+            ariaLabel="Match mode"
+            options={ORDER.map((m) => ({ value: m, label: MODE_LABELS[m] }))}
+            value={mode}
+            onChange={onChange}
+        />
     );
 }

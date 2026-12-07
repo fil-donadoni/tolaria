@@ -1,5 +1,6 @@
 import type { DraftableSetInfo } from "~/hooks/useLimitedEvent";
 import EmptyState from "~/components/ui/empty-state";
+import SegmentedControl from "~/components/ui/segmented-control";
 
 /** Human-facing scope label — mirrors
  *  `limited-setup-source-step.tsx`'s `packSourceLabel`: the Vintage Cube
@@ -49,28 +50,15 @@ export default function LimitedScopePicker({
     }
 
     return (
-        <div
-            role="radiogroup"
-            aria-label={ariaLabel}
-            className="flex flex-wrap gap-1"
-        >
-            {scopes.map((set) => (
-                <button
-                    key={set.setCode}
-                    type="button"
-                    role="radio"
-                    aria-checked={value === set.setCode}
-                    onClick={() => onChange(set.setCode)}
-                    className={
-                        "px-3 py-1 text-xs font-medium rounded-sm border transition " +
-                        (value === set.setCode
-                            ? "border-accent bg-accent text-surface-base"
-                            : "border-border-subtle/40 bg-surface-elevated/30 text-text hover:bg-surface-elevated/50")
-                    }
-                >
-                    {scopeLabel(set)}
-                </button>
-            ))}
-        </div>
+        <SegmentedControl
+            ariaLabel={ariaLabel}
+            className="flex-wrap"
+            options={scopes.map((set) => ({
+                value: set.setCode,
+                label: scopeLabel(set),
+            }))}
+            value={value ?? ""}
+            onChange={onChange}
+        />
     );
 }

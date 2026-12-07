@@ -28,7 +28,7 @@ export default function LimitedHubNewEventTile({
         <article
             data-hub-tile="new-event"
             className={cn(
-                "flex flex-col justify-between gap-3 rounded-panel bg-parchment p-4 text-surface",
+                "ground-parchment flex flex-col justify-between gap-3 rounded-panel bg-parchment p-4 text-surface",
                 className
             )}
         >
@@ -46,7 +46,6 @@ export default function LimitedHubNewEventTile({
                     size="large"
                     type="button"
                     variant="primary"
-                    className="!border-surface !bg-surface !bg-none !text-parchment disabled:!border-surface/40 disabled:!bg-surface/40 disabled:!text-parchment/70"
                     disabled={again === null || busy}
                     onClick={onAgain}
                 >
@@ -56,7 +55,6 @@ export default function LimitedHubNewEventTile({
                     size="large"
                     type="button"
                     variant="ghost"
-                    className="!text-surface"
                     onClick={() => void navigate({ to: "/limited/new" })}
                 >
                     Choose format, seats, timers…

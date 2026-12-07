@@ -72,9 +72,10 @@ export default function LimitedEventMenu({
                     data-testid="event-menu-list"
                     className="absolute right-0 top-full z-[var(--z-sheet)] mt-1 flex min-w-44 flex-col gap-0.5 rounded-md border border-border-subtle bg-surface p-1 shadow-lg"
                 >
-                    <button
+                    <Button
+                        variant="ghost"
                         type="button"
-                        className="rounded-sm px-3 py-2 text-left text-sm text-text hover:bg-surface-elevated"
+                        className="justify-start text-sm text-text"
                         onClick={copyLink}
                     >
                         {copied
@@ -82,16 +83,17 @@ export default function LimitedEventMenu({
                             : canInvite
                               ? "Share invite link"
                               : "Copy event link"}
-                    </button>
+                    </Button>
                     {onCancel && (
-                        <button
+                        <Button
+                            variant="ghost"
                             type="button"
                             disabled={disabled}
-                            className="rounded-sm px-3 py-2 text-left text-sm text-danger-strong hover:bg-surface-elevated disabled:text-text-disabled"
+                            className="justify-start text-sm text-danger-strong"
                             onClick={choose(onCancel)}
                         >
                             {cancelLabel}
-                        </button>
+                        </Button>
                     )}
                 </div>
             )}

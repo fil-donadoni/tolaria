@@ -1,5 +1,5 @@
-import { cn } from "~/lib/utils";
 import type { ZoneCreatureFilter } from "./deckZoneFilter";
+import SegmentedControl from "~/components/ui/segmented-control";
 
 /** In render order — the default first, mirroring every other Zone control's
  *  no-op-first convention (`ZoneGroupingSelect`, `ZoneOrderingSelect`). */
@@ -36,25 +36,14 @@ export default function ZoneCreatureFilterSelect({
     zoneLabel,
 }: ZoneCreatureFilterSelectProps) {
     return (
-        <div
-            className="flex items-center gap-1 rounded-sm border border-border-subtle/40 bg-surface-elevated/20 p-0.5 type-secondary"
-            role="group"
-            aria-label={`${zoneLabel} creature filter`}
-        >
-            {CREATURE_FILTER_ORDER.map((option) => (
-                <button
-                    key={option}
-                    type="button"
-                    onClick={() => onChange(option)}
-                    className={cn(
-                        "segment-pill",
-                        value === option ? "segment-active" : "segment-inactive"
-                    )}
-                    aria-pressed={value === option}
-                >
-                    {CREATURE_FILTER_LABELS[option]}
-                </button>
-            ))}
-        </div>
+        <SegmentedControl
+            ariaLabel={`${zoneLabel} creature filter`}
+            options={CREATURE_FILTER_ORDER.map((option) => ({
+                value: option,
+                label: CREATURE_FILTER_LABELS[option],
+            }))}
+            value={value}
+            onChange={onChange}
+        />
     );
 }

@@ -1,5 +1,8 @@
 import { useState } from "react";
 import { MANUAL_COLUMN_LABEL_MAX } from "@convex/deckLayout";
+import { Button } from "~/components/ui/button";
+import { CloseButton } from "~/components/ui/close-button";
+import { Plus } from "lucide-react";
 
 export interface ZoneAddColumnControlProps {
     /** Receives the RAW label — the Column Layout engine normalises it and
@@ -34,15 +37,18 @@ export default function ZoneAddColumnControl({
 
     if (!open) {
         return (
-            <button
+            <Button
+                variant="ghost"
+                size="small"
                 type="button"
                 onClick={() => setOpen(true)}
-                className="filter-chip-inactive shrink-0 rounded-full px-2 py-0.5 type-secondary transition"
+                className="filter-chip-inactive text-text"
                 aria-label={`Add ${zoneLabel} column`}
                 title="Add a column you can drag cards into"
             >
-                + Column
-            </button>
+                <Plus aria-hidden className="size-3" />
+                Column
+            </Button>
         );
     }
 
@@ -75,24 +81,23 @@ export default function ZoneAddColumnControl({
                 className="input-field w-28 px-1.5 py-0.5 text-xs"
                 aria-label={`New ${zoneLabel} column name`}
             />
-            <button
+            <Button
+                variant="ghost"
+                size="small"
                 type="submit"
-                className="filter-chip-inactive rounded-full px-2 py-0.5 type-secondary transition"
+                className="filter-chip-inactive text-text"
                 aria-label={`Create ${zoneLabel} column`}
             >
                 Add
-            </button>
-            <button
+            </Button>
+            <CloseButton
                 type="button"
                 onClick={() => {
                     setLabel("");
                     setOpen(false);
                 }}
-                className="filter-chip-inactive rounded-full px-1.5 py-0.5 type-secondary transition"
                 aria-label={`Cancel new ${zoneLabel} column`}
-            >
-                ✕
-            </button>
+            />
         </form>
     );
 }
