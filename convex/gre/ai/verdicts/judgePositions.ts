@@ -32,20 +32,25 @@ import { buildVerdictState } from "./position";
 import {
     readerMoveDetails,
     readerMoveLabel,
+    readerMoveSight,
     withSeatsNamedForReader,
 } from "./readerLabel";
 import type { Verdict } from "./types";
 
 /** The shown candidates of `moves`: twins collapsed, labels made distinct.
- *  `detailsOf` lists a move's human-visible facts (`readerMoveDetails`):
- *  same-reading candidates show the ones they do not share, and candidates
- *  that read the same even then are one candidate to a reader. */
+ *  `sightOf` is what a reader can see of a move (`readerMoveSight`: its
+ *  label with every permanent named by its board line, never its id), and
+ *  `detailsOf` its human-visible facts (`readerMoveDetails`). Candidates that
+ *  look the same show the facts they do not share; candidates that look the
+ *  same even then — the same move with one of two identical-looking copies —
+ *  are one candidate, shown with the first one's label. */
 export function judgeCandidatesOf(
     verdict: Pick<Verdict, "answer" | "reading">,
     moves: readonly Move[],
     labelOf: (move: Move) => string,
     collapse: (move: Move) => string,
-    detailsOf: (move: Move) => readonly string[]
+    detailsOf: (move: Move) => readonly string[],
+    sightOf: (move: Move) => string
 ): JudgeCandidate[] {
     const groups = new Map<string, number[]>();
     for (let i = 0; i < moves.length; i++) {
@@ -56,14 +61,16 @@ export function judgeCandidatesOf(
     }
     const shown = [...groups.values()].map((indexes) => ({
         label: labelOf(moves[indexes[0]]),
+        sight: sightOf(moves[indexes[0]]),
         verdictIndexes: indexes,
     }));
-    // Identical text would make the choice unreadable: name what differs.
-    const sameText = new Map<string, number[]>();
+    // The same sight would make the choice unreadable: name what differs.
+    // (The same label implies the same sight, so this covers both.)
+    const sameSight = new Map<string, number[]>();
     shown.forEach((c, i) => {
-        sameText.set(c.label, (sameText.get(c.label) ?? []).concat(i));
+        sameSight.set(c.sight, (sameSight.get(c.sight) ?? []).concat(i));
     });
-    sameText.forEach((members) => {
+    sameSight.forEach((members) => {
         if (members.length < 2) return;
         const details = members.map((i) =>
             detailsOf(moves[shown[i].verdictIndexes[0]])
@@ -73,19 +80,28 @@ export function judgeCandidatesOf(
                 (d) => !details.every((other) => other.includes(d))
             );
             if (own.length > 0) {
-                shown[i].label = `${shown[i].label} (${own.join("; ")})`;
+                const told = ` (${own.join("; ")})`;
+                shown[i].label += told;
+                shown[i].sight += told;
             }
         });
     });
-    // Still the same text: nothing a reader can see tells them apart.
-    const merged = new Map<string, number[]>();
+    // Still the same sight: nothing a reader can see tells them apart.
+    const merged = new Map<
+        string,
+        { label: string; verdictIndexes: number[] }
+    >();
     shown.forEach((c) => {
-        merged.set(
-            c.label,
-            (merged.get(c.label) ?? []).concat(c.verdictIndexes)
-        );
+        const into = merged.get(c.sight);
+        if (into) into.verdictIndexes.push(...c.verdictIndexes);
+        else {
+            merged.set(c.sight, {
+                label: c.label,
+                verdictIndexes: c.verdictIndexes.slice(),
+            });
+        }
     });
-    return [...merged.entries()].map(([label, verdictIndexes]) => ({
+    return [...merged.values()].map(({ label, verdictIndexes }) => ({
         label,
         verdictIndexes,
         agrees: agreesWithVerdict(verdict, verdictIndexes[0]),
@@ -120,7 +136,8 @@ export function judgePositionOf(
                 resolved.moves,
                 (move) => readerMoveLabel(move, reader),
                 makeInterchangeableKeyer(state),
-                (move) => readerMoveDetails(move, reader)
+                (move) => readerMoveDetails(move, reader),
+                (move) => readerMoveSight(move, reader, seatId)
             ),
         };
     } catch (error) {

@@ -36,6 +36,7 @@ import {
     type InstanceNamer,
 } from "../../describeMove";
 import { findCardInAnyZone } from "../../lookup";
+import { visiblePermanentLines } from "./judgeBoard";
 import { MANA_COLORS } from "../../manaColors";
 import { modeInstances } from "../../modeSelection";
 import type { ManaTap, Move } from "../../moves";
@@ -131,14 +132,44 @@ export function homonymPermanentIds(state: GameState): Set<string> {
     return out;
 }
 
+const HOMONYMS = new WeakMap<GameState, Set<string>>();
+
 /** The reader's namer on `state`: a card by its name, a permanent that has a
  *  same-named one beside it by its name and id. */
 function readerNamer(state: GameState): InstanceNamer {
-    const homonyms = homonymPermanentIds(state);
+    let homonyms = HOMONYMS.get(state);
+    if (!homonyms) {
+        homonyms = homonymPermanentIds(state);
+        HOMONYMS.set(state, homonyms);
+    }
+    const named = homonyms;
     return (s, id) =>
-        homonyms.has(id)
-            ? `${instanceName(s, id)} [${id}]`
-            : instanceName(s, id);
+        named.has(id) ? `${instanceName(s, id)} [${id}]` : instanceName(s, id);
+}
+
+const SIGHTS = new WeakMap<GameState, Map<string, string>>();
+
+/** The namer of what a reader SEES: a permanent by its whole board line for
+ *  `seatId` (`visiblePermanentLines` — name, tapped, counters, attachments),
+ *  never its id; any other card by its name. Two moves that read the same
+ *  under it use copies a person at the table cannot tell apart. */
+function sightNamer(state: GameState, seatId: string): InstanceNamer {
+    let lines = SIGHTS.get(state);
+    if (!lines) {
+        lines = visiblePermanentLines(state, seatId);
+        SIGHTS.set(state, lines);
+    }
+    const seen = lines;
+    return (s, id) => seen.get(id) ?? instanceName(s, id);
+}
+
+/** The cards a choice names, in order, by `nameOf`. */
+function cardsNamed(
+    state: GameState,
+    nameOf: InstanceNamer,
+    ids: readonly string[]
+): string {
+    return ids.map((id) => nameOf(state, id)).join(", ");
 }
 
 /** One chosen mode in words: its text with X filled in, then its targets. */
@@ -215,7 +246,38 @@ function attackLabel(
  * other move reads as `describeMove` has it.
  */
 export function readerMoveLabel(move: Move, state: GameState): string {
-    const nameOf = readerNamer(state);
+    return labelWith(move, state, readerNamer(state));
+}
+
+/**
+ * What a reader can SEE of `move` on `state` from `seatId`: its label with
+ * every permanent named by its board line instead of its id. Two candidates
+ * with the same sight differ only by which of two identical-looking copies
+ * they use, and are one candidate to a reader (`judgeCandidatesOf`).
+ */
+export function readerMoveSight(
+    move: Move,
+    state: GameState,
+    seatId: string
+): string {
+    return labelWith(move, state, sightNamer(state, seatId));
+}
+
+function labelWith(
+    move: Move,
+    state: GameState,
+    nameOf: InstanceNamer
+): string {
+    // The cards a choice keeps or bottoms are the choice: name them.
+    if (move.kind === "resolution-choice" || move.kind === "mulligan-bottom") {
+        const head = describeMove(move, state, nameOf);
+        const kept = cardsNamed(state, nameOf, move.cardInstanceIds);
+        const second =
+            move.kind === "resolution-choice" && move.secondZoneIds?.length
+                ? `; to the 2nd zone: ${cardsNamed(state, nameOf, move.secondZoneIds)}`
+                : "";
+        return kept || second ? `${head}: ${kept}${second}` : head;
+    }
     if (move.kind === "declare-attackers") {
         return attackLabel(state, nameOf, move);
     }
@@ -307,6 +369,8 @@ const SAID_ELSEWHERE = new Set([
     "modeTargetCounts",
     "tapPlan",
     "attackTargets",
+    "cardInstanceIds",
+    "secondZoneIds",
     // In the label, or phrased by `readerMoveDetails` itself.
     "chosenX",
     "chosenXColors",

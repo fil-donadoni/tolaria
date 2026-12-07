@@ -132,7 +132,8 @@ describe("judgeCandidatesOf — what tells candidates apart", () => {
             [pass, pass, pass],
             () => "attack",
             () => "same",
-            none
+            none,
+            () => "attack"
         );
         expect(shown).toHaveLength(1);
         expect(shown[0].verdictIndexes).toEqual([0, 1, 2]);
@@ -152,7 +153,8 @@ describe("judgeCandidatesOf — what tells candidates apart", () => {
             [pass, pass, pass],
             () => "cast Fireblast",
             () => String(n++),
-            () => details[d++]
+            () => details[d++],
+            () => "cast Fireblast"
         );
         expect(shown.map((c) => c.label)).toEqual([
             "cast Fireblast (tapping Forest, Island; sacrifice Goblin)",
@@ -162,21 +164,43 @@ describe("judgeCandidatesOf — what tells candidates apart", () => {
         expect(shown.map((c) => c.agrees)).toEqual([false, true, false]);
     });
 
-    it("shows candidates nothing visible tells apart as one, graded as the first (issue #11967)", () => {
+    it("shows the same move with identical-looking copies as one, labelled as the first (issue #11967)", () => {
         let n = 0;
+        const ids = ["131", "132", "133"];
+        let l = 0;
         const shown = judgeCandidatesOf(
             verdict,
             [pass, pass, pass],
-            () => "cast Shock → the opponent",
+            () => `cast Shock → Savannah Lions [${ids[l++]}]`,
             () => String(n++),
-            () => ["tapping Mountain"]
+            () => ["tapping Mountain"],
+            () => "cast Shock → Savannah Lions 2/1"
         );
         expect(shown).toEqual([
             {
-                label: "cast Shock → the opponent",
+                label: "cast Shock → Savannah Lions [131]",
                 verdictIndexes: [0, 1, 2],
                 agrees: false,
             },
+        ]);
+    });
+
+    it("keeps copies apart that look different, each by its id (issue #11967)", () => {
+        let n = 0;
+        let l = 0;
+        let v = 0;
+        const sights = ["2/1", "2/1 (tapped)"];
+        const shown = judgeCandidatesOf(
+            verdict,
+            [pass, pass],
+            () => `cast Shock → Savannah Lions [${131 + l++}]`,
+            () => String(n++),
+            none,
+            () => `cast Shock → Savannah Lions ${sights[v++]}`
+        );
+        expect(shown.map((c) => c.label)).toEqual([
+            "cast Shock → Savannah Lions [131]",
+            "cast Shock → Savannah Lions [132]",
         ]);
     });
 
@@ -191,7 +215,8 @@ describe("judgeCandidatesOf — what tells candidates apart", () => {
             [pass, pass, pass],
             () => `attack ${l++}`,
             () => String(n++),
-            none
+            none,
+            () => `attack ${l++}`
         );
         expect(shown.map((c) => c.agrees)).toEqual([false, true, true]);
     });
