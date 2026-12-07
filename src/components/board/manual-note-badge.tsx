@@ -30,7 +30,7 @@ export default function ManualNoteBadge({ card }: { card: CardInstance }) {
                 // ~120px wide.
                 title={note}
                 data-manual-note
-                className="max-w-full truncate rounded-xs bg-black/80 px-1 py-0.5 text-[9px] font-medium leading-none text-white drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]"
+                className="max-w-full truncate rounded-xs bg-black/80 px-1 py-0.5 type-secondary font-medium leading-none text-white drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]"
             >
                 {note}
             </span>

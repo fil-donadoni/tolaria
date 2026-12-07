@@ -229,7 +229,7 @@ export default function PlayerNameplate({
                     onLifeStep(delta);
                 }}
                 className={`shrink-0 rounded-sm px-1 leading-none text-text-muted transition-colors hover:bg-surface-strong hover:text-text ${
-                    isCompact ? "text-[11px]" : "text-base"
+                    isCompact ? "type-secondary" : "text-base"
                 }`}
             >
                 {delta > 0 ? "+" : "−"}
@@ -335,7 +335,7 @@ export default function PlayerNameplate({
             // `py-0.5` (`PORTRAIT_NAMEPLATE_PADDING_PX`), and the filigree was
             // an `absolute` overlay that never contributed height in the first
             // place.
-            className={`relative shrink-0 overflow-hidden rounded-[var(--panel-radius)] border border-[var(--hairline)] bg-surface/85 text-center backdrop-blur-md inset-shadow-bevel transition-shadow duration-200 ${
+            className={`relative shrink-0 overflow-hidden rounded-panel border border-[var(--hairline)] bg-surface/85 text-center backdrop-blur-md inset-shadow-bevel transition-shadow duration-200 ${
                 compact ? "px-1.5 py-0.5" : "px-3 py-2"
             } ${interactive ? "cursor-pointer" : ""} ${className}`}
         >
@@ -393,7 +393,7 @@ export default function PlayerNameplate({
                         // Portrait's box is unconstrained (no `max-w`), so it
                         // keeps the name — dropping it there would cost
                         // nothing back.
-                        <span className="max-w-16 truncate text-[9px] leading-none uppercase tracking-[0.15em] text-text-muted">
+                        <span className="max-w-16 truncate type-label leading-none text-text-muted">
                             {player.name}
                         </span>
                     )}

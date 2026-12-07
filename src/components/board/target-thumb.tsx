@@ -17,7 +17,7 @@ export default function TargetThumb({
 }) {
     return (
         <span
-            className="relative block shrink-0 cursor-default overflow-hidden rounded-[6%]"
+            className="relative block shrink-0 cursor-default overflow-hidden card-corner"
             style={{ width, height: width * CARD_RATIO }}
         >
             <CardImage card={card} sizes={`${width}px`} includeThumb />

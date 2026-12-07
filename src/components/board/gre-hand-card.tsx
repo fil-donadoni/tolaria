@@ -691,9 +691,7 @@ export default function GreHandCard({
                         actionableRingClass(actionable) +
                         " " +
                         (intentBusy ? "opacity-60 " : "") +
-                        (state.dragging
-                            ? "shadow-[0_18px_40px_rgba(0,0,0,0.6)]"
-                            : "shadow-[0_6px_16px_rgba(0,0,0,0.55)]")
+                        (state.dragging ? "shadow-floating" : "shadow-resting")
                     }
                 >
                     <CardImage

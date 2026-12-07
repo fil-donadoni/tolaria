@@ -65,7 +65,7 @@ export default function StackRowTargets({
                 )}
                 data-stack-targets-toggle
                 onClick={toggle}
-                className="flex cursor-pointer items-center gap-1 text-[10px] font-semibold tracking-wider text-text-muted uppercase hover:text-text"
+                className="flex cursor-pointer items-center gap-1 type-label font-semibold text-text-muted hover:text-text"
             >
                 <span
                     aria-hidden
@@ -95,20 +95,20 @@ export default function StackRowTargets({
                         ) : (
                             <span
                                 aria-hidden
-                                className="flex h-[36px] w-[26px] shrink-0 items-center justify-center rounded bg-white/10 text-[10px] font-bold text-text"
+                                className="flex h-[36px] w-[26px] shrink-0 items-center justify-center rounded bg-white/10 type-secondary font-bold text-text"
                             >
                                 {line.title.slice(0, 1)}
                             </span>
                         )}
                         <span className="flex min-w-0 flex-col leading-tight">
-                            <span className="flex items-center gap-1 text-[11px] font-medium text-text">
+                            <span className="flex items-center gap-1 type-secondary font-medium text-text">
                                 <Crosshair
                                     aria-hidden
                                     className="size-[11px] shrink-0 text-accent-strong"
                                 />
                                 <span className="truncate">{line.title}</span>
                             </span>
-                            <span className="text-[10px] text-text-muted">
+                            <span className="type-secondary text-text-muted">
                                 {line.where}
                             </span>
                         </span>

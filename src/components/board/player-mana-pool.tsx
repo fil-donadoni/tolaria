@@ -86,7 +86,7 @@ export default function PlayerManaPool({ player }: { player: Player }) {
                     <p className="font-bold text-xs text-accent-strong">
                         {unit.amount}
                     </p>
-                    <span className="text-[10px] text-accent-strong/90">
+                    <span className="type-secondary text-accent-strong/90">
                         {restrictedManaLabel(unit, (id) =>
                             resolveExiledCardName(player, id)
                         )}

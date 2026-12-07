@@ -104,7 +104,7 @@ export default function ControllerPhaseRow({
                  *  tab already shows the unabridged label, so the decoder
                  *  would just wrap the row without decoding anything new. */}
                 {showCompactDecoder && (
-                    <span className="text-[9px] uppercase tracking-wide text-text-disabled">
+                    <span className="type-label text-text-disabled">
                         ({compact})
                     </span>
                 )}

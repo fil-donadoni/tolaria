@@ -33,7 +33,7 @@ export default function FlipHistoryCoin({
                 {!ghost && <Glyph className="size-4" />}
             </span>
             <span
-                className={`text-[10px] whitespace-nowrap ${
+                className={`type-secondary whitespace-nowrap ${
                     ghost ? "text-text-disabled" : "text-text-muted"
                 }`}
             >

@@ -88,7 +88,7 @@ describe("PileChip compact mode (#1815 review fixup, round 2)", () => {
         expect(chip.className).toContain("min-w-11");
     });
 
-    it("uses a readable 10px label/count font, not the illegible 8px round 1 shipped", () => {
+    it("sets its label/count on the label step, the smallest of the text scale", () => {
         render(
             <PileChip
                 label="GY"
@@ -99,8 +99,7 @@ describe("PileChip compact mode (#1815 review fixup, round 2)", () => {
             />
         );
         const chip = screen.getByTestId("chip-gy-compact-font");
-        expect(chip.className).toContain("text-[10px]");
-        expect(chip.className).not.toContain("text-[8px]");
+        expect(chip.className).toContain("type-label");
     });
 
     it("still dispatches its click and shows the count", () => {

@@ -91,7 +91,7 @@ export default function BattlefieldStackDepthPile({
                     by construction, always ≥ STACK_COUNT_BADGE_MIN. */}
                 <div
                     data-stack-count
-                    className="absolute top-1.5 -right-1.5 z-modal-top pointer-events-none rounded-full bg-black/85 px-1.5 py-0.5 text-[11px] font-bold leading-none text-white ring-1 ring-white/30 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
+                    className="absolute top-1.5 -right-1.5 z-modal-top pointer-events-none rounded-full bg-black/85 px-1.5 py-0.5 type-secondary font-bold leading-none text-white ring-1 ring-white/30 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
                 >
                     ×{n}
                 </div>

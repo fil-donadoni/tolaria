@@ -82,7 +82,7 @@ export default function WaitingForOpponent({
                         description={
                             joinCode ? (
                                 <span className="flex flex-col items-center gap-1">
-                                    <span className="text-xs uppercase tracking-wide text-text-muted">
+                                    <span className="text-xs uppercase tracking-caps text-text-muted">
                                         Join code
                                     </span>
                                     <span className="font-mono text-2xl tracking-[0.25em] text-parchment">

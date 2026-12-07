@@ -46,7 +46,7 @@ export default function FlipHistory({
             {missing > ghosts && (
                 <li
                     data-testid="flip-history-more"
-                    className="self-center text-[10px] text-text-disabled"
+                    className="self-center type-secondary text-text-disabled"
                 >
                     +{missing - ghosts} more not flipped
                 </li>

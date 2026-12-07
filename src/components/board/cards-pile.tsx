@@ -54,7 +54,7 @@ function PileCounterChips({ card }: { card: CardInstance }) {
             {chips.map((c) => (
                 <span
                     key={c.type}
-                    className={`${COUNTER_TONE_CLASS[c.tone]} rounded-full px-1.5 py-0.5 text-[9px] font-bold leading-none drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]`}
+                    className={`${COUNTER_TONE_CLASS[c.tone]} rounded-full px-1.5 py-0.5 type-secondary font-bold leading-none drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]`}
                 >
                     {c.short}
                     {c.count > 1 ? ` ×${c.count}` : ""}
@@ -386,7 +386,7 @@ function FanLayout({
     return (
         <>
             {ordered && cards.length > 1 && (
-                <div className="flex justify-between px-2 pt-3 text-[10px] tracking-wide uppercase text-text-muted">
+                <div className="flex justify-between px-2 pt-3 type-label text-text-muted">
                     <span>← Bottom</span>
                     <span>Top →</span>
                 </div>
@@ -553,7 +553,7 @@ function FanLayout({
                                     </span>
                                 )}
                                 {!faceDown && captionFor?.(cardInstance) && (
-                                    <span className="absolute -bottom-5 inset-x-0 text-center text-[10px] leading-tight text-text-muted">
+                                    <span className="absolute -bottom-5 inset-x-0 text-center type-secondary leading-tight text-text-muted">
                                         {captionFor(cardInstance)}
                                     </span>
                                 )}
@@ -680,7 +680,7 @@ function GridCard({
                 {action}
             </div>
             {caption && (
-                <span className="text-center text-[10px] leading-tight text-text-muted">
+                <span className="text-center type-secondary leading-tight text-text-muted">
                     {caption}
                 </span>
             )}
@@ -716,10 +716,10 @@ const PILE_GRID_H_PADDING = "px-0 min-[420px]:px-2";
 function CategoryHeader({ label, count }: { label: string; count: number }) {
     return (
         <div className="w-full flex items-center gap-2 px-1 pt-1">
-            <span className="text-[11px] font-bold tracking-wide uppercase text-text-muted">
+            <span className="type-label font-bold text-text-muted">
                 {label}
             </span>
-            <span className="text-[10px] text-text-muted/70">×{count}</span>
+            <span className="type-secondary text-text-muted/70">×{count}</span>
             <span className="flex-1 border-t border-border-subtle" />
         </div>
     );
@@ -1118,7 +1118,7 @@ export default function CardsPile({
                             <span
                                 data-pile-count
                                 aria-hidden
-                                className={`pointer-events-none absolute -right-1.5 -bottom-1.5 z-10 shadow-[0_2px_6px_rgba(0,0,0,0.6)] ${V4_COUNT_BADGE}`}
+                                className={`pointer-events-none absolute -right-1.5 -bottom-1.5 z-10 shadow-resting ${V4_COUNT_BADGE}`}
                             >
                                 {cards.length}
                             </span>

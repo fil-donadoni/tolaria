@@ -24,7 +24,7 @@ export default function PlayerSeatPlate({ name }: { name: string }) {
         <span
             aria-hidden
             data-seat-plate
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--panel-radius)] border border-[var(--hairline-strong)] bg-surface-elevated font-display text-lg tracking-[-0.025em] text-text-muted"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-panel border border-[var(--hairline-strong)] bg-surface-elevated font-display text-lg tracking-[-0.025em] text-text-muted"
         >
             {initial}
         </span>

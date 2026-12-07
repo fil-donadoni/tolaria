@@ -25,7 +25,7 @@ export default function PlayerPoisonCounters({
 
     return (
         <div
-            className={`${compact ? "" : "mt-0.5"} inline-flex items-center gap-1 text-[11px] font-semibold leading-none text-danger-strong`}
+            className={`${compact ? "" : "mt-0.5"} inline-flex items-center gap-1 type-secondary font-semibold leading-none text-danger-strong`}
             title={`${count} poison counter${count === 1 ? "" : "s"} (lose at 10)`}
             aria-label={`${count} poison counters`}
         >

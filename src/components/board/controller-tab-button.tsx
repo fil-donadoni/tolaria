@@ -42,7 +42,7 @@ export default function ControllerTabButton({
             } ${highlightClassName}`}
         >
             {children}
-            <span className="max-w-full truncate px-1 text-[9px] font-medium uppercase tracking-[0.14em]">
+            <span className="max-w-full truncate px-1 type-label font-medium">
                 {label}
             </span>
         </button>

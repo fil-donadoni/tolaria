@@ -27,7 +27,7 @@ export default function SaddledBadge({ card }: { card: CardInstance }) {
             title="Saddled until end of turn"
             aria-label="Saddled"
         >
-            <span className="text-[0.625rem] leading-none font-bold text-white">
+            <span className="type-secondary leading-none font-bold text-white">
                 Saddled
             </span>
         </div>

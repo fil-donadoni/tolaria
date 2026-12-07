@@ -269,11 +269,11 @@ export default function BoardBattlefieldCard({
     const ptDamageStack = creature ? (
         <div className="absolute bottom-1.5 right-1.5 flex flex-col items-end gap-0.5 pointer-events-none z-20">
             {damage > 0 && (
-                <div className="bg-danger px-1 py-0.5 rounded-xs text-[10px] font-bold text-white leading-none drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]">
+                <div className="bg-danger px-1 py-0.5 rounded-xs type-secondary font-bold text-white leading-none drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]">
                     {damage}
                 </div>
             )}
-            <div className="bg-black p-0.5 rounded-xs text-[10px] font-bold text-white leading-none drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]">
+            <div className="bg-black p-0.5 rounded-xs type-secondary font-bold text-white leading-none drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]">
                 {power}/{toughness}
             </div>
         </div>
@@ -410,7 +410,7 @@ export default function BoardBattlefieldCard({
 
     const phasedBadge = phased ? (
         <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-center pointer-events-none z-20">
-            <span className="bg-black/75 px-1.5 py-0.5 rounded-xs text-[9px] font-bold uppercase tracking-wide text-white leading-none">
+            <span className="bg-black/75 px-1.5 py-0.5 rounded-xs type-label font-bold text-white leading-none">
                 Phased
             </span>
         </div>

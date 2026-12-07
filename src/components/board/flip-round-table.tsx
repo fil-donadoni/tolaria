@@ -31,7 +31,7 @@ export default function FlipRoundTable({
         <div className="w-full overflow-x-auto">
             <table
                 data-testid="flip-round-table"
-                className="mx-auto border-separate border-spacing-x-1 border-spacing-y-1 text-[10px]"
+                className="mx-auto border-separate border-spacing-x-1 border-spacing-y-1 type-secondary"
             >
                 <thead>
                     <tr className="text-text-disabled">
@@ -50,7 +50,7 @@ export default function FlipRoundTable({
                         {faceDamage && (
                             <th
                                 scope="col"
-                                className="pl-2 text-left font-semibold tracking-wide uppercase"
+                                className="pl-2 text-left font-semibold tracking-caps uppercase"
                             >
                                 Damage
                             </th>

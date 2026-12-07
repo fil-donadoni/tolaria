@@ -39,7 +39,7 @@ export default function ClassLevelBadge({ card }: { card: CardInstance }) {
             </span>
             {display.nextLevel !== null && (
                 <span className="flex items-center gap-0.5 border-l border-white/30 pl-1 leading-none">
-                    <span className="text-[0.625rem] leading-none text-white/70">
+                    <span className="type-secondary leading-none text-white/70">
                         →{display.nextLevel}
                     </span>
                     {display.nextCostSymbols.map((symbol, index) => (

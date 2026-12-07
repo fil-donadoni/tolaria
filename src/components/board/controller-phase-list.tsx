@@ -48,11 +48,11 @@ export default function ControllerPhaseList({
         <div
             role="dialog"
             aria-label="Turn phases"
-            className="flex w-[248px] flex-col overflow-hidden rounded-[var(--panel-radius)] border border-[var(--hairline)] bg-surface shadow-2xl backdrop-blur-md"
+            className="flex w-[248px] flex-col overflow-hidden rounded-panel border border-[var(--hairline)] bg-surface shadow-2xl backdrop-blur-md"
             style={{ maxHeight: "calc(100dvh - 24px)" }}
         >
             <div className="flex items-center justify-between border-b border-[var(--hairline)] px-3 py-2">
-                <span className="text-[10px] font-semibold uppercase leading-none tracking-[0.16em] text-text-muted">
+                <span className="type-label font-semibold leading-none text-text-muted">
                     Turn {turn} — Phases{combatMarker}
                 </span>
                 <CloseButton aria-label="Close phase list" onClick={onClose} />
@@ -63,7 +63,7 @@ export default function ControllerPhaseList({
              *  names, and an OPP head over the right stop column. Same
              *  `gap-2 px-3` + `w-6` gutters as ControllerPhaseRow so the heads
              *  sit directly above their dots. */}
-            <div className="flex items-center gap-2 px-3 py-1 text-[8px] uppercase tracking-wider text-text-disabled">
+            <div className="flex items-center gap-2 px-3 py-1 type-label text-text-disabled">
                 <span className="w-6 text-center">You</span>
                 <span className="flex-1 text-center">Stop on</span>
                 <span className="w-6 text-center">Opp</span>
@@ -72,7 +72,7 @@ export default function ControllerPhaseList({
             <div className="min-h-0 flex-1 overflow-y-auto pb-2">
                 {PHASE_GROUPS.map((group) => (
                     <div key={group.label}>
-                        <div className="px-3 pb-0.5 pt-2 text-[9px] uppercase tracking-wider text-text-disabled">
+                        <div className="px-3 pb-0.5 pt-2 type-label text-text-disabled">
                             {group.label}
                         </div>
                         {group.steps.map((step) => {

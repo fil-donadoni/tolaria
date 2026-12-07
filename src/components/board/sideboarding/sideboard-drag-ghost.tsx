@@ -39,14 +39,14 @@ export default function SideboardDragGhost({
             }}
         >
             <div
-                className="relative rotate-[4deg] rounded-[4.5%] drop-shadow-[0_14px_22px_rgba(0,0,0,.65)]"
+                className="relative rotate-[4deg] card-corner drop-shadow-[0_14px_22px_rgba(0,0,0,.65)]"
                 style={{ boxShadow: all ? pileEdgeShadow(pile, 3) : undefined }}
             >
                 <SideboardCardImage cardId={row.cardId} name={row.name} />
             </div>
             <div
                 className={cn(
-                    "mt-2 w-max rounded-full px-2 py-0.5 text-[11px] font-semibold shadow-lg",
+                    "mt-2 w-max rounded-full px-2 py-0.5 type-secondary font-semibold shadow-lg",
                     valid
                         ? "bg-accent text-surface-base"
                         : "bg-black/85 text-white ring-1 ring-white/30"

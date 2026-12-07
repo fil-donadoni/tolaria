@@ -10,7 +10,7 @@ export default function ControllerChip({
 }) {
     return (
         <span
-            className={`inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+            className={`inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 type-secondary font-semibold ${
                 mine
                     ? "bg-signal-self/15 text-signal-self-strong"
                     : "bg-signal-opponent/15 text-signal-opponent-strong"
