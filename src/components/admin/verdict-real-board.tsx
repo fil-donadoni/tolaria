@@ -74,6 +74,7 @@ export default function VerdictRealBoard({
             <StaticBoardView
                 state={view.state as StaticBoardState}
                 deciderId={view.deciderId}
+                badgedIds={view.badgedIds}
             />
         </div>
     );

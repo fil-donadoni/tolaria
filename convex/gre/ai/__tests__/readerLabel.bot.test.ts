@@ -4,8 +4,13 @@
 // Command apart by what they DO, which `describeMove` alone cannot say.
 
 import { describe, expect, it } from "vitest";
-import { buildSetupFreeVerdictState } from "../verdicts/candidates";
 import {
+    buildSetupFreeVerdictState,
+    buildVerdictPosition,
+} from "../verdicts/candidates";
+import { verdictPositionView } from "../../../verdictPositionView";
+import {
+    homonymPermanentIds,
     readerMoveDetails,
     readerMoveLabel,
     withSeatsNamedForReader,
@@ -124,5 +129,96 @@ describe("readerMoveLabel — a modal cast in words (issue #11967)", () => {
         expect(details).toContain("additional cost leg life");
         expect(details).toContain("decline mana cost replacement");
         expect(details.join(" ")).not.toContain("{");
+    });
+});
+
+describe("readerMoveLabel — same-named permanents and attack targets (issue #11967)", () => {
+    /** Lightning Bolt facing two Savannah Lions: two casts that differ only
+     *  by which copy they kill. */
+    const TWO_LIONS: ScenarioSpec = {
+        cards: [
+            { name: "Lightning Bolt", owner: "me", zone: "hand" },
+            { name: "Mountain", owner: "me", zone: "battlefield" },
+            {
+                name: "Savannah Lions",
+                owner: "opp",
+                zone: "battlefield",
+                count: 2,
+            },
+        ],
+        phase: "PRECOMBAT_MAIN",
+        turn: 3,
+        landCount: 0,
+        libraryCount: 20,
+    };
+
+    it("names each copy by its id, and the owner's board shows exactly those ids", () => {
+        const state = buildVerdictPosition(TWO_LIONS, undefined);
+        const me = state.players[0].id;
+        const lions = state.players[1].battlefield.map((c) => c.id);
+        const reader = withSeatsNamedForReader(state, me);
+        const labels = enumerateMoves(state, me)
+            .filter(
+                (m) =>
+                    m.kind === "cast-spell" &&
+                    m.targets.some((t) => lions.includes(t.id))
+            )
+            .map((m) => readerMoveLabel(m, reader))
+            .sort();
+        expect(labels).toEqual(
+            lions
+                .map((id) => `cast Lightning Bolt → Savannah Lions [${id}]`)
+                .sort()
+        );
+        // A name with no twin stays bare.
+        expect(readerMoveLabel({ kind: "pass" }, reader)).toBe("pass");
+        const view = verdictPositionView(TWO_LIONS, undefined, "me");
+        if (!view.ok) throw new Error(view.reason);
+        expect([...view.badgedIds].sort()).toEqual([...lions].sort());
+        expect([...homonymPermanentIds(state)].sort()).toEqual(
+            [...lions].sort()
+        );
+    });
+
+    it("names what an attacker attacks, a planeswalker by name, never by id", () => {
+        const state = buildVerdictPosition(
+            {
+                cards: [
+                    { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
+                    {
+                        name: "Wrenn and Six",
+                        owner: "opp",
+                        zone: "battlefield",
+                    },
+                ],
+                phase: "PRECOMBAT_MAIN",
+                turn: 3,
+                landCount: 0,
+                libraryCount: 20,
+            },
+            undefined
+        );
+        const me = state.players[0].id;
+        const bears = state.players[0].battlefield[0].id;
+        const walker = state.players[1].battlefield[0].id;
+        const reader = withSeatsNamedForReader(state, me);
+        const atWalker: Move = {
+            kind: "declare-attackers",
+            attackerIds: [bears],
+            attackTargets: { [bears]: walker },
+        };
+        const atPlayer: Move = {
+            kind: "declare-attackers",
+            attackerIds: [bears],
+        };
+        expect(readerMoveLabel(atWalker, reader)).toBe(
+            "attack: Grizzly Bears → Wrenn and Six"
+        );
+        expect(readerMoveLabel(atPlayer, reader)).toBe(
+            "attack: Grizzly Bears → the opponent"
+        );
+        expect(readerMoveDetails(atWalker, reader).join(" ")).not.toContain(
+            walker
+        );
     });
 });

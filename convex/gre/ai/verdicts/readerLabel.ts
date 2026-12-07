@@ -29,7 +29,12 @@ import type { TargetSelection } from "../../../cards/types";
 import { buildAutoTapSources } from "../../autoTap";
 import { relativeSeatIndexes } from "../../canonicalMoveKey";
 import { manaGateBattlefields } from "../../constants";
-import { describeMove, instanceName, targetLabel } from "../../describeMove";
+import {
+    describeMove,
+    instanceName,
+    targetLabel,
+    type InstanceNamer,
+} from "../../describeMove";
 import { findCardInAnyZone } from "../../lookup";
 import { MANA_COLORS } from "../../manaColors";
 import { modeInstances } from "../../modeSelection";
@@ -102,9 +107,44 @@ function modeTextsOf(move: ModalMove, state: GameState): Map<string, string> {
     return new Map((modes ?? []).map((m) => [m.id, m.label]));
 }
 
+/** The battlefield permanents that share their name with another permanent
+ *  there, by id. A reader is shown these with their id — `Ugin's Labyrinth
+ *  [127]` — the id the model's board prints beside every permanent
+ *  (`judgeBoard.ts`) and the owner's board shows on exactly these cards
+ *  (`verdictPositionView`'s `badgedIds`), so two candidates that differ only
+ *  by WHICH copy they use read apart, and each copy can be found on the board
+ *  (issue #11967). */
+export function homonymPermanentIds(state: GameState): Set<string> {
+    const byName = new Map<string, string[]>();
+    for (let i = 0; i < state.players.length; i++) {
+        const battlefield = state.players[i].battlefield;
+        for (let j = 0; j < battlefield.length; j++) {
+            const id = battlefield[j].id;
+            const name = instanceName(state, id);
+            byName.set(name, (byName.get(name) ?? []).concat(id));
+        }
+    }
+    const out = new Set<string>();
+    byName.forEach((ids) => {
+        if (ids.length > 1) ids.forEach((id) => out.add(id));
+    });
+    return out;
+}
+
+/** The reader's namer on `state`: a card by its name, a permanent that has a
+ *  same-named one beside it by its name and id. */
+function readerNamer(state: GameState): InstanceNamer {
+    const homonyms = homonymPermanentIds(state);
+    return (s, id) =>
+        homonyms.has(id)
+            ? `${instanceName(s, id)} [${id}]`
+            : instanceName(s, id);
+}
+
 /** One chosen mode in words: its text with X filled in, then its targets. */
 function modeClause(
     state: GameState,
+    nameOf: InstanceNamer,
     text: string,
     chosenX: number | undefined,
     targets: readonly (TargetSelection | undefined)[]
@@ -113,8 +153,55 @@ function modeClause(
         chosenX === undefined ? text : text.replace(/\bX\b/g, String(chosenX));
     const named = targets
         .filter((t): t is TargetSelection => t !== undefined)
-        .map((t) => targetLabel(state, t));
+        .map((t) => targetLabel(state, t, nameOf));
     return named.length > 0 ? `${filled} → ${named.join(", ")}` : filled;
+}
+
+/** What an attacker attacks: the planeswalker or battle it was declared at
+ *  (CR 506.3, 508.1b), else the player its controller attacks — the one
+ *  opponent in a two-player game. */
+function attackedBy(
+    state: GameState,
+    nameOf: InstanceNamer,
+    move: Extract<Move, { kind: "declare-attackers" }>,
+    attackerId: string
+): string {
+    const target = move.attackTargets?.[attackerId];
+    if (target !== undefined) {
+        const player = state.players.find((p) => p.id === target);
+        return player ? player.name : nameOf(state, target);
+    }
+    const controller = state.players.find((p) =>
+        p.battlefield.some((c) => c.id === attackerId)
+    );
+    return (
+        state.players.find((p) => p.id !== controller?.id)?.name ??
+        "the opponent"
+    );
+}
+
+/** An attack as a reader is shown it: each attacker with what it attacks,
+ *  then the optional costs paid (exert, enlist), as `describeMove` says them. */
+function attackLabel(
+    state: GameState,
+    nameOf: InstanceNamer,
+    move: Extract<Move, { kind: "declare-attackers" }>
+): string {
+    if (move.attackerIds.length === 0) return "no attacks";
+    const attackers = move.attackerIds
+        .map(
+            (id) =>
+                `${nameOf(state, id)} → ${attackedBy(state, nameOf, move, id)}`
+        )
+        .join(", ");
+    // The costs as the describer phrases them, on the attack without targets.
+    const plain = describeMove(
+        { ...move, attackTargets: undefined },
+        state,
+        nameOf
+    );
+    const costs = plain.match(/ \((exert|enlist): .*\)$/)?.[0] ?? "";
+    return `attack: ${attackers}${costs}`;
 }
 
 /**
@@ -123,10 +210,16 @@ function modeClause(
  * modes in words, each followed by the targets it owns:
  * `cast Kozilek's Command (X=3): Target player scries 3, then draws a card →
  * you; Exile target creature with mana value 3 or less → Detective's Phoenix`.
- * Every other move reads as `describeMove` has it.
+ * An attack names what each attacker attacks. A permanent with a same-named
+ * one on the battlefield is named with its id (`homonymPermanentIds`). Every
+ * other move reads as `describeMove` has it.
  */
 export function readerMoveLabel(move: Move, state: GameState): string {
-    if (!isModal(move)) return describeMove(move, state);
+    const nameOf = readerNamer(state);
+    if (move.kind === "declare-attackers") {
+        return attackLabel(state, nameOf, move);
+    }
+    if (!isModal(move)) return describeMove(move, state, nameOf);
     const ids = move.chosenModeIds ?? [];
     const head = describeMove(
         {
@@ -135,7 +228,8 @@ export function readerMoveLabel(move: Move, state: GameState): string {
             chosenModeIds: undefined,
             modeTargetCounts: undefined,
         },
-        state
+        state,
+        nameOf
     );
     const texts = modeTextsOf(move, state);
     const textOf = (id: string, i: number) => texts.get(id) ?? `mode ${i + 1}`;
@@ -148,12 +242,12 @@ export function readerMoveLabel(move: Move, state: GameState): string {
         // No per-instance spans to split by: name the modes, then every
         // target once at the end rather than hand one mode another's.
         const clauses = ids.map((id, i) =>
-            modeClause(state, textOf(id, i), move.chosenX, [])
+            modeClause(state, nameOf, textOf(id, i), move.chosenX, [])
         );
-        return `${head}: ${clauses.join("; ")}${modeClause(state, "", undefined, move.targets)}`;
+        return `${head}: ${clauses.join("; ")}${modeClause(state, nameOf, "", undefined, move.targets)}`;
     }
     const clauses = ids.map((id, i) =>
-        modeClause(state, textOf(id, i), move.chosenX, slices[i] ?? [])
+        modeClause(state, nameOf, textOf(id, i), move.chosenX, slices[i] ?? [])
     );
     return `${head}: ${clauses.join("; ")}`;
 }
@@ -212,6 +306,7 @@ const SAID_ELSEWHERE = new Set([
     "chosenModeIds",
     "modeTargetCounts",
     "tapPlan",
+    "attackTargets",
     // In the label, or phrased by `readerMoveDetails` itself.
     "chosenX",
     "chosenXColors",
@@ -236,7 +331,12 @@ function pickPhrases(state: GameState, move: Move): string[] {
                 const [inner, innerValue] = innerFields[g];
                 const names = namedCards(state, innerValue);
                 if (names.length > 0) {
-                    out.push(`${keyWords(inner)} ${names.join(", ")}`);
+                    // A map keyed by a card (attacker → what it attacks)
+                    // reads "card → card"; a named field, by its own verb.
+                    const lead = findCardInAnyZone(state, inner)
+                        ? `${instanceName(state, inner)} →`
+                        : keyWords(inner);
+                    out.push(`${lead} ${names.join(", ")}`);
                 } else if (
                     innerValue &&
                     typeof innerValue === "object" &&
@@ -253,11 +353,21 @@ function pickPhrases(state: GameState, move: Move): string[] {
             continue;
         }
         if (/Ids?$/.test(key)) {
+            // An id field says the cards it names, or its value when that is
+            // words: a raw id (a stack item, a choice, a definition, an
+            // instance) is never a reader's word.
             const names = namedCards(state, value);
             if (names.length > 0) {
                 out.push(`${keyWords(key)} ${names.join(", ")}`);
-                continue;
+            } else if (
+                typeof value === "string" &&
+                /^[a-z][a-z-]*$/.test(value)
+            ) {
+                // An id that IS words (a cost leg "life", an alternative
+                // cost "bestow"), said as words.
+                out.push(`${keyWords(key)} ${value.replace(/-/g, " ")}`);
             }
+            continue;
         }
         // A plain choice the label leaves out (which additional-cost leg, a
         // declined cost replacement): said by its field's words, so two

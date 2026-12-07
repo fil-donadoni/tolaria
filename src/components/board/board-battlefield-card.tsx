@@ -26,6 +26,7 @@ import CounterBadges from "./counter-badges";
 import LoyaltyBadge from "./loyalty-badge";
 import NotedManaBadge from "./noted-mana-badge";
 import ManualNoteBadge from "./manual-note-badge";
+import InstanceIdBadge from "./instance-id-badge";
 import PreparedBadge from "./prepared-badge";
 import SummoningSicknessBadge from "./summoning-sickness-badge";
 import ExertBadge from "./exert-badge";
@@ -460,6 +461,7 @@ export default function BoardBattlefieldCard({
                     <NotedManaBadge card={card} />
                     <TokenBadge card={card} />
                     <ManualNoteBadge card={card} />
+                    <InstanceIdBadge cardId={card.id} />
                     {ptDamageStack}
                     <LoyaltyBadge card={card} />
                 </div>
