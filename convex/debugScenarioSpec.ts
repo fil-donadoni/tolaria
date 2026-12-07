@@ -130,6 +130,11 @@ export const scenarioCardValidator = v.object({
     attachedTo: v.optional(v.string()),
     damageMarked: v.optional(v.number()),
     faceDown: v.optional(v.boolean()),
+    // CR 701.58a — with `faceDown`, BATTLEFIELD: the face-down permanent is a
+    // CLOAKED one (a 2/2 with ward {2}, turned up for its mana cost when it is
+    // a creature card, CR 701.58b) rather than the morph / manifest a bare
+    // `faceDown` stages. Ignored without `faceDown`.
+    cloaked: v.optional(v.boolean()),
     faceDownExile: v.optional(v.boolean()),
     castableFromExile: v.optional(v.boolean()),
     // CR 305.9 (issue #1689) — only when this is ALSO set does
@@ -1247,6 +1252,9 @@ export type ScenarioCard = {
     attachedTo?: string;
     damageMarked?: number;
     faceDown?: boolean;
+    /** CR 701.58a — with `faceDown`, battlefield: staged CLOAKED. See the
+     *  validator's own note. */
+    cloaked?: boolean;
     faceDownExile?: boolean;
     castableFromExile?: boolean;
     castableFromExileIncludesLand?: boolean;
@@ -2266,6 +2274,7 @@ function normalizeCard(raw: unknown): ScenarioCard | null {
     set(card, "attachedTo", pickString(raw.attachedTo));
     set(card, "damageMarked", pickNumber(raw.damageMarked));
     set(card, "faceDown", pickBoolean(raw.faceDown));
+    set(card, "cloaked", pickBoolean(raw.cloaked));
     set(card, "faceDownExile", pickBoolean(raw.faceDownExile));
     set(card, "castableFromExile", pickBoolean(raw.castableFromExile));
     set(card, "plotted", pickBoolean(raw.plotted));

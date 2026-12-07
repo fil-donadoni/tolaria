@@ -42,7 +42,8 @@
 //
 // The turn-up special action is not morph's alone (issue #2072): CR 701.40b
 // gives a MANIFESTED permanent the same special action, paying the real card's
-// MANA cost when that card is a creature card. One action, one Move kind, one
+// MANA cost when that card is a creature card, and CR 701.58b a CLOAKED one in
+// the same words. One action, one Move kind, one
 // mutation — only the cost differs, so the cost is the one thing this module
 // generalizes ({@link turnFaceUpCosts}); everything downstream of "which cost,
 // and can it be paid" ({@link turnFaceUpPayment}) is shared.
@@ -144,23 +145,26 @@ export function getMorphCost(
     return tryGetDefinition(card.faceDownOf)?.morph;
 }
 
-/** CR 701.40b (issue #2072) — the cost of turning a MANIFESTED permanent face
- *  up: the real card's mana cost, shown to all players and paid. `undefined`
- *  when the permanent is not face down by manifest, when its real identity is
- *  unknown to the registry, or in the rule's parenthetical case — "If the card
- *  representing that permanent isn't a creature card or it doesn't have a mana
- *  cost, it can't be turned face up this way" (which also covers CR 701.40g:
- *  a manifested instant or sorcery is never a creature card).
+/** CR 701.40b / 701.58b — the cost of turning a MANIFESTED or CLOAKED
+ *  permanent face up: the real card's mana cost, shown to all players and
+ *  paid. The two rules state the same procedure word for word, so they share
+ *  one reader. `undefined` when the permanent is not face down by manifest or
+ *  cloak, when its real identity is unknown to the registry, or in the rules'
+ *  parenthetical case — "If the card representing that permanent isn't a
+ *  creature card or it doesn't have a mana cost, it can't be turned face up
+ *  this way" (which also covers CR 701.40g / 701.58g: a manifested or cloaked
+ *  instant or sorcery is never a creature card).
  *
  *  "Doesn't have a mana cost" is read as a LAND card: the engine stores an
  *  absent printed cost and a printed {0} identically (`manaCost: {}` —
  *  Ornithopter), and the printed creature cards with no mana cost are land
  *  creatures (CR 202.1b — a land card has none), so a non-land creature card is the
  *  exact set the rule admits. */
-export function getManifestTurnUpCost(
+export function getManaCostTurnUpCost(
     card: CardInstanceState | undefined
 ): ManaCost | undefined {
-    if (!card?.faceDown || card.faceDownBy !== "manifest" || !card.faceDownOf) {
+    if (!card?.faceDown || !card.faceDownOf) return undefined;
+    if (card.faceDownBy !== "manifest" && card.faceDownBy !== "cloak") {
         return undefined;
     }
     const def = tryGetDefinition(card.faceDownOf);
@@ -171,16 +175,19 @@ export function getManifestTurnUpCost(
 }
 
 /** CR 116.2b — every cost `card` may currently be turned face up for: its
- *  morph cost (CR 702.37e) and, when manifested, its mana cost (CR 701.40b).
- *  CR 701.40c — a manifested card WITH morph offers both procedures. `[]` =
- *  no turn-up special action at all (an Illusionary Mask face-down creature,
- *  ADR 0013: its turn-up is a replacement, never a player's action). */
+ *  morph cost (CR 702.37e) and, when manifested or cloaked, its mana cost
+ *  (CR 701.40b / 701.58b). CR 701.40c / 701.58c — a manifested or cloaked
+ *  card WITH morph offers both procedures. (CR 701.58d's disguise procedure
+ *  joins when disguise, CR 702.168, ships: its registry row is `planned`, so
+ *  no card carries a disguise cost to read.) `[]` = no turn-up special
+ *  action at all (an Illusionary Mask face-down creature, ADR 0013: its
+ *  turn-up is a replacement, never a player's action). */
 export function turnFaceUpCosts(
     card: CardInstanceState | undefined
 ): ManaCost[] {
     const morph = getMorphCost(card);
-    const manifest = getManifestTurnUpCost(card);
-    return (morph ? [morph] : []).concat(manifest ? [manifest] : []);
+    const manaCost = getManaCostTurnUpCost(card);
+    return (morph ? [morph] : []).concat(manaCost ? [manaCost] : []);
 }
 
 /** The cost `player` pays to turn `card` face up and the auto-tap plan that
@@ -212,7 +219,7 @@ export function turnFaceUpPayment(
     return null;
 }
 
-/** CR 702.37e / 701.40b / 116.2b — true iff `player` may take the
+/** CR 702.37e / 701.40b / 701.58b / 116.2b — true iff `player` may take the
  *  `turn-face-up` special action on `card` right now.
  *
  *  Deliberately WIDER than `canSummonCompanion`: CR 116.2b grants this action
@@ -233,7 +240,8 @@ export function canTurnFaceUp(
     card: CardInstanceState
 ): boolean {
     if (state.priorityPlayerId !== player.id) return false;
-    // CR 702.37e / 701.40b — "a face-down permanent YOU CONTROL". Control, not
+    // CR 702.37e / 701.40b / 701.58b — "a face-down permanent YOU CONTROL" /
+    // "a cloaked permanent you control". Control, not
     // ownership (CR 108.4): a stolen face-down creature is unmorphable by its
     // new controller, who pays the cost they are shown.
     if (card.controllerId !== player.id) return false;
