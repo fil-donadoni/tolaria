@@ -12,7 +12,7 @@ import type { Player } from "~/types/game";
 import { shouldAutoPass } from "~/lib/skip-phase-prefs";
 
 function clientView(state: GameState) {
-    const view = projectPublicState(state, "p1");
+    const view = projectPublicState(state, 1, "p1");
     const me = view.players.find((p) => p.id === "p1") as unknown as Player;
     const autoPass = shouldAutoPass(
         {
