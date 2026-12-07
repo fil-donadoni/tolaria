@@ -385,6 +385,10 @@ describe("check:ui surface table — Named Assertions", () => {
                 'visible [data-slot="dialog-content"]',
                 'contrast [data-slot="dialog-content"]',
             ],
+            "dlg-mana-loss": [
+                "visible role=dialog name=Unspent mana",
+                "reachable role=button name=Pass and lose mana",
+            ],
             "dlg-mana-spend": [
                 "visible role=dialog name=Choose mana to spend",
                 "contrast role=dialog name=Choose mana to spend",

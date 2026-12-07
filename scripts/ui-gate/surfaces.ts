@@ -2271,6 +2271,22 @@ const BOARD_DIALOG_SPECIMENS: readonly DialogSpecimen[] = [
         },
     },
     {
+        slug: "mana-loss",
+        module: "board/mana-loss-confirm-dialog.tsx",
+        label: "Unspent mana",
+        layer: "[role=dialog]",
+        layerAssert: {
+            label: "dialog: Unspent mana",
+            locator: { role: "dialog", name: "Unspent mana" },
+            check: "visible",
+        },
+        entry: {
+            label: "confirm: Pass and lose mana",
+            locator: { role: "button", name: "Pass and lose mana" },
+            check: "reachable",
+        },
+    },
+    {
         slug: "mana-spend",
         module: "board/mana-spend-choice-dialog.tsx",
         label: "Mana spend chooser",

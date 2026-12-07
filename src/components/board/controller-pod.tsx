@@ -19,6 +19,7 @@ import ControllerPhasePanel from "./controller-phase-panel";
 import HotkeysLegend from "./hotkeys-legend";
 import PauseMenuButton from "./pause-menu-button";
 import AttackAllConfirmDialog from "./attack-all-confirm-dialog";
+import ManaLossConfirmDialog from "./mana-loss-confirm-dialog";
 import BugReportButton from "../bug-report/bug-report-button";
 
 /** Collapsed controller pod (#331, variant H). Replaces the old left phase
@@ -46,6 +47,7 @@ export default function ControllerPod({
         owesInput,
         actions,
         attackAllConfirm,
+        manaLossConfirm,
         hotkeyScope,
         queuedPasses,
     } = useControllerState();
@@ -165,6 +167,7 @@ export default function ControllerPod({
             )}
 
             <AttackAllConfirmDialog confirm={attackAllConfirm} />
+            <ManaLossConfirmDialog confirm={manaLossConfirm} />
         </div>
     );
 }

@@ -5,7 +5,10 @@ import type {
     PendingCast,
     PendingChoice,
     PendingTarget,
+    Player,
 } from "~/types/game";
+import { atRiskMana } from "@convex/gre/atRiskMana";
+import type { Phase } from "@convex/gre/types";
 
 // Solo-mode viewer selection lives in convex/ as the single source of truth so
 // the server projection and the client board never diverge on "who is the solo
@@ -76,6 +79,9 @@ export type AutoPassCoreCtx = HasPriorityCtx & {
 
 export type AutoPassBlockedCtx = AutoPassCoreCtx & {
     stackCount: number;
+    /** The local seat's pool and restricted mana. Required, so a caller that
+     *  forgets it reds `tsc` instead of passing over floating mana. */
+    manaHolder: Pick<Player, "manaPool" | "restrictedMana"> | undefined;
 };
 
 export function isSelectingAttackers(ctx: HasPriorityCtx): boolean {
@@ -273,5 +279,12 @@ export function computeAutoPassBlockedCore(ctx: AutoPassCoreCtx): boolean {
 export function computeAutoPassBlocked(ctx: AutoPassBlockedCtx): boolean {
     if (computeAutoPassBlockedCore(ctx)) return true;
     if (ctx.stackCount > 0) return true;
+    // CR 500.5 — the Phase Stop half only: a Yield passes a non-empty Stack,
+    // which ends no step. Mirrors `autoPassBlocked` (`gre/autoPass.ts`).
+    if (
+        ctx.manaHolder &&
+        atRiskMana(ctx.manaHolder, ctx.phase as Phase).length > 0
+    )
+        return true;
     return false;
 }

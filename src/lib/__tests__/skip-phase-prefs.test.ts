@@ -129,6 +129,7 @@ describe("shouldAutoPass", () => {
             priorityPlayerId: "p1",
             phase: "DRAW",
             stackCount: 0,
+            manaHolder: undefined,
             ...overrides,
         };
     }
@@ -140,6 +141,18 @@ describe("shouldAutoPass", () => {
 
     it("true in a self skip phase with priority and clean state", () => {
         expect(shouldAutoPass(makeCtx(), prefs, true)).toBe(true);
+    });
+
+    it("false while we hold at-risk mana, true once it is spent (CR 500.5)", () => {
+        const pool = (B: number) => ({
+            manaPool: { W: 0, U: 0, B, R: 0, G: 0, C: 0 },
+        });
+        expect(
+            shouldAutoPass(makeCtx({ manaHolder: pool(3) }), prefs, true)
+        ).toBe(false);
+        expect(
+            shouldAutoPass(makeCtx({ manaHolder: pool(0) }), prefs, true)
+        ).toBe(true);
     });
 
     it("false when tab is hidden", () => {

@@ -34,7 +34,9 @@ export function useAutoPassPhases(
         combat,
         stackCount,
         gameOver,
+        allPlayers,
     } = ctx;
+    const manaHolder = allPlayers.find((p) => p.id === playerId);
 
     useEffect(() => {
         const shouldFire = shouldAutoPass(
@@ -51,6 +53,7 @@ export function useAutoPassPhases(
                 stackCount,
                 autoPassPlayers,
                 gameOver,
+                manaHolder,
             },
             prefs,
             pageVisible
@@ -89,6 +92,7 @@ export function useAutoPassPhases(
         combat,
         stackCount,
         gameOver,
+        manaHolder,
         passPriority,
     ]);
 }
