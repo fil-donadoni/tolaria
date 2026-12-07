@@ -20,7 +20,7 @@ import {
     startRequest,
     type MatchSetup,
 } from "~/lib/matchSetup";
-import LoadingScreen from "~/components/ui/loading-screen";
+import LoadingState from "~/components/ui/loading-state";
 import ActiveGameNotice from "~/components/lobby/active-game-notice";
 import MatchSetupPanes from "./match-setup-panes";
 
@@ -59,7 +59,7 @@ export default function MatchSetupFlow() {
         presetDecks === undefined ||
         openGames === undefined
     ) {
-        return <LoadingScreen />;
+        return <LoadingState label="Loading the setup" />;
     }
 
     const setup = reconcileSetup(stored, decks, openGames);

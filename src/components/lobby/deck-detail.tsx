@@ -1,14 +1,13 @@
 import { useMemo, useState } from "react";
-import { FORMAT_RULES } from "@convex/formats";
 import { limitedOriginLabel } from "@convex/limited/limitedOrigin";
 import type { LobbyDeck } from "~/lib/deckTypes";
 import { cardBase } from "~/lib/cardSizing";
 import { computeDeckStats } from "~/lib/deckStats";
-import ManaSymbol from "../cards/mana-symbol";
-import { ArrowLeft } from "lucide-react";
+import DeckDetailMeta from "./deck-detail-meta";
 import { Button } from "~/components/ui/button";
 import { Banner } from "../ui/banner";
 import GameDialog from "../ui/game-dialog";
+import PageContainer from "../ui/page-container";
 import DeckStatsCurveChart from "../deckbuilder/deck-stats-curve-chart";
 import ManaPileView from "./mana-pile-view";
 import SurfaceReadyMarker from "../ui/surface-ready-marker";
@@ -65,80 +64,49 @@ export default function DeckDetail({
         : "Origin unknown";
 
     return (
-        <div className="flex w-full flex-col gap-4 p-6 text-text">
-            <SurfaceReadyMarker />
-            <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-4">
-                <div className="flex items-center gap-3">
-                    <Button size="large" variant="ghost" onClick={onBack}>
-                        <ArrowLeft aria-hidden />
-                        Back
-                    </Button>
-                    <h1 className="type-section-title text-parchment">
-                        {deck.name}
-                    </h1>
-                    <div className="flex items-center gap-1 text-xl">
-                        {deck.colors.map((c) => (
-                            <ManaSymbol key={c} symbol={c} />
-                        ))}
-                    </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-3 md:flex-1">
-                    <span className="text-xs text-text-muted">
-                        {deck.cards.length} cards ·{" "}
-                        {FORMAT_RULES[deck.format].label}
-                    </span>
-                    {deck.format === "limited" && (
-                        <span
-                            className="text-xs text-text-muted"
-                            data-deck-provenance=""
-                        >
-                            {provenance}
-                        </span>
-                    )}
-                    {deck.description && (
-                        <p className="text-sm text-text-muted">
-                            {deck.description}
-                        </p>
-                    )}
-                    <div className="flex items-center gap-2 md:ml-auto">
-                        {onEdit && (
-                            <Button
-                                size="large"
-                                variant="secondary"
-                                onClick={onEdit}
-                            >
-                                Edit
-                            </Button>
-                        )}
-                        {onDelete && (
-                            <Button
-                                size="large"
-                                variant="destructive"
-                                onClick={() => setConfirmDelete(true)}
-                            >
-                                Delete
-                            </Button>
-                        )}
+        <PageContainer
+            title={deck.name}
+            back={{ label: "Back", onBack }}
+            subtitle={<DeckDetailMeta deck={deck} provenance={provenance} />}
+            actions={
+                <>
+                    {onEdit && (
                         <Button
                             size="large"
-                            variant="primary"
-                            onClick={onSelect}
-                            // The walk seam for this page's primary action
-                            // (issue #3650). An attribute, not the visible
-                            // text: the plate reads "Play" or "Selected"
-                            // depending on whether this deck is the lobby's
-                            // active one — state an earlier surface in the
-                            // same run can have set (`selectPlayableDeck`) —
-                            // so a role+name promise here would name an
-                            // element that exists only half the time.
-                            data-deck-detail-play=""
-                            disabled={isSelected}
+                            variant="secondary"
+                            onClick={onEdit}
                         >
-                            {isSelected ? "Selected" : "Play"}
+                            Edit
                         </Button>
-                    </div>
-                </div>
-            </div>
+                    )}
+                    {onDelete && (
+                        <Button
+                            size="large"
+                            variant="destructive"
+                            onClick={() => setConfirmDelete(true)}
+                        >
+                            Delete
+                        </Button>
+                    )}
+                    <Button
+                        size="large"
+                        variant="primary"
+                        onClick={onSelect}
+                        // The walk seam for this page's primary action
+                        // (issue #3650). An attribute, not the visible text:
+                        // the plate reads "Play" or "Selected" depending on
+                        // whether this deck is the lobby's active one, so a
+                        // role+name promise here would name an element that
+                        // exists only half the time.
+                        data-deck-detail-play=""
+                        disabled={isSelected}
+                    >
+                        {isSelected ? "Selected" : "Play"}
+                    </Button>
+                </>
+            }
+        >
+            <SurfaceReadyMarker />
 
             {/* Legality (PRD #2405 D15, issue #2591) — same reasons list the
                 Play box's illegal-deck banner shows, so a deck reads
@@ -210,6 +178,6 @@ export default function DeckDetail({
                     </Button>
                 </div>
             </GameDialog>
-        </div>
+        </PageContainer>
     );
 }

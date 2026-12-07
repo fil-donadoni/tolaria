@@ -4033,7 +4033,7 @@ export const SURFACES: readonly Surface[] = [
                 );
             }
             await goto(page, ctx, `/join/${ctx.joinTableId}`);
-            if (!(await visible(page, "h2:has-text('Join game')", 10_000))) {
+            if (!(await visible(page, "h1:has-text('Join game')", 10_000))) {
                 // The error panel names its reason; a walk over it is not
                 // the screen this row measures.
                 const reason = await page
@@ -4669,7 +4669,7 @@ export const SURFACES: readonly Surface[] = [
         asserts: [
             {
                 label: "back to Limited Events",
-                locator: { role: "link", name: "← Back to Limited Events" },
+                locator: { role: "button", name: "Back to Limited Events" },
                 check: "reachable",
             },
             {

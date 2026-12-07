@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
+import { limitedEventName } from "~/lib/limitedEventName";
 import type { Id } from "@convex/_generated/dataModel";
 import { useCurrentUser } from "~/hooks/useCurrentUser";
 import {
@@ -7,11 +8,12 @@ import {
     useLimitedEventMutations,
     usePackSources,
 } from "~/hooks/useLimitedEvent";
-import { PanelHeader, PanelBody } from "~/components/ui/panel";
+import { PanelBody } from "~/components/ui/panel";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import GameDialog from "~/components/ui/game-dialog";
-import LoadingScreen from "~/components/ui/loading-screen";
+import LoadingState from "~/components/ui/loading-state";
+import PageContainer from "~/components/ui/page-container";
 import SurfaceReadyMarker from "~/components/ui/surface-ready-marker";
 import ErrorState from "~/components/ui/error-state";
 import LimitedTablePanel from "./limited-table-panel";
@@ -33,8 +35,6 @@ import LimitedEventMenu from "./limited-event-menu";
 import LimitedEventHeroCard from "./limited-event-hero";
 import LimitedStartUnseatedDialog from "./limited-start-unseated-dialog";
 import LimitedEventDraftProgress from "./limited-event-draft-progress";
-import LimitedEventPageFrame from "./limited-event-page-frame";
-import LimitedEventToolbar from "./limited-event-toolbar";
 import { packSourceForEvent } from "~/lib/limited/limitedHub";
 import { limitedEventHero } from "~/lib/limited/limitedEventHero";
 import { OPEN_DECKLISTS_JOIN_WARNING } from "~/lib/openDecklists";
@@ -68,8 +68,14 @@ export default function LimitedEventDetail({
 }: {
     eventId: Id<"limitedEvents">;
 }) {
+    const navigate = useNavigate();
     const user = useCurrentUser();
     const event = useLimitedEvent(eventId);
+    // The one way out, drawn by the page header (issue #11636).
+    const backToEvents = {
+        label: "Back to Limited Events",
+        onBack: () => void navigate({ to: "/limited" }),
+    };
     const packSources = usePackSources();
     const { join, leave, cancel, start } = useLimitedEventMutations();
     const [pending, setPending] = useState(false);
@@ -106,7 +112,11 @@ export default function LimitedEventDetail({
     });
 
     if (event === undefined || user === undefined) {
-        return <LoadingScreen />;
+        return (
+            <PageContainer title="Limited Event" back={backToEvents}>
+                <LoadingState label="Loading the event" />
+            </PageContainer>
+        );
     }
 
     // The creator cancelling out from under a live viewer (issue #1579) —
@@ -118,23 +128,10 @@ export default function LimitedEventDetail({
     // #2592).
     if (event === null) {
         return (
-            <LimitedEventPageFrame>
+            <PageContainer title="Limited Event" back={backToEvents}>
                 <SurfaceReadyMarker />
-                <PanelHeader title="Limited Event" />
-                <PanelBody>
-                    <ErrorState
-                        message="This event no longer exists — it may have been cancelled."
-                        action={
-                            <Link
-                                to="/limited"
-                                className="text-link self-start text-xs"
-                            >
-                                ← Back to Limited Events
-                            </Link>
-                        }
-                    />
-                </PanelBody>
-            </LimitedEventPageFrame>
+                <ErrorState message="This event no longer exists — it may have been cancelled." />
+            </PageContainer>
         );
     }
 
@@ -261,30 +258,24 @@ export default function LimitedEventDetail({
     );
 
     return (
-        <LimitedEventPageFrame>
+        <PageContainer
+            title={limitedEventName(event)}
+            back={backToEvents}
+            actions={
+                <LimitedEventMenu
+                    eventId={eventId}
+                    canInvite={seatingOpen}
+                    onCancel={
+                        canClose ? () => setConfirmCancel(true) : undefined
+                    }
+                    cancelLabel={seatingOpen ? "Cancel Event" : "Close Event"}
+                    disabled={pending}
+                />
+            }
+        >
             <SurfaceReadyMarker />
             <PanelBody>
-                <LimitedEventToolbar />
-
-                <LimitedEventHeader
-                    event={event}
-                    source={source}
-                    menu={
-                        <LimitedEventMenu
-                            eventId={eventId}
-                            canInvite={seatingOpen}
-                            onCancel={
-                                canClose
-                                    ? () => setConfirmCancel(true)
-                                    : undefined
-                            }
-                            cancelLabel={
-                                seatingOpen ? "Cancel Event" : "Close Event"
-                            }
-                            disabled={pending}
-                        />
-                    }
-                />
+                <LimitedEventHeader event={event} source={source} />
 
                 <LimitedEventStepper phase={hero.phase} />
 
@@ -517,6 +508,6 @@ export default function LimitedEventDetail({
                     </Button>
                 </div>
             </GameDialog>
-        </LimitedEventPageFrame>
+        </PageContainer>
     );
 }

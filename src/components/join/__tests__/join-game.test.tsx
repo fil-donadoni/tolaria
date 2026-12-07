@@ -173,8 +173,13 @@ describe("JoinGame antechamber", () => {
     });
 
     it("shows the loader while join info is still loading", () => {
-        const { getByText } = renderJoin(undefined);
-        expect(getByText("Loading game…")).toBeTruthy();
+        const { getByRole } = renderJoin(undefined);
+        // The page model's loading state (issue #11636): the header stands,
+        // the body is placeholders named for assistive technology only.
+        expect(
+            getByRole("heading", { level: 1, name: "Join game" })
+        ).toBeTruthy();
+        expect(getByRole("status", { name: "Loading game" })).toBeTruthy();
     });
 
     it("does not fire joinGame before a deck is selected", () => {
