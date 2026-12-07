@@ -6,8 +6,9 @@ and without each [guidance text](#g-guidance-text), and see which classes the
 [admission rule](#g-admission-rule) admits. The decision record is ADR 0187; the
 measurement it makes durable is `docs/research/judge-gate-language-model-vs-brain.md`.
 The code: `scripts/verdicts-judge.ts` (the command),
-`convex/gre/ai/verdicts/judgePositions.ts` and `judgeBoard.ts` (the
-[engine half](#g-engine-half)), `scripts/lib/verdict-judge.ts` (the arithmetic)
+`convex/gre/ai/verdicts/judgePositions.ts`, `judgeBoard.ts` and `readerLabel.ts`
+(the [engine half](#g-engine-half); the last writes the candidate labels:
+modes in words, seats by role, never a move key), `scripts/lib/verdict-judge.ts` (the arithmetic)
 and `scripts/lib/verdict-judge-model.ts` (the [model seam](#g-model-seam)).
 
 ## Run it
