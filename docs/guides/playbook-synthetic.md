@@ -67,6 +67,50 @@ Then load the entries from the private repository:
 | `lower`  | Turns each answer into an entry, or records why not                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `report` | Entries per Decision Class, plan, pool and source kind; refusals; the Bot's own move against the model's; usage (list-price equivalent); writes `owner-sample.md` (`--sample` entries, private): disagreements with the Bot, half from the commonest shape and the rest dealt across the others, plus a few agreements as a spot check (4 in 30, at most 5) that never stand in for missing disagreements                                                                                                                                                                                                |
 
+## Revising a guidance text from the owner's rulings
+
+How a ruled sample turns into a better [guidance text](#g-guidance-text),
+done by hand on issue #11346 (the pass Guideline). The texts and every
+per-position file stay in the private repository or outside the checkout;
+only aggregates cross back.
+
+1. **Find the shape.** Read the round's `judged.jsonl` for where the Bot and
+   the model disagree, by Decision Class and by step of the turn. A shape
+   the owner's rulings keep confirming is what the revision targets.
+2. **Draft** the revision as a file of its own (an arm), next to the
+   approved text.
+3. **Re-judge only what the change can move.** Copy the matching lines of
+   `rendered.jsonl` into a new run directory, put the draft in a copy of the
+   guidance directory, and run `playbook:synthetic judge --run <dir>
+--guidance <dir>/guidance`. The owner reads only the positions whose
+   answer flipped, each with the answer before the change beside it.
+4. **Rank drafts on what the owner ruled, three passes each.** Every
+   position the owner has ruled so far is the set: one run directory per
+   draft and pass. One pass cannot rank two drafts: on a borderline position
+   the model's answer to the same text changes from run to run. Score each
+   draft against the rulings, separately where the owner wants a pass and
+   where the owner wants an action, so a draft that only leans one way shows it.
+5. **Measure the winner on the exam**, every class, not only its own: a
+   timing rule can cost another class. `bun run verdicts:judge --passes 3
+--guidance <arm>`.
+6. **Hand the owner the exam Verdicts the draft newly disagrees with**, as
+   a file the Playbook review reads (the review file format, with the
+   owner's original exam answer in the slot the format calls the Bot's). Where
+   the owner concedes, correct the Verdict with `verdictReviewActions:concedeToModel`.
+   It is the act behind "The model was right" on the disagreement review,
+   which lists only the baseline arm's disagreements, so a draft's arm goes
+   through `convex run --identity` as an admin. Then `bun run verdicts:exam`
+   (the owner runs it with the production deploy key) and a PR with the new
+   lock.
+7. **Re-score with the rulings**, then write the text's header
+   (`measuredDelta`, `measuredOn`, `motivatedBy`) and open the PR in the
+   private repository.
+
+A ruling can also show the position itself is wrong: a move the owner would
+play that is missing from the candidates is an engine or enumeration bug,
+filed as its own issue (issue #11968). The Verdict waits to be recorded again
+after the fix.
+
 ## The rules it keeps
 
 - **The decks.** The in-code presets, every Preset Deck list that is fully
