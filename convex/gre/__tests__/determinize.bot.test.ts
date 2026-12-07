@@ -1243,7 +1243,10 @@ const CONCENTRATED_TRICK: BladeScenario = {
         libraryCount: 3,
     },
     bot: "me",
-    budget: { iterations: 400 },
+    // 800, not 400: at 400 the control arm held on ~11 seeds in 12, so a
+    // refit moving unrelated weights by under 1% flipped seed 2 into the
+    // attack (the RED reverted out of issue #8027). At 800 it holds 12/12.
+    budget: { iterations: 800 },
     seeds: [0xb1ade, 1, 2],
     // Report-only: this entry lives in a test file, is never enumerated by the
     // blade suite (`registry.ts` is its only source), and one of the two arms
