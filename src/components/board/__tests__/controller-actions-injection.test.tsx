@@ -67,6 +67,12 @@ function stubState(): ControllerState {
         isQueuedEndTurn: false,
         isPassUntilAction: false,
         isQueuedPassUntilAction: false,
+        manaLossConfirm: {
+            open: false,
+            mana: [],
+            confirm: () => {},
+            cancel: () => {},
+        },
         attackAllConfirm: {
             open: false,
             eligibleCount: 0,

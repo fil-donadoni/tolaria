@@ -6,6 +6,10 @@ import { useAttackSequence } from "~/hooks/useAttackSequence";
 import { usePendingChoicePrimaryAction } from "~/hooks/usePendingChoicePrimaryAction";
 import { usePendingGameIntent } from "~/hooks/usePendingGameIntent";
 import { usePendingChoiceBuffer } from "~/hooks/usePendingChoiceBuffer";
+import {
+    useManaLossConfirm,
+    type ManaLossConfirm,
+} from "~/hooks/useManaLossConfirm";
 import { isEditableTarget } from "~/lib/editable-target";
 import {
     HOTKEYS,
@@ -86,6 +90,9 @@ export type ControllerState = {
     /** Drives the Space-triggered Attack-with-all confirmation dialog, which
      *  the mounted controller surface (pod or bottom bar) renders. */
     attackAllConfirm: AttackAllConfirm;
+    /** Drives the unspent-mana confirmation a manual pass opens (CR 500.5),
+     *  rendered by the mounted controller surface. */
+    manaLossConfirm: ManaLossConfirm;
     /** Which bindings are live behind this controller — the scope the pod's
      *  hotkeys legend lists. Absent = the GRE board's. */
     hotkeyScope?: HotkeyScope;
@@ -130,6 +137,7 @@ export function useControllerActions(): ControllerState {
         emblems,
         continuousEffects,
         cantAttackThisTurn,
+        stackCount,
     } = useGameContext();
 
     const cancelCast = useMutation(api.game.cancelCast);
@@ -356,7 +364,7 @@ export function useControllerActions(): ControllerState {
         playerId,
     ]);
 
-    const handlePass = useCallback(async () => {
+    const sendPass = useCallback(async () => {
         if (isBusy || !hasPriority || isAutoPass) return;
         setIsBusy(true);
         try {
@@ -370,7 +378,7 @@ export function useControllerActions(): ControllerState {
         }
     }, [isBusy, hasPriority, isAutoPass, passPriority, gameId, playerId]);
 
-    const handleEndTurn = useCallback(async () => {
+    const sendEndTurn = useCallback(async () => {
         // `endTurn` accepts the call with or without priority: with priority it
         // auto-passes the rest of the turn; without it (issue #157) the server
         // records a queued intent that fires the moment priority next lands on
@@ -389,7 +397,7 @@ export function useControllerActions(): ControllerState {
         }
     }, [isBusy, hasPassTurnIntent, endTurn, gameId, playerId]);
 
-    const handlePassUntilAction = useCallback(async () => {
+    const sendPassUntilAction = useCallback(async () => {
         // Like `endTurn`, accepted with or without priority (queued without),
         // and replacing a standing Pass Turn in the same mutation.
         if (isBusy || hasPassUntilActionIntent) return;
@@ -409,6 +417,32 @@ export function useControllerActions(): ControllerState {
         gameId,
         playerId,
     ]);
+
+    // Every manual pass goes through the unspent-mana confirmation (CR 500.5);
+    // an armed Pass Turn / Pass Until Action is never asked again.
+    const { confirmState: manaLossConfirm, guard: guardManaLoss } =
+        useManaLossConfirm({
+            player: viewerPlayer,
+            phase,
+            passEndsStep: hasPriority && stackCount === 0,
+            send: {
+                pass: sendPass,
+                "pass-turn": sendEndTurn,
+                "pass-until-action": sendPassUntilAction,
+            },
+        });
+    const handlePass = useCallback(() => {
+        if (isBusy || !hasPriority || isAutoPass) return;
+        guardManaLoss("pass");
+    }, [isBusy, hasPriority, isAutoPass, guardManaLoss]);
+    const handleEndTurn = useCallback(() => {
+        if (isBusy || hasPassTurnIntent) return;
+        guardManaLoss("pass-turn");
+    }, [isBusy, hasPassTurnIntent, guardManaLoss]);
+    const handlePassUntilAction = useCallback(() => {
+        if (isBusy || hasPassUntilActionIntent) return;
+        guardManaLoss("pass-until-action");
+    }, [isBusy, hasPassUntilActionIntent, guardManaLoss]);
 
     const handleCancelAutoPass = useCallback(async () => {
         // Cancels any standing pass intent — active auto-pass, a not-yet-fired
@@ -445,6 +479,9 @@ export function useControllerActions(): ControllerState {
             // textarea or contenteditable (e.g. renaming a card, chat, forms).
             if (isEditableTarget(e.target)) return;
             if (isBusy) return;
+            // The unspent-mana dialog owns the keyboard while it is up: no
+            // preventDefault, so its focused button gets Space and Enter.
+            if (manaLossConfirm.open) return;
             if (
                 matchesHotkey(e, HOTKEYS.undo) &&
                 !e.metaKey &&
@@ -663,6 +700,7 @@ export function useControllerActions(): ControllerState {
         confirmBlockers,
         confirmDamage,
         reportError,
+        manaLossConfirm.open,
         gameId,
         playerId,
     ]);
@@ -1097,6 +1135,7 @@ export function useControllerActions(): ControllerState {
         isPassUntilAction,
         isQueuedPassUntilAction,
         attackAllConfirm,
+        manaLossConfirm,
         queuedPasses,
     };
 }

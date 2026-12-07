@@ -186,5 +186,12 @@ export function makeManualControllerActions(
             confirm: () => {},
             cancel: () => {},
         },
+        // A Manual Game has no engine-tracked mana pool (ADR 0080).
+        manaLossConfirm: {
+            open: false,
+            mana: [],
+            confirm: () => {},
+            cancel: () => {},
+        },
     });
 }

@@ -4,9 +4,10 @@
 // mutation instead of one round-trip per step.
 //
 // A Phase Stop is STRICT where a Pass Turn is permissive: it passes only an
-// empty-stack priority window with nothing else owed, and never resolves,
-// confirms or declares anything on the seat's behalf.
+// empty-stack priority window with nothing else owed and no mana to lose, and
+// never resolves, confirms or declares anything on the seat's behalf.
 
+import { atRiskMana } from "./atRiskMana";
 import { computeExpectedInput } from "./expectedInput";
 import { actingPlayerFor } from "./turnControl";
 import type { GameState } from "./state";
@@ -14,8 +15,8 @@ import { isPhaseSkipped, isSkippablePhase, type Side } from "../phaseStopPrefs";
 
 /** True unless `playerId` sits in a plain priority window a Phase Stop may
  *  pass: the Expected Input (ADR 0047) is their priority, the stack is empty
- *  (never skip a response window, CR 117.3), and no turn-based declaration or
- *  payment is open. `computeExpectedInput` reports unconfirmed attackers and
+ *  (never skip a response window, CR 117.3), no turn-based declaration or
+ *  payment is open, and the seat holds no at-risk mana. `computeExpectedInput` reports unconfirmed attackers and
  *  an open damage step as a priority window, so both are refused here. */
 export function autoPassBlocked(state: GameState, playerId: string): boolean {
     const expected = computeExpectedInput(state);
@@ -39,6 +40,9 @@ export function autoPassBlocked(state: GameState, playerId: string): boolean {
         return true;
     // CR 601.2 / 602.2 — a cast or activation is mid-announcement.
     if (state.pendingCast || state.pendingActivation) return true;
+    // CR 500.5 — passing here may end the step and empty the seat's pool.
+    const seat = state.players.find((p) => p.id === playerId);
+    if (seat && atRiskMana(seat, state.phase).length > 0) return true;
     return false;
 }
 

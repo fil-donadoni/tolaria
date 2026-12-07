@@ -316,3 +316,45 @@ describe("a vs-AI Game seeds the Bot seat's Phase Stops (ADR 0077 §4)", () => {
         expect(stub.writes.some((w) => w.table === "gamePrefs")).toBe(false);
     });
 });
+
+describe("Phase Stop and floating mana (CR 500.5)", () => {
+    const BBB = { W: 0, U: 0, B: 3, R: 0, G: 0, C: 0 };
+
+    /** p1's upkeep, p2 about to receive priority after p1's pass. */
+    function drainTo(state: GameState): GameState {
+        passPriorityOnState(state, "p1");
+        return state;
+    }
+
+    it("keeps priority with the seat that holds at-risk mana", () => {
+        const state = upkeep(BOTH_DEFAULT);
+        state.players[1].manaPool = { ...BBB };
+        drainTo(state);
+        expect(state.phase).toBe("UPKEEP");
+        expect(state.priorityPlayerId).toBe("p2");
+        expect(state.players[1].manaPool.B).toBe(3);
+    });
+
+    it("still passes for a seat with an empty pool", () => {
+        const state = drainTo(upkeep(BOTH_DEFAULT));
+        expect(state.phase).not.toBe("UPKEEP");
+    });
+
+    it("blocks restricted mana that dies with this step", () => {
+        const state = upkeep();
+        state.players[0].restrictedMana = [{ color: "R", amount: 1 }];
+        expect(autoPassBlocked(state, "p1")).toBe(true);
+    });
+
+    // CR 702.189a — firebending mana outlives every combat step but the last.
+    it("does not block on mana that lasts past this boundary", () => {
+        const state = upkeep();
+        state.players[0].restrictedMana = [
+            { color: "R", amount: 1, persistsUntil: "end-of-combat" },
+        ];
+        state.phase = "BEGINNING_OF_COMBAT";
+        expect(autoPassBlocked(state, "p1")).toBe(false);
+        state.phase = "END_OF_COMBAT";
+        expect(autoPassBlocked(state, "p1")).toBe(true);
+    });
+});

@@ -37,6 +37,7 @@ import {
 } from "~/hooks/useSkipPhasePreferences";
 import ActivatableAbilityMenu from "~/components/board/activatable-ability-menu";
 import AttackAllConfirmDialog from "~/components/board/attack-all-confirm-dialog";
+import ManaLossConfirmDialog from "~/components/board/mana-loss-confirm-dialog";
 import CastAlternativeHandCostDialog from "~/components/board/cast-alternative-hand-cost-dialog";
 import CastExileCostDialog from "~/components/board/cast-exile-cost-dialog";
 import ControllerPhaseList from "~/components/board/controller-phase-list";
@@ -333,6 +334,24 @@ const SPECIMENS: OverlaySpecimen[] = [
                 sacrificeFlags={[false, false, true]}
                 onSelect={close}
                 onCancel={close}
+            />
+        ),
+    },
+    {
+        slug: "mana-loss",
+        label: "Unspent mana",
+        file: "board/mana-loss-confirm-dialog.tsx",
+        render: (close) => (
+            <ManaLossConfirmDialog
+                confirm={{
+                    open: true,
+                    mana: [
+                        { color: "B", amount: 3 },
+                        { color: "R", amount: 1 },
+                    ],
+                    confirm: close,
+                    cancel: close,
+                }}
             />
         ),
     },
