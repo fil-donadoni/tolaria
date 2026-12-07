@@ -194,7 +194,7 @@ describe("DeckZoneSurface — Columns sheet (issue #3677)", () => {
             it("a Zone filter hiding a Column's cards does not enable its Delete", () => {
                 renderZone();
                 fireEvent.click(
-                    screen.getByRole("button", { name: "Creatures" })
+                    screen.getByRole("radio", { name: "Creatures" })
                 );
                 openSheet();
                 expect(

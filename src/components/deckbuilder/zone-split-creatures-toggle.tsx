@@ -1,4 +1,4 @@
-import { cn } from "~/lib/utils";
+import { Switch } from "~/components/ui/switch";
 
 export interface ZoneSplitCreaturesToggleProps {
     on: boolean;
@@ -18,34 +18,21 @@ export default function ZoneSplitCreaturesToggle({
     zoneLabel,
 }: ZoneSplitCreaturesToggleProps) {
     return (
-        <button
-            type="button"
-            role="switch"
-            aria-checked={on}
-            aria-label={`${zoneLabel} split creatures`}
-            onClick={() => onChange(!on)}
-            className={cn(
-                "inline-flex items-center gap-2 rounded-sm border px-2 py-0.5 text-xs transition",
-                on
-                    ? "border-accent/60 text-parchment"
-                    : "border-border-strong text-text-muted hover:text-parchment"
-            )}
-        >
+        <span className="inline-flex min-h-[var(--touch-min)] items-center gap-2 text-xs text-text">
+            <Switch
+                aria-label={`${zoneLabel} split creatures`}
+                checked={on}
+                onCheckedChange={(checked) => onChange(checked)}
+            />
+            {/* The visible words toggle too. Not a `<label>`: it would name
+                the switch "Split creatures" and drop the zone. */}
             <span
                 aria-hidden
-                className={cn(
-                    "relative h-4 w-7 shrink-0 rounded-full transition-colors",
-                    on ? "bg-accent" : "bg-surface-elevated"
-                )}
+                className="cursor-pointer"
+                onClick={() => onChange(!on)}
             >
-                <span
-                    className={cn(
-                        "absolute top-0.5 size-3 rounded-full bg-parchment shadow transition-[left] motion-reduce:transition-none",
-                        on ? "left-3.5" : "left-0.5"
-                    )}
-                />
+                Split creatures
             </span>
-            Split creatures
-        </button>
+        </span>
     );
 }

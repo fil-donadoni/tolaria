@@ -1,4 +1,4 @@
-import { cn } from "~/lib/utils";
+import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs";
 
 export const EVENT_PANEL_ID = "event-page-panel";
 
@@ -19,43 +19,19 @@ export default function LimitedReviewTabs({
     onChange: (tab: EventPageTab) => void;
 }) {
     return (
-        <div
-            role="tablist"
-            aria-label="Event page"
-            className="flex gap-5 border-b border-border-subtle/40"
-        >
-            {TABS.map((t) => {
-                const on = tab === t.key;
-                return (
-                    <button
+        <Tabs value={tab} onValueChange={(next) => onChange(next)}>
+            <TabsList aria-label="Event page">
+                {TABS.map((t) => (
+                    <TabsTrigger
                         key={t.key}
-                        role="tab"
-                        type="button"
+                        value={t.key}
                         id={`event-tab-${t.key}`}
-                        aria-selected={on}
                         aria-controls={EVENT_PANEL_ID}
-                        tabIndex={on ? 0 : -1}
-                        onKeyDown={(e) => {
-                            if (e.key !== "ArrowLeft" && e.key !== "ArrowRight")
-                                return;
-                            const next = TABS.find((o) => o.key !== t.key)!;
-                            onChange(next.key);
-                            document
-                                .getElementById(`event-tab-${next.key}`)
-                                ?.focus();
-                        }}
-                        onClick={() => onChange(t.key)}
-                        className={cn(
-                            "-mb-px border-b-2 px-0.5 pb-2 text-sm font-semibold transition",
-                            on
-                                ? "border-accent text-parchment"
-                                : "border-transparent text-text-muted hover:text-parchment"
-                        )}
                     >
                         {t.label}
-                    </button>
-                );
-            })}
-        </div>
+                    </TabsTrigger>
+                ))}
+            </TabsList>
+        </Tabs>
     );
 }

@@ -4,6 +4,7 @@ import {
     type DraftPackDensity,
 } from "./draftPackGrid";
 import type { DraftPhoneOrientation } from "./draftSnapStops";
+import { Button } from "~/components/ui/button";
 
 /**
  * The Booster grid's density toggle (issue #2588, ADR 0101 §6). Its LABEL is
@@ -33,16 +34,16 @@ export default function DraftPackDensityToggle({
         packSize
     );
     return (
-        <button
+        <Button
+            variant="secondary"
             type="button"
             data-slot="draft-density-toggle"
             data-density={density}
             aria-label={`Booster grid ${label} — switch to ${next}`}
             onClick={onToggle}
-            style={{ minHeight: "var(--control-h)" }}
-            className="shrink-0 rounded-sm border border-border-accent/40 px-2 font-mono type-secondary tracking-wide text-text-muted transition hover:text-parchment"
+            className="min-h-[var(--control-h)] font-mono"
         >
             {label}
-        </button>
+        </Button>
     );
 }

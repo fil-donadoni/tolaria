@@ -4,6 +4,8 @@
 // is) and "change setup" (opens the flow on it).
 import type { LastMatchView } from "~/lib/lobbyHome";
 import HomeArtCard from "./home-art-card";
+import { Button } from "~/components/ui/button";
+import { ArrowRight } from "lucide-react";
 
 interface LastMatchTileProps {
     view: LastMatchView;
@@ -37,7 +39,8 @@ export default function LastMatchTile({
             seam={{ "data-home-section": "last-match" }}
         >
             <span className="mt-2 flex w-full items-center justify-between gap-3">
-                <button
+                <Button
+                    variant="primary"
                     type="button"
                     data-home-play-again
                     onClick={onPlayAgain}
@@ -47,17 +50,24 @@ export default function LastMatchTile({
                             ? "Finish or leave your active game first"
                             : undefined
                     }
-                    className="rounded-sm bg-parchment px-3 py-1.5 text-sm font-semibold text-surface-base transition hover:bg-parchment/90 disabled:opacity-60"
                 >
-                    {busy ? "Starting…" : "Play again →"}
-                </button>
-                <button
+                    {busy ? (
+                        "Starting…"
+                    ) : (
+                        <>
+                            Play again
+                            <ArrowRight aria-hidden />
+                        </>
+                    )}
+                </Button>
+                <Button
+                    variant="ghost"
+                    size="small"
                     type="button"
                     onClick={onChangeSetup}
-                    className="text-sm text-text-muted underline hover:text-parchment"
                 >
                     change setup
-                </button>
+                </Button>
             </span>
         </HomeArtCard>
     );

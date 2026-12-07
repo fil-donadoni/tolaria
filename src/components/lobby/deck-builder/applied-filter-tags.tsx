@@ -1,5 +1,6 @@
-import { X } from "lucide-react";
 import type { FilterTag } from "./filterTags";
+import { Button } from "~/components/ui/button";
+import { CloseButton } from "~/components/ui/close-button";
 
 export interface AppliedFilterTagsProps {
     tags: FilterTag[];
@@ -41,28 +42,20 @@ export default function AppliedFilterTags({
                     className="flex items-center gap-1 rounded-full border border-border-subtle/60 bg-surface-elevated/40 py-0.5 pl-2.5 pr-0.5 text-xs text-parchment"
                 >
                     {tag.label}
-                    <button
-                        type="button"
+                    <CloseButton
                         aria-label={tag.removeLabel}
                         onClick={() => onRemove(tag)}
-                        style={{
-                            minHeight: "var(--control-h-sm)",
-                            minWidth: "var(--control-h-sm)",
-                        }}
-                        className="flex items-center justify-center rounded-full text-text-muted transition hover:text-parchment"
-                    >
-                        <X className="h-3 w-3" />
-                    </button>
+                    />
                 </span>
             ))}
-            <button
+            <Button
+                variant="ghost"
+                size="small"
                 type="button"
                 onClick={onClearAll}
-                style={{ minHeight: "var(--control-h-sm)" }}
-                className="rounded-sm px-2 text-xs text-text-muted underline-offset-2 transition hover:text-parchment hover:underline"
             >
                 Clear all
-            </button>
+            </Button>
         </div>
     );
 }

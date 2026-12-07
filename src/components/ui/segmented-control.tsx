@@ -1,9 +1,12 @@
 import { useRef } from "react";
 import { cn } from "@/lib/utils";
+import { ControlTooltip } from "./control-tooltip";
 
 export type SegmentedControlOption<Value extends string> = {
     value: Value;
     label: React.ReactNode;
+    /** One line saying what the segment does, shown in the shared tooltip. */
+    hint?: string;
 };
 
 type SegmentedControlProps<Value extends string> = {
@@ -38,11 +41,8 @@ type SegmentedControlProps<Value extends string> = {
  * `ArrowRight` moving AND selecting between segments, `aria-checked` mirroring
  * the selected value.
  *
- * The three existing lobby controls are NOT migrated onto this component here
- * — that is a separate refactor outside this issue's target files (see
- * `docs/findings/2729-segmented-control-callers.md`). This is the primitive
- * new callers (the pile-browse filter footer) reach for instead of hand-
- * rolling a sixth copy.
+ * Every pill choice in the app reaches for this (issue #11628 moved the
+ * lobby, deckbuilder and draft ones onto it).
  */
 export default function SegmentedControl<Value extends string>({
     options,
@@ -96,7 +96,7 @@ export default function SegmentedControl<Value extends string>({
                 // conventional fix: when nothing is selected, the first
                 // option takes the one tab stop instead.
                 const noSelection = !options.some((o) => o.value === value);
-                return (
+                const segment = (
                     <button
                         key={option.value}
                         type="button"
@@ -118,6 +118,16 @@ export default function SegmentedControl<Value extends string>({
                     >
                         {option.label}
                     </button>
+                );
+                return option.hint ? (
+                    <ControlTooltip
+                        key={option.value}
+                        label={option.hint}
+                        trigger={segment}
+                        iconOnly={false}
+                    />
+                ) : (
+                    segment
                 );
             })}
         </div>

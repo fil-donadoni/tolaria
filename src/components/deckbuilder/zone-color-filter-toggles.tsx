@@ -2,6 +2,7 @@ import type { Color } from "@convex/cards/types";
 import { MANA_COLORS } from "@convex/gre/constants";
 import { cn } from "~/lib/utils";
 import ManaSymbol from "~/components/cards/mana-symbol";
+import { Button } from "~/components/ui/button";
 
 export interface ZoneColorFilterTogglesProps {
     value: ReadonlySet<Color>;
@@ -32,12 +33,14 @@ export default function ZoneColorFilterToggles({
             {MANA_COLORS.map((color) => {
                 const active = value.has(color);
                 return (
-                    <button
+                    <Button
+                        variant="ghost"
+                        size="icon-small"
                         key={color}
                         type="button"
                         onClick={() => onToggle(color)}
                         className={cn(
-                            "flex size-6 items-center justify-center rounded-full transition",
+                            "text-text",
                             active
                                 ? "filter-chip-active"
                                 : "filter-chip-inactive"
@@ -46,7 +49,7 @@ export default function ZoneColorFilterToggles({
                         aria-label={`${zoneLabel} colour ${color}`}
                     >
                         <ManaSymbol symbol={color} className="size-4" />
-                    </button>
+                    </Button>
                 );
             })}
         </div>

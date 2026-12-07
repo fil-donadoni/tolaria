@@ -1,6 +1,8 @@
 import { cn } from "~/lib/utils";
 import ManaSymbol from "../../cards/mana-symbol";
 import type { ColorMode } from "./useCardSearch";
+import { Button } from "~/components/ui/button";
+import SegmentedControl from "~/components/ui/segmented-control";
 
 const COLORS = ["W", "U", "B", "R", "G"] as const;
 
@@ -33,11 +35,14 @@ export default function ColorFilter({
                 {COLORS.map((c) => {
                     const active = selectedColors.includes(c);
                     return (
-                        <button
+                        <Button
                             key={c}
+                            type="button"
+                            variant="ghost"
+                            size="icon-large"
                             onClick={() => onToggleColor(c)}
                             className={cn(
-                                "flex size-8 items-center justify-center rounded-full text-lg transition",
+                                "text-lg text-text",
                                 active
                                     ? "filter-chip-active"
                                     : "filter-chip-inactive"
@@ -46,13 +51,16 @@ export default function ColorFilter({
                             aria-label={`Color ${c}`}
                         >
                             <ManaSymbol symbol={c} />
-                        </button>
+                        </Button>
                     );
                 })}
-                <button
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-large"
                     onClick={onToggleColorless}
                     className={cn(
-                        "flex h-8 w-8 items-center justify-center rounded-full text-lg transition",
+                        "text-lg text-text",
                         includeColorless
                             ? "filter-chip-active"
                             : "filter-chip-inactive"
@@ -62,24 +70,19 @@ export default function ColorFilter({
                     title="Colorless"
                 >
                     <ManaSymbol symbol="C" />
-                </button>
+                </Button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1 rounded-sm border border-border-subtle/40 bg-surface-elevated/20 p-0.5 type-secondary">
-                {(Object.keys(MODE_LABELS) as ColorMode[]).map((m) => (
-                    <button
-                        key={m}
-                        onClick={() => onChangeMode(m)}
-                        className={cn(
-                            "segment-pill",
-                            mode === m ? "segment-active" : "segment-inactive"
-                        )}
-                        aria-pressed={mode === m}
-                    >
-                        {MODE_LABELS[m]}
-                    </button>
-                ))}
-            </div>
+            <SegmentedControl
+                ariaLabel="Color match mode"
+                className="flex-wrap self-start"
+                options={(Object.keys(MODE_LABELS) as ColorMode[]).map((m) => ({
+                    value: m,
+                    label: MODE_LABELS[m],
+                }))}
+                value={mode}
+                onChange={onChangeMode}
+            />
         </div>
     );
 }

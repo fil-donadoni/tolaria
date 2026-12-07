@@ -115,22 +115,17 @@ export default function DeckBottomBar({
                         type="button"
                         variant="ghost"
                         size="small"
-                        style={{ minHeight: "var(--control-h)" }}
                         onClick={onOpenLands}
                     >
                         Lands
                     </Button>
                 )}
-                <DeckStatsButton
-                    mainCards={mainCards}
-                    className="min-h-[var(--control-h)] px-2 py-1 text-xs"
-                />
+                <DeckStatsButton mainCards={mainCards} size="small" />
                 {saveBar?.undo && (
                     <Button
                         type="button"
                         variant="ghost"
                         size="small"
-                        style={{ minHeight: "var(--control-h)" }}
                         onClick={saveBar.undo.onUndo}
                         disabled={!saveBar.undo.canUndo}
                     >
@@ -142,18 +137,12 @@ export default function DeckBottomBar({
                         type="button"
                         variant="destructive"
                         size="small"
-                        style={{ minHeight: "var(--control-h)" }}
                         onClick={saveBar.onDelete}
                     >
                         Delete
                     </Button>
                 )}
-                <Button
-                    type="submit"
-                    variant="primary"
-                    size="small"
-                    style={{ minHeight: "var(--control-h)" }}
-                >
+                <Button type="submit" variant="primary" size="small">
                     Done
                 </Button>
             </form>

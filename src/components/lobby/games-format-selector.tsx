@@ -3,8 +3,8 @@
 // as `bestOf` for every start action (Solo, vs-AI, 2-player). Persisted by the
 // lobby.
 
-import { cn } from "~/lib/utils";
 import type { GamesFormat } from "~/lib/session";
+import SegmentedControl from "~/components/ui/segmented-control";
 
 const OPTIONS: { value: GamesFormat; label: string }[] = [
     { value: 1, label: "Bo1" },
@@ -25,34 +25,17 @@ export default function GamesFormatSelector({
             <span className="type-label font-semibold text-text-muted">
                 Games Format
             </span>
-            <div
-                role="radiogroup"
-                aria-label="Games Format"
-                className="inline-flex overflow-hidden rounded-sm border border-border-subtle/40"
-            >
-                {OPTIONS.map((opt) => {
-                    const selected = opt.value === value;
-                    return (
-                        <button
-                            key={opt.value}
-                            type="button"
-                            role="radio"
-                            aria-checked={selected}
-                            disabled={disabled}
-                            onClick={() => onChange(opt.value)}
-                            className={cn(
-                                "px-3 py-1 text-xs font-medium transition",
-                                "disabled:cursor-not-allowed disabled:opacity-40",
-                                selected
-                                    ? "bg-accent text-surface-base"
-                                    : "bg-surface-elevated/30 text-text hover:bg-surface-elevated/50"
-                            )}
-                        >
-                            {opt.label}
-                        </button>
-                    );
-                })}
-            </div>
+            <SegmentedControl
+                ariaLabel="Games Format"
+                className="self-start"
+                disabled={disabled}
+                options={OPTIONS.map((opt) => ({
+                    value: String(opt.value),
+                    label: opt.label,
+                }))}
+                value={String(value)}
+                onChange={(next) => onChange(Number(next) as GamesFormat)}
+            />
         </div>
     );
 }

@@ -165,9 +165,9 @@ describe("PrintingPicker", () => {
     it("filters by kind and picks a printing with one click", async () => {
         const onSelect = renderPicker(null);
         fireEvent.click(screen.getByLabelText("Choose printing of Forest"));
-        fireEvent.click(screen.getByRole("button", { name: /^Promo/ }));
+        fireEvent.click(screen.getByRole("radio", { name: /^Promo/ }));
         expect(tileIds()).toEqual(["plst-1"]);
-        fireEvent.click(screen.getByRole("button", { name: /^Digital/ }));
+        fireEvent.click(screen.getByRole("radio", { name: /^Digital/ }));
         expect(tileIds()).toEqual(["arena-1"]);
         fireEvent.click(
             await screen.findByLabelText(

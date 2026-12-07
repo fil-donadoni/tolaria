@@ -7,6 +7,7 @@ import { LOBBY_BG } from "~/components/ui/ambient-backgrounds";
 import type { TableRow } from "~/lib/lobbyHome";
 import { cn } from "~/lib/utils";
 import HomeArtCard from "./home-art-card";
+import { Button } from "~/components/ui/button";
 
 /** Tiles in one row: the grid's column count below / from `md`. */
 const ROW = { base: 2, md: 4 } as const;
@@ -36,19 +37,20 @@ export default function YourTablesSection({
                     Your Tables · {rows.length}
                 </h2>
                 {overflows && (
-                    <button
+                    <Button
+                        variant="ghost"
+                        size="small"
                         type="button"
                         aria-expanded={showAll}
                         onClick={() => setShowAll(!showAll)}
                         className={cn(
-                            "text-xs text-text-muted underline hover:text-parchment",
                             // From `md` a row holds four: with four or fewer
                             // there is nothing hidden to show.
                             rows.length <= ROW.md && "md:hidden"
                         )}
                     >
                         {showAll ? "Show less" : `Show all (${rows.length})`}
-                    </button>
+                    </Button>
                 )}
             </div>
             {rows.length === 0 ? (

@@ -59,21 +59,22 @@ export default function MultiModeRow({
 
     if (!repeats) {
         return (
-            <button
+            <Button
+                variant="ghost"
                 type="button"
                 data-mode-id={mode.id}
                 data-mode-count={count}
                 aria-pressed={picked}
                 disabled={!legal || (!picked && !canAdd)}
                 onClick={picked ? onRemove : onAdd}
-                className={`flex items-center justify-between gap-3 rounded-sm border px-3 py-2.5 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`justify-between gap-3 px-3 py-2.5 font-sans tracking-normal whitespace-normal ${
                     picked
                         ? "border-signal-target bg-surface-elevated"
-                        : "border-transparent hover:border-border-strong hover:bg-surface-elevated"
+                        : "hover:border-border-strong"
                 }`}
             >
                 {text}
-            </button>
+            </Button>
         );
     }
 

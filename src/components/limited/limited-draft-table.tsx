@@ -75,6 +75,7 @@ import { useDraftPackFit } from "./draft-room/useDraftPackFit";
 import { useDraftPackSizeMode } from "./draft-room/useDraftPackSizeMode";
 import { useDraftPackWheelZoom } from "./draft-room/useDraftPackWheelZoom";
 import { useDraftZoomHint } from "./draft-room/useDraftZoomHint";
+import { Button } from "~/components/ui/button";
 
 // Same responsive base size as the shared pool deckbuilder surface / draft
 // pack (`CARD_BASE` in `pool-deck-builder-form.tsx` / `limited-draft-pack.tsx`),
@@ -985,19 +986,20 @@ export default function LimitedDraftTable({
                             the `Checkbox` primitive, whose hidden native
                             input is a zero-box control and lands on the draft
                             rows of `check:ui` as `ctrlsZero`. */}
-                        <button
+                        <Button
+                            variant="ghost"
                             type="button"
                             onClick={() =>
                                 showAutopick.set(!showAutopick.value)
                             }
                             aria-pressed={showAutopick.value}
                             className={cn(
-                                "flex min-h-[var(--control-h)] shrink-0 items-center rounded-sm px-2 transition-colors hover:text-parchment",
+                                "min-h-[var(--control-h)]",
                                 showAutopick.value && "text-accent-strong"
                             )}
                         >
                             Show autopick
-                        </button>
+                        </Button>
                         <DraftPackSizeControl
                             mode={sizeMode.value}
                             onChange={sizeMode.set}
