@@ -28,7 +28,11 @@ import { INSET_SPELL_KINDS, insetSpellDefinitionId } from "../cards/insetSpell";
 import { splitSideOfDefinitionId } from "../cards/splitCard";
 import { isTwinDefinitionId, parentIdOfTwin } from "../cards/twinId";
 import { modalBackFaceParentId } from "../cards/modalDfc";
-import { stampModalBackFace } from "./transform";
+import {
+    backFaceDefinitionIdOf,
+    stampBackFaceForEntry,
+    stampModalBackFace,
+} from "./transform";
 
 /** CR 715.4 / 709.4 / 712.8f — the name→card resolution EVERY builder in this
  *  module uses, with the one thing a scenario may never name: a HALF of a card
@@ -1089,6 +1093,25 @@ export function buildStateFromScenario(
                               ? "morph"
                               : "manifest"
                     );
+                } else if (entry.transformed && !entry.copyOf) {
+                    // CR 712.8e — a nonmodal double-faced permanent with its
+                    // back face up, staged through the engine's own entry
+                    // stamp (the one "return it transformed" uses), so it
+                    // presents the same synthesized back-face definition and
+                    // carries the `transformed` / `transformedFrom` markers
+                    // the departure funnel reverts (CR 712.8a). Stamped
+                    // before the entry counters below, which then default
+                    // from the face that is up.
+                    if (
+                        !stampBackFaceForEntry(
+                            state,
+                            instance as CardInstanceState
+                        )
+                    ) {
+                        throw new Error(
+                            `buildStateFromScenario: "${entry.name}" is marked transformed but has no nonmodal back face to transform into (CR 712.8e).`
+                        );
+                    }
                 }
                 // Canonicalize the loyalty counter key and seed a
                 // planeswalker's printed starting loyalty (CR 306.5b) — this
@@ -1109,7 +1132,12 @@ export function buildStateFromScenario(
                 // abilities (CR 708.2), so the face-up card's entry counters
                 // must NOT be defaulted onto it — that would stage a "2/2"
                 // secretly holding seven +1/+0 counters.
-                const battlefieldDef = getCardByName(entry.name);
+                const battlefieldDef =
+                    entry.transformed && !entry.copyOf
+                        ? (tryGetDefinition(
+                              (instance.card as { id?: string }).id ?? ""
+                          ) ?? getCardByName(entry.name))
+                        : getCardByName(entry.name);
                 const resolvedCounters = resolveScenarioBattlefieldCounters(
                     entry.counters ??
                         (entry.faceDown
@@ -1165,13 +1193,36 @@ export function buildStateFromScenario(
                 // the debug board can exercise the two-face copy preview
                 // (Current = copied object, Original = printed identity).
                 if (entry.copyOf) {
-                    const sourceDef = getCardByName(entry.copyOf);
+                    // The copied identity may be a token or a nonmodal back
+                    // face — a synthesized token definition — named the way
+                    // a token entry is (its catalogue key or raw `token:`
+                    // id), so it resolves through the token catalogue first.
+                    const copiedTokenSpec = findTokenSpec(entry.copyOf);
+                    const sourceId = copiedTokenSpec
+                        ? tokenDefinitionId(copiedTokenSpec)
+                        : getCardByName(entry.copyOf).id;
                     // applyCopy only reads the source's presented def id
                     // (`source.card.id`), so a minimal stand-in suffices.
                     const source = {
-                        card: { id: sourceDef.id },
+                        card: { id: sourceId },
                     } as unknown as CardInstanceState;
                     applyCopy(state, instance as CardInstanceState, source);
+                    // CR 707.8 / 712.8e — a copy of a nonmodal DFC's FRONT
+                    // face that has since transformed: `copyOf` names that
+                    // front face, and the copy then turns its own back face
+                    // up, so `transformedFrom` points at the copied front
+                    // exactly as the live flip left it.
+                    if (
+                        entry.transformed &&
+                        !stampBackFaceForEntry(
+                            state,
+                            instance as CardInstanceState
+                        )
+                    ) {
+                        throw new Error(
+                            `buildStateFromScenario: "${entry.name}" copies "${entry.copyOf}", which has no nonmodal back face to transform into (CR 712.8e).`
+                        );
+                    }
                 }
                 // CR 303.4 / 701.3 — queue this Aura/Equipment for
                 // attachment; the host is resolved by name after every card
@@ -2969,7 +3020,41 @@ function displayNameForDefId(defId: string, isToken: boolean): string {
  *  identity, not its printed name), never the pre-copy identity. */
 function presentedName(card: CardInstanceState): string {
     const defId = (card.card as { id?: string }).id ?? "";
-    return displayNameForDefId(defId, card.isToken === true);
+    return displayNameForDefId(
+        defId,
+        card.isToken === true || isSynthesizedTokenDefinitionId(defId)
+    );
+}
+
+/** Is `defId` minted by the token codec (`tokenDefinitionId`)? A NON-token
+ *  object presents one too: a nonmodal double-faced permanent with its back
+ *  face up (CR 712.8e — `transform.ts` synthesizes the face through the same
+ *  codec), and a copy of a token or of such a face (CR 707.2 — the copy
+ *  presents the copied object's definition). None has a printed name the
+ *  catalogue resolves, so each is named the way a token is. */
+function isSynthesizedTokenDefinitionId(defId: string): boolean {
+    return defId.startsWith("token:");
+}
+
+/** CR 712.8e — the FRONT-face definition id of a non-token permanent that is
+ *  showing its own NONMODAL back face, or undefined. That face is a
+ *  synthesized definition with no name to place, so the entry names the front
+ *  face and sets `transformed`, and the builder re-stamps the back face. A
+ *  modal back face (CR 712.8f) is a registered twin and keeps its own path
+ *  (`placedCard`); a token keeps its token entry, named by its back-face
+ *  shape. Compared against the id the transform stamp would mint, so a
+ *  `transformedFrom` that is not this face's own front is never trusted. */
+function nonmodalTransformedFrontId(
+    card: CardInstanceState
+): string | undefined {
+    if (card.isToken || card.transformed !== true || !card.transformedFrom) {
+        return undefined;
+    }
+    const presented = (card.card as { id?: string }).id ?? "";
+    if (modalBackFaceParentId(presented)) return undefined;
+    return backFaceDefinitionIdOf(card.transformedFrom) === presented
+        ? card.transformedFrom
+        : undefined;
 }
 
 /**
@@ -3033,6 +3118,7 @@ function nameableCards(
 function entryIdentity(card: CardInstanceState): {
     name: string;
     copyOf?: string;
+    transformed?: true;
 } {
     if (card.faceDown && card.faceDownOf) {
         // `faceDownOf` is the pre-face-down identity `turnFaceDown` swapped
@@ -3049,10 +3135,29 @@ function entryIdentity(card: CardInstanceState): {
             // back to the token's own original (pre-copy) shape.
             return { name: displayNameForDefId(card.copiedFrom, true) };
         }
-        return {
-            name: displayNameForDefId(card.copiedFrom, false),
-            copyOf: presentedName(card),
-        };
+        const copiedFront = nonmodalTransformedFrontId(card);
+        // CR 707.2 / 707.8 — `copyOf` names what the copy presents: the
+        // copied object's definition, a token key when that is a token or a
+        // nonmodal back face. A copy of a FRONT face that has since
+        // transformed names that front face instead, and turns its back face
+        // up in the rebuild (`transformed`), so the flip stays reversible.
+        return copiedFront
+            ? {
+                  name: displayNameForDefId(card.copiedFrom, false),
+                  copyOf: displayNameForDefId(
+                      copiedFront,
+                      isSynthesizedTokenDefinitionId(copiedFront)
+                  ),
+                  transformed: true,
+              }
+            : {
+                  name: displayNameForDefId(card.copiedFrom, false),
+                  copyOf: presentedName(card),
+              };
+    }
+    const front = nonmodalTransformedFrontId(card);
+    if (front) {
+        return { name: displayNameForDefId(front, false), transformed: true };
     }
     return { name: presentedName(card) };
 }
@@ -3633,7 +3738,7 @@ function lowerCard(
     owner: "me" | "opp",
     dropped: string[]
 ): ScenarioCard {
-    const { name, copyOf } = entryIdentity(card);
+    const { name, copyOf, transformed } = entryIdentity(card);
     const label = `${name} (${owner}${zone === "battlefield" ? "" : `, ${zone}`})`;
 
     const entry: ScenarioCard = { name, owner };
@@ -3731,6 +3836,10 @@ function lowerCard(
                 entry.copyOf = copyOf;
             }
         }
+        // CR 712.8e — back face up (see `nonmodalTransformedFrontId`). Not
+        // under a face-down mask, where the face-down branch above already
+        // reported what it could not carry.
+        if (transformed && !card.faceDown) entry.transformed = true;
 
         if (card.attachedTo) {
             const host = state.players[0].battlefield
@@ -3800,8 +3909,13 @@ function lowerCard(
         label,
         dropped,
         unionKeys(
-            animationRebuildKeys(card, entry.animated),
-            modalBackFaceRebuildKeys(card, zone)
+            unionKeys(
+                animationRebuildKeys(card, entry.animated),
+                modalBackFaceRebuildKeys(card, zone)
+            ),
+            // CR 712.8e — the two markers `stampBackFaceForEntry` re-writes
+            // for a `transformed` entry, carried exactly when it was lowered.
+            entry.transformed ? TRANSFORM_MARKER_KEYS : undefined
         )
     );
     return entry;
@@ -3831,6 +3945,11 @@ function modalBackFaceRebuildKeys(
     if (!frontId || card.transformedFrom !== frontId) return undefined;
     return new Set(["transformed", "transformedFrom"]);
 }
+
+const TRANSFORM_MARKER_KEYS: ReadonlySet<string> = new Set([
+    "transformed",
+    "transformedFrom",
+]);
 
 function unionKeys(
     a: ReadonlySet<string> | undefined,

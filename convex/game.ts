@@ -15655,6 +15655,9 @@ export const debugSetupScenario = mutation({
                  *  from the opponent. Battlefield only. */
                 faceDown: v.optional(v.boolean()),
                 cloaked: v.optional(v.boolean()),
+                /** CR 712.8e — place this nonmodal double-faced card with its
+                 *  BACK face up (named by its front face). Battlefield only. */
+                transformed: v.optional(v.boolean()),
                 /** Exile this card FACE DOWN (CR 406.3, ADR 0026 slice 6):
                  *  a card in the exile pile whose identity is known only to
                  *  its controller (`knownTo`) — the shape of the cards whose

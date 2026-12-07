@@ -135,6 +135,15 @@ export const scenarioCardValidator = v.object({
     // a creature card, CR 701.58b) rather than the morph / manifest a bare
     // `faceDown` stages. Ignored without `faceDown`.
     cloaked: v.optional(v.boolean()),
+    // CR 712.8e — BATTLEFIELD, a nonmodal double-faced card: placed with its
+    // BACK face up (a Saga returned transformed, a flipped werewolf). The
+    // entry names the FRONT face; the builder re-stamps the back face through
+    // the engine's own transform stamp. A nonmodal back face has no name of
+    // its own to place (its definition is synthesized), which is why this is
+    // a knob and not a name, unlike a modal back face (CR 712.8f). With
+    // `copyOf`, `copyOf` names the copied FRONT face and the copy is the
+    // object turned back face up (CR 707.8).
+    transformed: v.optional(v.boolean()),
     faceDownExile: v.optional(v.boolean()),
     castableFromExile: v.optional(v.boolean()),
     // CR 305.9 (issue #1689) — only when this is ALSO set does
@@ -1255,6 +1264,9 @@ export type ScenarioCard = {
     /** CR 701.58a — with `faceDown`, battlefield: staged CLOAKED. See the
      *  validator's own note. */
     cloaked?: boolean;
+    /** CR 712.8e — battlefield, a nonmodal DFC placed back face up. See the
+     *  validator's own note. */
+    transformed?: boolean;
     faceDownExile?: boolean;
     castableFromExile?: boolean;
     castableFromExileIncludesLand?: boolean;
@@ -2275,6 +2287,7 @@ function normalizeCard(raw: unknown): ScenarioCard | null {
     set(card, "damageMarked", pickNumber(raw.damageMarked));
     set(card, "faceDown", pickBoolean(raw.faceDown));
     set(card, "cloaked", pickBoolean(raw.cloaked));
+    set(card, "transformed", pickBoolean(raw.transformed));
     set(card, "faceDownExile", pickBoolean(raw.faceDownExile));
     set(card, "castableFromExile", pickBoolean(raw.castableFromExile));
     set(card, "plotted", pickBoolean(raw.plotted));
@@ -3183,10 +3196,14 @@ export function collectUnresolvedCardNames(
         ) {
             unresolved.add(card.attachedTo);
         }
-        // `copyOf` stays CARD-only: a copy presents a printed card's
-        // characteristics (CR 707.2), and the builder resolves it through
-        // `getCardByName`.
-        if (card.copyOf && !resolves(card.copyOf)) {
+        // CR 707.2 — a copy presents the copiable values of what it copies,
+        // and that may be a token or a nonmodal back face, whose identity is a
+        // synthesized token definition: either resolution vouches.
+        if (
+            card.copyOf &&
+            !resolves(card.copyOf) &&
+            !resolvesToken(card.copyOf)
+        ) {
             unresolved.add(card.copyOf);
         }
     }
