@@ -25,13 +25,16 @@
 // presses; the scenario confirm's `activeGame` is a specimen row whose ids go
 // nowhere, because its two buttons only close the specimen here.
 import type { Id } from "@convex/_generated/dataModel";
+import type { Player } from "~/types/game";
 import type { ActiveGameInfo } from "~/hooks/useScenarioTestGame";
 import BugReportDialog from "~/components/bug-report/bug-report-dialog";
 import DisclaimerDialog from "~/components/legal/disclaimer-dialog";
 import InspectOverlay from "~/components/editing/inspect-overlay";
 import ScenarioActiveGameDialog from "~/components/admin/scenario-active-game-dialog";
 import LimitedStartUnseatedDialog from "~/components/limited/limited-start-unseated-dialog";
+import MulliganPrompt from "~/components/board/mulligan-prompt";
 import { Section } from "./lib";
+import { GAME_ID, ME, OPP, PRINT, card } from "./specimen-fixtures";
 import OverlaySpecimens, { type OverlaySpecimen } from "./overlay-specimens";
 
 /* ── Fixtures ─────────────────────────────────────────────────────────── */
@@ -58,6 +61,30 @@ const ACTIVE_GAME: ActiveGameInfo = {
     limitedRound: null,
     matchScore: { wins: 0, losses: 0 },
 };
+
+/** A seven-card opening hand: the scene at its fullest (issue #11682). */
+const OPENING_HAND = [
+    PRINT.mountain,
+    PRINT.mountain,
+    PRINT.mountain,
+    PRINT.bolt,
+    PRINT.goblin,
+    PRINT.hillGiant,
+    PRINT.minotaur,
+].map((printId, i) => card(`opening-${i}`, printId, "hand"));
+
+const OPENING_PLAYERS: Player[] = [ME, OPP].map((id) => ({
+    id,
+    name: id === ME ? "You" : "Rival",
+    bgColor: "#000",
+    life: 20,
+    hand: id === ME ? OPENING_HAND : [],
+    library: { count: 53 },
+    graveyard: [],
+    exile: [],
+    battlefield: [],
+    manaPool: { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 },
+}));
 
 /* ── The specimen table ───────────────────────────────────────────────── */
 
@@ -137,6 +164,28 @@ const SPECIMENS: readonly OverlaySpecimen[] = [
             />
         ),
     },
+    {
+        // The keep-or-mulligan scene (issue #11682): the lane's solo board
+        // answers it in passing and never photographs it.
+        slug: "opening-hand",
+        label: "Opening hand",
+        file: "board/mulligan-prompt.tsx",
+        render: (close) => (
+            <MulliganPrompt
+                gameId={GAME_ID}
+                viewerId={ME}
+                mulligan={{
+                    mulligansTaken: [0, 1],
+                    declarations: [null, null],
+                    locked: [false, false],
+                    declaringPlayerId: ME,
+                    bottoming: false,
+                }}
+                allPlayers={OPENING_PLAYERS}
+                onOpenMenu={close}
+            />
+        ),
+    },
 ];
 
 export function OverlaysSection() {
@@ -149,9 +198,9 @@ export function OverlaysSection() {
                 <>
                     The overlays that belong to no one page — the legal
                     disclaimer, the bug-report form, the Inspect overlay, the
-                    Scenarios page&apos;s active-game confirm and the Limited
-                    unseated-Start confirm — mounted from fixture props (issue
-                    #4423). One at a time, as § 16:
+                    Scenarios page&apos;s active-game confirm, the Limited
+                    unseated-Start confirm and the opening-hand scene — mounted
+                    from fixture props (issue #4423). One at a time, as § 16:
                     <code>check:ui</code> walks one <code>dlg-*</code> surface
                     per opener.
                 </>

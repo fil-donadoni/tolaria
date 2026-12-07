@@ -100,7 +100,7 @@ import FeedbackEventPlayer from "./feedback-event-player";
 import PutBackPicker from "./put-back-picker";
 import GraveyardOrderPicker from "./graveyard-order-picker";
 import MinimizedChoiceIndicator from "./minimized-choice-indicator";
-import MulliganPrompt from "./mulligan-prompt";
+import OpeningHandScene from "./opening-hand-scene";
 import BoardNotices from "./board-notices";
 import {
     useChoiceAnnouncement,
@@ -922,7 +922,11 @@ export default function Board({
                                                             }
                                                         />
                                                     )}
+                                                {/* `mulligan-bottom` (CR 103.5) is
+                                    asked inside the opening-hand scene. */}
                                                 {promptChoice &&
+                                                    promptChoice.kind !==
+                                                        "mulligan-bottom" &&
                                                     (minimizedChoice.isMinimized &&
                                                     promptChoice.playerId ===
                                                         viewerId ? (
@@ -977,17 +981,17 @@ export default function Board({
                                                 <PutBackPicker />
                                                 <GraveyardOrderPicker />
 
-                                                {mulligan &&
-                                                    !mulligan.bottoming && (
-                                                        <MulliganPrompt
-                                                            gameId={gameId}
-                                                            viewerId={viewerId}
-                                                            mulligan={mulligan}
-                                                            allPlayers={
-                                                                allPlayers
-                                                            }
-                                                        />
-                                                    )}
+                                                <OpeningHandScene
+                                                    gameId={gameId}
+                                                    viewerId={viewerId}
+                                                    mulligan={mulligan}
+                                                    allPlayers={allPlayers}
+                                                    pendingChoices={
+                                                        pendingChoices
+                                                    }
+                                                    gameOver={!!gameOver}
+                                                    onOpenMenu={openPauseMenu}
+                                                />
                                                 <Controller
                                                     onOpenMenu={openPauseMenu}
                                                 />

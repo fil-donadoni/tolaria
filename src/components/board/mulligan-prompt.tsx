@@ -1,136 +1,126 @@
-import { useState } from "react";
-import { useMutation } from "convex/react";
-import { api } from "@convex/_generated/api";
+import { motion, useIsPresent } from "motion/react";
 import type { Id } from "@convex/_generated/dataModel";
-import type { MulliganState, Player } from "~/types/game";
-import { usePromptBannerPosition } from "~/hooks/usePromptBannerPosition";
-import { Panel } from "~/components/ui/panel";
+import type {
+    CardInstance,
+    MulliganState,
+    PendingChoice,
+    Player,
+} from "~/types/game";
+import { useMotionAllowed } from "~/hooks/useMotionAllowed";
+import { openingHandStatus } from "~/lib/opening-hand";
+import { SCENE_EXIT_S, SCENE_FADE_S } from "~/lib/opening-hand-motion";
 import { Button } from "~/components/ui/button";
+import MulliganDeclaration from "./mulligan-declaration";
+import OpeningHandBottom from "./opening-hand-bottom";
+import OpeningHandCards from "./opening-hand-cards";
 
-const STARTING_HAND_SIZE = 7;
-
-/** Pre-game mulligan declaration prompt (CR 103.5, London mulligan). Shown
- *  while the engine is in `phase === "MULLIGAN"` and not yet in the bottoming
- *  step. The currently-declaring player sees Keep / Mulligan-to-N buttons;
- *  the opponent sees a "waiting for X" message. Bottoming is handled by the
- *  generic `PendingChoicePrompt` (kind: "mulligan-bottom").
+/** The keep-or-mulligan decision as its own scene (CR 103.5, London
+ *  mulligan; issue #11682): the board dimmed, the hand large, the opponent's
+ *  status live, and the bottoming pick made in the same place. Shown from the
+ *  first declaration until the last card is bottomed; `OpeningHandScene` owns
+ *  when that is.
  *
- *  Issue #1813 — no board tap is ever needed to decide Keep/Mulligan, so
- *  this stays on the default (non-`pinned`) `usePromptBannerPosition` call:
- *  vertically centered on portrait like any other non-targeting prompt. */
+ *  It covers the controller, so `onOpenMenu` keeps the Game Menu (concede,
+ *  report a bug) within reach. */
 export default function MulliganPrompt({
     gameId,
     viewerId,
     mulligan,
     allPlayers,
+    pendingChoices = [],
+    onOpenMenu,
 }: {
     gameId: Id<"games">;
     viewerId: string;
     mulligan: MulliganState;
     allPlayers: Player[];
+    pendingChoices?: PendingChoice[];
+    onOpenMenu?: () => void;
 }) {
-    const { outerClassName, outerStyle, innerClassName, dragHandlers } =
-        usePromptBannerPosition();
-    const declareMulligan = useMutation(api.game.declareMulligan);
-    const [isBusy, setIsBusy] = useState(false);
-
-    const declaringPlayer = allPlayers.find(
-        (p) => p.id === mulligan.declaringPlayerId
-    );
-    const isDeclarer = mulligan.declaringPlayerId === viewerId;
+    // False while the deal-down plays: the scene is no longer a dialog and
+    // takes no input.
+    const isPresent = useIsPresent();
+    const motionAllowed = useMotionAllowed();
     const viewerIdx = allPlayers.findIndex((p) => p.id === viewerId);
     const viewerMulls = viewerIdx >= 0 ? mulligan.mulligansTaken[viewerIdx] : 0;
-    const nextHandSize = STARTING_HAND_SIZE - viewerMulls - 1;
+    const opponentIdx = allPlayers.findIndex((p) => p.id !== viewerId);
+    const opponent = allPlayers[opponentIdx];
+    const cards = (allPlayers[viewerIdx]?.hand ?? []).filter(
+        (c): c is CardInstance => c !== null
+    );
 
-    const onKeep = async () => {
-        if (isBusy) return;
-        setIsBusy(true);
-        try {
-            await declareMulligan({
-                gameId,
-                playerId: viewerId,
-                decision: "keep",
-            });
-        } finally {
-            setIsBusy(false);
-        }
-    };
-    const onMull = async () => {
-        if (isBusy) return;
-        setIsBusy(true);
-        try {
-            await declareMulligan({
-                gameId,
-                playerId: viewerId,
-                decision: "mull",
-            });
-        } finally {
-            setIsBusy(false);
-        }
-    };
+    const head = pendingChoices[0];
+    const bottomChoice =
+        head?.kind === "mulligan-bottom" && head.playerId === viewerId
+            ? head
+            : undefined;
+    const isDeclarer =
+        !mulligan.bottoming && mulligan.declaringPlayerId === viewerId;
+    const waitingForId = mulligan.bottoming
+        ? head?.playerId
+        : mulligan.declaringPlayerId;
+    const waitingFor = allPlayers.find((p) => p.id === waitingForId);
 
     return (
-        <div className={outerClassName} style={outerStyle}>
-            {/* Drag chrome stays on a plain wrapper — Panel forwards no
-                handlers, so the frame lives inside it. `pointer-events-none`
-                / `pointer-events-auto` now come from the hook itself (issue
-                #1762 review) — every banner gets the gutter-tap fix for
-                free instead of re-declaring it per file. */}
-            <div
-                {...dragHandlers}
-                className={`cursor-move select-none ${innerClassName}`.trim()}
-            >
-                <Panel
-                    density="compact"
-                    className="flex flex-col items-center gap-3 px-6 py-4"
-                >
-                    <div className="flex flex-col items-center gap-1 w-full">
-                        {/* v4 (ADR 0103 §4, issue #2730): title off Beleren
-                            onto the chrome display face; rule is the shared
-                            `.panel-rule` hairline, not the six-times-repeated
-                            gold-gradient divider. */}
-                        <p className="text-display text-sm text-text">
-                            Mulligan
-                        </p>
-                        <div className="panel-rule h-px w-full" />
-                        <p className="text-text-muted text-xs">
-                            {viewerMulls > 0
-                                ? `you have taken ${viewerMulls} mulligan${viewerMulls === 1 ? "" : "s"}`
-                                : "review your opening hand"}
-                        </p>
-                    </div>
+        <motion.div
+            role={isPresent ? "dialog" : undefined}
+            aria-label="Opening hand"
+            inert={!isPresent}
+            initial={motionAllowed ? { opacity: 0 } : false}
+            animate={{ opacity: 1 }}
+            exit={{
+                opacity: 0,
+                transition: {
+                    delay: SCENE_EXIT_S - SCENE_FADE_S,
+                    duration: SCENE_FADE_S,
+                },
+            }}
+            transition={{ duration: SCENE_FADE_S }}
+            className={`fixed inset-0 z-modal flex flex-col items-center gap-3 bg-background/85 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] ${
+                isPresent ? "" : "pointer-events-none"
+            }`}
+        >
+            <div className="flex flex-col items-center gap-1">
+                <p className="text-display text-xl text-text">Mulligan</p>
+                <p className="text-xs text-text-muted">
+                    {viewerMulls > 0
+                        ? `you have taken ${viewerMulls} mulligan${viewerMulls === 1 ? "" : "s"}`
+                        : "review your opening hand"}
+                </p>
+                {opponent && (
+                    <p role="status" className="text-sm text-text-muted">
+                        {`Opponent: ${openingHandStatus(mulligan, opponentIdx, opponent.id, pendingChoices)}`}
+                    </p>
+                )}
+            </div>
 
+            {bottomChoice ? (
+                <OpeningHandBottom cards={cards} choice={bottomChoice} />
+            ) : (
+                <>
+                    <OpeningHandCards cards={cards} />
                     {isDeclarer ? (
-                        <div className="flex gap-2">
-                            <Button
-                                type="button"
-                                variant="primary"
-                                onClick={onKeep}
-                                disabled={isBusy}
-                            >
-                                Keep
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="destructive"
-                                onClick={onMull}
-                                disabled={isBusy || nextHandSize < 0}
-                            >
-                                {nextHandSize >= 0
-                                    ? `Mulligan to ${nextHandSize}`
-                                    : "Cannot mulligan further"}
-                            </Button>
-                        </div>
+                        <MulliganDeclaration
+                            gameId={gameId}
+                            viewerId={viewerId}
+                            mulligansTaken={viewerMulls}
+                        />
                     ) : (
-                        <p className="text-text-muted text-xs">
+                        <p className="text-sm text-text-muted">
                             Waiting for{" "}
                             <span className="text-display text-text">
-                                {declaringPlayer?.name ?? "opponent"}
+                                {waitingFor?.name ?? "opponent"}
                             </span>
                         </p>
                     )}
-                </Panel>
-            </div>
-        </div>
+                </>
+            )}
+
+            {onOpenMenu && (
+                <Button type="button" variant="ghost" onClick={onOpenMenu}>
+                    Game menu
+                </Button>
+            )}
+        </motion.div>
     );
 }
