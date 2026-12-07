@@ -66339,6 +66339,7 @@
         {"id":"702.29a","line":"describe(\"enumerateAbilityMoves — zone-restricted abilities (CR 113.6 / 702.29a)\", () => {","sites":1,"status":"baseline"},
         {"id":"601.2b","line":"describe(\"pay X life announces an X (CR 601.2b / 119.4, issue #8271)\", () => {","sites":1,"status":"confirmed","ruleHash":"b29d06932bab0594"},
         {"id":"614.10","line":"* CR 614.10 — \"If you would begin your draw step, you may skip that step","sites":1,"status":"confirmed","ruleHash":"500d284094fc8d8e"},
+        {"id":"613.1f","line":"* included (`effectiveAbilityOf`, CR 613.1f). */","sites":1,"status":"confirmed","ruleHash":"5989d9ab6130f2aa"},
         {"id":"508.1","line":"// CR 508.1 — and NOT a fresh declaration: the attack already happened.","sites":1,"status":"baseline"},
         {"id":"115.4","line":"// - CR 115.4 \"any target\" — a slot a PLAYER may legally fill, and a player is","sites":1,"status":"confirmed","ruleHash":"a513f17204b1bfea"},
         {"id":"704.8","line":"it(\"annihilation in the SAME check that kills it: the LKI still shows the -1/-1 counter, so it does not persist (CR 704.8)\", () => {","sites":1,"status":"confirmed","ruleHash":"3f57ffa5666e4b7f"},
