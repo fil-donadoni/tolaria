@@ -471,7 +471,7 @@ describe("each player's amount counts that player's own zone (CR 608.2h)", () =>
         expect(failures(plan)).not.toEqual([]);
     });
 
-    // CR 205.4a — "nonbasic land": the filler carries no supertype and is
+    // CR 205.4c — "nonbasic land": the filler carries no supertype and is
     // counted; a Basic decoy beside it on each seat must not be.
     const NONBASIC: EffectCardFilter = {
         type: "Land",

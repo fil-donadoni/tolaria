@@ -917,7 +917,7 @@ function countFillerId(filter: CountFillerFilter): string {
     return id;
 }
 
-/** A count set's supertype-exclusion decoy ("nonbasic land", CR 205.4a): the
+/** A count set's supertype-exclusion decoy ("nonbasic land", CR 205.4c): the
  *  filler's own type and subtype plus the first excluded supertype, so it
  *  passes every clause but the exclusion. The filler carries no supertype and
  *  is counted; seeded beside it, the decoy makes the exclusion observable — a
