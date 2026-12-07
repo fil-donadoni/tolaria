@@ -1,7 +1,7 @@
 {
     "source": "https://api.scryfall.com/bulk-data/oracle-cards",
-    "downloadUri": "https://data.scryfall.io/oracle-cards/oracle-cards-20261129220157.jsonl.gz",
-    "updatedAt": "2026-11-29T22:01:57.161+00:00",
+    "downloadUri": "https://data.scryfall.io/oracle-cards/oracle-cards-20261206220200.jsonl.gz",
+    "updatedAt": "2026-12-06T22:02:00.725+00:00",
     "cardCount": 35420,
-    "sha256": "1e58b2eba065e14d20f0e02d71162d8a1c9fb0733821cf94b1143d0f81535778"
+    "sha256": "ec122396ed3c0c4dc7ed534d53d769ecdfce1d7e4480811f3d6c9f90d0bc785d"
 }

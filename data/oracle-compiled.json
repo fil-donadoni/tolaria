@@ -8,10 +8,10 @@
         "poolHash": "sha256:8d1c90fe421abbf2d14da241d4213bc41125730cb96555032f346481fd29aa7e",
         "corpus": {
             "source": "https://api.scryfall.com/bulk-data/oracle-cards",
-            "downloadUri": "https://data.scryfall.io/oracle-cards/oracle-cards-20261129220157.jsonl.gz",
-            "updatedAt": "2026-11-29T22:01:57.161+00:00",
+            "downloadUri": "https://data.scryfall.io/oracle-cards/oracle-cards-20261206220200.jsonl.gz",
+            "updatedAt": "2026-12-06T22:02:00.725+00:00",
             "cardCount": 35420,
-            "sha256": "1e58b2eba065e14d20f0e02d71162d8a1c9fb0733821cf94b1143d0f81535778"
+            "sha256": "ec122396ed3c0c4dc7ed534d53d769ecdfce1d7e4480811f3d6c9f90d0bc785d"
         }
     },
     "fragments": [
@@ -3119,7 +3119,7 @@
         {"key":"c88bd141e41f","text":"At the beginning of your first main phase, you may introduce the exiled card using an introduction you haven't used this game. If you do, put that card onto the battlefield. It gains haste. Exile that creature at the beginning of the next end step.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"Introduce the exiled card using an introduction you haven't used this game"}},
         {"key":"61d69c6113ea","text":"At the beginning of your first main phase, you may sacrifice a creature. When you do, choose a nonland card name, then target player reveals their hand and discards all cards with that name.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause","effect clause"],"span":"Choose a nonland card name, then target player reveals their hand and discards all cards with that name"}},
         {"key":"06f5935dc632","text":"At the beginning of your first main phase, you may tap five untapped artifacts and/or creatures you control. If you do, transform {self}.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["effect clause"],"span":"five untapped artifacts and/or creatures you control"}},
-        {"key":"20c0704f3c17","text":"At the beginning of your first upkeep, if {self} is in your command zone, mill four cards.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"At the beginning of your first upkeep"}},
+        {"key":"5938214e0beb","text":"At the beginning of your first upkeep, if \"The Ignoble Serpent\" is in your command zone, mill four cards.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"At the beginning of your first upkeep"}},
         {"key":"1b3659dcef8f","text":"At the beginning of your next end step, you lose the game.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"At the beginning of your next end step"}},
         {"key":"6695927d5bfa","text":"At the beginning of your next upkeep, pay one mana of each of the chosen colors. If you don't, you lose the game.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"At the beginning of your next upkeep"}},
         {"key":"8d9a440c9804","text":"At the beginning of your precombat main phase, you may discard a card. If you do, seek a card with greater mana value and exile it. Until the end of your next turn, you may play the exiled card.","reason":"no slot consumed the line","cards":1,"attribution":{"slot":"triggered","path":["trigger head"],"span":"At the beginning of your precombat main phase"}},
@@ -28428,7 +28428,7 @@
 
         {"oracleId":"029d08cb-da4d-4f4e-b667-62712af63260","name":"Chain of Plasma","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["f1fb12582f00"]},
 
-        {"oracleId":"029f91b8-f5da-4ebb-835d-b6e42cffceaa","name":"Chani, Blade of Sietch Tabr","state":"unparsed","gaps":["7dcb6e2f2421"]},
+        {"oracleId":"029f91b8-f5da-4ebb-835d-b6e42cffceaa","name":"Chani, Blade of Sietch Tabr","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["7dcb6e2f2421"]},
 
         {"oracleId":"02a283fc-ca38-48fb-b53c-0d863fca4b08","name":"Urza's Construction Drone","state":"unparsed","gaps":["39c36ddf3aa2","ca036f19bc10"]},
 
@@ -33608,7 +33608,7 @@
 
         {"oracleId":"155ee24f-a458-4df4-86d5-5eb7396ebf45","name":"Erosion","state":"unparsed","poolIn":["premodern","pauper","legacy","vintage","commander"],"gaps":["54a59c3a9cb7"]},
 
-        {"oracleId":"155ee70b-898c-472f-a5e7-71f14da94894","name":"Shai-Hulud","state":"unparsed","gaps":["cf8bce98c552"]},
+        {"oracleId":"155ee70b-898c-472f-a5e7-71f14da94894","name":"Shai-Hulud","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["cf8bce98c552"]},
 
         {"oracleId":"155f14dd-1516-4b9f-ae39-0a6172c69a66","name":"Sunscour","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["alternative-cost","spell"],"opsUsed":["destroy","forEach"],"definition":{"name":"Sunscour","types":["Sorcery"],"manaCost":{"X":5,"W":2},"oracleText":"You may exile two white cards from your hand rather than pay this spell's mana cost.\nDestroy all creatures.","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","filter":{"type":"Creature"}},"effects":[{"op":"destroy","target":{"ref":"$each"}}]}],"alternativeCosts":[{"id":"pitch-exile-two-white","description":"Exile two white cards from your hand","hand":{"action":"exile","requirements":[{"filter":{"color":"W"},"count":2}]}}]},"botReach":"played"},
 
@@ -37772,7 +37772,7 @@
 
         {"oracleId":"24e39d26-6a2b-461e-b194-bda575bcf898","name":"Legion Loyalty","state":"ready","poolIn":["legacy","vintage","commander"],"slots":["static"],"opsUsed":[],"definition":{"name":"Legion Loyalty","types":["Enchantment"],"manaCost":{"X":6,"W":2},"oracleText":"Creatures you control have myriad. (Whenever a creature with myriad attacks, for each opponent other than defending player, you may create a token copy that's tapped and attacking that player or a planeswalker they control. Exile the tokens at end of combat.)","compiledStaticEffects":[{"kind":"keyword-grant","filter":{"types":["Creature"],"controllerRelation":"you"},"keyword":"myriad"}]},"botReach":"played"},
 
-        {"oracleId":"24e3d781-88a2-485f-b86a-3078594ba331","name":"Baron Vladimir Harkonnen","state":"unparsed","gaps":["47c62c08df3f","60f2d8e046dd"]},
+        {"oracleId":"24e3d781-88a2-485f-b86a-3078594ba331","name":"Baron Vladimir Harkonnen","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["47c62c08df3f","60f2d8e046dd"]},
 
         {"oracleId":"24e48968-bfeb-4965-9e06-8b04397fcb53","name":"Glass Golem","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Glass Golem","types":["Artifact","Creature"],"subtypes":["Golem"],"manaCost":{"X":5},"power":6,"toughness":2},"botReach":"played"},
 
@@ -39366,7 +39366,7 @@
 
         {"oracleId":"2b08e5f7-c771-4e03-8560-15de6a8bec71","name":"Cloven Casting","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["2e031db6a763"]},
 
-        {"oracleId":"2b0afb89-0944-4861-b9c3-e909e2ac215e","name":"Badgermole Cub","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["025c8b961bc3","738298dd43ca"]},
+        {"oracleId":"2b0afb89-0944-4861-b9c3-e909e2ac215e","name":"Badgermole Cub","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"bannedIn":["pioneer"],"gaps":["025c8b961bc3","738298dd43ca"]},
 
         {"oracleId":"2b0b4fc1-9ad6-4259-a0a2-9a14484c246e","name":"Silver Scrutiny","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["e2c7e3bcf890"]},
 
@@ -54436,7 +54436,7 @@
 
         {"oracleId":"61a41cf1-60cc-45ba-aa98-493c14e87d9d","name":"Lorehold, the Historian","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["c4730e17dc5f"]},
 
-        {"oracleId":"61a6317a-6abb-4899-a7e4-36035042f8e4","name":"Muad'Dib, Prophet Foretold","state":"unparsed","gaps":["343d0f03214b","5662df0156b7"]},
+        {"oracleId":"61a6317a-6abb-4899-a7e4-36035042f8e4","name":"Muad'Dib, Prophet Foretold","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["343d0f03214b","5662df0156b7"]},
 
         {"oracleId":"61a6341e-0d36-44b6-8026-9c87c8ef61cb","name":"Second Harvest","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["f80d4171c239"]},
 
@@ -55162,7 +55162,7 @@
 
         {"oracleId":"6469f61d-1b4c-4813-bb4a-99f6e6388d7b","name":"Talas Merchant","state":"ready","poolIn":["pauper","legacy","vintage","commander"],"slots":[],"opsUsed":[],"definition":{"name":"Talas Merchant","types":["Creature"],"subtypes":["Human","Pirate"],"manaCost":{"X":1,"U":1},"power":1,"toughness":3},"botReach":"played"},
 
-        {"oracleId":"646a2371-54c0-4492-ac2f-20f109d6108c","name":"Monstrous Rage","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["a95274917749"]},
+        {"oracleId":"646a2371-54c0-4492-ac2f-20f109d6108c","name":"Monstrous Rage","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"bannedIn":["pioneer"],"gaps":["a95274917749"]},
 
         {"oracleId":"646e68c8-cc42-4d6c-8363-a18b10a10eae","name":"Oketra the True","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["cca080c303fb"]},
 
@@ -57742,7 +57742,7 @@
 
         {"oracleId":"6d8e464c-9df1-46b1-88e6-dcc7fe7b7caa","name":"Bog Badger","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["forEach","grantAbility","if"],"definition":{"name":"Bog Badger","types":["Creature"],"subtypes":["Badger"],"manaCost":{"X":2,"G":1},"power":3,"toughness":3,"oracleText":"Kicker {B} (You may pay an additional {B} as you cast this spell.)\nWhen this creature enters, if it was kicked, creatures you control gain menace until end of turn. (A creature with menace can't be blocked except by two or more creatures.)","triggerDescriptors":[{"id":"bog-badger-trigger","oracleText":"When this creature enters, if it was kicked, creatures you control gain menace until end of turn.","head":{"kind":"entered","scope":"self"},"condition":{"kind":"kicker-paid","kickerId":"kicker"},"effects":[{"op":"if","predicate":{"left":{"additionalCostPaid":"kicker"},"op":"ge","right":1},"then":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","controller":"controller","filter":{"type":"Creature"}},"effects":[{"op":"grantAbility","target":{"ref":"$each"},"ability":"menace","duration":{"phase":"end-of-turn"}}]}]}]}],"kickers":[{"id":"kicker","description":"Kicker {B}","mana":{"B":1}}]},"botReach":"played"},
 
-        {"oracleId":"6d920b96-eb3e-447a-b6c1-34c3d9cb1403","name":"Mohiam, Imperial Truthsayer","state":"unparsed","gaps":["a28bb8778221","df73bf00421b"]},
+        {"oracleId":"6d920b96-eb3e-447a-b6c1-34c3d9cb1403","name":"Mohiam, Imperial Truthsayer","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["a28bb8778221","df73bf00421b"]},
 
         {"oracleId":"6d920c99-8a85-4b20-97c2-7aa0c79ae70a","name":"Poison Arrow","state":"ready","poolIn":["legacy","vintage","commander"],"slots":["spell"],"opsUsed":["destroy","gainLife"],"definition":{"name":"Poison Arrow","types":["Sorcery"],"manaCost":{"X":4,"B":2},"oracleText":"Destroy target nonblack creature. You gain 3 life.","effects":[{"op":"destroy","target":{"target":0}},{"op":"gainLife","player":"controller","amount":3}],"targetRequirement":{"type":"Creature","count":1,"excludeColors":["B"]}},"botReach":"played"},
 
@@ -58734,7 +58734,7 @@
 
         {"oracleId":"710f1f8a-e5f7-4889-9f12-2611f42d5c73","name":"Rune-Tail, Kitsune Ascendant // Rune-Tail's Essence","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["82d7b053704b"]},
 
-        {"oracleId":"71112e61-a9af-47a9-9798-5bace5b2886c","name":"\"The Ignoble Serpent\"","state":"unparsed","gaps":["20c0704f3c17","3af9392c4c95"]},
+        {"oracleId":"71112e61-a9af-47a9-9798-5bace5b2886c","name":"The Noble Serpent","state":"unparsed","gaps":["3af9392c4c95","5938214e0beb"]},
 
         {"oracleId":"7116da4a-96c1-4183-b123-29c6b70ef543","name":"Geist Trappers","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["fd5212203cba"]},
 
@@ -64514,11 +64514,11 @@
 
         {"oracleId":"85ee8ab6-8db5-45d7-85ae-64838771146a","name":"Momo, Playful Pet","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["fe10f6aafa3e"]},
 
-        {"oracleId":"85eefda9-4aab-467d-a08c-be026cb8ff42","name":"Amalia Benavides Aguirre","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"bannedIn":["pioneer"],"gaps":["883819f6db78"]},
+        {"oracleId":"85eefda9-4aab-467d-a08c-be026cb8ff42","name":"Amalia Benavides Aguirre","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["883819f6db78"]},
 
         {"oracleId":"85ef10fd-4a48-4a37-baad-f663fb5439e0","name":"Rebel Informer","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["cf2b74e92739"]},
 
-        {"oracleId":"85f20d9d-588a-4b18-8cc3-3796150630ba","name":"Princess Irulan Corrino","state":"unparsed","gaps":["0f0e80944c81","0f658cad6e85","9a5dd7f40322"]},
+        {"oracleId":"85f20d9d-588a-4b18-8cc3-3796150630ba","name":"Princess Irulan Corrino","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["0f0e80944c81","0f658cad6e85","9a5dd7f40322"]},
 
         {"oracleId":"85f40ced-a065-470a-a686-faaca17fa40c","name":"Lightning Prowess","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["b498831ffb5b"]},
 
@@ -69338,7 +69338,7 @@
 
         {"oracleId":"97248734-6e99-42a2-8f11-f3337b25f8ab","name":"Sage's Nouliths","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["b0ccbe2d9b28","f64c9fc248c3"]},
 
-        {"oracleId":"9726cf0e-5fd2-4699-8192-2fafa2b36963","name":"Padishah Emperor Shaddam IV","state":"unparsed","gaps":["233d5d79b88e","61cee3719021"]},
+        {"oracleId":"9726cf0e-5fd2-4699-8192-2fafa2b36963","name":"Padishah Emperor Shaddam IV","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["233d5d79b88e","61cee3719021"]},
 
         {"oracleId":"9728dec9-d482-4c7a-8cdc-44d010dc878d","name":"Ancestral Vision","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["draw"],"definition":{"name":"Ancestral Vision","types":["Sorcery"],"colorIndicator":["U"],"oracleText":"Suspend 4—{U} (Rather than cast this card from your hand, pay {U} and exile it with four time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)\nTarget player draws three cards.","staticAbilities":["suspend 4"],"effects":[{"op":"draw","player":{"target":0},"count":3}],"targetRequirement":{"type":"player","count":1},"suspend":{"U":1}},"botReach":"played"},
 
@@ -73828,7 +73828,7 @@
 
         {"oracleId":"a7c55495-6aca-4d17-b61a-cab8fa38b9f4","name":"Risky Shortcut","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["draw","forEach","loseLife"],"definition":{"name":"Risky Shortcut","types":["Sorcery"],"manaCost":{"X":2,"B":1},"oracleText":"Draw two cards. Each player loses 2 life.","effects":[{"op":"draw","player":"controller","count":2},{"op":"forEach","select":{"set":"players"},"effects":[{"op":"loseLife","player":{"ref":"$each"},"amount":2}]}]},"botReach":"played"},
 
-        {"oracleId":"a7c69802-99c4-4778-934e-cc09ba58c267","name":"Basking Broodscale","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"bannedIn":["pauper"],"gaps":["add2dc8a0318"]},
+        {"oracleId":"a7c69802-99c4-4778-934e-cc09ba58c267","name":"Basking Broodscale","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"bannedIn":["pauper","modern"],"gaps":["add2dc8a0318"]},
 
         {"oracleId":"a7c6c9b3-91f2-4ecf-b2b0-b0edd96974d9","name":"Zul Ashur, Lich Lord","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["activated","keyword-line"],"opsUsed":["grantCastFromGraveyard"],"definition":{"name":"Zul Ashur, Lich Lord","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Zombie","Warlock"],"manaCost":{"X":1,"B":1},"power":2,"toughness":2,"oracleText":"Ward—Pay 2 life. (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays 2 life.)\n{T}: You may cast target Zombie creature card from your graveyard this turn.","staticAbilities":["ward—pay 2 life"],"activatedAbilities":[{"id":"zul-ashur-lich-lord-ability","oracleText":"{T}: You may cast target Zombie creature card from your graveyard this turn.","cost":{"tap":true},"useStack":true,"effects":[{"op":"grantCastFromGraveyard","card":{"target":0},"player":"controller","window":"this-turn"}],"targetRequirement":{"type":"Creature","count":1,"subtypeFilter":["Zombie"],"zone":"graveyard","controller":"you"}}]},"botReach":"played"},
 
@@ -76730,7 +76730,7 @@
 
         {"oracleId":"b229f314-a5e5-41a3-a8c6-217a3c5a61c3","name":"Sidar Jabari of Zhalfir","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["aa9ffe5805fd","ee011c00bc3a"]},
 
-        {"oracleId":"b22de128-6dad-4e15-a547-1c9ca08df5ff","name":"Academic Dispute","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["b78e52d52f60","d2cc5d468030"]},
+        {"oracleId":"b22de128-6dad-4e15-a547-1c9ca08df5ff","name":"Academic Dispute","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"bannedIn":["pioneer"],"gaps":["b78e52d52f60","d2cc5d468030"]},
 
         {"oracleId":"b22e55ef-fb74-4991-a43b-9d3ce06c23e5","name":"Zhalfirin Decoy","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["db9bff0fd22c"]},
 
@@ -81122,7 +81122,7 @@
 
         {"oracleId":"c23e5b80-08d2-4e24-9908-fe2aa4f30f6f","name":"Reliquary Tower","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["mana-ability","static"],"opsUsed":[],"definition":{"name":"Reliquary Tower","types":["Land"],"oracleText":"You have no maximum hand size.\n{T}: Add {C}.","activatedAbilities":[{"id":"reliquary-tower-mana","oracleText":"{T}: Add {C}.","cost":{"tap":true},"useStack":false,"manaProduced":{"C":1}}],"compiledStaticEffects":[{"kind":"hand-size-override","value":"unlimited"}]},"botReach":"played"},
 
-        {"oracleId":"c23ecf92-eda4-43b3-a5e7-7235b936b02b","name":"Paul Atreides, Ducal Heir","state":"unparsed","gaps":["f67d77831482"]},
+        {"oracleId":"c23ecf92-eda4-43b3-a5e7-7235b936b02b","name":"Paul Atreides, Ducal Heir","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["f67d77831482"]},
 
         {"oracleId":"c23f2546-bf9e-4390-b6f7-c616920e04ca","name":"Creeping Crystal Coating","state":"ready","poolIn":["legacy","vintage","commander"],"slots":["keyword-line","static"],"opsUsed":["createToken","gainLife"],"definition":{"name":"Creeping Crystal Coating","types":["Enchantment"],"subtypes":["Aura"],"manaCost":{"X":2,"G":1},"oracleText":"Flash\nEnchant creature\nEnchanted creature gets +0/+3 and has \"Whenever this creature attacks, create a Food token.\" (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")","staticAbilities":["flash"],"compiledStaticEffects":[{"kind":"pt-buff","appliesTo":"host","power":0,"toughness":3},{"kind":"triggered-grant","appliesTo":"host","abilityId":"creeping-crystal-coating-granted"}],"triggerGrantDescriptors":[{"id":"creeping-crystal-coating-granted","oracleText":"Whenever this creature attacks, create a Food token.","head":{"kind":"attacks"},"effects":[{"op":"createToken","token":{"name":"Food","types":["Artifact"],"subtypes":["Food"],"activatedAbilities":[{"id":"food-token-sacrifice-gain-life","oracleText":"{2}, {T}, Sacrifice this token: You gain 3 life.","cost":{"mana":{"generic":2},"tap":true,"sacrifice":true},"useStack":true,"effects":[{"op":"gainLife","player":"controller","amount":3}]}]},"controller":"controller"}]}],"targetRequirement":{"type":"Creature","count":1}},"botReach":"played"},
 
@@ -85838,7 +85838,7 @@
 
         {"oracleId":"d309e1e9-26e6-4a10-a3f4-352c7ba3f2ff","name":"Scrapheap Scrounger","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["91e6490e9e67"]},
 
-        {"oracleId":"d30d8968-ec24-4155-97e2-28efd52c8810","name":"Malevolent Rumble","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"gaps":["aabc0671fe4f"]},
+        {"oracleId":"d30d8968-ec24-4155-97e2-28efd52c8810","name":"Malevolent Rumble","state":"unparsed","poolIn":["pauper","modern","legacy","vintage","commander"],"bannedIn":["modern"],"gaps":["aabc0671fe4f"]},
 
         {"oracleId":"d311154b-4742-49e5-9b65-4de2d3e0d50b","name":"Militia's Pride","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["777e789f99f6"]},
 
@@ -87244,7 +87244,7 @@
 
         {"oracleId":"d8053319-b2a0-4df3-9787-3591d12cf1b9","name":"Sangrite Surge","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["grantAbility","pump"],"definition":{"name":"Sangrite Surge","types":["Sorcery"],"manaCost":{"X":4,"R":1,"G":1},"oracleText":"Target creature gets +3/+3 and gains double strike until end of turn.","effects":[{"op":"pump","target":{"target":0},"power":3,"toughness":3,"duration":{"phase":"end-of-turn"}},{"op":"grantAbility","target":{"target":0},"ability":"double strike","duration":{"phase":"end-of-turn"}}],"targetRequirement":{"type":"Creature","count":1}},"botReach":"played"},
 
-        {"oracleId":"d80562c2-cf90-43a4-9721-28da40fdfeed","name":"Wildgrowth Walker","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["79b70e9cdcf9"]},
+        {"oracleId":"d80562c2-cf90-43a4-9721-28da40fdfeed","name":"Wildgrowth Walker","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"bannedIn":["pioneer"],"gaps":["79b70e9cdcf9"]},
 
         {"oracleId":"d8067f42-68c0-42da-a1d6-859953939555","name":"Moonrise Cleric","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["keyword-line","triggered"],"opsUsed":["gainLife"],"definition":{"name":"Moonrise Cleric","types":["Creature"],"subtypes":["Bat","Cleric"],"manaCost":{"X":1,"hybrid":[["W","B"],["W","B"]]},"power":2,"toughness":3,"oracleText":"Flying\nWhenever this creature attacks, you gain 1 life.","staticAbilities":["flying"],"triggerDescriptors":[{"id":"moonrise-cleric-trigger","oracleText":"Whenever this creature attacks, you gain 1 life.","head":{"kind":"attacks"},"effects":[{"op":"gainLife","player":"controller","amount":1}]}]},"botReach":"played"},
 
@@ -92722,7 +92722,7 @@
 
         {"oracleId":"eb933723-b879-44c8-bbc8-d8c84ce5ab12","name":"Ith, High Arcanist","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["be8a2b1b468c"]},
 
-        {"oracleId":"eb947d87-fa06-438c-93d2-7d681468b2f1","name":"Reverend Mother Jessica","state":"unparsed","gaps":["21d4cc8545a4","b3c610b7cf0b"]},
+        {"oracleId":"eb947d87-fa06-438c-93d2-7d681468b2f1","name":"Reverend Mother Jessica","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["21d4cc8545a4","b3c610b7cf0b"]},
 
         {"oracleId":"eb97c8db-ac6c-476c-b14d-87785e9c82f0","name":"Clockwork Beast","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["1180400be237","53870272ce16"]},
 
