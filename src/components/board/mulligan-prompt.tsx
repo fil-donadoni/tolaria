@@ -37,7 +37,7 @@ export default function MulliganPrompt({
     pendingChoices?: PendingChoice[];
     onOpenMenu?: () => void;
 }) {
-    // False while the deal-down plays: the scene is no longer a dialog and
+    // False while the deal-down plays: the scene is inert and
     // takes no input.
     const isPresent = useIsPresent();
     const motionAllowed = useMotionAllowed();
@@ -63,7 +63,7 @@ export default function MulliganPrompt({
 
     return (
         <motion.div
-            role={isPresent ? "dialog" : undefined}
+            role="dialog"
             aria-label="Opening hand"
             inert={!isPresent}
             initial={motionAllowed ? { opacity: 0 } : false}

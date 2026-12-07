@@ -38,6 +38,7 @@ describe("the /admin/design-system cross-cutting overlay specimens", () => {
             "inspect-overlay",
             "scenario-active-game",
             "limited-start-unseated",
+            "opening-hand",
         ]);
         expect(document.body.querySelector(LAYER)).toBeNull();
     });
