@@ -2971,6 +2971,38 @@ async function pressNamed(
     }
 }
 
+/** Press one of a surface's contextual-bar actions, wherever the viewport put
+ *  it: inline on the bar (or on the surface's own bottom bar), else behind the
+ *  bar's `More`, where `AppContextBar` folds them on a phone (issue #11655).
+ *
+ *  Waits on EITHER first: asking `isVisible` for the action straight after a
+ *  navigation reads a page that has not mounted its bar yet as a folded one. */
+async function pressBarAction(
+    page: Page,
+    name: string,
+    what: string
+): Promise<void> {
+    const named = (n: string) =>
+        page.getByRole("button", { name: n, exact: true });
+    try {
+        await named(name)
+            .or(named("More"))
+            .filter({ visible: true })
+            .first()
+            .waitFor({ state: "visible", timeout: STEP_TIMEOUT });
+    } catch {
+        throw new Unreachable(
+            `${what}: neither \`${name}\` nor \`More\` was visible within 8s`
+        );
+    }
+    // The bar's actions are portaled into it a commit after the bar itself.
+    await settle(page);
+    if (!(await named(name).filter({ visible: true }).first().isVisible())) {
+        await pressNamed(page, "More", what);
+    }
+    await pressNamed(page, name, what);
+}
+
 /** Wait for the layer a press opened, park the pointer off it, settle on it.
  *
  *  `name` is the layer's accessible name (a GameDialog's title, a
@@ -3245,6 +3277,11 @@ export const SURFACES: readonly Surface[] = [
          * (Import), the two zones they land in, the source they are dragged
          * from, and the save surface — the name field and Done.
          *
+         * Import is pressed by the WALK, not promised below: a phone folds it
+         * into the contextual bar's `More` (issue #11655), so what every
+         * viewport renders on the settled screen is `More`, and a viewport
+         * that cannot get to Import prints UNWALKED.
+         *
          * A PROMISE HOLDS AT ALL FIVE VIEWPORTS OR IT IS NOT ONE. That is the
          * constraint shaping every list below, because an assertion carries no
          * viewport condition: it is evaluated at each of the five and any cell
@@ -3263,8 +3300,8 @@ export const SURFACES: readonly Surface[] = [
          */
         asserts: [
             {
-                label: "Import entry point",
-                locator: { role: "button", name: "Import" },
+                label: "overflow menu",
+                locator: { role: "button", name: "More" },
                 check: "reachable",
             },
             {
@@ -3317,13 +3354,7 @@ export const SURFACES: readonly Surface[] = [
             const DIALOG_PREVIEW =
                 "[role=\"dialog\"] button:has-text('Preview')";
             const DIALOG_CONFIRM = "[role=\"dialog\"] button:has-text('Add ')";
-            if (
-                !(await clickIfVisible(page, "button:has-text('Import')", 6000))
-            ) {
-                throw new Unreachable(
-                    "the deck builder offered no Import button"
-                );
-            }
+            await pressBarAction(page, "Import", "the deck builder");
             if (!(await visible(page, DIALOG_TEXTAREA, STEP_TIMEOUT))) {
                 throw new Unreachable(
                     "the Import decklist dialog did not open"
@@ -3447,7 +3478,7 @@ export const SURFACES: readonly Surface[] = [
         ],
         async walk(page, ctx) {
             await goto(page, ctx, "/decks/create");
-            await pressNamed(page, "Import", "the deck builder");
+            await pressBarAction(page, "Import", "the deck builder");
             const textarea = '[role="dialog"] textarea';
             if (!(await visible(page, textarea, STEP_TIMEOUT))) {
                 throw new Unreachable(
@@ -3835,7 +3866,7 @@ export const SURFACES: readonly Surface[] = [
         ],
         async walk(page, ctx) {
             await goto(page, ctx, laneDeckPath(ctx, "/edit"));
-            await pressNamed(page, "Stats", "the deck builder");
+            await pressBarAction(page, "Stats", "the deck builder");
             await settleOnLayer(
                 page,
                 "[role=dialog]",

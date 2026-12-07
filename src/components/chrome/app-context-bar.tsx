@@ -39,6 +39,7 @@ import OverflowNavLink from "./overflow-nav-link";
 import ContextualBarFrame from "./contextual-bar-frame";
 import ContextBarActionsSlot from "./context-bar-actions-slot";
 import { useViewportMode } from "~/hooks/useViewportMode";
+import { useCloseOnDialogFocus } from "~/hooks/useCloseOnDialogFocus";
 
 export default function AppContextBar({
     title,
@@ -55,6 +56,7 @@ export default function AppContextBar({
     // a phone it folds into the overflow menu, mounted while closed so a
     // control that owns an open dialog survives the menu closing.
     const folded = useViewportMode() !== "desktop";
+    useCloseOnDialogFocus(open && folded, setOpen);
 
     return (
         <ContextualBarFrame slot="app-context-bar" className="gap-2">
