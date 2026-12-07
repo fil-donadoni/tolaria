@@ -23658,7 +23658,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #6985 — the same board at the `medium` preset's measured live depth (10–18 iterations): every unopened target sibling now joins the announcement-variant ranking, so the 6/6 Hero wins on the resolved margin. Pre-fix: seeds 13, 19, 25, 31, 35, 36, 40 hit Ornithopter or Mind Stone.",
     },
     {
-        label: "starved target fan-out: a Vindicate cast aims at the opponent's Hero token (iterations 400)",
+        label: "starved target fan-out: a Vindicate cast aims at the opponent's creatures (iterations 400)",
         classification: { kind: "absolute" },
         spec: {
             cards: STARVED_TARGET_FANOUT_BOARD,
@@ -23673,11 +23673,14 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2],
         tier: "must",
         expect: {
-            predicate: castTargetsOnlyNamed("Vindicate", "Hero"),
+            predicate: castTargetsOnlyNamed("Vindicate", [
+                "Hero",
+                "Ornithopter",
+            ]),
             describe:
-                "if Vindicate is cast, it targets the opponent's Hero token",
+                "if Vindicate is cast, it targets the opponent's Hero token or its Ornithopter",
         },
-        note: "Issue #6985 — the full-budget leg: with every sibling opened the widening adds nothing, and the pick must stay on the Hero.",
+        note: "Issue #6985 — the full-budget leg: with every sibling opened the widening adds nothing, and the pick must stay on the opponent's creatures. Issue #12000 (owner ruling 2026-12-07): the Ornithopter is accepted beside the Hero. The opponent is tapped out at 6 life, so both lines win this turn; killing the only flying blocker makes the two Serra Angels' 8 damage unblockable, which the pre-block lethal reading (CR 509.1b) now sees before blocks, and the pick moved there by mean reward on seeds 1 and 2.",
     },
     // The held-answer pair (issue #7337), classified `conditional` and left
     // unlinked (no `pairOf`): a linked pair asks the fit for a 100-point

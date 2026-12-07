@@ -1111,10 +1111,17 @@ export function castSparesOwnPermanents(card: string, seat: BladeSeat) {
 }
 
 /** Issue #6985 — a cast of `card`, if the move is one, targets only
- *  battlefield permanents whose name is `targetName`. By the instance's own
- *  definition rather than `instanceIdsForName`, because the target may be a
- *  token, which has no catalogue card to resolve the name against. */
-export function castTargetsOnlyNamed(card: string, targetName: string) {
+ *  battlefield permanents whose name is `targetName` (or one of them, given
+ *  several: issue #12000). By the instance's own definition rather than
+ *  `instanceIdsForName`, because the target may be a token, which has no
+ *  catalogue card to resolve the name against. */
+export function castTargetsOnlyNamed(
+    card: string,
+    targetName: string | readonly string[]
+) {
+    const names = new Set<string>(
+        typeof targetName === "string" ? [targetName] : targetName
+    );
     return (move: Move | null, state: GameState): boolean => {
         const targets = castTargetIds(move, state, card);
         if (!targets) return true;
@@ -1123,12 +1130,15 @@ export function castTargetsOnlyNamed(card: string, targetName: string) {
                 .flatMap((p) => p.battlefield)
                 .filter((c) => {
                     const id = (c.card as { id?: string } | undefined)?.id;
-                    return !!id && tryGetDefinition(id)?.name === targetName;
+                    const name = id ? tryGetDefinition(id)?.name : undefined;
+                    return name !== undefined && names.has(name);
                 })
                 .map((c) => c.id)
         );
         if (named.size === 0) {
-            throw new Error(`no battlefield permanent named "${targetName}"`);
+            throw new Error(
+                `no battlefield permanent named ${[...names].map((n) => `"${n}"`).join(" or ")}`
+            );
         }
         return targets.length > 0 && targets.every((id) => named.has(id));
     };
