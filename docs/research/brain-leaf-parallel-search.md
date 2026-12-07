@@ -79,8 +79,8 @@ it beside a cheaper rollout?
    helper on a phone.
    The coordinator loop becomes resumable and asynchronous rather than
    blocking on a `SharedArrayBuffer`: cross-origin isolation would put COEP on
-   the app and its cross-origin card art. It amends ADR 0000 § 1. **For the
-   owner to rule** (§ 7).
+   the app and its cross-origin card art. It amends ADR 0000 § 1. **Ruled on
+   2026-12-07: not built now** (§ 7).
 
 ## Method
 
@@ -499,8 +499,37 @@ For the owner to rule before any implementation slice is filed.
 
 ## 7. The owner's ruling
 
-Pending: put to the owner with § 1, § 3 and § 6. No implementation slice
-is filed and ADR 0000 is not amended until it is recorded here.
+**Ruled on 2026-12-07: not built now.** No implementation slice is filed and
+ADR 0000 is not amended. The question had stood as "Pending" since
+2026-11-22; it was put to the owner on 2026-12-07 with § 1, § 3 and § 6 and
+with a field reading taken that day, because § 6 conditions the design on the
+field still falling short of 400 iterations per search on desktops.
+
+**The field reading** (2026-12-07, the `bot search` reports of production
+games with five searches or more, 2026-11-26 to 2026-12-06, all `expert`,
+all desktops: macOS with 5–8 cores, two games on Windows with 9 or more; no
+phone). Iterations completed per search, kept iterations not counted:
+
+| engine   | games | searches | per search, pooled | slowest tenth of a game's searches, median | ms per iteration, median of the games' p50 | ended by the clock | ended by the early stop |
+| -------- | ----- | -------- | ------------------ | ------------------------------------------ | ------------------------------------------ | ------------------ | ----------------------- |
+| Chromium | 15    | 394      | 704                | 276 (4 games)                              | 10.86                                      | 78%                | 4%                      |
+| Gecko    | 9     | 213      | 681                | 275 (6 games)                              | 11.07                                      | 75%                | 3%                      |
+| WebKit   | 4     | 115      | 518                | 213 (4 games)                              | 20.45                                      | 87%                | 2%                      |
+
+One game of the 28, in WebKit, averages under 400. `blade-at-field-budgets.md`
+read 313, 200 and 71 before `topk:3` (ADR 0184), the kept tree and pondering
+(ADR 0185) and `expert`'s longer cap. The sample is small and one-sided: 28
+games, desktops only.
+
+**Why not now.** On average the condition of § 6 no longer holds. What is left
+is the tail: the slowest tenth of a game's searches completes 213–276
+iterations, on the large late boards where this design gains most. Two cheaper
+studies aim at the same tail first, on every device and without amending
+ADR 0000: where the time cap is spent (issue #11983) and a flat reading of the
+Evaluation (issue #11980).
+
+**Reopened when** the slowest tenth still reads under 400 after those two, or
+when the Brain's search moves to a server with more cores (issue #11978).
 
 ## Not measured
 
