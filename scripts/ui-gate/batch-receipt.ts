@@ -189,6 +189,17 @@ export function unmeasuredCellsText(u: UnmeasuredSurface): string {
     return `${u.surface} @ ${u.viewports ? u.viewports.join(", ") : "every viewport"}`;
 }
 
+/** The viewports a list of row cells names, deduplicated; `null` ("every
+ *  viewport") when a whole-surface row (`null`) is among them OR when none
+ *  is named at all — an empty list would ask a re-walk for no viewport
+ *  (issue #11966). Pure. */
+export function cellViewports(
+    cells: readonly (string | null)[]
+): string[] | null {
+    if (cells.length === 0 || cells.includes(null)) return null;
+    return [...new Set(cells as string[])];
+}
+
 /**
  * Which PR each red surface belongs to. `walked` is the batch's scope (the
  * banner's surfaces). A surface is red when any of its
@@ -280,9 +291,7 @@ export function attributeBatch(
         return {
             surface,
             pr,
-            viewports: vps.includes(null)
-                ? null
-                : [...new Set(vps as string[])],
+            viewports: cellViewports(vps),
             readings: failReadings.get(surface) ?? [],
             redLines: redLinesOf,
         };
@@ -297,9 +306,7 @@ export function attributeBatch(
             unmeasured.push({
                 surface,
                 owner: candidates[0],
-                viewports: cells.includes(null)
-                    ? null
-                    : [...new Set(cells as string[])],
+                viewports: cellViewports(cells),
                 lines,
             });
         } else if (candidates.length === 1) {

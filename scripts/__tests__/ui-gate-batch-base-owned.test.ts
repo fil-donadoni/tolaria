@@ -6,7 +6,11 @@ import {
     zeroReadings,
     type SurfaceWalk,
 } from "../ui-gate/receipt.ts";
-import { cellProbesOf, redSurfacesOf } from "../ui-gate/batch-run.ts";
+import {
+    cellProbesOf,
+    redSurfacesOf,
+    viewportArgv,
+} from "../ui-gate/batch-run.ts";
 import {
     attributeBatch,
     chargedCells,
@@ -166,5 +170,52 @@ describe("settleBaseOwned (issue #11848)", () => {
         const lines = settled.attribution.red.get(70)!;
         expect(lines.length).toBeGreaterThan(0);
         expect(lines.every((l) => l.includes("game-combat"))).toBe(true);
+    });
+});
+
+describe("an unmeasured batch red re-walks every viewport (issue #11966)", () => {
+    const two = new Map<number, readonly string[]>([
+        [80, ["game-board"]],
+        [81, ["game-board"]],
+    ]);
+    const unreachable: SurfaceWalk = {
+        surface: "game-board",
+        status: "unreachable",
+        reason: "an active game the lane did not create is in progress",
+    };
+
+    it("an ambiguous surface the batch could not reach is charged at every viewport, not at none", () => {
+        const a = attribute([unreachable, measured("game-combat")], two);
+        expect(a.ambiguous.map((x) => x.surface)).toEqual(["game-board"]);
+        const solo = new Map<number, string[]>([
+            [80, redSurfacesOf(output([measured("game-board", 2)]))],
+            [81, []],
+        ]);
+        const charged = settleAmbiguous(a, solo);
+        expect([...charged.red.keys()]).toEqual([80]);
+        expect(chargedCells(charged)).toEqual([
+            { surface: "game-board", viewports: null },
+        ]);
+        // The base-alone walk then reads the surface at every viewport.
+        const probes = baseProbes(charged, [
+            measured("game-board", 2),
+            measured("game-combat"),
+        ]);
+        expect(probes.get("game-board")?.verdict).toBe("fail");
+    });
+
+    it("the walk argv never carries a bare --viewport=", () => {
+        for (const cells of [
+            [],
+            [[]],
+            [[], []],
+            [null],
+            [[], null],
+            [["1440x900x2"], null],
+        ] as (string[] | null)[][])
+            expect(viewportArgv(cells)).toEqual([]);
+        expect(
+            viewportArgv([["1440x900x2"], [], ["390x844x3", "1440x900x2"]])
+        ).toEqual(["--viewport=1440x900x2,390x844x3"]);
     });
 });
