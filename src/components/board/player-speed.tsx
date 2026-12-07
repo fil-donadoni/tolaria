@@ -20,7 +20,7 @@ export default function PlayerSpeed({
 
     return (
         <div
-            className={`${compact ? "" : "mt-0.5"} inline-flex items-center text-[11px] font-semibold leading-none text-accent-strong`}
+            className={`${compact ? "" : "mt-0.5"} inline-flex items-center type-secondary font-semibold leading-none text-accent-strong`}
             title={`${label} (raised once on each of your turns when an opponent loses life)`}
             aria-label={label}
             data-testid="player-speed"

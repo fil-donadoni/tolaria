@@ -186,7 +186,7 @@ export default function GameOverDialog({
                             <span className="text-display text-2xl">
                                 {p.life}
                             </span>
-                            <span className="text-[10px] uppercase tracking-wide text-text-muted">
+                            <span className="type-label text-text-muted">
                                 {p.name} life
                             </span>
                         </div>

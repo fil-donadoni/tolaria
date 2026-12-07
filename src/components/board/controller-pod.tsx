@@ -87,7 +87,7 @@ export default function ControllerPod({
              *  as a full-width colored pill plus a matching pod border. */}
             <div
                 data-controller-turn-strip
-                className={`flex items-center justify-center gap-1.5 rounded-sm px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] ${
+                className={`flex items-center justify-center gap-1.5 rounded-sm px-2 py-1 type-label font-semibold ${
                     isMyTurn
                         ? "bg-signal-self/15 text-signal-self-strong"
                         : "bg-signal-opponent/15 text-signal-opponent-strong"

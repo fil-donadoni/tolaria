@@ -23,7 +23,7 @@ export default function SideboardPlayDrawSwitch({
 }) {
     return (
         <div className="flex flex-col gap-1 md:ml-auto">
-            <span className="hidden text-[11px] uppercase tracking-wide text-text-muted md:inline">
+            <span className="hidden type-label text-text-muted md:inline">
                 You lost game {lostGame} — you choose
             </span>
             <SegmentedControl

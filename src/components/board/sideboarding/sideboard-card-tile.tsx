@@ -68,7 +68,7 @@ export default function SideboardCardTile({
                 }}
                 aria-label={`${row.name}, ${here} ${here === 1 ? "copy" : "copies"}. Move one to the ${zoneName(to)}`}
                 className={cn(
-                    "relative block w-full cursor-grab touch-pan-y rounded-[4.5%] transition-transform duration-100 select-none [-webkit-touch-callout:none] group-hover:-translate-y-1 disabled:cursor-default",
+                    "relative block w-full cursor-grab touch-pan-y card-corner transition-transform duration-100 select-none [-webkit-touch-callout:none] group-hover:-translate-y-1 disabled:cursor-default",
                     // the focus ring only where the inspector it points at exists
                     row.cardId === focusId &&
                         "lg:ring-2 lg:ring-accent lg:ring-offset-2 lg:ring-offset-surface",
@@ -80,7 +80,7 @@ export default function SideboardCardTile({
                 <span
                     data-copy-badge={change}
                     className={cn(
-                        "absolute top-[5px] -right-2.5 min-w-[26px] rounded-full px-1.5 text-center text-[12px] leading-[20px] font-bold tabular-nums shadow-[0_1px_4px_rgba(0,0,0,.6)]",
+                        "absolute top-[5px] -right-2.5 min-w-[26px] rounded-full px-1.5 text-center type-secondary leading-[20px] font-bold tabular-nums shadow-resting",
                         BADGE_TONE[change]
                     )}
                 >

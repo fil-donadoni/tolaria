@@ -54,7 +54,7 @@ export default function StackYieldToggle({ item }: { item: StackItem }) {
                 control that appears on hover is unreachable on touch. */}
             <span
                 aria-hidden
-                className={`flex h-6 w-6 items-center justify-center rounded-full border text-[11px] leading-none font-bold ${
+                className={`flex h-6 w-6 items-center justify-center rounded-full border type-secondary leading-none font-bold ${
                     yielded
                         ? "border-accent bg-accent text-surface-base"
                         : "border-border-strong bg-surface-elevated/90 text-text-muted hover:text-text"

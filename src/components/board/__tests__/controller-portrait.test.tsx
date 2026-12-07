@@ -333,9 +333,8 @@ describe("Phase tab caption — compact, untruncated at the 320px floor (#1815 r
     // Char/px budget: at `grid-cols-6` the Phase tab is 1/6 of the bar — ~53px
     // @320px, ~65px @390px (see `controller-bottom-bar.tsx`'s module doc
     // comment). `ControllerTabButton`'s label span's own `px-1` eats ~8px,
-    // leaving ~45-57px of usable text width. At `text-[9px]` uppercase with
-    // `tracking-[0.14em]` (~1.26px letter-spacing/char atop a ~5-6px average
-    // glyph advance) that usable width fits ~7 characters at the 320px floor.
+    // leaving ~45-57px of usable text width. At the 11px `type-label` step
+    // (~0.3px letter-spacing/char atop a ~7px average uppercase advance) that usable width fits ~7 characters at the 320px floor.
     // The old `T{turn} · {phaseGroupLabel}` form was 11 chars for EVERY group
     // ("T1 · MAIN 1", "T1 · MAIN 2", "T1 · COMBAT") — well past that budget.
     // #1818's `T{turn}·{phaseGroupShort}` form is at most 7 chars ("T1·COM",

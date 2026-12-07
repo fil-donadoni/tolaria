@@ -29,7 +29,7 @@ export default function SideboardFocusActions({
             </div>
             <div className="grid grid-cols-2 gap-2">
                 <div className="flex flex-col gap-1">
-                    <span className="text-[10px] uppercase tracking-wide text-text-muted">
+                    <span className="type-label text-text-muted">
                         ← To Maindeck
                     </span>
                     <div className="flex gap-1">
@@ -57,7 +57,7 @@ export default function SideboardFocusActions({
                     </div>
                 </div>
                 <div className="flex flex-col gap-1">
-                    <span className="text-right text-[10px] uppercase tracking-wide text-text-muted">
+                    <span className="text-right type-label text-text-muted">
                         To Sideboard →
                     </span>
                     <div className="flex gap-1">

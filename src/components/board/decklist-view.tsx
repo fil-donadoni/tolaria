@@ -72,7 +72,7 @@ export default function DecklistView({
                 onPointerLeave={scheduleHoverClose}
             >
                 {hoveredBody ? (
-                    <div className="card-preview-dock panel-physical hairline overflow-hidden rounded-[var(--panel-radius)]">
+                    <div className="card-preview-dock panel-physical hairline overflow-hidden rounded-panel">
                         <CardPreviewBody
                             {...hoveredBody}
                             size="sm"

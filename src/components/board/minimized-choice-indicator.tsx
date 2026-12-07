@@ -80,7 +80,7 @@ export default function MinimizedChoiceIndicator({
                     its caption under a coarse pointer. */}
                 <span
                     aria-hidden
-                    className="inline-flex items-center gap-1 text-[10px] text-text-muted pointer-coarse:hidden"
+                    className="inline-flex items-center gap-1 type-secondary text-text-muted pointer-coarse:hidden"
                 >
                     <Keycap hotkey={HOTKEYS.collapsePrompt} />
                     to expand

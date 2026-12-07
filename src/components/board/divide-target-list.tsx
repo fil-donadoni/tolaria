@@ -21,9 +21,7 @@ export default function DivideTargetList() {
     const group = (label: string, items: typeof targets) =>
         items.length === 0 ? null : (
             <div className="flex flex-col gap-1.5">
-                <span className="text-[10px] uppercase tracking-[0.2em] text-text-muted">
-                    {label}
-                </span>
+                <span className="type-label text-text-muted">{label}</span>
                 <div className="flex flex-wrap items-start gap-4">
                     {items.map((t) => (
                         <DivideTargetChip key={t.id} item={t} />

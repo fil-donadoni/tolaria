@@ -45,7 +45,7 @@ export default function PlayerMatchClock({
 
     return (
         <div
-            className={`${compact ? "" : "mt-0.5"} inline-flex items-center rounded-sm border px-1 text-[11px] font-semibold leading-none tabular-nums ${
+            className={`${compact ? "" : "mt-0.5"} inline-flex items-center rounded-sm border px-1 type-secondary font-semibold leading-none tabular-nums ${
                 urgent
                     ? "border-danger/50 bg-danger/10 text-danger-strong"
                     : running

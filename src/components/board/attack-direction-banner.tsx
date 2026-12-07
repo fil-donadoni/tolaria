@@ -35,7 +35,7 @@ export default function AttackDirectionBanner({
                 tone="info"
                 icon={
                     <span
-                        className="relative block w-8 shrink-0 overflow-hidden rounded-[6%]"
+                        className="relative block w-8 shrink-0 overflow-hidden card-corner"
                         style={{ aspectRatio: "5 / 7" }}
                     >
                         <CardImage

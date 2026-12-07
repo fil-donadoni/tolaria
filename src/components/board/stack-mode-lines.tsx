@@ -25,8 +25,8 @@ export default function StackModeLines({ lines }: StackModeLinesProps) {
                     data-mode-chosen={line.chosen}
                     className={
                         line.chosen
-                            ? "flex gap-1 text-[9px] leading-tight font-semibold text-accent"
-                            : "flex gap-1 text-[9px] leading-tight text-text-muted/60"
+                            ? "flex gap-1 type-secondary leading-tight font-semibold text-accent"
+                            : "flex gap-1 type-secondary leading-tight text-text-muted/60"
                     }
                 >
                     <span aria-hidden className="shrink-0">

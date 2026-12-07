@@ -51,7 +51,7 @@ type ControllerPhaseTabProps = {
  *  slack to spend on a bigger font once the words (not just 2-char codes)
  *  are what's being sized.
  *
- *  **Caption (bottom, the pre-existing 9px `label` slot, unchanged).**
+ *  **Caption (bottom, the pre-existing `label` slot, on the 11px label step).**
  *  `T{turn}·{phaseGroupShort(phase)}` (e.g. "T1·COM") — every combat
  *  sub-step shares "COM" here by design: disambiguating the STEP is the
  *  value row's job, this row's job is "which broad group, which turn".
@@ -67,7 +67,7 @@ type ControllerPhaseTabProps = {
  *  **Char/px budget, caption unchanged from #1815's numbers.** The caption
  *  `T{turn}·{phaseGroupShort}` is at most 7 characters ("T10·BEG" for a
  *  double-digit turn). Total stacked height is the value row's `h-[1.1rem]`-
- *  equivalent line height + `gap-0.5` + the 9px caption budget
+ *  equivalent line height + `gap-0.5` + the 11px caption line
  *  (`ControllerTabButton`'s fixed `h-[3.25rem]` cell is untouched), so the
  *  bar's height does not change.
  *
@@ -94,7 +94,7 @@ export default function ControllerPhaseTab({
                 data-controller-phase-step
                 className="flex items-center leading-none"
             >
-                <span className="max-w-full truncate text-xs font-bold uppercase tracking-wide">
+                <span className="max-w-full truncate text-xs font-bold uppercase tracking-caps">
                     {phaseCompact(phase)}
                 </span>
             </span>

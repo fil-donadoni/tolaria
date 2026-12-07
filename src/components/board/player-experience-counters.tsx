@@ -26,7 +26,7 @@ export default function PlayerExperienceCounters({
 
     return (
         <div
-            className={`${compact ? "" : "mt-0.5"} inline-flex items-center gap-1 text-[11px] font-semibold leading-none text-accent`}
+            className={`${compact ? "" : "mt-0.5"} inline-flex items-center gap-1 type-secondary font-semibold leading-none text-accent`}
             title={`${count} experience counter${count === 1 ? "" : "s"}`}
             aria-label={`${count} experience counters`}
         >
