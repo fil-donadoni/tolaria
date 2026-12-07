@@ -865,16 +865,17 @@ function spawnMatching(
     );
 }
 
-/** Registers (idempotently) and returns the id of a filler card whose card
- *  DEFINITION satisfies a count set's filter. Both count branches read the
- *  definition's `types` / `subtypes` (`getGraveyardCards` reads the definition,
- *  `getBattlefieldIds` matches live instance state hydrated from it), so the
- *  seeded set is counted only when the definition matches — a generic vanilla
- *  bear would silently count as zero against a "for each Shrine" filter. */
-function countFillerId(filter: {
+/** The filter clauses `countFillerId` builds a matching card from. */
+interface CountFillerFilter {
     type?: string | string[];
     subtype?: string | string[] | { ref: string };
-}): string {
+}
+
+/** The type and subtype the count filler for a filter is hydrated from. */
+function countFillerKind(filter: CountFillerFilter): {
+    type: string;
+    subtype: string;
+} {
     // issue #677 — `type`/`subtype` may be an OR-array; a single representative
     // filler matching the FIRST value is enough for a canned scenario's count.
     const type =
@@ -892,6 +893,17 @@ function countFillerId(filter: {
     const subtype =
         (Array.isArray(literalSubtype) ? literalSubtype[0] : literalSubtype) ??
         FILLER_SUBTYPE;
+    return { type, subtype };
+}
+
+/** Registers (idempotently) and returns the id of a filler card whose card
+ *  DEFINITION satisfies a count set's filter. Both count branches read the
+ *  definition's `types` / `subtypes` (`getGraveyardCards` reads the definition,
+ *  `getBattlefieldIds` matches live instance state hydrated from it), so the
+ *  seeded set is counted only when the definition matches — a generic vanilla
+ *  bear would silently count as zero against a "for each Shrine" filter. */
+function countFillerId(filter: CountFillerFilter): string {
+    const { type, subtype } = countFillerKind(filter);
     const id = `gen-count-filler-${type}-${subtype}`;
     registerTokenDefinition({
         id,
@@ -903,6 +915,18 @@ function countFillerId(filter: {
         ...(type === "Creature" ? { power: 1, toughness: 1 } : {}),
     });
     return id;
+}
+
+/** A count set's supertype-exclusion decoy ("nonbasic land", CR 205.4c): the
+ *  filler's own type and subtype plus the first excluded supertype, so it
+ *  passes every clause but the exclusion. The filler carries no supertype and
+ *  is counted; seeded beside it, the decoy makes the exclusion observable — a
+ *  count that ignored it would read one more. None for a filter that excludes
+ *  no supertype. */
+function countDecoyId(filter: EffectCountSpec["filter"]): string | undefined {
+    const excluded = asList<string>(filter?.excludeSupertype)[0];
+    if (filter === undefined || excluded === undefined) return undefined;
+    return zonePickCardId({ ...countFillerKind(filter), supertype: excluded });
 }
 
 /** Registers (idempotently) and returns the id of the card DEFINITION the
@@ -1691,25 +1715,12 @@ function analyseValue(
             `count set filters by card name "${value.count.filter.name}" — filler doesn't synthesize an exact name`
         );
     }
-    // issue #999 — the filler seeds cards by type/subtype only. A
-    // supertype-exclusion filter ("nonbasic land") isn't modelled by the
-    // seeder, so skip-with-reason — the construct's hand-written interpreter
-    // test is the behavioural guarantor (new-construct regime). A `times`
-    // multiplier ("twice the number of …") needs no skip: it scales the
-    // seeded cardinality, and `predictAmount` applies the same factor.
-    if (value.count.filter?.excludeSupertype !== undefined) {
-        skipBecause(
-            req,
-            "runtime-amount",
-            `count set excludes supertype(s) — the filler doesn't model supertype exclusion`
-        );
-    }
     // issue #1952 — `countFillerId` seeds a filler card by type/subtype only
     // (`gen-count-filler-<type>-<subtype>`, no `colors`); a count filter that
     // ALSO restricts by color (Pygmy Kavu's "black creature") would silently
     // seed a colorless filler that never matches the color check, mispredicting
     // a nonzero amount as the wrong 0 instead of skipping. Same treatment as
-    // `name`/`excludeSupertype` above — skip-with-reason, hand-written test is
+    // `name` above — skip-with-reason, hand-written test is
     // the behavioural guarantor.
     if (value.count.filter?.color !== undefined) {
         skipBecause(
@@ -1722,8 +1733,8 @@ function analyseValue(
     // anything else it does not carry (an attacking creature, a token, a
     // supertype, a power) would count a seeded card the engine does not, and
     // mispredict instead of skipping. An allowlist, so a new filter field is
-    // unmodelled until the filler learns it. `name`, `excludeSupertype` and
-    // `color` raised their own reasons above.
+    // unmodelled until the filler learns it. `name` and `color` raised their own
+    // reasons above.
     const filter = value.count.filter;
     if (filter !== undefined) {
         const unmodelled = Object.keys(filter).filter(
@@ -1741,8 +1752,9 @@ function analyseValue(
 }
 
 /** The count-set filter fields `countFillerId` seeds a matching card for, or
- *  that raise their own skip in `analyseValue`. A filler is a nontoken card,
- *  so `isToken: false` matches it too; `excludeSource` drops only the source,
+ *  that raise their own skip in `analyseValue`. A filler is a nontoken card
+ *  with no supertype, so `isToken: false` and `excludeSupertype` match it too
+ *  (the latter beside a `countDecoyId` it must not count); `excludeSource` drops only the source,
  *  which no banked filler is (a seeded source is `sourceContributesTo`'s). */
 const COUNT_FILTER_SEEDED_KEYS: ReadonlySet<string> = new Set([
     "type",
@@ -5909,6 +5921,10 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
                       COUNT_SET_SIZE,
                   ],
               ];
+        // A supertype exclusion seeds one decoy per seat beside the bank —
+        // only when no sibling count set could count it as well.
+        const decoyId =
+            specList.length === 1 ? countDecoyId(spec.filter) : undefined;
         for (let k = 0; k < seats.length; k++) {
             const [owner, size] = seats[k]!;
             const bank = spawnMatching(
@@ -5918,6 +5934,16 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
                 size,
                 `gen-cnt-${spec.zone}`
             );
+            if (decoyId !== undefined)
+                bank.push(
+                    ...spawnMatching(
+                        decoyId,
+                        owner,
+                        spec.zone,
+                        1,
+                        `gen-cnt-decoy-${spec.zone}`
+                    )
+                );
             // Bank the filler in the zone the spec actually names. The `else` that
             // used to catch everything-but-battlefield pushed a `zone: "library"`
             // spec's bank into the GRAVEYARD (issue #783 review), so the predicted
