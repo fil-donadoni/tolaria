@@ -1313,6 +1313,10 @@ _Avoid_: Side, bench, reserve
 The step between two **Games** of a **Match** where a **Player** may exchange cards between **Maindeck** and **Sideboard**, keeping the **Maindeck** size constant and the combined card pool unchanged. Produces the **Maindeck** used to build the next **Game**'s **Library**.
 _Avoid_: Swapping, boarding, side-in/side-out
 
+**Sideboarding Plan**:
+For the **Bot**'s **Deck** against one recognised opponent **Deck**: the cards that leave the **Maindeck** and the cards that enter from the **Sideboard**, in equal counts. Data, kept in the private **Playbook** repository and approved by the owner before the Playbook service serves it; never in this repository (`convex/gre/ai/playbook/sideboardingPlan.ts` holds only its contract and validation). No plan for the pair, or a plan the **Deck** no longer fits: the **Maindeck** stays.
+_Avoid_: Sideboard guide, matchup swaps
+
 **Companion**:
 A card in a **Player**'s **Sideboard** carrying the **Companion** keyword and a deck-construction condition on the **Maindeck** (Lurrus: every permanent card has mana value ≤ 2; Lutri: singleton). When the condition holds, the card is revealed at **Game** start and held in the **Companion Slot** — a single per-**Player** holder outside the game. Once per **Game**, as a special action at sorcery timing, its controller pays {3} to move it to **Hand**, from where it is cast normally. A **Companion** whose condition fails is an ordinary, inert **Sideboard** card.
 _Avoid_: Commander (a different singleton mechanic), pet, sidekick

@@ -152,6 +152,56 @@ start: a consult that asks never ends later than one that does not.
 A deployment that answers "no service" is not asked again by that page for
 ten minutes.
 
+## Sideboarding Plans
+
+Written by issue #12026 (PRD issue #12020). A **Sideboarding Plan** names, for
+the Bot's deck against one recognised opponent deck, the cards that leave the
+Maindeck and the cards that enter from the Sideboard. Plans are data in the
+[private repository](#g-private-repository), never in Tolaria; Tolaria holds
+the contract, its validation and an in-memory implementation
+(`convex/gre/ai/playbook/sideboardingPlan.ts`).
+
+**The format.** One file per pair, `plans/<deck>/<opponent-deck>.json`, one
+JSON object — `SideboardingPlanRecord` of that module:
+
+| Field          | What                                                                   |
+| -------------- | ---------------------------------------------------------------------- |
+| `schema`       | `1`                                                                    |
+| `deck`         | The Bot's deck's id, as its Match deck copy names it                   |
+| `opponentDeck` | The id of the registered list the Bot recognises                       |
+| `out`          | `[{ "cardId", "count" }]`: copies leaving the Maindeck                 |
+| `in`           | `[{ "cardId", "count" }]`: copies entering from the Sideboard          |
+| `approved`     | `false` when written; only the owner sets `true` (§ The approval step) |
+
+`cardId` is the card's id as the Match deck copy names it. A plan is
+well-shaped when every count is a whole number of at least one, a card is
+named once per side, and out and in add up to the same, non-zero count; one
+file per pair.
+
+**The approval step.** A plan is written from the matchup section of the
+deck's Primer and opened as a private PR with `approved: false`, handed off
+WITHOUT the [`land` label](#g-land-label) (§ 5). The owner reads it, sets
+`approved: true` in that PR, and adds the label. An unapproved plan is never
+served.
+
+**The question.** `POST /v1/sideboarding-plan`, with the same key as
+[the service's question](#the-services-question): the request is
+`SideboardingPlanRequest` (`contract`, `deck`, `opponentDeck`) and the answer
+`SideboardingPlanAnswer` — the approved, well-shaped plan for exactly that
+pair, or `"plan": null`. The answer is the module's reference answer
+(`sideboardingPlanReferenceAnswer`), checked on both sides against the
+[contract fixture](#g-contract-fixture) `sideboarding-plan-contract.jsonl`,
+which the private repository copies. The service compares the two ids as
+strings and knows no Magic.
+
+**What Tolaria checks before using one.** The server rebuilds the answer field
+by field and treats a plan for another pair, or of a bad shape, as no answer
+(`convex/playbookService.ts`). At the Sideboarding step, the plan must also fit
+the Match deck copy: every card out in the Maindeck, every card in in the
+Sideboard, never more copies than the deck holds; otherwise it is refused
+whole and the Maindeck stays. No service, no answer in time, or no plan: the
+Maindeck stays too.
+
 ## How a pass works on a private-repository ticket
 
 A ticket lives in this tracker whatever repository it changes (PRD issue
@@ -267,9 +317,11 @@ fixture or chat summary pasted into one:
   Decision Class or Archetype and its measured delta may be quoted; the PRD
   allows one example sentence per class in a research note, issue #11343);
 - the service's URL, any key, the database connection string, any credential;
+- a Sideboarding Plan, or the deck and card ids one names;
 - the service's source code beyond the request/response contract.
 
-What may cross: the [contract fixture](#g-contract-fixture), aggregate
+What may cross: the [contract fixtures](#g-contract-fixture) (their decks and
+cards are placeholders), aggregate
 measurements (agreement per Decision Class, latency, memory, cost, entry counts
 per class and source), file and class names, private PR numbers and merge
 shas.
@@ -308,9 +360,11 @@ question can be answered.
 
 ### <a id="g-contract-fixture"></a>Contract fixture
 
-One request and its expected answer, committed in both repositories and
-checked on each side (PRD issue #11330, Testing Decisions): the only artefact
-of the service's interface that lives in Tolaria.
+Per question the service answers, the data it is loaded with, the requests
+and their expected answers, committed in both repositories and checked on each
+side (PRD issue #11330, Testing Decisions): `playbook-contract.jsonl` and
+`sideboarding-plan-contract.jsonl`, the only artefacts of the service's
+interface that live in Tolaria.
 
 ### <a id="g-crossing"></a>Crossing back
 

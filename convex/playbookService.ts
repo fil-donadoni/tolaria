@@ -15,6 +15,10 @@
 // (`clientAnswerOf`), never passed through, so a field the service adds — an
 // entry's position, its candidates, its move — can never ride along.
 //
+// THE SIDEBOARDING PLAN. The second question, "the plan for this pair, or
+// none", is asked the same way (`askSideboardingPlanService`) and read the
+// same way: rebuilt, never passed through.
+//
 // ABSENT, NEVER AN ERROR. A timeout, a refused key, a 5xx, a body that is not
 // an answer: each is `{ answered: false, absence }`, and the caller plays on.
 
@@ -29,6 +33,18 @@ import {
     PLAYBOOK_SOURCE_KINDS,
     type PlaybookSupport,
 } from "./gre/ai/playbook/source";
+import {
+    isSideboardingDeckId,
+    SIDEBOARDING_PLAN_CONTRACT_VERSION,
+    sideboardingPlanRequestOf,
+    sideboardingPlanShapeProblem,
+    type SideboardingPlan,
+    type SideboardingPlanAnswer,
+    type SideboardingPlanAskResult,
+    type SideboardingPlanCard,
+    type SideboardingPlanRequest,
+    type SideboardingPlanSource,
+} from "./gre/ai/playbook/sideboardingPlan";
 import type { NamedVector } from "./gre/ai/playbook/types";
 
 /** How long the server waits for the service before the answer is "absent".
@@ -209,40 +225,47 @@ export type PlaybookFetch = (
     }
 ) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
 
-/** Ask the service `request`, waiting at most `timeoutMs`. Never throws. */
-export async function askPlaybookService(
+/** POST `body` to the service at `path` and read the reply with `read`,
+ *  waiting at most `timeoutMs`. Never throws: a refused, failed or unreadable
+ *  reply is `failed`, a late one `timeout`. */
+async function postToPlaybookService<T>(
     transport: PlaybookFetch,
     config: PlaybookServiceConfig,
-    request: PlaybookRequest,
-    timeoutMs: number = PLAYBOOK_SERVICE_TIMEOUT_MS
-): Promise<PlaybookAskResult> {
+    path: string,
+    body: unknown,
+    read: (raw: unknown) => T | null,
+    timeoutMs: number
+): Promise<
+    | { answered: true; answer: T }
+    | { answered: false; absence: "timeout" | "failed" }
+> {
+    type Result =
+        | { answered: true; answer: T }
+        | { answered: false; absence: "timeout" | "failed" };
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     // Raced as well as aborted: a transport that ignores the signal still
     // answers "absent" on time.
-    const late = new Promise<PlaybookAskResult>((resolve) => {
+    const late = new Promise<Result>((resolve) => {
         timer = setTimeout(() => {
             controller.abort();
             resolve({ answered: false, absence: "timeout" });
         }, timeoutMs);
     });
-    const asked = (async (): Promise<PlaybookAskResult> => {
+    const asked = (async (): Promise<Result> => {
         try {
-            const response = await transport(`${config.url}/v1/propose`, {
+            const response = await transport(`${config.url}${path}`, {
                 method: "POST",
                 headers: {
                     authorization: `Bearer ${config.key}`,
                     "content-type": "application/json",
                 },
-                body: JSON.stringify(request),
+                body: JSON.stringify(body),
                 signal: controller.signal,
             });
             if (!response.ok) return { answered: false, absence: "failed" };
-            const answer = clientAnswerOf(
-                await response.json(),
-                request.candidates.length
-            );
-            return answer
+            const answer = read(await response.json());
+            return answer !== null
                 ? { answered: true, answer }
                 : { answered: false, absence: "failed" };
         } catch {
@@ -257,4 +280,128 @@ export async function askPlaybookService(
     } finally {
         clearTimeout(timer);
     }
+}
+
+/** Ask the service `request`, waiting at most `timeoutMs`. Never throws. */
+export function askPlaybookService(
+    transport: PlaybookFetch,
+    config: PlaybookServiceConfig,
+    request: PlaybookRequest,
+    timeoutMs: number = PLAYBOOK_SERVICE_TIMEOUT_MS
+): Promise<PlaybookAskResult> {
+    return postToPlaybookService(
+        transport,
+        config,
+        "/v1/propose",
+        request,
+        (raw) => clientAnswerOf(raw, request.candidates.length),
+        timeoutMs
+    );
+}
+
+// ---------------------------------------------------------------------------
+// The Sideboarding Plan question (PRD issue #12020): "the plan for this pair,
+// or none" — `POST /v1/sideboarding-plan`, the contract of
+// `./gre/ai/playbook/sideboardingPlan`. The plan is rebuilt field by field,
+// never passed through, and a plan for another pair or of a bad shape is no
+// answer: a service fault never reaches the Bot's deck.
+// ---------------------------------------------------------------------------
+
+/** The request the server sends for a pair, or `null` when it is not one. */
+export function sideboardingPlanServiceRequestOf(args: {
+    deck: unknown;
+    opponentDeck: unknown;
+}): SideboardingPlanRequest | null {
+    const { deck, opponentDeck } = args;
+    if (!isSideboardingDeckId(deck) || !isSideboardingDeckId(opponentDeck)) {
+        return null;
+    }
+    return sideboardingPlanRequestOf(deck, opponentDeck);
+}
+
+function planCardsOf(raw: unknown): SideboardingPlanCard[] | null {
+    if (!Array.isArray(raw)) return null;
+    const out: SideboardingPlanCard[] = [];
+    for (let i = 0; i < raw.length; i++) {
+        const row: unknown = raw[i];
+        if (!isRecord(row)) return null;
+        const { cardId, count } = row;
+        if (typeof cardId !== "string" || typeof count !== "number") {
+            return null;
+        }
+        out.push({ cardId, count });
+    }
+    return out;
+}
+
+/** The answer to `request`, rebuilt field by field from the service's JSON,
+ *  or `null` when the JSON is not an answer to it. */
+export function sideboardingPlanAnswerOf(
+    raw: unknown,
+    request: SideboardingPlanRequest
+): SideboardingPlanAnswer | null {
+    if (!isRecord(raw) || raw.contract !== SIDEBOARDING_PLAN_CONTRACT_VERSION)
+        return null;
+    if (raw.plan === null) {
+        return { contract: SIDEBOARDING_PLAN_CONTRACT_VERSION, plan: null };
+    }
+    if (!isRecord(raw.plan)) return null;
+    const out = planCardsOf(raw.plan.out);
+    const into = planCardsOf(raw.plan.in);
+    if (!out || !into) return null;
+    if (
+        raw.plan.deck !== request.deck ||
+        raw.plan.opponentDeck !== request.opponentDeck
+    ) {
+        return null;
+    }
+    const plan: SideboardingPlan = {
+        deck: request.deck,
+        opponentDeck: request.opponentDeck,
+        out,
+        in: into,
+    };
+    if (sideboardingPlanShapeProblem(plan) !== null) return null;
+    return { contract: SIDEBOARDING_PLAN_CONTRACT_VERSION, plan };
+}
+
+/** Ask the service for the plan for `request`'s pair. Never throws. */
+export function askSideboardingPlanService(
+    transport: PlaybookFetch,
+    config: PlaybookServiceConfig,
+    request: SideboardingPlanRequest,
+    timeoutMs: number = PLAYBOOK_SERVICE_TIMEOUT_MS
+): Promise<SideboardingPlanAskResult> {
+    return postToPlaybookService(
+        transport,
+        config,
+        "/v1/sideboarding-plan",
+        request,
+        (raw) => sideboardingPlanAnswerOf(raw, request),
+        timeoutMs
+    );
+}
+
+/** Plans asked of the service; with no configuration, every answer is
+ *  absent (`unconfigured`) and the Bot keeps its Maindeck. */
+export function remoteSideboardingPlans(
+    transport: PlaybookFetch,
+    config: PlaybookServiceConfig | null,
+    timeoutMs: number = PLAYBOOK_SERVICE_TIMEOUT_MS
+): SideboardingPlanSource {
+    return {
+        kind: "remote",
+        ask: (request) =>
+            config
+                ? askSideboardingPlanService(
+                      transport,
+                      config,
+                      request,
+                      timeoutMs
+                  )
+                : Promise.resolve({
+                      answered: false,
+                      absence: "unconfigured",
+                  }),
+    };
 }
