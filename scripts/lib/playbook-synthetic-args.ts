@@ -25,6 +25,10 @@ export type PlaybookSyntheticArgs = {
     workers: number;
     /** sample: wall-clock seconds before a game is killed as undecided. */
     gameTimeout: number;
+    /** sample: decided games every deck is brought up to (0 = off). */
+    topUp: number;
+    /** sample: top-up rounds at most — a deck whose games never end stops. */
+    topUpRounds: number;
     /** sample: search iterations per decision, both seats. */
     iterations: number;
     /** sample/plan/report: the seed of games, selection and reading sample. */
@@ -42,13 +46,16 @@ export type PlaybookSyntheticArgs = {
     sample: number;
 };
 
-/** The ladder's production budget (`scripts/lib/ladder/plan.ts`). */
-export const SYNTHETIC_ITERATIONS = 400;
+/** The budget the owner approved for the first batch (issue #11346): at the
+ *  ladder's 400 most games outran the time limit and the batch would have
+ *  taken three times as long. */
+export const SYNTHETIC_ITERATIONS = 100;
 /** The ticket's own number: games, selection and sample are reproducible. */
 export const SYNTHETIC_SEED = 11346;
 
 export const PLAYBOOK_SYNTHETIC_USAGE = `usage: bun run playbook:synthetic -- <sample|plan|render|judge|lower|report> --run <dir outside the checkout>
-  sample  [--games 400] [--workers N] [--iterations ${SYNTHETIC_ITERATIONS}] [--game-timeout 900] [--seed ${SYNTHETIC_SEED}]
+  sample  [--games 400] [--workers N] [--iterations ${SYNTHETIC_ITERATIONS}] [--game-timeout 1200] [--seed ${SYNTHETIC_SEED}]
+          [--top-up K] [--top-up-rounds 4]   then play more games until every deck has K decided games
   plan    [--total 1400] [--per-game-cap 2] [--seed ${SYNTHETIC_SEED}]
   render
   judge   --guidance <tolaria-playbook checkout> [--model claude-opus-5-5] [--effort high] [--concurrency 4]
@@ -73,7 +80,9 @@ export function parsePlaybookSyntheticArgs(
         games: 400,
         workers: Math.max(1, Math.min(availableParallelism() - 1, 4)),
         iterations: SYNTHETIC_ITERATIONS,
-        gameTimeout: 900,
+        gameTimeout: 1200,
+        topUp: 0,
+        topUpRounds: 4,
         seed: SYNTHETIC_SEED,
         total: 1400,
         perGameCap: 2,
@@ -103,6 +112,8 @@ export function parsePlaybookSyntheticArgs(
         "--workers": "workers",
         "--iterations": "iterations",
         "--game-timeout": "gameTimeout",
+        "--top-up": "topUp",
+        "--top-up-rounds": "topUpRounds",
         "--seed": "seed",
         "--total": "total",
         "--per-game-cap": "perGameCap",

@@ -10,9 +10,12 @@ is weakest. The decision record is ADR 0187 Decision 5; the ticket is issue
 
 ## Before a batch
 
-**The owner approves the volume and the spend first, on the ticket.** The
+**The owner approves the volume and the usage first, on the ticket.** The
 `plan` step prints both; post them as a comment and wait for the approval
-there. Sampling the games costs nothing; the `judge` step is the spend.
+there. Sampling the games costs nothing; the `judge` step is the usage. It
+goes through the `claude` CLI, so it draws on the subscription's limits and
+is not billed: the dollar figure is its list-price equivalent, a measure of
+how much of those limits it takes.
 
 What the machine needs:
 
@@ -29,12 +32,12 @@ What the machine needs:
 
 ```bash
 RUN=~/playbook-runs/synthetic-1          # anywhere outside the checkout
-bun run playbook:synthetic sample --run $RUN --games 400   # free; hours
+bun run playbook:synthetic sample --run $RUN --games 300 --top-up 5   # free; hours
 bun run playbook:synthetic plan   --run $RUN --total 1400  # the numbers the owner approves
 bun run playbook:synthetic render --run $RUN
 bun run playbook:synthetic judge  --run $RUN --guidance ../tolaria-playbook
 bun run playbook:synthetic lower  --run $RUN
-bun run playbook:synthetic report --run $RUN               # counts, spend, the owner's sample
+bun run playbook:synthetic report --run $RUN               # counts, usage, the owner's sample
 ```
 
 The owner reads the sample on the board: upload `$RUN/owner-sample.md` to
@@ -55,14 +58,58 @@ never into this repository.
 Then load the entries from the private repository:
 `playbook-service load $RUN/entries.jsonl` (`docs/guides/playbook-repo.md`).
 
-| Step     | What it does                                                                                                                                                                                                                                                                                                                                    |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sample` | Plays `--games` games, one process each, `--workers` at once, at `--iterations` (default 400, the ladder's budget) with fixed seeds; kills a game at `--game-timeout` seconds as undecided. Re-running resumes: a game already written is not replayed, and a run directory holds one plan only (another seed, budget or population is refused) |
-| `plan`   | Chooses `--total` positions: apportioned over the admitted classes by weight, a class short of positions passing the rest to the others; each class spread evenly over the plans, at most `--per-game-cap` of one class from one game; prints planned and available counts per class and plan, and the estimate                                 |
-| `render` | Rebuilds each chosen position and renders it as the model sees it; a position left with one candidate once interchangeable twins collapse is dropped (the [engine half](verdicts-judge.md#g-engine-half), in the blade vitest config)                                                                                                           |
-| `judge`  | Asks the model once per position (`--model`, `--effort`, `--concurrency`), each reading its own texts; answers are appended as they come, and a re-run asks only the positions not yet answered                                                                                                                                                 |
-| `lower`  | Turns each answer into an entry, or records why not                                                                                                                                                                                                                                                                                             |
-| `report` | Entries per Decision Class, plan, pool and source kind; refusals; the Bot's own move against the model's; spend; writes `owner-sample.md` (`--sample` entries, private)                                                                                                                                                                         |
+| Step     | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sample` | Plays `--games` games, one process each, `--workers` at once, at `--iterations` (default 100, the budget the owner approved for the first batch) with fixed seeds; kills a game at `--game-timeout` seconds (default 1200) as undecided. `--top-up K` then plays more games, in rounds, until every deck has K decided games: a short deck meets the pool-mate most short itself, and a deck whose games never end gives up after `--top-up-rounds`. Re-running resumes: a game already written is not replayed, and a run directory holds one plan only (another seed, budget or population is refused) |
+| `plan`   | Chooses `--total` positions: apportioned over the admitted classes by weight, a class short of positions passing the rest to the others; each class spread evenly over the plans, the decks of a plan taking turns, at most `--per-game-cap` of one class from one game; prints planned and available counts per class and plan, and the estimate                                                                                                                                                                                                                                                        |
+| `render` | Rebuilds each chosen position and renders it as the model sees it; a position left with one candidate once interchangeable twins collapse is dropped (the [engine half](verdicts-judge.md#g-engine-half), in the blade vitest config)                                                                                                                                                                                                                                                                                                                                                                    |
+| `judge`  | Asks the model once per position (`--model`, `--effort`, `--concurrency`), each reading its own texts; answers are appended as they come, and a re-run asks only the positions not yet answered                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `lower`  | Turns each answer into an entry, or records why not                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `report` | Entries per Decision Class, plan, pool and source kind; refusals; the Bot's own move against the model's; usage (list-price equivalent); writes `owner-sample.md` (`--sample` entries, private): disagreements with the Bot, half from the commonest shape and the rest dealt across the others, plus a few agreements as a spot check (4 in 30, at most 5) that never stand in for missing disagreements                                                                                                                                                                                                |
+
+## Revising a guidance text from the owner's rulings
+
+How a ruled sample turns into a better [guidance text](#g-guidance-text),
+done by hand on issue #11346 (the pass Guideline). The texts and every
+per-position file stay in the private repository or outside the checkout;
+only aggregates cross back.
+
+1. **Find the shape.** Read the round's `judged.jsonl` for where the Bot and
+   the model disagree, by Decision Class and by step of the turn. A shape
+   the owner's rulings keep confirming is what the revision targets.
+2. **Draft** the revision as a file of its own (an arm), next to the
+   approved text.
+3. **Re-judge only what the change can move.** Copy the matching lines of
+   `rendered.jsonl` into a new run directory, put the draft in a copy of the
+   guidance directory, and run `playbook:synthetic judge --run <dir>
+--guidance <dir>/guidance`. The owner reads only the positions whose
+   answer flipped, each with the answer before the change beside it.
+4. **Rank drafts on what the owner ruled, three passes each.** Every
+   position the owner has ruled so far is the set: one run directory per
+   draft and pass. One pass cannot rank two drafts: on a borderline position
+   the model's answer to the same text changes from run to run. Score each
+   draft against the rulings, separately where the owner wants a pass and
+   where the owner wants an action, so a draft that only leans one way shows it.
+5. **Measure the winner on the exam**, every class, not only its own: a
+   timing rule can cost another class. `bun run verdicts:judge --passes 3
+--guidance <arm>`.
+6. **Hand the owner the exam Verdicts the draft newly disagrees with**, as
+   a file the Playbook review reads (the review file format, with the
+   owner's original exam answer in the slot the format calls the Bot's). Where
+   the owner concedes, correct the Verdict with `verdictReviewActions:concedeToModel`.
+   It is the act behind "The model was right" on the disagreement review,
+   which lists only the baseline arm's disagreements, so a draft's arm goes
+   through `convex run --identity` as an admin. Then `bun run verdicts:exam`
+   (the owner runs it with the production deploy key) and a PR with the new
+   lock.
+7. **Re-score with the rulings**, then write the text's header
+   (`measuredDelta`, `measuredOn`, `motivatedBy`) and open the PR in the
+   private repository.
+
+A ruling can also show the position itself is wrong: a move the owner would
+play that is missing from the candidates is an engine or enumeration bug,
+filed as its own issue (issue #11968). The Verdict waits to be recorded again
+after the fix.
 
 ## The rules it keeps
 
@@ -71,6 +118,10 @@ Then load the entries from the private repository:
   never the ladder rungs. Decks are paired within their pool only. Each deck
   plays under one plan (`scripts/lib/playbook-synthetic-decks.ts`), which
   picks its Primer and is the Archetype a report counts by.
+- **Every deck covered.** Games are drawn uniformly over the pairs of a pool,
+  so a small pool (the nine `[VC]` lists) gets few; `--top-up` brings every
+  deck to a floor of decided games, and `plan` lets the decks of a plan take
+  turns, so every deck that supplied a position is in the batch.
 - **Only decided games.** A game killed at the time limit or stopped by a
   harness guard yields no position.
 - **Never the exam side.** A game's side is a function of its id alone; an

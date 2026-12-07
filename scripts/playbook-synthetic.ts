@@ -12,12 +12,13 @@
 //   sample   plays the games (one `playbook-synthetic-worker.ts` process per
 //            worker)
 //   plan     chooses the positions to judge; prints the volume per class and
-//            plan and the estimated spend — what the owner approves
+//            plan and its list-price equivalent — what the owner approves
 //   render   rebuilds the chosen positions and renders them for the model
 //            (the engine half, in the blade vitest config)
-//   judge    asks the model, once per position (this is the spend)
+//   judge    asks the model, once per position (the usage: through the
+//            `claude` CLI it is drawn from the subscription, not billed)
 //   lower    turns each answer into an entry (the engine half)
-//   report   counts, spend, and the owner's reading sample
+//   report   counts, usage, and the owner's reading sample
 import { spawn } from "node:child_process";
 import {
     appendFileSync,
@@ -43,6 +44,9 @@ import {
     judgeRows,
     ownerSample,
     planGames,
+    planTopUp,
+    decidedByDeck,
+    type PlannedGame,
     selectPositions,
     type JudgedRow,
     type LowerSummary,
@@ -216,6 +220,16 @@ type GameLine = {
     };
 };
 
+/** The index after every game file in `dir` (planned or written). */
+function nextGameIndex(dir: string): number {
+    let max = -1;
+    for (const f of readdirSync(dir)) {
+        const m = /^game-(\d+)\.json$/.exec(f);
+        if (m) max = Math.max(max, Number(m[1]));
+    }
+    return max + 1;
+}
+
 function readSample(run: string): {
     games: GameLine["game"][];
     rows: PositionLine[];
@@ -277,54 +291,112 @@ async function main(): Promise<void> {
         const dir = join(run, "sample");
         mkdirSync(dir, { recursive: true });
         let failed = 0;
-        let finished = 0;
-        const jobs = games.map((game, i) => async () => {
-            const stem = join(dir, `game-${String(i).padStart(5, "0")}`);
-            const out = `${stem}.jsonl`;
-            const planned = JSON.stringify([game]);
-            if (existsSync(out) && statSync(out).size > 0) {
-                // Resume only the same plan: a run directory holds one.
-                if (readFileSync(`${stem}.json`, "utf8") !== planned) {
-                    throw new Error(
-                        `${stem}.json is another plan's game — use a fresh --run for a different seed, budget or population`
-                    );
-                }
-                return;
-            }
-            writeFileSync(`${stem}.json`, planned);
-            const code = await runProcess(
-                root,
-                ["bun", WORKER, `${stem}.json`, out],
-                {},
-                `${stem}.log`,
-                args.gameTimeout * 1000
-            );
-            if (code === TIMED_OUT) {
-                writeFileSync(
-                    out,
-                    JSON.stringify({
-                        game: {
-                            gameId: syntheticGameIdOf(game),
-                            side: playbookSideOfGame(syntheticGameIdOf(game)),
-                            decided: false,
-                            reason: "timeout",
-                            positions: 0,
-                        },
-                    }) + "\n"
+        const play = async (
+            planned: readonly PlannedGame[],
+            firstIndex: number,
+            samePlan: boolean
+        ) => {
+            let finished = 0;
+            const jobs = planned.map((game, k) => async () => {
+                const stem = join(
+                    dir,
+                    `game-${String(firstIndex + k).padStart(5, "0")}`
                 );
-            } else if (code !== 0) {
-                failed++;
-                rmSync(out, { force: true });
-            }
-            if (++finished % 10 === 0 || finished === games.length) {
-                console.log(`  ${finished}/${games.length} games`);
-            }
-        });
-        await pool(jobs, workers);
+                const out = `${stem}.jsonl`;
+                const text = JSON.stringify([game]);
+                if (existsSync(out) && statSync(out).size > 0) {
+                    // Resume only the same plan: a run directory holds one.
+                    if (
+                        samePlan &&
+                        readFileSync(`${stem}.json`, "utf8") !== text
+                    ) {
+                        throw new Error(
+                            `${stem}.json is another plan's game — use a fresh --run for a different seed, budget or population`
+                        );
+                    }
+                    return;
+                }
+                writeFileSync(`${stem}.json`, text);
+                const code = await runProcess(
+                    root,
+                    ["bun", WORKER, `${stem}.json`, out],
+                    {},
+                    `${stem}.log`,
+                    args.gameTimeout * 1000
+                );
+                if (code === TIMED_OUT) {
+                    writeFileSync(
+                        out,
+                        JSON.stringify({
+                            game: {
+                                gameId: syntheticGameIdOf(game),
+                                side: playbookSideOfGame(
+                                    syntheticGameIdOf(game)
+                                ),
+                                decided: false,
+                                reason: "timeout",
+                                positions: 0,
+                            },
+                        }) + "\n"
+                    );
+                } else if (code !== 0) {
+                    failed++;
+                    rmSync(out, { force: true });
+                }
+                if (++finished % 10 === 0 || finished === planned.length) {
+                    console.log(`  ${finished}/${planned.length} games`);
+                }
+            });
+            await pool(
+                jobs,
+                Math.max(1, Math.min(args.workers, planned.length))
+            );
+        };
+        await play(games, 0, true);
+        // Top-up: every deck brought to `--top-up` decided games, in rounds —
+        // a round's outcomes decide the next, and a deck whose games never
+        // end gives up after `--top-up-rounds`. Top-up games are numbered
+        // after every game file already written, so none is ever replanned.
+        for (
+            let round = 1;
+            args.topUp > 0 && round <= args.topUpRounds;
+            round++
+        ) {
+            const { games: written } = readSample(run);
+            const played = written.filter((g) => g.side !== "exam");
+            const decided = decidedByDeck(written);
+            const extra = planTopUp(decks, decided, {
+                minDecided: args.topUp,
+                decidedRate:
+                    played.length > 0
+                        ? played.filter((g) => g.decided).length / played.length
+                        : 0.5,
+                seed: args.seed * 1000 + round,
+                iterations: args.iterations,
+                takenIds: new Set(written.map((g) => g.gameId)),
+            });
+            const short = decks.filter(
+                (d) => (decided.get(d.id) ?? 0) < args.topUp
+            ).length;
+            console.log(
+                `  top-up round ${round}: ${short} deck(s) under ${args.topUp} decided games — ${extra.length} game(s)`
+            );
+            if (extra.length === 0) break;
+            await play(extra, nextGameIndex(dir), false);
+        }
         const { games: played, rows } = readSample(run);
         console.log(
             `  ${played.length} games written (${played.filter((g) => g.decided).length} decided, ${played.filter((g) => g.reason === "timeout").length} timed out, ${played.filter((g) => g.side === "exam").length} exam-side skipped), ${rows.length} positions`
         );
+        if (args.topUp > 0) {
+            const decided = decidedByDeck(played);
+            const under = decks
+                .filter((d) => (decided.get(d.id) ?? 0) < args.topUp)
+                .map((d) => `${d.id} (${decided.get(d.id) ?? 0})`);
+            console.log(
+                `  decks under ${args.topUp} decided games: ${under.length === 0 ? "none" : under.join(", ")}`
+            );
+        }
         if (failed > 0) {
             throw new Error(
                 `${failed} game process(es) failed — logs ${join(dir, "*.log")}; re-run to retry them`
@@ -371,7 +443,7 @@ async function main(): Promise<void> {
         }
         lines.push(
             "",
-            `  estimated spend: $${estimateSpendUsd(plan.selected.length).toFixed(2)} at list price (one answer per position)`
+            `  usage: ~$${estimateSpendUsd(plan.selected.length).toFixed(2)} list-price equivalent (one answer per position; through the claude CLI it draws on the subscription, it is not billed)`
         );
         writeFileSync(join(run, "plan.txt"), lines.join("\n") + "\n");
         console.log(lines.join("\n"));
@@ -459,7 +531,7 @@ async function main(): Promise<void> {
             judged.map((r) => JSON.stringify(r)).join("\n") + "\n"
         );
         const cost = judged.reduce((s, r) => s + (r.usage?.costUsd ?? 0), 0);
-        console.log(`  list cost $${cost.toFixed(2)}`);
+        console.log(`  usage $${cost.toFixed(2)} list-price equivalent`);
         return;
     }
 
