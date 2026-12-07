@@ -33,6 +33,7 @@
 import type {
     ActivatedAbility,
     CardDefinition,
+    Color,
     EffectCardFilter,
     EffectChoiceCount,
     EffectChoiceCountRange,
@@ -45,6 +46,7 @@ import type {
     EffectValue,
     GameEvent,
     GameEventType,
+    ManaCost,
     PermanentLeftEvent,
     PermanentView,
     TargetRequirement,
@@ -64,7 +66,16 @@ import { getEventFieldRow } from "../../cards/eventFields";
 // issue #4451 — the amount fields, derived from the tagged Op Schema.
 import { AMOUNT_KEYS } from "./validate";
 import { classLevelOf } from "../../cards/abilities/classLevels";
-import { LAND_SUBTYPE_MANA } from "../constants";
+import {
+    applyCreatureTypeReplacement,
+    applyLandTypeReplacement,
+    LAND_SUBTYPE_MANA,
+} from "../constants";
+import { printedCardColors } from "../../cards/colors";
+import {
+    CREATURE_SUBTYPES,
+    LAND_SUBTYPES,
+} from "../../oracle/grammar/shared/subtypes";
 import { COLORED_MANA_COLORS } from "../manaColors";
 import { hasPrepareSpell } from "../prepare";
 import { presentedDefId } from "../copy";
@@ -141,6 +152,10 @@ export interface SmokeSourceSpec {
     readonly subtypes?: readonly string[];
     readonly power?: number;
     readonly toughness?: number;
+    /** The host's printed colours (CR 105.2 / 202.2: its mana cost and colour
+     *  indicator), so a colour-setting Op on `$source` starts from the colour
+     *  the card really has. Absent or empty is colourless. */
+    readonly colors?: readonly Color[];
     readonly onBattlefieldAtResolution: boolean;
     /** The zone the source's OWN departure from the battlefield moved it to,
      *  when that departure is what fired the triggered ability; absent for
@@ -432,6 +447,9 @@ export function abilityHost(
         subtypes?: readonly string[];
         power?: number;
         toughness?: number;
+        manaCost?: ManaCost;
+        colorIndicator?: Color[];
+        staticAbilities?: CardDefinition["staticAbilities"];
     },
     onBattlefieldAtResolution: boolean,
     /** An ACTIVATED ability announces its X (CR 107.3a); a triggered one does
@@ -468,11 +486,24 @@ export function abilityHost(
             ...(definition.toughness === undefined
                 ? {}
                 : { toughness: definition.toughness }),
+            ...hostColors(definition),
             onBattlefieldAtResolution:
                 onBattlefieldAtResolution && departedTo === undefined,
             ...(departedTo === undefined ? {} : { departedTo }),
         },
     };
+}
+
+/** CR 105.2 / 202.2 — the printed colours a host definition gives the
+ *  permanent it makes, as the `SmokeSourceSpec.colors` field (omitted when
+ *  colourless, so a colourless host's spec is unchanged). */
+function hostColors(definition: {
+    manaCost?: ManaCost;
+    colorIndicator?: Color[];
+    staticAbilities?: CardDefinition["staticAbilities"];
+}): { colors?: readonly Color[] } {
+    const colors = printedCardColors(definition, definition.manaCost);
+    return colors.length === 0 ? {} : { colors };
 }
 
 /** A vanilla creature used as a filler target / library card / zone occupant.
@@ -941,7 +972,10 @@ function sourceCardId(source: SmokeSourceSpec): string {
     // within a group: `types:["Creature"] subtypes:["Wall","X"]` and
     // `types:["Creature","Wall"] subtypes:["X"]` are different kinds and must
     // not mint one id (last registration would win).
-    const id = `gen-source-${types.join("-")}|${subtypes.join("-")}|${source.power ?? "x"}/${source.toughness ?? "x"}`;
+    const colors = (source.colors ?? []).slice();
+    // The colours ride on a colour indicator (CR 202.2e), never on the cost:
+    // the seeded source's mana value stays the {C} every source has.
+    const id = `gen-source-${types.join("-")}|${subtypes.join("-")}|${source.power ?? "x"}/${source.toughness ?? "x"}${colors.length === 0 ? "" : `|${colors.join("")}`}`;
     registerTokenDefinition({
         id,
         name: id,
@@ -949,6 +983,7 @@ function sourceCardId(source: SmokeSourceSpec): string {
         manaCost: { C: 1 },
         types,
         subtypes,
+        ...(colors.length === 0 ? {} : { colorIndicator: colors }),
         ...(source.power === undefined ? {} : { power: source.power }),
         ...(source.toughness === undefined
             ? {}
@@ -2650,33 +2685,6 @@ const SCENARIO_SKIPS = {
         code: "runtime-branch",
         reason: `construct "if" branches on a runtime predicate — covered by the construct's interpreter tests`,
     },
-    // `setBasePT` (issue #1318) sets a permanent's base P/T (CR 613.4b
-    // layer 7b) for a duration. The canonical callers (Sorceress Queen,
-    // Island of Wak-Wak, Singing Tree) target a creature with a
-    // characteristic filter (flying / attacking) the canned generator's
-    // default filler does not satisfy, and the observable outcome is an
-    // effective-P/T READ that the smoke sweep's outcome vocabulary does
-    // not assert. Explicit skip — the Op is new (per-Op regime) and
-    // earns its own hand-written interpreter + wire-format test.
-    setBasePT: {
-        code: "op-own-tests",
-        reason: `Op "setBasePT" sets base P/T (CR 613.4b) — covered by the Op's own interpreter + wire-format tests`,
-    },
-    // `setColor` (issue #1083) sets colorOverride (CR 613.1e layer
-    // 5). Every shipped INV card composes it inside a suspending
-    // `optionChoice` ("choose a color, then set it") or a `forEach {
-    // set: "targets" }` — both constructs already skip wholesale
-    // before descending into their body (the `optionChoice` row of this
-    // table, `analyseForEach`), so this row is never reached by the
-    // current catalogue; kept for exhaustiveness against a future
-    // card composing it bare. Explicit skip — the Op is new (per-Op
-    // regime, `.claude/rules/gre-development.md`) and earns its own
-    // hand-written interpreter + wire-format test instead of relying
-    // on the canned smoke sweep.
-    setColor: {
-        code: "op-own-tests",
-        reason: `Op "setColor" is new — covered by the Op's own interpreter + wire-format tests`,
-    },
     // `setCardTypes` (issue #2361) REPLACES a permanent's card types
     // (CR 205.1a layer 4). Same rationale as a targeted `animate` (its
     // `analyseOp` branch): it
@@ -2735,16 +2743,6 @@ const SCENARIO_SKIPS = {
     loseAllAbilitiesWhileSourceRemains: {
         code: "op-own-tests",
         reason: `Op "loseAllAbilitiesWhileSourceRemains" strips abilities (CR 613.1f) for a source-tied duration — covered by the Op's own interpreter + wire-format tests`,
-    },
-    // `setSubtype` (issue #1083) replaces a target land's subtypes
-    // for a duration (CR 305.7 layer 4). Same rationale as
-    // `setColor` immediately above — every shipped caller (Dream
-    // Thrush) composes it inside a suspending `optionChoice`, which
-    // already skips before descending. Explicit skip — the Op is new
-    // and earns its own hand-written interpreter + wire-format test.
-    setSubtype: {
-        code: "op-own-tests",
-        reason: `Op "setSubtype" is new — covered by the Op's own interpreter + wire-format tests`,
     },
     // CR 603.12 — the Op's only same-resolution outcome is a QUEUED
     // trigger; the body's effects land only after the reflexive
@@ -4836,6 +4834,143 @@ function analyseDelayedTrigger(op: DelayedTriggerOp, req: Requirements): void {
     }
 }
 
+/** The three Ops that SET one characteristic of a permanent outright: its
+ *  colours (CR 105.3, layer 5), its subtypes (CR 205.1a / 305.7, layer 4), its
+ *  base power and toughness (CR 613.4b, layer 7b). */
+type CharacteristicSetOp = Extract<
+    EffectOp,
+    { op: "setColor" | "setSubtype" | "setBasePT" }
+>;
+
+/** The skip a characteristic set the canned run does not model raises — the
+ *  reason each Op's former `SCENARIO_SKIPS` row gave, so its form (and every
+ *  golden fixture that spells it, ADR 0137) is unchanged, and the argument
+ *  read-back (`analyseOwnArguments`) still names a `$each` subject or a
+ *  runtime list exactly as before. */
+const CHARACTERISTIC_SET_SKIP_REASON: Record<
+    CharacteristicSetOp["op"],
+    string
+> = {
+    setBasePT: `Op "setBasePT" sets base P/T (CR 613.4b) — covered by the Op's own interpreter + wire-format tests`,
+    setColor: `Op "setColor" is new — covered by the Op's own interpreter + wire-format tests`,
+    setSubtype: `Op "setSubtype" is new — covered by the Op's own interpreter + wire-format tests`,
+};
+
+/**
+ * A characteristic set on a modelled subject (an announced slot, the seeded
+ * `$source`, the `$event` object) is asserted by reading the characteristic
+ * back through the layer system after resolution (`OP_ASSERTORS`). Modelled
+ * only where the value is printed in the script: a subtype list read from a
+ * choice or a ref keeps its skip, as does a set lasting "for as long as" the
+ * resolving permanent remains (CR 611.2b — the canned source may not be that
+ * permanent), and a base P/T set on a `$source` its host makes a non-creature
+ * (CR 208.1 — only a creature's P/T is read).
+ */
+function analyseCharacteristicSet(
+    op: CharacteristicSetOp,
+    req: Requirements
+): void {
+    const modelled =
+        subjectModelled(req, op.target) &&
+        (op.op !== "setSubtype" ||
+            (Array.isArray(op.subtypes) && op.whileSourceRemains !== true)) &&
+        (op.op !== "setBasePT" ||
+            !isSourceRef(op.target) ||
+            seedableSource(req)?.types.includes("Creature") === true);
+    if (!modelled || characteristicSetIsVacuous(op, req)) {
+        skipBecause(req, "op-own-tests", CHARACTERISTIC_SET_SKIP_REASON[op.op]);
+        return;
+    }
+    recordSubject(req, op.target);
+}
+
+/** What the canned scenario seeds as the subject of `selector` before the
+ *  script runs: the host's own kind for `$source`, the filler creature for an
+ *  announced slot and for the `$event` object. */
+function seededSubjectKind(
+    req: Requirements,
+    selector: EffectObjectSelector
+): {
+    types: readonly string[];
+    subtypes: readonly string[];
+    colors: readonly string[];
+    power?: number;
+    toughness?: number;
+} {
+    const source = isSourceRef(selector) ? seedableSource(req) : undefined;
+    if (source !== undefined)
+        return {
+            types: source.types,
+            subtypes: source.subtypes ?? [],
+            colors: source.colors ?? [],
+            power: source.power,
+            toughness: source.toughness,
+        };
+    const filler = FILLER_CARD_DEFINITION;
+    return {
+        types: filler.types,
+        subtypes: filler.subtypes ?? [],
+        colors: printedCardColors(filler, filler.manaCost),
+        power: filler.power,
+        toughness: filler.toughness,
+    };
+}
+
+/** True when the set would leave the seeded subject as it already is — the
+ *  filler is a green 2/8 Bear, so "becomes green" on an announced slot would
+ *  read the same applied or not, and a canned run proving nothing is worse
+ *  than the skip. */
+function characteristicSetIsVacuous(
+    op: CharacteristicSetOp,
+    req: Requirements
+): boolean {
+    const seeded = seededSubjectKind(req, op.target);
+    switch (op.op) {
+        case "setColor":
+            return sameMembers(seeded.colors, op.colors);
+        case "setSubtype":
+            return (
+                !Array.isArray(op.subtypes) ||
+                sameMembers(
+                    seeded.subtypes,
+                    subtypesAfterSet(op, op.subtypes, seeded)
+                )
+            );
+        case "setBasePT":
+            return (
+                (op.power === undefined || op.power === seeded.power) &&
+                (op.toughness === undefined ||
+                    op.toughness === seeded.toughness)
+            );
+    }
+}
+
+/** CR 205.1a / 305.7 — the subtype line a `setSubtype` with the printed
+ *  `subtypes` list leaves on a permanent of `kind`: a declared creature family
+ *  replaces only the creature types, a set on a land only its land types, any
+ *  other set the whole line (the layer-4 walk in `gre/layers2to5.ts`). */
+function subtypesAfterSet(
+    op: Extract<EffectOp, { op: "setSubtype" }>,
+    subtypes: readonly string[],
+    kind: { types: readonly string[]; subtypes: readonly string[] }
+): string[] {
+    const list =
+        op.family === "creature"
+            ? subtypes.filter((s) => CREATURE_SUBTYPES.has(s))
+            : op.family === "land"
+              ? subtypes.filter((s) => LAND_SUBTYPES.has(s))
+              : subtypes;
+    return [
+        ...new Set(
+            op.family === "creature"
+                ? applyCreatureTypeReplacement(kind.subtypes, list)
+                : kind.types.includes("Land")
+                  ? applyLandTypeReplacement(kind.subtypes, list)
+                  : list
+        ),
+    ];
+}
+
 function analyseOp(op: EffectOp, req: Requirements): void {
     if (isScenarioSkipped(op)) {
         const row: ScenarioSkipRow = SCENARIO_SKIPS[op.op];
@@ -5165,6 +5300,11 @@ function analyseOp(op: EffectOp, req: Requirements): void {
             analyseValue(op.count, req);
             recordSubject(req, op.target);
             if (isSourceRef(op.target)) req.sourceCounterWrites.add(op.counter);
+            return;
+        case "setColor":
+        case "setSubtype":
+        case "setBasePT":
+            analyseCharacteristicSet(op, req);
             return;
         case "setLevel":
             // `setLevel` (issue #3234) sets a permanent's class level
@@ -8196,6 +8336,23 @@ function predictAmount(
     );
 }
 
+/** The permanent with id `permId` on any battlefield of `state`. */
+function battlefieldPermanent(
+    state: GameState,
+    permId: string
+): CardInstanceState | undefined {
+    return state.players
+        .flatMap((p) => p.battlefield)
+        .find((c) => c.id === permId);
+}
+
+/** Same members, any order, duplicates ignored. */
+function sameMembers(a: readonly string[], b: readonly string[]): boolean {
+    const left = new Set(a);
+    const right = new Set(b);
+    return left.size === right.size && [...left].every((x) => right.has(x));
+}
+
 const OP_ASSERTORS: AssertorTable = {
     forEach: (rawOp, scenario, pre) =>
         pickActionAssertion(rawOp as ForEachOp, scenario) ??
@@ -9008,6 +9165,100 @@ const OP_ASSERTORS: AssertorTable = {
                 if (!perm) {
                     return { ok: false, detail: "target permanent gone" };
                 }
+                const { power: ap, toughness: at } = getEffectivePT(post, perm);
+                return {
+                    ok: ap === expP && at === expT,
+                    detail: `P/T ${ap}/${at}, expected ${expP}/${expT}`,
+                };
+            },
+        };
+    },
+    // `setColor` (CR 105.3, layer 5 — CR 613.1e) — the new colours REPLACE
+    // the previous ones, so the subject's colours read through the layer-5
+    // derivation are exactly the set the Op names. A subject already that
+    // colour proves nothing (null).
+    setColor(rawOp, scenario, pre) {
+        const op = rawOp as Extract<EffectOp, { op: "setColor" }>;
+        const permId = subjectPermanentId(scenario, op.target);
+        if (permId === undefined) return null;
+        const permBefore = battlefieldPermanent(pre, permId);
+        if (!permBefore) return null;
+        const expected = [...new Set(op.colors)];
+        const before = STATIC_EFFECT_CTX.getColors(permBefore);
+        if (sameMembers(before, expected)) return null;
+        return {
+            label: `set permanent ${permId}'s colours to [${expected.join(",")}] (were [${before.join(",")}])`,
+            check: (post) => {
+                const perm = battlefieldPermanent(post, permId);
+                if (!perm)
+                    return { ok: false, detail: "target permanent gone" };
+                const colors = STATIC_EFFECT_CTX.getColors(perm);
+                return {
+                    ok: sameMembers(colors, expected),
+                    detail: `colours [${colors.join(",")}], expected [${expected.join(",")}]`,
+                };
+            },
+        };
+    },
+    // `setSubtype` (CR 205.1a, layer 4) — the subject's subtypes after the
+    // layer-4 derivation (`syncLayers2to5` writes them to `subtypes`): a
+    // declared creature family replaces only the creature types (CR 205.1a),
+    // a set on a land only its land types (CR 305.7), any other set the whole
+    // line (`subtypesAfterSet`). A `{ ref }` list is skipped upstream in
+    // `analyseOp`.
+    setSubtype(rawOp, scenario, pre) {
+        const op = rawOp as Extract<EffectOp, { op: "setSubtype" }>;
+        if (!Array.isArray(op.subtypes)) return null;
+        const permId = subjectPermanentId(scenario, op.target);
+        if (permId === undefined) return null;
+        const permBefore = battlefieldPermanent(pre, permId);
+        if (!permBefore) return null;
+        const expected = subtypesAfterSet(op, op.subtypes, permBefore);
+        if (sameMembers(permBefore.subtypes, expected)) return null;
+        return {
+            label: `set permanent ${permId}'s subtypes to [${expected.join(",")}] (were [${permBefore.subtypes.join(",")}])`,
+            check: (post) => {
+                const perm = battlefieldPermanent(post, permId);
+                if (!perm)
+                    return { ok: false, detail: "target permanent gone" };
+                return {
+                    ok: sameMembers(perm.subtypes, expected),
+                    detail: `subtypes [${perm.subtypes.join(",")}], expected [${expected.join(",")}]`,
+                };
+            },
+        };
+    },
+    // `setBasePT` (CR 613.4b, layer 7b) — the base P/T set is read as the
+    // effective P/T through the layer pipeline: layer 7c and later (counters,
+    // pumps) still apply on top, so whatever the subject's effective P/T sat
+    // above its printed base before resolution it sits above the new base
+    // after. A stat the Op omits is untouched; a set that changes nothing
+    // proves nothing (null).
+    setBasePT(rawOp, scenario, pre) {
+        const op = rawOp as Extract<EffectOp, { op: "setBasePT" }>;
+        const permId = subjectPermanentId(scenario, op.target);
+        if (permId === undefined) return null;
+        const permBefore = battlefieldPermanent(pre, permId);
+        if (!permBefore || !permBefore.types.includes("Creature")) return null;
+        const { power: beforeP, toughness: beforeT } = getEffectivePT(
+            pre,
+            permBefore
+        );
+        const expP =
+            op.power === undefined
+                ? beforeP
+                : op.power + beforeP - (permBefore.power ?? 0);
+        const expT =
+            op.toughness === undefined
+                ? beforeT
+                : op.toughness + beforeT - (permBefore.toughness ?? 0);
+        if (expP === beforeP && expT === beforeT) return null;
+        return {
+            label: `set permanent ${permId}'s base P/T to ${op.power ?? "-"}/${op.toughness ?? "-"} (P/T ${beforeP}/${beforeT}→${expP}/${expT})`,
+            check: (post) => {
+                const perm = battlefieldPermanent(post, permId);
+                if (!perm)
+                    return { ok: false, detail: "target permanent gone" };
                 const { power: ap, toughness: at } = getEffectivePT(post, perm);
                 return {
                     ok: ap === expP && at === expT,
