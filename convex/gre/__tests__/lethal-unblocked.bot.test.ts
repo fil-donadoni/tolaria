@@ -269,7 +269,7 @@ describe("lethalUnblockedDelta — a declared attacker no untapped creature may 
         expect(lethalUnblockedDelta(state, DEFENDER)).toBe(0);
     });
 
-    it("is zero for an unblockable attacker aimed at a planeswalker (CR 508.1a)", () => {
+    it("is zero for an unblockable attacker aimed at a planeswalker (CR 508.1b)", () => {
         const state = racing("DECLARE_ATTACKERS");
         state.players[0].battlefield[0].cantBeBlockedThisTurn = true;
         state.combat!.attackTargets = { a0: "pw1" };
