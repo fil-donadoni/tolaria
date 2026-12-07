@@ -11,7 +11,7 @@ export default function HomeArtLayer({ art }: { art: HomeArt }) {
                 src={art.image}
                 alt=""
                 draggable={false}
-                className="h-full w-full select-none object-cover object-[50%_30%] opacity-85 transition group-hover:opacity-100"
+                className="h-full w-full select-none object-cover object-[50%_30%] opacity-85 group-hover:opacity-100 group-focus-visible:opacity-100"
             />
         );
     }

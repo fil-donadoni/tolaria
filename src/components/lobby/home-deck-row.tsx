@@ -21,7 +21,9 @@ export default function HomeDeckRow({
             <h3 className="type-label font-semibold text-text-muted">
                 {title} · {entries.length}
             </h3>
-            <div className="flex gap-2 overflow-x-auto py-1">
+            {/* The bottom padding is room for a tile's hover shadow inside the
+                scroller's clip; the negative margin gives the height back. */}
+            <div className="-mb-3 flex gap-2 overflow-x-auto pt-1 pb-4">
                 {entries.map((entry) => (
                     <DeckTile
                         key={entry.deck.presetId}

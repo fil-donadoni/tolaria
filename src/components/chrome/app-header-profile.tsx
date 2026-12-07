@@ -12,6 +12,7 @@ import { api } from "@convex/_generated/api";
 import { useCurrentUser } from "~/hooks/useCurrentUser";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
+import ProfileMedallion from "./profile-medallion";
 
 const NICKNAME_MIN = 1;
 const NICKNAME_MAX = 32;
@@ -72,18 +73,9 @@ export default function AppHeaderProfile() {
         }
     };
 
-    const initial = user.nickname.charAt(0).toUpperCase();
-
     return (
         <div className="flex items-center gap-3 short-viewport:gap-2">
-            {/* short-viewport:h-6/w-6 (issue #2056 defect 3 amplification):
-                the avatar circle was the tallest element in the nav row
-                (40px) — with the two-line nickname+email block below also
-                shrunk, this becomes the row's height driver, so it's the one
-                that has to shrink for the row to hit the ~40px band budget. */}
-            <div className="flex h-10 w-10 short-viewport:h-6 short-viewport:w-6 items-center justify-center rounded-full bg-accent text-base short-viewport:text-xs font-bold text-surface-base">
-                {initial}
-            </div>
+            <ProfileMedallion nickname={user.nickname} />
             {editing ? (
                 <form onSubmit={submit} className="flex items-center gap-2">
                     <Input

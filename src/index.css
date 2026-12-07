@@ -1396,6 +1396,13 @@
         animation-delay: -5s;
     }
 
+    /* 2b. The lobby's living light (issue #11691). Its period is
+       `--motion-ambient`, 0s under the Settings "reduced" choice. */
+    [data-ambient-ground] [data-ambient-living] {
+        animation: ambientLiving var(--motion-ambient)
+            var(--motion-ease-symmetric) infinite;
+    }
+
     /* 3. Slow ken-burns on the background art. */
     [data-ambient-ground] [data-ambient-art] {
         animation: kenBurns 40s var(--motion-ease-symmetric) infinite;
@@ -1463,6 +1470,58 @@
         animation: podBreathe var(--motion-breathe) var(--motion-ease-symmetric)
             infinite;
     }
+}
+
+/* The Settings "reduced" choice stops the whole ground (issue #11691): the
+   gate above only sees the OS switch. After the gate so it wins the tie. */
+[data-motion="reduced"] [data-ambient-ground] > * {
+    animation: none;
+}
+
+/* The lobby's living light (issue #11691): it brightens and drifts down a
+   little. Transform and opacity only, so nothing on the page moves. */
+@keyframes ambientLiving {
+    0%,
+    100% {
+        transform: translateY(0) scale(1);
+        opacity: 0.55;
+    }
+    50% {
+        transform: translateY(2%) scale(1.06);
+        opacity: 1;
+    }
+}
+
+/* The lobby tile (issue #11691): one response, under the pointer and under
+   keyboard focus — the tile lifts, its edge and art light up. A press sinks
+   it. A tile whose own button is disabled answers neither. Durations are the
+   motion tokens: with motion off each state lands at once. */
+.lobby-tile {
+    @apply shadow-resting inset-shadow-bevel;
+    transition:
+        transform var(--motion-fast) var(--motion-ease-standard),
+        box-shadow var(--motion-fast) var(--motion-ease-standard),
+        border-color var(--motion-fast) var(--motion-ease-standard);
+}
+.lobby-tile [data-tile-art] {
+    transition:
+        transform var(--motion-slow) var(--motion-ease-emphasis),
+        filter var(--motion-slow) var(--motion-ease-emphasis);
+}
+.lobby-tile:not(:has(> button:disabled)):is(:hover, :has(:focus-visible)),
+.lobby-tile:focus-visible {
+    @apply shadow-raised;
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--color-parchment) 55%, transparent);
+}
+.lobby-tile:not(:has(> button:disabled)):is(:hover, :has(:focus-visible))
+    [data-tile-art],
+.lobby-tile:focus-visible [data-tile-art] {
+    transform: scale(1.06);
+    filter: brightness(1.12);
+}
+.lobby-tile:not(:has(> button:disabled)):active {
+    transform: translateY(1px) scale(0.992);
 }
 
 /* Blocked on the player (issue #11686): the breath turns amber. */

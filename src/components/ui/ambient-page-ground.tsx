@@ -14,6 +14,9 @@ interface AmbientPageGroundProps {
     /** Render the faint arcane sigil ring layer. Defaults to `true` (the
      *  Battlefield look); the Lobby/auth screens keep it on for coherence. */
     ring?: boolean;
+    /** Add the living light: a soft ivory wash from the top that breathes on
+     *  `--motion-ambient` (the lobby, issue #11691). */
+    living?: boolean;
 }
 
 /** Shared ambient **page ground** — the atmospheric backdrop generalised from
@@ -42,6 +45,7 @@ interface AmbientPageGroundProps {
  *  stack is inert to pointer events so it never intercepts the foreground. */
 export default function AmbientPageGround({
     ring = true,
+    living = false,
 }: AmbientPageGroundProps) {
     const [imageSrc] = useState(pickRandom);
 
@@ -125,6 +129,17 @@ export default function AmbientPageGround({
                         "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
                 }}
             />
+
+            {living && (
+                <div
+                    data-ambient-living
+                    className="absolute inset-0"
+                    style={{
+                        background:
+                            "radial-gradient(60% 40% at 50% 0%, color-mix(in oklab, var(--color-parchment) 10%, transparent), transparent 70%)",
+                    }}
+                />
+            )}
 
             {/* 7. vignette */}
             <div
