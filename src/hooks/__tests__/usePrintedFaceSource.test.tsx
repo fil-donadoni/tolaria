@@ -158,8 +158,25 @@ describe("usePrintedFaceSource — the 1x bitmap path (issue #8321)", () => {
         const img = container.querySelector("img")!;
         expect(img.getAttribute("src")).toBe("blob:test/1");
         expect(img.getAttribute("data-art-src")).toBe(GRID);
-        expect(img.getAttribute("srcset")).toBeNull();
+        expect(img.getAttribute("sizes")).toBeNull();
         expect(img.hasAttribute("data-face-pending")).toBe(false);
+    });
+
+    it("declares the bitmap at 1x, so a density left on the element by an earlier srcset cannot shrink it (issue #11946)", async () => {
+        // A content-sized slot: no height yet, so the srcset path paints
+        // first, and the slot is measured again once it has a box.
+        layout.h = 0;
+        const { container } = render(<Face />);
+        const img = () => container.querySelector("img")!;
+        expect(img().getAttribute("sizes")).not.toBeNull();
+        layout.h = 157;
+        await act(async () => {
+            window.dispatchEvent(new Event("resize"));
+        });
+        await act(async () => {
+            bitmaps.resolve!("blob:test/density");
+        });
+        expect(img().getAttribute("srcset")).toBe("blob:test/density 1x");
     });
 
     it("the placeholder is a transparent image of the card's own aspect — never a square pixel, never the measured box", async () => {

@@ -23,7 +23,7 @@ import useCardSlotFloor, { type CardSlotBox } from "./useCardSlotFloor";
 export type PrintedFaceAttrs =
     | { src: string; srcSet: string; sizes: string }
     | { src: string }
-    | { src: string; "data-art-src": string }
+    | { src: string; srcSet: string; "data-art-src": string }
     | {
           src: typeof PENDING_FACE_SRC;
           /** `""` while the bitmap is being made; `"deferred"` while a lazy
@@ -229,7 +229,16 @@ export default function usePrintedFaceSource<T extends HTMLElement>({
             // The bitmap is being made.
             attrs = { src: PENDING_FACE_SRC, "data-face-pending": "" };
         } else if (bitmapReady?.url) {
-            attrs = { src: bitmapReady.url, "data-art-src": artUrl };
+            // `1x` is load-bearing (issue #11946): Chrome keeps the pixel
+            // density of an `<img>`'s last `w` srcset on the element after
+            // the attribute is removed, so a bitmap that followed one
+            // reports `naturalWidth` divided by it (28 for a 64px face),
+            // reads as mis-sized below, and the face stays on the srcset.
+            attrs = {
+                src: bitmapReady.url,
+                srcSet: `${bitmapReady.url} 1x`,
+                "data-art-src": artUrl,
+            };
         } else if (jpgFallbackFor === imageId) {
             attrs = { src: getImageFallbackUrl(imageId, face) };
         } else {

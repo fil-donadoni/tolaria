@@ -612,8 +612,9 @@ window.__tolariaProbe = () => {
         }
         // `https://cards.scryfall.io/<variant>/<face>/<a>/<b>/<id>.<ext>`,
         // or a `blob:` the app resampled itself to the slot's exact device
-        // size (issue #8321): no srcset there, so `naturalWidth` IS the
-        // bitmap's width, and the face names its art in `data-art-src`.
+        // size (issue #8321): its one candidate is declared `1x` (issue
+        // #11946), so `naturalWidth` IS the bitmap's width, and the face
+        // names its art in `data-art-src`.
         const bitmap = url.startsWith("blob:");
         const variant = bitmap ? "bitmap" : url.split("/")[3];
         const have = bitmap
