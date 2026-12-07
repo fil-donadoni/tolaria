@@ -41,8 +41,7 @@ type SegmentedControlProps<Value extends string> = {
  * `ArrowRight` moving AND selecting between segments, `aria-checked` mirroring
  * the selected value.
  *
- * Every pill choice in the app reaches for this (issue #11628 moved the
- * lobby, deckbuilder and draft ones onto it).
+ * Every pill choice reaches for this rather than hand-rolling the group.
  */
 export default function SegmentedControl<Value extends string>({
     options,
