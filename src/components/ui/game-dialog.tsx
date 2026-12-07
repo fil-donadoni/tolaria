@@ -59,6 +59,11 @@ type GameDialogProps = {
      *  that preference. See `Panel`'s `PanelDensity` doc for the v2 → v3
      *  rename. */
     density?: PanelDensity;
+    /** Names the body as a keyboard-scrollable region (tab stop). Pass it when
+     *  the body can overflow and holds no focusable control — typically the
+     *  actions sit in `footer` — else a keyboard user cannot scroll it (axe
+     *  `scrollable-region-focusable`, WCAG 2.1.1). */
+    bodyScrollLabel?: string;
     className?: string;
     children: React.ReactNode;
 };
@@ -106,6 +111,7 @@ export default function GameDialog({
     showCloseButton = false,
     onMinimize,
     density,
+    bodyScrollLabel,
     className,
     children,
 }: GameDialogProps) {
@@ -286,6 +292,10 @@ export default function GameDialog({
                             room the overflow clips it at the container
                             edge. */}
                         <div
+                            data-slot="game-dialog-body"
+                            tabIndex={bodyScrollLabel ? 0 : undefined}
+                            role={bodyScrollLabel ? "region" : undefined}
+                            aria-label={bodyScrollLabel}
                             className={cn(
                                 "mt-3 min-h-0 p-[0.2rem]",
                                 size === "sheet"

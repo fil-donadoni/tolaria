@@ -115,6 +115,10 @@ describe("the end-of-game screen's record", () => {
         const screen = within(document.body);
         expect(screen.getByText("Victory")).toBeTruthy();
         expect(document.body.textContent).toContain("conceded");
+        // The actions are in the footer: the scrolling body is its own tab
+        // stop (WCAG 2.1.1).
+        const body = screen.getByRole("region", { name: "Game summary" });
+        expect(body.tabIndex).toBe(0);
 
         const table = screen.getByRole("table", {
             name: "Life totals turn by turn",

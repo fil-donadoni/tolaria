@@ -195,6 +195,9 @@ export default function GameOverDialog({
             // header is pinned and would leave the body a sliver.
             icon={recorded ? undefined : <SkullIcon />}
             dismissable={false}
+            // The actions are in the footer, so the scrolling body needs its
+            // own tab stop.
+            bodyScrollLabel="Game summary"
             // The footer stays put while the chart and counts scroll.
             footer={
                 <div className="flex w-full flex-col gap-2">
