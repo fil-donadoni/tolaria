@@ -212,11 +212,18 @@ const SAID_ELSEWHERE = new Set([
     "chosenModeIds",
     "modeTargetCounts",
     "tapPlan",
+    // In the label, or phrased by `readerMoveDetails` itself.
+    "chosenX",
+    "chosenXColors",
+    "payLife",
+    "phyrexianLifePips",
 ]);
 
 /** The cards a move picks besides its targets — its cost picks, its
  *  harmonize creature, the artifacts it improvises with — one phrase per
- *  field: `sacrifice Goblin Bombardment`, `exile from graveyard Lotus Petal`. */
+ *  field, by the field's own verb: `sacrifice Goblin Bombardment`,
+ *  `exile from graveyard Lotus Petal`; then every other plain choice the
+ *  move carries, in its field's words (`additional cost leg life`). */
 function pickPhrases(state: GameState, move: Move): string[] {
     const out: string[] = [];
     const fields = Object.entries(move);
@@ -229,7 +236,7 @@ function pickPhrases(state: GameState, move: Move): string[] {
                 const [inner, innerValue] = innerFields[g];
                 const names = namedCards(state, innerValue);
                 if (names.length > 0) {
-                    out.push(`${keyWords(key)} ${names.join(", ")}`);
+                    out.push(`${keyWords(inner)} ${names.join(", ")}`);
                 } else if (
                     innerValue &&
                     typeof innerValue === "object" &&
@@ -249,7 +256,15 @@ function pickPhrases(state: GameState, move: Move): string[] {
             const names = namedCards(state, value);
             if (names.length > 0) {
                 out.push(`${keyWords(key)} ${names.join(", ")}`);
+                continue;
             }
+        }
+        // A plain choice the label leaves out (which additional-cost leg, a
+        // declined cost replacement): said by its field's words, so two
+        // moves that differ only there never read — and merge — as one.
+        if (value === true) out.push(keyWords(key));
+        else if (typeof value === "string" || typeof value === "number") {
+            out.push(`${keyWords(key)} ${value}`);
         }
     }
     return out;

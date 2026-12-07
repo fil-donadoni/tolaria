@@ -107,4 +107,22 @@ describe("readerMoveLabel — a modal cast in words (issue #11967)", () => {
             "tapping Wastes, Wastes, Wastes"
         );
     });
+
+    it("says a cost pick by its own verb, and a plain choice the label leaves out in words", () => {
+        const board = commandBoard();
+        const cast = castOf(board, ["scry-draw", "exile-creature"]);
+        const details = readerMoveDetails(
+            {
+                ...cast,
+                castCostPicks: { sacrificeIds: [board.lions] },
+                additionalCostLegId: "life",
+                declineManaCostReplacement: true,
+            } as Move,
+            board.state
+        );
+        expect(details).toContain("sacrifice Savannah Lions");
+        expect(details).toContain("additional cost leg life");
+        expect(details).toContain("decline mana cost replacement");
+        expect(details.join(" ")).not.toContain("{");
+    });
 });
