@@ -5,6 +5,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import BotFindingsClassesPanel from "../bot-findings-classes-panel";
 import type { FindingLaunchActions } from "@/lib/ai/bot-finding-launch";
+import {
+    chooseOption,
+    cleanUpSelectLeftovers,
+} from "@/components/ui/__tests__/select-field.helper";
+
+cleanUpSelectLeftovers();
 
 const answers: Record<string, unknown> = {};
 const ACTIONS: FindingLaunchActions = {
@@ -87,11 +93,12 @@ describe("BotFindingsClassesPanel", () => {
         expect(other.querySelector("a")).toBeNull();
     });
 
-    it("narrows by Target List — requires a positive count on that Target", () => {
+    it("narrows by Target List — requires a positive count on that Target", async () => {
         render(<BotFindingsClassesPanel actions={ACTIONS} />);
-        fireEvent.change(screen.getByLabelText("Filter by Target List"), {
-            target: { value: "vintage-cube" },
-        });
+        await chooseOption(
+            screen.getByLabelText("Filter by Target List"),
+            "vintage-cube"
+        );
         expect(
             document.querySelector(
                 '[data-bot-finding-class-row="never-chosen › Sorcery › draw"]'

@@ -23,6 +23,8 @@ import { Button } from "~/components/ui/button";
 import DeckGridSection from "./deck-grid-section";
 import ImportDeckAction from "./import-deck-action";
 import SetupChoice from "./setup-choice";
+import SelectField from "~/components/ui/select-field";
+import { Input } from "~/components/ui/input";
 
 export default function DeckGrid({
     decks,
@@ -91,45 +93,45 @@ export default function DeckGrid({
             )}
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 {freeform && (
-                    <select
+                    <SelectField<DeckGridFormat>
                         aria-label="Deck Format"
                         value={format}
-                        onChange={(e) => {
-                            setFormat(e.target.value as DeckGridFormat);
+                        onValueChange={(next) => {
+                            setFormat(next);
                             setOrigin("all");
                         }}
-                        className="input-field px-2 py-1.5 text-sm"
-                    >
-                        <option value="all">All Formats</option>
-                        {formatOptions.map((f) => (
-                            <option key={f} value={f}>
-                                {FORMAT_LABELS[f]}
-                            </option>
-                        ))}
-                    </select>
+                        options={[
+                            { value: "all", label: "All Formats" },
+                            ...formatOptions.map((f) => ({
+                                value: f,
+                                label: FORMAT_LABELS[f],
+                            })),
+                        ]}
+                        className="sm:w-auto"
+                    />
                 )}
                 {showOrigin && originOptions.length > 0 && (
-                    <select
+                    <SelectField
                         aria-label="Limited Origin"
                         value={origin}
-                        onChange={(e) => setOrigin(e.target.value)}
-                        className="input-field px-2 py-1.5 text-sm"
-                    >
-                        <option value="all">All origins</option>
-                        {originOptions.map((o) => (
-                            <option key={o.key} value={o.key}>
-                                {o.label}
-                            </option>
-                        ))}
-                    </select>
+                        onValueChange={setOrigin}
+                        options={[
+                            { value: "all", label: "All origins" },
+                            ...originOptions.map((o) => ({
+                                value: o.key,
+                                label: o.label,
+                            })),
+                        ]}
+                        className="sm:w-auto"
+                    />
                 )}
-                <input
+                <Input
                     type="search"
                     aria-label="Search decks"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Search deck or card name"
-                    className="input-field min-w-0 flex-1 px-3 py-1.5 text-sm"
+                    className="sm:flex-1"
                 />
                 {!IMPORT_EXCLUDED_FORMATS.includes(matchFormat) && (
                     <ImportDeckAction

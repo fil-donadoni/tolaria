@@ -14,6 +14,7 @@ import {
     withinContextCap,
 } from "./pick-ratings-ladder-model";
 import { effectiveRating } from "./pick-ratings-model";
+import { Slider } from "~/components/ui/slider";
 
 interface PickRatingsPackProps {
     card: ScopeCardRating;
@@ -77,17 +78,14 @@ export default function PickRatingsPack({
                     {pack.length}
                     {tied > 0 && ` (tied with ${tied})`}
                 </span>
-                <label className="flex items-center gap-2">
+                <div className="flex items-center gap-2">
                     Pick
-                    <input
-                        type="range"
+                    <Slider
                         min={1}
                         max={DEFAULT_DRAFT_PICKS}
                         value={pick}
                         aria-label="Pick number"
-                        onChange={(event) =>
-                            setPick(Number(event.currentTarget.value))
-                        }
+                        onValueChange={(next) => setPick(next as number)}
                         className="w-32"
                     />
                     <span className="font-mono text-text">{pick}</span>
@@ -100,7 +98,7 @@ export default function PickRatingsPack({
                             {cap.toFixed(1)}
                         </span>
                     </span>
-                </label>
+                </div>
                 <Button
                     variant="secondary"
                     size="small"

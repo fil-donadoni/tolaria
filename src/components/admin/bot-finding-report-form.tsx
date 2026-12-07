@@ -4,6 +4,7 @@ import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { adminErrorText } from "@/lib/botFindings";
+import { Input } from "~/components/ui/input";
 
 /**
  * Report a Bot defect a human noticed (issue #4182, ADR 0141 § 7). Keyed by
@@ -48,14 +49,14 @@ export default function BotFindingReportForm() {
             }}
         >
             <div className="flex flex-wrap gap-2">
-                <input
+                <Input
                     aria-label="Card name"
                     placeholder="Card name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     className={field}
                 />
-                <input
+                <Input
                     aria-label="Oracle id"
                     placeholder="Scryfall oracle id"
                     value={oracleId}

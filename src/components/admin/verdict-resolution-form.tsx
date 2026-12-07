@@ -4,6 +4,9 @@ import { api } from "@convex/_generated/api";
 import type { ReviewPosition } from "@convex/verdictReview";
 import { Button } from "@/components/ui/button";
 import { answerLetter, draftState } from "./verdict-review-model";
+import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
+import { Input } from "~/components/ui/input";
+import { Textarea } from "~/components/ui/textarea";
 
 /**
  * Settle a contested position (issue #3582, ADR 0128 §6): one answer is right,
@@ -76,20 +79,25 @@ export default function VerdictResolutionForm({
         >
             <fieldset className="flex flex-col gap-1" disabled={saving}>
                 <legend className="text-label">Decision</legend>
-                {choices.map((choice) => (
-                    <label
-                        key={choice.value ?? "none"}
-                        className="flex items-center gap-2 text-sm text-text"
-                    >
-                        <input
-                            type="radio"
-                            name={`accepted-${position.positionKey}`}
-                            checked={accepted === choice.value}
-                            onChange={() => setAccepted(choice.value)}
-                        />
-                        {choice.label}
-                    </label>
-                ))}
+                <RadioGroup
+                    aria-label="Decision"
+                    disabled={saving}
+                    value={choices.findIndex((c) => c.value === accepted)}
+                    onValueChange={(index) =>
+                        setAccepted(choices[index as number].value)
+                    }
+                    className="gap-1"
+                >
+                    {choices.map((choice, index) => (
+                        <label
+                            key={choice.value ?? "none"}
+                            className="flex items-center gap-2 text-sm text-text"
+                        >
+                            <RadioGroupItem value={index} />
+                            {choice.label}
+                        </label>
+                    ))}
+                </RadioGroup>
             </fieldset>
             {accepted !== undefined &&
                 position.verdicts.map((verdict, index) =>
@@ -99,7 +107,7 @@ export default function VerdictResolutionForm({
                             className="flex flex-col gap-1 text-sm text-text"
                         >
                             Why Answer {answerLetter(index)} is wrong
-                            <textarea
+                            <Textarea
                                 rows={2}
                                 disabled={saving}
                                 value={reasons[verdict.verdictId] ?? ""}
@@ -109,19 +117,17 @@ export default function VerdictResolutionForm({
                                         [verdict.verdictId]: event.target.value,
                                     }))
                                 }
-                                className="input-field w-full px-2 py-1 text-sm"
                             />
                         </label>
                     )
                 )}
             <label className="flex flex-col gap-1 text-sm text-text">
                 Note (optional)
-                <input
+                <Input
                     type="text"
                     disabled={saving}
                     value={note}
                     onChange={(event) => setNote(event.target.value)}
-                    className="input-field w-full px-2 py-1 text-sm"
                 />
             </label>
             {!state.ready && (

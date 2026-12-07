@@ -1,4 +1,5 @@
 import { ZOOM_STEP } from "./useCardZoom";
+import { Slider } from "~/components/ui/slider";
 
 interface CardZoomSliderProps {
     value: number;
@@ -19,26 +20,25 @@ export default function CardZoomSlider({
     label,
 }: CardZoomSliderProps) {
     return (
-        <label
+        <div
             className="flex items-center gap-1.5 text-text-muted"
             title={label}
         >
             <span className="type-secondary leading-none" aria-hidden>
                 ▪
             </span>
-            <input
-                type="range"
+            <Slider
                 min={min}
                 max={max}
                 step={ZOOM_STEP}
                 value={value}
                 aria-label={label}
-                onChange={(e) => onChange(Number.parseFloat(e.target.value))}
-                className="h-1 w-24 cursor-pointer accent-accent"
+                onValueChange={(next) => onChange(next as number)}
+                className="w-24"
             />
             <span className="text-sm leading-none" aria-hidden>
                 ▪
             </span>
-        </label>
+        </div>
     );
 }

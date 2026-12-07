@@ -3,6 +3,7 @@ import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { adminErrorText, type BotFindingRow } from "@/lib/botFindings";
+import { Input } from "~/components/ui/input";
 
 /**
  * Snooze a finding with a mandatory reason, or bring a snoozed one back
@@ -40,12 +41,12 @@ export default function BotFindingSnoozeControl({
                         run(snooze({ id: finding._id, reason }));
                     }}
                 >
-                    <input
+                    <Input
                         aria-label="Snooze reason"
                         placeholder="Why is this out of scope?"
                         value={reason}
                         onChange={(e) => setReason(e.target.value)}
-                        className="min-w-56 flex-1 rounded-sm border border-border-subtle bg-surface px-2 py-1 text-xs text-text"
+                        className="min-w-56 flex-1 text-xs md:text-xs"
                     />
                     <Button
                         type="submit"

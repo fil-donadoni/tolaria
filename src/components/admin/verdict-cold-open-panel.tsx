@@ -5,6 +5,7 @@ import type { ReviewVerdict } from "@convex/verdictReview";
 import { Button } from "@/components/ui/button";
 import { Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
 import VerdictColdJudgement from "./verdict-cold-judgement";
+import { Input } from "~/components/ui/input";
 
 /**
  * Open any single verdict by id and judge it cold (issue #3582) — the third of
@@ -53,14 +54,14 @@ export default function VerdictColdOpenPanel() {
                 >
                     <label className="flex min-w-0 flex-1 basis-64 flex-col gap-1 text-sm text-text">
                         Verdict id
-                        <input
+                        <Input
                             type="text"
                             value={verdictId}
                             onChange={(event) =>
                                 setVerdictId(event.target.value)
                             }
                             placeholder="v1-…"
-                            className="input-field w-full px-2 py-1 font-mono text-sm"
+                            className="font-mono"
                         />
                     </label>
                     <Button

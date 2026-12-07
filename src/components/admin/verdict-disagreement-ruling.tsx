@@ -5,6 +5,8 @@ import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import type { JudgeRuling } from "@convex/verdictResolutions";
 import type { ModelMove } from "./verdict-review-model";
+import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
+import { Textarea } from "~/components/ui/textarea";
 
 type Ruling = JudgeRuling["ruling"];
 
@@ -118,30 +120,32 @@ export default function VerdictDisagreementRuling({
                     disabled={saving !== null}
                 >
                     <legend className="text-label">The model's move</legend>
-                    {modelMoves.map((m, index) => (
-                        <label
-                            key={m.rightIndexes.join()}
-                            className="flex items-center gap-2 text-sm text-text"
-                        >
-                            <input
-                                type="radio"
-                                name={`model-move-${verdictId}`}
-                                checked={chosen === index}
-                                onChange={() => setChosen(index)}
-                            />
-                            {m.move} (pass {m.pass})
-                        </label>
-                    ))}
+                    <RadioGroup
+                        aria-label="The model's move"
+                        disabled={saving !== null}
+                        value={chosen}
+                        onValueChange={(index) => setChosen(index as number)}
+                        className="gap-1"
+                    >
+                        {modelMoves.map((m, index) => (
+                            <label
+                                key={m.rightIndexes.join()}
+                                className="flex items-center gap-2 text-sm text-text"
+                            >
+                                <RadioGroupItem value={index} />
+                                {m.move} (pass {m.pass})
+                            </label>
+                        ))}
+                    </RadioGroup>
                 </fieldset>
             )}
             <label className="flex flex-col gap-1 text-sm text-text">
                 Note — the reason if the model was right, optional otherwise
-                <textarea
+                <Textarea
                     rows={2}
                     disabled={saving !== null}
                     value={note}
                     onChange={(event) => setNote(event.target.value)}
-                    className="input-field w-full px-2 py-1 text-sm"
                 />
             </label>
             {error && (

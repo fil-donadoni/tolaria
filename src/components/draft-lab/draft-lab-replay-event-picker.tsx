@@ -3,6 +3,7 @@
 // the wire yet (`eventProjection.ts`), and Sealed events have no picks to
 // replay.
 import type { LimitedEventSummaryView } from "@/hooks/useLimitedEvent";
+import SelectField from "~/components/ui/select-field";
 
 export default function DraftLabReplayEventPicker({
     events,
@@ -33,19 +34,18 @@ export default function DraftLabReplayEventPicker({
     return (
         <label className="flex flex-col gap-1 text-[11px] text-text-muted">
             Completed Draft event
-            <select
-                className="rounded-sm border border-border-subtle bg-surface-elevated/60 px-2 py-1 text-xs text-text"
+            <SelectField
                 value={selectedEventId ?? ""}
-                onChange={(e) => onSelect(e.target.value || null)}
-            >
-                <option value="">Select an event…</option>
-                {events.map((event) => (
-                    <option key={event._id} value={event._id}>
-                        {event.packSlots.join(", ")} — {event.seatCount} seats —{" "}
-                        {new Date(event.createdAt).toLocaleString()}
-                    </option>
-                ))}
-            </select>
+                onValueChange={(next) => onSelect(next || null)}
+                options={[
+                    { value: "", label: "Select an event…" },
+                    ...events.map((event) => ({
+                        value: event._id as string,
+                        label: `${event.packSlots.join(", ")} — ${event.seatCount} seats — ${new Date(event.createdAt).toLocaleString()}`,
+                    })),
+                ]}
+                className="text-xs"
+            />
         </label>
     );
 }

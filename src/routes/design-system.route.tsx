@@ -9,7 +9,7 @@ import { FoundationsSections } from "./design-system/sections-foundations";
 import { ButtonsSection } from "./design-system/sections-buttons";
 import { BannersSection } from "./design-system/sections-banners";
 import { PanelsDialogsSections } from "./design-system/sections-panels-dialogs";
-import { InputsChipsSections } from "./design-system/sections-inputs-chips";
+import { ChipsSections } from "./design-system/sections-chips";
 import { BoardDeadSections } from "./design-system/sections-board-dead";
 import { V3Sections } from "./design-system/sections-v3";
 import { IdentityV4Sections } from "./design-system/sections-identity-v4";
@@ -32,7 +32,6 @@ const TOC: Array<[string, string]> = [
     ["banners", "06 Banners"],
     ["panels", "07 Panel & atoms"],
     ["dialogs", "08 Modal languages"],
-    ["inputs", "09 Inputs"],
     ["chips", "10 Chips & rings"],
     ["board-chrome", "11 Board chrome"],
     ["dead-layer", "12 Dead layer"],
@@ -95,7 +94,7 @@ export default function DesignSystemRoute() {
                     <ButtonsSection />
                     <BannersSection />
                     <PanelsDialogsSections />
-                    <InputsChipsSections />
+                    <ChipsSections />
                     <BoardDeadSections />
                     <V3Sections />
                     <IdentityV4Sections />

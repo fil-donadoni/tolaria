@@ -7,6 +7,7 @@ import VerdictDisagreementGroup from "./verdict-disagreement-group";
 import VerdictDisagreementRow from "./verdict-disagreement-row";
 import VerdictGuidelineMaterial from "./verdict-guideline-material";
 import { guidelineMaterial, standingRulings } from "./verdict-review-model";
+import { Input } from "~/components/ui/input";
 
 /**
  * The owner–model disagreement review (PRD issue #11330, ADR 0187): load a
@@ -62,7 +63,7 @@ export default function VerdictDisagreementPanel() {
             <PanelBody className="flex flex-col gap-3">
                 <label className="flex flex-col gap-1 text-sm text-text">
                     Judge result file (the --out of verdicts:judge)
-                    <input
+                    <Input
                         type="file"
                         accept="application/json,.json"
                         disabled={loading}
@@ -70,7 +71,6 @@ export default function VerdictDisagreementPanel() {
                             const file = event.target.files?.[0];
                             if (file) void load(file);
                         }}
-                        className="text-sm"
                     />
                 </label>
                 {error && (
