@@ -4445,7 +4445,7 @@ describe("characteristic sets — setColor / setSubtype / setBasePT read back th
             { op: "setColor", target: { ref: "$source" }, colors: ["R"] },
             KITHKIN_HOST,
         ],
-        // CR 101.3 / 608.2h — the list is read from a choice at resolution.
+        // CR 608.2h — the list is read from a choice when the effect applies.
         [
             "a subtype list read from a choice",
             {
