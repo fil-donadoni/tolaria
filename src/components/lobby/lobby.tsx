@@ -70,7 +70,7 @@ function Lobby() {
         myLimitedEvents === undefined
     ) {
         return (
-            <PageContainer title={TITLE} subtitle={SUBTITLE}>
+            <PageContainer title={TITLE} subtitle={SUBTITLE} livingGround>
                 <LoadingState label="Loading the lobby" />
             </PageContainer>
         );
@@ -113,7 +113,7 @@ function Lobby() {
     );
 
     return (
-        <PageContainer title={TITLE} subtitle={SUBTITLE}>
+        <PageContainer title={TITLE} subtitle={SUBTITLE} livingGround>
             <SurfaceReadyMarker />
             {activeGame && user && (
                 <ActiveGameNotice activeGame={activeGame} userId={user._id} />
