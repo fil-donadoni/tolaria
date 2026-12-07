@@ -1947,6 +1947,31 @@
     }
 }
 
+/* The opening-hand scene's cards (issue #11682): as large as the room left by
+   the title and the buttons allows — seven in one row on a wide stage, four
+   and three on a tall one. */
+.opening-hand-stage {
+    container-type: size;
+    display: flex;
+    flex: 1 1 0%;
+    min-height: 0;
+    width: 100%;
+    max-width: 96rem;
+    align-items: center;
+}
+.opening-hand-card {
+    width: min(calc((100cqw - 6 * 0.5rem) / 7), calc(100cqh * 5 / 7), 15rem);
+}
+@container (max-aspect-ratio: 5/4) {
+    .opening-hand-card {
+        width: min(
+            calc((100cqw - 3 * 0.5rem) / 4),
+            calc((100cqh - 0.5rem) / 2 * 5 / 7),
+            15rem
+        );
+    }
+}
+
 /* Portrait controller phase sheet (#335). The sheet slides up from the bottom
  * edge, and its phase rows get comfortable (large) touch targets coherent with
  * the ADR-0009 action-sheet — the same ControllerPhaseList component, only

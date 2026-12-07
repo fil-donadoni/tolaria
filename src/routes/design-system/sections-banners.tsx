@@ -156,8 +156,7 @@ export function BannersSection() {
                         <Where>
                             payment-banner · attack-mana-tax-banner ·
                             target-selection-banner · sacrifice-banner ·
-                            mulligan-prompt · pending-choice-prompt ·
-                            pile-division-picker
+                            pending-choice-prompt · pile-division-picker
                         </Where>
                     </Specimen>
                     <Specimen label="Error toasts (danger brackets)" tone="now">
