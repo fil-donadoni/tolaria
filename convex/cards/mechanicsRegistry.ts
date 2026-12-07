@@ -689,8 +689,10 @@ const KEYWORD_ACTIONS: MechanicRow[] = [
         name: "Cloak",
         kind: "keyword-action",
         cr: "701.58",
-        status: "planned",
-        note: "PARTIAL, honestly: the ENGINE half is built (issue #10530) and no Op reaches it. Built: the `cloak` FaceDownProducer (convex/gre/faceDown.ts) whose body is the FACE_DOWN_WARD_CARD_ID sentinel — a 2/2 with \"ward {2}\", the keyword expanding at the getDefinition seam into the CR 702.21a trigger (CR 701.58a; a CR 707.2 copy presents the sentinel and keeps the ward); entry through `putFromLibraryOntoBattlefield`'s `faceDown` option, which turns the card back up where it went when it does not enter (CR 701.58f); the turn-face-up special action for the real card's mana cost when it is a non-land creature card (CR 701.58b, convex/gre/morph.ts getManaCostTurnUpCost, the manifest procedure's reader), the morph procedure beside it (CR 701.58c, the cheaper payable cost taken); a cloaked instant or sorcery revealed and left face down with no turned-face-up event (CR 701.58g, turnFaceUpOnBattlefield); the projection, the client face and the scenario spec's `cloaked` knob. Missing, so the row stays planned: the `cloak` Effect Op (\"cloak the top card of your library\", CR 701.58e one at a time) and the Verb Frame that emits it — the Op census admits an implemented Op only with a `ready` corpus card emitting it, and every corpus cloak card carries a second unbuilt clause. CR 701.58d waits on disguise (CR 702.168, planned).",
+        status: "implemented",
+        binding:
+            "EFFECT_OP_REGISTRY `cloak` Op + convex/gre/faceDown.ts (`cloak` FaceDownProducer, FACE_DOWN_WARD_CARD_ID) + convex/gre/morph.ts (getManaCostTurnUpCost / turnFaceUpCosts — the CR 701.58b turn-face-up special action)",
+        note: 'CR 701.58 — a keyword ACTION written into an effect: this row is the census entry and the name authority. The `cloak` Effect Op (issue #11962) cloaks the top card of a player\'s library, one card per Op (CR 701.58e — several are cloaked one at a time, the Op repeated), binding the cloaked permanent for a follow-up Op; the "cloak the top card of your library" Verb Frame emits it, and the frame\'s permanent is the referent of a following "attach this Equipment to it" (Cryptic Coat). The engine half (issue #10530): the `cloak` FaceDownProducer whose body is the FACE_DOWN_WARD_CARD_ID sentinel — a 2/2 with "ward {2}", the keyword expanding at the getDefinition seam into the CR 702.21a trigger (CR 701.58a; a CR 707.2 copy presents the sentinel and keeps the ward); entry through `putFromLibraryOntoBattlefield`\'s `faceDown` option, which turns the card back up where it went when it does not enter (CR 701.58f); the turn-face-up special action for the real card\'s mana cost when it is a non-land creature card (CR 701.58b), the morph procedure beside it (CR 701.58c, the cheaper payable cost taken); a cloaked instant or sorcery revealed and left face down with no turned-face-up event (CR 701.58g); the projection, the client face and the scenario spec\'s `cloaked` knob. Not read by the grammar: a cloak from hand, from a look window or from a face-down exiled pile (Vannifar, Hide in Plain Sight, Become Anonymous) — other source zones, not this Op. CR 701.58d waits on disguise (CR 702.168, planned): no disguise card exists to cloak.',
     },
     // 701.59 Collect Evidence
     {
@@ -4022,6 +4024,15 @@ export const EFFECT_OP_REGISTRY: EffectOpRow[] = [
         binding:
             'SpellContext.peekLibraryTop / requestChoice / putFromLibraryOntoBattlefield (faceDown: "manifest") / moveCardById',
         note: 'Effect Script Op for the CR 701.62a MANIFEST DREAD keyword action (issue #2072): look at the top two cards of `player`\'s library, manifest ONE (face down onto the battlefield as a 2/2, CR 701.40a / 708.3), then put the other into the graveyard. Its own Op rather than a `keepTo` arm on `lookDistribute`, whose valuer prices kept cards as hand selection. The `hideaway` shape: one suspending `look-distribute` pick, the kept card routed to a face-down battlefield entry, the shared `bottomLookedAtCards` tail pointed at the graveyard. CR 608.2b — one card in the library is manifested with no prompt and nothing binned; an empty library or a gone player is a no-op that never suspends. Emitted by the `manifestDread` Verb Frame (convex/oracle/grammar/shared/verbFrames.ts) for the bare sentence "Manifest dread".',
+    },
+    {
+        op: "cloak",
+        status: "implemented",
+        cr: "701.58",
+        mechanicId: "cloak",
+        binding:
+            'SpellContext.peekLibraryTop / putFromLibraryOntoBattlefield (faceDown: "cloak")',
+        note: "Effect Script Op for the CR 701.58a CLOAK keyword action (issue #11962): turn the top card of `player`'s library face down and put it onto the battlefield as a 2/2 with ward {2} (the `cloak` FaceDownProducer, CR 708.3 — face down before it enters). One card per Op (CR 701.58e). `bind` snapshots the cloaked permanent — Cryptic Coat attaches itself to it — and is left undeclared when nothing entered (CR 701.58f: an entry replacement leaves the card face up where it went). CR 608.2b — a gone player or an empty library is a no-op; never suspends.",
     },
     {
         op: "lookDistribute",

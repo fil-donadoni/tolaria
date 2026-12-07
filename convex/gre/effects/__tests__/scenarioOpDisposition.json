@@ -50,6 +50,10 @@
         "code": "suspends-for-input",
         "reason": "Op \"chooseNumber\" suspends for a numeric nomination — covered by the Op's interpreter tests"
     },
+    "cloak": {
+        "code": "op-own-tests",
+        "reason": "Op \"cloak\" puts the top library card onto the battlefield face down — covered by the Op's interpreter tests"
+    },
     "coinFlip": {
         "code": "suspends-for-input",
         "reason": "Op \"coinFlip\" draws a random bit and suspends for the reveal (CR 705) — covered by the Op's interpreter tests"
