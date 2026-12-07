@@ -8,6 +8,7 @@ import DebugButton from "./debug-button";
 import { DEBUG_INPUT_CLASS } from "./debug-form-styles";
 import DebugScenarioRow from "./debug-scenario-row";
 import DebugScenarioPreview from "./debug-scenario-preview";
+import { Input } from "~/components/ui/input";
 
 /** A regenerated/varied spec awaiting the preview/edit/save step. */
 type Preview = {
@@ -143,13 +144,13 @@ export default function DebugDbScenarios({
                     </span>
                 )}
             </div>
-            <input
+            <Input
                 type="text"
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
                 placeholder="Search scenarios…"
                 aria-label="search scenarios"
-                className={`${DEBUG_INPUT_CLASS} w-full`}
+                className={DEBUG_INPUT_CLASS}
                 autoFocus
             />
             <div className="max-h-56 overflow-y-auto flex flex-col gap-0.5 rounded-sm border border-border-subtle/60 p-1">
@@ -193,13 +194,13 @@ export default function DebugDbScenarios({
                     <span className="text-sm font-medium text-text">
                         {`Vary: ${varyingRow.label}`}
                     </span>
-                    <input
+                    <Input
                         type="text"
                         value={tweak}
                         onChange={(e) => setTweak(e.target.value)}
                         placeholder="Tweak, e.g. add a second Mountain to opp"
                         aria-label="variation tweak"
-                        className={`${DEBUG_INPUT_CLASS} w-full`}
+                        className={DEBUG_INPUT_CLASS}
                     />
                     <div className="flex gap-1.5">
                         <DebugButton

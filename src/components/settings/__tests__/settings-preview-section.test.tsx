@@ -35,23 +35,19 @@ describe("SettingsPreviewSection", () => {
             previewPreference: "printed",
         });
         const { getByRole } = render(<SettingsPreviewSection />);
-        // jest-dom's `toBeChecked` isn't type-checked in this project
-        // (`tsconfig.app.json`'s restricted `types` array — see
-        // `draft-lab-term-breakdown.test.tsx`), so this reads the native
-        // `.checked` property directly.
         expect(
-            (getByRole("radio", { name: /^printed/i }) as HTMLInputElement)
-                .checked
-        ).toBe(true);
+            getByRole("radio", { name: /^printed/i }).getAttribute(
+                "aria-checked"
+            )
+        ).toBe("true");
     });
 
     it("defaults to Oracle (computed) for a user who has never saved", () => {
         useQueryMock.mockReturnValue(null);
         const { getByRole } = render(<SettingsPreviewSection />);
         expect(
-            (getByRole("radio", { name: /oracle/i }) as HTMLInputElement)
-                .checked
-        ).toBe(true);
+            getByRole("radio", { name: /oracle/i }).getAttribute("aria-checked")
+        ).toBe("true");
     });
 
     it("picking Printed calls updateUserSettings with only previewPreference", () => {

@@ -24,6 +24,13 @@ import {
     storedBasicLandArt,
 } from "./basicLandPrintRows";
 import PoolDeckBuilderForm from "../pool-deck-builder-form";
+import {
+    fieldText,
+    chooseOption,
+    cleanUpSelectLeftovers,
+} from "@/components/ui/__tests__/select-field.helper";
+
+cleanUpSelectLeftovers();
 
 const navigate = vi.fn();
 const createMock = vi.fn().mockResolvedValue("deck-1");
@@ -453,23 +460,19 @@ describe("PoolDeckBuilderForm — per-zone Grouping/Ordering controls (issue #16
                 poolArrangement={SPLIT_ARRANGEMENT}
             />
         );
-        expect(
-            (getByLabelText("Maindeck grouping") as HTMLSelectElement).value
-        ).toBe("mv");
-        expect(
-            (getByLabelText("Maindeck ordering") as HTMLSelectElement).value
-        ).toBe("name");
-        expect(
-            (getByLabelText("Pool (Sideboard) grouping") as HTMLSelectElement)
-                .value
-        ).toBe("mv");
-        expect(
-            (getByLabelText("Pool (Sideboard) ordering") as HTMLSelectElement)
-                .value
-        ).toBe("name");
+        expect(fieldText(getByLabelText("Maindeck grouping"))).toBe(
+            "Mana Value"
+        );
+        expect(fieldText(getByLabelText("Maindeck ordering"))).toBe("Name");
+        expect(fieldText(getByLabelText("Pool (Sideboard) grouping"))).toBe(
+            "Mana Value"
+        );
+        expect(fieldText(getByLabelText("Pool (Sideboard) ordering"))).toBe(
+            "Name"
+        );
     });
 
-    it("changing the Maindeck's Grouping leaves the Sideboard's own Grouping untouched", () => {
+    it("changing the Maindeck's Grouping leaves the Sideboard's own Grouping untouched", async () => {
         setup();
         const { getByLabelText } = render(
             <PoolDeckBuilderForm
@@ -482,23 +485,18 @@ describe("PoolDeckBuilderForm — per-zone Grouping/Ordering controls (issue #16
                 poolArrangement={SPLIT_ARRANGEMENT}
             />
         );
-        fireEvent.change(getByLabelText("Maindeck grouping"), {
-            target: { value: "color" },
-        });
-        expect(
-            (getByLabelText("Maindeck grouping") as HTMLSelectElement).value
-        ).toBe("color");
-        expect(
-            (getByLabelText("Pool (Sideboard) grouping") as HTMLSelectElement)
-                .value
-        ).toBe("mv");
+        await chooseOption(getByLabelText("Maindeck grouping"), "Colour");
+        expect(fieldText(getByLabelText("Maindeck grouping"))).toBe("Colour");
+        expect(fieldText(getByLabelText("Pool (Sideboard) grouping"))).toBe(
+            "Mana Value"
+        );
     });
 
     // The Pool Sideboard's OWN controls, driven for real (issue #1624 review
     // finding F2). "The Maindeck changed and the Sideboard did not" is
     // satisfied vacuously by a Sideboard control that does nothing at all —
     // these two are the positive half. The split seat gives both zones cards to column.
-    it("changing the SIDEBOARD's Grouping to Colour re-columns the Pool (Sideboard), leaving the Maindeck untouched", () => {
+    it("changing the SIDEBOARD's Grouping to Colour re-columns the Pool (Sideboard), leaving the Maindeck untouched", async () => {
         setup();
         const { container, getByLabelText } = render(
             <PoolDeckBuilderForm
@@ -517,9 +515,10 @@ describe("PoolDeckBuilderForm — per-zone Grouping/Ordering controls (issue #16
             columnLabelsIn(paneOf(container, /^Pool \(Sideboard\) /))
         ).toEqual(["Lands", "MV 1"]);
 
-        fireEvent.change(getByLabelText("Pool (Sideboard) grouping"), {
-            target: { value: "color" },
-        });
+        await chooseOption(
+            getByLabelText("Pool (Sideboard) grouping"),
+            "Colour"
+        );
 
         expect(
             columnLabelsIn(paneOf(container, /^Pool \(Sideboard\) /))
@@ -530,9 +529,9 @@ describe("PoolDeckBuilderForm — per-zone Grouping/Ordering controls (issue #16
 
         // The Maindeck never asked for this change — still the Mana-Value
         // ladder, still its own Grouping.
-        expect(
-            (getByLabelText("Maindeck grouping") as HTMLSelectElement).value
-        ).toBe("mv");
+        expect(fieldText(getByLabelText("Maindeck grouping"))).toBe(
+            "Mana Value"
+        );
         expect(columnLabelsIn(paneOf(container, /^Maindeck /))).toEqual([
             "Lands",
             "MV 0",
@@ -547,7 +546,7 @@ describe("PoolDeckBuilderForm — per-zone Grouping/Ordering controls (issue #16
         ]);
     });
 
-    it("changing the SIDEBOARD's Ordering resequences the Pool (Sideboard)'s own column", () => {
+    it("changing the SIDEBOARD's Ordering resequences the Pool (Sideboard)'s own column", async () => {
         setup();
         const { container, getByLabelText } = render(
             <PoolDeckBuilderForm
@@ -564,16 +563,15 @@ describe("PoolDeckBuilderForm — per-zone Grouping/Ordering controls (issue #16
         // Grouping `none` collapses the zone into its single "All" column, so
         // any resequencing observed there is the Ordering axis and nothing
         // else.
-        fireEvent.change(getByLabelText("Pool (Sideboard) grouping"), {
-            target: { value: "none" },
-        });
+        await chooseOption(getByLabelText("Pool (Sideboard) grouping"), "None");
         expect(
             cardsIn(paneOf(container, /^Pool \(Sideboard\) /), "all")
         ).toEqual(["Lightning Bolt", "Plains"]);
 
-        fireEvent.change(getByLabelText("Pool (Sideboard) ordering"), {
-            target: { value: "mv" },
-        });
+        await chooseOption(
+            getByLabelText("Pool (Sideboard) ordering"),
+            "Mana Value"
+        );
 
         // Same single column, same two cards — only the SEQUENCE changed
         // (Plains' Mana Value 0 sorts before Bolt's 1).
@@ -585,9 +583,7 @@ describe("PoolDeckBuilderForm — per-zone Grouping/Ordering controls (issue #16
         ).toEqual(["Plains", "Lightning Bolt"]);
 
         // The Maindeck kept its own Ordering.
-        expect(
-            (getByLabelText("Maindeck ordering") as HTMLSelectElement).value
-        ).toBe("name");
+        expect(fieldText(getByLabelText("Maindeck ordering"))).toBe("Name");
     });
 });
 
@@ -640,9 +636,7 @@ describe("PoolDeckBuilderForm — a column drag persists under EVERY Grouping (i
     it("under Grouping Colour — the drop target the control newly made reachable", async () => {
         const { manager, container, getByTitle, getByLabelText } =
             renderDraftSeat();
-        fireEvent.change(getByLabelText("Maindeck grouping"), {
-            target: { value: "color" },
-        });
+        await chooseOption(getByLabelText("Maindeck grouping"), "Colour");
         await dragOnto(
             manager,
             getByTitle(/Move Lightning Bolt to Sideboard/),
@@ -662,9 +656,7 @@ describe("PoolDeckBuilderForm — a column drag persists under EVERY Grouping (i
     it("under Grouping Type", async () => {
         const { manager, container, getByTitle, getByLabelText } =
             renderDraftSeat();
-        fireEvent.change(getByLabelText("Maindeck grouping"), {
-            target: { value: "type" },
-        });
+        await chooseOption(getByLabelText("Maindeck grouping"), "Type");
         await dragOnto(
             manager,
             getByTitle(/Move Lightning Bolt to Sideboard/),
@@ -683,7 +675,7 @@ describe("PoolDeckBuilderForm — Grouping round-trip preserves the Pool Arrange
         window.localStorage.clear();
     });
 
-    it("flipping Grouping to Colour and back to Mana Value keeps the Pool Arrangement's Pin exactly", () => {
+    it("flipping Grouping to Colour and back to Mana Value keeps the Pool Arrangement's Pin exactly", async () => {
         setup();
         const { container, getByLabelText } = render(
             <PoolDeckBuilderForm
@@ -702,18 +694,14 @@ describe("PoolDeckBuilderForm — Grouping round-trip preserves the Pool Arrange
             )
         ).toBeTruthy();
 
-        fireEvent.change(getByLabelText("Maindeck grouping"), {
-            target: { value: "color" },
-        });
+        await chooseOption(getByLabelText("Maindeck grouping"), "Colour");
         expect(
             within(
                 container.querySelector('[data-column="color:R"]')!
             ).getByTitle(/Move Lightning Bolt to Sideboard/)
         ).toBeTruthy();
 
-        fireEvent.change(getByLabelText("Maindeck grouping"), {
-            target: { value: "mv" },
-        });
+        await chooseOption(getByLabelText("Maindeck grouping"), "Mana Value");
         const mv6 = container.querySelector(
             '[data-column="mv:6"]'
         ) as HTMLElement;
@@ -1243,7 +1231,7 @@ describe("PoolDeckBuilderForm — Add-Basic bar counter/add/remove/floor (issue 
         expect(getByText(/^Maindeck 1/)).toBeTruthy();
     });
 
-    it("a basic added from the bar lands in the Lands column under EVERY Grouping that has one", () => {
+    it("a basic added from the bar lands in the Lands column under EVERY Grouping that has one", async () => {
         setup();
         const { getByLabelText, container } = render(
             <PoolDeckBuilderForm
@@ -1262,14 +1250,14 @@ describe("PoolDeckBuilderForm — Add-Basic bar counter/add/remove/floor (issue 
         expect(cardsIn(main(), "mv:lands")).toEqual(["Mountain"]);
 
         const grouping = () => getByLabelText("Maindeck grouping");
-        fireEvent.change(grouping(), { target: { value: "color" } });
+        await chooseOption(grouping(), "Colour");
         expect(cardsIn(main(), "color:lands")).toEqual(["Mountain"]);
 
         // `type` is the third Grouping that generates a Lands Column
         // (`deckLayout.ts` `landsColumn("type")`); `none` deliberately has
         // none (issue #1618). The AC says EVERY Grouping, so stopping at two
         // of the three left one untested (PR #2320 review NB2).
-        fireEvent.change(grouping(), { target: { value: "type" } });
+        await chooseOption(grouping(), "Type");
         expect(cardsIn(main(), "type:lands")).toEqual(["Mountain"]);
     });
 });

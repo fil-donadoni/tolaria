@@ -21,6 +21,7 @@ import type { Discriminant } from "@convex/gre/ai/verdicts/types";
 import DebugButton from "./debug-button";
 import { DEBUG_INPUT_CLASS } from "./debug-form-styles";
 import AiDecisionQuizChangeFields from "./ai-decision-quiz-change-fields";
+import { Input } from "~/components/ui/input";
 
 export type DiscriminantChoice = {
     discriminant: Discriminant;
@@ -111,7 +112,7 @@ export default function AiDecisionQuizDiscriminant({
                         {kind === "other"
                             ? "In your words: what changes?"
                             : "Detail (optional — read off the change)"}
-                        <input
+                        <Input
                             type="text"
                             value={detail}
                             disabled={disabled}

@@ -1,20 +1,6 @@
-/** Design-system input at the compact size the debug forms use (`.input-field`
- *  carries the token colours/focus ring; the utilities only shrink it).
- *
- *  Shared, not copied: three debug form files had declared the identical string
- *  privately, which is one silent divergence away from three different-looking
- *  inputs in the same panel.
- *
- *  `py-1.5` rather than `py-1` since issue #3494: every control on the scenario
- *  surface was the same dense chip, and the vertical padding is the one number
- *  that buys the whole form a real target without changing any field's width
- *  inside a 293px-wide phone sheet. */
-export const DEBUG_INPUT_CLASS = "input-field px-2 py-1.5 text-xs";
-
-/** The ONE checkbox style of the scenario form (issue #3512): spec-level flags
- *  rendered large and white while the card-row flags were small native dark
- *  boxes, so two controls with the same meaning looked like different kinds. */
-export const DEBUG_CHECKBOX_CLASS = "size-4 shrink-0 accent-accent";
+/** The compact type size the debug forms set their shared `Input`,
+ *  `Textarea` and select fields in; the field recipe is the component's own. */
+export const DEBUG_INPUT_CLASS = "px-2 text-xs md:text-xs";
 
 /**
  * The spec-field grid (issue #3512): labels in a flexible first column, values

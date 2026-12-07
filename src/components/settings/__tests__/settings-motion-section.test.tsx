@@ -35,23 +35,21 @@ describe("SettingsMotionSection", () => {
             previewPreference: "computed",
         });
         const { getByRole } = render(<SettingsMotionSection />);
-        // jest-dom's `toBeChecked` isn't type-checked in this project
-        // (`tsconfig.app.json`'s restricted `types` array — see
-        // `draft-lab-term-breakdown.test.tsx`), so this reads the native
-        // `.checked` property directly.
         expect(
-            (getByRole("radio", { name: /reduced/i }) as HTMLInputElement)
-                .checked
-        ).toBe(true);
+            getByRole("radio", { name: /reduced/i }).getAttribute(
+                "aria-checked"
+            )
+        ).toBe("true");
     });
 
     it("defaults to system for a user who has never saved", () => {
         useQueryMock.mockReturnValue(null);
         const { getByRole } = render(<SettingsMotionSection />);
         expect(
-            (getByRole("radio", { name: /^system/i }) as HTMLInputElement)
-                .checked
-        ).toBe(true);
+            getByRole("radio", { name: /^system/i }).getAttribute(
+                "aria-checked"
+            )
+        ).toBe("true");
     });
 
     it("picking Reduced calls updateUserSettings with only motion", () => {

@@ -17,8 +17,7 @@ import { cn } from "@/lib/utils";
  * brighter than the strong hairline (a control edge is not decoration)".
  *
  * Height stays on `--control-h`. The v4 40/48 rungs are a BUTTON change
- * (issue #2723's plate rungs); raising input heights app-wide is the measured
- * deferral recorded on `.input-field` in `src/index.css` and owned by #2585.
+ * (issue #2723's plate rungs); inputs do not take them.
  */
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
     return (

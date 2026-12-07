@@ -100,6 +100,7 @@ import {
     type FullCatalogueResult,
 } from "~/lib/fullCatalogue";
 import { cardBase } from "~/lib/cardSizing";
+import { Checkbox } from "~/components/ui/checkbox";
 
 // Responsive base card width; per-zone zoom multiplies it. Floored at
 // CARD_MIN_W (issue #2056) so a short-and-wide viewport can't collapse it.
@@ -1084,11 +1085,9 @@ export default function DeckBuilder({
                 />
                 {deck.format !== "manual" && fullCatalogue?.rows && (
                     <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
-                        <input
-                            type="checkbox"
+                        <Checkbox
                             checked={filters.hideUnavailable}
-                            onChange={toggleHideUnavailable}
-                            className="size-4 accent-accent"
+                            onCheckedChange={toggleHideUnavailable}
                         />
                         <span className="text-text-muted">
                             Hide unavailable
@@ -1097,11 +1096,9 @@ export default function DeckBuilder({
                 )}
                 {deck.format === "manual" && fullCatalogue?.rows && (
                     <label className="flex items-center gap-2 text-sm cursor-pointer select-none">
-                        <input
-                            type="checkbox"
+                        <Checkbox
                             checked={filters.showTokens}
-                            onChange={toggleShowTokens}
-                            className="size-4 accent-accent"
+                            onCheckedChange={toggleShowTokens}
                         />
                         <span className="text-text-muted">Tokens</span>
                     </label>

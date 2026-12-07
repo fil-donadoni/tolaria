@@ -558,6 +558,7 @@ const DOM_TITLE_COMPONENTS = new Set([
     "Badge",
     "Input",
     "Textarea",
+    "SelectField",
     "Link",
     "PopoverTrigger",
     "ContextMenuTrigger",

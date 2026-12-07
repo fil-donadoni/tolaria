@@ -3,6 +3,7 @@ import {
     FORMAT_RULES,
     type FormatId,
 } from "@convex/formats";
+import SelectField from "~/components/ui/select-field";
 
 interface FormatSelectProps {
     value: FormatId;
@@ -49,18 +50,16 @@ export default function FormatSelect({
     return (
         <label className="flex items-center gap-2 text-sm">
             <span className="type-label text-text-muted">Format</span>
-            <select
+            <SelectField<FormatId>
                 value={value}
-                onChange={(e) => onChange(e.target.value as FormatId)}
-                className="input-field px-2 py-1"
+                onValueChange={onChange}
+                options={DECK_CREATION_FORMATS.map((id) => ({
+                    value: id,
+                    label: FORMAT_RULES[id].label,
+                }))}
+                className="w-auto"
                 aria-label="Deck format"
-            >
-                {DECK_CREATION_FORMATS.map((id) => (
-                    <option key={id} value={id}>
-                        {FORMAT_RULES[id].label}
-                    </option>
-                ))}
-            </select>
+            />
         </label>
     );
 }

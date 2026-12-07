@@ -11,7 +11,7 @@
 // `DeckBuilder` needs, and everything the assertions traverse is the real
 // component, the real Column Layout engine and the real drag resolution.
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
-import { render, fireEvent, within, act } from "@testing-library/react";
+import { render, fireEvent, within, act, screen } from "@testing-library/react";
 import { DragDropManager } from "@dnd-kit/dom";
 import {
     dragOnto,
@@ -63,6 +63,13 @@ vi.mock("convex/react", () => ({
 
 import DeckBuilder from "../deck-builder";
 import type { LobbyDeck } from "~/lib/deckTypes";
+import {
+    fieldText,
+    chooseOption,
+    cleanUpSelectLeftovers,
+} from "@/components/ui/__tests__/select-field.helper";
+
+cleanUpSelectLeftovers();
 
 // Real registry ids — the Column Layout engine resolves each through the card
 // registry, so their columns are the engine's real answer, not a fixture's.
@@ -183,8 +190,12 @@ describe("DeckBuilder — Constructed zones on the shared surface (issue #1622)"
     it("renders the draggable split handle and both independent zoom sliders", () => {
         const { getByLabelText } = renderBuilder();
         expect(getByLabelText("Resize Maindeck and Sideboard")).toBeTruthy();
-        const main = getByLabelText("Maindeck card size") as HTMLInputElement;
-        const side = getByLabelText("Sideboard card size") as HTMLInputElement;
+        const main = screen.getByRole("slider", {
+            name: "Maindeck card size",
+        }) as HTMLInputElement;
+        const side = screen.getByRole("slider", {
+            name: "Sideboard card size",
+        }) as HTMLInputElement;
         // Independent multipliers: moving one must not move the other.
         fireEvent.change(main, { target: { value: "2" } });
         expect(main.value).toBe("2");
@@ -333,28 +344,22 @@ describe("DeckBuilder — Constructed mounted drag (issue #1622)", () => {
 describe("DeckBuilder — per-zone Grouping/Ordering controls (issue #1624)", () => {
     it("each zone carries its OWN Grouping and Ordering controls, defaulting to Mana Value / Name", () => {
         const { getByLabelText } = renderBuilder();
-        expect(
-            (getByLabelText("Maindeck grouping") as HTMLSelectElement).value
-        ).toBe("mv");
-        expect(
-            (getByLabelText("Maindeck ordering") as HTMLSelectElement).value
-        ).toBe("name");
-        expect(
-            (getByLabelText("Sideboard grouping") as HTMLSelectElement).value
-        ).toBe("mv");
-        expect(
-            (getByLabelText("Sideboard ordering") as HTMLSelectElement).value
-        ).toBe("name");
+        expect(fieldText(getByLabelText("Maindeck grouping"))).toBe(
+            "Mana Value"
+        );
+        expect(fieldText(getByLabelText("Maindeck ordering"))).toBe("Name");
+        expect(fieldText(getByLabelText("Sideboard grouping"))).toBe(
+            "Mana Value"
+        );
+        expect(fieldText(getByLabelText("Sideboard ordering"))).toBe("Name");
     });
 
-    it("changing the Maindeck's Grouping to Colour re-columns it into the WUBRG ladder, leaving the Sideboard untouched", () => {
+    it("changing the Maindeck's Grouping to Colour re-columns it into the WUBRG ladder, leaving the Sideboard untouched", async () => {
         const { container, getByLabelText } = renderBuilder(
             deck([BOLT, SERRA], [PLAINS])
         );
 
-        fireEvent.change(getByLabelText("Maindeck grouping"), {
-            target: { value: "color" },
-        });
+        await chooseOption(getByLabelText("Maindeck grouping"), "Colour");
 
         // `color` always emits the full fixed WUBRG + Multicolour +
         // Colourless ladder (like `mv`'s fixed ladder) — every column is a
@@ -375,22 +380,20 @@ describe("DeckBuilder — per-zone Grouping/Ordering controls (issue #1624)", ()
 
         // The Sideboard never asked for this change — its own Grouping and
         // its own columns are exactly as they were.
-        expect(
-            (getByLabelText("Sideboard grouping") as HTMLSelectElement).value
-        ).toBe("mv");
+        expect(fieldText(getByLabelText("Sideboard grouping"))).toBe(
+            "Mana Value"
+        );
         expect(columnLabelsIn(paneOf(container, /^Sideboard /))).toEqual([
             "Lands",
         ]);
     });
 
-    it("Grouping `type` shows one column per card type present, plus Lands", () => {
+    it("Grouping `type` shows one column per card type present, plus Lands", async () => {
         const { container, getByLabelText } = renderBuilder(
             deck([SERRA, PLAINS], [])
         );
 
-        fireEvent.change(getByLabelText("Maindeck grouping"), {
-            target: { value: "type" },
-        });
+        await chooseOption(getByLabelText("Maindeck grouping"), "Type");
 
         expect(columnLabelsIn(paneOf(container, /^Maindeck /))).toEqual([
             "Lands",
@@ -399,14 +402,12 @@ describe("DeckBuilder — per-zone Grouping/Ordering controls (issue #1624)", ()
         ]);
     });
 
-    it("Grouping `none` collapses the zone into a single column", () => {
+    it("Grouping `none` collapses the zone into a single column", async () => {
         const { container, getByLabelText } = renderBuilder(
             deck([BOLT, SERRA, PLAINS], [])
         );
 
-        fireEvent.change(getByLabelText("Maindeck grouping"), {
-            target: { value: "none" },
-        });
+        await chooseOption(getByLabelText("Maindeck grouping"), "None");
 
         expect(columnLabelsIn(paneOf(container, /^Maindeck /))).toEqual([
             "All",
@@ -425,7 +426,7 @@ describe("DeckBuilder — per-zone Grouping/Ordering controls (issue #1624)", ()
     // Sideboard control satisfies vacuously. These two are the positive
     // half: the Sideboard's own `<select>`s must actually re-column and
     // re-sequence the Sideboard.
-    it("changing the SIDEBOARD's Grouping to Colour re-columns the Sideboard, leaving the Maindeck untouched", () => {
+    it("changing the SIDEBOARD's Grouping to Colour re-columns the Sideboard, leaving the Maindeck untouched", async () => {
         const { container, getByLabelText } = renderBuilder(
             deck([BOLT], [SERRA, PLAINS])
         );
@@ -436,9 +437,7 @@ describe("DeckBuilder — per-zone Grouping/Ordering controls (issue #1624)", ()
             "MV 5",
         ]);
 
-        fireEvent.change(getByLabelText("Sideboard grouping"), {
-            target: { value: "color" },
-        });
+        await chooseOption(getByLabelText("Sideboard grouping"), "Colour");
 
         expect(columnLabelsIn(paneOf(container, /^Sideboard /))).toEqual([
             "Lands",
@@ -449,15 +448,15 @@ describe("DeckBuilder — per-zone Grouping/Ordering controls (issue #1624)", ()
         ]);
 
         // The Maindeck never asked for this change.
-        expect(
-            (getByLabelText("Maindeck grouping") as HTMLSelectElement).value
-        ).toBe("mv");
+        expect(fieldText(getByLabelText("Maindeck grouping"))).toBe(
+            "Mana Value"
+        );
         expect(cardsIn(paneOf(container, /^Maindeck /), "mv:1")).toEqual([
             "Lightning Bolt",
         ]);
     });
 
-    it("changing the SIDEBOARD's Ordering resequences the Sideboard's own column, leaving the Maindeck's order untouched", () => {
+    it("changing the SIDEBOARD's Ordering resequences the Sideboard's own column, leaving the Maindeck's order untouched", async () => {
         const { container, getByLabelText } = renderBuilder(
             deck([SERRA, PLAINS], [BOLT, SERRA, PLAINS])
         );
@@ -465,18 +464,14 @@ describe("DeckBuilder — per-zone Grouping/Ordering controls (issue #1624)", ()
         // Grouping `none` collapses the Sideboard into its single "All"
         // column, so any resequencing observed there is the Ordering axis
         // and nothing else.
-        fireEvent.change(getByLabelText("Sideboard grouping"), {
-            target: { value: "none" },
-        });
+        await chooseOption(getByLabelText("Sideboard grouping"), "None");
         expect(cardsIn(paneOf(container, /^Sideboard /), "all")).toEqual([
             "Lightning Bolt",
             "Plains",
             "Serra Angel",
         ]);
 
-        fireEvent.change(getByLabelText("Sideboard ordering"), {
-            target: { value: "mv" },
-        });
+        await chooseOption(getByLabelText("Sideboard ordering"), "Mana Value");
 
         expect(columnLabelsIn(paneOf(container, /^Sideboard /))).toEqual([
             "All",
@@ -489,9 +484,7 @@ describe("DeckBuilder — per-zone Grouping/Ordering controls (issue #1624)", ()
 
         // The Maindeck kept its own Grouping AND its own Ordering: still the
         // Mana-Value ladder, still by name inside each column.
-        expect(
-            (getByLabelText("Maindeck ordering") as HTMLSelectElement).value
-        ).toBe("name");
+        expect(fieldText(getByLabelText("Maindeck ordering"))).toBe("Name");
         expect(columnLabelsIn(paneOf(container, /^Maindeck /))).toEqual([
             "Lands",
             "MV 0",
@@ -506,25 +499,21 @@ describe("DeckBuilder — per-zone Grouping/Ordering controls (issue #1624)", ()
         ]);
     });
 
-    it("Ordering resequences cards INSIDE a column without moving any card to a different column", () => {
+    it("Ordering resequences cards INSIDE a column without moving any card to a different column", async () => {
         const { container, getByLabelText } = renderBuilder(
             deck([BOLT, SERRA, PLAINS], [])
         );
 
         // Grouping `none` puts every card in the one "All" column, so any
         // reordering observed here can only be the Ordering axis at work.
-        fireEvent.change(getByLabelText("Maindeck grouping"), {
-            target: { value: "none" },
-        });
+        await chooseOption(getByLabelText("Maindeck grouping"), "None");
         expect(cardsIn(container, "all")).toEqual([
             "Lightning Bolt",
             "Plains",
             "Serra Angel",
         ]);
 
-        fireEvent.change(getByLabelText("Maindeck ordering"), {
-            target: { value: "mv" },
-        });
+        await chooseOption(getByLabelText("Maindeck ordering"), "Mana Value");
 
         // Same single column, same three cards — only the SEQUENCE changed
         // (Plains and Lightning Bolt swap; Mana Value 0 sorts before 1).
@@ -559,17 +548,13 @@ describe("DeckBuilder — Grouping round-trip preserves Card Pins, through the r
         // Flip to Colour: the `mv` Pin lives in a DIFFERENT namespace, so it
         // simply does not apply here — the card falls back to its natural
         // Red column, exactly as an un-pinned card would.
-        fireEvent.change(getByLabelText("Maindeck grouping"), {
-            target: { value: "color" },
-        });
+        await chooseOption(getByLabelText("Maindeck grouping"), "Colour");
         expect(cardsIn(container, "color:R")).toEqual(["Lightning Bolt"]);
 
         // Flip back to Mana Value: the ORIGINAL Pin must still be there —
         // this is the whole reason Pins are namespaced (ADR 0075 §3) rather
         // than recomputed or cleared on a Grouping switch.
-        fireEvent.change(getByLabelText("Maindeck grouping"), {
-            target: { value: "mv" },
-        });
+        await chooseOption(getByLabelText("Maindeck grouping"), "Mana Value");
         expect(cardsIn(container, "mv:6")).toEqual(["Lightning Bolt"]);
         expect(cardsIn(container, "mv:1")).toEqual([]);
     });
@@ -640,12 +625,10 @@ describe("DeckBuilder — per-zone build-time filter (issue #1625)", () => {
 });
 
 describe("DeckBuilder — Grouping/Ordering persist per-user via the view-preferences seam (issue #1624/#1620)", () => {
-    it("persists a change to the shared deckViewPrefs key, and a fresh mount (any deck) picks it up", () => {
+    it("persists a change to the shared deckViewPrefs key, and a fresh mount (any deck) picks it up", async () => {
         const { getByLabelText, unmount } = renderBuilder();
 
-        fireEvent.change(getByLabelText("Sideboard ordering"), {
-            target: { value: "rarity" },
-        });
+        await chooseOption(getByLabelText("Sideboard ordering"), "Rarity");
         expect(
             window.localStorage.getItem("tolaria:deckViewPrefs:ordering:side")
         ).toBe(JSON.stringify("rarity"));
@@ -658,10 +641,9 @@ describe("DeckBuilder — Grouping/Ordering persist per-user via the view-prefer
         const { getByLabelText: getByLabelTextAgain } = renderBuilder(
             deck([], [PLAINS])
         );
-        expect(
-            (getByLabelTextAgain("Sideboard ordering") as HTMLSelectElement)
-                .value
-        ).toBe("rarity");
+        expect(fieldText(getByLabelTextAgain("Sideboard ordering"))).toBe(
+            "Rarity"
+        );
     });
 });
 
@@ -722,7 +704,7 @@ describe("DeckBuilder — Add-Basic bar counter/add/remove/floor (issue #1627)",
         expect(getByTestId("basic-count-Mountain").textContent).toBe("0");
     });
 
-    it("a basic added from the bar lands in the Lands column under EVERY Grouping that has one", () => {
+    it("a basic added from the bar lands in the Lands column under EVERY Grouping that has one", async () => {
         const { container, getByText, getByLabelText } = renderBuilder(
             deck([], [])
         );
@@ -736,14 +718,14 @@ describe("DeckBuilder — Add-Basic bar counter/add/remove/floor (issue #1627)",
         expect(getByText(/^Maindeck 1$/)).toBeTruthy();
 
         const grouping = () => getByLabelText("Maindeck grouping");
-        fireEvent.change(grouping(), { target: { value: "color" } });
+        await chooseOption(grouping(), "Colour");
         expect(cardsIn(main(), "color:lands")).toEqual(["Forest"]);
 
         // `type` is the third Grouping that generates a Lands Column
         // (`deckLayout.ts` `landsColumn("type")`); `none` deliberately has no
         // Lands Column at all (issue #1618). The AC says EVERY Grouping, so
         // stopping at two of the three left one untested (PR #2320 review NB2).
-        fireEvent.change(grouping(), { target: { value: "type" } });
+        await chooseOption(grouping(), "Type");
         expect(cardsIn(main(), "type:lands")).toEqual(["Forest"]);
     });
 

@@ -19,6 +19,8 @@ import { useMemo } from "react";
 import { listDraftableSets } from "@convex/limited/registry";
 import { CUBE_SOURCE_KEY, CUBE_DISPLAY_NAME } from "@convex/limited/cubeSource";
 import type { DraftLabState } from "@/lib/limited/draftLabEngine";
+import SelectField from "~/components/ui/select-field";
+import { Input } from "~/components/ui/input";
 
 function sourceLabel(setCode: string): string {
     return setCode === CUBE_SOURCE_KEY
@@ -64,25 +66,23 @@ export default function DraftLabControls({
         <div className="flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1 text-xs text-text-muted">
                 Pack source
-                <select
+                <SelectField
                     value={sourceKey}
-                    onChange={(e) => onSourceKeyChange(e.target.value)}
-                    className="rounded-sm border border-border-strong bg-surface-elevated px-2 py-1 text-sm text-text"
-                >
-                    {sources.map((s) => (
-                        <option key={s.setCode} value={s.setCode}>
-                            {sourceLabel(s.setCode)}
-                        </option>
-                    ))}
-                </select>
+                    onValueChange={onSourceKeyChange}
+                    options={sources.map((s) => ({
+                        value: s.setCode as string,
+                        label: sourceLabel(s.setCode),
+                    }))}
+                    className="w-auto"
+                />
             </label>
             <label className="flex flex-col gap-1 text-xs text-text-muted">
                 Seed
-                <input
+                <Input
                     type="number"
                     value={seedInput}
                     onChange={(e) => onSeedInputChange(Number(e.target.value))}
-                    className="w-32 rounded-sm border border-border-strong bg-surface-elevated px-2 py-1 text-sm text-text"
+                    className="w-32"
                 />
             </label>
             <button

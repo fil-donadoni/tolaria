@@ -16,7 +16,13 @@
 // two Convex entry points — exactly as the pre-existing per-builder mount
 // tests mock them.
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
-import { render, cleanup, fireEvent, within } from "@testing-library/react";
+import {
+    render,
+    cleanup,
+    fireEvent,
+    within,
+    screen,
+} from "@testing-library/react";
 import { DragDropManager } from "@dnd-kit/dom";
 import { dragOnto, installDndJsdomShims } from "./dragHarness";
 
@@ -255,8 +261,12 @@ describe.each([constructed, limited])(
             expect(
                 getByLabelText("Resize Maindeck and Sideboard")
             ).toBeTruthy();
-            expect(getByLabelText("Maindeck card size")).toBeTruthy();
-            expect(getByLabelText("Sideboard card size")).toBeTruthy();
+            expect(
+                screen.getByRole("slider", { name: "Maindeck card size" })
+            ).toBeTruthy();
+            expect(
+                screen.getByRole("slider", { name: "Sideboard card size" })
+            ).toBeTruthy();
 
             // Legality panel (its own live region) and the save bar.
             expect(container.querySelector('[role="status"]')).toBeTruthy();

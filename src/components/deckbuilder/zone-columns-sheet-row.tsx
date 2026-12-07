@@ -3,6 +3,7 @@ import { MANUAL_COLUMN_LABEL_MAX, type ColumnId } from "@convex/deckLayout";
 import { Button } from "~/components/ui/button";
 import { COLUMN_DELETE_BLOCKED_REASON } from "./deck-column-actions";
 import type { ZoneColumnEntry } from "./zoneColumnEntries";
+import { Input } from "~/components/ui/input";
 
 export interface ZoneColumnsSheetRowProps {
     entry: ZoneColumnEntry;
@@ -42,7 +43,7 @@ export default function ZoneColumnsSheetRow({
                         setRenaming(false);
                     }}
                 >
-                    <input
+                    <Input
                         autoFocus
                         value={draft}
                         maxLength={MANUAL_COLUMN_LABEL_MAX}
@@ -56,7 +57,7 @@ export default function ZoneColumnsSheetRow({
                             setRenaming(false);
                         }}
                         style={TOUCH_TARGET}
-                        className="input-field min-w-0 flex-1 px-2 text-sm"
+                        className="flex-1"
                         aria-label={`Rename column ${entry.label}`}
                     />
                     <Button
