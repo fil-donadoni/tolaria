@@ -32,6 +32,7 @@ vi.mock("@convex/cards", () => ({
     tryGetDefinition: () => undefined,
     getInstanceManaCost: (c: ManaCostSource) => mockInstanceManaCost(c),
     FACE_DOWN_CARD_ID: "__faceDownDef",
+    isFaceDownSentinelId: (id: string | undefined) => id === "__faceDownDef",
 }));
 
 const { default: ManualPeekDialog } = await import("../manual-peek-dialog");
