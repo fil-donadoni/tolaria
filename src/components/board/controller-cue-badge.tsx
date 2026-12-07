@@ -25,7 +25,7 @@ export default function ControllerCueBadge({
             aria-live="polite"
             data-cue={cue}
             data-tone={tone}
-            className={`flex items-center gap-1.5 rounded-sm border-l-2 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide ${CONTROLLER_POD_TONE_BAND[tone]}`}
+            className={`flex items-center gap-1.5 rounded-sm border-l-2 px-2 py-1 type-label font-semibold ${CONTROLLER_POD_TONE_BAND[tone]}`}
         >
             <span
                 className={`h-2 w-2 shrink-0 rounded-full ${CONTROLLER_POD_TONE_DOT[tone]} ${

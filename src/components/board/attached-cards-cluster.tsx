@@ -97,7 +97,7 @@ export default function AttachedCardsCluster({
                         // box up-and-left. Clipping it made the second-level
                         // Aura invisible on the board.
                         <div
-                            className="w-full h-full card-corner shadow-[0_4px_12px_rgba(0,0,0,0.6)]"
+                            className="w-full h-full card-corner shadow-resting"
                             style={{ pointerEvents: "auto" }}
                         >
                             {renderMember(card)}
@@ -139,7 +139,7 @@ export default function AttachedCardsCluster({
                     e.stopPropagation();
                     setOpen(true);
                 }}
-                className="absolute -top-2 -left-2 z-20 rounded-full bg-black/85 px-1.5 py-0.5 text-[11px] font-bold leading-none text-white ring-1 ring-white/30 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] cursor-pointer"
+                className="absolute -top-2 -left-2 z-20 rounded-full bg-black/85 px-1.5 py-0.5 type-secondary font-bold leading-none text-white ring-1 ring-white/30 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] cursor-pointer"
                 aria-label={`${n} attached — open pile`}
             >
                 ×{n}

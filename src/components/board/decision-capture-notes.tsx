@@ -65,7 +65,7 @@ export default function DecisionCaptureNotes({
     return (
         <div
             data-testid="decision-capture-notes"
-            className="pointer-events-auto fixed left-2 top-14 z-hud flex max-w-72 flex-col gap-1.5 text-[11px]"
+            className="pointer-events-auto fixed left-2 top-14 z-hud flex max-w-72 flex-col gap-1.5 type-secondary"
         >
             <Button
                 type="button"

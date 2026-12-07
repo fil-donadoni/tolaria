@@ -22,7 +22,7 @@ export default function SideboardCardPreview({
         <div
             data-testid="sideboard-preview"
             className={cn(
-                "card-preview-dock panel-physical hairline flex max-h-full flex-col overflow-hidden rounded-[var(--panel-radius)]",
+                "card-preview-dock panel-physical hairline flex max-h-full flex-col overflow-hidden rounded-panel",
                 className
             )}
         >

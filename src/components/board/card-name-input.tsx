@@ -126,7 +126,7 @@ export default function CardNameInput({
             </Button>
             {names.error !== null && (
                 <div className="flex flex-col items-center gap-1">
-                    <p className="text-[11px] text-text-disabled text-center">
+                    <p className="type-secondary text-text-disabled text-center">
                         Card names failed to load: {names.error.message}
                     </p>
                     <Button
@@ -139,7 +139,7 @@ export default function CardNameInput({
                 </div>
             )}
             {names.ready && trimmed.length > 0 && !isValid && (
-                <p className="text-[11px] text-text-disabled text-center">
+                <p className="type-secondary text-text-disabled text-center">
                     No implemented card by that name
                 </p>
             )}

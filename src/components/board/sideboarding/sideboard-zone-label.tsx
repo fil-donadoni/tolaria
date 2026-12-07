@@ -9,7 +9,7 @@ export default function SideboardZoneLabel({
     count: number;
 }) {
     return (
-        <div className="mb-2 flex items-baseline gap-2 text-xs uppercase tracking-[0.18em] text-text-muted">
+        <div className="mb-2 flex items-baseline gap-2 text-xs uppercase tracking-caps text-text-muted">
             {children}
             <span
                 data-zone-count

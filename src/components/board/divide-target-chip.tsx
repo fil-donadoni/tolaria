@@ -16,7 +16,7 @@ export default function DivideTargetChip({ item }: { item: DivideTargetItem }) {
         <div className="flex flex-col items-center gap-2.5">
             <div className="relative w-16">
                 {item.type === "permanent" ? (
-                    <div className="w-16 aspect-[5/7] card-corner overflow-hidden ring-1 ring-black/40 shadow-[0_4px_10px_rgba(0,0,0,0.5)]">
+                    <div className="w-16 aspect-[5/7] card-corner overflow-hidden ring-1 ring-black/40 shadow-resting">
                         <CardImage card={item.card} sizes="64px" />
                     </div>
                 ) : (
@@ -26,7 +26,7 @@ export default function DivideTargetChip({ item }: { item: DivideTargetItem }) {
                         <span className="text-display text-2xl text-accent-strong tabular-nums leading-none">
                             {item.life}
                         </span>
-                        <span className="text-[9px] uppercase tracking-wide text-text-muted leading-tight">
+                        <span className="type-label text-text-muted leading-tight">
                             {item.name}
                         </span>
                     </div>
@@ -43,7 +43,7 @@ export default function DivideTargetChip({ item }: { item: DivideTargetItem }) {
                     // that hue (ADR 0103 §3 — a signal token keeps its
                     // meaning, and this is the targeting signal, not a
                     // danger one).
-                    <div className="absolute -top-2 -left-2 z-10 min-w-6 h-6 px-1 rounded-full bg-signal-target-strong ring-2 ring-text text-surface-base text-sm font-bold flex items-center justify-center shadow-[0_0_8px_rgba(0,0,0,0.9)] tabular-nums">
+                    <div className="absolute -top-2 -left-2 z-10 min-w-6 h-6 px-1 rounded-full bg-signal-target-strong ring-2 ring-text text-surface-base text-sm font-bold flex items-center justify-center shadow-resting tabular-nums">
                         {assigned}
                     </div>
                 )}

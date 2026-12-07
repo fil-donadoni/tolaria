@@ -116,7 +116,7 @@ export default function AttackManaTaxBanner({
                             />
                         ))}
                     </div>
-                    <p className="mt-1 text-center text-[11px] leading-snug text-text-muted">
+                    <p className="mt-1 text-center type-secondary leading-snug text-text-muted">
                         Pay this cost to legalize the attack, or cancel.
                     </p>
 

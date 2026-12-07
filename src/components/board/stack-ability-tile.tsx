@@ -71,15 +71,15 @@ export default function StackAbilityTile({
                         staticAbilities={def?.staticAbilities ?? []}
                     />
                 )}
-                <div className="absolute top-1 left-1 text-[9px] uppercase tracking-wider font-semibold text-text bg-surface-base/80 border border-border-subtle px-1.5 py-0.5 rounded">
+                <div className="absolute top-1 left-1 type-label font-semibold text-text bg-surface-base/80 border border-border-subtle px-1.5 py-0.5 rounded">
                     {badgeLabel}
                 </div>
             </div>
             <div className="p-2 space-y-1 text-left">
-                <div className="text-[10px] font-semibold text-text truncate">
+                <div className="type-secondary font-semibold text-text truncate">
                     {name}
                 </div>
-                <div className="text-[10px] leading-snug text-text">
+                <div className="type-secondary leading-snug text-text">
                     {formatOracleText(abilityText)}
                 </div>
             </div>

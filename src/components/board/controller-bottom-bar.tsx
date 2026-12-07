@@ -72,9 +72,9 @@ import AttackAllConfirmDialog from "./attack-all-confirm-dialog";
  *  review fixup round 3, finding 1).** At `grid-cols-6` the Phase tab is a
  *  single column — ~53px @320px, ~65px @390px — and `ControllerTabButton`'s
  *  label span eats ~8px of that in its own `px-1`, leaving ~45-57px of usable
- *  text. At `text-[9px]` uppercase with `tracking-[0.14em]` (~1.26px of
- *  letter-spacing per character on top of a ~5-6px average glyph advance),
- *  that usable width holds only ~7 characters at the 320px floor. The old
+ *  text. At the 11px `type-label` (~0.3px of letter-spacing per character on
+ *  top of a ~7px average uppercase glyph advance), that usable width holds
+ *  only ~7 characters at the 320px floor. The old
  *  `T{turn} · {phaseGroupLabel}` form was 11 characters for both Main phases
  *  ("T1 · MAIN 1", "T1 · MAIN 2") and for Combat ("T1 · COMBAT") — well past
  *  the ~7-char budget, so it truncated mid-word and lost the Main 1 vs Main 2
@@ -88,7 +88,7 @@ import AttackAllConfirmDialog from "./attack-all-confirm-dialog";
  *  **The granular step is now its own prominent element, not just buried in
  *  the compact string (#1818, review fixup).** The compact caption above IS
  *  technically distinct per sub-step, but only as a 2-letter code embedded in
- *  9px text — readable once you already know the codes, cryptic otherwise.
+ *  11px label text — readable once you already know the codes, cryptic otherwise.
  *  #1818 extracts the tab into its own file, {@link ControllerPhaseTab}, which
  *  mirrors the desktop pod's caption/value split (`controller-pod.tsx`): the
  *  step moves to a bold, larger "value" row, and this bar's caption slot keeps

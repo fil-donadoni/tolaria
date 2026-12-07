@@ -23,7 +23,7 @@ export default function RandomRevealSourceRow({
     return (
         <div
             data-testid="reveal-source-row"
-            className="flex w-full gap-3 rounded-[var(--panel-radius)] border border-accent/50 bg-accent-soft/40 p-2 text-left"
+            className="flex w-full gap-3 rounded-panel border border-accent/50 bg-accent-soft/40 p-2 text-left"
         >
             <span className="relative block w-16 shrink-0 self-start">
                 <span
@@ -38,7 +38,7 @@ export default function RandomRevealSourceRow({
                 </span>
                 <span
                     data-testid="reveal-source-kind"
-                    className="mt-0.5 block rounded-sm bg-black/70 px-1 py-0.5 text-center text-[8px] font-semibold tracking-wider text-text uppercase"
+                    className="-mx-1 mt-0.5 block rounded-sm bg-black/70 px-1 py-0.5 text-center type-label font-semibold text-text"
                 >
                     {sourceKindLabel(def?.types)}
                 </span>
@@ -49,7 +49,7 @@ export default function RandomRevealSourceRow({
                         {def?.name ?? cardId}
                     </span>
                     {def?.manaCost && (
-                        <span className="text-[10px]">
+                        <span className="type-secondary">
                             {formatOracleText(manaCostToString(def.manaCost))}
                         </span>
                     )}
@@ -61,7 +61,7 @@ export default function RandomRevealSourceRow({
                 {excerpt && (
                     <span
                         data-testid="reveal-source-excerpt"
-                        className="text-[11px] leading-snug whitespace-pre-line text-text-muted"
+                        className="type-secondary leading-snug whitespace-pre-line text-text-muted"
                     >
                         {formatOracleText(excerpt)}
                     </span>

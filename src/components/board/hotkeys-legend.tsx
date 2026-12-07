@@ -28,7 +28,7 @@ export default function HotkeysLegend({
                 <Keyboard className="w-4 h-4" />
             </PopoverTrigger>
             <PopoverContent>
-                <div className="mb-2 text-[10px] font-semibold uppercase leading-none tracking-[0.16em] text-text-muted">
+                <div className="mb-2 type-label font-semibold leading-none text-text-muted">
                     Hotkeys
                 </div>
                 <div className="flex flex-col gap-1.5">

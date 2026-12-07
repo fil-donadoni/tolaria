@@ -17,7 +17,7 @@ export default function SideboardCardImage({
 }) {
     const imageId = resolveCardImageId(cardId);
     const slot = cn(
-        "pointer-events-none block aspect-[488/680] w-full rounded-[4.5%] select-none",
+        "pointer-events-none block aspect-[488/680] w-full card-corner select-none",
         className
     );
     if (!imageId)

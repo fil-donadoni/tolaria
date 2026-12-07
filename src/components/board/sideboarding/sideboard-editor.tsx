@@ -122,19 +122,17 @@ export default function SideboardEditor({
     return (
         <div className="flex min-h-0 flex-1 flex-col">
             <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border-subtle/40 px-4 py-2 sm:px-5">
-                <span className="text-[10px] uppercase tracking-wide text-text-muted">
-                    Changes
-                </span>
+                <span className="type-label text-text-muted">Changes</span>
                 <SideboardChanges
                     pool={pool}
                     onUndo={undo}
                     onReset={reset}
                     disabled={locked}
                 />
-                <span className="ml-auto text-[11px] text-text-disabled md:hidden">
+                <span className="ml-auto type-secondary text-text-disabled md:hidden">
                     Tap: move 1 · swipe sideways: drag · hold: read
                 </span>
-                <span className="ml-auto hidden text-[11px] text-text-disabled md:inline">
+                <span className="ml-auto hidden type-secondary text-text-disabled md:inline">
                     Click or drag: 1 copy · Shift or drop on “All”: every copy
                 </span>
             </div>

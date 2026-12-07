@@ -197,7 +197,7 @@ export default function StackRow({
                 // its resting edge is `border-strong` (WCAG 1.4.11's 3:1 for a
                 // control boundary), not the decorative `--hairline` pair
                 // (round-2 review; `.btn-base` in `src/index.css`).
-                className={`flex w-full gap-3 rounded-[var(--panel-radius)] border p-2 text-left ${
+                className={`flex w-full gap-3 rounded-panel border p-2 text-left ${
                     isTop
                         ? "border-accent/50 bg-accent-soft/40"
                         : "border-border-strong"
@@ -235,7 +235,10 @@ export default function StackRow({
                                     />
                                 )}
                             </span>
-                            <span className="mt-0.5 block rounded-sm bg-black/70 px-1 py-0.5 text-center text-[8px] font-semibold tracking-wider text-text uppercase">
+                            {/* `-mx-1`: the 11px "TRIGGERED" is wider than the
+                                art column less its padding, so the pill borrows
+                                4px of each gutter. */}
+                            <span className="-mx-1 mt-0.5 block rounded-sm bg-black/70 px-1 py-0.5 text-center type-label font-semibold text-text">
                                 {kindLabel}
                             </span>
                         </span>
@@ -256,7 +259,7 @@ export default function StackRow({
                             />
                         </motion.span>
                     )}
-                    <span className="absolute -top-1 -left-1 flex h-4 w-4 items-center justify-center rounded-full bg-accent font-display text-[10px] font-bold tabular-nums text-surface-base">
+                    <span className="absolute -top-1 -left-1 flex h-4 w-4 items-center justify-center rounded-full bg-accent font-display type-secondary font-bold tabular-nums text-surface-base">
                         {order}
                     </span>
                 </span>
@@ -267,7 +270,7 @@ export default function StackRow({
                             {name}
                         </span>
                         {def?.manaCost && (
-                            <span className="text-[10px]">
+                            <span className="type-secondary">
                                 {formatOracleText(
                                     manaCostToString(def.manaCost)
                                 )}
@@ -294,8 +297,8 @@ export default function StackRow({
                             data-mode-chosen={line.chosen}
                             className={
                                 line.chosen
-                                    ? "flex gap-1 text-[10px] leading-tight font-semibold text-accent"
-                                    : "flex gap-1 text-[10px] leading-tight text-text-muted/60"
+                                    ? "flex gap-1 type-secondary leading-tight font-semibold text-accent"
+                                    : "flex gap-1 type-secondary leading-tight text-text-muted/60"
                             }
                         >
                             <span aria-hidden>{line.chosen ? "▸" : "•"}</span>
@@ -309,7 +312,7 @@ export default function StackRow({
                         <span className={V4_EYEBROW_FAINT}>{kindLabel}</span>
                     )}
                     {oracle && !modeLines && (
-                        <span className="text-[11px] leading-snug whitespace-pre-line text-text-muted">
+                        <span className="type-secondary leading-snug whitespace-pre-line text-text-muted">
                             {formatOracleText(oracle)}
                         </span>
                     )}

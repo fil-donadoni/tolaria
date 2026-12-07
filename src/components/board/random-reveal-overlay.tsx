@@ -181,7 +181,7 @@ export default function RandomRevealOverlay({
                         {choice.flipLimit !== undefined && (
                             <p
                                 data-testid="flip-heading"
-                                className="text-xs font-semibold tracking-wide text-text-muted uppercase"
+                                className="text-xs font-semibold tracking-caps text-text-muted uppercase"
                             >
                                 Flip {shownRound + 1} of up to{" "}
                                 {choice.flipLimit}
@@ -212,7 +212,7 @@ export default function RandomRevealOverlay({
                     </p>
                 )}
                 {!ended && (
-                    <p className="text-[10px] text-text-disabled">
+                    <p className="type-secondary text-text-disabled">
                         Click to skip to the result
                     </p>
                 )}

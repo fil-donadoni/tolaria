@@ -20,7 +20,7 @@ export default function ManualStackDropZone({
         <div
             data-testid="manual-stack-drop-zone"
             data-zone-drop="stack"
-            className={`absolute right-2 z-stack rounded-[var(--panel-radius)] border border-dashed border-border-strong bg-surface-elevated/60 px-3 py-2 text-[10px] text-text-muted ${
+            className={`absolute right-2 z-stack rounded-panel border border-dashed border-border-strong bg-surface-elevated/60 px-3 py-2 type-secondary text-text-muted ${
                 desktop ? "" : "top-1/2 -translate-y-1/2"
             }`}
             style={

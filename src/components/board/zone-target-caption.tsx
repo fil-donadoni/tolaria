@@ -36,7 +36,7 @@ export default function ZoneTargetCaption({
                     className="inline-flex flex-col items-center gap-0.5"
                 >
                     <TargetThumb card={item} width={SOURCE_THUMB_W} />
-                    <span className="text-[9px] text-text-muted">
+                    <span className="type-secondary text-text-muted">
                         #{stackNumber}
                     </span>
                 </span>

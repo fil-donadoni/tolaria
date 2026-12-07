@@ -43,7 +43,7 @@ export default function SacrificeBanner({
                         {describeSacrificeChoice(selection)} to attack
                     </p>
                     {selection.reason && (
-                        <p className="mt-1 max-w-xs text-[0.65rem] leading-snug text-text-disabled italic">
+                        <p className="mt-1 max-w-xs type-secondary leading-snug text-text-disabled italic">
                             {selection.reason}
                         </p>
                     )}

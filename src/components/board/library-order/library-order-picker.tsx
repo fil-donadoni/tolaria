@@ -85,10 +85,8 @@ function ZoneLabel({ meta, accent }: { meta: ZoneMeta; accent: boolean }) {
         >
             <Icon className="h-4 w-4" />
             <div className="leading-tight">
-                <p className="text-[11px] font-bold tracking-wide uppercase">
-                    {meta.title}
-                </p>
-                <p className="text-[10px] opacity-80">{meta.hint}</p>
+                <p className="type-label font-bold">{meta.title}</p>
+                <p className="type-secondary opacity-80">{meta.hint}</p>
             </div>
         </div>
     );
