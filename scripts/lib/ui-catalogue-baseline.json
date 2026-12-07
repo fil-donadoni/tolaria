@@ -1,6 +1,11 @@
 {
     "exceptions": [
         {
+            "entity": "handRolledFrame",
+            "file": "src/components/chrome/profile-medallion.tsx",
+            "reason": "a round portrait with a ring, not a container of content: Panel's header, padding and panel radius have no meaning on it"
+        },
+        {
             "entity": "rawFormControl",
             "file": "src/components/ui/textarea.tsx",
             "reason": "the shared Textarea itself: the one module that wraps the native element for every caller"
