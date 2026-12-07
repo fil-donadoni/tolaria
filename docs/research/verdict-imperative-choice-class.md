@@ -65,3 +65,10 @@ issue's Gap 1 fix made lowerable.
 What would change this: a card in the class showing up in the lowering sweep
 (`bun run lowering-sweep`) as a frequent `pendingChoices` blocker on a preset
 deck. That card's migration is the ticket, filed as its own `/new-card` pass.
+
+## Left the class
+
+The table above stays as measured. Since then:
+
+- Subtlety (issue #12015): its enter trigger is an Effect Script, so its
+  top-or-bottom choice lowers as the trigger's resolution checkpoint.
