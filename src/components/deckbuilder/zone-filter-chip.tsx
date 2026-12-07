@@ -1,3 +1,5 @@
+import { Button } from "~/components/ui/button";
+import { X } from "lucide-react";
 export interface ZoneFilterChipProps {
     /** From `zoneFilterSummary` — the caller only renders this chip while
      *  `isZoneFilterActive` is true, so `summary` is never empty in
@@ -22,15 +24,17 @@ export default function ZoneFilterChip({
     zoneLabel,
 }: ZoneFilterChipProps) {
     return (
-        <button
+        <Button
+            variant="ghost"
+            size="small"
             type="button"
             onClick={onClear}
-            className="filter-chip-active flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 type-secondary"
+            className="filter-chip-active gap-1 text-text"
             aria-label={`Clear ${zoneLabel} filter: ${summary}`}
             title={`Clear filter: ${summary}`}
         >
             <span>{summary}</span>
-            <span aria-hidden="true">✕</span>
-        </button>
+            <X aria-hidden="true" className="size-3" />
+        </Button>
     );
 }

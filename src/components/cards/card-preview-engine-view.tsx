@@ -4,6 +4,8 @@ import EngineViewBadgeChip from "./card-preview-engine-view-badge";
 import CardPreviewEngineTree from "./card-preview-engine-tree";
 import type { EngineViewBadge } from "~/lib/preview-body";
 import type { EngineViewTree } from "~/lib/engine-view-tree";
+import { Button } from "~/components/ui/button";
+import { ChevronDown, ChevronRight } from "lucide-react";
 
 // The "Engine view" slot (ADR 0103 §9, issue #2728), now carrying issue
 // #2704's tree. Two things are rendered from the same real `CardDefinition`:
@@ -59,19 +61,31 @@ export default function CardPreviewEngineView({
             data-engine-view-slot
             className="border-t border-border-subtle pt-2 space-y-1.5"
         >
-            <button
+            <Button
+                variant="ghost"
+                size="small"
                 type="button"
                 data-engine-view-toggle
                 aria-expanded={expanded}
                 onClick={() => setExpanded((v) => !v)}
-                className="flex w-full items-center justify-between gap-2"
+                className="w-full justify-between"
             >
                 <span className="type-label text-text-disabled">
-                    <span aria-hidden>{expanded ? "▾ " : "▸ "}</span>
+                    {expanded ? (
+                        <ChevronDown
+                            aria-hidden
+                            className="mr-1 inline size-3"
+                        />
+                    ) : (
+                        <ChevronRight
+                            aria-hidden
+                            className="mr-1 inline size-3"
+                        />
+                    )}
                     Engine view
                 </span>
                 <EngineViewBadgeChip badge={badge} />
-            </button>
+            </Button>
             {expanded && (
                 <div data-engine-view-tree>
                     {tree && <CardPreviewEngineTree tree={tree} />}

@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { acceptsShortcut, isDialogOpen } from "~/lib/keyboard-shortcuts";
 import { cyclePreviewView, previewViewsOf } from "~/lib/preview-views";
 import type { CardPreviewView } from "~/lib/preview-views";
+import { Button } from "~/components/ui/button";
 
 export type { CardPreviewMode, CardPreviewView } from "~/lib/preview-views";
 
@@ -91,24 +92,22 @@ export default function CardPreviewModeToggle({
             <div
                 role="tablist"
                 aria-label="Card preview view"
-                className="flex rounded-full bg-surface-base/70 p-0.5"
+                className="flex rounded-sm bg-surface-base/70 p-0.5"
             >
                 {views.map((m) => (
-                    <button
+                    <Button
+                        variant={mode === m ? "secondary" : "ghost"}
+                        size="small"
                         key={m}
                         type="button"
                         role="tab"
                         aria-selected={mode === m}
                         data-preview-mode={m}
                         onClick={() => onChange(m)}
-                        className={`flex-1 whitespace-nowrap rounded-full px-2 py-1 text-xs font-semibold ${
-                            mode === m
-                                ? "bg-accent-soft/50 text-parchment"
-                                : "text-text-muted hover:text-parchment"
-                        }`}
+                        className="flex-1"
                     >
                         {label(m)}
-                    </button>
+                    </Button>
                 ))}
             </div>
             {!compact && (

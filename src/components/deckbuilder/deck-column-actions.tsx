@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { MANUAL_COLUMN_LABEL_MAX } from "@convex/deckLayout";
+import { Button } from "~/components/ui/button";
+import { Check, Pencil, X } from "lucide-react";
 
 /** The one reason a Column can refuse to be deleted (ADR 0075 §2: "deletable
  *  only while empty"), shown to the player rather than left as a dead control.
@@ -67,13 +69,14 @@ export default function DeckColumnActions({
                     className="input-field w-full min-w-0 px-1 py-0 type-secondary"
                     aria-label={`Rename column ${label}`}
                 />
-                <button
+                <Button
+                    variant="ghost"
+                    size="icon-small"
                     type="submit"
-                    className="shrink-0 px-0.5 type-secondary text-text-muted hover:text-parchment"
                     aria-label={`Save name for column ${label}`}
                 >
-                    ✓
-                </button>
+                    <Check aria-hidden />
+                </Button>
             </form>
         );
     }
@@ -81,25 +84,28 @@ export default function DeckColumnActions({
     return (
         <span className="flex shrink-0 items-center gap-0.5">
             {onRename && (
-                <button
+                <Button
+                    variant="ghost"
+                    size="icon-small"
                     type="button"
                     onClick={() => {
                         setDraft(label);
                         setRenaming(true);
                     }}
-                    className="px-0.5 type-secondary text-text-muted hover:text-parchment"
                     aria-label={`Rename column ${label}`}
                     title={`Rename column ${label}`}
                 >
-                    ✎
-                </button>
+                    <Pencil aria-hidden />
+                </Button>
             )}
             {onDelete && (
-                <button
+                <Button
+                    variant="ghost"
+                    size="icon-small"
                     type="button"
                     disabled={!deletable}
                     onClick={() => onDelete(columnId)}
-                    className="px-0.5 type-secondary text-text-muted enabled:hover:text-danger-strong disabled:cursor-not-allowed disabled:opacity-40"
+                    className="enabled:hover:text-danger-strong"
                     aria-label={
                         deletable
                             ? `Delete column ${label}`
@@ -111,8 +117,8 @@ export default function DeckColumnActions({
                             : COLUMN_DELETE_BLOCKED_REASON
                     }
                 >
-                    ✕
-                </button>
+                    <X aria-hidden />
+                </Button>
             )}
         </span>
     );

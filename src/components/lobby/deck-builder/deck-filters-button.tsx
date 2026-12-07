@@ -8,7 +8,6 @@ import {
 import BottomSheet from "~/components/ui/bottom-sheet";
 import { Button } from "~/components/ui/button";
 import { useSurfaceClass } from "~/hooks/useSurfaceClass";
-import { cn } from "~/lib/utils";
 
 export interface DeckFiltersButtonProps {
     /** How many filters are applied — the badge, and `0` means no badge. */
@@ -28,9 +27,6 @@ export interface DeckFiltersButtonProps {
      *  the caller supplies the same nodes it used to hand to the header band. */
     children: ReactNode;
 }
-
-const TRIGGER_CLASS =
-    "inline-flex items-center gap-1.5 rounded-md border border-border-subtle/60 bg-surface-elevated/40 px-2.5 text-sm text-parchment transition hover:border-accent/60";
 
 /**
  * The deckbuilder's Filters ENTRY POINT (issue #2585, PRD #2405 slice 6).
@@ -91,17 +87,17 @@ export default function DeckFiltersButton({
     if (surface === "phone") {
         return (
             <>
-                <button
+                <Button
                     type="button"
+                    variant="secondary"
                     aria-label={accessibleName}
                     aria-haspopup="dialog"
                     aria-expanded={sheetOpen}
                     onClick={() => setSheetOpen(true)}
-                    style={{ minHeight: "var(--control-h)" }}
-                    className={TRIGGER_CLASS}
+                    className="min-h-[var(--control-h)]"
                 >
                     {label}
-                </button>
+                </Button>
                 <BottomSheet
                     open={sheetOpen}
                     onClose={() => setSheetOpen(false)}
@@ -135,8 +131,13 @@ export default function DeckFiltersButton({
         <Popover>
             <PopoverTrigger
                 aria-label={accessibleName}
-                style={{ minHeight: "var(--control-h)" }}
-                className={cn(TRIGGER_CLASS, "cursor-pointer")}
+                render={
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        className="min-h-[var(--control-h)]"
+                    />
+                }
             >
                 {label}
             </PopoverTrigger>

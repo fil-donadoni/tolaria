@@ -8,6 +8,7 @@ import {
 } from "@convex/matchClock";
 import { clampClockMinutes, type MatchSetup } from "~/lib/matchSetup";
 import { cn } from "~/lib/utils";
+import { Switch } from "~/components/ui/switch";
 
 export default function MatchClockField({
     on,
@@ -24,21 +25,14 @@ export default function MatchClockField({
                 Match Clock
             </span>
             <div className="flex flex-wrap items-center gap-3">
-                <button
-                    type="button"
-                    role="switch"
-                    aria-checked={on}
-                    aria-label="Match Clock"
-                    onClick={() => onChange({ clockOn: !on })}
-                    className={cn(
-                        "rounded-sm border px-3 py-1 text-xs font-medium transition",
-                        on
-                            ? "border-accent bg-accent text-surface-base"
-                            : "border-border-subtle/40 bg-surface-elevated/30 text-text hover:bg-surface-elevated/50"
-                    )}
-                >
-                    {on ? "On" : "Off"}
-                </button>
+                <span className="inline-flex min-h-[var(--touch-min)] items-center gap-2 text-xs text-text">
+                    <Switch
+                        aria-label="Match Clock"
+                        checked={on}
+                        onCheckedChange={(clockOn) => onChange({ clockOn })}
+                    />
+                    <span aria-hidden>{on ? "On" : "Off"}</span>
+                </span>
                 <label
                     className={cn(
                         "flex items-center gap-2 text-xs text-text",

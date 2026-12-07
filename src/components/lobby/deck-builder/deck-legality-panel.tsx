@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Reason } from "@convex/formats";
+import { Button } from "~/components/ui/button";
 
 interface DeckLegalityPanelProps {
     /** The Format's human-readable label, shown in the heading. */
@@ -67,15 +68,17 @@ export default function DeckLegalityPanel({
                     </ul>
                     {(hiddenCount > 0 || expanded) &&
                         reasons.length > MAX_VISIBLE_REASONS && (
-                            <button
+                            <Button
+                                variant="ghost"
+                                size="small"
                                 type="button"
                                 onClick={() => setExpanded((v) => !v)}
-                                className="self-start type-label font-semibold text-accent hover:underline"
+                                className="self-start text-accent"
                             >
                                 {expanded
                                     ? "Show fewer"
                                     : `+${hiddenCount} more`}
-                            </button>
+                            </Button>
                         )}
                 </>
             )}

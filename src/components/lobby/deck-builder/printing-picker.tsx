@@ -19,6 +19,7 @@ import { useCardPrintings } from "~/lib/useCardPrintings";
 import { useScryfallSetNames } from "~/lib/useScryfallSetNames";
 import PrintingKindChips from "./printing-kind-chips";
 import PrintingTile from "./printing-tile";
+import { Button } from "~/components/ui/button";
 
 const SET_QUERY_DEBOUNCE_MS = 250;
 
@@ -119,7 +120,9 @@ export default function PrintingPicker({
             {renderTrigger ? (
                 renderTrigger(() => handleOpenChange(true))
             ) : (
-                <button
+                <Button
+                    variant="secondary"
+                    size="small"
                     type="button"
                     onClick={(e) => {
                         // The cell's own click adds the card; this one must not.
@@ -129,11 +132,11 @@ export default function PrintingPicker({
                     aria-label={`Choose printing of ${cardName}`}
                     aria-haspopup="dialog"
                     title={`Printing: ${nameOf(selected.setCode)}`}
-                    className="flex w-full items-center justify-center gap-1 rounded-sm border border-border-subtle/40 bg-surface-elevated/40 py-0.5 type-label text-text-muted transition hover:text-parchment"
+                    className="w-full gap-1"
                 >
                     <span className="truncate">{selected.setCode}</span>
                     <ImagesIcon className="size-3 shrink-0 opacity-60" />
-                </button>
+                </Button>
             )}
             <GameDialog
                 open={open}
@@ -189,13 +192,15 @@ export default function PrintingPicker({
                     </div>
                 )}
                 {table.canLoadMore && (
-                    <button
+                    <Button
+                        variant="ghost"
+                        size="small"
                         type="button"
                         onClick={table.loadMore}
-                        className="mt-3 w-full type-secondary text-text-muted underline"
+                        className="mt-3 w-full"
                     >
                         Load more
-                    </button>
+                    </Button>
                 )}
             </GameDialog>
         </>

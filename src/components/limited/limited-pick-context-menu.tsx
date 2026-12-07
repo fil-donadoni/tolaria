@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { clampMenuPosition } from "./draft-room/draftMenuPosition";
 import type { EditingSurfaceAction } from "~/components/editing/editing-surface-action";
+import { Button } from "~/components/ui/button";
 
 export interface LimitedDraftMenuState {
     x: number;
@@ -87,19 +88,20 @@ export default function LimitedPickContextMenu({
             className="z-modal flex min-w-40 flex-col gap-[var(--menu-row-gap)] rounded-panel border border-[var(--hairline)] bg-popover p-1 text-sm text-popover-foreground shadow-md"
         >
             {state.actions.map((action) => (
-                <button
+                <Button
+                    variant="ghost"
                     key={action.label}
                     type="button"
                     role="menuitem"
                     disabled={action.disabled}
-                    className="flex min-h-[var(--menu-row-h)] w-full items-center rounded-md px-2 text-left outline-none hover:bg-accent focus-visible:bg-accent disabled:pointer-events-none disabled:opacity-50"
+                    className="min-h-[var(--menu-row-h)] w-full justify-start text-sm"
                     onClick={() => {
                         action.onSelect();
                         onClose();
                     }}
                 >
                     {action.label}
-                </button>
+                </Button>
             ))}
         </div>,
         document.body

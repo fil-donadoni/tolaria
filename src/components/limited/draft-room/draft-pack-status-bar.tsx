@@ -4,6 +4,7 @@ import { cn } from "~/lib/utils";
 import DraftPackState from "./draft-pack-state";
 import DraftSelectionActions from "./draft-selection-actions";
 import type { DraftSnapStop } from "./draftSnapStops";
+import { Button } from "~/components/ui/button";
 
 /**
  * The PORTRAIT pack strip (issue #2588, ADR 0101 §6) — "the pack pane's last
@@ -80,18 +81,18 @@ export default function DraftPackStatusBar({
                     <span className="flex-1" />
                     {densityToggle}
                     {onPool && (
-                        <button
+                        <Button
+                            variant="ghost"
                             type="button"
                             data-slot="draft-back-to-pack"
                             onClick={(event) => {
                                 event.stopPropagation();
                                 onOpenPack();
                             }}
-                            style={{ minHeight: "var(--control-h)" }}
-                            className="shrink-0 type-secondary font-medium text-accent-strong"
+                            className="min-h-[var(--control-h)] text-accent-strong"
                         >
                             tap: back to pack
-                        </button>
+                        </Button>
                     )}
                 </div>
             )}

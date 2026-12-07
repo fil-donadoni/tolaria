@@ -3,6 +3,7 @@ import { MANA_COLORS } from "@convex/gre/constants";
 import BottomSheet from "~/components/ui/bottom-sheet";
 import ManaSymbol from "~/components/cards/mana-symbol";
 import { cn } from "~/lib/utils";
+import { Button } from "~/components/ui/button";
 
 export interface ZoneColorFilterSheetProps {
     open: boolean;
@@ -37,16 +38,14 @@ export default function ZoneColorFilterSheet({
                 {MANA_COLORS.map((color) => {
                     const active = value.has(color);
                     return (
-                        <button
+                        <Button
+                            variant="ghost"
+                            size="icon-large"
                             key={color}
                             type="button"
                             onClick={() => onToggle(color)}
-                            style={{
-                                minHeight: "var(--control-h)",
-                                minWidth: "var(--control-h)",
-                            }}
                             className={cn(
-                                "flex items-center justify-center rounded-full transition",
+                                "text-text",
                                 active
                                     ? "filter-chip-active"
                                     : "filter-chip-inactive"
@@ -55,7 +54,7 @@ export default function ZoneColorFilterSheet({
                             aria-label={`${zoneLabel} colour ${color}`}
                         >
                             <ManaSymbol symbol={color} className="size-6" />
-                        </button>
+                        </Button>
                     );
                 })}
             </div>

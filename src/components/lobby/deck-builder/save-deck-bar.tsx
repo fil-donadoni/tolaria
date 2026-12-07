@@ -107,10 +107,8 @@ export default function SaveDeckBar({
                 <Button
                     type="button"
                     variant="ghost"
-                    size="small"
                     onClick={undo.onUndo}
                     disabled={!undo.canUndo}
-                    className="md:px-4 md:py-2 md:text-sm short-viewport:px-2 short-viewport:py-1 short-viewport:text-xs"
                 >
                     Undo
                 </Button>
@@ -122,16 +120,11 @@ export default function SaveDeckBar({
                         type="button"
                         variant="destructive"
                         onClick={onDelete}
-                        className="md:px-4 md:py-2 md:text-sm short-viewport:px-2 short-viewport:py-1 short-viewport:text-xs"
                     >
                         Delete
                     </Button>
                 )}
-                <Button
-                    type="submit"
-                    variant="primary"
-                    className="md:px-4 md:py-2 md:text-sm short-viewport:px-2 short-viewport:py-1 short-viewport:text-xs"
-                >
+                <Button type="submit" variant="primary">
                     Done
                 </Button>
             </div>

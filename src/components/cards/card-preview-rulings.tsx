@@ -1,6 +1,7 @@
 import { formatOracleText } from "~/lib/oracle-text";
 import { scryfallCardPageUrl } from "~/lib/scryfallRulings";
 import useCardRulings from "~/hooks/useCardRulings";
+import { Button } from "~/components/ui/button";
 
 /** The `Rulings` view of the card preview (issue #4816, glossary **Ruling**).
  *  Mounted only while that mode is selected, so merely mounting it is the
@@ -20,13 +21,14 @@ export default function CardPreviewRulings({ printId }: { printId: string }) {
                     <p className="text-text-muted">
                         Rulings unavailable — Scryfall didn't respond.
                     </p>
-                    <button
+                    <Button
+                        variant="secondary"
+                        size="small"
                         type="button"
                         onClick={retry}
-                        className="rounded-sm bg-accent-soft/50 px-2 py-0.5 type-secondary"
                     >
                         Retry
-                    </button>
+                    </Button>
                 </div>
             )}
             {state.status === "loaded" && state.rulings.length === 0 && (

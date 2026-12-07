@@ -7,6 +7,7 @@ import ManaSymbol from "~/components/cards/mana-symbol";
 import { formatOracleText } from "~/lib/oracle-text";
 import MultiModePicker from "~/components/cards/multi-mode-picker";
 import type { ModePickerConstraint } from "~/lib/mode-picker-constraint";
+import { Button } from "~/components/ui/button";
 
 /** What the picker renders: the shared {@link ModeOption} display surface, plus
  *  the OPTIONAL colour pip. `color` lives on `SpellMode`, not on the shared
@@ -41,16 +42,12 @@ function ModeRow({
     onSelect: (id: string) => void;
 }) {
     return (
-        <button
+        <Button
+            variant="ghost"
             key={mode.id}
             type="button"
             onClick={() => onSelect(mode.id)}
-            // `border-border-strong` on hover, NOT the decorative
-            // `--hairline` pair (review finding, #2731 round 1 — the same
-            // fix `AnchoredPickerRow` got in `0671b4e8`, one function below
-            // in the shared shell): this row IS a `<button>`, so its own
-            // edge is a control boundary under WCAG 1.4.11, not decoration.
-            className="flex flex-col items-start gap-0.5 rounded-sm px-3 py-2.5 text-left hover:bg-surface-elevated border border-transparent hover:border-border-strong transition-colors cursor-pointer"
+            className="flex-col items-start gap-0.5 px-3 py-2.5 text-left font-sans tracking-normal whitespace-normal hover:border-border-strong"
         >
             <span className="flex items-center gap-1.5 type-body font-medium text-text">
                 {mode.color && (
@@ -61,7 +58,7 @@ function ModeRow({
             <span className="text-xs text-text-disabled">
                 {formatOracleText(mode.oracleText)}
             </span>
-        </button>
+        </Button>
     );
 }
 

@@ -1,8 +1,8 @@
-import { cn } from "~/lib/utils";
 import {
     DRAFT_PACK_SIZE_MODES,
     type DraftPackSizeMode,
 } from "./draftPackSizing";
+import SegmentedControl from "~/components/ui/segmented-control";
 
 /**
  * The desktop Booster's size control (issue #9166): three named intents —
@@ -17,30 +17,17 @@ export default function DraftPackSizeControl({
     onChange: (mode: DraftPackSizeMode) => void;
 }) {
     return (
-        <div
-            data-slot="draft-pack-size-control"
-            role="radiogroup"
-            aria-label="Booster card size"
-            className="flex shrink-0 overflow-hidden rounded-sm border border-border-accent/50"
-        >
-            {DRAFT_PACK_SIZE_MODES.map((m) => (
-                <button
-                    key={m.mode}
-                    type="button"
-                    role="radio"
-                    aria-checked={mode === m.mode}
-                    title={m.hint}
-                    onClick={() => onChange(m.mode)}
-                    className={cn(
-                        "min-h-[var(--control-h)] px-3 text-sm font-semibold transition-colors",
-                        mode === m.mode
-                            ? "bg-accent-strong/25 text-parchment"
-                            : "text-text-muted hover:text-parchment"
-                    )}
-                >
-                    {m.label}
-                </button>
-            ))}
+        <div data-slot="draft-pack-size-control" className="flex shrink-0">
+            <SegmentedControl
+                ariaLabel="Booster card size"
+                options={DRAFT_PACK_SIZE_MODES.map((m) => ({
+                    value: m.mode,
+                    label: m.label,
+                    hint: m.hint,
+                }))}
+                value={mode}
+                onChange={onChange}
+            />
         </div>
     );
 }

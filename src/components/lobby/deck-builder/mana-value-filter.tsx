@@ -1,4 +1,5 @@
 import { cn } from "~/lib/utils";
+import { Button } from "~/components/ui/button";
 
 const VALUES = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
@@ -18,8 +19,11 @@ export default function ManaValueFilter({
                 const active = selected.includes(v);
                 const label = v === 7 ? "7+" : String(v);
                 return (
-                    <button
+                    <Button
                         key={v}
+                        type="button"
+                        variant="ghost"
+                        size="icon-regular"
                         onClick={() => onToggle(v)}
                         // No `text-text-muted` on the inactive chip: under
                         // `.filter-chip-inactive`'s own `opacity-60` the two
@@ -28,15 +32,15 @@ export default function ManaValueFilter({
                         // The other inactive chips inherit the text colour
                         // and let the opacity alone say "off".
                         className={cn(
-                            "h-7 w-7 rounded-full text-xs transition",
+                            "text-xs",
                             active
                                 ? "filter-chip-active text-parchment"
-                                : "filter-chip-inactive"
+                                : "filter-chip-inactive text-text"
                         )}
                         aria-pressed={active}
                     >
                         {label}
-                    </button>
+                    </Button>
                 );
             })}
         </div>

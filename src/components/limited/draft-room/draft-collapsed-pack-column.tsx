@@ -4,6 +4,7 @@ import { cn } from "~/lib/utils";
 import DraftCardPile from "./draft-card-pile";
 import DraftSelectionActions from "./draft-selection-actions";
 import type { DraftPileCard } from "./draftPhonePanes";
+import { Button } from "~/components/ui/button";
 
 /**
  * The LANDSCAPE collapsed Booster (issue #2588, ADR 0101 §6) — "on swipe the
@@ -69,18 +70,18 @@ export default function DraftCollapsedPackColumn({
                     />
                 </>
             )}
-            <button
+            <Button
+                variant="ghost"
                 type="button"
                 data-slot="draft-back-to-pack"
                 onClick={(event) => {
                     event.stopPropagation();
                     onOpenPack();
                 }}
-                style={{ minHeight: "var(--control-h)" }}
-                className="shrink-0 type-secondary font-medium text-accent-strong"
+                className="min-h-[var(--control-h)] text-accent-strong"
             >
                 tap: back to pack
-            </button>
+            </Button>
         </div>
     );
 }

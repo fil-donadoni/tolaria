@@ -778,6 +778,21 @@
         filter: brightness(0.92);
     }
 
+    /* The parchment ground (issue #11628): a light tile inside the dark app
+       (the Limited hub's "New event"). Declared on the CONTAINER, so its
+       buttons stay plain `primary` / `ghost`: the primary plate inverts to
+       dark and the ghost label takes the dark ink. Disabled is still the
+       shared `control-disabled` recipe, which outranks these. */
+    .ground-parchment .btn-tone-primary {
+        background-color: var(--color-surface);
+        border-color: var(--color-surface);
+        color: var(--color-parchment);
+        box-shadow: none;
+    }
+    .ground-parchment .btn-tone-ghost {
+        color: var(--color-surface);
+    }
+
     /* The text link (issue #11624): what the retired button `link` tone
        painted, now worn by a real `<a>` / router `<Link>` — navigation is a
        link, never a button tone. Body face, muted until hovered. */

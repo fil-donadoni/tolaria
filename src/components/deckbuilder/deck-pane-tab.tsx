@@ -1,6 +1,7 @@
 import { useDroppable } from "@dnd-kit/react";
 import { cn } from "~/lib/utils";
 import type { DeckPane } from "./deckPanes";
+import { Button } from "~/components/ui/button";
 
 export interface DeckPaneTabProps {
     pane: DeckPane;
@@ -32,24 +33,23 @@ export default function DeckPaneTab({
 }: DeckPaneTabProps) {
     const { ref, isDropTarget } = useDroppable({ id: pane.dropId });
     return (
-        <button
+        <Button
+            variant="ghost"
+            size="small"
             ref={ref}
             type="button"
             role="tab"
             aria-selected={active}
             data-deck-pane-tab={pane.id}
             onClick={onSelect}
-            style={{ minHeight: "var(--control-h)" }}
             className={cn(
-                "flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-sm px-2 text-xs font-semibold transition",
-                active
-                    ? "bg-accent-soft/20 text-parchment"
-                    : "text-text-muted hover:text-parchment",
+                "min-w-[var(--touch-min)] flex-1 font-semibold",
+                active ? "bg-accent-soft/20 text-parchment" : "",
                 isDropTarget ? "ring-2 ring-inset ring-accent" : ""
             )}
         >
             <span className="truncate">{pane.label}</span>
             <span className="shrink-0 text-text-disabled">{pane.count}</span>
-        </button>
+        </Button>
     );
 }

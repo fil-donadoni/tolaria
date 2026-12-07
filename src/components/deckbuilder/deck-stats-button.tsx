@@ -6,13 +6,9 @@ import DeckStatsDialog from "./deck-stats-dialog";
 export interface DeckStatsButtonProps {
     /** The Maindeck only — see `DeckStatsDialog`. */
     mainCards: ZoneCard[];
-    /** Extra classes merged onto the button (`cn`, so a `short-viewport:`
-     *  override wins over the base `size="sm"` padding). Issue #1631 fixup
-     *  R-F6: the `SaveDeckBar` twin passes a `short-viewport:` compaction
-     *  here so it matches the row's other controls (Delete/Done) instead of
-     *  being the row's tallest item. Omitted by the header copy, which keeps
-     *  its normal size at every height. */
-    className?: string;
+    /** The shared button's declared size. The portrait bottom bar passes
+     *  `small` to match its siblings; omitted by the header copies. */
+    size?: "small" | "regular";
 }
 
 /**
@@ -29,7 +25,7 @@ export interface DeckStatsButtonProps {
  */
 export default function DeckStatsButton({
     mainCards,
-    className,
+    size,
 }: DeckStatsButtonProps) {
     const [open, setOpen] = useState(false);
 
@@ -38,7 +34,7 @@ export default function DeckStatsButton({
             <Button
                 type="button"
                 variant="ghost"
-                className={className}
+                size={size}
                 onClick={() => setOpen(true)}
             >
                 Stats

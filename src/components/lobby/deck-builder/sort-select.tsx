@@ -1,4 +1,6 @@
 import { SORT_OPTIONS, type SortDirection, type SortKey } from "./cardSort";
+import { Button } from "~/components/ui/button";
+import { ArrowDown, ArrowUp } from "lucide-react";
 
 interface SortSelectProps {
     /** Current sort key. */
@@ -38,12 +40,13 @@ export default function SortSelect({
                     </option>
                 ))}
             </select>
-            <button
+            <Button
+                variant="secondary"
+                size="icon-regular"
                 type="button"
                 onClick={() =>
                     onDirectionChange(direction === "asc" ? "desc" : "asc")
                 }
-                className="input-field px-2 py-1"
                 aria-label={
                     direction === "asc"
                         ? "Sort ascending, click to sort descending"
@@ -51,8 +54,12 @@ export default function SortSelect({
                 }
                 title={direction === "asc" ? "Ascending" : "Descending"}
             >
-                {direction === "asc" ? "↑" : "↓"}
-            </button>
+                {direction === "asc" ? (
+                    <ArrowUp aria-hidden />
+                ) : (
+                    <ArrowDown aria-hidden />
+                )}
+            </Button>
         </label>
     );
 }
