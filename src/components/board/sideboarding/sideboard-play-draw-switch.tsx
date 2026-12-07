@@ -1,4 +1,4 @@
-import { cn } from "~/lib/utils";
+import SegmentedControl from "~/components/ui/segmented-control";
 
 type PlayDraw = "play" | "draw";
 
@@ -26,30 +26,13 @@ export default function SideboardPlayDrawSwitch({
             <span className="hidden text-[11px] uppercase tracking-wide text-text-muted md:inline">
                 You lost game {lostGame} — you choose
             </span>
-            <div
-                role="radiogroup"
-                aria-label="Play or draw first"
-                className="flex rounded-lg border border-border-strong bg-surface-base p-1"
-            >
-                {OPTIONS.map((o) => (
-                    <button
-                        key={o.value}
-                        type="button"
-                        role="radio"
-                        aria-checked={value === o.value}
-                        disabled={disabled}
-                        onClick={() => onChange(o.value)}
-                        className={cn(
-                            "flex-1 rounded-md px-4 py-1.5 text-sm font-medium transition-colors md:min-w-28",
-                            value === o.value
-                                ? "bg-surface-elevated text-parchment shadow-[inset_0_0_0_1px_var(--color-accent)]"
-                                : "text-text-muted hover:text-parchment"
-                        )}
-                    >
-                        {o.label}
-                    </button>
-                ))}
-            </div>
+            <SegmentedControl
+                options={OPTIONS}
+                value={value}
+                onChange={onChange}
+                ariaLabel="Play or draw first"
+                disabled={disabled}
+            />
         </div>
     );
 }

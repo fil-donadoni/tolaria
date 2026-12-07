@@ -1,3 +1,4 @@
+import { Button } from "~/components/ui/button";
 import { useState } from "react";
 import { Flag, Layers, Menu } from "lucide-react";
 import { useGameContext } from "~/hooks/useGameContext";
@@ -180,29 +181,30 @@ export default function ControllerLandscapeStrip({
                 {/* `h-11`/`w-11` (44px, #1770 mobile QA sweep): both were
                     `h-9`/`w-9` (36px), below the touch-target floor. */}
                 <div className="flex items-center gap-1.5">
-                    <button
+                    <Button
                         type="button"
                         onClick={() => setPanelOpen((v) => !v)}
                         aria-label="Toggle phase list"
                         aria-expanded={panelOpen}
-                        className={`flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full border border-border-strong bg-surface-base/85 px-2 text-[11px] font-semibold shadow-lg backdrop-blur-md transition-colors ${
-                            panelOpen ? "text-accent-strong" : "text-text-muted"
-                        }`}
+                        variant={panelOpen ? "primary" : "secondary"}
+                        size="large"
+                        className="min-w-0 flex-1"
                     >
                         <Flag className="h-3.5 w-3.5 shrink-0" aria-hidden />
                         <span className="truncate">
                             T{turn} · {phaseGroupLabel(phase)}
                         </span>
-                    </button>
+                    </Button>
 
-                    <button
+                    <Button
                         type="button"
                         onClick={onOpenMenu}
                         aria-label="Open game menu"
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border-strong bg-surface-base/85 text-text-muted shadow-lg backdrop-blur-md transition-colors hover:text-text"
+                        variant="secondary"
+                        size="icon-large"
                     >
                         <Menu className="h-4 w-4" aria-hidden />
-                    </button>
+                    </Button>
                 </div>
 
                 {/* Bug-report trigger (issue #3419), right under the game-menu
@@ -217,7 +219,7 @@ export default function ControllerLandscapeStrip({
                 {/* Stack toggle (issue #2589) — mounted only while the stack
                     is non-empty, same gate `StackChip` uses in portrait. */}
                 {stackItems.length > 0 && (
-                    <button
+                    <Button
                         type="button"
                         onClick={() => {
                             if (stackAutoCollapsedForBoardTap) return;
@@ -226,15 +228,15 @@ export default function ControllerLandscapeStrip({
                         aria-label="Toggle stack"
                         aria-expanded={stackOpen}
                         data-testid="chip-stack"
-                        className={`flex h-11 w-full items-center justify-center gap-1.5 rounded-full border border-border-strong bg-surface-base/85 px-2 text-[11px] font-semibold shadow-lg backdrop-blur-md transition-colors ${
-                            stackOpen ? "text-accent-strong" : "text-text-muted"
-                        }`}
+                        variant={stackOpen ? "primary" : "secondary"}
+                        size="large"
+                        className="w-full"
                     >
                         <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden />
                         <span className="truncate">
                             Stack ({stackItems.length})
                         </span>
-                    </button>
+                    </Button>
                 )}
 
                 <ControllerStripCommandStack slots={slots} />
