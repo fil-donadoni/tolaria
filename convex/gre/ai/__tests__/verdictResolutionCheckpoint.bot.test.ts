@@ -511,7 +511,8 @@ describe("Subtlety's top-or-bottom pick lowers as the trigger's checkpoint (CR 6
         if (!outcome.ok) {
             throw new Error(`refused ${outcome.kind}: ${outcome.error}`);
         }
-        const entry = outcome.lowered.spec.stack?.at(-1);
+        const stack = outcome.lowered.spec.stack!;
+        const entry = stack[stack.length - 1];
         expect(entry?.resolution?.step).toBe(item.resolutionStep);
         expect(outcome.lowered.candidates).toHaveLength(2);
 
