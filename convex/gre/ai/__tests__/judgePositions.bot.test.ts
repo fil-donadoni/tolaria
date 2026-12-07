@@ -18,8 +18,20 @@ import type { Move } from "../../moves";
 const MUST = BLADE_SCENARIOS.filter((s) => s.tier === "must");
 const VERDICTS = verdictsFromRegistry(MUST).verdicts;
 
+// One rendering per verdict, shared by the sweeps below: each is a real
+// position build, and the sweeps read the same rows.
+const ROWS = new Map<string, ReturnType<typeof judgePositionOf>>();
+function rowOf(verdict: Verdict): ReturnType<typeof judgePositionOf> {
+    let row = ROWS.get(verdict.id);
+    if (!row) {
+        row = judgePositionOf(verdict);
+        ROWS.set(verdict.id, row);
+    }
+    return row;
+}
+
 function rendered(verdict: Verdict): JudgePosition {
-    const row = judgePositionOf(verdict);
+    const row = rowOf(verdict);
     if ("error" in row) throw new Error(`${verdict.id}: ${row.error}`);
     return row;
 }
@@ -29,7 +41,7 @@ describe("judgePositionOf — the position a model reads", () => {
         let checked = 0;
         for (let i = 0; i < VERDICTS.length; i++) {
             const verdict = VERDICTS[i];
-            const row = judgePositionOf(verdict);
+            const row = rowOf(verdict);
             if ("error" in row) continue;
             const covered = row.candidates
                 .flatMap((c) => c.verdictIndexes)
@@ -47,6 +59,21 @@ describe("judgePositionOf — the position a model reads", () => {
         }
         // The sweep must have read real positions, not skipped them all.
         expect(checked).toBeGreaterThan(VERDICTS.length / 2);
+    }, 600_000);
+
+    it("never names a seat by the harness's name, and never shows a move key (issue #11967)", () => {
+        let roles = 0;
+        for (const verdict of VERDICTS) {
+            const row = rowOf(verdict);
+            if ("error" in row) continue;
+            for (const { label } of row.candidates) {
+                expect(label).not.toMatch(/Blade P[12]/);
+                expect(label).not.toContain('{"');
+                if (/\b(you|the opponent)\b/.test(label)) roles++;
+            }
+        }
+        // The sweep must have shown seats by role somewhere, not none at all.
+        expect(roles).toBeGreaterThan(0);
     }, 600_000);
 
     it("shows the deciding seat its own hand and the opponent's only as a count", () => {
@@ -96,51 +123,75 @@ describe("judgeCandidatesOf — what tells candidates apart", () => {
     const pass = { kind: "pass" } as Move;
     const verdict = {
         answer: { kind: "right" as const, rightIndexes: [1] },
-        candidates: [
-            { key: "a", description: "attack with the 2/2" },
-            { key: "b", description: "attack with the 3/3" },
-            { key: "c", description: "hold back" },
-        ],
     };
+    const none = () => [];
 
     it("collapses twins into one shown candidate graded as its first member", () => {
         const shown = judgeCandidatesOf(
             verdict,
             [pass, pass, pass],
             () => "attack",
-            () => "same"
+            () => "same",
+            none
         );
         expect(shown).toHaveLength(1);
         expect(shown[0].verdictIndexes).toEqual([0, 1, 2]);
         expect(shown[0].agrees).toBe(false);
     });
 
-    it("labels identical texts by their recorded description", () => {
+    it("tells identical texts apart by the facts they do not share, in words (issue #11967)", () => {
         let n = 0;
+        const details = [
+            ["tapping Forest, Island", "sacrifice Goblin"],
+            ["tapping Island, Forest", "sacrifice Goblin"],
+            ["tapping Forest, Island", "sacrifice Elf"],
+        ];
+        let d = 0;
         const shown = judgeCandidatesOf(
             verdict,
             [pass, pass, pass],
-            () => "attack",
-            () => String(n++)
+            () => "cast Fireblast",
+            () => String(n++),
+            () => details[d++]
         );
         expect(shown.map((c) => c.label)).toEqual([
-            "attack (attack with the 2/2)",
-            "attack (attack with the 3/3)",
-            "attack (hold back)",
+            "cast Fireblast (tapping Forest, Island; sacrifice Goblin)",
+            "cast Fireblast (tapping Island, Forest; sacrifice Goblin)",
+            "cast Fireblast (tapping Forest, Island; sacrifice Elf)",
         ]);
         expect(shown.map((c) => c.agrees)).toEqual([false, true, false]);
     });
 
+    it("shows candidates nothing visible tells apart as one, graded as the first (issue #11967)", () => {
+        let n = 0;
+        const shown = judgeCandidatesOf(
+            verdict,
+            [pass, pass, pass],
+            () => "cast Shock → the opponent",
+            () => String(n++),
+            () => ["tapping Mountain"]
+        );
+        expect(shown).toEqual([
+            {
+                label: "cast Shock → the opponent",
+                verdictIndexes: [0, 1, 2],
+                agrees: false,
+            },
+        ]);
+    });
+
     it("grades an alternative a Preferred grade accepts as agreement (PRD issue #11330 story 5)", () => {
         let n = 0;
+        let l = 0;
         const shown = judgeCandidatesOf(
             {
                 ...verdict,
                 reading: { grade: "preferred", acceptedIndexes: [2] },
             },
             [pass, pass, pass],
-            () => "attack",
-            () => String(n++)
+            () => `attack ${l++}`,
+            () => String(n++),
+            none
         );
         expect(shown.map((c) => c.agrees)).toEqual([false, true, true]);
     });

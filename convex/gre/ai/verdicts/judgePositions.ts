@@ -9,12 +9,14 @@
 // are read against the same answer. Interchangeable twins are shown once, as
 // the Bot's own candidate set collapses them; a pick of a collapsed group is
 // graded as its first member, the rule `searchVerdict` matches a search pick
-// by. Two candidates whose text is still identical carry what tells them
-// apart.
+// by.
+//
+// The labels are the READER's (`readerLabel.ts`, issue #11967): modes in
+// words, seats by role ("you" / "the opponent"), and two candidates that
+// still read the same told apart by what differs at the table — never by a
+// move key or JSON. What nothing visible tells apart is shown once.
 
-import { describeMove } from "../../describeMove";
 import type { Move } from "../../moves";
-import { moveKey } from "../../search";
 import { seatPlayerId } from "../blade/matcher";
 import { makeInterchangeableKeyer } from "../interchangeable";
 import { verdictDecisionClass } from "./coverage";
@@ -27,14 +29,23 @@ import type {
     JudgePositionError,
 } from "./judgePosition";
 import { buildVerdictState } from "./position";
+import {
+    readerMoveDetails,
+    readerMoveLabel,
+    withSeatsNamedForReader,
+} from "./readerLabel";
 import type { Verdict } from "./types";
 
-/** The shown candidates of `moves`: twins collapsed, labels made distinct. */
+/** The shown candidates of `moves`: twins collapsed, labels made distinct.
+ *  `detailsOf` lists a move's human-visible facts (`readerMoveDetails`):
+ *  same-reading candidates show the ones they do not share, and candidates
+ *  that read the same even then are one candidate to a reader. */
 export function judgeCandidatesOf(
-    verdict: Pick<Verdict, "answer" | "reading" | "candidates">,
+    verdict: Pick<Verdict, "answer" | "reading">,
     moves: readonly Move[],
     labelOf: (move: Move) => string,
-    collapse: (move: Move) => string
+    collapse: (move: Move) => string,
+    detailsOf: (move: Move) => readonly string[]
 ): JudgeCandidate[] {
     const groups = new Map<string, number[]>();
     for (let i = 0; i < moves.length; i++) {
@@ -46,25 +57,39 @@ export function judgeCandidatesOf(
     const shown = [...groups.values()].map((indexes) => ({
         label: labelOf(moves[indexes[0]]),
         verdictIndexes: indexes,
-        agrees: agreesWithVerdict(verdict, indexes[0]),
     }));
-    // Identical text would make the choice unreadable: tell them apart by the
-    // recorded description, then by the move's own key.
-    const first = shown.map((c) => c.label);
-    for (let i = 0; i < shown.length; i++) {
-        if (first.filter((l) => l === first[i]).length < 2) continue;
-        const recorded = verdict.candidates[shown[i].verdictIndexes[0]];
-        if (recorded && recorded.description !== first[i]) {
-            shown[i].label = `${first[i]} (${recorded.description})`;
-        }
-    }
-    const second = shown.map((c) => c.label);
-    for (let i = 0; i < shown.length; i++) {
-        if (second.filter((l) => l === second[i]).length < 2) continue;
-        shown[i].label =
-            `${second[i]} [${moveKey(moves[shown[i].verdictIndexes[0]])}]`;
-    }
-    return shown;
+    // Identical text would make the choice unreadable: name what differs.
+    const sameText = new Map<string, number[]>();
+    shown.forEach((c, i) => {
+        sameText.set(c.label, (sameText.get(c.label) ?? []).concat(i));
+    });
+    sameText.forEach((members) => {
+        if (members.length < 2) return;
+        const details = members.map((i) =>
+            detailsOf(moves[shown[i].verdictIndexes[0]])
+        );
+        members.forEach((i, k) => {
+            const own = details[k].filter(
+                (d) => !details.every((other) => other.includes(d))
+            );
+            if (own.length > 0) {
+                shown[i].label = `${shown[i].label} (${own.join("; ")})`;
+            }
+        });
+    });
+    // Still the same text: nothing a reader can see tells them apart.
+    const merged = new Map<string, number[]>();
+    shown.forEach((c) => {
+        merged.set(
+            c.label,
+            (merged.get(c.label) ?? []).concat(c.verdictIndexes)
+        );
+    });
+    return [...merged.entries()].map(([label, verdictIndexes]) => ({
+        label,
+        verdictIndexes,
+        agrees: agreesWithVerdict(verdict, verdictIndexes[0]),
+    }));
 }
 
 /** `verdict` rendered for the model, or why it cannot be. */
@@ -79,6 +104,8 @@ export function judgePositionOf(
         if ("error" in resolved) {
             return { verdictId: verdict.id, error: resolved.error };
         }
+        // The seats as the reader knows them, never the harness's names.
+        const reader = withSeatsNamedForReader(state, seatId);
         const deckKnowledge = (verdict.deckKnowledge ?? []).map((k) => ({
             playerId: seatPlayerId(state, k.seat),
             cards: k.cards,
@@ -91,8 +118,9 @@ export function judgePositionOf(
             candidates: judgeCandidatesOf(
                 verdict,
                 resolved.moves,
-                (move) => describeMove(move, state),
-                makeInterchangeableKeyer(state)
+                (move) => readerMoveLabel(move, reader),
+                makeInterchangeableKeyer(state),
+                (move) => readerMoveDetails(move, reader)
             ),
         };
     } catch (error) {

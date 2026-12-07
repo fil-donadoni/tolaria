@@ -53,7 +53,8 @@ function playerLabel(state: GameState, id: string): string {
     return state.players.find((p) => p.id === id)?.name ?? id;
 }
 
-function targetLabel(state: GameState, t: TargetSelection): string {
+/** A target named as a trace reads it: a player by name, a card by its name. */
+export function targetLabel(state: GameState, t: TargetSelection): string {
     switch (t.type) {
         case "player":
             return playerLabel(state, t.id);
