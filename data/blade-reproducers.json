@@ -6278,6 +6278,99 @@
             }
         ]
     },
+    "sacrifice mana alternative: sacrifices Tinder Farm for the {W} that casts Armadillo Cloak": {
+        "cards": [
+            {
+                "name": "Tinder Farm",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Mountain",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Mountain",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Swamp",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Urborg Volcano",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Penumbra Bobcat",
+                "owner": "me",
+                "zone": "battlefield",
+                "summoningSick": false
+            },
+            {
+                "name": "Divine Light",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Armadillo Cloak",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Quirion Explorer",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Swamp",
+                "owner": "opp",
+                "zone": "battlefield",
+                "tapped": true
+            },
+            {
+                "name": "Swamp",
+                "owner": "opp",
+                "zone": "battlefield",
+                "tapped": true
+            },
+            {
+                "name": "Swamp",
+                "owner": "opp",
+                "zone": "battlefield",
+                "tapped": true
+            },
+            {
+                "name": "Ana Disciple",
+                "owner": "opp",
+                "zone": "battlefield",
+                "summoningSick": false
+            }
+        ],
+        "phase": "PRECOMBAT_MAIN",
+        "turn": 16,
+        "landCount": 0,
+        "libraryCount": 20
+    },
     "sacrifice outlet: Goblin Bombardment takes the blocked creature before it dies": null,
     "sacrifice sign NEGATIVE CONTROL: still casts a genuine edict": {
         "cards": [
