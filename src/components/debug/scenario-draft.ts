@@ -76,6 +76,9 @@ export type CardDraft = {
     /** Carried opaquely like the four above: CR 701.58a — which face-down
      *  body `faceDown` stages (a cloaked 2/2 with ward {2}). */
     cloaked?: boolean;
+    /** Carried opaquely like the five above: CR 712.8e — a nonmodal
+     *  double-faced card staged back face up. */
+    transformed?: boolean;
 };
 
 /** A fresh, empty card row (defaults to a battlefield permanent the player
@@ -143,6 +146,7 @@ export function cardToDraft(card: ScenarioCard): CardDraft {
         madnessExiled: card.madnessExiled,
         adventured: card.adventured,
         cloaked: card.cloaked,
+        transformed: card.transformed,
     };
 }
 
@@ -207,6 +211,7 @@ export function draftToCard(draft: CardDraft): ScenarioCard {
     if (draft.madnessExiled) card.madnessExiled = true;
     if (draft.adventured) card.adventured = true;
     if (draft.cloaked) card.cloaked = true;
+    if (draft.transformed) card.transformed = true;
 
     return card;
 }
