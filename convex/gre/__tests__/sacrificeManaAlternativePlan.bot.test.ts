@@ -20,6 +20,7 @@ import type { CardInstanceState, GameState } from "../state";
 
 const TINDER_FARM = getCardByName("Tinder Farm").id;
 const FOREST = getCardByName("Forest").id;
+const CITY_OF_BRASS = getCardByName("City of Brass").id; // {T}: one of any color
 const BOBCAT = getCardByName("Penumbra Bobcat").id;
 const CLOAK = getCardByName("Armadillo Cloak").id; // {1}{G}{W} Aura
 const BOLT = getCardByName("Lightning Bolt").id; // {R}
@@ -80,16 +81,24 @@ describe("a sacrifice mana alternative behind a plain {T} option (CR 605.3a, iss
     });
 
     it("the planner keeps Tinder Farm when the plain taps already pay", () => {
+        // {1}{W} off Tinder Farm + City of Brass: the farm's {R}{W} alone covers
+        // both pips in ONE tap, so a planner that weighed the sacrifice like any
+        // other option takes it. The plain taps pay too (City's {W}, the
+        // farm's {G}), and the land must survive.
         const state = position(
-            [permanent(TINDER_FARM, "farm"), permanent(FOREST, "f1")],
+            [permanent(TINDER_FARM, "farm"), permanent(CITY_OF_BRASS, "city")],
             CLOAK
         );
-        const plan = planManaPayment(state, state.players[0], { X: 1, G: 1 });
+        const plan = planManaPayment(state, state.players[0], { X: 1, W: 1 });
         expect(plan).not.toBeNull();
-        // Index-free = the primary {G} option; any index names the sacrifice.
-        expect(plan!.every((tap) => tap.manaChoiceIndex === undefined)).toBe(
-            true
-        );
+        expect(plan!.map((tap) => tap.cardInstanceId).sort()).toEqual([
+            "city",
+            "farm",
+        ]);
+        // The farm taps index-free = its primary {G}; an index names the sacrifice.
+        expect(
+            plan!.find((tap) => tap.cardInstanceId === "farm")?.manaChoiceIndex
+        ).toBeUndefined();
     });
 
     it("the census and the Bot both offer a cast only the sacrifice pays", () => {
