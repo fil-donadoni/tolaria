@@ -535,8 +535,9 @@ describe("LibraryOrderPicker", () => {
             />
         );
         const btn = getByLabelText("Minimize choice dialog");
-        expect(btn.className).toContain("h-11");
-        expect(btn.className).toContain("w-11");
+        // The shared icon button's `--touch-min` floor (issue #11627).
+        expect(btn.className).toContain("min-h-[var(--touch-min)]");
+        expect(btn.className).toContain("min-w-[var(--touch-min)]");
     });
 
     // CR 404.3 (issue #9554) — the graveyard arrangement mode: one "Top of

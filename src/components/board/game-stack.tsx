@@ -1,3 +1,4 @@
+import { Button } from "~/components/ui/button";
 import { useContext, useEffect, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useMutation } from "convex/react";
@@ -415,7 +416,7 @@ export default function GameStack({
                         handlers={dragHandlers}
                         action={
                             onToggleCollapse && (
-                                <button
+                                <Button
                                     type="button"
                                     onClick={onToggleCollapse}
                                     disabled={
@@ -429,14 +430,15 @@ export default function GameStack({
                                     }
                                     aria-expanded={!folded}
                                     data-testid="stack-collapse-toggle"
-                                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border border-border-strong text-text-muted transition-colors hover:text-parchment disabled:opacity-40"
+                                    variant="ghost"
+                                    size="icon-small"
                                 >
                                     {folded ? (
                                         <ChevronDown className="h-3 w-3" />
                                     ) : (
                                         <ChevronUp className="h-3 w-3" />
                                     )}
-                                </button>
+                                </Button>
                             )
                         }
                     />
@@ -536,14 +538,15 @@ export default function GameStack({
                                     );
                                 })}
                                 {hidden > 0 && (
-                                    <button
+                                    <Button
                                         type="button"
-                                        className="rounded-sm border border-border-subtle px-2 py-1 text-center text-[10px] text-accent-strong hover:bg-accent-soft/20"
                                         onClick={() => setExpanded(true)}
                                         onMouseEnter={() => setExpanded(true)}
+                                        variant="ghost"
+                                        size="small"
                                     >
                                         ▾ {hidden} more below
-                                    </button>
+                                    </Button>
                                 )}
                             </div>
                         </>

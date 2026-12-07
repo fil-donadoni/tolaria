@@ -1,3 +1,4 @@
+import { Button } from "~/components/ui/button";
 import { X } from "lucide-react";
 import type { SideboardPoolRow } from "~/lib/sideboard-pool";
 import { cn } from "~/lib/utils";
@@ -28,16 +29,17 @@ export default function SideboardChangeChip({
                 {row.delta > 0 ? `+${row.delta}` : `−${-row.delta}`}
             </span>
             <span className="max-w-40 truncate">{row.name}</span>
-            <button
+            <Button
+                variant="ghost"
+                size="icon-small"
                 type="button"
                 onClick={() => onUndo(row)}
                 disabled={disabled}
                 aria-label={label}
                 title={label}
-                className="flex size-5 items-center justify-center rounded-full opacity-70 transition-colors hover:bg-current/20 hover:opacity-100 disabled:pointer-events-none"
             >
                 <X className="size-3" strokeWidth={2.5} />
-            </button>
+            </Button>
         </span>
     );
 }

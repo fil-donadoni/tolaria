@@ -1,3 +1,4 @@
+import { Button } from "~/components/ui/button";
 import { useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
@@ -72,7 +73,9 @@ export default function EnlistChoicePanel({
                                         pair.enlistedId === partner.id
                                 );
                                 return (
-                                    <button
+                                    <Button
+                                        size="small"
+                                        variant={on ? "primary" : "secondary"}
                                         key={partner.id}
                                         disabled={busy}
                                         aria-pressed={on}
@@ -82,11 +85,6 @@ export default function EnlistChoicePanel({
                                                 partner.id
                                             )
                                         }
-                                        className={`px-2 py-1 rounded border disabled:opacity-40 disabled:cursor-not-allowed ${
-                                            on
-                                                ? "bg-signal-self/40 border-signal-self"
-                                                : "bg-surface-elevated border-border-subtle"
-                                        }`}
                                     >
                                         {on ? "✓ " : ""}
                                         {
@@ -94,7 +92,7 @@ export default function EnlistChoicePanel({
                                                 displayCardId(partner)
                                             ).name
                                         }
-                                    </button>
+                                    </Button>
                                 );
                             })}
                         </div>

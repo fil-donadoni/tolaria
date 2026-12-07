@@ -1,3 +1,4 @@
+import { Button } from "~/components/ui/button";
 import type { CardInstance, Combat, Player } from "~/types/game";
 import type { EmblemInstance } from "@convex/cards/types";
 import type { ContinuousEffect } from "@convex/gre/continuousEffects";
@@ -60,7 +61,9 @@ function DamageRow({
                 was `w-6 h-6` (24px). Flex-centred rather than `leading-6`
                 (tuned to the old fixed height) so the glyph stays centred at
                 the new size. */}
-            <button
+            <Button
+                variant="secondary"
+                size="icon-large"
                 disabled={decDisabled}
                 onClick={(e) => {
                     e.stopPropagation();
@@ -75,12 +78,13 @@ function DamageRow({
                         },
                     });
                 }}
-                className="flex w-11 h-11 items-center justify-center bg-surface-elevated hover:bg-surface-elevated/80 rounded disabled:opacity-40 disabled:hover:bg-surface-elevated"
             >
                 -
-            </button>
+            </Button>
             <span className="w-6 text-center font-mono">{dmg}</span>
-            <button
+            <Button
+                variant="secondary"
+                size="icon-large"
                 disabled={incDisabled}
                 onClick={(e) => {
                     e.stopPropagation();
@@ -95,10 +99,9 @@ function DamageRow({
                         },
                     });
                 }}
-                className="flex w-11 h-11 items-center justify-center bg-surface-elevated hover:bg-surface-elevated/80 rounded disabled:opacity-40 disabled:hover:bg-surface-elevated"
             >
                 +
-            </button>
+            </Button>
         </div>
     );
 }

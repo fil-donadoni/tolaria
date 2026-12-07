@@ -29,16 +29,17 @@ export default function ControllerPodActionList({
         <div className="flex flex-col gap-1.5">
             {actions.map((action) =>
                 action.pill ? (
-                    <button
+                    <Button
                         key={action.key}
                         type="button"
                         data-controller-primary={primaryMark(action)}
                         onClick={action.onClick}
                         disabled={action.disabled}
-                        className="rounded-sm border border-border-strong bg-surface-elevated px-3 py-2 text-center text-xs text-text-muted shadow-md transition-colors hover:text-text disabled:cursor-default disabled:opacity-70"
+                        variant="secondary"
+                        size="regular"
                     >
                         {action.label}
-                    </button>
+                    </Button>
                 ) : (
                     <Button
                         key={action.key}

@@ -1,35 +1,11 @@
+import { withSymbols } from "~/lib/oracle-text";
+import { Button } from "~/components/ui/button";
 import { FastForward, Hand } from "lucide-react";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
 import { HOTKEYS } from "~/lib/hotkeys";
 import { usePrimaryClickGuard } from "~/hooks/usePrimaryClickGuard";
 import type { ControllerCommandSlots } from "~/lib/controller-action-slots";
-import {
-    CONTROLLER_PRIMARY_TONE,
-    CONTROLLER_SECONDARY_TONE,
-} from "~/lib/controller-action-tone";
-
-/** Shared geometry for the centre slot. Every state — actionable CTA, status
- *  pill, or the disabled placeholder — renders at exactly this size, which is
- *  what makes the row shift-free as priority changes. `min-w-` is a FLOOR, not
- *  a fixed width: the slot may grow with a long label, and on a narrow viewport
- *  flex-shrink pulls it back down (never below the floor) while `truncate`
- *  ellipsises the label — so it can never push Pass Turn off-screen. */
-const CENTRE_SLOT = "h-11 min-w-[11rem] rounded-full px-6";
-
-/** The quiet siblings of the ivory plate (ADR 0103 §3, issue #2727): a 1px
- *  edge over the base surface. Pass Turn used to be a `danger`-edged circle,
- *  which read as a warning for the single most routine action on the board;
- *  in v4 it is a plain edge, and the one loud control in the row is the plate.
- *
- *  `border-strong`, NOT the decorative `--hairline` pair the ADR's prose calls
- *  these (round-2 review, and the same call PR #2827 made for `.btn-base` /
- *  `.segment-pill`): `--hairline-strong` is ivory/30 = 2.37:1 on `surface`,
- *  under WCAG 1.4.11's 3:1 for a CONTROL boundary, and this edge is the only
- *  thing bounding the pill. `--color-border-strong` is 3.38:1 and reads the
- *  same at a glance. Panels, dividers and plaques — decoration — keep the
- *  translucent pair. See `src/index.css` around `.btn-base`. */
-const EDGE_PILL =
-    "border border-border-strong bg-surface-base/85 backdrop-blur-md";
+import { controllerSecondaryVariant } from "~/lib/controller-action-tone";
 
 /** The command row floating above the portrait tab bar (variant D, #1759).
  *
@@ -70,17 +46,19 @@ export default function ControllerCommandRow({
                 the touch-target floor the primary slot and Pass Turn already
                 meet below. */}
             {secondary.map((action) => (
-                <button
+                <Button
                     key={action.key}
                     type="button"
                     onClick={action.onClick}
                     disabled={action.disabled}
-                    className={`h-11 min-w-0 max-w-full truncate rounded-full border px-4 text-xs font-semibold shadow-lg backdrop-blur-md transition-opacity disabled:opacity-40 ${
-                        CONTROLLER_SECONDARY_TONE[action.tone]
-                    }`}
+                    variant={controllerSecondaryVariant(action.tone)}
+                    size="large"
+                    className="min-w-0 max-w-full shrink"
                 >
-                    {action.label}
-                </button>
+                    <span className="min-w-0 truncate">
+                        {withSymbols(action.label)}
+                    </span>
+                </Button>
             ))}
 
             {/* The primary group: centre slot + Pass Turn, kept on one line so
@@ -99,27 +77,33 @@ export default function ControllerCommandRow({
                 game surfaces promise (issue #3651), and its value says which
                 of the two the screen is showing. */}
                 {!primary && statusPill ? (
-                    <button
+                    <Button
                         type="button"
                         data-controller-primary="status"
                         onClick={guardClick(statusPill.onClick)}
                         disabled={statusPill.disabled}
-                        className={`${CENTRE_SLOT} ${EDGE_PILL} flex items-center justify-center truncate text-display text-sm text-text-muted shadow-lg disabled:opacity-70`}
+                        variant="secondary"
+                        size="large"
+                        className="min-w-44 shrink"
                     >
-                        {statusPill.label}
-                    </button>
+                        <span className="min-w-0 truncate">
+                            {withSymbols(statusPill.label)}
+                        </span>
+                    </Button>
                 ) : (
-                    <button
+                    <Button
                         type="button"
                         data-controller-primary="action"
                         onClick={guardClick(primary?.onClick)}
                         disabled={!primary || primary.disabled}
-                        className={`${CENTRE_SLOT} truncate text-display text-sm shadow-[0_4px_18px_rgba(0,0,0,0.45)] transition-all disabled:opacity-40 disabled:shadow-none ${
-                            CONTROLLER_PRIMARY_TONE[primary?.tone ?? "primary"]
-                        }`}
+                        variant={primary?.tone ?? "primary"}
+                        size="large"
+                        className="min-w-44 shrink"
                     >
-                        {primary?.label ?? "Pass"}
-                    </button>
+                        <span className="min-w-0 truncate">
+                            {withSymbols(primary?.label ?? "Pass")}
+                        </span>
+                    </Button>
                 )}
 
                 {/* Icon-only: the name and the keycap ride in the tooltip
@@ -129,15 +113,16 @@ export default function ControllerCommandRow({
                     label="Pass Turn"
                     hotkey={HOTKEYS.passTurn}
                     trigger={
-                        <button
+                        <Button
                             type="button"
                             aria-label="Pass Turn"
                             onClick={passTurn?.onClick}
                             disabled={!passTurn || passTurn.disabled}
-                            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${EDGE_PILL} text-text-muted shadow-lg transition-colors hover:text-text disabled:opacity-40`}
+                            variant="secondary"
+                            size="icon-large"
                         >
                             <FastForward className="h-4 w-4" aria-hidden />
-                        </button>
+                        </Button>
                     }
                 />
 
@@ -147,17 +132,18 @@ export default function ControllerCommandRow({
                     label="Pass Until Action"
                     hotkey={HOTKEYS.passUntilAction}
                     trigger={
-                        <button
+                        <Button
                             type="button"
                             aria-label="Pass Until Action"
                             onClick={passUntilAction?.onClick}
                             disabled={
                                 !passUntilAction || passUntilAction.disabled
                             }
-                            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${EDGE_PILL} text-text-muted shadow-lg transition-colors hover:text-text disabled:opacity-40`}
+                            variant="secondary"
+                            size="icon-large"
                         >
                             <Hand className="h-4 w-4" aria-hidden />
-                        </button>
+                        </Button>
                     }
                 />
             </div>
