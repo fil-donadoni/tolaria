@@ -150,8 +150,8 @@ export const PORTRAIT_NAMEPLATE_PADDING_PX = 4;
  *  line box that would otherwise take a strut from an inherited line-height).
  *  The row's height is its TALLEST child's own explicit line box: the life
  *  total's `text-lg leading-none` = 1.125rem × 1 × 16px = 18px. Name
- *  (`text-[9px] leading-none` = 9px) and each counter badge (`text-[11px]
- *  leading-none` = 11px) are both shorter, so they never grow the row —
+ *  (`type-label leading-none` = 11px) and each counter badge (`type-secondary
+ *  leading-none` = 12px) are both shorter, so they never grow the row —
  *  unlike the pre-fixup name line, which had NO `leading-*` utility and so
  *  silently inherited the ambient 1.5 line-height (`text-[10px]` rendering at
  *  15px, not 10) — finding 2 of the round-2 review. */

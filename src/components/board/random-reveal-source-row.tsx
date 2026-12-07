@@ -38,7 +38,7 @@ export default function RandomRevealSourceRow({
                 </span>
                 <span
                     data-testid="reveal-source-kind"
-                    className="mt-0.5 block rounded-sm bg-black/70 px-1 py-0.5 text-center type-label font-semibold text-text"
+                    className="-mx-1 mt-0.5 block rounded-sm bg-black/70 px-1 py-0.5 text-center type-label font-semibold text-text"
                 >
                     {sourceKindLabel(def?.types)}
                 </span>

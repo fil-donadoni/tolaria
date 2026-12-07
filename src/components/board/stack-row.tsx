@@ -235,7 +235,10 @@ export default function StackRow({
                                     />
                                 )}
                             </span>
-                            <span className="mt-0.5 block rounded-sm bg-black/70 px-1 py-0.5 text-center type-label font-semibold text-text">
+                            {/* `-mx-1`: the 11px "TRIGGERED" is wider than the
+                                art column less its padding, so the pill borrows
+                                4px of each gutter. */}
+                            <span className="-mx-1 mt-0.5 block rounded-sm bg-black/70 px-1 py-0.5 text-center type-label font-semibold text-text">
                                 {kindLabel}
                             </span>
                         </span>
