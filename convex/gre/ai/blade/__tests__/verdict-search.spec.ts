@@ -247,7 +247,10 @@ describe.runIf(RUN)("verdicts through the search (runner)", () => {
         }
         if (heldOut) expect(heldOutReceiptRefusals(rows)).toEqual([]);
         else expect(rows.length).toBe(selected.length);
-        // The run is synchronous and linear in the exam: n = 111 took 63 min
-        // on a loaded 8-core machine (issue #10855), past the old 60-min cap.
-    }, 10_800_000);
+        // No wall-clock ceiling (as the blade suite, issue #6567): the run is
+        // synchronous, so a timeout cannot interrupt it — vitest lets the body
+        // finish and then fails it for having taken long. The exam of 177
+        // took 4 h 25 min on a loaded machine (issue #11347) and tripped the
+        // old 3-hour cap after writing every row.
+    }, 0);
 });
