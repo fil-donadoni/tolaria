@@ -46676,6 +46676,16 @@
         "source": "compiled"
     },
     {
+        "name": "Hidden Ancients",
+        "scryfallId": "45f4f257-c04e-489f-8ffd-814bf075e7d1",
+        "oracleId": "dc430e1b-d57f-4035-b518-9bc2e26a6c04",
+        "firstSet": "usg",
+        "firstPrintId": "45f4f257-c04e-489f-8ffd-814bf075e7d1",
+        "firstPrintSet": "usg",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Hidden Gibbons",
         "scryfallId": "8f94da51-b4d9-4d79-9113-39f8f4a1be34",
         "oracleId": "2315b044-bfd2-40dd-a73e-4cf064b36999",
@@ -69200,6 +69210,16 @@
         "firstPrintId": "beef76b7-856e-48ab-bc73-e4f456c3a100",
         "firstPrintSet": "tmt",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Opal Caryatid",
+        "scryfallId": "3a8a2e24-c959-40a2-883d-c0114589cfe7",
+        "oracleId": "eabcb1bd-5317-4e01-8f18-94f01c12c852",
+        "firstSet": "usg",
+        "firstPrintId": "3a8a2e24-c959-40a2-883d-c0114589cfe7",
+        "firstPrintSet": "usg",
+        "rarity": "common",
         "source": "compiled"
     },
     {
