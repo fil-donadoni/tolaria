@@ -209,6 +209,74 @@ describe("lethalUnblockedDelta — a declared attack nothing can block (CR 509.1
     });
 });
 
+describe("lethalUnblockedDelta — a declared attacker no untapped creature may block (CR 509.1b, issue #12000)", () => {
+    /** An 11/11 and a 2/2 declared into 4 life, blocks not yet declared, the
+     *  defender holding three untapped 1/1s. Every untapped creature CAN
+     *  block, so the whole-board window of issue #10492 stays shut; what the
+     *  term reads is whether the BIG attacker can be blocked. */
+    function racing(phase: GameState["phase"]): GameState {
+        const state = position({
+            attackers: [
+                { power: 11, toughness: 11 },
+                { power: 2, toughness: 2 },
+            ],
+            blockers: Array.from({ length: 3 }, () => ({
+                power: 1,
+                toughness: 1,
+            })),
+            defenderLife: 4,
+            blockersConfirmed: false,
+        });
+        state.phase = phase;
+        return state;
+    }
+
+    it("fires before blocks for an attacker that can't be blocked this turn", () => {
+        for (const phase of [
+            "DECLARE_ATTACKERS",
+            "DECLARE_BLOCKERS",
+        ] as const) {
+            const state = racing(phase);
+            state.players[0].battlefield[0].cantBeBlockedThisTurn = true;
+            expect(lethalUnblockedDelta(state, DEFENDER)).toBe(-WIN_SCORE);
+            expect(lethalUnblockedDelta(state, ATTACKER)).toBe(WIN_SCORE);
+        }
+    });
+
+    it("fires before blocks for an attacker whose evasion no untapped creature beats (flying, CR 702.9b)", () => {
+        const state = racing("DECLARE_ATTACKERS");
+        state.players[0].battlefield[0].staticAbilities = ["flying"];
+        expect(lethalUnblockedDelta(state, DEFENDER)).toBe(-WIN_SCORE);
+    });
+
+    it("is zero while an untapped creature may still block the lethal attacker", () => {
+        // Same board, no evasion: one chump block on the 11/11 leaves 2.
+        expect(
+            lethalUnblockedDelta(racing("DECLARE_ATTACKERS"), DEFENDER)
+        ).toBe(0);
+        // A flyer is blockable by a flyer.
+        const state = racing("DECLARE_ATTACKERS");
+        state.players[0].battlefield[0].staticAbilities = ["flying"];
+        state.players[1].battlefield[0].staticAbilities = ["flying"];
+        expect(lethalUnblockedDelta(state, DEFENDER)).toBe(0);
+    });
+
+    it("counts only the attackers nothing can block", () => {
+        // The 2/2 is unblockable, the 11/11 is not: 2 locked in against 4
+        // life is not lethal, though the two attackers sum to 13.
+        const state = racing("DECLARE_ATTACKERS");
+        state.players[0].battlefield[1].cantBeBlockedThisTurn = true;
+        expect(lethalUnblockedDelta(state, DEFENDER)).toBe(0);
+    });
+
+    it("is zero for an unblockable attacker aimed at a planeswalker (CR 508.1a)", () => {
+        const state = racing("DECLARE_ATTACKERS");
+        state.players[0].battlefield[0].cantBeBlockedThisTurn = true;
+        state.combat!.attackTargets = { a0: "pw1" };
+        expect(lethalUnblockedDelta(state, DEFENDER)).toBe(0);
+    });
+});
+
 describe("lethalUnblockedDelta — EXACTLY ZERO off-pattern (ADR 0070 §5)", () => {
     it("is zero with no combat at all", () => {
         const state = position({
