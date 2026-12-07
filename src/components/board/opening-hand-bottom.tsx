@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { useIsPresent } from "motion/react";
 import type { CardInstance, PendingChoice } from "~/types/game";
 import { usePendingChoiceBuffer } from "~/hooks/usePendingChoiceBuffer";
 import {
@@ -17,13 +19,22 @@ export default function OpeningHandBottom({
     choice: PendingChoice;
 }) {
     const { buffer, toggle, submit, isPending } = usePendingChoiceBuffer();
+    // The buffer empties the moment the choice is answered, while the scene
+    // is still leaving: keep the last pick so only the KEPT hand is dealt down.
+    const isPresent = useIsPresent();
+    const [lastPick, setLastPick] = useState(buffer);
+    if (isPresent && lastPick !== buffer) setLastPick(buffer);
     const max = pendingChoiceMax(choice.count);
     const ready =
         !isPending && isZonePickConfirmEnabled(choice.count, buffer.length);
     return (
         <>
             <OpeningHandCards
-                cards={cards}
+                cards={
+                    isPresent
+                        ? cards
+                        : cards.filter((c) => !lastPick.includes(c.id))
+                }
                 picked={buffer}
                 onToggle={(id) => {
                     if (buffer.includes(id) || buffer.length < max) toggle(id);

@@ -21,6 +21,9 @@ import OpeningHandCards from "./opening-hand-cards";
  *  first declaration until the last card is bottomed; `OpeningHandScene` owns
  *  when that is.
  *
+ *  It sits one rung under `z-modal`, so the Game Menu, the notices, the
+ *  offline banner and the card preview all paint over it.
+ *
  *  It covers the controller, so `onOpenMenu` keeps the Game Menu (concede,
  *  report a bug) within reach. */
 export default function MulliganPrompt({
@@ -77,7 +80,7 @@ export default function MulliganPrompt({
                 },
             }}
             transition={{ duration: SCENE_FADE_S }}
-            className={`fixed inset-0 z-modal flex flex-col items-center gap-3 bg-background/85 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] ${
+            className={`fixed inset-0 z-chip flex flex-col items-center gap-3 bg-background/85 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] ${
                 isPresent ? "" : "pointer-events-none"
             }`}
         >

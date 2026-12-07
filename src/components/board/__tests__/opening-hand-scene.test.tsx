@@ -101,6 +101,14 @@ describe("OpeningHandScene (CR 103.5)", () => {
         expect(submit).toHaveBeenCalledOnce();
     });
 
+    it("deals down only the kept cards, not the bottomed one", () => {
+        const { rerender } = render(<Harness mulligan={BOTTOMING} />);
+        fireEvent.click(screen.getByText("a"));
+        rerender(<Harness mulligan={undefined} />);
+        expect(screen.queryByText("a")).toBeNull();
+        expect(screen.queryByText("b")).not.toBeNull();
+    });
+
     it("is closed during the opening-hand action window (CR 103.6)", () => {
         render(
             <Harness
