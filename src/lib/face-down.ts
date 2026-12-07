@@ -1,4 +1,4 @@
-import { FACE_DOWN_CARD_ID } from "@convex/cards";
+import { isFaceDownSentinelId } from "@convex/cards";
 import type { FaceDownProducer } from "@convex/gre/faceDown";
 import type { CardInstance } from "~/types/game";
 
@@ -47,6 +47,10 @@ const GENERIC_BACK: FaceDownFace = { kind: "back", src: GENERIC_CARD_BACK_SRC };
  *  - `manifest` — CR 701.40 / 701.62. Printed Magic has Manifest
  *    helper cards, but none the CDN serves under a printing id censused here,
  *    so it takes the generic back like `morph`, with the same one-row upgrade.
+ *  - `cloak` — CR 701.58. MKM printed no cloak helper card of its own (the
+ *    physical game uses a card back or a token-sized marker), so it takes the
+ *    generic back; the ward {2} is a characteristic, read off the sentinel
+ *    definition by the preview, never painted on the face.
  *  - `face-down-exile` — a CR 406.3 face-down exiled card is a card lying face
  *    down in the exile pile; the back IS its printed appearance. Only a card
  *    whose ORACLE TEXT says "face down" is ever stamped with it: the impulse
@@ -57,6 +61,7 @@ const FACE_BY_PRODUCER: Record<FaceDownProducer, FaceDownFace> = {
     morph: GENERIC_BACK,
     "cast-face-down": GENERIC_BACK,
     manifest: GENERIC_BACK,
+    cloak: GENERIC_BACK,
     "face-down-exile": GENERIC_BACK,
 };
 
@@ -89,8 +94,8 @@ export function resolveFaceDownFace(
  *    any pre-#2904 projection shape.
  */
 export function isFaceDownCard(card: CardLike): boolean {
-    if (!isCardInstance(card)) return card.id === FACE_DOWN_CARD_ID;
-    if (card.card.id === FACE_DOWN_CARD_ID) return true;
+    if (!isCardInstance(card)) return isFaceDownSentinelId(card.id);
+    if (isFaceDownSentinelId(card.card.id)) return true;
     // `faceDown` ALONE is not enough. The Manual Board (ADR 0080) has its own
     // face-down path with its own sentinel (`MANUAL_FACE_DOWN_CARD_ID`,
     // `convex/manual.ts`) and sets this same flag — and it is explicitly out of
@@ -127,7 +132,7 @@ export function faceDownRealCardId(card: CardLike): string | undefined {
     // (the Manual Board's `"__faceDown"`) would be read as its own real id and
     // rendered as a second "Actual card" face naming a definition-less string.
     if (card.faceDownBy === undefined) return undefined;
-    return card.card.id === FACE_DOWN_CARD_ID ? undefined : card.card.id;
+    return isFaceDownSentinelId(card.card.id) ? undefined : card.card.id;
 }
 
 /** The producer marker, for either card shape. A bare placeholder has none. */

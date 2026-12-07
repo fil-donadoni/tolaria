@@ -63,6 +63,7 @@ vi.mock("@convex/cards", () => ({
         mockInstanceManaCost(c, (id: string) => ({ name: id })),
     tryGetDefinition: (id: string) => ({ name: id }),
     FACE_DOWN_CARD_ID: "__faceDownDef",
+    isFaceDownSentinelId: (id: string | undefined) => id === "__faceDownDef",
 }));
 vi.mock("~/hooks/usePendingChoiceBuffer", () => ({
     usePendingChoiceBuffer: () => ({

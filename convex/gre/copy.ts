@@ -13,7 +13,11 @@
 
 import { liveKeywordTriggerInstances } from "../cards/abilities/liveKeywordTriggers";
 import { meldResultParentId } from "../cards/meld";
-import { FACE_DOWN_CARD_ID, getDefinition, tryGetDefinition } from "../cards";
+import {
+    getDefinition,
+    isFaceDownSentinelId,
+    tryGetDefinition,
+} from "../cards";
 import type { CopyEffectOptions, TriggeredAbility } from "../cards/types";
 import {
     abilityLossTimestamp,
@@ -744,10 +748,11 @@ function lookBackLayer1(
     // has to be answered for ONE reason: `effectiveTriggeredAbilities` reads
     // `copiedFrom` (the CR 707.9d "except it has this ability" union), so
     // claiming it wrongly unions triggers the object never had.
-    if (entry.defId === FACE_DOWN_CARD_ID) {
-        // CR 708.2 — the sentinel's copiable values are the 2/2 vanilla body,
-        // so the object contributes NO printed trigger whichever way it got
-        // there, and NO marker is stamped. The id alone cannot tell a
+    if (isFaceDownSentinelId(entry.defId)) {
+        // CR 708.2 — a sentinel's copiable values are the face-down body (the
+        // 2/2 vanilla one, or CR 701.58a's 2/2 with ward {2}), so the object
+        // contributes no trigger but the sentinel's own (none, or the ward's)
+        // whichever way it got there, and NO marker is stamped. The id alone cannot tell a
         // face-down permanent from a face-UP copy OF one (CR 707.2's own
         // Clone-of-Grinning-Demon example presents the sentinel too), and the
         // one thing that must not happen either way is a `copiedFrom` claim

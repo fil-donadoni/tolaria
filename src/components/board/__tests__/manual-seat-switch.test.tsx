@@ -127,6 +127,7 @@ vi.mock("@convex/cards", () => ({
         throw new Error(`Card not found: ${id}`);
     },
     FACE_DOWN_CARD_ID: "__faceDownDef",
+    isFaceDownSentinelId: (id: string | undefined) => id === "__faceDownDef",
 }));
 vi.mock("~/lib/fullCatalogue", () => ({
     useFullCatalogue: () => ({ rows: undefined, error: null }),

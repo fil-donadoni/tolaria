@@ -95,6 +95,7 @@ vi.mock("@convex/cards", () => ({
         throw new Error(`Card not found: ${id}`);
     },
     FACE_DOWN_CARD_ID: "__faceDownDef",
+    isFaceDownSentinelId: (id: string | undefined) => id === "__faceDownDef",
 }));
 // The Full Catalogue is a ~34k-row lazy asset; the row classifier's documented
 // fail-safe is "unresolvable → back row", which is exactly this state.
