@@ -1,0 +1,10 @@
+{"kind":"plan","plan":{"approved":true,"deck":"deck-a","in":[{"cardId":"card-9","count":3}],"opponentDeck":"deck-b","out":[{"cardId":"card-1","count":2},{"cardId":"card-2","count":1}],"schema":1}}
+{"kind":"plan","plan":{"approved":false,"deck":"deck-a","in":[{"cardId":"card-8","count":1}],"opponentDeck":"deck-c","out":[{"cardId":"card-1","count":1}],"schema":1}}
+{"kind":"request","request":{"contract":1,"deck":"deck-a","opponentDeck":"deck-b"}}
+{"answer":{"contract":1,"plan":{"deck":"deck-a","in":[{"cardId":"card-9","count":3}],"opponentDeck":"deck-b","out":[{"cardId":"card-1","count":2},{"cardId":"card-2","count":1}]}},"kind":"answer"}
+{"kind":"request","request":{"contract":1,"deck":"deck-a","opponentDeck":"deck-c"}}
+{"answer":{"contract":1,"plan":null},"kind":"answer"}
+{"kind":"request","request":{"contract":1,"deck":"deck-a","opponentDeck":"deck-z"}}
+{"answer":{"contract":1,"plan":null},"kind":"answer"}
+{"kind":"request","request":{"contract":1,"deck":"deck-b","opponentDeck":"deck-a"}}
+{"answer":{"contract":1,"plan":null},"kind":"answer"}
