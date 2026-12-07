@@ -163,13 +163,36 @@ function sightNamer(state: GameState, seatId: string): InstanceNamer {
     return (s, id) => seen.get(id) ?? instanceName(s, id);
 }
 
-/** The cards a choice names, in order, by `nameOf`. */
+/** The cards (or players) a choice names, in order, by `nameOf`. */
 function cardsNamed(
     state: GameState,
     nameOf: InstanceNamer,
     ids: readonly string[]
 ): string {
-    return ids.map((id) => nameOf(state, id)).join(", ");
+    return ids
+        .map(
+            (id) =>
+                state.players.find((p) => p.id === id)?.name ??
+                nameOf(state, id)
+        )
+        .join(", ");
+}
+
+/** A choice among abstract options (a colour, an amount, a mode): its ids are
+ *  the options', never cards, so it reads as the options' own words. */
+function optionChoiceLabel(
+    state: GameState,
+    move: Extract<Move, { kind: "resolution-choice" }>
+): string | undefined {
+    const choice =
+        state.pendingChoices?.find((c) => c.choiceId === move.choiceId) ??
+        state.pendingChoices?.[0];
+    const options = choice?.options;
+    if (!options) return undefined;
+    const picked = move.cardInstanceIds.map(
+        (id) => options.find((o) => o.id === id)?.label ?? id
+    );
+    return picked.length > 0 ? `choose: ${picked.join("; ")}` : "choose none";
 }
 
 /** One chosen mode in words: its text with X filled in, then its targets. */
@@ -268,6 +291,11 @@ function labelWith(
     state: GameState,
     nameOf: InstanceNamer
 ): string {
+    const option =
+        move.kind === "resolution-choice"
+            ? optionChoiceLabel(state, move)
+            : undefined;
+    if (option !== undefined) return option;
     // The cards a choice keeps or bottoms are the choice: name them.
     if (move.kind === "resolution-choice" || move.kind === "mulligan-bottom") {
         const head = describeMove(move, state, nameOf);

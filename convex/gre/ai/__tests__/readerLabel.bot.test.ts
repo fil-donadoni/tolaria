@@ -222,3 +222,58 @@ describe("readerMoveLabel — same-named permanents and attack targets (issue #1
         );
     });
 });
+
+describe("readerMoveLabel — a resolution choice names what it picks (issue #11967)", () => {
+    /** A pending choice on the Command board: `options` set → an abstract
+     *  pick (an amount, a colour), else the cards it may take. */
+    function choiceBoard(
+        optionsOf?: (card: string) => { id: string; label: string }[]
+    ) {
+        const board = commandBoard();
+        const card = board.state.players[0].battlefield[0].id;
+        const options = optionsOf?.(card);
+        const state = {
+            ...board.state,
+            pendingChoices: [
+                {
+                    stackItemId: "s1",
+                    step: 0,
+                    choiceId: "c1",
+                    playerId: board.me,
+                    kind: options ? "option-pick" : "choose-hand-card",
+                    prompt: "pick",
+                    count: 1,
+                    ...(options ? { options } : { candidateIds: [card] }),
+                },
+            ],
+        } as typeof board.state;
+        const pick = (id: string): Move => ({
+            kind: "resolution-choice",
+            stackItemId: "s1",
+            step: 0,
+            choiceId: "c1",
+            cardInstanceIds: [id],
+        });
+        return { state, card, pick };
+    }
+
+    it("an option pick reads as the option's words, never as the card its id happens to name", () => {
+        const { state, card, pick } = choiceBoard((id) => [
+            { id: "0", label: "Pay no energy (deal no damage)" },
+            { id, label: "Pay 3 {E} — deal 3 damage" },
+        ]);
+        expect(readerMoveLabel(pick(card), state)).toBe(
+            "choose: Pay 3 {E} — deal 3 damage"
+        );
+        expect(readerMoveLabel(pick("0"), state)).toBe(
+            "choose: Pay no energy (deal no damage)"
+        );
+    });
+
+    it("a card pick names the card it keeps", () => {
+        const { state, card, pick } = choiceBoard();
+        expect(readerMoveLabel(pick(card), state)).toBe(
+            "resolve choice (1 card): Wastes [" + card + "]"
+        );
+    });
+});
