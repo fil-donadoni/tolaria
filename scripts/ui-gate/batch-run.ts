@@ -528,6 +528,21 @@ async function prefixRewalks(
 }
 
 /**
+ * The `--viewport=` argument a cell re-walk passes `check:ui` (issue #11966):
+ * none — every viewport — when any cell is `null` or the cells name no
+ * viewport at all, else ONE flag with their union. Never a bare
+ * `--viewport=`, which `check:ui` refuses (exit 2) and so settles nothing.
+ * Pure.
+ */
+export function viewportArgv(
+    cells: readonly (readonly string[] | null)[]
+): string[] {
+    if (cells.some((c) => c === null)) return [];
+    const ids = [...new Set(cells.flatMap((c) => c ?? []))];
+    return ids.length === 0 ? [] : [`--viewport=${ids.join(",")}`];
+}
+
+/**
  * Re-walk each unmeasured surface on its owning PR alone, at the cells the
  * batch left unmeasured only (`--surface=` + `--viewport=`, a DIAGNOSTIC;
  * issue #9549). One tree per owner, one walk per surface. A surface whose
@@ -560,9 +575,7 @@ async function unmeasuredRewalks(
                     dir,
                     [
                         `--surface=${u.surface}`,
-                        ...(u.viewports
-                            ? [`--viewport=${u.viewports.join(",")}`]
-                            : []),
+                        ...viewportArgv([u.viewports]),
                         "--no-publish",
                         ...passthrough,
                     ],
@@ -605,16 +618,11 @@ async function baseAloneRewalk(
         log(
             `batch: re-walking ${cells.map((c) => c.surface).join(", ")} on the base alone @ ${baseSha} (DIAGNOSTIC — is a red the base's own?)`
         );
-        const everyViewport = cells.some((c) => c.viewports === null);
         const { code, output } = await walk(
             dir,
             [
                 `--surface=${cells.map((c) => c.surface).join(",")}`,
-                ...(everyViewport
-                    ? []
-                    : [
-                          `--viewport=${[...new Set(cells.flatMap((c) => c.viewports ?? []))].join(",")}`,
-                      ]),
+                ...viewportArgv(cells.map((c) => c.viewports)),
                 "--no-publish",
                 ...passthrough,
             ],
