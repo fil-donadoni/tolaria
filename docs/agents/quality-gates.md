@@ -977,7 +977,8 @@ Only a record whose command is exactly `check:lane` counts; the receipt says
 ### The PR body is checked before the PR exists (issue #10394)
 
 What a PR body owes — a `proof-receipt` block or `proof: none owed (<why>)`
-on a code lane, the `Docs:` line, the `## Preset scenario` block, the
+on a code lane, the `Docs:` line, the `Convex I/O:` line on a diff that
+reaches Convex data (ADR 0188), the `## Preset scenario` block, the
 `check:ui` line, the `pr-checks` body refusals — used to be prose in
 `/next-ticket` §5, and `land:ready` refused a miss only after its pre-queue
 steps. PR #10392 lost a full `land:ready` run to the `proof: none owed`
