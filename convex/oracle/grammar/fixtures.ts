@@ -19776,4 +19776,67 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 701.58a + CR 701.3a — "cloak the top card of your library, then attach this Equipment to it": the cloak frame publishes the cloaked permanent as the chain's referent and the attach frame reads it back through the cloak's `bind` (issue #11962). The `attach` onto a script-named object is a form the canned smoke scenario cannot stage; "Equipped creature gets +1/+0 and can't be blocked" (CR 509.1b) is the equipped-host frame.
+    {
+        rule: "verb frame",
+        card: {
+            name: "Cryptic Coat",
+            manaCost: "{2}{U}",
+            typeLine: "Artifact — Equipment",
+            oracleText:
+                "When this Equipment enters, cloak the top card of your library, then attach this Equipment to it. (To cloak a card, put it onto the battlefield face down as a 2/2 creature with ward {2}. Turn it face up any time for its mana cost if it's a creature card.)\nEquipped creature gets +1/+0 and can't be blocked.\n{1}{U}: Return this Equipment to its owner's hand.",
+            oracleId: "73b8adea-1786-44fc-b190-bf240b07f5b6",
+            layout: "normal",
+            legalIn: ["pioneer", "modern", "legacy", "vintage", "commander"],
+            poolIn: ["pioneer", "modern", "legacy", "vintage", "commander"],
+        },
+        expected: {
+            name: "Cryptic Coat",
+            types: ["Artifact"],
+            subtypes: ["Equipment"],
+            manaCost: { X: 2, U: 1 },
+            oracleText:
+                "When this Equipment enters, cloak the top card of your library, then attach this Equipment to it. (To cloak a card, put it onto the battlefield face down as a 2/2 creature with ward {2}. Turn it face up any time for its mana cost if it's a creature card.)\nEquipped creature gets +1/+0 and can't be blocked.\n{1}{U}: Return this Equipment to its owner's hand.",
+            activatedAbilities: [
+                {
+                    id: "cryptic-coat-ability",
+                    oracleText:
+                        "{1}{U}: Return this Equipment to its owner's hand.",
+                    cost: { mana: { X: 1, U: 1 } },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "moveZone",
+                            target: { ref: "$source" },
+                            to: "hand",
+                        },
+                    ],
+                },
+            ],
+            triggerDescriptors: [
+                {
+                    id: "cryptic-coat-trigger",
+                    oracleText:
+                        "When this Equipment enters, cloak the top card of your library, then attach this Equipment to it.",
+                    head: { kind: "entered", scope: "self" },
+                    effects: [
+                        {
+                            op: "cloak",
+                            player: "controller",
+                            bind: "$cloaked1",
+                        },
+                        { op: "attach", target: { ref: "$cloaked1" } },
+                    ],
+                },
+            ],
+            compiledStaticEffects: [
+                { kind: "pt-buff", appliesTo: "host", power: 1, toughness: 0 },
+                {
+                    kind: "keyword-grant",
+                    appliesTo: "host",
+                    keyword: "unblockable",
+                },
+            ],
+        },
+    },
 ]);

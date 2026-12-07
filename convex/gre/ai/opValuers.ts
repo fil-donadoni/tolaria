@@ -2883,6 +2883,19 @@ const manifestDread: Valuer<"manifestDread"> = (_op, ctx) => ({
     tags: ["tokens", "cardAdvantage"],
 });
 
+// CR 701.58a (issue #11962) — CLOAK: a face-down 2/2 creature body with
+// ward {2}, out of the cloaking player's own library. Priced like a 2/2
+// vanilla creature token, as `manifestDread`'s body is: the ward is priced by
+// its expanded trigger script on the live permanent (never in the keyword
+// table, so it is not counted twice), and the turn-up upside is a later
+// special action the search values on its own when it is affordable. No card
+// selection — the top card is taken blind. Never `board-scaling`: the Op takes
+// no `EffectValue`.
+const cloak: Valuer<"cloak"> = (_op, ctx) => ({
+    points: ctx.latent.weights.tokens * creatureValueRaw(2, 2, []),
+    tags: ["tokens"],
+});
+
 // `keepTo` (issue #2070) is not read here — the heuristic values "cards
 // selected out of a look window" the same whether they land in hand, on top
 // of the library, or onto the battlefield (issue #3249 — all beat a random
@@ -4028,6 +4041,7 @@ export const OP_VALUERS: {
     lookDistribute,
     hideaway,
     manifestDread,
+    cloak,
     revealAndCategorize,
     chooseCategorized,
     discard,
@@ -4373,6 +4387,10 @@ export const OP_BENEFICENCE: { [K in EffectOp["op"]]?: Beneficence } = {
     // under their control out of their OWN library, and only their own
     // library's two cards move. Never a downside to that player.
     manifestDread: "beneficial",
+    // CR 701.58a (issue #11962) — the cloaking player gets a 2/2 ward {2}
+    // creature under their control out of their OWN library. Never a downside
+    // to that player.
+    cloak: "beneficial",
     // CR 701.34a (issue #10532) — the proliferator CHOOSES every object that
     // gets a counter ("any number", none included), so nothing it does is
     // forced on them: an unwanted counter is simply not chosen.

@@ -6915,6 +6915,17 @@ const OP_SCHEMAS: OpSchemaTable = {
             prompt: isNonEmptyString,
         },
     },
+    // CR 701.58a (issue #11962) — CLOAK the top card of `player`'s library.
+    // ONE card (CR 701.58e cloaks several one at a time — the Op repeated);
+    // `bind` snapshots the cloaked permanent for a follow-up Op.
+    cloak: {
+        required: {
+            player: isPlayerRef,
+        },
+        optional: {
+            bind: bindingDeclaration("snapshot"),
+        },
+    },
     // CR 701.20a + CR 401.4 (issue #1364) — reveal a fixed top-N window once,
     // keep at most ONE card per category out of that shared window, bottom the
     // rest. Atraxa, Grand Unifier. `categories` is a non-empty ordered list of

@@ -21698,6 +21698,33 @@ export type EffectOp =
           /** Optional prompt override for the look-distribute picker. */
           prompt?: string;
       }
+    /** CR 701.58a (issue #11962) — CLOAK the top card of `player`'s library:
+     *  turn it face down and put it onto the battlefield as a 2/2 creature
+     *  with ward {2}, under that player's control.
+     *
+     *  A thin skin over `SpellContext.putFromLibraryOntoBattlefield` with
+     *  `faceDown: "cloak"` (the engine half, issue #10530): the card is turned
+     *  face down BEFORE it enters (CR 708.3), so ETB watchers and entry
+     *  replacements see the 2/2, and a card an entry replacement stops is
+     *  turned back up where it went (CR 701.58f). The turn-face-up special
+     *  action (CR 701.58b/c) and the instant/sorcery reveal (CR 701.58g) are
+     *  the face-down machinery's, not this Op's.
+     *
+     *  `bind` snapshots the cloaked permanent — Cryptic Coat's "cloak the top
+     *  card of your library, then attach this Equipment to it" reads it with
+     *  `{ op: "attach", target: { ref } }`, the `createToken.bind` idiom. Left
+     *  undeclared when nothing entered (CR 608.2b — the follow-up Op skips).
+     *
+     *  ONE card, no count: CR 701.58e cloaks several cards one at a time, so
+     *  "cloak the top two cards" is the Op repeated. Deliberately NOT a cloak
+     *  from hand, from a look window or from exile (Vannifar, Hide in Plain
+     *  Sight, Expose the Culprit) — each is its own source zone and choice. A
+     *  gone player or an empty library is a no-op that never suspends. */
+    | {
+          op: "cloak";
+          player: EffectPlayerRef;
+          bind?: string;
+      }
     /** CR 701.20a reveal + CR 401.4 (issue #1364) — reveal a fixed top-N
      *  window ONCE, then keep AT MOST ONE card per category from that single
      *  shared window, and send everything unkept to `destination`.

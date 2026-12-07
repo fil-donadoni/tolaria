@@ -8,9 +8,9 @@
 //   - CR 701.58f: a cloak an entry replacement stops leaves the card face up.
 //   - CR 701.58g: a cloaked instant or sorcery is revealed and stays face down.
 //   - Wire format, DB round-trip and the scenario spec's `cloaked` knob.
-// The `cloak` Effect Op is not built yet (its registry row stays `planned`),
-// so the entry is driven through `SpellContext.putFromLibraryOntoBattlefield`
-// directly by a test spell.
+// The entry is driven through `SpellContext.putFromLibraryOntoBattlefield`
+// directly by a test spell; the `cloak` Effect Op on top of it is
+// `cloakOp.test.ts`'s.
 
 import { describe, expect, it } from "vitest";
 import {
@@ -50,7 +50,7 @@ const PRIEST = containmentPriest();
 registerTokenDefinition(PRIEST);
 
 /** A test sorcery that cloaks the top card of its caster's library — the
- *  entry the `cloak` Op will make, through the same chokepoint. */
+ *  entry the `cloak` Op makes, through the same chokepoint. */
 const CLOAK_SPELL = "test-cloak-top-card";
 registerTokenDefinition({
     id: CLOAK_SPELL,

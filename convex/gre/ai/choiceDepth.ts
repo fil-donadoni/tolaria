@@ -94,6 +94,8 @@ export const RAISES_RESOLUTION_CHOICE: Record<EffectOp["op"], boolean> = {
     // CR 701.62a (issue #2072) — waits on the look-distribute pick of
     // WHICH of the two cards to manifest.
     manifestDread: true,
+    // CR 701.58a (issue #11962) — cloaks the top card blind: no pick.
+    cloak: false,
     forage: true,
     mayPay: true,
     nameCard: true,

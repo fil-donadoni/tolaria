@@ -3846,6 +3846,11 @@
         },
         {
             "kind": "grammar",
+            "key": "triggered › effect clause › verb frame › Attach this Equipment to it",
+            "issue": 8496
+        },
+        {
+            "kind": "grammar",
             "key": "triggered › effect clause › it for each other Squirrel and/or Food you control",
             "issue": 10344
         },
