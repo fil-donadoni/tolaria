@@ -2,6 +2,7 @@ import { useState } from "react";
 import { MANUAL_COLUMN_LABEL_MAX } from "@convex/deckLayout";
 import { Button } from "~/components/ui/button";
 import { Check, Pencil, X } from "lucide-react";
+import { Input } from "~/components/ui/input";
 
 /** The one reason a Column can refuse to be deleted (ADR 0075 §2: "deletable
  *  only while empty"), shown to the player rather than left as a dead control.
@@ -55,7 +56,7 @@ export default function DeckColumnActions({
                     setRenaming(false);
                 }}
             >
-                <input
+                <Input
                     autoFocus
                     value={draft}
                     maxLength={MANUAL_COLUMN_LABEL_MAX}
@@ -66,7 +67,7 @@ export default function DeckColumnActions({
                             setRenaming(false);
                         }
                     }}
-                    className="input-field w-full min-w-0 px-1 py-0 type-secondary"
+                    className="px-1"
                     aria-label={`Rename column ${label}`}
                 />
                 <Button

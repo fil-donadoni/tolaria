@@ -96,8 +96,8 @@ function abbreviate(selector: string): string {
 // it is what forces someone to look at the consumers first.
 // ─────────────────────────────────────────────────────────────────────────────
 const LOAD_BEARING_RECIPES = [
-    // Fields — the recipe this guard was written for.
-    ".input-field",
+    // Fields left this list with the recipe this guard was written for: every
+    // field is a shared component now (issue #11629).
     // Buttons (ADR 0103 tones).
     ".btn-base",
     ".btn-tone-primary",

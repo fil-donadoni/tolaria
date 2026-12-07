@@ -3,6 +3,7 @@ import { MANUAL_COLUMN_LABEL_MAX } from "@convex/deckLayout";
 import { Button } from "~/components/ui/button";
 import { CloseButton } from "~/components/ui/close-button";
 import { Plus } from "lucide-react";
+import { Input } from "~/components/ui/input";
 
 export interface ZoneAddColumnControlProps {
     /** Receives the RAW label — the Column Layout engine normalises it and
@@ -66,7 +67,7 @@ export default function ZoneAddColumnControl({
                 submit();
             }}
         >
-            <input
+            <Input
                 autoFocus
                 value={label}
                 maxLength={MANUAL_COLUMN_LABEL_MAX}
@@ -78,7 +79,7 @@ export default function ZoneAddColumnControl({
                     }
                 }}
                 placeholder="Column name"
-                className="input-field w-28 px-1.5 py-0.5 text-xs"
+                className="w-28"
                 aria-label={`New ${zoneLabel} column name`}
             />
             <Button

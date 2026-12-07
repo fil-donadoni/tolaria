@@ -1,6 +1,7 @@
 import { SORT_OPTIONS, type SortDirection, type SortKey } from "./cardSort";
 import { Button } from "~/components/ui/button";
 import { ArrowDown, ArrowUp } from "lucide-react";
+import SelectField from "~/components/ui/select-field";
 
 interface SortSelectProps {
     /** Current sort key. */
@@ -28,18 +29,13 @@ export default function SortSelect({
     return (
         <label className="flex items-center gap-2 text-sm">
             <span className="type-label text-text-muted">Sort</span>
-            <select
+            <SelectField<SortKey>
                 value={value}
-                onChange={(e) => onChange(e.target.value as SortKey)}
-                className="input-field px-2 py-1"
+                onValueChange={onChange}
+                options={SORT_OPTIONS}
+                className="w-auto"
                 aria-label="Sort cards"
-            >
-                {SORT_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                    </option>
-                ))}
-            </select>
+            />
             <Button
                 variant="secondary"
                 size="icon-regular"

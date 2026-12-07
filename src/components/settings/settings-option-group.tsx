@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
 
 export interface SettingsOption<T extends string> {
     value: T;
@@ -10,10 +11,9 @@ export interface SettingsOption<T extends string> {
  * Shared labeled radio group for the Settings page (issue #2595) — density,
  * motion and the preview default all share this exact shape (a legend, an
  * optional hint, and a row of mutually-exclusive options), so it is one
- * generic component rather than three near-identical button rows. Native
- * `<fieldset>`/`<legend>`/`<input type="radio">` on purpose: the axe gate
- * (`bun run check:ui`) flags unlabelled custom controls, and a real radio
- * group gets checked/label semantics for free.
+ * generic component rather than three near-identical button rows. Built on
+ * the shared `RadioGroup` (issue #11629): the legend names the group and each
+ * option's wrapping `<label>` names its radio.
  */
 export default function SettingsOptionGroup<T extends string>({
     legend,
@@ -34,10 +34,11 @@ export default function SettingsOptionGroup<T extends string>({
     onChange: (next: T) => void;
     disabled?: boolean;
 }) {
-    const name = useId();
+    const legendId = useId();
     return (
-        <fieldset className="flex flex-col gap-2" disabled={disabled}>
-            <legend
+        <div className="flex flex-col gap-2">
+            <span
+                id={legendId}
                 className={
                     legendVisible
                         ? "text-sm font-semibold text-text"
@@ -45,9 +46,15 @@ export default function SettingsOptionGroup<T extends string>({
                 }
             >
                 {legend}
-            </legend>
+            </span>
             {hint && <p className="text-xs text-text-muted">{hint}</p>}
-            <div className="flex flex-wrap gap-2">
+            <RadioGroup
+                aria-labelledby={legendId}
+                value={value}
+                onValueChange={(next) => onChange(next as T)}
+                disabled={disabled}
+                className="flex-row flex-wrap"
+            >
                 {options.map((option) => (
                     <label
                         key={option.value}
@@ -57,14 +64,9 @@ export default function SettingsOptionGroup<T extends string>({
                                 : "border-border-subtle text-text-muted hover:text-text"
                         } ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
                     >
-                        <input
-                            type="radio"
-                            name={name}
+                        <RadioGroupItem
                             value={option.value}
-                            checked={value === option.value}
-                            onChange={() => onChange(option.value)}
-                            disabled={disabled}
-                            className="mt-1"
+                            className="mt-0.5"
                         />
                         <span className="flex flex-col">
                             <span className="font-medium">{option.label}</span>
@@ -74,7 +76,7 @@ export default function SettingsOptionGroup<T extends string>({
                         </span>
                     </label>
                 ))}
-            </div>
-        </fieldset>
+            </RadioGroup>
+        </div>
     );
 }

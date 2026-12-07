@@ -12,9 +12,10 @@ describe("SettingsBoardSection", () => {
     it("shows Stacked checked for a device that never chose", () => {
         const { getByRole } = render(<SettingsBoardSection />);
         expect(
-            (getByRole("radio", { name: /stacked/i }) as HTMLInputElement)
-                .checked
-        ).toBe(true);
+            getByRole("radio", { name: /stacked/i }).getAttribute(
+                "aria-checked"
+            )
+        ).toBe("true");
     });
 
     it("picking Separate stores it on this device", () => {
@@ -22,8 +23,9 @@ describe("SettingsBoardSection", () => {
         fireEvent.click(getByRole("radio", { name: /separate/i }));
         expect(loadBattlefieldGrouping()).toBe("separate");
         expect(
-            (getByRole("radio", { name: /separate/i }) as HTMLInputElement)
-                .checked
-        ).toBe(true);
+            getByRole("radio", { name: /separate/i }).getAttribute(
+                "aria-checked"
+            )
+        ).toBe("true");
     });
 });

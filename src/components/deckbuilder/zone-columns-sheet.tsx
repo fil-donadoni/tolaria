@@ -4,6 +4,7 @@ import BottomSheet from "~/components/ui/bottom-sheet";
 import { Button } from "~/components/ui/button";
 import ZoneColumnsSheetRow from "./zone-columns-sheet-row";
 import type { ZoneColumnEntry } from "./zoneColumnEntries";
+import { Input } from "~/components/ui/input";
 
 export interface ZoneColumnsSheetProps {
     open: boolean;
@@ -44,13 +45,12 @@ export default function ZoneColumnsSheet({
                 setLabel("");
             }}
         >
-            <input
+            <Input
                 value={label}
                 maxLength={MANUAL_COLUMN_LABEL_MAX}
                 onChange={(e) => setLabel(e.target.value)}
                 placeholder="Column name"
-                style={{ minHeight: "var(--control-h)" }}
-                className="input-field min-w-0 flex-1 px-2 text-sm"
+                className="flex-1"
                 aria-label={`New ${zoneLabel} column name`}
             />
             <Button

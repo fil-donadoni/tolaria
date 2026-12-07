@@ -23,6 +23,7 @@ import PlayerCastLock from "./player-cast-lock";
 import PlayerLifeGainLock from "./player-life-gain-lock";
 import PlayerMatchClock from "./player-match-clock";
 import ViewerRoundDeadline from "./viewer-round-deadline";
+import { Input } from "~/components/ui/input";
 
 type PlayerNameplateProps = {
     player: Player;
@@ -175,12 +176,14 @@ export default function PlayerNameplate({
         if (!lifeEditable) return total;
         if (editing) {
             return (
-                <input
+                <Input
                     autoFocus
                     aria-label="Life total"
                     data-life-input={player.id}
-                    className={`bg-surface-strong text-center font-bold text-text ${
-                        isCompact ? "w-10 text-sm" : "w-16 text-2xl"
+                    className={`h-auto px-0 text-center font-bold ${
+                        isCompact
+                            ? "w-10 text-sm md:text-sm"
+                            : "w-16 text-2xl md:text-2xl"
                     }`}
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}

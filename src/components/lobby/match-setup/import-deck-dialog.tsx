@@ -31,6 +31,9 @@ import {
     type StrictImportModule,
 } from "~/lib/strictImportLoader";
 import { useEarliestPrintFetcher } from "~/lib/useEarliestPrintFetcher";
+import SelectField from "~/components/ui/select-field";
+import { Input } from "~/components/ui/input";
+import { Textarea } from "~/components/ui/textarea";
 
 const PLACEHOLDER = `4 Lightning Bolt
 4x Counterspell
@@ -129,29 +132,25 @@ export default function ImportDeckDialog({
         >
             <div className="flex flex-col gap-3">
                 <div className="flex items-center gap-2">
-                    <input
+                    <Input
                         type="text"
                         aria-label="Deck name"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Deck name"
-                        className="input-field min-w-0 flex-1 px-3 py-1.5 text-sm"
+                        className="flex-1"
                     />
                     {matchFormat === "freeform" && (
-                        <select
+                        <SelectField<FormatId>
                             aria-label="Import Format"
                             value={chosen}
-                            onChange={(e) =>
-                                setChosen(e.target.value as FormatId)
-                            }
-                            className="input-field px-2 py-1.5 text-sm"
-                        >
-                            {IMPORT_FORMAT_CHOICES.map((f) => (
-                                <option key={f} value={f}>
-                                    {FORMAT_LABELS[f]}
-                                </option>
-                            ))}
-                        </select>
+                            onValueChange={setChosen}
+                            options={IMPORT_FORMAT_CHOICES.map((f) => ({
+                                value: f,
+                                label: FORMAT_LABELS[f],
+                            }))}
+                            className="w-auto"
+                        />
                     )}
                     <TooltipProvider>
                         <Tooltip iconOnly>
@@ -167,7 +166,7 @@ export default function ImportDeckDialog({
                         </Tooltip>
                     </TooltipProvider>
                 </div>
-                <textarea
+                <Textarea
                     aria-label="Decklist"
                     value={text}
                     onChange={(e) => {
@@ -177,7 +176,7 @@ export default function ImportDeckDialog({
                     placeholder={PLACEHOLDER}
                     rows={12}
                     spellCheck={false}
-                    className="input-field w-full resize-y px-3 py-2 font-mono text-xs"
+                    className="resize-y font-mono text-xs md:text-xs"
                 />
                 {importer === null && loadError === null && (
                     <p

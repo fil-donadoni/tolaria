@@ -381,10 +381,8 @@ describe("PauseMenuDialog battlefield grouping (issue #7429)", () => {
                 match={bo(1)}
             />
         );
-        const stacked = getByRole("radio", {
-            name: /stacked/i,
-        }) as HTMLInputElement;
-        expect(stacked.checked).toBe(true);
+        const stacked = getByRole("radio", { name: /stacked/i });
+        expect(stacked.getAttribute("aria-checked")).toBe("true");
         fireEvent.click(getByRole("radio", { name: /separate/i }));
         expect(loadBattlefieldGrouping()).toBe("separate");
     });
