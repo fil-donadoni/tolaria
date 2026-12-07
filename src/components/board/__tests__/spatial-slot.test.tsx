@@ -228,4 +228,13 @@ describe("SpatialSlot grown cards (issue #9164)", () => {
         expect(el.style.width).toBe(`${CARD_WIDTH}px`);
         expect(el.style.transform).toContain("scale(0.5)");
     });
+
+    // A promoted layer is not re-rastered when its scale changes, so a shrunk
+    // card stays soft (issue #11948). happy-dom has no raster: the hint is
+    // what it can see.
+    it("never promotes a shrunk slot to its own compositor layer", () => {
+        const el = slotOf(place({ scale: 0.9 }));
+        expect(el.className).not.toContain("will-change");
+        expect(el.style.willChange).toBe("");
+    });
 });
