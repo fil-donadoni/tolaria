@@ -11,7 +11,6 @@ import BotFindingsCardsPanel from "../bot-findings-cards-panel";
 import { findingTraceText, type BotFindingTrace } from "@/lib/botFindings";
 import type { FindingLaunchActions } from "@/lib/ai/bot-finding-launch";
 import bladeReproducers from "../../../../data/blade-reproducers.json";
-import { FINDING_STATUS_LABEL } from "@convex/gre/ai/botFindingState";
 import {
     chooseOption,
     cleanUpSelectLeftovers,
@@ -374,7 +373,7 @@ describe("BotFindingsCardsPanel — the Cards tab (issue #4176/#4177)", () => {
         });
         await chooseOption(
             screen.getByLabelText("Filter by status"),
-            FINDING_STATUS_LABEL["harness-bound"]
+            "Harness-bound"
         );
         expect(
             document.querySelector('[data-bot-finding-row="o-grist"]')
