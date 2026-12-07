@@ -426,8 +426,8 @@
     }
 
     /** The pixel width of the resource a face holds: a published rendition
-     *  width, or the intrinsic width of an app-made bitmap (no srcset, so
-     *  `naturalWidth` is the real one). `null` when unknown. */
+     *  width, or the intrinsic width of an app-made bitmap (declared `1x`,
+     *  so `naturalWidth` is the real one). `null` when unknown. */
     function heldWidth(e) {
         const url = e.currentSrc || e.src || "";
         const rendition = renditionOf(url);
