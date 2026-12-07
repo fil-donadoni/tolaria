@@ -53,10 +53,11 @@ type SpatialSlotProps = {
  *   destroyed/recreated).
  *
  * Accessibility: when the user prefers reduced motion, both the CSS transition
- * and the motion layout animation are disabled — cards snap to placement. Text
- * crispness is preserved because neither layer applies a non-integer blur or a
- * persistent sub-pixel scale: the transform targets the same crisp placement the
- * static board would use.
+ * and the motion layout animation are disabled — cards snap to placement.
+ *
+ * Neither layer is PROMOTED (no `will-change`, issue #11948): Chrome rasters a
+ * `will-change` layer once and does not re-raster it when its scale changes, so
+ * a shrunk slot stayed soft. The transition still gets a temporary layer.
  */
 export default function SpatialSlot({
     slotId,
@@ -76,7 +77,7 @@ export default function SpatialSlot({
     // a base-size bitmap (blur). The centre stays on the placement. Shrinking
     // keeps the transform scale (downscaling a bigger bitmap stays sharp).
     const grow = Math.max(1, placement.scale);
-    // Whole pixels: a fractional box is resampled by the promoted layer (soft).
+    // Whole pixels: a fractional box is resampled on paint (soft).
     const boxW = grow === 1 ? cardWidth : Math.round(cardWidth * grow);
     const boxH = grow === 1 ? cardHeight : Math.round(cardHeight * grow);
     const transform =
@@ -95,7 +96,7 @@ export default function SpatialSlot({
     return (
         <div
             data-card-slot={slotId}
-            className="absolute left-0 top-0 will-change-transform"
+            className="absolute left-0 top-0"
             style={{
                 width: boxW,
                 height: boxH,
