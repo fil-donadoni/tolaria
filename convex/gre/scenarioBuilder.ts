@@ -16,7 +16,7 @@
 
 import { applyEntersPrepared, hasPrepareSpell } from "./prepare";
 import {
-    FACE_DOWN_CARD_ID,
+    isFaceDownSentinelId,
     getCardByName as getCatalogueCardByName,
     tokenDefinitionId,
     tokenShapeId,
@@ -1075,14 +1075,19 @@ export function buildStateFromScenario(
                     // morph (CR 702.37e — turned up for its morph cost); any
                     // other staged card for a manifested one (CR 701.40b —
                     // turned up for its mana cost when it is a creature card),
-                    // the only other keyword that makes a face-down permanent.
+                    // `cloaked` (CR 701.58a) names the third: a cloaked 2/2
+                    // with ward {2}, turned up for its mana cost (CR 701.58b).
                     const stagedDef = tryGetDefinition(
                         (instance.card as { id?: string }).id ?? ""
                     );
                     turnFaceDown(
                         state,
                         instance as CardInstanceState,
-                        stagedDef?.morph ? "morph" : "manifest"
+                        entry.cloaked
+                            ? "cloak"
+                            : stagedDef?.morph
+                              ? "morph"
+                              : "manifest"
                     );
                 }
                 // Canonicalize the loyalty counter key and seed a
@@ -2990,7 +2995,7 @@ export const FACE_DOWN_HOST_DROPPED_PREFIX = "face-down host:";
  *  an opponent's `faceDownOf`. What is left has no name the spec can carry. */
 function hidesIdentity(card: CardInstanceState): boolean {
     return (
-        (card.card as { id?: string }).id === FACE_DOWN_CARD_ID &&
+        isFaceDownSentinelId((card.card as { id?: string }).id) &&
         !(card.faceDown && card.faceDownOf)
     );
 }
@@ -3708,6 +3713,9 @@ function lowerCard(
                 );
             } else {
                 entry.faceDown = true;
+                // CR 701.58a — the producer the builder cannot re-derive from
+                // the staged card (a morph or a manifest it can).
+                if (card.faceDownBy === "cloak") entry.cloaked = true;
                 if (card.copiedFrom) {
                     dropped.push(
                         `${label}: face-down AND a copy — this combination can't be lowered precisely (turning face down erases the copiable identity the builder would need); kept face-down as "${name}", copy status dropped`

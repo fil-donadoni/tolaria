@@ -1,4 +1,8 @@
-import { tryGetDefinition, FACE_DOWN_CARD_ID } from "@convex/cards";
+import {
+    tryGetDefinition,
+    FACE_DOWN_CARD_ID,
+    isFaceDownSentinelId,
+} from "@convex/cards";
 import {
     INSET_SPELL_KINDS,
     parentIdOfInsetSpell,
@@ -887,9 +891,13 @@ export function buildFaceDownPreviewBody(
     const hasSentinelBody =
         !!cardInstance &&
         cardInstance.faceDown === true &&
-        cardInstance.card.id === FACE_DOWN_CARD_ID;
+        isFaceDownSentinelId(cardInstance.card.id);
+    // The body is read off the sentinel the instance presents: a CR 701.58a
+    // cloaked permanent's states its ward {2}, the vanilla one states nothing.
     const base = buildPreviewBody(
-        FACE_DOWN_CARD_ID,
+        hasSentinelBody && cardInstance
+            ? cardInstance.card.id
+            : FACE_DOWN_CARD_ID,
         hasSentinelBody ? cardInstance : undefined,
         hasSentinelBody ? gameCtx : undefined
     );

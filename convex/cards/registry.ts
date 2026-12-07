@@ -1302,6 +1302,35 @@ setRegistryEntry(FACE_DOWN_CARD_ID, {
     ],
 });
 
+/** CR 701.58a — the sentinel definition id for a CLOAKED permanent: "a 2/2
+ *  face-down creature card with ward {2}, no name, no subtypes, and no mana
+ *  cost". The {@link FACE_DOWN_CARD_ID} swap with one more characteristic, so
+ *  every def-derived reader sees the ward the same way it sees the vanilla
+ *  2/2: the `"ward {2}"` keyword string expands at the `getDefinition` seam
+ *  into the CR 702.21a trigger (`expandWard`), and a CR 707.2 copy of a cloaked
+ *  permanent presents this id and copies the ward with it. Registered in the
+ *  lookup map only, never a set export. */
+export const FACE_DOWN_WARD_CARD_ID = "face-down:2-2-ward-2";
+
+setRegistryEntry(FACE_DOWN_WARD_CARD_ID, {
+    id: FACE_DOWN_WARD_CARD_ID,
+    name: "Face-down creature",
+    // A face-down permanent is not a printed object (CR 206): nominal rarity.
+    rarity: "common",
+    manaCost: {},
+    types: ["Creature"],
+    power: 2,
+    toughness: 2,
+    staticAbilities: ["ward {2}"],
+});
+
+/** CR 708.2 — is `cardId` one of the face-down sentinel definitions (the
+ *  vanilla 2/2, or the CR 701.58a cloaked 2/2 with ward {2})? The one question
+ *  every reader asks that must not care WHICH face-down body an object has. */
+export function isFaceDownSentinelId(cardId: string | undefined): boolean {
+    return cardId === FACE_DOWN_CARD_ID || cardId === FACE_DOWN_WARD_CARD_ID;
+}
+
 /** CR 712.8e — the back face a registry row presents. The registry holds a
  *  compiled row raw, its back face's triggers still descriptors, so the face
  *  (its closures, and the id its content derives) is read off the expansion;
