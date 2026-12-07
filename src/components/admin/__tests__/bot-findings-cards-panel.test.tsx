@@ -11,6 +11,12 @@ import BotFindingsCardsPanel from "../bot-findings-cards-panel";
 import { findingTraceText, type BotFindingTrace } from "@/lib/botFindings";
 import type { FindingLaunchActions } from "@/lib/ai/bot-finding-launch";
 import bladeReproducers from "../../../../data/blade-reproducers.json";
+import {
+    chooseOption,
+    cleanUpSelectLeftovers,
+} from "@/components/ui/__tests__/select-field.helper";
+
+cleanUpSelectLeftovers();
 
 const answers: Record<string, unknown> = {};
 const onLaunch = vi.fn();
@@ -348,7 +354,7 @@ describe("BotFindingsCardsPanel — the Cards tab (issue #4176/#4177)", () => {
         ).toBeTruthy();
     });
 
-    it("narrows the rows by card name, Target List, cause, blame and status (issue #4177)", () => {
+    it("narrows the rows by card name, Target List, cause, blame and status (issue #4177)", async () => {
         render(<BotFindingsCardsPanel actions={ACTIONS} />);
         expect(screen.getByLabelText("Filter by card name")).toBeTruthy();
 
@@ -365,9 +371,10 @@ describe("BotFindingsCardsPanel — the Cards tab (issue #4176/#4177)", () => {
         fireEvent.change(screen.getByLabelText("Filter by card name"), {
             target: { value: "" },
         });
-        fireEvent.change(screen.getByLabelText("Filter by status"), {
-            target: { value: "harness-bound" },
-        });
+        await chooseOption(
+            screen.getByLabelText("Filter by status"),
+            "Harness-bound"
+        );
         expect(
             document.querySelector('[data-bot-finding-row="o-grist"]')
         ).toBeNull();

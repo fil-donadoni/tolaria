@@ -37,6 +37,14 @@ import type {
     DeckBuilderViewSpec,
     DeckZoneActions,
 } from "../deckBuilderVariant";
+import {
+    fieldText,
+    chooseOption,
+    optionLabels,
+    cleanUpSelectLeftovers,
+} from "@/components/ui/__tests__/select-field.helper";
+
+cleanUpSelectLeftovers();
 
 let mode: ViewportMode = "portrait";
 // Partial: `useSurfaceClass` (read by `DeckZoneSurface`) imports the media
@@ -659,7 +667,7 @@ describe("DeckBuilderShell — the Peek Panel as the move path (issue #2584)", (
         expect(document.querySelector("[data-inspect-overlay]")).toBeNull();
     });
 
-    it("reaches `★ Featured` from the DECK-DETAIL row at a pointer viewport — a mouse never opens the Peek Panel", () => {
+    it("reaches `★ Featured` from the DECK-DETAIL row at a pointer viewport — a mouse never opens the Peek Panel", async () => {
         // PR #2641 review, blockers 2 and 3. `featured-card-button.tsx` is
         // deleted (it was one of the per-card overlay buttons this issue
         // removes), and the replacement CTA lives in the Peek Panel — which
@@ -683,21 +691,19 @@ describe("DeckBuilderShell — the Peek Panel as the move path (issue #2584)", (
         fireEvent.click(screen.getAllByTitle(/Remove Lightning Bolt/)[0]);
         expect(screen.queryByRole("button", { name: "★ Featured" })).toBeNull();
 
-        const select = screen.getByLabelText(
-            "Featured card"
-        ) as HTMLSelectElement;
+        const select = screen.getByLabelText("Featured card");
         // One entry per DISTINCT card, in deck order, plus `Auto`.
-        expect([...select.options].map((o) => o.textContent)).toEqual([
+        expect(await optionLabels(select)).toEqual([
             "Featured: Auto",
             "Lightning Bolt",
             "Plains",
         ]);
 
-        fireEvent.change(select, { target: { value: PLAINS_ID } });
+        await chooseOption(select, "Plains");
         expect(onSet).toHaveBeenCalledWith(PLAINS_ID);
     });
 
-    it("offers `Auto` as a real choice — the only way back off an explicit pick", () => {
+    it("offers `Auto` as a real choice — the only way back off an explicit pick", async () => {
         // `toggleFeatured` clears the override by re-picking the featured card,
         // which a `<select>` cannot do: choosing the value it already shows
         // fires no `change`. So `Auto` sends `null` and the builder's handler
@@ -710,11 +716,9 @@ describe("DeckBuilderShell — the Peek Panel as the move path (issue #2584)", (
             saveBar: { name: "Burn", cardCount: 1, onChangeName: () => {} },
         });
 
-        const select = screen.getByLabelText(
-            "Featured card"
-        ) as HTMLSelectElement;
-        expect(select.value).toBe(BOLT_ID);
-        fireEvent.change(select, { target: { value: "" } });
+        const select = screen.getByLabelText("Featured card");
+        expect(fieldText(select)).toBe("Lightning Bolt");
+        await chooseOption(select, "Featured: Auto");
         expect(onSet).toHaveBeenCalledWith(null);
     });
 

@@ -330,9 +330,12 @@ describe("rating dialog: pack test (issue #8909)", () => {
         expect(cap()).toBe(
             contextCapForPick(1, DEFAULT_DRAFT_PICKS).toFixed(1)
         );
-        fireEvent.change(within(dialog).getByLabelText("Pick number"), {
-            target: { value: String(DEFAULT_DRAFT_PICKS) },
-        });
+        fireEvent.change(
+            within(dialog).getByRole("slider", { name: "Pick number" }),
+            {
+                target: { value: String(DEFAULT_DRAFT_PICKS) },
+            }
+        );
         expect(cap()).toBe(
             contextCapForPick(DEFAULT_DRAFT_PICKS, DEFAULT_DRAFT_PICKS).toFixed(
                 1

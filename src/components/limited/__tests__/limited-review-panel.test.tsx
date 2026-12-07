@@ -199,7 +199,9 @@ describe("LimitedReviewPanel — a seat's Deck / Pick order tabs and zoom", () =
 
     it("zoom slider resizes the cards; chevron trigger collapses the seat", () => {
         render(<LimitedReviewPanel event={projected({})} />);
-        const slider = screen.getByLabelText("Card size") as HTMLInputElement;
+        const slider = screen.getByRole("slider", {
+            name: "Card size",
+        }) as HTMLInputElement;
         fireEvent.change(slider, { target: { value: "200" } });
         expect(
             seatEl(0)

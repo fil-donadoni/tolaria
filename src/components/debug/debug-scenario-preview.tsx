@@ -7,6 +7,8 @@ import {
 } from "@convex/debugScenarioSpec";
 import DebugButton from "./debug-button";
 import ScenarioSpecBoard from "./scenario-spec-board";
+import { Input } from "~/components/ui/input";
+import { Textarea } from "~/components/ui/textarea";
 
 /** Both hands as cards: an admin staging a scenario is authoring every card. */
 const PREVIEW_REVEALED_HANDS = ["me", "opp"] as const;
@@ -89,12 +91,12 @@ export default function DebugScenarioPreview({
                     {`Unknown card(s): ${unresolved.join(", ")} — fix before saving`}
                 </span>
             )}
-            <input
+            <Input
                 type="text"
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
                 placeholder="Label…"
-                className="input-field w-full px-2 py-1 text-xs"
+                className="px-2 text-xs md:text-xs"
             />
             {/* The board the JSON below describes — the one spec renderer the
                 verdict quiz shares (issue #3577). Closed by default: the sheet
@@ -110,11 +112,11 @@ export default function DebugScenarioPreview({
                     />
                 </details>
             )}
-            <textarea
+            <Textarea
                 value={previewText}
                 onChange={(e) => setPreviewText(e.target.value)}
                 rows={8}
-                className="input-field w-full px-2 py-1 font-mono text-xs"
+                className="px-2 py-1 font-mono text-xs md:text-xs"
             />
             <div className="flex gap-1">
                 <DebugButton

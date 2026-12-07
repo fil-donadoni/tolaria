@@ -4,6 +4,7 @@ import { api } from "@convex/_generated/api";
 import { useCurrentUser } from "~/hooks/useCurrentUser";
 import DebugButton from "./debug-button";
 import DebugScenarioPreview from "./debug-scenario-preview";
+import { Textarea } from "~/components/ui/textarea";
 
 /** A generated spec awaiting the preview/edit/save step. */
 type Preview = { spec: unknown; unresolved: string[]; prompt: string };
@@ -58,7 +59,7 @@ export default function DebugGenerateScenario() {
     return (
         <div className="flex flex-col gap-1">
             <span className="text-label">Generate from description</span>
-            <textarea
+            <Textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 onKeyDown={(e) => {
@@ -70,7 +71,7 @@ export default function DebugGenerateScenario() {
                 }}
                 placeholder="e.g. Mishra's Factory with the lands to animate it; opponent holds Shatter and has 2 Mountains"
                 rows={2}
-                className="input-field w-full px-2 py-1 text-xs"
+                className="px-2 py-1 text-xs md:text-xs"
             />
             <DebugButton
                 onClick={() => void handleGenerate()}

@@ -6,6 +6,7 @@ import GameDialog from "~/components/ui/game-dialog";
 import { type ParsedDecklist, parseDecklist } from "~/lib/deckImport";
 import type { CatalogueNameResolver } from "~/lib/fullCatalogue";
 import { useEarliestPrintFetcher } from "~/lib/useEarliestPrintFetcher";
+import { Textarea } from "~/components/ui/textarea";
 
 interface DeckImportDialogProps {
     open: boolean;
@@ -123,7 +124,7 @@ export default function DeckImportDialog({
             showCloseButton
         >
             <div className="flex flex-col gap-3">
-                <textarea
+                <Textarea
                     value={text}
                     onChange={(e) => {
                         parseEpoch.current++;
@@ -136,7 +137,7 @@ export default function DeckImportDialog({
                     placeholder={PLACEHOLDER}
                     rows={12}
                     spellCheck={false}
-                    className="input-field w-full resize-y px-3 py-2 font-mono text-xs"
+                    className="resize-y font-mono text-xs md:text-xs"
                 />
 
                 {parsed && (

@@ -10,6 +10,18 @@
  * copy would not have.
  */
 
+/** The shared fields that are not native form elements but own their keys all
+ *  the same: the select (type-ahead, on the field and in its list), the
+ *  checkbox and the radio (issue #11629). */
+const SHARED_FIELD_SELECTOR = [
+    "select-trigger",
+    "select-content",
+    "checkbox",
+    "radio-group-item",
+]
+    .map((slot) => `[data-slot="${slot}"]`)
+    .join(",");
+
 /** Where a key event came from — a typing context swallows the shortcut. */
 export function isTypingTarget(target: EventTarget | null): boolean {
     if (!(target instanceof HTMLElement)) return false;
@@ -18,7 +30,8 @@ export function isTypingTarget(target: EventTarget | null): boolean {
         tag === "INPUT" ||
         tag === "TEXTAREA" ||
         tag === "SELECT" ||
-        target.isContentEditable
+        target.isContentEditable ||
+        target.closest(SHARED_FIELD_SELECTOR) !== null
     );
 }
 

@@ -4,6 +4,7 @@ import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { adminErrorText, type BotFindingRow } from "@/lib/botFindings";
+import { Input } from "~/components/ui/input";
 
 /**
  * The admin's note and linked issue on a finding (issue #4182). No workflow
@@ -47,13 +48,13 @@ export default function BotFindingAnnotationForm({
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
             />
-            <input
+            <Input
                 aria-label="Linked issue number"
                 inputMode="numeric"
                 placeholder="Linked issue number"
                 value={issue}
                 onChange={(e) => setIssue(e.target.value)}
-                className="w-48 rounded-sm border border-border-subtle bg-surface px-2 py-1 text-xs text-text"
+                className="w-48 text-xs md:text-xs"
             />
             <div className="flex items-center gap-2">
                 <Button type="submit" disabled={pending || !issueValid}>

@@ -167,7 +167,9 @@ describe("VerdictReviewPanel", () => {
         }) as HTMLButtonElement;
         expect(submit.disabled).toBe(true);
 
-        fireEvent.click(screen.getByLabelText("Answer B is right"));
+        fireEvent.click(
+            screen.getByRole("radio", { name: "Answer B is right" })
+        );
         expect(submit.disabled).toBe(true);
         expect(screen.getByText("Say why Answer A is wrong.")).toBeTruthy();
 

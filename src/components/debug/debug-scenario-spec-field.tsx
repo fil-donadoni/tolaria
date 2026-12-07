@@ -1,7 +1,6 @@
 import { useId } from "react";
 import { SCENARIO_PHASES } from "@convex/debugScenarioSpec";
 import {
-    DEBUG_CHECKBOX_CLASS,
     DEBUG_INPUT_CLASS,
     DEBUG_NUMBER_INPUT_CLASS,
     DEBUG_SEAT_SELECT_CLASS,
@@ -20,6 +19,9 @@ import {
     SCENARIO_SPEC_FIELD_INPUT,
     scenarioSpecFieldLabels,
 } from "./scenario-spec-ownership";
+import SelectField from "~/components/ui/select-field";
+import { Input } from "~/components/ui/input";
+import { Checkbox } from "~/components/ui/checkbox";
 
 /** The `SpecDraft` fields each rendering branch reads. The casts below are the
  *  component's one unchecked step — `SCENARIO_SPEC_FIELD_INPUT[key]` narrows on
@@ -27,7 +29,7 @@ import {
  *  `ScenarioSpecFieldInputFor` pin in `scenario-spec-ownership.ts`: a row whose
  *  `kind` disagrees with its draft field's TYPE reds `tsc` there. */
 /** CR 102.1 / 117.1 (issue #3454) — a draft field narrowed to ONE seat plus
- *  the spec's own absent. It is a `<select>`, so it comes out of the free-text
+ *  the spec's own absent. It is a select, so it comes out of the free-text
  *  key set below rather than joining it. */
 type SeatDraftKey = {
     [K in keyof SpecDraft]: SpecDraft[K] extends "" | "me" | "opp" ? K : never;
@@ -106,7 +108,7 @@ export default function DebugScenarioSpecField({
                     <label htmlFor={id} className={LABEL_CLASS}>
                         {input.label}
                     </label>
-                    <input
+                    <Input
                         id={id}
                         type="number"
                         min={input.min}
@@ -123,8 +125,8 @@ export default function DebugScenarioSpecField({
             // may hold: `specFromState` (`convex/gre/scenarioBuilder.ts`)
             // lowers the live `Phase` verbatim, so a board captured mid-first-
             // strike-damage arrives carrying a step the offer list omits. A
-            // `<select>` with no matching `<option>` renders as the blank first
-            // entry, which reads as "no phase set" and invites an admin to
+            // select with no matching option renders a blank
+            // field, which reads as "no phase set" and invites an admin to
             // overwrite a value that was there — so the loaded value is always
             // among the options.
             const phaseOptions: readonly string[] =
@@ -137,20 +139,20 @@ export default function DebugScenarioSpecField({
                     <label htmlFor={id} className={LABEL_CLASS}>
                         {input.label}
                     </label>
-                    <select
+                    <SelectField
                         id={id}
                         value={draft.phase}
                         aria-label={labels[0]}
-                        onChange={(e) => onPatch({ phase: e.target.value })}
+                        onValueChange={(phase) => onPatch({ phase })}
+                        options={[
+                            { value: "", label: "—" },
+                            ...phaseOptions.map((p) => ({
+                                value: p,
+                                label: p,
+                            })),
+                        ]}
                         className={`${DEBUG_INPUT_CLASS} ${DEBUG_WIDE_VALUE_CLASS}`}
-                    >
-                        <option value="">—</option>
-                        {phaseOptions.map((p) => (
-                            <option key={p} value={p}>
-                                {p}
-                            </option>
-                        ))}
-                    </select>
+                    />
                 </>
             );
         }
@@ -161,28 +163,22 @@ export default function DebugScenarioSpecField({
                     <label htmlFor={id} className={LABEL_CLASS}>
                         {input.label}
                     </label>
-                    <select
+                    <SelectField<SpecDraft[SeatDraftKey]>
                         id={id}
                         value={draft[field]}
                         aria-label={labels[0]}
-                        onChange={(e) =>
-                            onPatch({
-                                [field]: e.target
-                                    .value as SpecDraft[SeatDraftKey],
-                            })
-                        }
+                        onValueChange={(value) => onPatch({ [field]: value })}
+                        // "—" is the spec's own absent, which the builder
+                        // reads as "leave the base state's turn holder alone".
+                        options={[
+                            { value: "", label: "—" },
+                            ...SCENARIO_SEATS.map((seat) => ({
+                                value: seat,
+                                label: seat,
+                            })),
+                        ]}
                         className={DEBUG_SEAT_SELECT_CLASS}
-                    >
-                        {/* "—" is the spec's own absent, which the builder
-                            reads as "leave the base state's turn holder
-                            alone". */}
-                        <option value="">—</option>
-                        {SCENARIO_SEATS.map((seat) => (
-                            <option key={seat} value={seat}>
-                                {seat}
-                            </option>
-                        ))}
-                    </select>
+                    />
                 </>
             );
         }
@@ -193,13 +189,13 @@ export default function DebugScenarioSpecField({
                     <label htmlFor={id} className={LABEL_CLASS}>
                         {input.label}
                     </label>
-                    <input
+                    <Checkbox
                         id={id}
-                        type="checkbox"
                         checked={draft[field]}
                         aria-label={labels[0]}
-                        onChange={(e) => onPatch({ [field]: e.target.checked })}
-                        className={DEBUG_CHECKBOX_CLASS}
+                        onCheckedChange={(checked) =>
+                            onPatch({ [field]: checked })
+                        }
                     />
                 </>
             );
@@ -211,7 +207,7 @@ export default function DebugScenarioSpecField({
                 <>
                     <span className={LABEL_CLASS}>{input.label}</span>
                     {SCENARIO_SEATS.map((seat, i) => (
-                        <input
+                        <Input
                             key={seat}
                             type="number"
                             min={input.min}
@@ -243,21 +239,19 @@ export default function DebugScenarioSpecField({
                 <>
                     <span className={LABEL_CLASS}>{input.label}</span>
                     {SCENARIO_SEATS.map((seat, i) => (
-                        <input
+                        <Checkbox
                             key={seat}
-                            type="checkbox"
                             checked={pair[seat]}
                             aria-label={labels[i]}
                             data-seat={seat}
-                            onChange={(e) =>
+                            onCheckedChange={(checked) =>
                                 onPatch({
                                     [field]: {
                                         ...pair,
-                                        [seat]: e.target.checked,
+                                        [seat]: checked,
                                     },
                                 })
                             }
-                            className={DEBUG_CHECKBOX_CLASS}
                         />
                     ))}
                 </>
@@ -284,42 +278,37 @@ export default function DebugScenarioSpecField({
                             placeholder="Companion…"
                         />
                     </div>
-                    <select
+                    <SelectField<SpecDraft["companion"]["owner"]>
                         value={draft.companion.owner}
                         aria-label={labels[1]}
-                        onChange={(e) =>
+                        onValueChange={(owner) =>
                             onPatch({
-                                companion: {
-                                    ...draft.companion,
-                                    owner: e.target
-                                        .value as SpecDraft["companion"]["owner"],
-                                },
+                                companion: { ...draft.companion, owner },
                             })
                         }
+                        options={SCENARIO_SEATS.map((seat) => ({
+                            value: seat,
+                            label: seat,
+                        }))}
                         className={`${DEBUG_SEAT_SELECT_CLASS} col-start-2`}
-                    >
-                        {SCENARIO_SEATS.map((seat) => (
-                            <option key={seat} value={seat}>
-                                {seat}
-                            </option>
-                        ))}
-                    </select>
+                    />
                     <label className="flex items-center gap-1.5 text-xs text-text">
-                        <input
-                            type="checkbox"
+                        <Checkbox
                             checked={draft.companion.used}
-                            aria-label={labels[2]}
-                            onChange={(e) =>
+                            aria-labelledby={`${id}-used`}
+                            onCheckedChange={(used) =>
                                 onPatch({
                                     companion: {
                                         ...draft.companion,
-                                        used: e.target.checked,
+                                        used,
                                     },
                                 })
                             }
-                            className={DEBUG_CHECKBOX_CLASS}
                         />
                         used
+                        <span id={`${id}-used`} hidden>
+                            {labels[2]}
+                        </span>
                     </label>
                 </>
             );

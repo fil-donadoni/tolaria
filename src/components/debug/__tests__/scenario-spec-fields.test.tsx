@@ -35,7 +35,22 @@ import {
     scenarioSpecFieldSection,
     specFieldSectionsInGroup,
 } from "../scenario-spec-ownership";
-import { DEBUG_CHECKBOX_CLASS } from "../debug-form-styles";
+import {
+    fieldText,
+    chooseOption,
+    optionLabels,
+    cleanUpSelectLeftovers,
+} from "@/components/ui/__tests__/select-field.helper";
+
+cleanUpSelectLeftovers();
+
+/** The control a label names. A shared checkbox also renders an `aria-hidden`
+ *  native input under the same label, which is not the one a user meets. */
+function control(label: string | RegExp): HTMLElement {
+    return screen
+        .getAllByLabelText(label)
+        .find((el) => el.getAttribute("aria-hidden") !== "true")!;
+}
 
 const mutationCalls: { ref: unknown; args: unknown }[] = [];
 
@@ -97,7 +112,7 @@ describe("the scenario form renders every form-owned spec field", () => {
         const labels = scenarioSpecFieldLabels(key);
         expect(labels.length).toBeGreaterThan(0);
         for (const label of labels) {
-            expect(screen.getByLabelText(label)).toBeTruthy();
+            expect(control(label)).toBeTruthy();
         }
     });
 
@@ -114,9 +129,7 @@ describe("the scenario form renders every form-owned spec field", () => {
         expect(perSeat.length).toBeGreaterThan(0);
         for (const key of perSeat) {
             const [me, opp] = scenarioSpecFieldLabels(key);
-            expect(screen.getByLabelText(me)).not.toBe(
-                screen.getByLabelText(opp)
-            );
+            expect(control(me)).not.toBe(control(opp));
         }
     });
 
@@ -130,42 +143,40 @@ describe("the scenario form renders every form-owned spec field", () => {
         );
     });
 
-    it("offers the shared phase vocabulary, and only that", () => {
+    it("offers the shared phase vocabulary, and only that", async () => {
         render(<DebugSaveScenario />);
-        const select = screen.getByLabelText("phase") as HTMLSelectElement;
-        const offered = [...select.options].map((o) => o.value).filter(Boolean);
+        const labels = await optionLabels(control("phase"));
+        const offered = labels.filter((label) => label !== "—");
         // CR-faithful step names: the select and the LLM generator's schema
         // enum read the SAME list, so a generated scenario always has an
         // option to render against (issue #3463).
         expect(offered).toEqual([...SCENARIO_PHASES]);
     });
 
-    it("writes what the admin typed into the saved spec", () => {
+    it("writes what the admin typed into the saved spec", async () => {
         render(<DebugSaveScenario />);
         expandOther();
-        fireEvent.change(screen.getByLabelText("Card 1 name"), {
+        fireEvent.change(control("Card 1 name"), {
             target: { value: "Psychatog" },
         });
-        fireEvent.change(screen.getByLabelText("life me"), {
+        fireEvent.change(control("life me"), {
             target: { value: "4" },
         });
-        fireEvent.change(screen.getByLabelText("life opp"), {
+        fireEvent.change(control("life opp"), {
             target: { value: "17" },
         });
-        fireEvent.change(screen.getByLabelText("experience me"), {
+        fireEvent.change(control("experience me"), {
             target: { value: "2" },
         });
-        fireEvent.change(screen.getByLabelText("rng seed"), {
+        fireEvent.change(control("rng seed"), {
             target: { value: "4242" },
         });
-        fireEvent.click(screen.getByLabelText("mark last drawn"));
-        fireEvent.change(screen.getByLabelText("companion name"), {
+        fireEvent.click(control("mark last drawn"));
+        fireEvent.change(control("companion name"), {
             target: { value: "Lurrus of the Dream-Den" },
         });
-        fireEvent.change(screen.getByLabelText("companion owner"), {
-            target: { value: "opp" },
-        });
-        fireEvent.click(screen.getByLabelText("companion used"));
+        await chooseOption(control("companion owner"), "opp");
+        fireEvent.click(control("companion used"));
         fireEvent.click(screen.getByText("Save to DB"));
 
         const saved = (mutationCalls.at(-1)?.args as { spec: ScenarioSpec })
@@ -201,8 +212,7 @@ describe("the scenario form renders every form-owned spec field", () => {
                 }}
             />
         );
-        const select = screen.getByLabelText("phase") as HTMLSelectElement;
-        expect(select.value).toBe("FIRST_STRIKE_DAMAGE");
+        expect(fieldText(control("phase"))).toBe("FIRST_STRIKE_DAMAGE");
         fireEvent.click(screen.getByText("Update"));
         const saved = (mutationCalls.at(-1)?.args as { spec: ScenarioSpec })
             .spec;
@@ -249,10 +259,10 @@ describe("the scenario form renders every form-owned spec field", () => {
             />
         );
         expandOther();
-        fireEvent.change(screen.getByLabelText("rng seed"), {
+        fireEvent.change(control("rng seed"), {
             target: { value: "" },
         });
-        fireEvent.change(screen.getByLabelText("life me"), {
+        fireEvent.change(control("life me"), {
             target: { value: "" },
         });
         fireEvent.click(screen.getByText("Update"));
@@ -274,7 +284,7 @@ describe("the scenario form renders every form-owned spec field", () => {
         expect(frequent.length).toBeGreaterThan(3);
         for (const key of frequent) {
             for (const label of scenarioSpecFieldLabels(key)) {
-                expect(screen.getByLabelText(label)).toBeTruthy();
+                expect(control(label)).toBeTruthy();
             }
         }
     });
@@ -291,7 +301,7 @@ describe("the scenario form renders every form-owned spec field", () => {
         expandOther();
         for (const key of other) {
             for (const label of scenarioSpecFieldLabels(key)) {
-                expect(screen.getByLabelText(label)).toBeTruthy();
+                expect(control(label)).toBeTruthy();
             }
         }
     });
@@ -337,7 +347,7 @@ describe("the scenario form renders every form-owned spec field", () => {
             const title =
                 SCENARIO_SPEC_SECTION_TITLE[scenarioSpecFieldSection(key)];
             for (const label of scenarioSpecFieldLabels(key)) {
-                const section = screen.getByLabelText(label).closest("section");
+                const section = control(label).closest("section");
                 expect(section).toBeTruthy();
                 const headingId =
                     section?.getAttribute("aria-labelledby") ?? "";
@@ -368,12 +378,13 @@ describe("the scenario form renders every form-owned spec field", () => {
                 perSeat.includes(section) ? [...SCENARIO_SEATS] : []
             );
             // …and no seat word inside a row: every other `me` / `opp` text in
-            // the section is a `<select>` option, never a label.
+            // the section is a select's value, never a label.
             const seatWords = [
                 ...section.querySelectorAll("span, label"),
             ].filter(
                 (el) =>
                     !el.hasAttribute("data-seat-header") &&
+                    el.getAttribute("data-slot") !== "select-value" &&
                     (SCENARIO_SEATS as readonly string[]).includes(
                         el.textContent?.trim() ?? ""
                     )
@@ -386,21 +397,19 @@ describe("the scenario form renders every form-owned spec field", () => {
         render(<DebugSaveScenario />);
         expandOther();
         fireEvent.click(screen.getByRole("button", { name: "More" }));
-        const boxes = [
-            ...document.querySelectorAll<HTMLInputElement>(
-                "input[type=checkbox]"
-            ),
-        ];
+        const boxes = screen.getAllByRole("checkbox");
         // Spec flags AND card-row flags are both in the sample.
-        expect(screen.getByLabelText("revolt me").className).toBe(
-            DEBUG_CHECKBOX_CLASS
+        expect(boxes).toContain(
+            screen.getByRole("checkbox", { name: "revolt me" })
         );
-        expect(screen.getByLabelText("Card 1 is token").className).toBe(
-            DEBUG_CHECKBOX_CLASS
+        expect(boxes).toContain(
+            screen.getByRole("checkbox", { name: "Card 1 is token" })
         );
         expect(boxes.length).toBeGreaterThan(10);
+        const shared = boxes[0].className;
         for (const box of boxes) {
-            expect(box.className).toBe(DEBUG_CHECKBOX_CLASS);
+            expect(box.dataset.slot).toBe("checkbox");
+            expect(box.className).toBe(shared);
         }
     });
 
@@ -432,12 +441,17 @@ describe("the scenario form renders every form-owned spec field", () => {
         expect(single.length).toBeGreaterThan(8);
         for (const key of single) {
             const [label] = scenarioSpecFieldLabels(key);
-            const control = screen.getByLabelText(label);
             const visible = [
                 ...document.querySelectorAll<HTMLLabelElement>("label[for]"),
-            ].find((el) => el.textContent === label);
-            expect(visible?.htmlFor).toBe(control.id);
-            expect(control.id).not.toBe("");
+            ].find((el) => el.textContent === label)!;
+            // The id sits on the field itself; a checkbox puts it on the
+            // native input behind the box, and a label click still toggles it.
+            expect(document.getElementById(visible.htmlFor)).not.toBeNull();
+            if (SCENARIO_SPEC_FIELD_INPUT[key].kind !== "boolean") continue;
+            const box = screen.getByRole("checkbox", { name: label });
+            const before = box.getAttribute("aria-checked");
+            fireEvent.click(visible);
+            expect(box.getAttribute("aria-checked")).not.toBe(before);
         }
     });
 
@@ -450,9 +464,7 @@ describe("the scenario form renders every form-owned spec field", () => {
         expect(head).toBeTruthy();
         // …and the label input is pinned WITH it — a head that scrolled the
         // label away would leave an admin typing blind.
-        expect(head?.contains(screen.getByLabelText("scenario label"))).toBe(
-            true
-        );
+        expect(head?.contains(control("scenario label"))).toBe(true);
     });
 
     it("does NOT pin without a scroll port to pin inside", () => {

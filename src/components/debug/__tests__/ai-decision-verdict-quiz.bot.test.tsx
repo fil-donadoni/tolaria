@@ -64,6 +64,12 @@ import {
     WARM_VERDICT_QUIZ_MS,
     warmVerdictQuiz,
 } from "./verdict-quiz-warmup.fixture";
+import {
+    chooseOption,
+    cleanUpSelectLeftovers,
+} from "@/components/ui/__tests__/select-field.helper";
+
+cleanUpSelectLeftovers();
 
 const SEQ = 4242;
 
@@ -516,9 +522,10 @@ describe("ruling a move wrong (issue #4800, ADR 0148)", () => {
         await rulePassWrong();
         wrongNow();
         fireEvent.click(screen.getByRole("button", { name: "A life total" }));
-        fireEvent.change(screen.getByLabelText("Seat"), {
-            target: { value: "opp" },
-        });
+        await chooseOption(
+            screen.getByRole("combobox", { name: /^Seat/ }),
+            "Opponent"
+        );
         fireEvent.change(screen.getByLabelText("Life total"), {
             target: { value: "5" },
         });

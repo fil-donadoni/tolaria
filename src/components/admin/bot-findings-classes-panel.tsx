@@ -10,6 +10,7 @@ import {
 import type { FindingLaunchActions } from "@/lib/ai/bot-finding-launch";
 import BotFindingClassRow from "./bot-finding-class-row";
 import BotFindingsFilterSelect from "./bot-findings-filter-select";
+import { Input } from "~/components/ui/input";
 
 /**
  * `/admin/bot-findings` — the Classes tab (ADR 0141, issue #4177): one row
@@ -100,7 +101,7 @@ export default function BotFindingsClassesPanel({
                                 setFilters((f) => ({ ...f, blame }))
                             }
                         />
-                        <input
+                        <Input
                             aria-label="Filter by Ops or keywords in the class key"
                             placeholder="Ops/keywords in class key…"
                             value={filters.query}
@@ -110,7 +111,7 @@ export default function BotFindingsClassesPanel({
                                     query: e.target.value,
                                 }))
                             }
-                            className="rounded-sm border border-border-subtle bg-surface px-2 py-1 text-xs text-text"
+                            className="w-auto text-xs md:text-xs"
                         />
                     </div>
                 )}

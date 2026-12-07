@@ -24,6 +24,7 @@ import {
     assembleScenarioSpec,
     SCENARIO_SPEC_SECTION_TITLE,
 } from "./scenario-spec-ownership";
+import { Input } from "~/components/ui/input";
 
 /** An existing row opened for editing. `spec` is the raw stored value (typed
  *  `unknown`); it's tolerantly normalized before inflating the form. */
@@ -174,13 +175,13 @@ export default function DebugSaveScenario({
                     {editing ? `Edit: ${editing.label}` : "Save scenario"}
                 </span>
                 <div className="flex items-center gap-1.5">
-                    <input
+                    <Input
                         type="text"
                         value={label}
                         onChange={(e) => setLabel(e.target.value)}
                         placeholder="Label…"
                         aria-label="scenario label"
-                        className={`${DEBUG_INPUT_CLASS} min-w-0 flex-1`}
+                        className={`${DEBUG_INPUT_CLASS} flex-1`}
                     />
                     <DebugButton
                         variant="primary"

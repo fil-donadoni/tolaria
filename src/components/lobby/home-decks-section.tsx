@@ -12,6 +12,7 @@ import { getStoredShelfFormat, storeShelfFormat } from "~/lib/session";
 import { Button } from "~/components/ui/button";
 import DeckFormatRail from "./deck-format-rail";
 import HomeDeckRow from "./home-deck-row";
+import { Input } from "~/components/ui/input";
 
 interface HomeDecksSectionProps {
     decks: readonly LobbyDeck[];
@@ -62,13 +63,12 @@ export default function HomeDecksSection({
                     }}
                 />
                 <div className="flex min-w-0 flex-1 flex-col gap-3">
-                    <input
+                    <Input
                         type="search"
                         aria-label="Search decks or cards"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         placeholder={`Search ${FORMAT_RULES[format].label} decks or a card name…`}
-                        className="input-field min-w-0 px-3 py-1.5 text-sm"
                     />
                     {mine.length === 0 && presets.length === 0 ? (
                         <p className="text-xs text-text-disabled">

@@ -36,22 +36,19 @@ describe("SettingsDensitySection", () => {
             previewPreference: "computed",
         });
         const { getByRole } = render(<SettingsDensitySection />);
-        // jest-dom's `toBeChecked` isn't type-checked in this project
-        // (`tsconfig.app.json`'s restricted `types` array doesn't pick up
-        // its augmentation — see `draft-lab-term-breakdown.test.tsx`), so
-        // this reads the native `.checked` property directly.
         expect(
-            (getByRole("radio", { name: /compact/i }) as HTMLInputElement)
-                .checked
-        ).toBe(true);
+            getByRole("radio", { name: /compact/i }).getAttribute(
+                "aria-checked"
+            )
+        ).toBe("true");
     });
 
     it("defaults to roomy for a user who has never saved (query resolves null)", () => {
         useQueryMock.mockReturnValue(null);
         const { getByRole } = render(<SettingsDensitySection />);
         expect(
-            (getByRole("radio", { name: /roomy/i }) as HTMLInputElement).checked
-        ).toBe(true);
+            getByRole("radio", { name: /roomy/i }).getAttribute("aria-checked")
+        ).toBe("true");
     });
 
     it("picking a new option calls updateUserSettings with only the changed field", () => {

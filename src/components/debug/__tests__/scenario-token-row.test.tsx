@@ -81,7 +81,9 @@ describe("DebugScenarioCardFields — token row", () => {
             />
         );
 
-        fireEvent.click(screen.getByLabelText("Card 1 is token"));
+        fireEvent.click(
+            screen.getByRole("checkbox", { name: "Card 1 is token" })
+        );
 
         expect(patches).toEqual([
             { token: true, name: "", zone: "battlefield" },
@@ -99,7 +101,7 @@ describe("DebugScenarioCardFields — token row", () => {
         );
 
         expect(
-            (screen.getByLabelText("Card 1 zone") as HTMLSelectElement).disabled
+            (screen.getByLabelText("Card 1 zone") as HTMLButtonElement).disabled
         ).toBe(true);
     });
 });
