@@ -6756,6 +6756,9 @@ function lowerFrameChain(
         );
     const ops: EffectOp[] = [];
     let found: string | null = null;
+    // CR 701.58a — the `cloak` Op of the chain, whose permanent a later
+    // "attach this Equipment to it" reads back through its `bind`.
+    let cloaked: Extract<EffectOp, { op: "cloak" }> | null = null;
     // CR 701.38 — a vote's outcome binding, waiting for the frame that acts
     // on it; the one right after the vote, or the chain is misread.
     let voted: string | null = null;
@@ -7117,6 +7120,25 @@ function lowerFrameChain(
             case "manifestDread":
                 ops.push({ op: "manifestDread", player: "controller" });
                 break;
+            // CR 701.58a — "your library": the ability's controller (or the
+            // spell's) cloaks their own top card.
+            case "cloak":
+                cloaked = { op: "cloak", player: "controller" };
+                ops.push(cloaked);
+                break;
+            // CR 701.3a + CR 301.5 — the source Equipment onto the permanent
+            // the chain's cloak put onto the battlefield; the cloak binds it
+            // only now, so a cloak nothing reads back carries no binding.
+            case "attachToEntered": {
+                if (cloaked === null)
+                    return unlowerable(
+                        '"attach this Equipment to it" follows no cloak'
+                    );
+                const bind = cloaked.bind ?? walk.nextBind("cloaked");
+                cloaked.bind = bind;
+                ops.push({ op: "attach", target: { ref: bind } });
+                break;
+            }
             // CR 701.34a — the ability's controller (or the spell's) is the
             // one who proliferates, choosing among every permanent and player.
             case "proliferate":

@@ -3765,6 +3765,26 @@ const equippedHostRule: Rule<StaticClauseIR> = rule(
             if (!loses.ok) return loses;
             return ok({ kind: "equipped-host" as const, effects: loses.value });
         }
+        // CR 509.1b — "gets +N/+N and can't be blocked": the P/T clause and
+        // the evasion no creature satisfies, the `unblockable` keyword the
+        // combat rules read (as the self buff's Threshold form lowers it).
+        const unblockable = match[1]!.match(PUMP_AND_UNBLOCKABLE);
+        if (unblockable !== null) {
+            const keyword = keywordVocabulary().get("unblockable");
+            if (keyword === undefined)
+                return fail('no "unblockable" keyword to grant', span);
+            return ok({
+                kind: "equipped-host" as const,
+                effects: [
+                    {
+                        kind: "pt-buff",
+                        power: signedModifier(unblockable[1]!),
+                        toughness: signedModifier(unblockable[2]!),
+                    },
+                    { kind: "keyword-grant", keyword },
+                ],
+            });
+        }
         const effects = readPumpAndKeywords(
             match[1]!,
             "an equipped creature",
@@ -3776,6 +3796,8 @@ const equippedHostRule: Rule<StaticClauseIR> = rule(
 );
 
 const PUMP_AND_LOSES = /^gets ([+-]\d+)\/([+-]\d+) and loses (.+)$/;
+/** CR 509.1b — the equipped creature's buff and "can't be blocked", whole. */
+const PUMP_AND_UNBLOCKABLE = /^gets ([+-]\d+)\/([+-]\d+) and can't be blocked$/;
 
 /**
  * "gets +N/+N and loses <keyword>" — a P/T clause (CR 613.4c, layer 7c) and

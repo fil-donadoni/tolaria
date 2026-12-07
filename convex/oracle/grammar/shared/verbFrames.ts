@@ -144,6 +144,7 @@ import type {
     TargetRequirement,
 } from "../../../cards/types";
 import { SELF_MARKER } from "../../normalize";
+import type { ParseContext } from "../../types";
 import {
     fail,
     ok,
@@ -629,6 +630,29 @@ export type FrameIR =
            * card of your library" (CR 701.40) are other sentences.
            */
           readonly frame: "manifestDread";
+      }
+    | {
+          /**
+           * CR 701.58a — "cloak the top card of your library": the controller
+           * puts their library's top card onto the battlefield face down as a
+           * 2/2 with ward {2}. The cloaked permanent is the chain's referent,
+           * which a following "attach this Equipment to it" names. Only the
+           * controller's own library and one card are read: "cloak the top
+           * card of that player's library", "cloak the top two cards" (CR
+           * 701.58e — one at a time) and a cloak from hand or from a pile are
+           * other sentences.
+           */
+          readonly frame: "cloak";
+      }
+    | {
+          /**
+           * CR 701.3a + CR 301.5 — "attach this Equipment to it": the source
+           * Equipment moves onto the permanent an earlier frame of the chain
+           * put onto the battlefield (the cloak's). Read only behind such a
+           * frame: a bare "it" with nothing entered names the site's object,
+           * which this frame never guesses.
+           */
+          readonly frame: "attachToEntered";
       }
     | {
           /**
@@ -1247,6 +1271,10 @@ export const VERB_FRAMES: readonly {
     { name: "empowerJace", opens: /^empower jace\b/i },
     { name: "becomeMonarch", opens: /^you become the monarch\b/i },
     { name: "manifestDread", opens: /^manifest dread\b/i },
+    { name: "cloak", opens: /^cloak\b/i },
+    // The whole member only: "attach this Equipment to target creature" is
+    // the sentence table's attach, never this frame's.
+    { name: "attachToEntered", opens: /^attach this equipment to it$/i },
     { name: "proliferate", opens: /^proliferate\b/i },
     { name: "forage", opens: /^forage\b/i },
     { name: "winGame", opens: /^you win the game\b/i },
@@ -1480,6 +1508,8 @@ const LOSE_GAME = "you lose the game";
 const PAY_MANA = /^pay ((?:\{[^{}]+\})+)$/;
 /** CR 701.62a — the bare keyword action, nothing trailing. */
 const MANIFEST_DREAD = "manifest dread";
+/** CR 701.58a — the controller's own top card, one card, nothing trailing. */
+const CLOAK_TOP = "cloak the top card of your library";
 /** CR 701.61a — the bare keyword action, nothing trailing. */
 const FORAGE = "forage";
 /** CR 701.34a — the bare keyword action, nothing trailing. */
@@ -1683,6 +1713,12 @@ interface Referent {
     readonly plural: boolean;
     /** A `moveZone` has already taken the find out of the library. */
     readonly consumed: boolean;
+    /**
+     * CR 701.58a — not a find but the permanent a `cloak` frame put onto the
+     * battlefield: named only by "attach this Equipment to it", never by a
+     * `moveZone`, reveal or shuffle pronoun, and owed no later move.
+     */
+    readonly entered?: true;
 }
 
 function agreeing(pronoun: PronounIR, referent: Referent): string | null {
@@ -2851,6 +2887,29 @@ function readMember(
     | null {
     const lower = member[0]!.toLowerCase() + member.slice(1);
 
+    // CR 701.3a + CR 608.2c — the permanent a cloak put onto the battlefield
+    // is named by "attach this Equipment to it" and by no other member: every
+    // other reader's pronoun means a FIND, and would bind the wrong object.
+    if (opensFrame("attachToEntered", lower)) {
+        if (referent?.entered !== true)
+            return {
+                refused: `"${member}" — "it" names no permanent an earlier frame put onto the battlefield`,
+            };
+        const source = (ctx as ParseContext).typeLine;
+        if (
+            !source.subtypes.includes("Equipment") ||
+            source.types.includes("Creature")
+        )
+            return {
+                refused: `"${member}" — only a noncreature Equipment's attach is read (CR 301.5)`,
+            };
+        return { frames: [{ frame: "attachToEntered" }], referent };
+    }
+    if (referent?.entered === true)
+        return {
+            refused: `"${member}" follows a cloak, whose permanent only "attach this Equipment to it" names`,
+        };
+
     if (VERB_FRAMES[0]!.opens.test(lower)) {
         const search = readSearchFrame(
             lower.slice("search your library for ".length),
@@ -3188,6 +3247,22 @@ function readMember(
                 refused: `"${member}" — only the bare "Manifest dread" is read`,
             };
         return { frames: [{ frame: "manifestDread" }], referent };
+    }
+    if (opensFrame("cloak", lower)) {
+        if (lower !== CLOAK_TOP)
+            return {
+                refused: `"${member}" — only "Cloak the top card of your library" is read`,
+            };
+        // CR 608.2c — a find still in scope would be shadowed by the cloaked
+        // permanent, and its pronoun bound to the wrong object.
+        if (referent !== null)
+            return {
+                refused: `"${member}" follows a frame whose card a later pronoun could still name`,
+            };
+        return {
+            frames: [{ frame: "cloak" }],
+            referent: { plural: false, consumed: false, entered: true },
+        };
     }
     if (opensFrame("proliferate", lower)) {
         if (lower !== PROLIFERATE)
@@ -3941,7 +4016,7 @@ export function readFrameChain(
     // CR 701.23a — a search finds a card for a reason: a find no later frame
     // puts anywhere is a sentence we have misread, not a search that ends in
     // the library.
-    if (referent !== null && !referent.consumed) {
+    if (referent !== null && !referent.consumed && referent.entered !== true) {
         const last = members[members.length - 1]!;
         return refuse(
             "the found card is put nowhere — no frame after the search moves it",
