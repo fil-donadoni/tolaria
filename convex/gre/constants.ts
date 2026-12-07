@@ -2641,7 +2641,7 @@ export function manaTapSacrificesSource(
 }
 
 /** CR 605.1a — the mana-ability costs the MANUAL tap list offers: a `{T}` or
- *  self-sacrifice leg, or a FILTERED give-up cost (CR 118.5, issue #3455):
+ *  self-sacrifice leg, or a FILTERED give-up cost (issue #3455):
  *  Ashnod's Altar and Skirk Prospector have neither a {T} leg nor a
  *  self-sacrifice leg, and skipping them is what kept them out of the option
  *  list the client menu, the payment-source click and the castability census
