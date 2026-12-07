@@ -101,6 +101,9 @@ from the base branch does not run it: run it by hand with
 
 ## The PR line
 
+`pr:body-check` asks for it when the diff reaches Convex data
+(`scripts/lib/convex-io.ts`).
+
 ```text
 Convex I/O: submitPick reads 1 snapshot doc instead of every cardRatings/cardArchetypes/cardCapabilities row of the event's scopes; read-set test in limitedEvents.snapshot.test.ts
 Convex I/O: none (prose-only change)

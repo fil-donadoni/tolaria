@@ -57,9 +57,10 @@ the docs. It never asked what the change costs to store and to read.
   cannot see which documents were read. Assert on the read set instead:
   `reads` in `convex/__tests__/fixtures/inMemoryDb.ts`, or `gets` in the game
   mutation harness.
-- **Enforcement.** For now the PR line is checked in review. The line becomes
-  mechanical in `pr:body-check`, which will ask for it when the diff reaches
-  Convex data, in the same way it already asks for `Docs:` (issue #11454).
+- **Enforcement.** The PR line is mechanical (issue #11454): `pr:body-check`
+  refuses a body without it when the diff reaches Convex data
+  (`scripts/lib/convex-io.ts`), in the same way it asks for `Docs:`. What the
+  analysis says stays a review judgment.
 
 ## Rejected
 
