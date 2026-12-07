@@ -57,11 +57,12 @@ export const subtlety = defineCard(() => ({
                 spellStackKind: "spell",
                 spellTypeFilter: ["Creature", "Planeswalker"],
             },
-            // CR 108.3 — "its owner ... their choice": the pick is raised to
-            // the target spell's player, not the trigger's controller. A STACK
-            // object is reachable through `controllerOf` (`ownerOf` reads the
-            // battlefield); a spell's owner is its caster, and
-            // `moveSpellFromStack` sends the card to the true owner's library.
+            // CR 108.3 — "its owner puts it on their choice": the pick is
+            // raised to a player of the TARGET spell, not to the trigger's
+            // controller. `ownerOf` reads the battlefield only, so a stack
+            // object is named through `controllerOf`, its caster: the same
+            // player unless the spell was cast out of another player's zone.
+            // The card itself reaches its owner's library either way.
             effects: [
                 {
                     op: "optionChoice",
