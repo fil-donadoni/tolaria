@@ -41,6 +41,7 @@ import {
 } from "./verdict-judge-model";
 import type { SeatedDeck } from "./playbook-synthetic-decks";
 import { reviewPositionBlock } from "../../convex/playbookReviewFile";
+import { syntheticGameIdOf } from "../../src/lib/ai/selfplay/syntheticPositions";
 
 // ── Admission and weighting ──────────────────────────────────────────────────
 
@@ -188,6 +189,25 @@ function shuffled<T>(items: readonly T[], next: () => number): T[] {
     return out;
 }
 
+/** `rows` reordered so the decks take turns — first each deck's first row,
+ *  then each deck's second, … (decks in order of first appearance, rows
+ *  within a deck in their given order) — so a quota smaller than the supply
+ *  still reaches every deck. */
+export function byDeckInTurn<
+    R extends { position: Pick<SyntheticPosition, "deck"> },
+>(rows: readonly R[]): R[] {
+    const decks = new Map<string, R[]>();
+    for (const r of rows) {
+        decks.set(r.position.deck, [...(decks.get(r.position.deck) ?? []), r]);
+    }
+    const out: R[] = [];
+    for (let i = 0; out.length < rows.length; i++) {
+        for (const list of decks.values())
+            if (i < list.length) out.push(list[i]);
+    }
+    return out;
+}
+
 /** Throws when any row's game is on the exam side of the split. */
 export function assertNoExamSide(
     rows: readonly { position: Pick<SyntheticPosition, "gameId"> }[]
@@ -216,7 +236,8 @@ export type SelectionPlan<R> = {
  * classes by weight (a class short of positions passing the rest of its
  * quota to the others), each class's quota spread over plans, positions drawn
  * at random (seeded) with at most `perGameCap` of one class from one game —
- * two decisions of a game are near-copies.
+ * two decisions of a game are near-copies — and the decks of a plan taking
+ * turns, so every deck that supplied a position is drawn from.
  */
 export function selectPositions<R extends { position: SyntheticPosition }>(
     rows: readonly R[],
@@ -275,7 +296,7 @@ export function selectPositions<R extends { position: SyntheticPosition }>(
         const split = spreadOverPlans(quotas[cls], planSupply, planWeights);
         byClass[cls] = split;
         for (const [plan, n] of Object.entries(split)) {
-            selected.push(...(byPlan.get(plan) ?? []).slice(0, n));
+            selected.push(...byDeckInTurn(byPlan.get(plan) ?? []).slice(0, n));
         }
     }
     return { byClass, supply, selected };
@@ -550,7 +571,7 @@ function tally<T>(items: readonly T[], key: (t: T) => string) {
 }
 
 /** The run's counts: entries per Decision Class, plan, pool and source kind,
- *  the refusals by reason, the Bot's agreement with the model, and spend. */
+ *  the refusals by reason, the Bot's agreement with the model, and usage. */
 export function formatSyntheticReport(input: {
     games: { written: number; played: number; decided: number; exam: number };
     sampled: number;
@@ -571,7 +592,9 @@ export function formatSyntheticReport(input: {
     lines.push(
         `entries    : ${summary.entries.length} (${summary.refusals.length} refused)`
     );
-    lines.push(`spend      : $${spend.toFixed(2)} at list price`);
+    lines.push(
+        `usage      : $${spend.toFixed(2)} list-price equivalent (subscription usage through the claude CLI, not billed)`
+    );
     const block = (title: string, rows: [string, number][]) => {
         lines.push("", title);
         for (const [k, n] of rows) lines.push(`  ${k.padEnd(24)} ${n}`);
@@ -619,6 +642,116 @@ export function formatSyntheticReport(input: {
     return lines.join("\n");
 }
 
+/** A position of the owner's sample, with the stratum it was drawn from. */
+export type OwnerSampleRow<R> = { row: R; stratum: string };
+
+/** "<the Bot's Decision Class> → <the verb of the model's move>": the shape
+ *  of one disagreement, e.g. `activate → pass`. */
+export function disagreementShape(
+    position: Pick<SyntheticPosition, "stratumClass" | "candidates">,
+    modelIndexes: readonly number[]
+): string {
+    const move = position.candidates[modelIndexes[0]]?.description ?? "?";
+    return `${position.stratumClass} → ${move.split(" ", 1)[0]}`;
+}
+
+/** How many agreements a sample of `n` carries: a spot check that the model
+ *  does not err when it agrees with the Bot, never padding — 4 of 30, at
+ *  least 1, at most 5. */
+export function ownerSampleAgreements(n: number): number {
+    return Math.min(5, Math.max(1, Math.round(n / 8)));
+}
+
+/** `rows` grouped by `keyOf`, each group shuffled, then dealt one per group
+ *  in turn, the largest group first: no single group can fill a short take. */
+function dealtAcross<R>(
+    rows: readonly R[],
+    keyOf: (r: R) => string,
+    next: () => number
+): R[] {
+    const groups = new Map<string, R[]>();
+    for (const r of rows) {
+        const k = keyOf(r);
+        const g = groups.get(k);
+        if (g) g.push(r);
+        else groups.set(k, [r]);
+    }
+    const ordered = [...groups]
+        .sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1))
+        .map(([, g]) => shuffled(g, next));
+    const out: R[] = [];
+    for (let i = 0; out.length < rows.length; i++) {
+        for (const g of ordered) if (i < g.length) out.push(g[i]);
+    }
+    return out;
+}
+
+/**
+ * The owner's reading sample: disagreements with the Bot, which are what the
+ * owner's ruling teaches, and a handful of agreements. Of `n`, all but
+ * {@link ownerSampleAgreements} are disagreements — half from the most
+ * frequent shape (who is right there, the Bot or the model?), the rest dealt
+ * across the other shapes; a part short of positions leaves its share to the
+ * other. Agreements never stand in for missing disagreements: a batch with
+ * few disagreements gives a shorter sample (an unfilled agreement slot does
+ * go to a disagreement). Seeded.
+ */
+export function stratifiedOwnerSample<
+    R extends {
+        position: Pick<
+            SyntheticPosition,
+            "stratumClass" | "candidates" | "botPickIndex"
+        >;
+        judged: { answer: Pick<SyntheticAnswer, "verdictIndexes"> };
+    },
+>(rows: readonly R[], n: number, seed: number): OwnerSampleRow<R>[] {
+    const next = seededStream(seed);
+    const agrees = (r: R) =>
+        r.judged.answer.verdictIndexes.includes(r.position.botPickIndex);
+    const shapeOf = (r: R) =>
+        disagreementShape(r.position, r.judged.answer.verdictIndexes);
+    const counts = new Map<string, number>();
+    for (const r of rows) {
+        if (!agrees(r))
+            counts.set(shapeOf(r), (counts.get(shapeOf(r)) ?? 0) + 1);
+    }
+    const top = [...counts].sort(
+        (a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)
+    )[0]?.[0];
+    const topRows = shuffled(
+        rows.filter((r) => !agrees(r) && shapeOf(r) === top),
+        next
+    );
+    const otherRows = dealtAcross(
+        rows.filter((r) => !agrees(r) && shapeOf(r) !== top),
+        shapeOf,
+        next
+    );
+    const agreeRows = shuffled(rows.filter(agrees), next);
+    // An agreement slot no agreement fills goes to a disagreement; the
+    // reverse never happens.
+    const agreements = Math.min(ownerSampleAgreements(n), n, agreeRows.length);
+    const disagreements = n - agreements;
+    const half = Math.ceil(disagreements / 2);
+    const fromTop = Math.min(
+        topRows.length,
+        Math.max(half, disagreements - otherRows.length)
+    );
+    const fromOther = Math.min(otherRows.length, disagreements - fromTop);
+    return [
+        ...topRows.slice(0, fromTop).map((row) => ({
+            row,
+            stratum: `disagreement ${top}`,
+        })),
+        ...otherRows
+            .slice(0, fromOther)
+            .map((row) => ({ row, stratum: "other disagreement" })),
+        ...agreeRows
+            .slice(0, agreements)
+            .map((row) => ({ row, stratum: "agreement with the Bot" })),
+    ];
+}
+
 /** `n` entries, seeded, as a page the owner reads: board, candidates, the
  *  model's move, its reasoning and Factors. PRIVATE — it holds entries, so
  *  it is written outside the checkout and never crosses back. */
@@ -630,16 +763,16 @@ export function ownerSample(
     n: number,
     seed: number
 ): string {
-    const picked = shuffled(rows, seededStream(seed)).slice(0, n);
+    const picked = stratifiedOwnerSample(rows, n, seed);
     const out: string[] = [
         `# ${picked.length} Synthetic Verdicts to read`,
         "",
         "Upload this file to the Playbook review on /admin/verdicts to read each position on the board and rule on it; the file it hands back holds your rulings. Private: never committed.",
         "",
     ];
-    picked.forEach((r, i) => {
+    picked.forEach(({ row: r, stratum }, i) => {
         out.push(
-            `## ${i + 1}. ${r.position.plan} (${r.position.deck} vs ${r.position.opponentDeck}) — ${r.position.positionId}`,
+            `## ${i + 1}. ${stratum} — ${r.position.plan} (${r.position.deck} vs ${r.position.opponentDeck}) — ${r.position.positionId}`,
             "",
             "```",
             r.judge.board,
@@ -678,4 +811,102 @@ export function ownerSample(
         );
     });
     return out.join("\n");
+}
+
+/** The two deck ids a Bot-against-Bot game id names
+ *  (`bvb:<pool>:<deckA>:<deckB>:<seed>:<iterations>`). */
+export function decksOfGameId(gameId: string): [string, string] | null {
+    const parts = gameId.split(":");
+    return parts.length === 6 && parts[0] === "bvb"
+        ? [parts[2], parts[3]]
+        : null;
+}
+
+/** Decided games per deck id, from the written games. */
+export function decidedByDeck(
+    games: readonly { gameId: string; decided: boolean }[]
+): Map<string, number> {
+    const out = new Map<string, number>();
+    for (const g of games) {
+        if (!g.decided) continue;
+        for (const id of decksOfGameId(g.gameId) ?? []) {
+            out.set(id, (out.get(id) ?? 0) + 1);
+        }
+    }
+    return out;
+}
+
+/**
+ * Games that bring every deck up to `minDecided` decided games: a deck short
+ * of it gets `ceil(shortfall / decidedRate)` games (a share of games ends
+ * undecided), against the pool-mate most short itself — one game serves two
+ * short decks where it can — else a pool-mate drawn at random. Seeds are
+ * drawn until the game id is new and on the Playbook side: an exam-side game
+ * would never be played. Seat order by coin. Deterministic in `seed`.
+ */
+export function planTopUp(
+    decks: readonly SeatedDeck[],
+    decided: ReadonlyMap<string, number>,
+    options: {
+        minDecided: number;
+        decidedRate: number;
+        seed: number;
+        iterations: number;
+        takenIds: ReadonlySet<string>;
+    }
+): PlannedGame[] {
+    const rate = Math.min(1, Math.max(0.25, options.decidedRate));
+    const need = new Map<string, number>();
+    for (const d of decks) {
+        const short = options.minDecided - (decided.get(d.id) ?? 0);
+        if (short > 0) need.set(d.id, Math.ceil(short / rate));
+    }
+    const next = seededStream(options.seed);
+    const taken = new Set(options.takenIds);
+    const byId = new Map(decks.map((d) => [d.id, d]));
+    const out: PlannedGame[] = [];
+    const mostShort = (ids: string[]): string | undefined =>
+        ids
+            .filter((id) => (need.get(id) ?? 0) > 0)
+            .sort(
+                (a, b) =>
+                    (need.get(b) ?? 0) - (need.get(a) ?? 0) || (a < b ? -1 : 1)
+            )[0];
+    for (;;) {
+        const x = mostShort([...need.keys()]);
+        if (x === undefined) break;
+        const deck = byId.get(x) as SeatedDeck;
+        const mates = decks
+            .filter((d) => d.pool === deck.pool && d.id !== x)
+            .map((d) => d.id);
+        if (mates.length === 0) {
+            need.delete(x);
+            continue;
+        }
+        const y = mostShort(mates) ?? mates[Math.floor(next() * mates.length)];
+        const flip = next() < 0.5;
+        const [a, b] = flip
+            ? [byId.get(y) as SeatedDeck, deck]
+            : [deck, byId.get(y) as SeatedDeck];
+        let game: PlannedGame;
+        do {
+            game = {
+                pool: deck.pool,
+                deckA: a,
+                deckB: b,
+                seed: 1 + Math.floor(next() * 2 ** 31),
+                iterations: options.iterations,
+            };
+        } while (
+            taken.has(syntheticGameIdOf(game)) ||
+            playbookSideOfGame(syntheticGameIdOf(game)) !== "playbook"
+        );
+        taken.add(syntheticGameIdOf(game));
+        out.push(game);
+        for (const id of [x, y]) {
+            const n = need.get(id) ?? 0;
+            if (n > 0) need.set(id, n - 1);
+        }
+    }
+    return out;
 }
