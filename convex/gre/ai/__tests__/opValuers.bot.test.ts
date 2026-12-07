@@ -69,8 +69,8 @@ describe("OP_VALUERS — charter valuers (PRD #1423, issue #1426)", () => {
                 to: { player: "opponent" },
             };
             const v = valueOp(op, cf);
-            expect(v.points).toBe(3 * LATENT.damage);
-            expect(v.tags).toContain("damage");
+            expect(v.points).toBe(3 * LATENT.lifeSwing);
+            expect(v.tags).toContain("lifeSwing");
             expect(v.tags).not.toContain("targeted");
         });
 
@@ -110,7 +110,7 @@ describe("OP_VALUERS — charter valuers (PRD #1423, issue #1426)", () => {
                 resolveForEachCount: () => 1,
             });
             const v = valueOp(op, ctx);
-            expect(v.points).toBe(7 * LATENT.damage);
+            expect(v.points).toBe(7 * LATENT.lifeSwing);
             expect(v.tags).not.toContain("board-scaling");
         });
 
@@ -123,18 +123,21 @@ describe("OP_VALUERS — charter valuers (PRD #1423, issue #1426)", () => {
                 to: { player: "controller" },
             };
             const v = valueOp(op, cf);
-            expect(v.points).toBe(-4 * LATENT.damage);
+            expect(v.points).toBe(-4 * LATENT.lifeSwing);
             expect(v.tags).toContain("self-cost");
         });
 
-        it("an opponent-only burn (via a player ref) stays positive", () => {
+        // Damage to a player is that much life lost: priced per
+        // life point, never at the removal-grade `damage` price, or the card
+        // in hand outweighs the life its cast takes and is never cast.
+        it("an opponent-only burn (via a player ref) stays positive, priced as life", () => {
             const op: EffectOp = {
                 op: "dealDamage",
                 amount: 4,
                 to: { player: "opponent" },
             };
             const v = valueOp(op, cf);
-            expect(v.points).toBe(4 * LATENT.damage);
+            expect(v.points).toBe(4 * LATENT.lifeSwing);
             expect(v.tags).not.toContain("self-cost");
         });
 
@@ -1547,7 +1550,7 @@ describe("walker — structural constructs (PRD #1423)", () => {
             { op: "draw", player: "controller", count: 1 },
         ];
         expect(valueEffectScript(script, cf).points).toBe(
-            2 * LATENT.damage + LATENT.cardAdvantage
+            2 * LATENT.lifeSwing + LATENT.cardAdvantage
         );
     });
 
@@ -1685,7 +1688,7 @@ describe("walker — structural constructs (PRD #1423)", () => {
                 },
             ];
             expect(valueEffectScript(script, cf).points).toBeCloseTo(
-                3 * LATENT.damage * 0.25
+                3 * LATENT.lifeSwing * 0.25
             );
         });
 
@@ -1713,7 +1716,7 @@ describe("walker — structural constructs (PRD #1423)", () => {
                 },
             ];
             expect(valueEffectScript(script, cf).points).toBe(
-                3 * LATENT.damage
+                3 * LATENT.lifeSwing
             );
         });
     });
@@ -1775,7 +1778,7 @@ describe("walker — structural constructs (PRD #1423)", () => {
             },
             loss: { consequence: "nothing", effects: [] },
         };
-        expect(valueOp(op, cf).points).toBe((4 * LATENT.damage + 0) / 2);
+        expect(valueOp(op, cf).points).toBe((4 * LATENT.lifeSwing + 0) / 2);
     });
 
     it("an Op with no valuer contributes nothing (defensive default)", () => {
