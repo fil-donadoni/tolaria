@@ -11,6 +11,7 @@ import ControllerTabButton from "./controller-tab-button";
 import ControllerPhaseTab from "./controller-phase-tab";
 import ControllerPhaseSheet from "./controller-phase-sheet";
 import AttackAllConfirmDialog from "./attack-all-confirm-dialog";
+import ManaLossConfirmDialog from "./mana-loss-confirm-dialog";
 
 /** Portrait controller (#335), redesigned as variant D "Refined fusion"
  *  (#1758/#1759, user-approved from the `prototype/mobile-bottom-bar` audit).
@@ -125,7 +126,8 @@ export default function ControllerBottomBar({
     // absent a provider. One call, at a stable position — the bottom bar is
     // the ONE controller layout `controller.tsx` mounted this render.
     const useControllerState = useControllerActionsSource();
-    const { cue, actions, attackAllConfirm } = useControllerState();
+    const { cue, actions, attackAllConfirm, manaLossConfirm } =
+        useControllerState();
     const [sheetOpen, setSheetOpen] = useState(false);
     // The bar's height is state-dependent (the command row wraps), so nothing
     // may reserve a fixed inset for it — it publishes what it measures and the
@@ -212,6 +214,7 @@ export default function ControllerBottomBar({
             )}
 
             <AttackAllConfirmDialog confirm={attackAllConfirm} />
+            <ManaLossConfirmDialog confirm={manaLossConfirm} />
         </>
     );
 }

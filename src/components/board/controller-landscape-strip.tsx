@@ -18,6 +18,7 @@ import {
 import ControllerStripCommandStack from "./controller-strip-command-stack";
 import ControllerPhasePanel from "./controller-phase-panel";
 import AttackAllConfirmDialog from "./attack-all-confirm-dialog";
+import ManaLossConfirmDialog from "./mana-loss-confirm-dialog";
 import GameStack from "./game-stack";
 import BugReportButton from "../bug-report/bug-report-button";
 
@@ -104,7 +105,7 @@ export default function ControllerLandscapeStrip({
     // absent a provider. One call, at a stable position — the strip is the
     // ONE controller layout `controller.tsx` mounted this render.
     const useControllerState = useControllerActionsSource();
-    const { actions, attackAllConfirm } = useControllerState();
+    const { actions, attackAllConfirm, manaLossConfirm } = useControllerState();
     const [panelOpen, setPanelOpen] = useState(false);
     // The strip publishes the width it MEASURES; the phase panel (and, later,
     // the landscape board layout #1768) anchor to that rather than to a
@@ -256,6 +257,7 @@ export default function ControllerLandscapeStrip({
             )}
 
             <AttackAllConfirmDialog confirm={attackAllConfirm} />
+            <ManaLossConfirmDialog confirm={manaLossConfirm} />
         </>
     );
 }

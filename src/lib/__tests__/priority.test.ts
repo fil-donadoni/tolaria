@@ -31,6 +31,7 @@ function makeAutoPassCtx(
     return {
         ...makePriorityCtx(),
         stackCount: 0,
+        manaHolder: undefined,
         ...overrides,
     };
 }
