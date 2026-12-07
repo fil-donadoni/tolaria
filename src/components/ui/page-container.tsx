@@ -14,6 +14,8 @@ const WIDTH_CLASS: Record<PageWidth, string> = {
 
 type PageContainerProps = PageHeaderProps & {
     width?: PageWidth;
+    /** The ground also breathes a slow light from the top (the lobby). */
+    livingGround?: boolean;
     /** The page body, under the header. */
     children: ReactNode;
 };
@@ -35,6 +37,7 @@ type PageContainerProps = PageHeaderProps & {
  */
 export default function PageContainer({
     width = "wide",
+    livingGround = false,
     children,
     ...header
 }: PageContainerProps) {
@@ -43,7 +46,7 @@ export default function PageContainer({
             data-slot="page-container"
             className="relative flex flex-1 flex-col bg-surface-base text-text"
         >
-            <AmbientPageGround />
+            <AmbientPageGround living={livingGround} />
             <div
                 data-slot="page-column"
                 data-width={width}

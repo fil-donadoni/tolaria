@@ -47,7 +47,11 @@ export default function HomeArtCard({
 }: HomeArtCardProps) {
     const body = (
         <>
-            <span aria-hidden className="absolute inset-0 -z-10 flex">
+            <span
+                aria-hidden
+                data-tile-art
+                className="absolute inset-0 -z-10 flex"
+            >
                 <HomeArtLayer art={art} />
             </span>
             <span
@@ -88,7 +92,7 @@ export default function HomeArtCard({
     // over the dark foot the art supplies no boundary, so the border is the
     // tile's only bound (`deck-tile-shelf.tsx`).
     const frame = cn(
-        "group relative isolate flex flex-col justify-end overflow-hidden rounded-panel border border-border-strong text-left transition",
+        "lobby-tile group relative isolate flex flex-col justify-end overflow-hidden rounded-panel border border-border-strong text-left",
         className
     );
     if (onClick) {
@@ -98,7 +102,7 @@ export default function HomeArtCard({
                 onClick={onClick}
                 className={cn(
                     frame,
-                    "hover:border-accent/60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
+                    "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
                 )}
                 {...seam}
             >

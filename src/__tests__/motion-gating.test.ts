@@ -50,6 +50,7 @@ describe("micro-motion is reduced-motion gated (issue #598)", () => {
         "selectedPulse", // pulse on the selected Deck
         "arrivalGlow", // zone-arrival emphasis on a just-moved card
         "podBreathe", // controller pod's breath on the player's go (#11674)
+        "ambientLiving", // the lobby's living ground (#11691)
     ];
 
     it.each(motionAnimations)(
@@ -225,4 +226,31 @@ describe("press response and pod breath read the motion tokens (issue #11674)", 
         expect(rule, "breath rule lives inside the gate").not.toBeNull();
         expect(rule![0]).toContain("var(--motion-breathe)");
     });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// The lobby (issue #11691): the ground's loops obey the Settings choice too,
+// and the tile response rides the tokens.
+// ─────────────────────────────────────────────────────────────────────────────
+describe("the lobby's ground and tiles obey the motion preference (issue #11691)", () => {
+    it("the Settings choice stops every ground layer, after the media gate", () => {
+        const stop =
+            /\[data-motion="reduced"\] \[data-ambient-ground\] > \* \{\s*animation: none;/;
+        expect(css).toMatch(stop);
+        // Equal specificity with the gated rules: source order decides.
+        expect(css.search(stop)).toBeGreaterThan(
+            css.indexOf("[data-ambient-ground] [data-ambient-art] {")
+        );
+    });
+
+    it.each([".lobby-tile {", ".lobby-tile [data-tile-art] {"])(
+        "%s transitions through tokens, never a literal duration",
+        (selector) => {
+            const start = css.indexOf(selector);
+            expect(start).toBeGreaterThan(-1);
+            const rule = css.slice(start, css.indexOf("}", start));
+            expect(rule).toContain("var(--motion-");
+            expect(rule).not.toMatch(/\d+m?s\b/);
+        }
+    );
 });

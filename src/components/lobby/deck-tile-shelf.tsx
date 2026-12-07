@@ -49,10 +49,8 @@ export default function DeckTileShelf({
             data-deck-tile
             data-selected={selected}
             className={cn(
-                "relative w-32 shrink-0 overflow-hidden rounded-sm border bg-surface transition",
-                selected
-                    ? "border-accent shadow-md"
-                    : "border-border-strong hover:border-accent/60"
+                "lobby-tile relative w-32 shrink-0 overflow-hidden rounded-sm border bg-surface",
+                selected ? "border-accent" : "border-border-strong"
             )}
         >
             <button
@@ -67,11 +65,15 @@ export default function DeckTileShelf({
                 aria-label={name}
                 className="block w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent disabled:cursor-default"
             >
-                <FeaturedDeckArt
-                    featuredCardId={deck.featuredCardId}
-                    dim={selecting && !selected}
-                    className="aspect-[16/10] w-full"
-                />
+                <div className="overflow-hidden">
+                    <div data-tile-art>
+                        <FeaturedDeckArt
+                            featuredCardId={deck.featuredCardId}
+                            dim={selecting && !selected}
+                            className="aspect-[16/10] w-full"
+                        />
+                    </div>
+                </div>
                 <span className="block truncate px-2 pt-1.5 text-sm text-parchment">
                     {deck.name}
                 </span>
