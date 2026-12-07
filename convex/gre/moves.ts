@@ -138,6 +138,7 @@ import {
     libraryTopReplacementDeclinable,
     getLegalTargets,
     getProducibleManaSourceView,
+    manaTapOptionChoiceIndex,
     type ProducibleManaSourceView,
     maxAffordableX,
     maxAffordableXOverCost,
@@ -247,6 +248,7 @@ import {
     getManaTapOptionRestriction,
     type ManaTapPlanContext,
     liveStaticDefinition,
+    isAppendedSacrificeManaTapOption,
 } from "./constants";
 import {
     getRequiredAttackerIds,
@@ -1242,10 +1244,19 @@ function isHigherYieldTap(candidate: PlanOption, held: PlanOption): boolean {
 
 /** One pass of {@link planManaPayment} over a board. The first pass keeps the
  *  first option per colour and reports whether a higher-yield one was passed
- *  over; the second, run only when the first found no plan, funds that option. */
+ *  over; the second, run only when the first found no plan, funds that option.
+ *  A last pass, run only when neither found one, admits the destructive
+ *  alternatives the first two passed over. */
 type PlanManaPass = {
     fundHigherYield: boolean;
     higherYieldOptionSeen: boolean;
+    /** CR 605.3a / 601.2g — admit a "{T}, Sacrifice this permanent: Add …"
+     *  alternative appended behind a source's plain `{T}` option
+     *  (`isAppendedSacrificeManaTapOption`: Tinder Farm's {R}{W} beside its
+     *  {G}). The sacrifice is immediate and irreversible, so the source is
+     *  thrown away only for a cost no plan without it pays. */
+    admitSacrificeAlternatives: boolean;
+    sacrificeAlternativeSeen: boolean;
 };
 
 type PlanSource = {
@@ -1789,7 +1800,13 @@ function planManaPaymentPass(
                         sourceIsFinite = true;
                     }
                 }
-                const manaChoiceIndex = view.needIndex ? index : undefined;
+                // CR 605.3a — a destructive alternative behind a plain option
+                // waits for the last pass (`admitSacrificeAlternatives`).
+                if (isAppendedSacrificeManaTapOption(view.detailed, index)) {
+                    pass.sacrificeAlternativeSeen = true;
+                    if (!pass.admitSacrificeAlternatives) continue;
+                }
+                const manaChoiceIndex = manaTapOptionChoiceIndex(view, index);
                 // Issue #3027 — the QUANTITY this one activation makes, which
                 // the planner used to discard (it read `opt.mana[c] > 0` and
                 // kept the boolean) while the castability census it mirrors
@@ -2695,10 +2712,18 @@ export function planManaPayment(
     const pass: PlanManaPass = {
         fundHigherYield: false,
         higherYieldOptionSeen: false,
+        admitSacrificeAlternatives: false,
+        sacrificeAlternativeSeen: false,
     };
     const plan = planManaPaymentPass(pass, ...args);
-    if (plan !== null || !pass.higherYieldOptionSeen) return plan;
-    pass.fundHigherYield = true;
+    if (plan !== null) return plan;
+    if (pass.higherYieldOptionSeen) {
+        pass.fundHigherYield = true;
+        const funded = planManaPaymentPass(pass, ...args);
+        if (funded !== null) return funded;
+    }
+    if (!pass.sacrificeAlternativeSeen) return null;
+    pass.admitSacrificeAlternatives = true;
     return planManaPaymentPass(pass, ...args);
 }
 

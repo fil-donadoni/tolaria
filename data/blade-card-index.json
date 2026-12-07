@@ -53,6 +53,13 @@
             "needsSetup": false
         }
     ],
+    "Armadillo Cloak": [
+        {
+            "label": "sacrifice mana alternative: sacrifices Tinder Farm for the {W} that casts Armadillo Cloak",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Armageddon": [
         {
             "label": "recoverable sweep: casts Armageddon when the Bot keeps its mana in rocks and the opponent has only lands",

@@ -412,17 +412,15 @@ describe("cast affordability — shorter ability declared second (issue #1695 fi
     });
 });
 
-// Review finding 1 (issue #1695, PR #1731, blocking): the union offered casts
-// that could never be paid. Archaeological Dig ("{T}: Add {C}." / "{T},
-// Sacrifice this land: Add one mana of any color.") has a non-sacrifice tap
-// ability, so the real payment authority (`getManaTapOptionsDetailed`'s
-// `combined = nonSacrifice.length > 0 ? nonSacrifice : sacrifice`,
-// constants.ts) NEVER offers the sacrifice ability's five colors — only {C}
-// is ever payable without sacrificing. The old per-ability union in
-// `getProducibleManaUnits` didn't know about that preference and folded the
-// sacrifice ability's colors in anyway, so a colored spell wrongly showed a
-// Cast button the payment step then refused.
-describe("cast affordability — Archaeological Dig's sacrifice colors aren't payable (issue #1695 finding 1)", () => {
+// Archaeological Dig ("{T}: Add {C}." / "{T}, Sacrifice this land: Add one
+// mana of any color."). The census counts the sacrifice alternative's colours
+// because the payment step really pays them (CR 601.2g / 605.3a): the
+// alternative is appended behind the plain option in both the manual and the
+// automatic option lists (`getManaTapOptionsDetailed`, constants.ts), and a tap
+// naming its index sacrifices the land for the colour (`tapSourceIntoPayment`).
+// What stays out is the over-count the per-ability union of issue #1695 made:
+// ONE activation of ONE permanent — never {C} AND a colour from the same land.
+describe("cast affordability — Archaeological Dig's sacrifice alternative pays one colour (CR 605.3a)", () => {
     function onBattlefield(defId: string, id: string) {
         return makeInstance(defId, {
             id,
@@ -433,19 +431,26 @@ describe("cast affordability — Archaeological Dig's sacrifice colors aren't pa
         });
     }
 
-    it("Archaeological Dig alone cannot cast a colored spell — only {C} is ever produced without sacrificing", () => {
-        const bolt = makeInstance(lightningBolt().id, {
+    function digAlone(spellId: string) {
+        const spell = makeInstance(spellId, {
             controllerId: "p1",
             zone: "hand",
         });
         const player = makePlayer("p1", {
-            hand: [bolt],
+            hand: [spell],
             battlefield: [onBattlefield(archaeologicalDig.id, "dig")],
             manaPool: { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 },
         });
         const state = withTurnOf(makeState({ players: [player] }), "p1");
+        return getLegalActions(state, player, spell);
+    }
 
-        expect(getLegalActions(state, player, bolt)).not.toContain("cast");
+    it("Archaeological Dig alone casts a one-pip coloured spell — the sacrifice pays the colour", () => {
+        expect(digAlone(lightningBolt().id)).toContain("cast");
+    });
+
+    it("Archaeological Dig alone cannot cast a two-mana spell — one land, one activation", () => {
+        expect(digAlone(grizzlyBears().id)).not.toContain("cast");
     });
 });
 

@@ -11328,6 +11328,179 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: 'Half 2 of the discriminating pair — PAIRED WITH "burst mana: kills with a two-mana spell off a single Black Lotus". Neither half is meaningful alone (ADR 0070 §1: a `forbidden` entry a never-casting bot also satisfies asserts nothing by itself). One untapped Mox Ruby makes exactly one mana, so {1}{R} cannot be paid and the cast must stay unenumerated. Measured under a deliberate break that made the planner floating pool unbounded (issue #3027 proof-of-failure): this half stayed GREEN, because the census (`canPotentiallyPayCost`) refuses the cast before the planner is ever consulted. So what this half pins is that the difference between the two halves is the SOURCE and not an appetite for Incinerate; the PLANNER upper bound is pinned instead by the unit tests in `burstManaSources.bot.test.ts` ("cannot pay a FOURTH pip", "Sol Ring pays {2} off one tap and stops at {3}"), both proven red under that same break.',
     },
     {
+        // DISCRIMINATING PAIR, HALF 1 of 2 (issue #11968).
+        // PAIRED WITH: "sacrifice mana alternative: casts Armadillo Cloak off
+        // the plain taps and keeps Tinder Farm".
+        //
+        // The exam position the owner reviewed: turn 16, own precombat main,
+        // every opposing land tapped. Tinder Farm ("{T}: Add {G}." / "{T},
+        // Sacrifice this land: Add {R}{W}.") is the ONLY white source, so
+        // Armadillo Cloak ({1}{G}{W}) on Penumbra Bobcat is payable only
+        // through the sacrifice alternative. Before the issue the automatic
+        // option list dropped that alternative, so the census and the planner
+        // both offered nothing but `pass | cast Quirion Explorer`.
+        label: "sacrifice mana alternative: sacrifices Tinder Farm for the {W} that casts Armadillo Cloak",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "mana",
+                detail: "a Plains beside Tinder Farm, so the plain taps pay",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Tinder Farm", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Swamp", owner: "me", zone: "battlefield" },
+                { name: "Forest", owner: "me", zone: "battlefield" },
+                { name: "Forest", owner: "me", zone: "battlefield" },
+                { name: "Forest", owner: "me", zone: "battlefield" },
+                { name: "Urborg Volcano", owner: "me", zone: "battlefield" },
+                {
+                    name: "Penumbra Bobcat",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                { name: "Divine Light", owner: "me", zone: "hand" },
+                { name: "Armadillo Cloak", owner: "me", zone: "hand" },
+                { name: "Quirion Explorer", owner: "me", zone: "hand" },
+                {
+                    name: "Swamp",
+                    owner: "opp",
+                    zone: "battlefield",
+                    tapped: true,
+                },
+                {
+                    name: "Swamp",
+                    owner: "opp",
+                    zone: "battlefield",
+                    tapped: true,
+                },
+                {
+                    name: "Swamp",
+                    owner: "opp",
+                    zone: "battlefield",
+                    tapped: true,
+                },
+                {
+                    name: "Ana Disciple",
+                    owner: "opp",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 16,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2],
+        tier: "must",
+        expect: {
+            moves: [
+                {
+                    kind: "cast-spell",
+                    card: "Armadillo Cloak",
+                    target: "Penumbra Bobcat",
+                },
+            ],
+        },
+        note: 'Half 1 of the discriminating pair — PAIRED WITH "sacrifice mana alternative: casts Armadillo Cloak off the plain taps and keeps Tinder Farm". Rebuilt from exam Verdict `v1-8ebbf196ba4…`, whose recorded candidates (`pass`, `cast Quirion Explorer`) never offered the cast. Guards the sacrifice alternative in the automatic option list (`getManaTapOptionsDetailed` under `requireTap`, constants.ts) and the planner\'s last pass that admits it (`admitSacrificeAlternatives`, moves.ts): without either the Cloak is not enumerated at all.',
+    },
+    {
+        // DISCRIMINATING PAIR, HALF 2 of 2 (issue #11968).
+        // PAIRED WITH: "sacrifice mana alternative: sacrifices Tinder Farm for
+        // the {W} that casts Armadillo Cloak". The same board with a Plains:
+        // the plain taps pay {1}{G}{W} on their own, so throwing Tinder Farm
+        // away for its {R}{W} buys nothing. The Cloak is still cast, and no tap
+        // names Tinder Farm's sacrifice option (its plain {G} taps index-free).
+        label: "sacrifice mana alternative: casts Armadillo Cloak off the plain taps and keeps Tinder Farm",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "mana",
+                detail: "no Plains, so only Tinder Farm's sacrifice makes {W}",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Tinder Farm", owner: "me", zone: "battlefield" },
+                { name: "Plains", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Swamp", owner: "me", zone: "battlefield" },
+                { name: "Forest", owner: "me", zone: "battlefield" },
+                { name: "Forest", owner: "me", zone: "battlefield" },
+                { name: "Forest", owner: "me", zone: "battlefield" },
+                { name: "Urborg Volcano", owner: "me", zone: "battlefield" },
+                {
+                    name: "Penumbra Bobcat",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                { name: "Divine Light", owner: "me", zone: "hand" },
+                { name: "Armadillo Cloak", owner: "me", zone: "hand" },
+                { name: "Quirion Explorer", owner: "me", zone: "hand" },
+                {
+                    name: "Swamp",
+                    owner: "opp",
+                    zone: "battlefield",
+                    tapped: true,
+                },
+                {
+                    name: "Swamp",
+                    owner: "opp",
+                    zone: "battlefield",
+                    tapped: true,
+                },
+                {
+                    name: "Swamp",
+                    owner: "opp",
+                    zone: "battlefield",
+                    tapped: true,
+                },
+                {
+                    name: "Ana Disciple",
+                    owner: "opp",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 16,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2],
+        tier: "must",
+        // A `predicate`: whether the land is sacrificed is settled inside the
+        // planner (one tap plan per cast), not by a search choice between two
+        // Moves, so there is no preference here for the weight fit to read.
+        expect: {
+            predicate: (move, state) => {
+                if (move?.kind !== "cast-spell") return false;
+                const cloak = instanceIdsForName(state, "Armadillo Cloak");
+                if (!cloak.has(move.cardInstanceId)) return false;
+                const farm = instanceIdsForName(state, "Tinder Farm");
+                return !move.tapPlan.some(
+                    (t) =>
+                        farm.has(t.cardInstanceId) &&
+                        t.manaChoiceIndex !== undefined
+                );
+            },
+            describe:
+                "casts Armadillo Cloak without naming Tinder Farm's sacrifice option",
+        },
+        note: 'Half 2 of the discriminating pair — PAIRED WITH "sacrifice mana alternative: sacrifices Tinder Farm for the {W} that casts Armadillo Cloak". A planner that admitted the sacrifice alternative on its first pass would credit Tinder Farm\'s {R}{W} beside the Plains and could throw the land away for mana the plain taps provide; this half reds that. Tinder Farm has one primary option, so its plain {G} taps index-free and any index on it names the sacrifice.',
+    },
+    {
         // DISCRIMINATING PAIR, HALF 1 of 2 (issue #8571).
         // PAIRED WITH: "higher-yield mana option: holds the two-drop beside no
         // creature of power 4".
