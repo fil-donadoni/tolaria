@@ -1002,6 +1002,10 @@ export default function Board({
                                                         match={match ?? null}
                                                         viewerId={playerId}
                                                         gameId={gameId}
+                                                        lifeSeries={
+                                                            state.lifeSeries
+                                                        }
+                                                        finalTurn={engineTurn}
                                                     />
                                                 )}
                                                 <PauseMenuDialog
