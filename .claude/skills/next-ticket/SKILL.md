@@ -215,8 +215,8 @@ nor wait.
 <path>` (`deny-guard` § 9 re-checks and denies an unchecked body, issue
   #10394). It asks for: a `proof-receipt` per guarding test or
   `proof: none owed (<reason>)` (code lanes); `Docs: <files>` /
-  `Docs: none (<why>)`; `Convex I/O: …` / `Convex I/O: none (<why>)` (ADR
-  0188); `## Preset scenario` (a `json` fence `{ "label",
+  `Docs: none (<why>)`; `Convex I/O: …` / `Convex I/O: none (<why>)` when the
+  diff reaches Convex data (ADR 0188); `## Preset scenario` (a `json` fence `{ "label",
 "spec" }`, or "none owed" under it; ADR 0044); `check:ui: no walk owed
 (<reason>)` when not owed — `owed` → label `ui-owed`, no walk (issue
   #9122), exit 5 → `src/CLAUDE.md`; `draft:audit:` lines (issue #8895).

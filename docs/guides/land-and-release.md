@@ -103,7 +103,8 @@ path: `bun run pr:body-check --body-file <path>` names every line it still
 owes, and `deny-guard.sh` § 9 re-runs that check on `gh pr create` and denies
 an inline, stdin or unchecked body (issue #10394). It carries: proof-of-failure
 receipts for new guarding tests or `proof: none owed (<reason>)` on a code lane,
-`Docs: <files>` / `Docs: none (<why>)`, a `## Preset scenario` fence for any
+`Docs: <files>` / `Docs: none (<why>)`, a `Convex I/O:` line when the diff
+reaches Convex data (ADR 0188), a `## Preset scenario` fence for any
 `convex/{cards/sets,gre}` change (or "none owed"), the `check:ui` line (receipt,
 `check:ui: no walk owed (<reason>)`, or the `ui-owed` label when owed), the Bot
 reachability outcome.

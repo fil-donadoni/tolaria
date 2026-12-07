@@ -16,6 +16,8 @@
 //
 //   proof     a code lane's `proof-receipt` block or `proof: none owed (<why>)`
 //   docs      the `Docs: <files>` / `Docs: none (<why>)` line (CLAUDE.md step 10)
+//   convex-io the `Convex I/O:` line, when the diff reaches Convex data (ADR
+//             0188, issue #11454)
 //   scenario  the `## Preset scenario` block (ADR 0044)
 //   ui        the `check:ui` receipt or `check:ui: no walk owed (<why>)`; an
 //             OWED walk passes with a note: it is batched (`ui-owed`, issue
@@ -38,6 +40,11 @@ import {
     type Lane,
 } from "./check-lane";
 import { ORIGIN_BASE } from "./lib/branches";
+import {
+    addedLinesByPath,
+    convexDataReach,
+    type ConvexDiff,
+} from "./lib/convex-io";
 import { safeSkinReceiptInvalid } from "./lib/pr-refusals";
 import { proofReceiptRefusal } from "./lib/proof-receipt";
 import { pureRevertOf } from "./lib/revert-restores";
@@ -46,6 +53,9 @@ import { runPrCheck, type PrCheckContext, type PrCheckName } from "./pr-checks";
 
 /** The `Docs:` line CLAUDE.md step 10 asks of every PR. */
 const DOCS_LINE_RE = /^Docs: \S/m;
+
+/** The ADR 0188 line, owed only by a diff that reaches Convex data. */
+const CONVEX_IO_LINE_RE = /^Convex I\/O: \S/m;
 
 /** The `pr-checks` refusals that read only the body and the diff. */
 export const BODY_PR_CHECKS: readonly PrCheckName[] = [
@@ -65,6 +75,8 @@ export interface BodyCheckInput {
     uiInvalid: boolean;
     /** The diff owes a walk — only read when `uiInvalid`. */
     uiOwed: () => boolean;
+    /** What `convexDataReach` judges. */
+    convexDiff: ConvexDiff;
 }
 
 export interface BodyCheckResult {
@@ -85,6 +97,11 @@ export function bodyCheck(input: BodyCheckInput): BodyCheckResult {
     if (!DOCS_LINE_RE.test(input.prBody))
         refusals.push(
             "docs — every PR states `Docs: <files>` or `Docs: none (<why>)` on its own line (CLAUDE.md step 10)"
+        );
+    const reached = convexDataReach(input.convexDiff);
+    if (reached !== null && !CONVEX_IO_LINE_RE.test(input.prBody))
+        refusals.push(
+            `convex-io — ${reached} reaches Convex data: add \`Convex I/O: <analysis>\` or \`Convex I/O: none (<why>)\` on its own line (ADR 0188, docs/agents/convex-io.md)`
         );
     for (const name of BODY_PR_CHECKS) {
         const r = input.prChecks[name];
@@ -108,14 +125,37 @@ function bodyFileOf(args: string[]): string | null {
     return i >= 0 && args[i + 1] ? args[i + 1] : null;
 }
 
-function headOf(cwd: string): string {
-    const r = spawnSync("git", ["rev-parse", "HEAD"], {
+function git(cwd: string, args: string[]): string {
+    const r = spawnSync("git", args, {
         cwd,
         encoding: "utf8",
+        maxBuffer: 64 * 1024 * 1024,
     });
     if (r.status !== 0)
-        throw new Error(`git rev-parse HEAD: ${r.stderr.trim()}`);
-    return r.stdout.trim();
+        throw new Error(
+            `git ${args.join(" ")}: ${r.error?.message ?? r.stderr.trim()}`
+        );
+    return r.stdout;
+}
+
+/** The lines the branch adds under the two trees `convexDataReach` reads. */
+function convexAddedLines(cwd: string): ConvexDiff["added"] {
+    return addedLinesByPath(
+        git(cwd, [
+            "-c",
+            "core.quotePath=false",
+            "diff",
+            "-U0",
+            "--no-color",
+            "--no-ext-diff",
+            "--src-prefix=a/",
+            "--dst-prefix=b/",
+            `${ORIGIN_BASE}...HEAD`,
+            "--",
+            "convex",
+            "src",
+        ])
+    );
 }
 
 /** The robustness baseline of the BRANCH's tree: the hook runs this script
@@ -164,7 +204,8 @@ async function main(): Promise<number> {
     const { refusals, notes } = bodyCheck({
         lane: plan.lane,
         prBody,
-        head: headOf(cwd),
+        head: git(cwd, ["rev-parse", "HEAD"]).trim(),
+        convexDiff: { paths: all, added: convexAddedLines(cwd) },
         prChecks,
         uiInvalid: safeSkinReceiptInvalid(cwd, prBody),
         uiOwed: () => {
