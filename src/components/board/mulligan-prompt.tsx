@@ -1,3 +1,4 @@
+// surface-form: focused-choice
 import { motion, useIsPresent } from "motion/react";
 import type { Id } from "@convex/_generated/dataModel";
 import type {
