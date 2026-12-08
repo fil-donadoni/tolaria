@@ -49,7 +49,6 @@ const metamorphosis = getDefinition("fbc6cfc3-b232-40bf-bc0c-4618f6f5c9a5");
 const nafsAsp = getDefinition("965f722c-2b18-4c22-8c30-12552def5940");
 const sandstorm = getDefinition("73cba9cd-73d9-442e-bd99-9cba9f398b64");
 const serendibEfreet = getDefinition("cf56e862-3169-4f63-acd0-731080fa32f2");
-const singingTree = getDefinition("3003bf1e-8085-45d8-882b-c449109e7631");
 const forest = getDefinition("6f1c8cb0-38eb-408b-94e8-16db83999b3b");
 const grizzlyBears = getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870");
 
@@ -317,30 +316,6 @@ describe("Erhnam Djinn (upkeep: target non-Wall creature gains forestwalk)", () 
             (c) => c.id === "bear"
         )!;
         expect(slim.staticAbilities).toContain("forestwalk");
-    });
-});
-
-describe("Singing Tree ({T}: target attacking creature base power 0)", () => {
-    it("sets the target's base power to 0, leaving toughness", () => {
-        const tree = makeInstance(singingTree.id, { id: "tree" });
-        const attacker = makeInstance(grizzlyBears.id, {
-            id: "atk",
-            controllerId: "p2",
-            ownerId: "p2",
-            isAttacking: true,
-        });
-        const state = makeState({
-            players: [
-                makePlayer("p1", { battlefield: [tree] }),
-                makePlayer("p2", { battlefield: [attacker] }),
-            ],
-        });
-        resolveActivated(state, tree, "singing-tree-set-power", [
-            { type: "permanent", id: "atk" },
-        ]);
-        const bear = state.players[1].battlefield.find((c) => c.id === "atk")!;
-        expect(getEffectivePower(state, bear)).toBe(0);
-        expect(getEffectiveToughness(state, bear)).toBe(2);
     });
 });
 

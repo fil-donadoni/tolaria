@@ -327,18 +327,12 @@
         "reason": "Op \"scryReorder\" suspends for a look/reorder-top choice — covered by the Op's interpreter tests and the card's suspension/resume tests"
     },
     "selectAtRandom": "runs",
-    "setBasePT": {
-        "code": "op-own-tests",
-        "reason": "Op \"setBasePT\" sets base P/T (CR 613.4b) — covered by the Op's own interpreter + wire-format tests"
-    },
+    "setBasePT": "runs",
     "setCardTypes": {
         "code": "op-own-tests",
         "reason": "Op \"setCardTypes\" changes a permanent's card types (CR 205.1a) — covered by the Op's own interpreter + wire-format tests"
     },
-    "setColor": {
-        "code": "op-own-tests",
-        "reason": "Op \"setColor\" is new — covered by the Op's own interpreter + wire-format tests"
-    },
+    "setColor": "runs",
     "restrictAttackers": {
         "code": "later-outcome",
         "reason": "Op \"restrictAttackers\" only manifests at a later declare-attackers step — covered by hand-written tests"
@@ -356,10 +350,7 @@
         "code": "op-own-tests",
         "reason": "Op \"setProtectionFromEverything\" sets a global player-scoped protection designation — covered by the Op's interpreter tests"
     },
-    "setSubtype": {
-        "code": "op-own-tests",
-        "reason": "Op \"setSubtype\" is new — covered by the Op's own interpreter + wire-format tests"
-    },
+    "setSubtype": "runs",
     "shuffleSelfIntoLibrary": {
         "code": "randomness",
         "reason": "Op \"shuffleSelfIntoLibrary\" shuffles the resolving spell into a library (seeded-PRNG randomization) — covered by the Op's interpreter tests"

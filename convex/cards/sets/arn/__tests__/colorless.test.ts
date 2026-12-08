@@ -12,7 +12,6 @@ import {
     resolveActivated,
 } from "../../../__tests__/setup.helper";
 import { projectPublicState } from "../../../../gameProjections";
-import { getEffectivePower } from "../../../../gre/layers";
 import {
     applyPendingChoiceSubmit,
     applyRandomRevealAck,
@@ -538,26 +537,6 @@ describe("Pyramids (modal destroy-aura / save land, CR 614 + ADR 0125)", () => {
 });
 
 describe("Island of Wak-Wak ({T}: target flyer base power 0)", () => {
-    it("sets a flyer's base power to 0", () => {
-        const isl = makeInstance(islandOfWakWak.id, { id: "wakwak" });
-        const flyer = makeInstance(grizzlyBears.id, {
-            id: "flyer",
-            controllerId: "p2",
-            ownerId: "p2",
-            staticAbilities: ["flying"],
-        });
-        const state = makeState({
-            players: [
-                makePlayer("p1", { battlefield: [isl] }),
-                makePlayer("p2", { battlefield: [flyer] }),
-            ],
-        });
-        resolveActivated(state, isl, "island-of-wak-wak-set-power", [
-            { type: "permanent", id: "flyer" },
-        ]);
-        const f = state.players[1].battlefield.find((c) => c.id === "flyer")!;
-        expect(getEffectivePower(state, f)).toBe(0);
-    });
     it("only flyers are legal targets (requireAbility)", () => {
         const flyer = makeInstance(grizzlyBears.id, {
             id: "flyer",
