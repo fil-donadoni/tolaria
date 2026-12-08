@@ -46,6 +46,7 @@ import {
 } from "./copy";
 import { raiseTriggerTargetSelection } from "./rules";
 import { withoutSuppressedTriggerEvents } from "./triggerSuppression";
+import { lookBackEventsBeforeEntry } from "./entryLookBackCutoff";
 import {
     attackWatchFirings,
     watchedCreatureAttacksMonarch,
@@ -607,8 +608,90 @@ export function collectTriggers(
     // evaluate it as the object it was before the blink: a morph's ETB trigger
     // suppressed, a returned-transformed permanent's front face firing.
     const lookBackSources = new Set<CardInstanceState>();
+    // CR 603.10a — a permanent that entered partway through this batch never
+    // sees a departure that happened before it existed (`entryLookBackCutoff`).
+    // Read off `rawEvents` and matched by reference against `events`:
+    // `withoutSuppressedTriggerEvents` keeps the original event objects, and
+    // a suppressed entry (CR 603.2) still puts the permanent on the
+    // battlefield, so it still cuts.
+    const beforeEntry = lookBackEventsBeforeEntry(rawEvents);
 
     const out: StackItem[] = [];
+    /** One source's battlefield-zone triggered abilities against the batch,
+     *  as `permanent` (the object the rules see). `skip` / `only` bound which
+     *  events that object existed for (CR 603.10a, `entryLookBackCutoff`). */
+    const scanSource = (
+        source: CardInstanceState,
+        permanent: CardInstanceState,
+        skip: ReadonlySet<GameEvent> | undefined,
+        only: ReadonlySet<GameEvent> | undefined
+    ): void => {
+        const sees = (event: GameEvent): boolean =>
+            !(skip?.has(event) ?? false) && (only?.has(event) ?? true);
+        const cardId = (permanent.card as { id?: string }).id;
+        if (!cardId) return;
+        // CR 707.9d — includes abilities retained through a copy effect
+        // (Vesuvan Doppelganger's upkeep re-copy).
+        const abilities = effectiveTriggeredAbilities(permanent);
+        if (abilities.length === 0) return;
+        for (let m = 0; m < abilities.length; m++) {
+            const ability = abilities[m];
+            // Battlefield-zone abilities only here; graveyard-zone
+            // abilities (zone: "graveyard") are scanned separately below.
+            if (ability.zone) continue;
+            // CR 603.3b — "whenever one or more X" abilities collapse
+            // every matching event in this batch into a single trigger
+            // (see `TriggeredAbility.oncePerEventBatch`); everything else
+            // fires once per matching event, as before. For the
+            // batch-collapsed ability, ALL matching events ride the ONE
+            // trigger item (`triggerEventBatch`, issue #2954) so a
+            // batch-aware resolver (Twilight Diviner's "copy one of them")
+            // can enumerate the whole set rather than only the first.
+            if (ability.oncePerEventBatch) {
+                const matching: GameEvent[] = [];
+                for (let i2 = 0; i2 < events.length; i2++) {
+                    const event = events[i2];
+                    if (!triggerHandlesEventType(ability, event.type)) continue;
+                    if (!sees(event)) continue;
+                    // CR 603.2 — the per-turn cap is checked per event, so
+                    // a reached cap empties the batch (no trigger fires).
+                    if (triggerCapReached(source, ability)) continue;
+                    if (!ability.matches(event, permanent, state)) continue;
+                    matching.push(event);
+                }
+                if (matching.length > 0) {
+                    noteTriggerFired(source, ability);
+                    out.push(
+                        buildTriggerItem(state, permanent, ability.id, matching)
+                    );
+                }
+                continue;
+            }
+            // CR 508.3a — a per-attacker ability sees the declaration
+            // fanned out into one synthetic single-attacker event per
+            // declared creature, so the loop below fires it once per
+            // attacker and each firing names its own (`$event.combatant`).
+            // Every other ability sees the batch exactly as emitted.
+            const eventList = firingEvents(ability, events);
+            for (let i2 = 0; i2 < eventList.length; i2++) {
+                const event = eventList[i2];
+                if (!triggerHandlesEventType(ability, event.type)) continue;
+                if (!sees(event)) continue;
+                // CR 603.2 — "this ability triggers only N times each turn"
+                // (Nadu, Winged Wisdom). The cap is checked BEFORE
+                // `matches`, so an over-quota ability never fires: no stack
+                // item is created, which is the difference between this and
+                // a trigger that goes on the stack and then fizzles.
+                if (triggerCapReached(source, ability)) continue;
+                if (!ability.matches(event, permanent, state)) continue;
+                noteTriggerFired(source, ability);
+                out.push(
+                    buildTriggerItem(state, permanent, ability.id, [event])
+                );
+            }
+        }
+    };
+
     for (let j = 0; j < ordered.length; j++) {
         const player = ordered[j];
         const sources: CardInstanceState[] = player.battlefield.slice();
@@ -668,72 +751,24 @@ export function collectTriggers(
             const permanent = lookBackSources.has(source)
                 ? lookBackSelf(state, source)
                 : source;
-            const cardId = (permanent.card as { id?: string }).id;
-            if (!cardId) continue;
-            // CR 707.9d — includes abilities retained through a copy effect
-            // (Vesuvan Doppelganger's upkeep re-copy).
-            const abilities = effectiveTriggeredAbilities(permanent);
-            if (abilities.length === 0) continue;
-            for (let m = 0; m < abilities.length; m++) {
-                const ability = abilities[m];
-                // Battlefield-zone abilities only here; graveyard-zone
-                // abilities (zone: "graveyard") are scanned separately below.
-                if (ability.zone) continue;
-                // CR 603.3b — "whenever one or more X" abilities collapse
-                // every matching event in this batch into a single trigger
-                // (see `TriggeredAbility.oncePerEventBatch`); everything else
-                // fires once per matching event, as before. For the
-                // batch-collapsed ability, ALL matching events ride the ONE
-                // trigger item (`triggerEventBatch`, issue #2954) so a
-                // batch-aware resolver (Twilight Diviner's "copy one of them")
-                // can enumerate the whole set rather than only the first.
-                if (ability.oncePerEventBatch) {
-                    const matching: GameEvent[] = [];
-                    for (let i2 = 0; i2 < events.length; i2++) {
-                        const event = events[i2];
-                        if (!triggerHandlesEventType(ability, event.type))
-                            continue;
-                        // CR 603.2 — the per-turn cap is checked per event, so
-                        // a reached cap empties the batch (no trigger fires).
-                        if (triggerCapReached(source, ability)) continue;
-                        if (!ability.matches(event, permanent, state)) continue;
-                        matching.push(event);
-                    }
-                    if (matching.length > 0) {
-                        noteTriggerFired(source, ability);
-                        out.push(
-                            buildTriggerItem(
-                                state,
-                                permanent,
-                                ability.id,
-                                matching
-                            )
-                        );
-                    }
-                    continue;
-                }
-                // CR 508.3a — a per-attacker ability sees the declaration
-                // fanned out into one synthetic single-attacker event per
-                // declared creature, so the loop below fires it once per
-                // attacker and each firing names its own (`$event.combatant`).
-                // Every other ability sees the batch exactly as emitted.
-                const eventList = firingEvents(ability, events);
-                for (let i2 = 0; i2 < eventList.length; i2++) {
-                    const event = eventList[i2];
-                    if (!triggerHandlesEventType(ability, event.type)) continue;
-                    // CR 603.2 — "this ability triggers only N times each turn"
-                    // (Nadu, Winged Wisdom). The cap is checked BEFORE
-                    // `matches`, so an over-quota ability never fires: no stack
-                    // item is created, which is the difference between this and
-                    // a trigger that goes on the stack and then fizzles.
-                    if (triggerCapReached(source, ability)) continue;
-                    if (!ability.matches(event, permanent, state)) continue;
-                    noteTriggerFired(source, ability);
-                    out.push(
-                        buildTriggerItem(state, permanent, ability.id, [event])
-                    );
-                }
+            // CR 603.10a — a permanent that entered partway through this
+            // batch sees none of the look-back events before its entry; the
+            // ones its EARLIER objects (same id, flickered) saw are evaluated
+            // against the look-back view (`entryLookBackCutoff`), first — they
+            // happened first, so they take a per-turn cap first.
+            // A source already found in a destination zone is that view.
+            const cutoff = beforeEntry.get(source.id);
+            if (cutoff && cutoff.oldObjectSees.size > 0) {
+                scanSource(
+                    source,
+                    lookBackSources.has(source)
+                        ? permanent
+                        : lookBackSelf(state, source),
+                    undefined,
+                    cutoff.oldObjectSees
+                );
             }
+            scanSource(source, permanent, cutoff?.unseen, undefined);
         }
     }
 
