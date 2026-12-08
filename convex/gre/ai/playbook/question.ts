@@ -23,6 +23,7 @@ import { projectedToGameState } from "../stateAdapter";
 import { playbookRequestOf, type PlaybookRequest } from "./contract";
 import {
     DEFAULT_PLAYBOOK_NEIGHBOURS,
+    playbookQuestionKinds,
     playbookQuestionVectors,
 } from "./inMemory";
 
@@ -99,7 +100,12 @@ export function playbookQuestionOf(
             deckKnowledge,
         });
         return {
-            request: playbookRequestOf(vectors.position, vectors.candidates, k),
+            request: playbookRequestOf(
+                vectors.position,
+                vectors.candidates,
+                k,
+                playbookQuestionKinds({ moves: real.moves })
+            ),
             keys: real.moves.map(moveKey),
         };
     } catch {

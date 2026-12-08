@@ -50,6 +50,9 @@ export function playbookSentence(playbook: PlaybookTrace): string {
     if (playbook.absence) {
         return `The Playbook was absent — ${PLAYBOOK_ABSENCE_LABELS[playbook.absence]}; the Bot played without it.${askedIn(playbook)}`;
     }
+    if (playbook.uncovered) {
+        return `The Playbook holds no entry at this kind of decision (${playbook.uncovered.join(", ")}); it proposed nothing.${askedIn(playbook)}`;
+    }
     if (playbook.proposal === null) {
         return `The Playbook had no entry near this position.${askedIn(playbook)}`;
     }

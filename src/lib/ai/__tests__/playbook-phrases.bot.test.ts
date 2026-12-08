@@ -73,6 +73,28 @@ describe("playbookSentence", () => {
         ).toBe("The Playbook had no entry near this position.");
     });
 
+    // Issue #12049 — a question at a decision kind the store never judged:
+    // the box names the kinds, distinct from "nothing near" and an absence.
+    it("says the store holds no entry at this kind of decision", () => {
+        expect(
+            playbookSentence(
+                trace({
+                    kind: "remote",
+                    proposal: null,
+                    nearestDistance: null,
+                    confidence: null,
+                    pull: null,
+                    entries: [],
+                    followed: false,
+                    uncovered: ["may-pay"],
+                    ms: 12,
+                })
+            )
+        ).toBe(
+            "The Playbook holds no entry at this kind of decision (may-pay); it proposed nothing. Asked in 12 ms."
+        );
+    });
+
     // Issue #11341 — a remote Playbook asked and silent: the box says so,
     // and how long the asking took.
     it("says the Playbook was absent, why, and how long asking took", () => {

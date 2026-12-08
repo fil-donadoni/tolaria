@@ -19,7 +19,12 @@ import {
     calibratedProposalOfAnswer,
     type PlaybookCalibration,
 } from "./calibration";
-import { playbookReferenceAnswer, playbookRequestOf } from "./contract";
+import {
+    playbookReferenceAnswer,
+    playbookRequestOf,
+    playbookStoreKinds,
+    playbookUncoveredKinds,
+} from "./contract";
 import type { Playbook, PlaybookQuestion } from "./consult";
 import type { PlaybookEntry, PlaybookVectors } from "./types";
 
@@ -44,23 +49,52 @@ export function playbookQuestionVectors(
     };
 }
 
+/** The move kind of each of a question's candidates, in order — what the
+ *  contract's kinds gate reads (`PlaybookRequest.kinds`). */
+export function playbookQuestionKinds(
+    question: Pick<PlaybookQuestion, "moves">
+): string[] {
+    return question.moves.map((move) => move.kind);
+}
+
 /** A Playbook answering from `entries`, reading the `k` nearest. Its
  *  proposals pull as `calibration` says (issue #12048); with none they pull
- *  nothing, and are read and recorded only. */
+ *  nothing, and are read and recorded only.
+ *
+ *  The kinds gate (contract 4, issue #12049) is read before any vector is
+ *  computed: a question at a kind the store never offered costs nothing and
+ *  sets `uncovered`. The reference answer applies the same gate. */
 export function inMemoryPlaybook(
     entries: readonly PlaybookEntry[],
     k: number = DEFAULT_PLAYBOOK_NEIGHBOURS,
     calibration?: PlaybookCalibration
 ): Playbook {
     const held = entries.slice();
+    const storeKinds = playbookStoreKinds(held);
+    let uncovered: readonly string[] | undefined;
     return {
         kind: "in-memory",
+        get uncovered() {
+            return uncovered;
+        },
         propose(question) {
-            if (held.length === 0 || question.moves.length === 0) return null;
+            uncovered = undefined;
+            if (question.moves.length === 0) return null;
+            const kinds = playbookQuestionKinds(question);
+            const refused = playbookUncoveredKinds(kinds, storeKinds);
+            if (refused !== null) {
+                uncovered = refused;
+                return null;
+            }
             const vectors = playbookQuestionVectors(question);
             return calibratedProposalOfAnswer(
                 playbookReferenceAnswer(
-                    playbookRequestOf(vectors.position, vectors.candidates, k),
+                    playbookRequestOf(
+                        vectors.position,
+                        vectors.candidates,
+                        k,
+                        kinds
+                    ),
                     held
                 ),
                 calibration

@@ -2,9 +2,11 @@
 // answer to it (ADR 0187): "this position, these candidate moves — which do
 // the nearest entries support?".
 //
-// The REQUEST is numbers only: the Generated Vector of the position and of
-// the position after each candidate, sparse and named by column
-// (`types.ts`), and how many neighbours to read. The service knows no Magic.
+// The REQUEST is numbers only, plus one word per candidate: the Generated
+// Vector of the position and of the position after each candidate, sparse
+// and named by column (`types.ts`), how many neighbours to read, and each
+// candidate's move kind (`kinds`, contract 4). The service knows no Magic: a
+// kind is a string it compares, never one it interprets.
 //
 // THE REFERENCE ANSWER is the definition of "alike" the owner chose on
 // 2026-12-03 (ADR 0187 Amendment I, measured in
@@ -32,6 +34,19 @@
 // The proposal is the candidate with the highest vote, then the lowest summed
 // distance, then the lowest index; `null` when no entry is near.
 //
+//   0. THE KINDS GATE (contract 4, ADR 0187 Amendment III point 4, issue
+//      #12049), read before step 1: the store's kinds are every move kind
+//      its entries OFFERED — read off each entry's candidates' keys
+//      (`moveKindOfKey`), never off its `decisionClass`, which is the class
+//      of the right move and would hand over the answer (Amendment I). When
+//      no kind of the request is one of them, the question is at a decision
+//      the store never judged: nothing is read, every candidate's support is
+//      empty, there is no proposal, and `uncovered` names the request's
+//      kinds, sorted and distinct. Otherwise `uncovered` is `null`. A
+//      neighbour's move would otherwise be mapped onto whichever candidate
+//      points the same way — 25 of the first reading's 84 `must` reds
+//      (issue #11347).
+//
 //   5. THE CONFIDENCE of the proposal (contract 3, issue #12048): each of its
 //      supporters, nearest first, adds its vote times how well its right move
 //      maps onto the candidate — `1 / (1 + distance) · (1 − moveDistance / 2)`
@@ -56,8 +71,9 @@ import type { NamedVector, PlaybookEntry } from "./types";
 /** The layout of a request and an answer, and the answer's definition.
  *  Bumped on any change of either: 2 = the direction mapping and the
  *  inverse-distance vote (ADR 0187 Amendment I); 3 = the proposal's
- *  confidence (ADR 0187 Amendment III, issue #12048). */
-export const PLAYBOOK_CONTRACT_VERSION = 3;
+ *  confidence (ADR 0187 Amendment III, issue #12048); 4 = the kinds gate
+ *  (Amendment III point 4, issue #12049). */
+export const PLAYBOOK_CONTRACT_VERSION = 4;
 
 /** The distance the reference reads positions by (unweighted L1). */
 export const PLAYBOOK_REFERENCE_METRIC = "l1-unweighted";
@@ -72,6 +88,8 @@ export type PlaybookRequest = {
     position: NamedVector;
     /** The position after each candidate move, in the asker's order. */
     candidates: NamedVector[];
+    /** Each candidate's move kind (`Move["kind"]`), in the same order. */
+    kinds: string[];
 };
 
 // One neighbour's support for one candidate: the leaf `./source`.
@@ -88,16 +106,26 @@ export type PlaybookAnswer = {
     /** The proposal's confidence (`playbookSupportConfidence` over its
      *  support), `null` exactly when `proposal` is. */
     confidence: number | null;
+    /** The request's kinds, sorted and distinct, when the store holds none
+     *  of them (point 0): the question was not answered. `null` otherwise. */
+    uncovered: string[] | null;
 };
 
-/** The request for a position and its candidates' after-states. */
+/** The request for a position, its candidates' after-states and their
+ *  move kinds. */
 export function playbookRequestOf(
     position: NamedVector,
     candidates: readonly NamedVector[],
-    k: number
+    k: number,
+    kinds: readonly string[]
 ): PlaybookRequest {
     if (!Number.isInteger(k) || k < 1) {
         throw new Error(`playbook request: k must be a positive integer`);
+    }
+    if (kinds.length !== candidates.length) {
+        throw new Error(
+            `playbook request: ${kinds.length} kinds for ${candidates.length} candidates`
+        );
     }
     return {
         contract: PLAYBOOK_CONTRACT_VERSION,
@@ -105,7 +133,66 @@ export function playbookRequestOf(
         k,
         position,
         candidates: candidates.slice(),
+        kinds: kinds.slice(),
     };
+}
+
+/** The move kind a candidate key names (`moveKey` is `JSON.stringify` of the
+ *  move), or `null` when the key does not parse or names none. */
+export function moveKindOfKey(key: string): string | null {
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(key);
+    } catch {
+        return null;
+    }
+    if (typeof parsed !== "object" || parsed === null) return null;
+    const kind = (parsed as { kind?: unknown }).kind;
+    return typeof kind === "string" ? kind : null;
+}
+
+/** Each entry's offered kinds, read once per entry object. */
+const ENTRY_KINDS = new WeakMap<PlaybookEntry, readonly string[]>();
+
+/** The move kinds an entry OFFERED (point 0): its candidates' keys' kinds,
+ *  whatever was right. Never its `decisionClass` (ADR 0187 Amendment I). */
+export function playbookEntryKinds(entry: PlaybookEntry): readonly string[] {
+    const known = ENTRY_KINDS.get(entry);
+    if (known) return known;
+    const kinds = new Set<string>();
+    const candidates = entry.candidates ?? [];
+    for (let i = 0; i < candidates.length; i++) {
+        const kind = moveKindOfKey(candidates[i].key);
+        if (kind !== null) kinds.add(kind);
+    }
+    const out = [...kinds].sort();
+    ENTRY_KINDS.set(entry, out);
+    return out;
+}
+
+/** Every move kind a store's entries offered. */
+export function playbookStoreKinds(
+    entries: readonly PlaybookEntry[]
+): Set<string> {
+    const out = new Set<string>();
+    for (let i = 0; i < entries.length; i++) {
+        const kinds = playbookEntryKinds(entries[i]);
+        for (let j = 0; j < kinds.length; j++) out.add(kinds[j]);
+    }
+    return out;
+}
+
+/** Point 0: the request's kinds, sorted and distinct, when the store holds
+ *  none of them; `null` when it holds one. A request with no candidate holds
+ *  no kind and is uncovered with `[]`. */
+export function playbookUncoveredKinds(
+    kinds: readonly string[],
+    storeKinds: ReadonlySet<string>
+): string[] | null {
+    for (let i = 0; i < kinds.length; i++) {
+        if (storeKinds.has(kinds[i])) return null;
+    }
+    return [...new Set(kinds)].sort();
 }
 
 /** Σ |a − b| over every column either names. Both sorted by name. */
@@ -218,6 +305,22 @@ export function playbookReferenceAnswer(
     request: PlaybookRequest,
     entries: readonly PlaybookEntry[]
 ): PlaybookAnswer {
+    const uncovered = playbookUncoveredKinds(
+        request.kinds,
+        playbookStoreKinds(entries)
+    );
+    if (uncovered !== null) {
+        return {
+            contract: PLAYBOOK_CONTRACT_VERSION,
+            candidates: request.candidates.map((_, index) => ({
+                index,
+                support: [],
+            })),
+            proposal: null,
+            confidence: null,
+            uncovered,
+        };
+    }
     const nearest = entries
         .map((entry) => ({
             entry,
@@ -309,6 +412,7 @@ export function playbookReferenceAnswer(
             proposal === null
                 ? null
                 : playbookSupportConfidence(candidates[proposal].support),
+        uncovered: null,
     };
 }
 
@@ -324,20 +428,23 @@ export function playbookJsonLines(records: readonly unknown[]): string {
 }
 
 /** The contract fixture both repositories test against: the entries the
- *  service is loaded with, one request, and the reference answer to it. */
+ *  service is loaded with, and each request with the reference answer to
+ *  it — the first one answered, the second at a kind the store does not
+ *  hold (point 0). */
 export type PlaybookContractFixture = {
     entries: PlaybookEntry[];
-    request: PlaybookRequest;
-    answer: PlaybookAnswer;
+    questions: { request: PlaybookRequest; answer: PlaybookAnswer }[];
 };
 
-/** The fixture's committed text: an `entry` line per entry, then the
- *  `request` line, then the `answer` line. */
+/** The fixture's committed text: an `entry` line per entry, then per
+ *  question its `request` line and its `answer` line. */
 export function playbookContractText(fixture: PlaybookContractFixture): string {
     return playbookJsonLines([
         ...fixture.entries.map((entry) => ({ kind: "entry", entry })),
-        { kind: "request", request: fixture.request },
-        { kind: "answer", answer: fixture.answer },
+        ...fixture.questions.flatMap(({ request, answer }) => [
+            { kind: "request", request },
+            { kind: "answer", answer },
+        ]),
     ]);
 }
 

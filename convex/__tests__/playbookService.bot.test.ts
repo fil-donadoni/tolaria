@@ -24,7 +24,8 @@ const REQUEST = playbookRequestOf(
         ["b", 2],
     ],
     [[["a", 2]], [["b", 3]]],
-    5
+    5,
+    ["pass", "cast-spell"]
 );
 
 /** What a service might send: the answer, plus fields that must never reach
@@ -52,8 +53,12 @@ const LEAKY = {
     // Contract 3: the one supporter's vote, 1 / (1 + 2), times its direction
     // match, 1 − 1 / 2.
     confidence: (1 / 3) * (1 - 1 / 2),
+    uncovered: null,
     entries: [{ position: "SECRET-POSITION", rightIndexes: [0] }],
 };
+
+/** The kinds `REQUEST` asked about. */
+const KINDS = REQUEST.kinds;
 
 afterEach(() => vi.useRealTimers());
 
@@ -80,13 +85,18 @@ describe("playbookServiceRequestOf", () => {
                 position: REQUEST.position,
                 candidates: REQUEST.candidates,
                 k: 500,
+                kinds: REQUEST.kinds,
             })
         ).toEqual({ ...REQUEST, k: PLAYBOOK_MAX_NEIGHBOURS });
     });
 
     it("refuses what the service would refuse", () => {
-        const ask = (position: unknown, candidates: unknown, k: unknown = 5) =>
-            playbookServiceRequestOf({ position, candidates, k });
+        const ask = (
+            position: unknown,
+            candidates: unknown,
+            k: unknown = 5,
+            kinds: unknown = REQUEST.kinds
+        ) => playbookServiceRequestOf({ position, candidates, k, kinds });
         expect(
             ask(
                 [
@@ -110,12 +120,22 @@ describe("playbookServiceRequestOf", () => {
         expect(ask(REQUEST.position, [])).toBeNull();
         expect(ask(REQUEST.position, REQUEST.candidates, 0)).toBeNull();
         expect(ask(REQUEST.position, REQUEST.candidates, 1.5)).toBeNull();
+        // Contract 4: one kind per candidate, each one the engine has.
+        expect(
+            ask(REQUEST.position, REQUEST.candidates, 5, ["pass"])
+        ).toBeNull();
+        expect(
+            ask(REQUEST.position, REQUEST.candidates, 5, ["pass", "dance"])
+        ).toBeNull();
+        expect(
+            ask(REQUEST.position, REQUEST.candidates, 5, "pass,cast-spell")
+        ).toBeNull();
     });
 });
 
 describe("what reaches the browser (issue #11341)", () => {
     it("is only the support and the identities: no entry's position or move list", () => {
-        const answer = clientAnswerOf(LEAKY, 2);
+        const answer = clientAnswerOf(LEAKY, KINDS);
         expect(answer).toEqual({
             contract: PLAYBOOK_CONTRACT_VERSION,
             candidates: [
@@ -134,33 +154,39 @@ describe("what reaches the browser (issue #11341)", () => {
             ],
             proposal: 0,
             confidence: (1 / 3) * (1 - 1 / 2),
+            uncovered: null,
         });
         const wire = JSON.stringify(answer);
         expect(wire).not.toMatch(/SECRET|position|rightIndexes|email/);
     });
 
     it("is nothing when the JSON is not an answer to this request", () => {
-        expect(clientAnswerOf(null, 2)).toBeNull();
+        expect(clientAnswerOf(null, KINDS)).toBeNull();
         expect(
             clientAnswerOf(
                 { ...LEAKY, contract: PLAYBOOK_CONTRACT_VERSION + 1 },
-                2
+                KINDS
             )
         ).toBeNull();
-        expect(clientAnswerOf(LEAKY, 3)).toBeNull();
-        expect(clientAnswerOf({ ...LEAKY, proposal: 2 }, 2)).toBeNull();
+        expect(clientAnswerOf(LEAKY, [...KINDS, "pass"])).toBeNull();
+        expect(clientAnswerOf({ ...LEAKY, proposal: 2 }, KINDS)).toBeNull();
         const badKind = structuredClone(LEAKY);
         badKind.candidates[0].support[0].source.kind = "stranger";
-        expect(clientAnswerOf(badKind, 2)).toBeNull();
+        expect(clientAnswerOf(badKind, KINDS)).toBeNull();
     });
 
     // Issue #12048 — the confidence is checked against the support the
     // answer carries, never trusted: a service that inflates it is no answer.
     it("is nothing when the confidence is not the support's", () => {
         expect(
-            clientAnswerOf({ ...LEAKY, confidence: LEAKY.confidence * 2 }, 2)
+            clientAnswerOf(
+                { ...LEAKY, confidence: LEAKY.confidence * 2 },
+                KINDS
+            )
         ).toBeNull();
-        expect(clientAnswerOf({ ...LEAKY, confidence: null }, 2)).toBeNull();
+        expect(
+            clientAnswerOf({ ...LEAKY, confidence: null }, KINDS)
+        ).toBeNull();
         expect(
             clientAnswerOf(
                 {
@@ -172,9 +198,49 @@ describe("what reaches the browser (issue #11341)", () => {
                         { index: 1, support: [] },
                     ],
                 },
-                2
+                KINDS
             )
         ).not.toBeNull();
+    });
+});
+
+// Issue #12049 — an uncovered answer (contract 4) names only kinds asked
+// about, sorted, and reads no entry.
+describe("an uncovered answer", () => {
+    const UNCOVERED = {
+        contract: PLAYBOOK_CONTRACT_VERSION,
+        candidates: [
+            { index: 0, support: [] },
+            { index: 1, support: [] },
+        ],
+        proposal: null,
+        confidence: null,
+        uncovered: ["cast-spell", "pass"],
+    };
+
+    it("reaches the browser as it is", () => {
+        expect(clientAnswerOf(UNCOVERED, KINDS)).toEqual(UNCOVERED);
+    });
+
+    it("is nothing when it names a kind not asked, unsorted, or with support", () => {
+        expect(
+            clientAnswerOf({ ...UNCOVERED, uncovered: ["may-pay"] }, KINDS)
+        ).toBeNull();
+        expect(
+            clientAnswerOf(
+                { ...UNCOVERED, uncovered: ["pass", "cast-spell"] },
+                KINDS
+            )
+        ).toBeNull();
+        expect(
+            clientAnswerOf({ ...UNCOVERED, uncovered: 1 }, KINDS)
+        ).toBeNull();
+        expect(
+            clientAnswerOf({ ...LEAKY, uncovered: ["pass"] }, KINDS)
+        ).toBeNull();
+        const noField: Record<string, unknown> = { ...UNCOVERED };
+        delete noField.uncovered;
+        expect(clientAnswerOf(noField, KINDS)).toBeNull();
     });
 });
 
@@ -199,7 +265,7 @@ describe("askPlaybookService", () => {
         ]);
         expect(result).toEqual({
             answered: true,
-            answer: clientAnswerOf(LEAKY, 2),
+            answer: clientAnswerOf(LEAKY, KINDS),
         });
     });
 

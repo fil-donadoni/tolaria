@@ -30,6 +30,7 @@ import {
     type PlaybookRequest,
 } from "./gre/ai/playbook/contract";
 import type { PlaybookAbsence } from "./gre/ai/playbook/consult";
+import { CLASS_OF_MOVE_KIND } from "./gre/ai/verdicts/coverage";
 import {
     PLAYBOOK_SOURCE_KINDS,
     type PlaybookSupport,
@@ -113,6 +114,7 @@ export function playbookServiceRequestOf(args: {
     position: unknown;
     candidates: unknown;
     k: unknown;
+    kinds: unknown;
 }): PlaybookRequest | null {
     const position = namedVectorOf(args.position);
     if (!position) return null;
@@ -131,13 +133,52 @@ export function playbookServiceRequestOf(args: {
     }
     const k = args.k;
     if (typeof k !== "number" || !Number.isSafeInteger(k) || k < 1) return null;
+    const kinds = moveKindsOf(args.kinds, candidates.length);
+    if (!kinds) return null;
     return {
         contract: PLAYBOOK_CONTRACT_VERSION,
         metric: PLAYBOOK_REFERENCE_METRIC,
         k: Math.min(k, PLAYBOOK_MAX_NEIGHBOURS),
         position,
         candidates,
+        kinds,
     };
+}
+
+/** The candidates' move kinds (contract 4), one per candidate and each a
+ *  kind the engine has (`CLASS_OF_MOVE_KIND`), or `null`. */
+function moveKindsOf(raw: unknown, count: number): string[] | null {
+    if (!Array.isArray(raw) || raw.length !== count) return null;
+    const out: string[] = [];
+    for (let i = 0; i < raw.length; i++) {
+        const kind: unknown = raw[i];
+        if (
+            typeof kind !== "string" ||
+            !Object.prototype.hasOwnProperty.call(CLASS_OF_MOVE_KIND, kind)
+        )
+            return null;
+        out.push(kind);
+    }
+    return out;
+}
+
+/** The answer's `uncovered` (contract 4): `null`, or the kinds the store
+ *  holds none of — sorted, distinct, every one a kind the request asked
+ *  about — or `undefined` when it is neither. */
+function uncoveredOf(
+    raw: unknown,
+    asked: readonly string[]
+): string[] | null | undefined {
+    if (raw === null) return null;
+    if (!Array.isArray(raw)) return undefined;
+    const out: string[] = [];
+    for (let i = 0; i < raw.length; i++) {
+        const kind: unknown = raw[i];
+        if (typeof kind !== "string" || !asked.includes(kind)) return undefined;
+        if (i > 0 && !(out[i - 1] < kind)) return undefined;
+        out.push(kind);
+    }
+    return out;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -177,12 +218,13 @@ function supportOf(raw: unknown): PlaybookSupport | null {
 }
 
 /** The answer the browser may receive, rebuilt field by field from the
- *  service's JSON for a request of `candidateCount` candidates — or `null`
- *  when the JSON is not an answer to that request. */
+ *  service's JSON for a request of `kinds.length` candidates of those move
+ *  kinds — or `null` when the JSON is not an answer to that request. */
 export function clientAnswerOf(
     raw: unknown,
-    candidateCount: number
+    kinds: readonly string[]
 ): PlaybookAnswer | null {
+    const candidateCount = kinds.length;
     if (!isRecord(raw) || raw.contract !== PLAYBOOK_CONTRACT_VERSION)
         return null;
     if (!Array.isArray(raw.candidates)) return null;
@@ -220,11 +262,22 @@ export function clientAnswerOf(
             ? null
             : playbookSupportConfidence(candidates[proposal].support);
     if (raw.confidence !== confidence) return null;
+    // Uncovered (contract 4) is checked too: it names only kinds asked about,
+    // and an uncovered answer reads no entry, so it proposes nothing.
+    const uncovered = uncoveredOf(raw.uncovered, kinds);
+    if (uncovered === undefined) return null;
+    if (
+        uncovered !== null &&
+        (proposal !== null || candidates.some((c) => c.support.length > 0))
+    ) {
+        return null;
+    }
     return {
         contract: PLAYBOOK_CONTRACT_VERSION,
         candidates,
         proposal,
         confidence,
+        uncovered,
     };
 }
 
@@ -308,7 +361,7 @@ export function askPlaybookService(
         config,
         "/v1/propose",
         request,
-        (raw) => clientAnswerOf(raw, request.candidates.length),
+        (raw) => clientAnswerOf(raw, request.kinds),
         timeoutMs
     );
 }
