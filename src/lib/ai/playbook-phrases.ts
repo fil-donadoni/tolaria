@@ -40,6 +40,11 @@ function askedIn(playbook: PlaybookTrace): string {
         : ` Asked in ${Math.round(playbook.ms)} ms.`;
 }
 
+/** A pull in [0, 1] as a percentage, whole. */
+function formatPull(pull: number): string {
+    return `${Math.round(pull * 100)}%`;
+}
+
 /** One sentence: what the Playbook proposed and whether the Bot played it. */
 export function playbookSentence(playbook: PlaybookTrace): string {
     if (playbook.absence) {
@@ -52,7 +57,11 @@ export function playbookSentence(playbook: PlaybookTrace): string {
     const entries = `${count} supporting ${count === 1 ? "entry" : "entries"}`;
     const verdict = playbook.followed ? "played" : "not played";
     const steering =
-        playbook.weight > 0 ? "" : " It was read, not weighed (weight 0).";
+        playbook.weight <= 0
+            ? " It was read, not weighed (weight 0)."
+            : (playbook.pull ?? 0) > 0
+              ? ` It pulled ${formatPull(playbook.pull ?? 0)} of full weight.`
+              : " It pulled nothing: the store's curve puts it at or below chance.";
     return `The Playbook proposed ${playbook.proposal} — nearest entry at distance ${playbook.nearestDistance}, ${entries}; ${verdict}.${steering}${askedIn(playbook)}`;
 }
 

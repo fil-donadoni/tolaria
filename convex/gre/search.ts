@@ -5497,9 +5497,15 @@ export type DecisionTrace = {
  *  proposal and whether the Bot played it. */
 export type PlaybookTrace = {
     kind: PlaybookKind;
-    /** `EvalWeights.playbookRootWeight` the search ran with; 0 is a reading
-     *  with no steering. */
+    /** `EvalWeights.playbookRootWeight` the search ran with — the pull at
+     *  full confidence; 0 is a reading with no steering. */
     weight: number;
+    /** The answer's confidence in the proposal (contract 3); `null` with no
+     *  proposal. */
+    confidence: number | null;
+    /** The proposal's pull in [0, 1] off the store's fitted curve; the root
+     *  term weighs `weight · pull`. `null` with no proposal. */
+    pull: number | null;
     /** Label of the proposed move (`describeMove`), `null` when the
      *  Playbook proposed nothing. */
     proposal: string | null;
@@ -9563,7 +9569,7 @@ export function enumerateRootMoves(
  *  a single forced move). */
 /** One Playbook consultation on the real root: the kind asked, its proposal,
  *  the proposed move and that move's tree key at the root. */
-type PlaybookConsultation = {
+export type PlaybookConsultation = {
     kind: PlaybookKind;
     proposal: PlaybookProposal | null;
     move: Move | null;
@@ -9609,6 +9615,21 @@ function consultPlaybook(
     };
 }
 
+/** The preference the root selection reads (ADR 0187 Amendment III, issue
+ *  #12048): the proposal's tree key, weighed by its pull — the store's
+ *  fitted confidence above chance, in [0, 1] — times
+ *  `EvalWeights.playbookRootWeight`, the pull at full confidence. `null` when
+ *  nothing was proposed, or the product is 0: a proposal with no near
+ *  support, at or below chance, or read with no curve pulls nothing. */
+export function playbookRootPreferenceOf(
+    consulted: Pick<PlaybookConsultation, "key" | "proposal"> | null,
+    weights: Pick<EvalWeights, "playbookRootWeight">
+): PlaybookRootPreference | null {
+    if (!consulted?.key || !consulted.proposal) return null;
+    const weight = weights.playbookRootWeight * consulted.proposal.pull;
+    return weight > 0 ? { key: consulted.key, weight } : null;
+}
+
 /** What the decision record carries of a consultation (`selectRootMove`
  *  adds whether it was followed). */
 function playbookReadingOf(
@@ -9618,6 +9639,7 @@ function playbookReadingOf(
         proposalKey: consulted.key,
         nearestDistance: consulted.proposal?.nearestDistance ?? null,
         support: consulted.proposal?.support.length ?? 0,
+        pull: consulted.proposal?.pull ?? null,
         ...(consulted.absence ? { absence: consulted.absence } : {}),
     };
 }
@@ -9634,6 +9656,8 @@ function playbookTraceOf(
         weight,
         proposal: consulted.move ? describeMove(consulted.move, state) : null,
         nearestDistance: consulted.proposal?.nearestDistance ?? null,
+        confidence: consulted.proposal?.confidence ?? null,
+        pull: consulted.proposal?.pull ?? null,
         entries: consulted.proposal?.support.slice() ?? [],
         followed:
             consulted.key !== null &&
@@ -10016,10 +10040,7 @@ function runSearchWithTrace(
         moves,
         deckKnowledge
     );
-    const playbookPreference: PlaybookRootPreference | null =
-        consulted?.key && weights.playbookRootWeight > 0
-            ? { key: consulted.key, weight: weights.playbookRootWeight }
-            : null;
+    const playbookPreference = playbookRootPreferenceOf(consulted, weights);
 
     // Issue #3393 — the greedy-concordance measurement. Only when a
     // telemetry sink is installed (never in production play): the 1-ply

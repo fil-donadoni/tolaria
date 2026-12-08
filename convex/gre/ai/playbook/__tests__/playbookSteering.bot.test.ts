@@ -6,8 +6,12 @@ import { describe, expect, it } from "vitest";
 import { runBladeScenario } from "../../blade/runner";
 import type { BladeScenario } from "../../blade/types";
 import type { SearchVariant } from "../../searchVariant";
-import { inMemoryPlaybook } from "../inMemory";
-import { entryProposing, STEERING, THREE_CREATURES } from "./playbook.fixture";
+import {
+    fullPullPlaybook,
+    entryProposing,
+    STEERING,
+    THREE_CREATURES,
+} from "./playbook.fixture";
 
 describe("Playbook root preference: a proposal is made (ADR 0187 Decision 2)", () => {
     it("the search alone casts the mana dork, not the Grizzly Bears", () => {
@@ -16,7 +20,7 @@ describe("Playbook root preference: a proposal is made (ADR 0187 Decision 2)", (
     }, 120_000);
 
     it("a proposal the search would not make alone is made", () => {
-        const playbook = inMemoryPlaybook([
+        const playbook = fullPullPlaybook([
             entryProposing(THREE_CREATURES, {
                 kind: "cast-spell",
                 card: "Grizzly Bears",
@@ -37,7 +41,7 @@ describe("Playbook root preference: a proposal is made (ADR 0187 Decision 2)", (
     }, 120_000);
 
     it("the UCB1 control arm makes the proposal too", () => {
-        const playbook = inMemoryPlaybook([
+        const playbook = fullPullPlaybook([
             entryProposing(THREE_CREATURES, {
                 kind: "cast-spell",
                 card: "Grizzly Bears",

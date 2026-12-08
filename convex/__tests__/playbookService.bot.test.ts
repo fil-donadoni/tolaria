@@ -49,6 +49,9 @@ const LEAKY = {
         { index: 1, support: [] },
     ],
     proposal: 0,
+    // Contract 3: the one supporter's vote, 1 / (1 + 2), times its direction
+    // match, 1 − 1 / 2.
+    confidence: (1 / 3) * (1 - 1 / 2),
     entries: [{ position: "SECRET-POSITION", rightIndexes: [0] }],
 };
 
@@ -130,6 +133,7 @@ describe("what reaches the browser (issue #11341)", () => {
                 { index: 1, support: [] },
             ],
             proposal: 0,
+            confidence: (1 / 3) * (1 - 1 / 2),
         });
         const wire = JSON.stringify(answer);
         expect(wire).not.toMatch(/SECRET|position|rightIndexes|email/);
@@ -148,6 +152,29 @@ describe("what reaches the browser (issue #11341)", () => {
         const badKind = structuredClone(LEAKY);
         badKind.candidates[0].support[0].source.kind = "stranger";
         expect(clientAnswerOf(badKind, 2)).toBeNull();
+    });
+
+    // Issue #12048 — the confidence is checked against the support the
+    // answer carries, never trusted: a service that inflates it is no answer.
+    it("is nothing when the confidence is not the support's", () => {
+        expect(
+            clientAnswerOf({ ...LEAKY, confidence: LEAKY.confidence * 2 }, 2)
+        ).toBeNull();
+        expect(clientAnswerOf({ ...LEAKY, confidence: null }, 2)).toBeNull();
+        expect(
+            clientAnswerOf(
+                {
+                    ...LEAKY,
+                    proposal: null,
+                    confidence: null,
+                    candidates: [
+                        { index: 0, support: [] },
+                        { index: 1, support: [] },
+                    ],
+                },
+                2
+            )
+        ).not.toBeNull();
     });
 });
 

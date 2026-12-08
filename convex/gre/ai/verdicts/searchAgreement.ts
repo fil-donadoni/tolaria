@@ -79,6 +79,10 @@ export type VerdictPlaybookReading = {
     nearestDistance: number | null;
     /** Entries supporting the proposed move. */
     support: number;
+    /** The answer's confidence and the proposal's pull off the store's
+     *  fitted curve (issue #12048); `null` with no proposal. */
+    confidence: number | null;
+    pull: number | null;
     /** Wall-clock milliseconds the question took, in memory. */
     ms: number;
     /** Per seed: the search's pick is the proposed move. */
@@ -222,6 +226,8 @@ function askPlaybook(
             agrees: index >= 0 && agreesWithVerdict(verdict, index),
             nearestDistance: move ? (proposal?.nearestDistance ?? null) : null,
             support: move ? (proposal?.support.length ?? 0) : 0,
+            confidence: move ? (proposal?.confidence ?? null) : null,
+            pull: move ? (proposal?.pull ?? null) : null,
             ms: Math.round(ms * 10) / 10,
             pickIsProposal: [],
         },

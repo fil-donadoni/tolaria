@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 import { runBladeScenario } from "../../blade/runner";
 import { BLADE_SCENARIOS } from "../../blade/registry";
 import { ABSENT_PLAYBOOK } from "../consult";
-import { inMemoryPlaybook } from "../inMemory";
 import {
+    fullPullPlaybook,
     entryProposing,
     picks,
     STEERING,
@@ -16,7 +16,7 @@ import {
 
 describe("Playbook root preference: nothing moves unweighed (ADR 0187 Decision 2)", () => {
     it("the shipped weight reads the proposal and steers nothing", () => {
-        const playbook = inMemoryPlaybook([
+        const playbook = fullPullPlaybook([
             entryProposing(THREE_CREATURES, {
                 kind: "cast-spell",
                 card: "Grizzly Bears",

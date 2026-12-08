@@ -25,6 +25,7 @@
 import {
     PLAYBOOK_CONTRACT_VERSION,
     PLAYBOOK_REFERENCE_METRIC,
+    playbookSupportConfidence,
     type PlaybookAnswer,
     type PlaybookRequest,
 } from "./gre/ai/playbook/contract";
@@ -211,7 +212,20 @@ export function clientAnswerOf(
     ) {
         return null;
     }
-    return { contract: PLAYBOOK_CONTRACT_VERSION, candidates, proposal };
+    // The confidence is checked, not trusted (contract 3): it is a function
+    // of the proposal's support, which the answer carries, and the service
+    // sums it in the one order the reference does — the same float, exactly.
+    const confidence =
+        proposal === null
+            ? null
+            : playbookSupportConfidence(candidates[proposal].support);
+    if (raw.confidence !== confidence) return null;
+    return {
+        contract: PLAYBOOK_CONTRACT_VERSION,
+        candidates,
+        proposal,
+        confidence,
+    };
 }
 
 /** The transport: `fetch`'s shape, so a test hands in a failing one. */

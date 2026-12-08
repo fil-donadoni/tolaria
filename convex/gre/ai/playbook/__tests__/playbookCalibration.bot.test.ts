@@ -1,0 +1,257 @@
+// The Playbook's pull follows its confidence (ADR 0187 Amendment III, issue
+// #12048): the confidence the contract's answer carries, the curve fitted on
+// the store alone with each entry's whole game left out, and the pull read
+// above chance for the number of root candidates.
+
+import { describe, expect, it } from "vitest";
+import {
+    calibratedProposalOfAnswer,
+    fitPlaybookCalibration,
+    fitPlaybookCurve,
+    PLAYBOOK_CALIBRATION_SCHEMA,
+    playbookCalibrationOfText,
+    playbookFittedProbability,
+    playbookLeaveOneOutSamples,
+    playbookPull,
+    type PlaybookCalibration,
+    type PlaybookCalibrationSample,
+} from "../calibration";
+import {
+    PLAYBOOK_CONTRACT_VERSION,
+    playbookReferenceAnswer,
+    playbookRequestOf,
+    playbookSupportConfidence,
+} from "../contract";
+import {
+    PLAYBOOK_ENTRY_SCHEMA,
+    type NamedVector,
+    type PlaybookEntry,
+} from "../types";
+
+/** A curve whose probability is `σ(intercept)` at confidence 1 among one
+ *  candidate, so a test reads the pull off a probability it chose. */
+function curve(over: Partial<PlaybookCalibration>): PlaybookCalibration {
+    return {
+        schema: PLAYBOOK_CALIBRATION_SCHEMA,
+        contract: PLAYBOOK_CONTRACT_VERSION,
+        k: 5,
+        intercept: 0,
+        slope: 1,
+        candidatesSlope: 0,
+        counts: { entries: 0, units: 0, answered: 0, right: 0 },
+        catalogueVersions: [],
+        ...over,
+    };
+}
+
+/** The intercept that puts the probability at `p` for confidence 1. */
+const logit = (p: number) => Math.log(p / (1 - p));
+
+describe("the pull is read above chance (owner ruling, 2026-12-08)", () => {
+    it("at 2 candidates: zero at or below a coin, the room above it otherwise", () => {
+        const at = (p: number) =>
+            playbookPull(curve({ intercept: logit(p) }), 1, 2);
+        expect(at(0.4)).toBe(0);
+        expect(at(0.5)).toBe(0);
+        expect(at(0.75)).toBeCloseTo(0.5, 12);
+    });
+
+    it("at 10 candidates: the same 40% is four times chance and pulls", () => {
+        const c = curve({ intercept: logit(0.4) });
+        expect(playbookFittedProbability(c, 1, 10)).toBeCloseTo(0.4, 12);
+        expect(playbookPull(c, 1, 10)).toBeCloseTo((0.4 - 0.1) / 0.9, 12);
+        expect(playbookPull(curve({ intercept: logit(0.099) }), 1, 10)).toBe(0);
+        expect(playbookPull(curve({ intercept: logit(0.05) }), 1, 10)).toBe(0);
+    });
+
+    it("far from every entry the pull falls to about zero", () => {
+        const c = curve({ intercept: logit(0.99), slope: 0.5 });
+        expect(playbookPull(c, 1, 10)).toBeGreaterThan(0.9);
+        expect(playbookPull(c, 1e-6, 10)).toBeLessThan(0.01);
+        expect(playbookPull(c, 0, 10)).toBe(0);
+    });
+
+    it("pulls nothing with no curve, one candidate, or a curve that does not rise", () => {
+        expect(playbookPull(undefined, 1, 10)).toBe(0);
+        expect(playbookPull(curve({ intercept: 10 }), 1, 1)).toBe(0);
+        expect(playbookPull(curve({ intercept: 10, slope: 0 }), 1, 10)).toBe(0);
+        expect(playbookPull(curve({ intercept: 10, slope: -1 }), 1, 10)).toBe(
+            0
+        );
+    });
+});
+
+/** An entry with only what the reference answer reads: its game, its
+ *  position, its candidates' after-states and its right move. */
+function entry(
+    id: string,
+    gameId: string | null,
+    position: NamedVector,
+    candidates: NamedVector[],
+    right: number
+): PlaybookEntry {
+    return {
+        schema: PLAYBOOK_ENTRY_SCHEMA,
+        id: `pb1-${id}`,
+        verdictId: `v1-${id}`,
+        position: {} as PlaybookEntry["position"],
+        candidates: candidates.map((_, i) => ({
+            key: `c${i}`,
+            description: `c${i}`,
+        })) as PlaybookEntry["candidates"],
+        rightIndexes: [right],
+        decisionClass: "cast",
+        source: { id: "owner", kind: "owner" },
+        game: gameId === null ? null : { gameId },
+        catalogueVersion: "test",
+        vectors: { position, candidates },
+    };
+}
+
+/** Two candidates from position `[x, n]`: one raises `a`, one raises `b`. */
+function twoWay(n: number): { position: NamedVector; after: NamedVector[] } {
+    return {
+        position: [["x", n]],
+        after: [
+            [
+                ["a", 1],
+                ["x", n],
+            ],
+            [
+                ["b", 1],
+                ["x", n],
+            ],
+        ],
+    };
+}
+
+describe("the contract's confidence (point 5)", () => {
+    it("is each supporter's vote times its direction match, nearest first", () => {
+        const near = twoWay(10);
+        const far = twoWay(13);
+        const entries = [
+            entry("near", "g1", near.position, near.after, 0),
+            entry("far", "g2", far.position, far.after, 0),
+        ];
+        const answer = playbookReferenceAnswer(
+            playbookRequestOf(near.position, near.after, 5),
+            entries
+        );
+        expect(answer.proposal).toBe(0);
+        // Distances 0 and 3, both moves the same direction (match 1).
+        expect(answer.confidence).toBe(1 / (1 + 0) + 1 / (1 + 3));
+        expect(answer.confidence).toBe(
+            playbookSupportConfidence(answer.candidates[0].support)
+        );
+    });
+
+    it("is null with no proposal", () => {
+        const q = twoWay(1);
+        const answer = playbookReferenceAnswer(
+            playbookRequestOf(q.position, q.after, 5),
+            []
+        );
+        expect(answer.proposal).toBeNull();
+        expect(answer.confidence).toBeNull();
+        expect(calibratedProposalOfAnswer(answer, curve({}))).toBeNull();
+    });
+
+    it("gives the proposal its curve's pull, and none with no curve", () => {
+        const q = twoWay(4);
+        const answer = playbookReferenceAnswer(
+            playbookRequestOf(q.position, q.after, 5),
+            [entry("e", "g", q.position, q.after, 1)]
+        );
+        const c = curve({ intercept: logit(0.75) });
+        expect(calibratedProposalOfAnswer(answer, undefined)?.pull).toBe(0);
+        const proposal = calibratedProposalOfAnswer(answer, c);
+        expect(proposal?.index).toBe(1);
+        expect(proposal?.candidateCount).toBe(2);
+        expect(proposal?.pull).toBeCloseTo(0.5, 12);
+    });
+});
+
+describe("the curve is fitted on the store alone, each game left out whole", () => {
+    it("an entry is never answered by another decision of its own game", () => {
+        // Two near-copies of one game, right on candidate 0; a far entry of
+        // another game, right on candidate 1. Left out by entry, each copy
+        // would answer the other at distance 1; left out by game, only the
+        // far entry is left to answer.
+        const a = twoWay(10);
+        const b = twoWay(11);
+        const far = twoWay(40);
+        const entries = [
+            entry("copy-1", "g1", a.position, a.after, 0),
+            entry("copy-2", "g1", b.position, b.after, 0),
+            entry("far", "g2", far.position, far.after, 1),
+        ];
+        const samples = playbookLeaveOneOutSamples(entries, 5);
+        const copy = samples.find((s) => s.entryId === "pb1-copy-1");
+        expect(copy?.nearestDistance).toBe(30);
+        expect(copy?.right).toBe(false);
+    });
+
+    it("an entry no game names is left out alone", () => {
+        const a = twoWay(10);
+        const b = twoWay(11);
+        const samples = playbookLeaveOneOutSamples(
+            [
+                entry("quiz-1", null, a.position, a.after, 0),
+                entry("quiz-2", null, b.position, b.after, 0),
+            ],
+            5
+        );
+        expect(samples.map((s) => [s.nearestDistance, s.right])).toEqual([
+            [1, true],
+            [1, true],
+        ]);
+    });
+
+    it("the fit finds a rising curve where nearer support is right more often", () => {
+        // Deterministic samples: at confidence c the share right is c / (1 + c).
+        const samples: PlaybookCalibrationSample[] = [];
+        for (const c of [0.01, 0.03, 0.1, 0.3, 1, 3]) {
+            for (let i = 0; i < 100; i++) {
+                samples.push({
+                    entryId: `${c}-${i}`,
+                    confidence: c,
+                    candidates: 4,
+                    right: i < Math.round((100 * c) / (1 + c)),
+                    nearestDistance: 1 / c,
+                });
+            }
+        }
+        const fit = fitPlaybookCurve(samples);
+        expect(fit.slope).toBeGreaterThan(0.8);
+        const p = (c: number) => playbookFittedProbability(curve(fit), c, 4);
+        expect(p(0.01)).toBeLessThan(0.05);
+        expect(p(3)).toBeGreaterThan(0.65);
+    });
+
+    it("counts what it read, and reads back from its own text", () => {
+        const a = twoWay(10);
+        const b = twoWay(30);
+        const { calibration } = fitPlaybookCalibration(
+            [
+                entry("a", "g1", a.position, a.after, 0),
+                entry("b", "g2", b.position, b.after, 0),
+            ],
+            5
+        );
+        expect(calibration.counts).toEqual({
+            entries: 2,
+            units: 2,
+            answered: 2,
+            right: 2,
+        });
+        expect(
+            playbookCalibrationOfText(JSON.stringify(calibration), "c.json")
+        ).toEqual(calibration);
+        expect(() =>
+            playbookCalibrationOfText(
+                JSON.stringify({ ...calibration, contract: 2 }),
+                "c.json"
+            )
+        ).toThrow(/contract 2/);
+    });
+});

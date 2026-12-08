@@ -22,6 +22,8 @@ function trace(over: Partial<PlaybookTrace>): PlaybookTrace {
         weight: 1,
         proposal: "Cast Grizzly Bears",
         nearestDistance: 3,
+        confidence: 0.125,
+        pull: 0.5,
         entries: [ENTRY],
         followed: true,
         ...over,
@@ -31,7 +33,15 @@ function trace(over: Partial<PlaybookTrace>): PlaybookTrace {
 describe("playbookSentence", () => {
     it("names the proposal, the nearest distance, the support and the outcome", () => {
         expect(playbookSentence(trace({}))).toBe(
-            "The Playbook proposed Cast Grizzly Bears — nearest entry at distance 3, 1 supporting entry; played."
+            "The Playbook proposed Cast Grizzly Bears — nearest entry at distance 3, 1 supporting entry; played. It pulled 50% of full weight."
+        );
+    });
+
+    // Issue #12048 — the pull follows the store's fitted curve: a proposal it
+    // puts at or below chance pulls nothing, and the box says so.
+    it("says a proposal at or below chance pulled nothing", () => {
+        expect(playbookSentence(trace({ pull: 0 }))).toBe(
+            "The Playbook proposed Cast Grizzly Bears — nearest entry at distance 3, 1 supporting entry; played. It pulled nothing: the store's curve puts it at or below chance."
         );
     });
 
@@ -52,7 +62,13 @@ describe("playbookSentence", () => {
     it("says when no entry was near", () => {
         expect(
             playbookSentence(
-                trace({ proposal: null, nearestDistance: null, entries: [] })
+                trace({
+                    proposal: null,
+                    nearestDistance: null,
+                    confidence: null,
+                    pull: null,
+                    entries: [],
+                })
             )
         ).toBe("The Playbook had no entry near this position.");
     });
@@ -76,7 +92,7 @@ describe("playbookSentence", () => {
             "The Playbook was absent — it did not answer in time; the Bot played without it. Asked in 801 ms."
         );
         expect(playbookSentence(trace({ kind: "remote", ms: 42 }))).toBe(
-            "The Playbook proposed Cast Grizzly Bears — nearest entry at distance 3, 1 supporting entry; played. Asked in 42 ms."
+            "The Playbook proposed Cast Grizzly Bears — nearest entry at distance 3, 1 supporting entry; played. It pulled 50% of full weight. Asked in 42 ms."
         );
     });
 });

@@ -281,6 +281,9 @@ export type PlaybookDecisionReading = {
     nearestDistance: number | null;
     /** How many entries support the proposal (0 with none). */
     support: number;
+    /** The proposal's pull in [0, 1] off the store's fitted curve (issue
+     *  #12048); `null` with no proposal. */
+    pull: number | null;
     /** The proposal was the move made. */
     followed: boolean;
     /** Set when the Playbook was asked and could not answer (issue #11341):

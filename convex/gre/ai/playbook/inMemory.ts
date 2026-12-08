@@ -16,10 +16,10 @@ import { generatedVector } from "../generatedVector/generate";
 import { sortedNamedEntries } from "../generatedVector/vector";
 import { candidateSettledState } from "../verdicts/evalPairs";
 import {
-    playbookReferenceAnswer,
-    playbookRequestOf,
-    proposalOfAnswer,
-} from "./contract";
+    calibratedProposalOfAnswer,
+    type PlaybookCalibration,
+} from "./calibration";
+import { playbookReferenceAnswer, playbookRequestOf } from "./contract";
 import type { Playbook, PlaybookQuestion } from "./consult";
 import type { PlaybookEntry, PlaybookVectors } from "./types";
 
@@ -44,10 +44,13 @@ export function playbookQuestionVectors(
     };
 }
 
-/** A Playbook answering from `entries`, reading the `k` nearest. */
+/** A Playbook answering from `entries`, reading the `k` nearest. Its
+ *  proposals pull as `calibration` says (issue #12048); with none they pull
+ *  nothing, and are read and recorded only. */
 export function inMemoryPlaybook(
     entries: readonly PlaybookEntry[],
-    k: number = DEFAULT_PLAYBOOK_NEIGHBOURS
+    k: number = DEFAULT_PLAYBOOK_NEIGHBOURS,
+    calibration?: PlaybookCalibration
 ): Playbook {
     const held = entries.slice();
     return {
@@ -55,11 +58,12 @@ export function inMemoryPlaybook(
         propose(question) {
             if (held.length === 0 || question.moves.length === 0) return null;
             const vectors = playbookQuestionVectors(question);
-            return proposalOfAnswer(
+            return calibratedProposalOfAnswer(
                 playbookReferenceAnswer(
                     playbookRequestOf(vectors.position, vectors.candidates, k),
                     held
-                )
+                ),
+                calibration
             );
         },
     };
