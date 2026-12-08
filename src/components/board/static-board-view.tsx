@@ -24,6 +24,7 @@ import { BattlefieldInteractionProvider } from "~/hooks/useBattlefieldInteractio
 import { PlayerInteractionProvider } from "~/hooks/usePlayerInteractionContext";
 import { PileActionsProvider } from "~/hooks/usePileActionsContext";
 import { useIsPortrait } from "~/hooks/useIsPortrait";
+import { CardIdBadgeContext } from "~/hooks/cardIdBadgeContext";
 import { useViewportMode } from "~/hooks/useViewportMode";
 import { useViewportHeight } from "~/hooks/useViewportHeight";
 import {
@@ -60,10 +61,14 @@ import StaticBoardPhaseBar from "./static-board-phase-bar";
 export default function StaticBoardView({
     state,
     deciderId,
+    badgedIds,
 }: {
     state: StaticBoardState;
     deciderId: string;
+    /** Permanents that show their instance id (`CardIdBadgeContext`). */
+    badgedIds?: readonly string[];
 }) {
+    const idBadges = useMemo(() => new Set(badgedIds ?? []), [badgedIds]);
     // The same viewport plumbing `board.tsx` and the Manual Board compute, so
     // this board takes the layout a game would at this viewport.
     const isPortrait = useIsPortrait();
@@ -109,79 +114,89 @@ export default function StaticBoardView({
     const minimizedChoice = useMinimizedChoiceState(undefined);
 
     return (
-        <GameContext value={gameContext}>
-            <SkipPhasePrefsContext value={skipPhasePrefs}>
-                <PendingChoiceBufferContext value={pendingChoiceBuffer}>
-                    <AttackSequenceContext value={attackSequence}>
-                        <DivideBufferContext value={divideBuffer}>
-                            <MinimizedChoiceContext value={minimizedChoice}>
-                                <BattlefieldInteractionProvider
-                                    value={staticBattlefieldInteraction}
-                                >
-                                    <PlayerInteractionProvider
-                                        value={playerInteraction}
+        <CardIdBadgeContext value={idBadges}>
+            <GameContext value={gameContext}>
+                <SkipPhasePrefsContext value={skipPhasePrefs}>
+                    <PendingChoiceBufferContext value={pendingChoiceBuffer}>
+                        <AttackSequenceContext value={attackSequence}>
+                            <DivideBufferContext value={divideBuffer}>
+                                <MinimizedChoiceContext value={minimizedChoice}>
+                                    <BattlefieldInteractionProvider
+                                        value={staticBattlefieldInteraction}
                                     >
-                                        <PileActionsProvider
-                                            value={staticPileActions}
+                                        <PlayerInteractionProvider
+                                            value={playerInteraction}
                                         >
-                                            <div
-                                                data-testid="static-board"
-                                                className="relative flex h-full w-full flex-col overflow-hidden select-none"
+                                            <PileActionsProvider
+                                                value={staticPileActions}
                                             >
-                                                <StaticBoardPhaseBar
-                                                    phase={gameContext.phase}
-                                                    turn={
-                                                        gameContext.engineTurn
-                                                    }
-                                                    ownTurn={
-                                                        state.activePlayerId ===
-                                                        deciderId
-                                                    }
-                                                />
-                                                <div className="relative min-h-0 flex-1">
-                                                    <BoardBackground />
-                                                    <BoardSurface
-                                                        opponent={opponent}
-                                                        me={me}
-                                                        orderedPlayers={
-                                                            orderedPlayers
+                                                <div
+                                                    data-testid="static-board"
+                                                    className="relative flex h-full w-full flex-col overflow-hidden select-none"
+                                                >
+                                                    <StaticBoardPhaseBar
+                                                        phase={
+                                                            gameContext.phase
                                                         }
-                                                        viewerId={deciderId}
-                                                        activePlayerId={
-                                                            state.activePlayerId
+                                                        turn={
+                                                            gameContext.engineTurn
                                                         }
-                                                        stackItems={
-                                                            gameContext.stackItems
+                                                        ownTurn={
+                                                            state.activePlayerId ===
+                                                            deciderId
                                                         }
-                                                        combat={state.combat}
-                                                        isPortrait={isPortrait}
-                                                        landscapeCompact={
-                                                            landscapeCompact
-                                                        }
-                                                        viewportHeight={
-                                                            viewportHeight
-                                                        }
-                                                        landscapeCards={
-                                                            landscapeCards
-                                                        }
-                                                        landscapeHandLayout={
-                                                            landscapeHandLayout
-                                                        }
-                                                        showPriorityIndicator={
-                                                            false
-                                                        }
-                                                        handInteractive={false}
                                                     />
+                                                    <div className="relative min-h-0 flex-1">
+                                                        <BoardBackground />
+                                                        <BoardSurface
+                                                            opponent={opponent}
+                                                            me={me}
+                                                            orderedPlayers={
+                                                                orderedPlayers
+                                                            }
+                                                            viewerId={deciderId}
+                                                            activePlayerId={
+                                                                state.activePlayerId
+                                                            }
+                                                            stackItems={
+                                                                gameContext.stackItems
+                                                            }
+                                                            combat={
+                                                                state.combat
+                                                            }
+                                                            isPortrait={
+                                                                isPortrait
+                                                            }
+                                                            landscapeCompact={
+                                                                landscapeCompact
+                                                            }
+                                                            viewportHeight={
+                                                                viewportHeight
+                                                            }
+                                                            landscapeCards={
+                                                                landscapeCards
+                                                            }
+                                                            landscapeHandLayout={
+                                                                landscapeHandLayout
+                                                            }
+                                                            showPriorityIndicator={
+                                                                false
+                                                            }
+                                                            handInteractive={
+                                                                false
+                                                            }
+                                                        />
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        </PileActionsProvider>
-                                    </PlayerInteractionProvider>
-                                </BattlefieldInteractionProvider>
-                            </MinimizedChoiceContext>
-                        </DivideBufferContext>
-                    </AttackSequenceContext>
-                </PendingChoiceBufferContext>
-            </SkipPhasePrefsContext>
-        </GameContext>
+                                            </PileActionsProvider>
+                                        </PlayerInteractionProvider>
+                                    </BattlefieldInteractionProvider>
+                                </MinimizedChoiceContext>
+                            </DivideBufferContext>
+                        </AttackSequenceContext>
+                    </PendingChoiceBufferContext>
+                </SkipPhasePrefsContext>
+            </GameContext>
+        </CardIdBadgeContext>
     );
 }
