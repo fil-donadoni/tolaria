@@ -4,7 +4,7 @@
 
 ## Status
 
-accepted, amended seven times (Amendment I, the gap review, same day; Amendment II, the revert's receipt, 2026-10-21; Amendment III, a PR's own red under a RED, 2026-10-27; Amendment IV, the heartbeat, 2026-10-29; Amendment V, a declared repair's tip is GREEN on the RED's evidence, 2026-10-31; Amendment VI, a pure revert's lane and a repair's queue priority, 2026-10-31; Amendment VII, the lane runner outranks the machine, 2026-11-03) — owner's decision of 2026-10-14 ("ok, repo personale con Mergify.
+accepted, amended ten times (Amendment I, the gap review, same day; Amendment II, the revert's receipt, 2026-10-21; Amendment III, a PR's own red under a RED, 2026-10-27; Amendment IV, the heartbeat, 2026-10-29; Amendment V, a declared repair's tip is GREEN on the RED's evidence, 2026-10-31; Amendment VI, a pure revert's lane and a repair's queue priority, 2026-10-31; Amendment VII, the lane runner outranks the machine, 2026-11-03; Amendment VIII, the fixer hands off, 2026-11-03; Amendment IX, the template is a kernel, 2026-11-04; Amendment X, the owner's sessions outrank AFK work and the dispatcher admits by host load, 2026-12-08) — owner's decision of 2026-10-14 ("ok, repo personale con Mergify.
 accetta l'ADR e apri il PRD"), written at the owner's request as the LAST
 iteration of the workflow discussion ("arrivare a una soluzione che mi
 permetta di concentrarmi sul prodotto"). The repository stays **personal and
@@ -996,3 +996,49 @@ own test run fails if a Tolaria word appears in it.
 Issue #5658 stays open until a second project has run a pass, a queue merge and a
 health from the template, and the owner has approved its README. Until then
 Mergify's behaviour under the kernel is unproven.
+
+## Amendment X (2026-12-08, issue #12057) — the owner's sessions outrank AFK work; the dispatcher admits by host load
+
+**What changed.** Amendment VII listed one thing that would change its answer:
+the owner's interactive sessions becoming the contender. On 2026-12-07 that
+happened. Six passes started at 18:10Z, three of them on the MacBook (M1 Pro: 6
+performance and 2 efficiency cores, 16 GB, swap 2.1 of 3 GB in use). Two
+`queue-lane` runs in that window took 1 h 53 and 2 h 08, against 6–25 min the
+same day. Two passes (issue #12021, issue #11706) failed after more than 3 h,
+and the owner's hand-run sessions stalled beside them. The dispatcher counts
+free `pass` runners and the merge queue's depth (Amendment I, issue #6988). It
+never reads the machine, and it cannot see a session the owner started in a
+terminal.
+
+**Decision — priority (issue #12057).** The owner's hand-run sessions outrank
+AFK work. A `pass` runner's launchd unit is `ProcessType` Background. On Apple
+Silicon that confines it to the efficiency cores and throttles its I/O, so the
+owner's terminal and the `lane` runner (still Interactive) keep the
+performance cores. `maint`, `seed` and `derive` stay Standard. Priority does
+not ration memory, and memory is the MacBook's binding limit, so priority alone
+is not enough.
+
+**Decision — admission by host load (issue #12058, issue #12059, issue #12060).**
+Before it claims an issue, the dispatcher admits a pass only if the target host
+can carry it:
+
+- every host's heartbeat publishes a Host Load Report (memory, swap, pressure,
+  load, and the hand-run sessions and gates not descended from a runner) to the
+  verdict store;
+- every candidate issue carries a check weight, estimated from its
+  `Target files` with the lane classifier (light `docs`/`cards`, medium
+  `engine`, heavy `check:ui` or Bot);
+- a slot counts only when the running passes' weights, a reserve for each
+  hand-run session and the candidate's weight fit the host's budget. A memory
+  or swap brake admits nothing. A stale report admits at most one pass.
+
+This reverses Amendment I's "nothing waits for the machine" for the AFK side
+only. The lane still waits for nothing. A load hold exits 0 and is not an idle
+stall.
+
+**What would change the answer.** Passes on the efficiency cores timing out in
+`check:ui` or their targeted tests (INFRA counts up, pass wall time past 2× its
+week-before median). Then the pass runner goes back to Standard and the
+admission alone carries the priority. The other trigger is a budget that holds
+AFK idle while the owner is away: hand-run sessions are counted by process
+ancestry, and a forgotten idle terminal still reserves its share.

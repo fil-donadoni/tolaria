@@ -1707,7 +1707,8 @@ Bot sweep are not the full gate.
 **Nothing waits for the machine.** One [`lane` runner](../guides/github-pipeline.md#serialising-heavy-work)
 runs one gate at a time (ADR 0156 Amendment I, ADR 0160) and its unit is
 `ProcessType` Interactive, so health and the queue's lane take the cores they
-need first (Amendment VII). A load-induced timeout is classified
+need first (Amendment VII); `pass` runners are Background, so the owner's
+hand-run sessions outrank AFK work (Amendment X). A load-induced timeout is classified
 [INFRA](../guides/github-pipeline.md#g-infra), excused once. Exit 77 now means one
 thing: a gate could not run at all (a failed dependency install,
 `lib/infra-exit.ts`) — re-issue it. Two hand-run `check:ui` on one machine still
