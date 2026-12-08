@@ -55,7 +55,7 @@
 //      proposal. It is a reading, not a probability: what it is worth is the
 //      store's fitted curve (`./calibration`).
 //
-//   6. THE CURVE (contract 5, issue #12062): the answer carries the store's
+//   6. THE CURVE (contract 5): the answer carries the store's
 //      fitted curve — its three coefficients and the `k` it was fitted at —
 //      when the answerer holds one fitted on exactly these entries
 //      (`playbookCurveOfStore`, `./calibration`) and the request reads the
@@ -81,7 +81,7 @@ import type { NamedVector, PlaybookEntry } from "./types";
  *  inverse-distance vote (ADR 0187 Amendment I); 3 = the proposal's
  *  confidence (ADR 0187 Amendment III, issue #12048); 4 = the kinds gate
  *  (Amendment III point 4, issue #12049); 5 = the store's curve
- *  (point 6, issue #12062). */
+ *  (point 6). */
 export const PLAYBOOK_CONTRACT_VERSION = 5;
 
 /** The distance the reference reads positions by (unweighted L1). */
