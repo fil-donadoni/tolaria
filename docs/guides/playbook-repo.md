@@ -125,7 +125,9 @@ vs-Bot game:
    which takes the account from `ctx.auth` (signed out: refused), holds it to
    its question limit, and asks the service with the key;
 3. the browser gets back only, per candidate, the supporting entries' ids,
-   sources and distances — rebuilt field by field, never passed through
+   sources and distances, and the proposal's confidence (contract 3, issue
+   #12048) — rebuilt field by field, never passed through, the confidence
+   recomputed from the support and the answer refused when the two differ
    (`convex/playbookService.ts`);
 4. the consult carries the reply, and the search reads it as the remote
    Playbook (`convex/gre/ai/playbook/remote.ts`).

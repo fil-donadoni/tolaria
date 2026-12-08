@@ -6,7 +6,8 @@ the [contract fixture](#g-contract-fixture) both repositories test against
 holds. The decision record is ADR 0187. The code: `scripts/playbook-export.ts`
 (the command), `convex/gre/ai/playbook/entry.ts` (a Verdict lowered to an
 [entry](#g-entry)), `split.ts` (the [split](#g-split)), `contract.ts` (the
-request and its [reference answer](#g-reference-answer)), and
+request and its [reference answer](#g-reference-answer)), `calibration.ts`
+(the [curve](#g-curve)), and
 `convex/gre/ai/blade/__tests__/playbook-export.spec.ts` (the
 [engine half](#g-engine-half)).
 
@@ -16,18 +17,54 @@ It needs the Verdict pack in this machine's cache, or this machine's Verdict
 Store reader key to fetch it (the [Verdict Store](verdict-store.md) guide).
 
 ```bash
-bun run playbook:export -- --out ~/playbook/entries.jsonl --rulings ~/code/mtg/tolaria-playbook/moderation
+bun run playbook:export -- --out ~/playbook/entries.jsonl --rulings ~/code/mtg/tolaria-playbook/moderation \
+  --store ~/playbook/synthetic/entries.jsonl
 ```
 
-| Flag              | Default           | What it does                                                                                                                                          |
-| ----------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--out <file>`    | the system tmpdir | Where the [entries](#g-entry) go, one per line; refused inside the checkout                                                                           |
-| `--rulings <dir>` | none              | The [rulings](#g-ruling) directory: also writes every admitted Playbook-side [designated player](#g-designated-player)'s record; absent, none is read |
+| Flag              | Default           | What it does                                                                                                                                                    |
+| ----------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--out <file>`    | the system tmpdir | Where the [entries](#g-entry) go, one per line; refused inside the checkout                                                                                     |
+| `--rulings <dir>` | none              | The [rulings](#g-ruling) directory: also writes every admitted Playbook-side [designated player](#g-designated-player)'s record; absent, none is read           |
+| `--store <files>` | none              | The store's other entries files, comma-separated (the lowered Synthetic Verdicts): read, never written, so the [curve](#g-curve) is fitted over the whole store |
 
 It prints how many store Verdicts each side of the [split](#g-split) holds, how
 many [entries](#g-entry) it wrote, and one line per Verdict it refused (an
 Indifferent one, one every candidate agrees with, one whose position no longer
 rebuilds). It takes about as long as one blade spec file to start.
+
+## The curve
+
+Issue #12048 (ADR 0187 Amendment III). Every export fits the store's
+[curve](#g-curve) again and writes it beside the entries, as
+`<out>.calibration.json` (`~/playbook/entries.calibration.json` above). The
+store is this export's entries plus every `--store` file. Each entry is asked
+back at its own position, with its own candidates, against the store with its
+whole game left out; an entry no game names is left out alone. No exam
+Verdict is read. Distances shrink as the store grows, so a curve fitted on
+yesterday's store under-reads today's answers: fit it again with the store
+the service loads.
+
+The report prints the fit, the leave-one-out counts and five equal-count
+confidence bands, each with how many proposals were right, the curve's mean
+probability there and the mean pull:
+
+```
+  curve over 1477 store entries (195 games left out whole): answered 1477, right 698
+    p = σ(1.870 + 0.258·ln(confidence) + -0.848·ln(candidates))
+    confidence 0.00–0.00946: 126/295 right, fitted 36.3%, pull 6.2%
+```
+
+A measurement hands the curve to the search beside the entries:
+`BLADE_PLAYBOOK=<entries>[,…] BLADE_PLAYBOOK_CALIBRATION=<curve>` for the
+`must` tier, `BLADE_VERDICT_SEARCH_PLAYBOOK` and
+`BLADE_VERDICT_SEARCH_PLAYBOOK_CALIBRATION` for the verdict search. With no
+curve a proposal is read and pulls nothing. The variants are
+`playbook-calibrated-scale-<1|2|4>` (the pull at full confidence) and
+`playbook-near-tie` (the proposal decides only among moves the search holds
+equal).
+
+The service does not serve the curve yet, so a remote proposal pulls nothing
+(issue #12048's follow-up). The shipped weight is 0 anyway.
 
 ## The contract fixture
 
@@ -164,11 +201,23 @@ One request, the [entries](#g-entry) the service is loaded with, and the
 
 ### <a id="g-reference-answer"></a>Reference answer
 
-The definition of "alike" the owner chose (ADR 0187 Amendment I, contract 2).
-The k entries nearest the asked position, by unweighted L1 over column names.
-Each supports the asked candidate whose change (after − position) points the
-way its right move's change did, by cosine distance. Each supporter votes
-1 / (1 + distance), and the proposal is the candidate with the highest vote.
+The definition of "alike" the owner chose (ADR 0187 Amendment I, contract 2;
+contract 3 adds the confidence). The k entries nearest the asked position, by
+unweighted L1 over column names. Each supports the asked candidate whose
+change (after − position) points the way its right move's change did, by
+cosine distance. Each supporter votes 1 / (1 + distance), and the proposal is
+the candidate with the highest vote. Its confidence sums, over its
+supporters, each vote times the direction match 1 − moveDistance / 2.
+
+### <a id="g-curve"></a>Curve
+
+The store's fitted probability that a proposal is right, from the answer's
+confidence and the number of candidates:
+p = σ(a + b·ln(confidence) + c·ln(candidates)). It measures agreement with
+the judges that wrote the store, most of them a language model, not with the
+owner. The pull is how far p exceeds chance, 1 / candidates, as a share of
+the room above it, and 0 at or below chance or when b is not positive. The
+search weighs the proposal by `playbookRootWeight` × pull.
 
 ### <a id="g-engine-half"></a>Engine half
 
