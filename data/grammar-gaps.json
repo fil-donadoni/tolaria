@@ -591,6 +591,11 @@
         },
         {
             "kind": "bot",
+            "key": "never-chosen › Sorcery target:any › dealDamage",
+            "issue": 12073
+        },
+        {
+            "kind": "bot",
             "key": "never-chosen › Sorcery target:card › moveZone",
             "issue": 6592
         },
@@ -3846,11 +3851,6 @@
         },
         {
             "kind": "grammar",
-            "key": "triggered › effect clause › verb frame › Attach this Equipment to it",
-            "issue": 8496
-        },
-        {
-            "kind": "grammar",
             "key": "triggered › effect clause › it for each other Squirrel and/or Food you control",
             "issue": 10344
         },
@@ -3953,6 +3953,11 @@
             "kind": "grammar",
             "key": "triggered › effect clause › up to seven lands",
             "issue": 4571
+        },
+        {
+            "kind": "grammar",
+            "key": "triggered › effect clause › verb frame › Attach this Equipment to it",
+            "issue": 8496
         },
         {
             "kind": "grammar",
