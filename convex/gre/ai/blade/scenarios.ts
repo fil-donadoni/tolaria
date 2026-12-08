@@ -23658,7 +23658,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #6985 — the same board at the `medium` preset's measured live depth (10–18 iterations): every unopened target sibling now joins the announcement-variant ranking, so the 6/6 Hero wins on the resolved margin. Pre-fix: seeds 13, 19, 25, 31, 35, 36, 40 hit Ornithopter or Mind Stone.",
     },
     {
-        label: "starved target fan-out: a Vindicate cast aims at the opponent's Hero token (iterations 400)",
+        label: "starved target fan-out: a Vindicate cast aims at the opponent's creatures (iterations 400)",
         classification: { kind: "absolute" },
         spec: {
             cards: STARVED_TARGET_FANOUT_BOARD,
@@ -23673,11 +23673,14 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2],
         tier: "must",
         expect: {
-            predicate: castTargetsOnlyNamed("Vindicate", "Hero"),
+            predicate: castTargetsOnlyNamed("Vindicate", [
+                "Hero",
+                "Ornithopter",
+            ]),
             describe:
-                "if Vindicate is cast, it targets the opponent's Hero token",
+                "if Vindicate is cast, it targets the opponent's Hero token or its Ornithopter",
         },
-        note: "Issue #6985 — the full-budget leg: with every sibling opened the widening adds nothing, and the pick must stay on the Hero.",
+        note: "Issue #6985 — the full-budget leg: with every sibling opened the widening adds nothing, and the pick must stay on the opponent's creatures. Issue #12000 (owner ruling 2026-12-07): the Ornithopter is accepted beside the Hero. The opponent is tapped out at 6 life, so both lines win this turn; killing the only flying blocker makes the two Serra Angels' 8 damage unblockable, which the pre-block lethal reading (CR 509.1b) now sees before blocks, and the pick moved there by mean reward on seeds 1 and 2.",
     },
     // The held-answer pair (issue #7337), classified `conditional` and left
     // unlinked (no `pairOf`): a linked pair asks the fit for a 100-point
@@ -27732,6 +27735,86 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             ],
         },
         note: "Issue #8271 — 6/4 to 3/3.",
+    },
+    {
+        // MUST. Issue #12000 — at 4 life, a tapped 11/11 that any artifact
+        // entering makes unblockable for the turn, and an opponent holding
+        // the artifact makers to do it before combat. Elking it is the only
+        // line that survives. The reduced form of the held-out Verdict
+        // `v1-93cf5f1f8e91…` (engine bookkeeping dropped, so the Verdict keeps
+        // its held-out place).
+        label: "lethal next turn: Oko elks the attacker an artifact makes unblockable",
+        classification: { kind: "absolute" },
+        spec: {
+            phase: "PRECOMBAT_MAIN",
+            turn: 12,
+            activePlayer: "me",
+            priority: "me",
+            life: { me: 4, opp: 19 },
+            landsPlayed: { me: 1 },
+            cards: [
+                // Three REAL cards where the Verdict held three unknown ones:
+                // the Debug panel's blade loader puts every `must` entry into
+                // a LIVE game (`debugLoadBladeScenario.test.ts`), which cannot
+                // hold a card of unknown identity. Islands value what the
+                // placeholders did (the land floor each).
+                { name: "Island", owner: "opp", zone: "hand", count: 3 },
+                {
+                    name: "Oko, Thief of Crowns",
+                    owner: "me",
+                    counters: { loyalty: 4 },
+                    summoningSick: true,
+                },
+                { name: "Sentinel of the Nameless City", owner: "me" },
+                { name: "Badgermole Cub", owner: "me" },
+                { name: "Copperline Gorge", owner: "me" },
+                { name: "Forest", owner: "me" },
+                { name: "Forest", owner: "me", tapped: true },
+                { name: "Hallowed Fountain", owner: "me", tapped: true },
+                { name: "Taiga", owner: "me", summoningSick: true },
+                { name: "Island", owner: "me", zone: "hand" },
+                { name: "Sylvan Safekeeper", owner: "me", zone: "hand" },
+                {
+                    name: "Kappa Cannoneer",
+                    owner: "opp",
+                    counters: { "+1/+1": 6 },
+                    tapped: true,
+                },
+                { name: "Palace Jailer", owner: "opp" },
+                { name: "Retrofitter Foundry", owner: "opp" },
+                { name: "Thopter Foundry", owner: "opp" },
+                { name: "Portable Hole", owner: "opp" },
+                { name: "Mox Ruby", owner: "opp" },
+                { name: "Mana Vault", owner: "opp" },
+                {
+                    name: "Everflowing Chalice",
+                    owner: "opp",
+                    counters: { charge: 1 },
+                    tapped: true,
+                },
+                { name: "Plains", owner: "opp" },
+                { name: "Plains", owner: "opp", tapped: true },
+                { name: "Island", owner: "opp" },
+                { name: "Island", owner: "opp", tapped: true },
+            ],
+        },
+        bot: "me",
+        budget: {
+            iterations: 400,
+        },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [
+                {
+                    kind: "activate-ability",
+                    card: "Oko, Thief of Crowns",
+                    ability: "oko-thief-of-crowns-plus1",
+                    target: "Kappa Cannoneer",
+                },
+            ],
+        },
+        note: "Issue #12000 — the pre-block reading of `lethalUnblockedDelta` counts an attacker no untapped creature may block (CR 509.1b), so the rollout's greedy opponent takes the unblockable swing it used to decline, and `pass` stops reading as survivable. Red before the fix on 4 of these 5 seeds (7 of 10 on seeds 0xb1ade, 1–9: `material-tiebreak` onto +2 Food, Sylvan Safekeeper or `pass`); green on 10 of 10 after, every pick by `mean-reward`.",
     },
     {
         label: "loyalty: Oko never elks its own Craw Wurm",
