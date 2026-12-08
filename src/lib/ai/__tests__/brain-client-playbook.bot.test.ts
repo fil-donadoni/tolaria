@@ -30,6 +30,7 @@ const QUESTION = {
         k: 5,
         position: [["a", 1]] as [string, number][],
         candidates: [[["a", 2]], [["a", 3]]] as [string, number][][],
+        kinds: ["pass", "cast-spell"],
     },
     keys: ["pass", "cast:x"],
 };
@@ -43,6 +44,7 @@ const ANSWER: PlaybookAskResult = {
         ],
         proposal: null,
         confidence: null,
+        uncovered: null,
     },
 };
 

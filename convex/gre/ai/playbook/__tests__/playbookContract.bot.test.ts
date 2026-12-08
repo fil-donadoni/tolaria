@@ -15,6 +15,7 @@ import { BLADE_SCENARIOS } from "../../blade/registry";
 import { verdictFromScenario } from "../../verdicts/registrySource";
 import {
     changeCosineDistance,
+    moveKindOfKey,
     playbookContractText,
     playbookReferenceAnswer,
     playbookRequestOf,
@@ -40,6 +41,11 @@ const ENTRY_LABELS = [
     "attack: Ragavan attacks an empty board",
 ];
 
+/** A question at a decision kind no fixture entry offered (a may-pay):
+ *  answered "uncovered", with no entry read (contract 4, issue #12049). */
+const UNCOVERED_LABEL =
+    "provoke: drags a tapped small creature into a block that kills it";
+
 const K = 2;
 
 /** A constant, so the fixture does not move with every catalogue rebuild. */
@@ -59,19 +65,28 @@ function entryOfLabel(label: string): PlaybookEntry {
     return out.entry;
 }
 
+/** The request an entry's own decision asks. */
+function requestOfEntry(entry: PlaybookEntry) {
+    return playbookRequestOf(
+        entry.vectors.position,
+        entry.vectors.candidates,
+        K,
+        entry.candidates.map((c) => moveKindOfKey(c.key) ?? "")
+    );
+}
+
 function buildFixture(): PlaybookContractFixture {
     const entries = ENTRY_LABELS.map(entryOfLabel);
-    const query = entries[0];
-    const request = playbookRequestOf(
-        query.vectors.position,
-        query.vectors.candidates,
-        K
+    const questions = [entries[0], entryOfLabel(UNCOVERED_LABEL)].map(
+        (asked) => {
+            const request = requestOfEntry(asked);
+            return {
+                request,
+                answer: playbookReferenceAnswer(request, entries),
+            };
+        }
     );
-    return {
-        entries,
-        request,
-        answer: playbookReferenceAnswer(request, entries),
-    };
+    return { entries, questions };
 }
 
 const ENV: Record<string, string | undefined> =
@@ -88,7 +103,10 @@ describe("playbook contract fixture (ADR 0187)", () => {
     });
 
     it("the fixture's answer proposes the land drop, out of the two nearest entries", () => {
-        const { answer, entries } = buildFixture();
+        const {
+            questions: [{ answer }],
+            entries,
+        } = buildFixture();
         // The query's own decision (distance 0) and Simic Growth Chamber
         // (whose two right moves both map) are read; Ragavan is cut by k.
         const supporting = new Set(
@@ -97,6 +115,87 @@ describe("playbook contract fixture (ADR 0187)", () => {
         expect(supporting).toEqual(new Set([entries[0].id, entries[1].id]));
         expect(answer.candidates.map((c) => c.support.length)).toEqual([1, 2]);
         expect(answer.proposal).toBe(1);
+        expect(answer.uncovered).toBeNull();
+    });
+
+    it("the fixture's second question, a may-pay, is uncovered: no entry read, no proposal", () => {
+        const {
+            questions: [, { request, answer }],
+        } = buildFixture();
+        expect([...new Set(request.kinds)]).toEqual(["may-pay"]);
+        expect(answer.uncovered).toEqual(["may-pay"]);
+        expect(answer.proposal).toBeNull();
+        expect(answer.confidence).toBeNull();
+        expect(answer.candidates.every((c) => c.support.length === 0)).toBe(
+            true
+        );
+    });
+});
+
+describe("playbook reference answer — the kinds gate (issue #12049)", () => {
+    const v = (...rows: [string, number][]): NamedVector => rows;
+    const stored = {
+        id: "e1",
+        rightIndexes: [1],
+        source: { id: "owner", kind: "owner" },
+        candidates: [
+            { description: "pass", key: JSON.stringify({ kind: "pass" }) },
+            {
+                description: "cast",
+                key: JSON.stringify({
+                    kind: "cast-spell",
+                    cardInstanceId: "1",
+                }),
+            },
+        ],
+        // The right move's class would name the answer: never read.
+        decisionClass: "may-pay",
+        vectors: {
+            position: v(["a", 1]),
+            candidates: [v(["a", 1]), v(["a", 1], ["b", 1])],
+        },
+    } as unknown as PlaybookEntry;
+
+    it("a question at a kind no entry offered is answered nothing, naming its kinds", () => {
+        // A neighbour at distance 0 whose right move points exactly where
+        // candidate 1 does: without the gate, candidate 1 is proposed.
+        const request = playbookRequestOf(
+            v(["a", 1]),
+            [v(["a", 1]), v(["a", 1], ["b", 1])],
+            1,
+            ["resolution-choice", "resolution-choice"]
+        );
+        const answer = playbookReferenceAnswer(request, [stored]);
+        expect(answer.uncovered).toEqual(["resolution-choice"]);
+        expect(answer.proposal).toBeNull();
+        expect(answer.candidates.map((c) => c.support)).toEqual([[], []]);
+    });
+
+    it("one kind the store offered is enough, pass included", () => {
+        const request = playbookRequestOf(
+            v(["a", 1]),
+            [v(["a", 1]), v(["a", 1], ["b", 1])],
+            1,
+            ["pass", "may-pay"]
+        );
+        const answer = playbookReferenceAnswer(request, [stored]);
+        expect(answer.uncovered).toBeNull();
+        expect(answer.proposal).toBe(1);
+    });
+
+    it("kinds are read off the entries' candidates, never off their Decision Class", () => {
+        const request = playbookRequestOf(v(["a", 1]), [v(["a", 2])], 1, [
+            "may-pay",
+        ]);
+        expect(playbookReferenceAnswer(request, [stored]).uncovered).toEqual([
+            "may-pay",
+        ]);
+    });
+
+    it("refuses a request whose kinds do not match its candidates", () => {
+        expect(() => playbookRequestOf(v(), [v(), v()], 1, ["pass"])).toThrow(
+            /1 kinds for 2 candidates/
+        );
     });
 });
 
@@ -112,8 +211,18 @@ describe("playbook reference answer — after-states, never move names", () => {
             id,
             rightIndexes,
             source: { id: "owner", kind: "owner" },
+            candidates: candidates.map(() => ({ key: CAST })),
             vectors: { position, candidates },
         }) as unknown as PlaybookEntry;
+    // Every candidate here is a cast: the kinds gate always passes.
+    const CAST = JSON.stringify({ kind: "cast-spell" });
+    const ask = (position: NamedVector, candidates: NamedVector[], k: number) =>
+        playbookRequestOf(
+            position,
+            candidates,
+            k,
+            candidates.map(() => "cast-spell")
+        );
 
     it("maps a stored right move onto the request candidate that makes the same change", () => {
         // Stored: from {a:1}, the right move adds a `b`. Asked: from {a:2},
@@ -125,7 +234,7 @@ describe("playbook reference answer — after-states, never move names", () => {
             [v(["a", 1], ["b", 1]), v(["a", 1], ["c", 1])],
             [0]
         );
-        const request = playbookRequestOf(
+        const request = ask(
             v(["a", 2]),
             [v(["a", 2], ["c", 1]), v(["a", 2], ["b", 1])],
             1
@@ -146,7 +255,7 @@ describe("playbook reference answer — after-states, never move names", () => {
     it("reads only the k nearest entries, ties by id", () => {
         const near = entry("e-near", v(["a", 1]), [v(["a", 1], ["b", 1])], [0]);
         const far = entry("e-far", v(["a", 9]), [v(["a", 9], ["c", 1])], [0]);
-        const request = playbookRequestOf(
+        const request = ask(
             v(["a", 1]),
             [v(["a", 1], ["c", 1]), v(["a", 1], ["b", 1])],
             1
@@ -166,7 +275,7 @@ describe("playbook reference answer — after-states, never move names", () => {
             [v(["a", 1]), v(["a", 1], ["b", 1], ["x", 3])],
             [1]
         );
-        const request = playbookRequestOf(
+        const request = ask(
             v(["a", 1]),
             [v(["a", 1]), v(["a", 1], ["b", 1], ["y", 3])],
             1
@@ -199,7 +308,7 @@ describe("playbook reference answer — after-states, never move names", () => {
             [v(["a", 6], ["c", 1])],
             [0]
         );
-        const request = playbookRequestOf(
+        const request = ask(
             v(["a", 1]),
             [v(["a", 1], ["c", 1]), v(["a", 1], ["b", 1])],
             3
@@ -225,7 +334,7 @@ describe("playbook reference answer — after-states, never move names", () => {
     });
 
     it("proposes nothing with no entry", () => {
-        const request = playbookRequestOf(v(["a", 1]), [v(["a", 2])], 3);
+        const request = ask(v(["a", 1]), [v(["a", 2])], 3);
         expect(playbookReferenceAnswer(request, []).proposal).toBeNull();
     });
 });

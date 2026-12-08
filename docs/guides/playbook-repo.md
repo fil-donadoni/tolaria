@@ -85,6 +85,18 @@ that module's reference answer, exactly — the
 [private repository](#g-private-repository) keeps a copy of
 `playbook-contract.jsonl` that is replaced whenever Tolaria rewrites it.
 
+**The kinds gate** (contract 4, issue #12049, ADR 0187 Amendment III point
+4). The request names each candidate's move kind (`kinds`, one per candidate,
+in order). The store's kinds are every move kind its entries offered, read off
+each entry's candidates' keys — never off its `decisionClass`, which is the
+class of the right move. A request none of whose kinds the store holds reads
+no entry: every candidate's support is empty, there is no proposal, and the
+answer's `uncovered` names the request's kinds, sorted and distinct;
+otherwise `uncovered` is `null`. The gate reads the whole store, whatever a
+`filter` admits. A neighbour's move is otherwise mapped onto whichever
+candidate points the same way: 25 of the first reading's 84 `must` reds were
+proposals at a kind no entry held.
+
 A request may carry one field the contract does not name, `filter`, every part
 optional; an entry is read only when every part given holds:
 
@@ -103,7 +115,8 @@ reference answer defines. A field the service does not know, in a request or
 in an entry, is ignored (and, in an entry, stored with the rest). What it
 refuses, with a `400` saying why: another `contract` or `metric`, a `k` that
 is not a positive whole number, a column named twice in one vector, a count
-that is not a whole number.
+that is not a whole number, a `kinds` that does not name one kind per
+candidate.
 
 **No write route.** Entries reach the database only through the `load`
 command, run where the database's connection string is.
@@ -125,9 +138,11 @@ vs-Bot game:
    which takes the account from `ctx.auth` (signed out: refused), holds it to
    its question limit, and asks the service with the key;
 3. the browser gets back only, per candidate, the supporting entries' ids,
-   sources and distances, and the proposal's confidence (contract 3, issue
-   #12048) — rebuilt field by field, never passed through, the confidence
-   recomputed from the support and the answer refused when the two differ
+   sources and distances, the proposal's confidence (contract 3, issue
+   #12048) and `uncovered` (contract 4, issue #12049) — rebuilt field by
+   field, never passed through, the confidence recomputed from the support
+   and the answer refused when the two differ, and `uncovered` refused unless
+   it names only kinds asked about, sorted, with no support
    (`convex/playbookService.ts`);
 4. the consult carries the reply, and the search reads it as the remote
    Playbook (`convex/gre/ai/playbook/remote.ts`).
@@ -135,6 +150,17 @@ vs-Bot game:
 **Absent is an answer.** No service configured, the account over its limit,
 no answer in time, an error, an answer about other candidates: the Bot plays
 as today, and the DecisionTrace and the decision record name which one.
+
+**Uncovered is an answer too, and not an absence** (issue #12049): the
+service read no entry because the store holds none of the question's move
+kinds. The Bot plays as today; the DecisionTrace says "the Playbook holds no
+entry at this kind of decision" and names the kinds, and the decision record
+carries them as `playbook.uncovered`.
+
+**A contract bump needs the service redeployed.** Tolaria and the service
+answer one contract version; while the deployed service answers an older one,
+every question is refused with a `400` and the Bot reads the Playbook as
+absent (`failed`).
 
 **Time.** The question has 800 ms from the consult's start
 (`PLAYBOOK_ASK_TIMEOUT_MS`, `src/lib/ai/playbook-ask.ts`); the server waits
@@ -153,6 +179,34 @@ start: a consult that asks never ends later than one that does not.
 
 A deployment that answers "no service" is not asked again by that page for
 ten minutes.
+
+## The census of holes
+
+Written by issue #12049 (ADR 0187 Amendment III point 4). A question at a
+move kind the store holds no entry of is refused (§ The service's question),
+and each one is a hole the store must close with entries: the Playbook is
+meant to cover whatever a game can ask, so these cases must grow rare.
+
+```bash
+bun run playbook:holes --store <entries.jsonl>[,…] [--records <records.jsonl>[,…]]
+```
+
+- `--store`: the entries files the service loads (`playbook:export`, the
+  lowered Synthetic Verdicts).
+- `--records`: root decision records, one JSON object per line
+  (`RootDecisionRecord`, `convex/gre/ai/decisionTelemetry.ts`); a record
+  whose `playbook.uncovered` is set was refused.
+
+It prints the kinds the store holds, how many `must` root questions and
+recorded decisions were refused, and per missing kind the count from each
+source with the `must` labels it refused. A question is counted once under
+each of its kinds. The `must` half builds every `must` entry's real root and
+asks it the search's candidates (`convex/gre/ai/blade/playbookHoles.ts`); no
+search runs. The output names kinds, counts and blade labels only, never an
+entry, so it may be quoted in the public tracker.
+
+Each kind the report names owes an issue for the entries that close it, or a
+line saying why not.
 
 ## Sideboarding Plans
 

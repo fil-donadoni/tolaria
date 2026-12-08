@@ -27,6 +27,11 @@
 // pull 0 and steers nothing. The shipped weight is 0, so play is unchanged;
 // the curve must reach this side before a remote proposal pulls.
 //
+// AN UNCOVERED KIND IS AN ANSWER TOO (contract 4, ADR 0187 Amendment III): the
+// service read no entry because the store holds none of the question's move
+// kinds; the Playbook proposes nothing and names those kinds (`uncovered`),
+// distinct from every absence.
+//
 // Plain data on the wire (`PlaybookReply`), so it survives `postMessage`.
 
 import { moveKey } from "../../search";
@@ -52,13 +57,18 @@ export function remotePlaybook(reply: PlaybookReply): Playbook {
         };
     }
     let absence: PlaybookAbsence | undefined;
+    let uncovered: readonly string[] | undefined;
     return {
         kind: "remote",
         ms: reply.ms,
         get absence() {
             return absence;
         },
+        get uncovered() {
+            return uncovered;
+        },
         propose(question) {
+            uncovered = undefined;
             const { moves } = question;
             const fits =
                 moves.length === reply.keys.length &&
@@ -66,6 +76,10 @@ export function remotePlaybook(reply: PlaybookReply): Playbook {
                 moves.every((move, i) => moveKey(move) === reply.keys[i]);
             if (!fits) {
                 absence = "mismatch";
+                return null;
+            }
+            if (reply.answer.uncovered !== null) {
+                uncovered = reply.answer.uncovered.slice();
                 return null;
             }
             return proposalOfAnswer(reply.answer);

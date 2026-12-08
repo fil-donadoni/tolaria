@@ -81,10 +81,18 @@ export type PlaybookAbsence =
 
 /** The one interface. `propose` answers `null` when no entry is near.
  *  `absence` is set on a Playbook that was asked and could not answer: it
- *  proposes nothing, and the decision record says why. */
+ *  proposes nothing, and the decision record says why.
+ *
+ *  `uncovered` is set by the last `propose` that refused a question at a
+ *  decision kind no entry holds (ADR 0187 Amendment III point 4, issue
+ *  #12049): the question's move kinds, sorted and distinct. Not an absence
+ *  — the Playbook answered, and its answer is that it holds nothing of this
+ *  kind; the decision record carries it as a hole of the store. Read after
+ *  `propose`, as `absence` is. */
 export type Playbook = {
     readonly kind: PlaybookKind;
     readonly absence?: PlaybookAbsence;
+    readonly uncovered?: readonly string[];
     /** How long asking took before the search started, for a Playbook asked
      *  ahead of it (the remote one): time the search's budget gave up. */
     readonly ms?: number;

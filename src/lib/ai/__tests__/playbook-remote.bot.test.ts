@@ -41,6 +41,24 @@ const answering: PlaybookFetch = async (_url, init) => ({
     }),
 });
 
+/** The same entry, as if every one of its candidates had been a may-pay:
+ *  a store that holds no kind the question offers (issue #12049). */
+const MAY_PAY_ONLY = {
+    ...BEARS,
+    id: `${BEARS.id}-may-pay`,
+    candidates: BEARS.candidates.map((c) => ({
+        ...c,
+        key: JSON.stringify({ kind: "may-pay", accept: true }),
+    })),
+};
+
+/** A service whose store holds only `MAY_PAY_ONLY`. */
+const uncovering: PlaybookFetch = async (_url, init) => ({
+    ok: true,
+    json: async () =>
+        playbookReferenceAnswer(JSON.parse(init.body), [MAY_PAY_ONLY]),
+});
+
 /** The service is stopped. */
 const refused: PlaybookFetch = async () => {
     throw new TypeError("fetch failed: ECONNREFUSED");
@@ -127,6 +145,31 @@ describe("the remote Playbook, through the server", () => {
             absence: "failed",
         });
         expect(today.response.trace?.playbook).toBeUndefined();
+    });
+
+    // Issue #12049 — a question at a kind the store never judged is answered
+    // "uncovered": nothing is proposed, the move is today's, and the trace and
+    // the record name the kinds — not as an absence.
+    it("a store with no entry of the question's kinds: uncovered, named, not absent", async () => {
+        const reply = await ask(uncovering);
+        if (!reply?.answered) throw new Error("expected an answer");
+        const kinds = [...new Set(reply.keys.map((k) => JSON.parse(k).kind))];
+        expect(kinds).not.toContain("may-pay");
+        expect(reply.answer.uncovered).toEqual([...kinds].sort());
+        const { response, records } = consult(reply);
+        const today = consult();
+        expect(response.move).toEqual(today.response.move);
+        expect(response.trace?.playbook).toMatchObject({
+            kind: "remote",
+            proposal: null,
+            uncovered: [...kinds].sort(),
+        });
+        expect(response.trace?.playbook?.absence).toBeUndefined();
+        expect(records[0].playbook).toMatchObject({
+            proposalKey: null,
+            uncovered: [...kinds].sort(),
+        });
+        expect(records[0].playbook?.absence).toBeUndefined();
     });
 
     it("an answer about other candidates is read as none (`mismatch`)", async () => {
