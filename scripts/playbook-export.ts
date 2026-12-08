@@ -21,6 +21,12 @@
 // `--store` files (the lowered Synthetic Verdicts), each entry asked back with
 // its game left out, and writes it beside the entries
 // (`<out>.calibration.json`). No exam Verdict is read.
+//
+// THE MUST TIER (ADR 0187 Amendment III point 5). Every `must` blade
+// entry on the store side of its own cut is an entry of the `must-tier`
+// source, with the variants around it the Brain still answers; one position
+// in five stays out with its variants. `--variants none|<kind>[,…]` narrows
+// the variants (each is a search at the entry's budget and seeds).
 import { spawnSync } from "node:child_process";
 import {
     existsSync,
@@ -120,6 +126,9 @@ async function main(): Promise<void> {
                 PLAYBOOK_CATALOGUE_VERSION: version,
                 PLAYBOOK_EXPORT_CALIBRATION: calibrationOut,
                 PLAYBOOK_EXPORT_STORE: store.join(","),
+                ...(args.variants !== undefined
+                    ? { PLAYBOOK_EXPORT_VARIANTS: args.variants }
+                    : {}),
                 ...designatedEnv,
             },
         }
