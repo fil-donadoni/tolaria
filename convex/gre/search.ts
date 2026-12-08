@@ -539,6 +539,20 @@ export type Edge = {
      *  land drop (`deferredDropPlaysExileLand`) a land the line UNLOCKED from
      *  one it held. Absent on every other edge. */
     exileLandTurn?: number;
+    /** The visits the Playbook's root term BOUGHT (issue #12077): the root
+     *  selections this edge won only by `playbookRootBonus`. One counts when
+     *  the same scores without the term have another argmax AND the edge,
+     *  re-scored without the term at the visits it earned (`visits` minus
+     *  these), would still lose: a proposal the search already favours keeps
+     *  the share the search alone would give it. (Read at its raw visits, a
+     *  proposal that leads loses almost every step without the term, and
+     *  measured 1660 of 1666 visits bought on a move the Brain alone plays.)
+     *  `selectRootMove` draws its visit band's top on the earned visits, so
+     *  the pull steers exploration and never decides the pick by visits
+     *  alone: an outcome-equal sibling the bonus starved of visits stays in
+     *  contention for the root rules. Absent with no Playbook preference, so
+     *  every pick without one is unchanged. */
+    pulledVisits?: number;
 };
 
 export type Node = {
@@ -3138,6 +3152,25 @@ function ucb1(edge: Edge, weights: EvalWeights): number {
     return exploit + explore;
 }
 
+/** `ucb1` with the exploration term read at `visits` instead of the edge's
+ *  own count — the edge's mean unchanged. What the edge would score had it
+ *  only the visits the search earned (`Edge.pulledVisits`, issue #12077). */
+function ucb1AtVisits(
+    edge: Edge,
+    visits: number,
+    weights: EvalWeights
+): number {
+    const exploit = edge.totalReward / edge.visits;
+    const explore = weights.ucbC * Math.sqrt(Math.log(edge.avail) / visits);
+    return exploit + explore;
+}
+
+/** The visits of `edge` the search earned: all of them, less those the
+ *  Playbook's root term bought (`Edge.pulledVisits`). */
+function earnedVisits(edge: Edge): number {
+    return edge.visits - (edge.pulledVisits ?? 0);
+}
+
 /** Mean-reward span under which a node's children count as SATURATED: every
  *  leaf below them sits on the same reward clip (`materialFull`), so their
  *  means are equal, not merely close. Only rounding separates them. */
@@ -4687,6 +4720,9 @@ function puctDescend(
     let bestVal = -Infinity;
     let bestKeyed: KeyedMove | null = null;
     let bestEdge: Edge | null = null;
+    // The argmax with the Playbook's term left out (`Edge.pulledVisits`).
+    let bestUnpulledVal = -Infinity;
+    let bestUnpulledKey: string | null = null;
     // The node's castable-instant probe, once for every edge (issue #4461).
     const held = heldInstantProbe(world, pid);
     const saturation = selectionSaturationPrior(
@@ -4726,21 +4762,53 @@ function puctDescend(
         // `choicePriorBonus` is deliberately absent: `k.prior` is 0 for every
         // ordinary priority move (`keyedMovesFor`), and a choice node never
         // reaches this function.
-        const val =
+        const unpulled =
             (edge
                 ? ucb1(edge, weights)
                 : fpuValue +
                   weights.ucbC *
                       Math.sqrt(Math.log(Math.max(parentVisits, 2)))) +
             puctBonus(priors.get(k.key) ?? 0, parentVisits, visits, config) +
-            playbookRootBonus(preference, k.key, parentVisits, visits) +
             reactivePrior(world, pid, k.move, visits, weights, held) +
             (edge ? (saturation?.get(edge) ?? 0) : 0);
+        const val =
+            unpulled +
+            playbookRootBonus(preference, k.key, parentVisits, visits);
         if (val > bestVal) {
             bestVal = val;
             bestKeyed = k;
             bestEdge = edge ?? null;
         }
+        if (preference && unpulled > bestUnpulledVal) {
+            bestUnpulledVal = unpulled;
+            bestUnpulledKey = k.key;
+        }
+    }
+    // Bought, unless the proposal would have won without its term too, read
+    // at the visits it earned (`Edge.pulledVisits`): the visits the search
+    // alone would have given it are not the pull's.
+    let bought = playbookBoughtVisit(
+        preference,
+        bestKeyed!.key,
+        bestUnpulledKey
+    );
+    if (bought && bestEdge && earnedVisits(bestEdge) < bestEdge.visits) {
+        const earned = earnedVisits(bestEdge);
+        const unpulledAtEarned =
+            (earned > 0
+                ? ucb1AtVisits(bestEdge, earned, weights)
+                : fpuValue +
+                  weights.ucbC *
+                      Math.sqrt(Math.log(Math.max(parentVisits, 2)))) +
+            puctBonus(
+                priors.get(bestKeyed!.key) ?? 0,
+                parentVisits,
+                earned,
+                config
+            ) +
+            reactivePrior(world, pid, bestKeyed!.move, earned, weights, held) +
+            (saturation?.get(bestEdge) ?? 0);
+        bought = unpulledAtEarned < bestUnpulledVal;
     }
 
     stepLineTrack(
@@ -4759,6 +4827,7 @@ function puctDescend(
         : exileLandPlayTurn(world, bestKeyed!.move);
     applyMoveInSearch(world, pid, bestKeyed!.move);
     if (bestEdge) {
+        if (bought) bestEdge.pulledVisits = (bestEdge.pulledVisits ?? 0) + 1;
         path.push(bestEdge);
         return false;
     }
@@ -4774,6 +4843,7 @@ function puctDescend(
         totalMargin: 0,
         avail: 1,
         ...(exileLandTurn !== undefined ? { exileLandTurn } : {}),
+        ...(bought ? { pulledVisits: 1 } : {}),
     };
     node.children.set(opened.key, opened);
     path.push(opened);
@@ -4820,13 +4890,12 @@ export type PlaybookRootPreference = { key: string; weight: number };
  *  visits, so a proposal the rollouts score as worse by `gap` is visited
  *  about `weight · √N / gap` times and then left.
  *
- *  How far that is from a pick depends on the weight AND the budget:
- *  `selectRootMove` reads only the candidates within `visitTol` of the most
- *  visited, so once `weight · √N / gap` approaches the whole budget `N` the
- *  proposal is the only one left and is played whatever its mean. The pull is
- *  strongest on a small budget and a narrow reward band. Measured on a lethal
- *  Bolt at 300 iterations: weight 1 leaves the Bolt to the search, weight 2
- *  plays the proposed `pass`. Exported as a test seam. */
+ *  The visits it buys move exploration only: `selectRootMove` draws its
+ *  visit band on the visits the search earned (`Edge.pulledVisits`, issue
+ *  #12077), so a bought visit is evidence only through the rollout it pays
+ *  for — the proposal wins if its mean rises with them, and an outcome-equal
+ *  sibling stays in contention for the root rules. Exported as a test
+ *  seam. */
 export function playbookRootBonus(
     preference: PlaybookRootPreference | null,
     key: string,
@@ -4837,6 +4906,22 @@ export function playbookRootBonus(
     return (
         (preference.weight * Math.sqrt(Math.max(parentVisits, 1))) /
         (1 + childVisits)
+    );
+}
+
+/** Whether the root selection that picked `pickedKey` was BOUGHT by the
+ *  Playbook's term (`Edge.pulledVisits`, issue #12077): the proposal won, and
+ *  the same scores with `playbookRootBonus` left out had another argmax
+ *  (`unpulledKey`). Always false with no preference. */
+function playbookBoughtVisit(
+    preference: PlaybookRootPreference | null,
+    pickedKey: string,
+    unpulledKey: string | null
+): boolean {
+    return (
+        preference !== null &&
+        pickedKey === preference.key &&
+        unpulledKey !== preference.key
     );
 }
 
@@ -5229,6 +5314,9 @@ export function iterate(
         let bestEdge: Edge | null = null;
         let bestKeyed: KeyedMove | null = null;
         let bestVal = -Infinity;
+        // The argmax with the Playbook's term left out (`Edge.pulledVisits`).
+        let bestUnpulledVal = -Infinity;
+        let bestUnpulledKey: string | null = null;
         // The node's castable-instant probe, once for every edge (issue #4461).
         const held = heldInstantProbe(world, pid);
         const kList = keyed;
@@ -5236,7 +5324,7 @@ export function iterate(
             const k = kList[i];
             const edge = view.children.get(k.key)!;
             edge.avail += 1;
-            const val =
+            const unpulled =
                 ucb1(edge, weights) +
                 reactivePrior(
                     world,
@@ -5246,7 +5334,9 @@ export function iterate(
                     weights,
                     held
                 ) +
-                choicePriorBonus(k.prior, edge.visits, weights) +
+                choicePriorBonus(k.prior, edge.visits, weights);
+            const val =
+                unpulled +
                 playbookRootBonus(
                     preference,
                     k.key,
@@ -5258,6 +5348,32 @@ export function iterate(
                 bestEdge = edge;
                 bestKeyed = k;
             }
+            if (preference && unpulled > bestUnpulledVal) {
+                bestUnpulledVal = unpulled;
+                bestUnpulledKey = k.key;
+            }
+        }
+        // Bought, unless the proposal would have won without its term too,
+        // read at the visits it earned (`Edge.pulledVisits`); with none
+        // earned the search alone opens it like any untried move.
+        if (playbookBoughtVisit(preference, bestKeyed!.key, bestUnpulledKey)) {
+            const edge = bestEdge!;
+            const earned = earnedVisits(edge);
+            const earnedHere =
+                earned < edge.visits &&
+                (earned === 0 ||
+                    ucb1AtVisits(edge, earned, weights) +
+                        reactivePrior(
+                            world,
+                            pid,
+                            edge.move,
+                            earned,
+                            weights,
+                            held
+                        ) +
+                        choicePriorBonus(bestKeyed!.prior, earned, weights) >=
+                        bestUnpulledVal);
+            if (!earnedHere) edge.pulledVisits = (edge.pulledVisits ?? 0) + 1;
         }
         // Apply THIS world's move for the selected key, not the move captured
         // when the edge was first opened: an edge is keyed by stable identity,
@@ -7375,7 +7491,15 @@ export function selectRootMove(
     const starved =
         rootIsStarved(moves.length, searchStats) &&
         root.policyValues !== undefined;
-    const maxVisits = pool.reduce((m, e) => Math.max(m, e.visits), 0);
+    // The band is DRAWN on the visits the search earned (issue #12077): those
+    // the Playbook's root term bought (`Edge.pulledVisits`) steer exploration,
+    // never the pick. Drawn on raw visits, a proposal the rollouts hold
+    // outcome-equal with a sibling took 10–15 bought visits, the sibling fell
+    // 1–3 short of the band, and the proposal won as the lone contender —
+    // overriding the material tie-break with a vote the pull itself cast.
+    // Membership still reads raw visits: the proposal was rolled out on every
+    // visit it bought, so it stays in the band and wins if its mean rose.
+    const maxVisits = pool.reduce((m, e) => Math.max(m, earnedVisits(e)), 0);
     const explored = starved
         ? pool
         : pool.filter((e) => e.visits >= maxVisits * (1 - weights.visitTol));

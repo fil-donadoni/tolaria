@@ -214,3 +214,72 @@ printed (same store, curve and Bot as § 3), share one shape in three of four:
   best mean is 0.04) and prefers it for the Bears it kills. A Bot defect the
   Brain alone does not reach here, latent wherever a pay-life announcement's
   argmax sits at a low reward: issue #12078.
+
+## 7. The band reads the visits the search earned (issue #12077)
+
+> **Measured at** `fd3836a6f` on 2026-12-08, Rome, on the MacBook runner
+> (shared with other sessions). Same store and curve as § 3, exported again
+> under contract 4 (issue #12049 landed in between; the fit is unchanged:
+> `p = σ(1.870 + 0.258·ln(confidence) − 0.848·ln(candidates))`). `must` tier
+> through `bun run test:blade` with `BLADE_PLAYBOOK`,
+> `BLADE_PLAYBOOK_CALIBRATION` and `BLADE_VARIANT=playbook-calibrated-scale-1`.
+
+**The rule.** The pull steers exploration and never decides the pick through
+the visit band. Each root edge counts the visits the Playbook's term bought
+(`Edge.pulledVisits`, `convex/gre/search.ts`); `selectRootMove` draws the top
+of its `visitTol` band on the visits the search earned (visits minus bought).
+Membership still reads raw visits, so the proposal stays in the band on the
+rollouts it was given and wins only if its mean rose with them. With no
+Playbook, or a pull of 0, nothing is counted and the band is today's.
+
+**What counts as bought.** A root selection the proposal won only by its term
+(the same scores without the term have another argmax) — unless the proposal,
+re-scored without the term at its earned visits, is still the argmax there.
+The first build counted the selection alone and failed: once a proposal leads
+in visits, the search without the term would pick a less-visited sibling at
+almost every step, so nearly every visit read as bought (1,660 of 1,666 on
+the Raging Kavu entry). The band's top then fell to `pass`, which is
+outcome-equal there with the better margin, and took the pick from the move
+the Brain alone plays. That build turned three green entries red, each with
+the right move as the proposal:
+
+| entry (proposal = the right move)                                                    | Brain alone: visits right / `pass`, mechanism | first build: bought of the proposal's visits | earned re-score: bought |
+| ------------------------------------------------------------------------------------ | --------------------------------------------- | -------------------------------------------: | ----------------------: |
+| flash permanent NEGATIVE CONTROL: still casts hasty Raging Kavu for lethal this turn | 1624 / 1376, `mean-reward`                    |                                  1660 / 1666 |                      94 |
+| reanimation: Reanimate takes the target its life can pay for                         | 187 / 130, `mean-reward`                      |                                    222 / 224 |                      23 |
+| cheat into play: activates Sneak Attack at the beginning of combat                   | 236 / 164, `mean-reward`                      |                                    234 / 242 |                      19 |
+
+Seed 0xb1ade (727774) shown; the shape holds on all five.
+
+**The three entries of issue #12077,** seed 727774, under the calibrated arm:
+
+| entry                                                                     | proposal now                               | root, calibrated                                             | mechanism           |
+| ------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------ | ------------------- |
+| protection: casts the Serra Angel that closes, not The One Ring           | cast (The One Ring), 149 visits, 23 bought | Serra Angel 126, `pass` 125: both in the band, outcome-equal | `material-tiebreak` |
+| delayed trigger: tutors the card whose whole value is a delayed draw      | none (resolution choice, issue #12049)     | as the Brain alone                                           | `material-tiebreak` |
+| land search: fetches the utility land when the hand's colours are covered | none (resolution choice, issue #12049)     | as the Brain alone                                           | `material-tiebreak` |
+
+The Serra Angel entry is the one that still tests the mechanism: under the
+band drawn on raw visits The One Ring (149) pushes Serra Angel (126) out of
+it, which is the red of § 6. The two resolution choices get no proposal since
+issue #12049, so they are green whatever the band does; the unit test on
+`selectRootMove` (`playbookSteering.bot.test.ts`) pins their shape on a
+hand-built root.
+
+**The `must` tier under the calibrated arm: 751 run, 751 green, 21 skipped
+by the tier** (one more skipped entry than in § 3). No red is left of § 3's
+four: Toxic Deluge at 2 life (issue #12078) is green on all five seeds as
+well. Its root has the proposal `X = 0` at 123 visits with about 20 bought;
+drawn on earned visits, the band now holds `pass` (95) beside the two casts,
+all three outcome-equal, and the material tie-break plays `pass`. The
+`announcement-variant` defect issue #12078 describes is not fixed by this: it
+is no longer reached on this entry.
+
+**What the pull still does.** On the steering fixtures (three creatures, a
+lethal Bolt, a land drop) a proposal the search would not make alone is no
+longer made at `playbookRootWeight` 1, 2 or 4: each proposal tried there is
+outcome-equal with the search's pick and loses the material tie-break, or is
+outcome-worse. The pull still buys the proposal its rollouts (the Grizzly
+Bears go from about 70 root visits to about 120). A proposal now changes the
+pick only where its own rollouts lift it: a move the search alone
+under-explores. `playbookRootWeight` stays 0 in the shipped vector.
