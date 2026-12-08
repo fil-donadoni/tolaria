@@ -272,10 +272,12 @@ export default function LimitedEventDetail({
             }
         >
             <SurfaceReadyMarker />
+            {/* `gap-6` is the page container's own rhythm: the Tabs root
+                wraps what were two of its children, so it keeps their gap. */}
             <Tabs
                 value={reviewing ? "review" : "event"}
                 onValueChange={(next) => setPageTab(next as EventPageTab)}
-                className="gap-0"
+                className="gap-6"
             >
                 <PanelBody>
                     <LimitedEventHeader event={event} source={source} />
