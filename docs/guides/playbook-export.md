@@ -5,7 +5,8 @@ How to write the Verdict Store's [Playbook side](#g-playbook-side) as
 the [contract fixture](#g-contract-fixture) both repositories test against
 holds. The decision record is ADR 0187. The code: `scripts/playbook-export.ts`
 (the command), `convex/gre/ai/playbook/entry.ts` (a Verdict lowered to an
-[entry](#g-entry)), `split.ts` (the [split](#g-split)), `contract.ts` (the
+[entry](#g-entry)), `split.ts` (the [split](#g-split) and the [must tier's cut](#g-must-cut)),
+`mustTier.ts` (the [must tier](#g-must-tier) as a source), `contract.ts` (the
 request and its [reference answer](#g-reference-answer)), `calibration.ts`
 (the [curve](#g-curve)), and
 `convex/gre/ai/blade/__tests__/playbook-export.spec.ts` (the
@@ -26,11 +27,47 @@ bun run playbook:export -- --out ~/playbook/entries.jsonl --rulings ~/code/mtg/t
 | `--out <file>`    | the system tmpdir | Where the [entries](#g-entry) go, one per line; refused inside the checkout                                                                                     |
 | `--rulings <dir>` | none              | The [rulings](#g-ruling) directory: also writes every admitted Playbook-side [designated player](#g-designated-player)'s record; absent, none is read           |
 | `--store <files>` | none              | The store's other entries files, comma-separated (the lowered Synthetic Verdicts): read, never written, so the [curve](#g-curve) is fitted over the whole store |
+| `--variants <k>`  | every kind        | The [variants](#g-variant) generated around each `must` entry: `none`, or some of `life,hand,land`                                                              |
 
 It prints how many store Verdicts each side of the [split](#g-split) holds, how
 many [entries](#g-entry) it wrote, and one line per Verdict it refused (an
 Indifferent one, one every candidate agrees with, one whose position no longer
-rebuilds). It takes about as long as one blade spec file to start.
+rebuilds), then the [must tier](#g-must-tier): its positions on each side of
+its [cut](#g-must-cut), the entries it wrote and refused, and the
+[variants](#g-variant) admitted and dropped. Without variants it takes about
+as long as one blade spec file to start; each variant is one search at its
+entry's budget and seeds, about an hour over the whole tier.
+
+## The must tier
+
+Issue #12050 (ADR 0187 Amendment III point 5). Every `must` blade entry is a
+decision already known to be right, so every export lowers each one on the
+store side of the [must tier's cut](#g-must-cut) to an [entry](#g-entry) of
+the `must-tier` source kind, read from the registry in the code: a new `must`
+entry is in the store at the next export with no other step. It is lowered
+through its registry Verdict (`verdictsFromRegistry`): a `moves` expectation
+names its accepted set, a `forbidden` one the moves it rules out. An entry the
+registry lowers to no Verdict (a `predicate`, a forced or unconstraining
+position, a refused Minimal Pair half) is refused with the registry's reason
+and counted.
+
+Around each entry it generates three [variants](#g-variant) and keeps those
+where the Brain, at the entry's own budget and seeds, still plays the
+expected move. A variant the Brain already answers adds coverage, not
+strength.
+
+The held-out fifth reads the floor: no export ever stores it, its variants,
+or any entry of any source standing on one of those positions. Run the `must`
+tier on it alone with a Playbook loaded:
+
+```bash
+BLADE_MUST_SIDE=held-out BLADE_PLAYBOOK=~/playbook/entries.jsonl \
+  BLADE_PLAYBOOK_CALIBRATION=~/playbook/entries.calibration.json \
+  BLADE_VARIANT=playbook-calibrated-scale-1 bun run test:blade
+```
+
+The suite's name carries `[must held-out fifth: N entries]`;
+`BLADE_MUST_SIDE=store` runs the other side, reported apart the same way.
 
 ## The curve
 
@@ -39,7 +76,8 @@ Issue #12048 (ADR 0187 Amendment III). Every export fits the store's
 `<out>.calibration.json` (`~/playbook/entries.calibration.json` above). The
 store is this export's entries plus every `--store` file. Each entry is asked
 back at its own position, with its own candidates, against the store with its
-whole game left out; an entry no game names is left out alone. No exam
+whole game left out; a [must-tier](#g-must-tier) entry with every variant of
+its position; any other entry no game names alone. No exam
 Verdict is read. Distances shrink as the store grows, so a curve fitted on
 yesterday's store under-reads today's answers: fit it again with the store
 the service loads.
@@ -49,7 +87,7 @@ confidence bands, each with how many proposals were right, the curve's mean
 probability there and the mean pull:
 
 ```
-  curve over 1477 store entries (195 games left out whole): answered 1477, right 698
+  curve over 1477 store entries (195 units left out whole: a game, or a must position with its variants): answered 1477, right 698
     p = σ(1.870 + 0.258·ln(confidence) + -0.848·ln(candidates))
     confidence 0.00–0.00946: 126/295 right, fitted 36.3%, pull 6.2%
 ```
@@ -168,6 +206,8 @@ answer than an entry. The export alone keeps the exam side out.
 - It exports no Verdict on the exam side of the [split](#g-split), and no
   designated record of an exam-side game.
 - It exports no designated record that a [ruling](#g-ruling) does not admit.
+- It exports no position of the [must tier](#g-must-tier)'s held-out fifth,
+  no [variant](#g-variant) of one, and no entry of any source standing on one.
 
 ## Glossary
 
@@ -188,6 +228,26 @@ when `heldOutVerdicts` holds it out. No Verdict the Verdict Lock holds today
 names a game, so the owner's exam Verdicts stay on the exam. A Minimal Pair
 half the Verdict split refuses to grade is not held out, so it is on the
 Playbook side.
+
+### <a id="g-must-tier"></a>Must tier
+
+The blade registry's blocking entries, each a position where the Bot's right
+move is known. As a Playbook source, kind `must-tier`, id `blade-must`.
+
+### <a id="g-must-cut"></a>Must tier's cut
+
+One `must` position in five held out of the store for ever, with its
+[variants](#g-variant): bucket 0 of the scenario key's digest, the one the
+held-out split reads, so a fixed function of the position. A Minimal Pair
+half is on its anchor's side. The Weight Fit's split is not changed: there
+every `must` entry is fit-side.
+
+### <a id="g-variant"></a>Variant
+
+A `must` position changed in a way that should not change the answer: both
+life totals 3 higher (`life`), a vanilla six-drop in the deciding seat's hand
+(`hand`), one more tapped land on its side (`land`). Kept only where the Brain,
+at the entry's budget and seeds, still plays the expected move.
 
 ### <a id="g-playbook-side"></a>Playbook side
 

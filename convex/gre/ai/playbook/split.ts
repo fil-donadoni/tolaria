@@ -24,9 +24,25 @@
 // entry. A game id decides over the Verdict split: were a held-out Verdict
 // ever to name its game, it would follow the game, because sending it alone
 // to the exam would split that game.
+//
+// THE MUST TIER'S CUT (ADR 0187 Amendment III point 5, issue #12050) is a
+// cut of its own, beside this one and beside the Weight Fit's. Every `must`
+// blade entry is a Playbook source; one position in five stays out of the
+// store for ever, with its variants, so the `must` floor read on that fifth
+// measures whether the Playbook generalises, not whether it holds the answer.
+// The side is a fixed function of the position — the scenario key's digest
+// the held-out split already reads (`heldOutBucketOf(scenarioKeyOf(…))`), one
+// bucket in five — never a rotation: a rotating fifth ends up wholly in the
+// store. A Minimal Pair is one unit on its ANCHOR's side: a half in the store
+// would answer its twin on the held-out side from memory. Nothing changes for
+// the Brain: every `must` entry stays its floor. (In the Weight Fit's split
+// every Test Position is fit-side by rule, and stays so.)
 
+import { HELD_OUT_SPLIT_MODULUS, heldOutBucketOf } from "../verdicts/heldOut";
+import { scenarioKeyOf } from "../verdicts/identity";
 import { sha256Hex } from "../verdicts/sha256";
 import type { Verdict } from "../verdicts/types";
+import type { BladeScenario } from "../blade/types";
 
 /** One game in `PLAYBOOK_EXAM_MODULUS` is on the exam — 5, i.e. 20%. */
 export const PLAYBOOK_EXAM_MODULUS = 5;
@@ -87,4 +103,80 @@ export function playbookSidesOf(
         out.set(verdict.id, playbookSideOfVerdict(verdict, examVerdictIds));
     }
     return out;
+}
+
+/** Which side of the must tier's cut a position is on: in the store, or in
+ *  the held-out fifth the floor is read on. */
+export type MustTierSide = "store" | "held-out";
+
+/** What the must tier's cut reads of a blade entry. */
+export type MustTierPosition = Pick<
+    BladeScenario,
+    "label" | "spec" | "setup" | "bot" | "deckKnowledge" | "pairOf"
+>;
+
+/** The scenario key of a blade position — the held-out split's own
+ *  (`scenarioKeyOf`: spec, setup, seat, deck knowledge). */
+export function mustTierKeyOf(
+    position: Pick<MustTierPosition, "spec" | "setup" | "bot" | "deckKnowledge">
+): string {
+    return scenarioKeyOf({
+        spec: position.spec,
+        setup: position.setup,
+        seat: position.bot,
+        deckKnowledge: position.deckKnowledge,
+    });
+}
+
+/** The side of the position whose scenario key is `key`, on its own: the
+ *  held-out fifth is bucket 0 of the key's digest. */
+export function mustTierSideOfKey(key: string): MustTierSide {
+    return heldOutBucketOf(key, HELD_OUT_SPLIT_MODULUS) === 0
+        ? "held-out"
+        : "store";
+}
+
+/** The side of every position of `positions`, by label, each Minimal Pair
+ *  half on its anchor's side. A half whose anchor is not in `positions` has
+ *  no known unit: it is held out, so it is never exported. */
+export function mustTierSidesOf(
+    positions: readonly MustTierPosition[]
+): Map<string, MustTierSide> {
+    const byLabel = new Map(positions.map((p) => [p.label, p]));
+    const out = new Map<string, MustTierSide>();
+    for (let i = 0; i < positions.length; i++) {
+        const position = positions[i];
+        if (position.pairOf === undefined) {
+            out.set(position.label, mustTierSideOfKey(mustTierKeyOf(position)));
+            continue;
+        }
+        const anchor = byLabel.get(position.pairOf.anchor);
+        out.set(
+            position.label,
+            anchor === undefined
+                ? "held-out"
+                : mustTierSideOfKey(mustTierKeyOf(anchor))
+        );
+    }
+    return out;
+}
+
+/** What separates a variant's name from its entry's Verdict id
+ *  (`registry:<label>`): `registry:<label> ~variant:<kind>`. */
+export const MUST_VARIANT_SEPARATOR = " ~variant:";
+
+/** The Verdict id of `variant` of the entry whose Verdict id is `verdictId`. */
+export function mustVariantVerdictIdOf(
+    verdictId: string,
+    variant: string
+): string {
+    return `${verdictId}${MUST_VARIANT_SEPARATOR}${variant}`;
+}
+
+/** The Verdict id of the `must` entry a must-tier entry was lowered from —
+ *  itself, or the entry a variant was generated around. An entry and its
+ *  variants are near-copies: they are one unit wherever a unit is left out. */
+export function mustTierUnitOf(verdictId: string): string {
+    const at = verdictId.indexOf(MUST_VARIANT_SEPARATOR);
+    return at < 0 ? verdictId : verdictId.slice(0, at);
 }

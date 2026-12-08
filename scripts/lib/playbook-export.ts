@@ -16,10 +16,14 @@ export type PlaybookExportArgs = {
      *  (`playbook:synthetic lower`) — which the curve is fitted over beside
      *  this export's own entries (issue #12048). Never written. */
     store?: string[];
+    /** The kinds of variant generated around each `must` entry
+     *  (issue #12050): `none`, or a comma-separated list. Absent: every
+     *  kind. Checked by the engine half. */
+    variants?: string;
 };
 
 export const PLAYBOOK_EXPORT_USAGE =
-    "usage: bun run playbook:export -- [--out <entries.jsonl>] [--rulings <dir>] [--store <entries.jsonl>[,…]]";
+    "usage: bun run playbook:export -- [--out <entries.jsonl>] [--rulings <dir>] [--store <entries.jsonl>[,…]] [--variants none|<kind>[,…]]";
 
 /** Where the store's fitted curve is written: beside the entries,
  *  `<name>.calibration.json` (issue #12048). */
@@ -33,7 +37,12 @@ export function parsePlaybookExportArgs(
     const args: PlaybookExportArgs = {};
     for (let i = 0; i < argv.length; i++) {
         const flag = argv[i];
-        if (flag === "--out" || flag === "--rulings" || flag === "--store") {
+        if (
+            flag === "--out" ||
+            flag === "--rulings" ||
+            flag === "--store" ||
+            flag === "--variants"
+        ) {
             const v = argv[i + 1];
             if (v === undefined || v.startsWith("--")) {
                 throw new Error(
@@ -42,6 +51,7 @@ export function parsePlaybookExportArgs(
             }
             if (flag === "--out") args.out = v;
             else if (flag === "--rulings") args.rulings = v;
+            else if (flag === "--variants") args.variants = v;
             else args.store = v.split(",").filter(Boolean);
             i++;
         } else {
@@ -77,8 +87,25 @@ export type PlaybookExportSummary = {
         entries: number;
         refusals: { verdictId: string; refused: string }[];
     };
+    /** The `must` tier as a source (issue #12050). */
+    must?: MustTierExportCounts;
     /** The curve fitted over the whole store (issue #12048). */
     calibration?: PlaybookExportCalibration;
+};
+
+/** What the engine half reports of the must tier (`mustTierExport`). */
+export type MustTierExportCounts = {
+    positions: number;
+    heldOut: number;
+    storeSide: number;
+    entries: number;
+    refusals: { verdictId: string; refused: string }[];
+    variants: {
+        generated: number;
+        admitted: number;
+        droppedByBrain: number;
+        droppedByLowering: number;
+    };
 };
 
 /** What the engine half reports of the curve it fitted: the store it read,
@@ -138,10 +165,20 @@ export function formatPlaybookExport(
             ...lowered.refusals.map((r) => `    ${r.verdictId}: ${r.refused}`)
         );
     }
+    const m = summary.must;
+    if (m !== undefined) {
+        const v = m.variants;
+        lines.push(
+            `  must positions ${m.positions}: held out ${m.heldOut}, store side ${m.storeSide}`,
+            `  must-tier entries ${m.entries}, refused ${m.refusals.length}`,
+            ...m.refusals.map((r) => `    ${r.verdictId}: ${r.refused}`),
+            `  variants ${v.generated}: admitted ${v.admitted}, dropped ${v.droppedByBrain + v.droppedByLowering} (${v.droppedByBrain} the Brain does not answer, ${v.droppedByLowering} that do not lower)`
+        );
+    }
     const c = summary.calibration;
     if (c !== undefined) {
         lines.push(
-            `  curve over ${c.storeEntries} store entries (${c.units} games left out whole): answered ${c.answered}, right ${c.right}`,
+            `  curve over ${c.storeEntries} store entries (${c.units} units left out whole: a game, or a must position with its variants): answered ${c.answered}, right ${c.right}`,
             `    p = σ(${c.intercept.toFixed(3)} + ${c.slope.toFixed(3)}·ln(confidence) + ${c.candidatesSlope.toFixed(3)}·ln(candidates))${c.slope > 0 ? "" : " — does not rise with the confidence: pulls nothing"}`,
             ...c.bands.map(
                 (b) =>

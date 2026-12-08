@@ -21,6 +21,7 @@ export const PLAYBOOK_SOURCE_LABELS: Record<PlaybookSourceKind, string> = {
     "designated-player": "player",
     synthetic: "synthetic",
     owner: "owner",
+    "must-tier": "must tier",
 };
 
 /** Why an asked Playbook had nothing to say (issue #11341), exhaustive by

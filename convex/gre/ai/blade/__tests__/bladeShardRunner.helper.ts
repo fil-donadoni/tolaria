@@ -38,6 +38,7 @@ import {
 import { BLADE_SHARDS, bladeShardSlice } from "../shard";
 import { resolveBladeVariant } from "../variant";
 import { playbookOfEnv } from "./playbookFiles.helper";
+import { mustTierSidesOf, type MustTierSide } from "../../playbook/split";
 
 const TIER = (process.env.BLADE_TIER ?? "must") as BladeTier;
 
@@ -81,11 +82,33 @@ const { playbook: PLAYBOOK, line: PLAYBOOK_LINE } = await playbookOfEnv(
     process.env.BLADE_PLAYBOOK,
     process.env.BLADE_PLAYBOOK_CALIBRATION
 );
+// Optional MUST-SIDE leg (issue #12050, ADR 0187 Amendment III point 5):
+//   BLADE_MUST_SIDE=held-out|store BLADE_PLAYBOOK=… bun run test:blade
+// runs only the `must` entries on that side of the must tier's own cut
+// (`mustTierSidesOf`): the held-out fifth, which no export ever stores, reads
+// whether the Playbook generalises; the store side, whether it holds what it
+// was given. The suite's name says which, so the two are reported apart.
+const MUST_SIDE = process.env.BLADE_MUST_SIDE as MustTierSide | undefined;
+if (
+    MUST_SIDE !== undefined &&
+    (TIER !== "must" || (MUST_SIDE !== "held-out" && MUST_SIDE !== "store"))
+) {
+    throw new Error(
+        `BLADE_MUST_SIDE must be "held-out" or "store", on the must tier (got "${MUST_SIDE}", tier "${TIER}").`
+    );
+}
+const MUST_SIDES = MUST_SIDE ? mustTierSidesOf(BLADE_SCENARIOS) : null;
+
+const tierScenarios = bladeScenariosForTier(TIER).filter(
+    (s) => MUST_SIDES === null || MUST_SIDES.get(s.label) === MUST_SIDE
+);
+
 const VARIANT_SUFFIX =
     (VARIANT ? ` [variant: ${VARIANT.name}]` : "") +
-    (PLAYBOOK ? ` [${PLAYBOOK_LINE}]` : "");
-
-const tierScenarios = bladeScenariosForTier(TIER);
+    (PLAYBOOK ? ` [${PLAYBOOK_LINE}]` : "") +
+    (MUST_SIDE
+        ? ` [must ${MUST_SIDE === "held-out" ? "held-out fifth" : "store side"}: ${tierScenarios.length} entries]`
+        : "");
 
 /**
  * vitest's "no timeout" (issue #6567): a blade verdict depends on `iterations`
