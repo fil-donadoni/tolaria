@@ -52,6 +52,7 @@ const vAskResult = v.union(
             ),
             proposal: v.union(v.number(), v.null()),
             confidence: v.union(v.number(), v.null()),
+            uncovered: v.union(v.array(v.string()), v.null()),
         }),
     }),
     v.object({
@@ -71,6 +72,7 @@ export const propose = action({
         position: vNamedVector,
         candidates: v.array(vNamedVector),
         k: v.number(),
+        kinds: v.array(v.string()),
     },
     returns: vAskResult,
     handler: async (ctx, args): Promise<PlaybookAskResult> => {

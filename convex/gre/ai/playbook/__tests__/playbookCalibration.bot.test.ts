@@ -96,7 +96,7 @@ function entry(
         verdictId: `v1-${id}`,
         position: {} as PlaybookEntry["position"],
         candidates: candidates.map((_, i) => ({
-            key: `c${i}`,
+            key: JSON.stringify({ kind: "cast-spell", i }),
             description: `c${i}`,
         })) as PlaybookEntry["candidates"],
         rightIndexes: [right],
@@ -107,6 +107,9 @@ function entry(
         vectors: { position, candidates },
     };
 }
+
+/** Every candidate here is a cast: the kinds gate (issue #12049) passes. */
+const CASTS = ["cast-spell", "cast-spell"];
 
 /** Two candidates from position `[x, n]`: one raises `a`, one raises `b`. */
 function twoWay(n: number): { position: NamedVector; after: NamedVector[] } {
@@ -134,7 +137,7 @@ describe("the contract's confidence (point 5)", () => {
             entry("far", "g2", far.position, far.after, 0),
         ];
         const answer = playbookReferenceAnswer(
-            playbookRequestOf(near.position, near.after, 5),
+            playbookRequestOf(near.position, near.after, 5, CASTS),
             entries
         );
         expect(answer.proposal).toBe(0);
@@ -148,7 +151,7 @@ describe("the contract's confidence (point 5)", () => {
     it("is null with no proposal", () => {
         const q = twoWay(1);
         const answer = playbookReferenceAnswer(
-            playbookRequestOf(q.position, q.after, 5),
+            playbookRequestOf(q.position, q.after, 5, CASTS),
             []
         );
         expect(answer.proposal).toBeNull();
@@ -159,7 +162,7 @@ describe("the contract's confidence (point 5)", () => {
     it("gives the proposal its curve's pull, and none with no curve", () => {
         const q = twoWay(4);
         const answer = playbookReferenceAnswer(
-            playbookRequestOf(q.position, q.after, 5),
+            playbookRequestOf(q.position, q.after, 5, CASTS),
             [entry("e", "g", q.position, q.after, 1)]
         );
         const c = curve({ intercept: logit(0.75) });

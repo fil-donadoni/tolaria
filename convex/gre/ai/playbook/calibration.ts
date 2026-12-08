@@ -42,6 +42,7 @@ import {
     PLAYBOOK_CONTRACT_VERSION,
     playbookReferenceAnswer,
     playbookRequestOf,
+    moveKindOfKey,
     proposalOfAnswer,
     type PlaybookAnswer,
 } from "./contract";
@@ -174,7 +175,8 @@ export function playbookLeaveOneOutSamples(
             playbookRequestOf(
                 entry.vectors.position,
                 entry.vectors.candidates,
-                k
+                k,
+                entry.candidates.map((c) => moveKindOfKey(c.key) ?? "")
             ),
             rest
         );

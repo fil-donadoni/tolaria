@@ -713,6 +713,7 @@ export function useVsAiDriver(
                 position: request.position,
                 candidates: request.candidates,
                 k: request.k,
+                kinds: request.kinds,
             }),
         []
     );

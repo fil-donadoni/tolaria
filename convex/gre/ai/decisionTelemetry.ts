@@ -295,6 +295,10 @@ export type PlaybookDecisionReading = {
     /** Set when the Playbook was asked and could not answer (issue #11341):
      *  the decision was the Bot's alone. */
     absence?: PlaybookAbsence;
+    /** Set when the Playbook refused the question because its store holds
+     *  no entry of any of its move kinds (issue #12049): the question's
+     *  kinds, sorted — a hole of the store, counted by `playbook:holes`. */
+    uncovered?: string[];
 };
 
 export type RootDecisionSink = (record: RootDecisionRecord) => void;

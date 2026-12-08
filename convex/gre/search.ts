@@ -5518,6 +5518,9 @@ export type PlaybookTrace = {
     /** Set when the Playbook was asked and could not answer (issue #11341):
      *  the Bot played as it would have without it. */
     absence?: PlaybookAbsence;
+    /** Set when the Playbook refused the question: its store holds no entry
+     *  at any of these move kinds (issue #12049). */
+    uncovered?: string[];
     /** How long asking took before the search, in ms — the time the
      *  search's budget gave up for it (issue #11341). Remote only. */
     ms?: number;
@@ -9594,6 +9597,9 @@ export type PlaybookConsultation = {
     key: string | null;
     /** Why an asked Playbook had nothing to say (issue #11341). */
     absence?: PlaybookAbsence;
+    /** The move kinds the store holds no entry of, when it refused the
+     *  question (issue #12049). */
+    uncovered?: string[];
     /** How long asking took before the search (issue #11341). */
     ms?: number;
 };
@@ -9623,12 +9629,14 @@ function consultPlaybook(
     // Read AFTER `propose`: a remote Playbook learns only there that the
     // answer does not fit these candidates (`playbook/remote.ts`).
     const absence = playbook.absence;
+    const uncovered = playbook.uncovered;
     return {
         kind: playbook.kind,
         proposal: move ? asked : null,
         move,
         key,
         ...(absence ? { absence } : {}),
+        ...(uncovered ? { uncovered: uncovered.slice() } : {}),
         ...(playbook.ms !== undefined ? { ms: playbook.ms } : {}),
     };
 }
@@ -9659,6 +9667,9 @@ function playbookReadingOf(
         support: consulted.proposal?.support.length ?? 0,
         pull: consulted.proposal?.pull ?? null,
         ...(consulted.absence ? { absence: consulted.absence } : {}),
+        ...(consulted.uncovered
+            ? { uncovered: consulted.uncovered.slice() }
+            : {}),
     };
 }
 
@@ -9681,6 +9692,9 @@ function playbookTraceOf(
             consulted.key !== null &&
             treeKeyOf(state, playerId, playerId, chosen) === consulted.key,
         ...(consulted.absence ? { absence: consulted.absence } : {}),
+        ...(consulted.uncovered
+            ? { uncovered: consulted.uncovered.slice() }
+            : {}),
         ...(consulted.ms !== undefined ? { ms: consulted.ms } : {}),
     };
 }
