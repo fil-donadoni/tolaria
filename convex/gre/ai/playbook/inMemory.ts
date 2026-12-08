@@ -17,6 +17,7 @@ import { sortedNamedEntries } from "../generatedVector/vector";
 import { candidateSettledState } from "../verdicts/evalPairs";
 import {
     calibratedProposalOfAnswer,
+    playbookCurveOfStore,
     type PlaybookCalibration,
 } from "./calibration";
 import {
@@ -58,8 +59,10 @@ export function playbookQuestionKinds(
 }
 
 /** A Playbook answering from `entries`, reading the `k` nearest. Its
- *  proposals pull as `calibration` says (issue #12048); with none they pull
- *  nothing, and are read and recorded only.
+ *  proposals pull as `calibration` says (issue #12048) when it was fitted on
+ *  exactly these entries at this `k` — the contract's point 6, as the
+ *  service applies it; otherwise they pull nothing, and are read and
+ *  recorded only.
  *
  *  The kinds gate (contract 4, issue #12049) is read before any vector is
  *  computed: a question at a kind the store never offered costs nothing and
@@ -71,6 +74,7 @@ export function inMemoryPlaybook(
 ): Playbook {
     const held = entries.slice();
     const storeKinds = playbookStoreKinds(held);
+    const curve = playbookCurveOfStore(calibration, held);
     let uncovered: readonly string[] | undefined;
     return {
         kind: "in-memory",
@@ -95,9 +99,9 @@ export function inMemoryPlaybook(
                         k,
                         kinds
                     ),
-                    held
-                ),
-                calibration
+                    held,
+                    curve
+                )
             );
         },
     };

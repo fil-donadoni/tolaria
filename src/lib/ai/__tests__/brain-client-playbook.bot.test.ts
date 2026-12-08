@@ -45,6 +45,7 @@ const ANSWER: PlaybookAskResult = {
         proposal: null,
         confidence: null,
         uncovered: null,
+        curve: null,
     },
 };
 

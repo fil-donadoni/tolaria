@@ -11,6 +11,8 @@ import { beginDominanceDecision, endDominanceDecision } from "../../dominance";
 import type { SearchVariant } from "../../searchVariant";
 import {
     PLAYBOOK_CALIBRATION_SCHEMA,
+    playbookStoreCatalogues,
+    playbookStoreDigest,
     type PlaybookCalibration,
 } from "../calibration";
 import { PLAYBOOK_CONTRACT_VERSION } from "../contract";
@@ -25,27 +27,34 @@ import { PLAYBOOK_ENTRY_SCHEMA, type PlaybookEntry } from "../types";
 export const SEEDS = [1, 2, 3, 4, 5];
 
 /** A curve at full confidence for an entry at the board's own position
- *  (confidence 1, issue #12048): `σ(30)` is 1 to nine places, so the pull
- *  is the whole `playbookRootWeight` — the steering tests read the weight
- *  as they did before the pull followed the confidence. */
-export const FULL_PULL_CALIBRATION: PlaybookCalibration = {
-    schema: PLAYBOOK_CALIBRATION_SCHEMA,
-    contract: PLAYBOOK_CONTRACT_VERSION,
-    k: DEFAULT_PLAYBOOK_NEIGHBOURS,
-    intercept: 30,
-    slope: 1,
-    candidatesSlope: 0,
-    counts: { entries: 0, units: 0, answered: 0, right: 0 },
-    catalogueVersions: [],
-};
+ *  (confidence 1, issue #12048), over the store `entries` (a curve is read
+ *  only over the store it names, issue #12062): `σ(30)` is 1 to nine
+ *  places, so the pull is the whole `playbookRootWeight` — the steering
+ *  tests read the weight as they did before the pull followed the
+ *  confidence. */
+export function fullPullCalibration(
+    entries: readonly PlaybookEntry[]
+): PlaybookCalibration {
+    return {
+        schema: PLAYBOOK_CALIBRATION_SCHEMA,
+        contract: PLAYBOOK_CONTRACT_VERSION,
+        k: DEFAULT_PLAYBOOK_NEIGHBOURS,
+        intercept: 30,
+        slope: 1,
+        candidatesSlope: 0,
+        counts: { entries: entries.length, units: 0, answered: 0, right: 0 },
+        catalogueVersions: playbookStoreCatalogues(entries),
+        entriesSha256: playbookStoreDigest(entries),
+    };
+}
 
 /** An in-memory Playbook over `entries` whose proposals pull at full
- *  confidence (`FULL_PULL_CALIBRATION`). */
+ *  confidence (`fullPullCalibration`). */
 export function fullPullPlaybook(entries: readonly PlaybookEntry[]): Playbook {
     return inMemoryPlaybook(
         entries,
         DEFAULT_PLAYBOOK_NEIGHBOURS,
-        FULL_PULL_CALIBRATION
+        fullPullCalibration(entries)
     );
 }
 

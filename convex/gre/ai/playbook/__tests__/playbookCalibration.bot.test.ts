@@ -12,7 +12,9 @@ import {
     playbookCalibrationOfText,
     playbookFittedProbability,
     playbookLeaveOneOutSamples,
+    playbookCurveOfStore,
     playbookPull,
+    playbookStoreDigest,
     type PlaybookCalibration,
     type PlaybookCalibrationSample,
 } from "../calibration";
@@ -40,6 +42,7 @@ function curve(over: Partial<PlaybookCalibration>): PlaybookCalibration {
         candidatesSlope: 0,
         counts: { entries: 0, units: 0, answered: 0, right: 0 },
         catalogueVersions: [],
+        entriesSha256: playbookStoreDigest([]),
         ...over,
     };
 }
@@ -156,18 +159,28 @@ describe("the contract's confidence (point 5)", () => {
         );
         expect(answer.proposal).toBeNull();
         expect(answer.confidence).toBeNull();
-        expect(calibratedProposalOfAnswer(answer, curve({}))).toBeNull();
+        expect(calibratedProposalOfAnswer(answer)).toBeNull();
     });
 
     it("gives the proposal its curve's pull, and none with no curve", () => {
         const q = twoWay(4);
-        const answer = playbookReferenceAnswer(
-            playbookRequestOf(q.position, q.after, 5, CASTS),
-            [entry("e", "g", q.position, q.after, 1)]
+        const store = [entry("e", "g", q.position, q.after, 1)];
+        const request = playbookRequestOf(q.position, q.after, 5, CASTS);
+        const c = playbookCurveOfStore(
+            curve({
+                intercept: logit(0.75),
+                catalogueVersions: ["test"],
+                entriesSha256: playbookStoreDigest(store),
+            }),
+            store
         );
-        const c = curve({ intercept: logit(0.75) });
-        expect(calibratedProposalOfAnswer(answer, undefined)?.pull).toBe(0);
-        const proposal = calibratedProposalOfAnswer(answer, c);
+        expect(
+            calibratedProposalOfAnswer(playbookReferenceAnswer(request, store))
+                ?.pull
+        ).toBe(0);
+        const proposal = calibratedProposalOfAnswer(
+            playbookReferenceAnswer(request, store, c)
+        );
         expect(proposal?.index).toBe(1);
         expect(proposal?.candidateCount).toBe(2);
         expect(proposal?.pull).toBeCloseTo(0.5, 12);
@@ -256,5 +269,72 @@ describe("the curve is fitted on the store alone, each game left out whole", () 
                 "c.json"
             )
         ).toThrow(/contract 2/);
+    });
+});
+
+describe("the curve belongs to the store it was fitted on (issue #12062)", () => {
+    const q = twoWay(4);
+    const store = [
+        entry("e1", "g1", q.position, q.after, 1),
+        entry("e2", "g2", q.position, q.after, 1),
+    ];
+    const fitted = (over: Partial<PlaybookCalibration> = {}) =>
+        curve({
+            intercept: logit(0.75),
+            catalogueVersions: ["test"],
+            entriesSha256: playbookStoreDigest(store),
+            ...over,
+        });
+
+    it("is handed out over exactly its store, whatever the entries' order", () => {
+        expect(playbookCurveOfStore(fitted(), store.slice().reverse())).toEqual(
+            {
+                k: 5,
+                intercept: logit(0.75),
+                slope: 1,
+                candidatesSlope: 0,
+            }
+        );
+    });
+
+    it("is not handed out over another store, or another catalogue", () => {
+        expect(playbookCurveOfStore(fitted(), store.slice(0, 1))).toBeNull();
+        expect(
+            playbookCurveOfStore(fitted(), [
+                ...store,
+                entry("e3", "g3", q.position, q.after, 0),
+            ])
+        ).toBeNull();
+        expect(
+            playbookCurveOfStore(
+                fitted({ catalogueVersions: ["other"] }),
+                store
+            )
+        ).toBeNull();
+        expect(playbookCurveOfStore(undefined, store)).toBeNull();
+    });
+
+    it("an answer carries it only at the k it was fitted at; else no pull", () => {
+        const held = playbookCurveOfStore(fitted(), store);
+        const at5 = playbookReferenceAnswer(
+            playbookRequestOf(q.position, q.after, 5, CASTS),
+            store,
+            held
+        );
+        expect(at5.curve).toEqual(held);
+        expect(calibratedProposalOfAnswer(at5)?.pull).toBeGreaterThan(0);
+        const at2 = playbookReferenceAnswer(
+            playbookRequestOf(q.position, q.after, 2, CASTS),
+            store,
+            held
+        );
+        expect(at2.curve).toBeNull();
+        expect(calibratedProposalOfAnswer(at2)?.pull).toBe(0);
+    });
+
+    it("the export names its store: a fitted curve is handed out over it", () => {
+        const { calibration } = fitPlaybookCalibration(store, 5);
+        expect(calibration.entriesSha256).toBe(playbookStoreDigest(store));
+        expect(playbookCurveOfStore(calibration, store)).not.toBeNull();
     });
 });

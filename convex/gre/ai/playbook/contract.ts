@@ -55,6 +55,14 @@
 //      proposal. It is a reading, not a probability: what it is worth is the
 //      store's fitted curve (`./calibration`).
 //
+//   6. THE CURVE (contract 5, issue #12062): the answer carries the store's
+//      fitted curve — its three coefficients and the `k` it was fitted at —
+//      when the answerer holds one fitted on exactly these entries
+//      (`playbookCurveOfStore`, `./calibration`) and the request reads the
+//      same `k`; `null` otherwise. The asker reads the proposal's pull off it
+//      (`playbookPull`): the coefficients are copied, never recomputed, so
+//      the pull is computed on one side only, in one language.
+//
 // EXACT ON BOTH SIDES. Counts are whole numbers, so every L1, dot product and
 // squared norm is an exact `f64` whatever the summation order while it stays
 // below 2^53 (counts below about 2^26 — every count a board holds); the cosine
@@ -72,8 +80,9 @@ import type { NamedVector, PlaybookEntry } from "./types";
  *  Bumped on any change of either: 2 = the direction mapping and the
  *  inverse-distance vote (ADR 0187 Amendment I); 3 = the proposal's
  *  confidence (ADR 0187 Amendment III, issue #12048); 4 = the kinds gate
- *  (Amendment III point 4, issue #12049). */
-export const PLAYBOOK_CONTRACT_VERSION = 4;
+ *  (Amendment III point 4, issue #12049); 5 = the store's curve
+ *  (point 6, issue #12062). */
+export const PLAYBOOK_CONTRACT_VERSION = 5;
 
 /** The distance the reference reads positions by (unweighted L1). */
 export const PLAYBOOK_REFERENCE_METRIC = "l1-unweighted";
@@ -95,6 +104,16 @@ export type PlaybookRequest = {
 // One neighbour's support for one candidate: the leaf `./source`.
 export type { PlaybookSupport } from "./source";
 
+/** The store's fitted curve as an answer carries it (point 6): the
+ *  coefficients of `./calibration`'s logistic curve and the `k` it was
+ *  fitted at. */
+export type PlaybookCurve = {
+    k: number;
+    intercept: number;
+    slope: number;
+    candidatesSlope: number;
+};
+
 /** The answer to one request. */
 export type PlaybookAnswer = {
     contract: typeof PLAYBOOK_CONTRACT_VERSION;
@@ -109,6 +128,9 @@ export type PlaybookAnswer = {
     /** The request's kinds, sorted and distinct, when the store holds none
      *  of them (point 0): the question was not answered. `null` otherwise. */
     uncovered: string[] | null;
+    /** The store's curve (point 6), or `null` when the answerer holds none
+     *  fitted on its store, or one fitted at another `k`. */
+    curve: PlaybookCurve | null;
 };
 
 /** The request for a position, its candidates' after-states and their
@@ -300,11 +322,30 @@ export function namedDifference(
     return out;
 }
 
-/** The exact reference answer to `request` over `entries`. */
+/** Point 6: the curve an answer to `request` carries — `held`, copied field
+ *  by field, when it was fitted at the request's `k`; else `null`. */
+export function playbookServedCurve(
+    request: Pick<PlaybookRequest, "k">,
+    held: PlaybookCurve | null
+): PlaybookCurve | null {
+    if (held === null || held.k !== request.k) return null;
+    return {
+        k: held.k,
+        intercept: held.intercept,
+        slope: held.slope,
+        candidatesSlope: held.candidatesSlope,
+    };
+}
+
+/** The exact reference answer to `request` over `entries`, carrying `curve`
+ *  — the curve the answerer holds, already checked against `entries`
+ *  (`playbookCurveOfStore`) — as point 6 says. */
 export function playbookReferenceAnswer(
     request: PlaybookRequest,
-    entries: readonly PlaybookEntry[]
+    entries: readonly PlaybookEntry[],
+    curve: PlaybookCurve | null = null
 ): PlaybookAnswer {
+    const served = playbookServedCurve(request, curve);
     const uncovered = playbookUncoveredKinds(
         request.kinds,
         playbookStoreKinds(entries)
@@ -319,6 +360,7 @@ export function playbookReferenceAnswer(
             proposal: null,
             confidence: null,
             uncovered,
+            curve: served,
         };
     }
     const nearest = entries
@@ -413,6 +455,7 @@ export function playbookReferenceAnswer(
                 ? null
                 : playbookSupportConfidence(candidates[proposal].support),
         uncovered: null,
+        curve: served,
     };
 }
 
@@ -428,19 +471,24 @@ export function playbookJsonLines(records: readonly unknown[]): string {
 }
 
 /** The contract fixture both repositories test against: the entries the
- *  service is loaded with, and each request with the reference answer to
- *  it — the first one answered, the second at a kind the store does not
- *  hold (point 0). */
+ *  service is loaded with, the curve fitted on them (the calibration file
+ *  `playbook-service load` stores beside them, point 6), and each request
+ *  with the reference answer to it — the first one answered, the second at
+ *  a kind the store does not hold (point 0). The calibration is typed
+ *  loosely here: `./calibration` imports this module. */
 export type PlaybookContractFixture = {
     entries: PlaybookEntry[];
+    calibration: object;
     questions: { request: PlaybookRequest; answer: PlaybookAnswer }[];
 };
 
-/** The fixture's committed text: an `entry` line per entry, then per
- *  question its `request` line and its `answer` line. */
+/** The fixture's committed text: an `entry` line per entry, a
+ *  `calibration` line, then per question its `request` line and its
+ *  `answer` line. */
 export function playbookContractText(fixture: PlaybookContractFixture): string {
     return playbookJsonLines([
         ...fixture.entries.map((entry) => ({ kind: "entry", entry })),
+        { kind: "calibration", calibration: fixture.calibration },
         ...fixture.questions.flatMap(({ request, answer }) => [
             { kind: "request", request },
             { kind: "answer", answer },

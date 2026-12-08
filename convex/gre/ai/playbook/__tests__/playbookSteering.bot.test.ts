@@ -19,8 +19,8 @@ import {
 import type { Move } from "../../../moves";
 import { DEFAULT_PLAYBOOK_NEIGHBOURS, inMemoryPlaybook } from "../inMemory";
 import {
-    FULL_PULL_CALIBRATION,
     bearsKey,
+    fullPullCalibration,
     fullPullPlaybook,
     entryProposing,
     rootMoves,
@@ -144,11 +144,12 @@ describe("Playbook root preference: the pull steers exploration (ADR 0187 Decisi
     // Issue #12048 — the weight is the pull at FULL confidence: a proposal
     // the store's curve puts at chance pulls nothing, whatever the weight.
     it("a proposal the curve puts at or below chance steers nothing", () => {
+        const entries = [entryProposing(THREE_CREATURES, BEARS)];
         const playbook = inMemoryPlaybook(
-            [entryProposing(THREE_CREATURES, BEARS)],
+            entries,
             DEFAULT_PLAYBOOK_NEIGHBOURS,
             // σ(−30): the proposal is right with probability ~0.
-            { ...FULL_PULL_CALIBRATION, intercept: -30 }
+            { ...fullPullCalibration(entries), intercept: -30 }
         );
         const result = runBladeScenario(
             THREE_CREATURES,
