@@ -14,6 +14,21 @@ the keyword `status: "planned"` — the ability rendered on the card face and
 did nothing in the engine, silently (#957/#958). `mechanicsRegistry.test.ts`
 now fails CI catalogue-wide on any shipped keyword that isn't `implemented`.
 
+### Keyword enforcement (issue #12102)
+
+`implemented` is not enough when the `staticAbilities` string is only a label
+and the behaviour lives in a `CardDefinition` field: 8 compiled Sunburst cards
+carried `"sunburst"` with no `entersWith` / `noteManaSpent` and entered with
+zero counters, and Guard A passed (issue #12091). So every `implemented`
+keyword-ability row declares `enforcement` — `reads-string` (the engine reads
+the string), `expanded` (a `getDefinition` expansion, named by `by`, builds the
+fields) or `requires-fields` (the author writes them) — and the same suite reds
+any resolved catalogue definition, hand-written or compiled, that carries an
+`expanded` / `requires-fields` keyword without its `fields`. Exemptions go
+through the same `KEYWORD_ALLOWLIST`, which now also reds a row whose card is
+no longer an offender. The check is structural (field present, non-empty);
+whether the field behaves is the mechanic's own tests' job.
+
 ## Guard B — documented-divergence-needs-issue (#962, widened #1900)
 
 ### Vocabulary widening (#1900)
