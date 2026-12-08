@@ -27752,8 +27752,13 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             priority: "me",
             life: { me: 4, opp: 19 },
             landsPlayed: { me: 1 },
-            hiddenHand: { opp: 3 },
             cards: [
+                // Three REAL cards where the Verdict held three unknown ones:
+                // the Debug panel's blade loader puts every `must` entry into
+                // a LIVE game (`debugLoadBladeScenario.test.ts`), which cannot
+                // hold a card of unknown identity. Islands value what the
+                // placeholders did (the land floor each).
+                { name: "Island", owner: "opp", zone: "hand", count: 3 },
                 {
                     name: "Oko, Thief of Crowns",
                     owner: "me",
