@@ -8,19 +8,19 @@ this guide was written by issue #11333.
 
 ## What exists
 
-| Thing                                       | Where                                                                                                                                        |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Private repository](#g-private-repository) | `fil-donadoni/tolaria-playbook` (GitHub, private)                                                                                            |
-| [Primary checkout](#g-primary-checkout)     | `tolaria-playbook/`, a sibling of Tolaria's [primary checkout](#g-primary-checkout) (on the MacBook `~/code/mtg/tolaria-playbook`)           |
-| The service                                 | `crates/playbook-service/` — Rust; on `$PORT` (default 8080) it answers `GET /health` and [the question](#the-services-question)             |
-| The entries                                 | One Postgres table, each entry kept whole; the [exact index](#g-exact-index) is rebuilt from it at every start                               |
-| Loading entries                             | `playbook-service load [--replace] <file>` — stores a [`playbook:export`](playbook-export.md) file; a running service reads it at next start |
-| Play Guidelines                             | `guidelines/<decision-class>.md`, conventions in `guidelines/README.md`                                                                      |
-| Archetype Primers                           | `primers/<archetype>.md`, conventions in `primers/README.md`                                                                                 |
-| [The gate](#g-gate)                         | `./scripts/check.sh` — `cargo fmt --check`, `clippy -D warnings`, build, test, all `--locked`                                                |
-| CI                                          | workflow `check`, GitHub-hosted, runs the [gate](#g-gate) on every PR and every push to `main`                                               |
-| [Land workflow](#g-land-workflow)           | workflow `land`, triggered by the [`land` label](#g-land-label): gates the [merge result](#g-merge-result), squash-merges the head it gated  |
-| Agent norms                                 | `CLAUDE.md` in that repository — the invariants of this page, loaded when a session works there                                              |
+| Thing                                       | Where                                                                                                                                                                  |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Private repository](#g-private-repository) | `fil-donadoni/tolaria-playbook` (GitHub, private)                                                                                                                      |
+| [Primary checkout](#g-primary-checkout)     | `tolaria-playbook/`, a sibling of Tolaria's [primary checkout](#g-primary-checkout) (on the MacBook `~/code/mtg/tolaria-playbook`)                                     |
+| The service                                 | `crates/playbook-service/` — Rust; on `$PORT` (default 8080) it answers `GET /health` and [the question](#the-services-question)                                       |
+| The entries                                 | One Postgres table, each entry kept whole; the [exact index](#g-exact-index) is rebuilt from it at every start                                                         |
+| Loading entries                             | `playbook-service load [--replace] <file>` — stores a [`playbook:export`](playbook-export.md) file and its curve beside it; a running service reads them at next start |
+| Play Guidelines                             | `guidelines/<decision-class>.md`, conventions in `guidelines/README.md`                                                                                                |
+| Archetype Primers                           | `primers/<archetype>.md`, conventions in `primers/README.md`                                                                                                           |
+| [The gate](#g-gate)                         | `./scripts/check.sh` — `cargo fmt --check`, `clippy -D warnings`, build, test, all `--locked`                                                                          |
+| CI                                          | workflow `check`, GitHub-hosted, runs the [gate](#g-gate) on every PR and every push to `main`                                                                         |
+| [Land workflow](#g-land-workflow)           | workflow `land`, triggered by the [`land` label](#g-land-label): gates the [merge result](#g-merge-result), squash-merges the head it gated                            |
+| Agent norms                                 | `CLAUDE.md` in that repository — the invariants of this page, loaded when a session works there                                                                        |
 
 Rust is pinned by `rust-toolchain.toml` (rustup installs the pinned version on
 first use); `Cargo.lock` is committed.
@@ -97,6 +97,21 @@ otherwise `uncovered` is `null`. The gate reads the whole store, whatever a
 candidate points the same way: 25 of the first reading's 84 `must` reds were
 proposals at a kind no entry held.
 
+**The curve** (contract 5, issue #12062, ADR 0187 Amendment III point 3).
+`playbook-service load <file>` also stores the curve file the export wrote
+beside it (`<name>.calibration.json`, [the curve](playbook-export.md#the-curve)),
+in the same transaction; `--replace` without one drops the stored curve. At
+start the service holds the stored curve only when it was fitted on exactly
+the store it indexed — the same digest of entry ids, the same catalogues —
+and says which in its log; `/health` says whether it holds one (`curve`).
+Every answer then carries the curve's coefficients and the `k` it was fitted
+at (`curve`), when the request reads that `k`; otherwise `curve` is `null`:
+no curve, a curve fitted on another store, or another `k` is an answer with
+no pull, never an error. The service computes no probability: Tolaria reads
+the proposal's pull off the four numbers (`remote.ts`), exactly as the
+in-memory Playbook over the same entries and curve does. The curve is an
+aggregate of the whole store, so its numbers may cross into Tolaria.
+
 A request may carry one field the contract does not name, `filter`, every part
 optional; an entry is read only when every part given holds:
 
@@ -139,13 +154,16 @@ vs-Bot game:
    its question limit, and asks the service with the key;
 3. the browser gets back only, per candidate, the supporting entries' ids,
    sources and distances, the proposal's confidence (contract 3, issue
-   #12048) and `uncovered` (contract 4, issue #12049) — rebuilt field by
-   field, never passed through, the confidence recomputed from the support
-   and the answer refused when the two differ, and `uncovered` refused unless
-   it names only kinds asked about, sorted, with no support
+   #12048), `uncovered` (contract 4, issue #12049) and the store's curve
+   (contract 5, issue #12062) — rebuilt field by field, never passed
+   through, the confidence recomputed from the support and the answer
+   refused when the two differ, `uncovered` refused unless it names only
+   kinds asked about, sorted, with no support, and the curve refused unless
+   it is four finite numbers fitted at the request's `k`
    (`convex/playbookService.ts`);
 4. the consult carries the reply, and the search reads it as the remote
-   Playbook (`convex/gre/ai/playbook/remote.ts`).
+   Playbook (`convex/gre/ai/playbook/remote.ts`), the proposal's pull read
+   off the curve the answer carries (none: pull 0).
 
 **Absent is an answer.** No service configured, the account over its limit,
 no answer in time, an error, an answer about other candidates: the Bot plays

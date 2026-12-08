@@ -109,15 +109,24 @@ curve a proposal is read and pulls nothing. The variants are
 `playbook-near-tie` (the proposal decides only among moves the search holds
 equal).
 
-The service does not serve the curve yet, so a remote proposal pulls nothing
-(issue #12048's follow-up). The shipped weight is 0 anyway.
+**The curve names its store** (issue #12062): the file carries the digest of
+its store's entry ids (`entriesSha256`, SHA-256 of every id in ascending
+order, each followed by a newline) and their catalogues. A curve is read only
+over that store: handed to a measurement beside other entries, or loaded into
+the service beside a store it was not fitted on, it is not held and proposals
+pull nothing. `playbook-service load` stores the file beside the entries file
+it loads (`<name>.calibration.json`), and every answer of the service carries
+the curve (contract 5, `docs/guides/playbook-repo.md` § The service's
+question), so a remote proposal pulls what the in-memory Playbook over the
+same entries and curve pulls. The shipped weight is 0 anyway.
 
 ## The contract fixture
 
 `convex/gre/ai/playbook/playbook-contract.jsonl` is the
 [contract fixture](#g-contract-fixture): an `entry` line per
-[entry](#g-entry), then per question a `request` line and its `answer` line,
-each a canonical JSON encoding. The second question is at a move kind no
+[entry](#g-entry), a `calibration` line (the [curve](#g-curve) file for those
+entries, contract 5), then per question a `request` line and its `answer`
+line, each a canonical JSON encoding. Both answers carry the curve. The second question is at a move kind no
 entry offered, so its answer is `uncovered` (contract 4, issue #12049). The
 private repository copies it and checks its own answer against each `answer`
 line. Tolaria's side is pinned by
@@ -266,16 +275,18 @@ writes.
 
 ### <a id="g-contract-fixture"></a>Contract fixture
 
-The [entries](#g-entry) the service is loaded with, and two requests, each
-with its [reference answer](#g-reference-answer): one answered, one at a move
-kind no entry offered.
+The [entries](#g-entry) the service is loaded with, the [curve](#g-curve)
+fitted on them, and two requests, each with its
+[reference answer](#g-reference-answer): one answered, one at a move kind no
+entry offered.
 
 ### <a id="g-reference-answer"></a>Reference answer
 
 The definition of "alike" the owner chose (ADR 0187 Amendment I, contract 2;
 contract 3 adds the confidence; contract 4 the kinds gate: a request none of
 whose candidates' move kinds any entry offered reads no entry and is
-`uncovered`). The k entries nearest the asked position, by
+`uncovered`; contract 5 the store's [curve](#g-curve), carried when the
+answerer holds one fitted on its store at the request's k). The k entries nearest the asked position, by
 unweighted L1 over column names. Each supports the asked candidate whose
 change (after − position) points the way its right move's change did, by
 cosine distance. Each supporter votes 1 / (1 + distance), and the proposal is
