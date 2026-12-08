@@ -3,7 +3,6 @@ import {
     DRAFT_PACK_SIZE_MODES,
     type DraftPackSizeMode,
 } from "./draftPackSizing";
-import SegmentedControl from "~/components/ui/segmented-control";
 
 /**
  * The desktop Booster's size control (issue #9166): three named intents —
