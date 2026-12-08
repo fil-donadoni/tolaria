@@ -52,6 +52,7 @@ import { expandKeywordTriggers } from "./abilities/keywordTriggers";
 import { expandMentor } from "./abilities/mentor";
 import { expandUnleash } from "./abilities/unleash";
 import { expandModular } from "./abilities/modular";
+import { expandSunburst } from "./abilities/sunburst";
 import { expandRiot } from "./abilities/riot";
 import { expandExtort } from "./abilities/extort";
 import { expandChapterAbilities } from "./abilities/sagas";
@@ -804,14 +805,20 @@ export const expandDefinition = (base: CardDefinition): CardDefinition => {
     // its cast trigger. Suspend (CR 702.62a) expands from its `"suspend N"`
     // string into its two exile-zone triggers, reading only `staticAbilities`.
     // Modular (CR 702.43) expands from its `"modular N"` string into its entry
-    // counters and its dies trigger, reading only `staticAbilities`.
-    const withKeywords = expandModular(
-        expandSuspend(
-            expandDemonstrate(
-                expandUndaunted(
-                    expandIngest(
-                        expandExtort(
-                            expandMentor(expandRiot(expandUnleash(expanded)))
+    // counters and its dies trigger, reading only `staticAbilities`. Sunburst
+    // (CR 702.44) expands from its bare string into its entry counters and the
+    // mana-spent capture they count, reading `staticAbilities` and `types`.
+    const withKeywords = expandSunburst(
+        expandModular(
+            expandSuspend(
+                expandDemonstrate(
+                    expandUndaunted(
+                        expandIngest(
+                            expandExtort(
+                                expandMentor(
+                                    expandRiot(expandUnleash(expanded))
+                                )
+                            )
                         )
                     )
                 )

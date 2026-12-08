@@ -206,54 +206,6 @@ const KEYWORD_ALLOWLIST: ReadonlyArray<{
 }> = [
     // Compiled cards carrying a field-bound keyword with no field (the
     // keyword-enforcement guard below), one tracking issue per keyword class.
-    // Baton of Courage
-    {
-        cardId: "d363970c-2418-42f9-8d13-0e5700161b62",
-        keyword: "sunburst",
-        issue: 12091,
-    },
-    // Engineered Explosives
-    {
-        cardId: "8492a272-e595-4f94-a6eb-08d29f211fd6",
-        keyword: "sunburst",
-        issue: 12091,
-    },
-    // Etched Oracle
-    {
-        cardId: "1b4e70c6-8f74-4b0b-9ad7-33fce05c401b",
-        keyword: "sunburst",
-        issue: 12091,
-    },
-    // Lunar Avenger
-    {
-        cardId: "3f2348e5-6bf9-4a7e-91a4-ba93bb108897",
-        keyword: "sunburst",
-        issue: 12091,
-    },
-    // Sawtooth Thresher
-    {
-        cardId: "3c36de4a-807d-471d-ba59-0462d7bb028a",
-        keyword: "sunburst",
-        issue: 12091,
-    },
-    // Skyreach Manta
-    {
-        cardId: "f6b11e69-09ec-4e26-a64d-c129c45574b1",
-        keyword: "sunburst",
-        issue: 12091,
-    },
-    // Suncrusher
-    {
-        cardId: "66c22071-959e-4986-aa25-ed883a20796b",
-        keyword: "sunburst",
-        issue: 12091,
-    },
-    // Suntouched Myr
-    {
-        cardId: "07d6c82f-b943-435e-a716-a58ae30b3922",
-        keyword: "sunburst",
-        issue: 12091,
-    },
     // Barbed Batterfist
     {
         cardId: "de1d02d1-91dc-47d6-bdbe-87602428abfb",
