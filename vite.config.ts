@@ -159,12 +159,17 @@ export default defineConfig({
                     // (`chunksInStaticCycle`, `scripts/check-bundle-size.ts`).
                     // One-way chunk edges:
                     includeDependenciesRecursively: false,
-                    //  - `card-registry` claims `convex/cards/registry.ts`
-                    //    FIRST (higher priority) so the registry the sets
-                    //    import — and the lobby's image helpers read — is
-                    //    not absorbed into `card-catalogue`, which would make
-                    //    the entry statically import the 475 KB catalogue
-                    //    chunk for one `tryGetDefinition`;
+                    //  - NO group of its own for `convex/cards/registry.ts`
+                    //    (issue #12054): a `card-registry` group took the
+                    //    registry alone, its expanders fell into a shared
+                    //    helper chunk that imports the registry back, and the
+                    //    two chunks formed a static cycle — the registry's
+                    //    module-load `setRegistryEntry` then ran before
+                    //    `abilities/impending.ts`, read its regex as
+                    //    `undefined`, and every route evaluating the registry
+                    //    died. Left to the bundler it shares that helper chunk
+                    //    with its expanders (the same bytes the cycle already
+                    //    downloaded together), no cycle;
                     //  - `card-set-<code>` takes one Set's modules and the
                     //    helpers only that Set reaches (`cardSetChunkName`);
                     //    what two Sets share (`drk` imports a `leg` helper)
@@ -172,11 +177,6 @@ export default defineConfig({
                     //    chunk, and a helper many Sets share sits in a chunk
                     //    of its own that each imports one way.
                     groups: [
-                        {
-                            name: "card-registry",
-                            test: /convex[\\/]cards[\\/]registry\.ts/,
-                            priority: 20,
-                        },
                         {
                             name: cardSetChunkName,
                             // Every engine module is a candidate; the name
