@@ -3149,6 +3149,25 @@ function ucb1(edge: Edge, weights: EvalWeights): number {
     return exploit + explore;
 }
 
+/** `ucb1` with the exploration term read at `visits` instead of the edge's
+ *  own count — the edge's mean unchanged. What the edge would score had it
+ *  only the visits the search earned (`Edge.pulledVisits`, issue #12077). */
+function ucb1AtVisits(
+    edge: Edge,
+    visits: number,
+    weights: EvalWeights
+): number {
+    const exploit = edge.totalReward / edge.visits;
+    const explore = weights.ucbC * Math.sqrt(Math.log(edge.avail) / visits);
+    return exploit + explore;
+}
+
+/** The visits of `edge` the search earned: all of them, less those the
+ *  Playbook's root term bought (`Edge.pulledVisits`). */
+function earnedVisits(edge: Edge): number {
+    return edge.visits - (edge.pulledVisits ?? 0);
+}
+
 /** Mean-reward span under which a node's children count as SATURATED: every
  *  leaf below them sits on the same reward clip (`materialFull`), so their
  *  means are equal, not merely close. Only rounding separates them. */
@@ -4762,11 +4781,32 @@ function puctDescend(
             bestUnpulledKey = k.key;
         }
     }
-    const bought = playbookBoughtVisit(
+    // Bought, unless the proposal would have won without its term too, read
+    // at the visits it earned (`Edge.pulledVisits`): the visits the search
+    // alone would have given it are not the pull's.
+    let bought = playbookBoughtVisit(
         preference,
         bestKeyed!.key,
         bestUnpulledKey
     );
+    if (bought && bestEdge && earnedVisits(bestEdge) < bestEdge.visits) {
+        const earned = earnedVisits(bestEdge);
+        const unpulledAtEarned =
+            (earned > 0
+                ? ucb1AtVisits(bestEdge, earned, weights)
+                : fpuValue +
+                  weights.ucbC *
+                      Math.sqrt(Math.log(Math.max(parentVisits, 2)))) +
+            puctBonus(
+                priors.get(bestKeyed!.key) ?? 0,
+                parentVisits,
+                earned,
+                config
+            ) +
+            reactivePrior(world, pid, bestKeyed!.move, earned, weights, held) +
+            (saturation?.get(bestEdge) ?? 0);
+        bought = unpulledAtEarned < bestUnpulledVal;
+    }
 
     stepLineTrack(
         line,
@@ -5310,8 +5350,27 @@ export function iterate(
                 bestUnpulledKey = k.key;
             }
         }
+        // Bought, unless the proposal would have won without its term too,
+        // read at the visits it earned (`Edge.pulledVisits`); with none
+        // earned the search alone opens it like any untried move.
         if (playbookBoughtVisit(preference, bestKeyed!.key, bestUnpulledKey)) {
-            bestEdge!.pulledVisits = (bestEdge!.pulledVisits ?? 0) + 1;
+            const edge = bestEdge!;
+            const earned = earnedVisits(edge);
+            const earnedHere =
+                earned < edge.visits &&
+                (earned === 0 ||
+                    ucb1AtVisits(edge, earned, weights) +
+                        reactivePrior(
+                            world,
+                            pid,
+                            edge.move,
+                            earned,
+                            weights,
+                            held
+                        ) +
+                        choicePriorBonus(bestKeyed!.prior, earned, weights) >=
+                        bestUnpulledVal);
+            if (!earnedHere) edge.pulledVisits = (edge.pulledVisits ?? 0) + 1;
         }
         // Apply THIS world's move for the selected key, not the move captured
         // when the edge was first opened: an edge is keyed by stable identity,
@@ -7437,8 +7496,16 @@ export function selectRootMove(
     // overriding the material tie-break with a vote the pull itself cast.
     // Membership still reads raw visits: the proposal was rolled out on every
     // visit it bought, so it stays in the band and wins if its mean rose.
-    const earned = (e: Edge) => e.visits - (e.pulledVisits ?? 0);
-    const maxVisits = pool.reduce((m, e) => Math.max(m, earned(e)), 0);
+    const maxVisits = pool.reduce(
+        (m, e) =>
+            Math.max(
+                m,
+                typeof process !== "undefined" && process.env.SCRATCH_RAW
+                    ? e.visits
+                    : earnedVisits(e)
+            ),
+        0
+    );
     const explored = starved
         ? pool
         : pool.filter((e) => e.visits >= maxVisits * (1 - weights.visitTol));
@@ -7541,6 +7608,18 @@ export function selectRootMove(
         const didFlip =
             heldFrom !== undefined && edge === heldFrom ? false : flippedByRule;
         if (out) out.mechanism = mech;
+        if (typeof process !== "undefined" && process.env.SCRATCH_ROOT) {
+            // SCRATCH-DEBUG
+            console.log(
+                `ROOT mech=${mech} pick=${edge.key.slice(0, 60)}\n` +
+                    pool
+                        .map(
+                            (e) =>
+                                `   ${e.key.slice(0, 60).padEnd(60)} v=${e.visits} bought=${e.pulledVisits ?? 0} mean=${mean(e).toFixed(4)} margin=${(e.totalMargin / e.visits).toFixed(2)} ${explored.includes(e) ? "B" : "-"}${contenders.includes(e) ? "C" : "-"}${playbook?.proposalKey === e.key ? " P" : ""}`
+                        )
+                        .join("\n")
+            );
+        }
         if (sink) {
             const meansDesc = explored
                 .map((e) => mean(e))
