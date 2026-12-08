@@ -1,40 +1,43 @@
 // Display metadata for the card sets in the catalogue. Set *codes* are the
 // source of truth (carried on every print/definition, see `getAllSetCodes`);
-// this map adds the human-readable full name used by the deck builder's set
-// filter. Keyrune (`ss ss-<code>`) supplies the set symbol glyph, so only the
-// name needs a table here. Add one entry per new set file.
-const SET_NAMES: Record<string, string> = {
-    lea: "Limited Edition Alpha",
-    leb: "Limited Edition Beta",
-    "2ed": "Unlimited Edition",
-    "3ed": "Revised Edition",
-    "4ed": "Fourth Edition",
-    arn: "Arabian Nights",
-    atq: "Antiquities",
-    leg: "Legends",
-    drk: "The Dark",
-    fem: "Fallen Empires",
-    ice: "Ice Age",
-    inv: "Invasion",
-    pls: "Planeshift",
-    apc: "Apocalypse",
-    c19: "Commander 2019",
-    all: "Alliances",
-    pcy: "Prophecy",
-    por: "Portal",
-    p02: "Portal Second Age",
-    m12: "Magic 2012",
-    phpr: "HarperPrism Book Promos",
-};
+// this module adds the human-readable full name used by the deck builder's set
+// filter and says how a Set's symbol is drawn. Both come from
+// `data/set-meta.json`, generated from Scryfall's `/sets` by
+// `bun scripts/set-meta-sync.ts` (issue #11858) — never a hand table, which held 18
+// names for 237 catalogue Sets. A guard
+// (`convex/cards/__tests__/setMeta.test.ts`) reds a catalogue Set with no name
+// or no symbol.
+import setMeta from "../../data/set-meta.json";
 
-/** Full set name for a code, falling back to the upper-cased code when the set
- *  has no entry yet (a newly added set file before its name is registered). */
+/** `data/set-meta.json`'s shape, written by `scripts/set-meta-sync.ts`. */
+export interface SetMetaFile {
+    $comment: string;
+    source: string;
+    /** Lower-case Set code → Scryfall's full name, sorted by code. */
+    names: Record<string, string>;
+    /** Catalogue Set codes with no Keyrune glyph, whose Scryfall SVG is
+     *  vendored at `public/set-icons/<code>.svg`. Sorted. */
+    vendoredIcons: string[];
+}
+
+const META: Pick<SetMetaFile, "names" | "vendoredIcons"> = setMeta;
+const VENDORED = new Set(META.vendoredIcons);
+
+/** Full set name for a code, falling back to the upper-cased code for a Set
+ *  Scryfall listed after the last `set-meta-sync`. */
 export function setName(code: string): string {
-    return SET_NAMES[code.toLowerCase()] ?? code.toUpperCase();
+    return META.names[code.toLowerCase()] ?? code.toUpperCase();
 }
 
 /** Keyrune CSS classes for a set's symbol glyph (`ss ss-<code>`). The font is
  *  imported globally in `index.css`. */
 export function setSymbolClass(code: string): string {
     return `ss ss-${code.toLowerCase()}`;
+}
+
+/** The vendored SVG of a Set Keyrune draws no glyph for, served from
+ *  `public/set-icons/`; `null` when Keyrune draws it. */
+export function setIconUrl(code: string): string | null {
+    const lower = code.toLowerCase();
+    return VENDORED.has(lower) ? `/set-icons/${lower}.svg` : null;
 }
