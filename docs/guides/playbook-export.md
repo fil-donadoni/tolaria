@@ -69,7 +69,8 @@ or any entry of any source standing on one of those positions. Run the `must`
 tier on it alone with a Playbook loaded:
 
 ```bash
-BLADE_MUST_SIDE=held-out BLADE_PLAYBOOK=~/playbook/entries.jsonl \
+BLADE_MUST_SIDE=held-out \
+  BLADE_PLAYBOOK=~/playbook/entries.jsonl,~/playbook/synthetic/entries.jsonl \
   BLADE_PLAYBOOK_CALIBRATION=~/playbook/entries.calibration.json \
   BLADE_VARIANT=playbook-calibrated-scale-1 bun run test:blade
 ```
@@ -112,9 +113,12 @@ equal).
 **The curve names its store** (issue #12062): the file carries the digest of
 its store's entry ids (`entriesSha256`, SHA-256 of every id in ascending
 order, each followed by a newline) and their catalogues. A curve is read only
-over that store: handed to a measurement beside other entries, or loaded into
-the service beside a store it was not fitted on, it is not held and proposals
-pull nothing. `playbook-service load` stores the file beside the entries file
+over that store — the export's own entries AND every `--store` file: a
+measurement given the curve beside other entries refuses to start, naming the
+files to list, and the service, loaded with a store the curve was not fitted
+on, holds no curve and answers with no pull. Load every file the export read;
+the last calibration loaded is the one stored, so keep only this export's
+beside its entries. `playbook-service load` stores the file beside the entries file
 it loads (`<name>.calibration.json`), and every answer of the service carries
 the curve (contract 5, `docs/guides/playbook-repo.md` § The service's
 question), so a remote proposal pulls what the in-memory Playbook over the

@@ -107,9 +107,14 @@ and says which in its log; `/health` says whether it holds one (`curve`).
 Every answer then carries the curve's coefficients and the `k` it was fitted
 at (`curve`), when the request reads that `k`; otherwise `curve` is `null`:
 no curve, a curve fitted on another store, or another `k` is an answer with
-no pull, never an error. The service computes no probability: Tolaria reads
-the proposal's pull off the four numbers (`remote.ts`), exactly as the
-in-memory Playbook over the same entries and curve does. The curve is an
+no pull, never an error. The curve is fitted over the export's entries and
+every `--store` file it read, so load all of them: `load` the export's file
+and each `--store` file, in any order; the last calibration file loaded is
+the one stored. A calibration file beside the entries that this build cannot
+read (another schema or contract) refuses the `load`, entries and all. The
+service computes no probability: Tolaria reads the proposal's pull off the
+four numbers (`remote.ts`), exactly as the in-memory Playbook over the same
+entries and curve does. The curve is an
 aggregate of the whole store, so its numbers may cross into Tolaria.
 
 A request may carry one field the contract does not name, `filter`, every part
