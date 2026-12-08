@@ -610,6 +610,10 @@ export function collectTriggers(
     const lookBackSources = new Set<CardInstanceState>();
     // CR 603.10a — a permanent that entered partway through this batch never
     // sees a departure that happened before it existed (`entryLookBackCutoff`).
+    // Read off `rawEvents` and matched by reference against `events`:
+    // `withoutSuppressedTriggerEvents` keeps the original event objects, and
+    // a suppressed entry (CR 603.2) still puts the permanent on the
+    // battlefield, so it still cuts.
     const beforeEntry = lookBackEventsBeforeEntry(rawEvents);
 
     const out: StackItem[] = [];
@@ -749,22 +753,22 @@ export function collectTriggers(
                 : source;
             // CR 603.10a — a permanent that entered partway through this
             // batch sees none of the look-back events before its entry; the
-            // ones its PREVIOUS object (same id, flickered) saw are evaluated
-            // against that object's look-back view (`entryLookBackCutoff`).
+            // ones its EARLIER objects (same id, flickered) saw are evaluated
+            // against the look-back view (`entryLookBackCutoff`), first — they
+            // happened first, so they take a per-turn cap first.
+            // A source already found in a destination zone is that view.
             const cutoff = beforeEntry.get(source.id);
-            scanSource(source, permanent, cutoff?.unseen, undefined);
-            if (
-                cutoff &&
-                cutoff.oldObjectSees.size > 0 &&
-                !lookBackSources.has(source)
-            ) {
+            if (cutoff && cutoff.oldObjectSees.size > 0) {
                 scanSource(
                     source,
-                    lookBackSelf(state, source),
+                    lookBackSources.has(source)
+                        ? permanent
+                        : lookBackSelf(state, source),
                     undefined,
                     cutoff.oldObjectSees
                 );
             }
+            scanSource(source, permanent, cutoff?.unseen, undefined);
         }
     }
 

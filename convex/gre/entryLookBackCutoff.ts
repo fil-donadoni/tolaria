@@ -16,12 +16,16 @@
 // must not see.
 //
 // A permanent that left and came back within the batch (a flicker keeps its
-// instance id) is a new object (CR 400.7), but the OLD object did exist before
-// its own departure: the look-back events from its previous entry (or the
-// batch start) up to and including that departure are still the old object's
-// to trigger on (Parallax Wave's leaves trigger after a flicker). The scan
-// evaluates those against the old object's look-back view; the events between
-// the departure and the return belong to no object with this id.
+// instance id) is a new object (CR 400.7), but the OLD object did exist: the
+// look-back events from its arrival (the batch start when it was already on
+// the battlefield, else its first entry) up to the return are the earlier
+// objects' to trigger on (Parallax Wave's leaves trigger after a flicker). The
+// scan evaluates those against the look-back view. The span runs to the
+// RETURN, not to the departure: a mass flicker exiles several permanents at
+// once, and without a simultaneity marker on the batch the departures emitted
+// after this one may be simultaneous with it — the earlier objects keep seeing
+// them, as before this cutoff existed. A double flicker credits every earlier
+// object's events to that one view.
 //
 // Only look-back events are cut. The default rule (CR 603.10, "objects that
 // exist immediately after an event") would cut more, but the batch carries no
@@ -46,10 +50,10 @@ export interface EntryLookBackCutoff {
     /** Look-back events before the last entry: the object there now never
      *  sees them. */
     readonly unseen: ReadonlySet<GameEvent>;
-    /** The subset of `unseen` the PREVIOUS object with this id saw: from its
-     *  own entry (or the batch start) through its departure. Empty when the id
-     *  was not on the battlefield before the entry (cast, reanimated, put
-     *  onto the battlefield from a library). */
+    /** The subset of `unseen` the EARLIER objects with this id saw: from
+     *  their arrival through the last return. Empty when the id left the
+     *  battlefield nowhere before its last entry (cast, reanimated, put onto
+     *  the battlefield from a library). */
     readonly oldObjectSees: ReadonlySet<GameEvent>;
 }
 
@@ -80,46 +84,35 @@ export function lookBackEventsBeforeEntry(
     events: readonly GameEvent[]
 ): ReadonlyMap<string, EntryLookBackCutoff> {
     const out = new Map<string, EntryLookBackCutoff>();
-    // Indices, per id, of its entries and its departures, in batch order. An
-    // entry before the first look-back event cannot hide anything, so it is
-    // not recorded.
+    // Indices, per id, of its entries and its departures, in batch order.
+    // `CARD_LEFT_GRAVEYARD` is a look-back event but no battlefield departure:
+    // it is cut for a later entry and credited to no earlier object.
     const entries = new Map<string, number[]>();
     const departures = new Map<string, number[]>();
     let anyLookBack = false;
     for (let i = 0; i < events.length; i++) {
         const ev = events[i];
-        if (ev.type === "PERMANENT_ENTERED") {
-            if (!anyLookBack) continue;
-            const list = entries.get(ev.instanceId);
-            if (list) list.push(i);
-            else entries.set(ev.instanceId, [i]);
-            continue;
-        }
-        if (!LOOK_BACK_EVENT_TYPES.has(ev.type)) continue;
-        anyLookBack = true;
-        const id = departedId(ev);
+        const id =
+            ev.type === "PERMANENT_ENTERED" ? ev.instanceId : departedId(ev);
+        if (LOOK_BACK_EVENT_TYPES.has(ev.type)) anyLookBack = true;
         if (id === null) continue;
-        const list = departures.get(id);
+        const into = ev.type === "PERMANENT_ENTERED" ? entries : departures;
+        const list = into.get(id);
         if (list) list.push(i);
-        else departures.set(id, [i]);
+        else into.set(id, [i]);
     }
+    if (!anyLookBack) return out;
     entries.forEach((entryIdx, id) => {
         const last = entryIdx[entryIdx.length - 1];
         const unseen = lookBackEventsIn(events, 0, last - 1);
-        // The previous object's span: its last departure before `last`, back
-        // to the entry before that departure (none → the batch start).
-        let departure = -1;
-        const leaves = departures.get(id) ?? [];
-        for (let k = 0; k < leaves.length; k++) {
-            if (leaves[k] < last) departure = leaves[k];
-        }
+        if (unseen.size === 0) return;
+        const leaves = departures.get(id);
         let oldObjectSees = NOTHING;
-        if (departure >= 0) {
-            let from = 0;
-            for (let k = 0; k < entryIdx.length; k++) {
-                if (entryIdx[k] < departure) from = entryIdx[k] + 1;
-            }
-            oldObjectSees = lookBackEventsIn(events, from, departure);
+        if (leaves && leaves[0] < last) {
+            // On the battlefield at the batch start iff it left before it
+            // first entered.
+            const from = leaves[0] < entryIdx[0] ? 0 : entryIdx[0] + 1;
+            oldObjectSees = lookBackEventsIn(events, from, last - 1);
         }
         out.set(id, { unseen, oldObjectSees });
     });
