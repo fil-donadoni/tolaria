@@ -116,6 +116,25 @@ const PENDING_TARGET: PendingTarget = {
 
 /* ── The specimen table ───────────────────────────────────────────────── */
 
+/** A finished eight-turn game, for the Game Over specimen: the life chart,
+ *  its turning points and the counts all have something to lay out. */
+const GAME_OVER_FINAL_TURN = 8;
+const GAME_OVER_LIFE_SERIES = [
+    20, 20, 20, 20, 20, 18, 17, 18, 17, 14, 11, 14, 11, 12, 9, 12,
+];
+const GAME_OVER_PLAYERS = PLAYERS.map((p) => ({
+    ...p,
+    life: p.id === ME ? 9 : 0,
+    spellsCastThisGame: 11,
+    gameCounts: {
+        cardsDrawn: 9,
+        landsPlayed: 6,
+        damageDealt: 24,
+        lifeGained: 3,
+        creaturesLost: 2,
+    },
+}));
+
 const SPECIMENS: OverlaySpecimen[] = [
     {
         slug: "activatable-ability",
@@ -263,9 +282,11 @@ const SPECIMENS: OverlaySpecimen[] = [
                     loserId: OPP,
                     reason: "life",
                 }}
-                allPlayers={PLAYERS}
+                allPlayers={GAME_OVER_PLAYERS}
                 match={match("sideboarding", 3)}
                 viewerId={ME}
+                lifeSeries={GAME_OVER_LIFE_SERIES}
+                finalTurn={GAME_OVER_FINAL_TURN}
             />
         ),
     },
