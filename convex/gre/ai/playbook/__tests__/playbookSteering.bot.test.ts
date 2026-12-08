@@ -124,19 +124,22 @@ describe("Playbook root preference: the pull steers exploration (ADR 0187 Decisi
                 "cheat into play: activates Sneak Attack at the beginning of combat"
         );
         if (!sneak) throw new Error("the Sneak Attack entry is gone");
-        const result = runBladeScenario(
+        const playbook = fullPullPlaybook([
+            entryProposing(sneak, {
+                kind: "activate-ability",
+                card: "Sneak Attack",
+            }),
+        ]);
+        const puct = runBladeScenario(sneak, STEERING, "search", playbook);
+        expect(puct.ok, puct.failureMessage).toBe(true);
+        const ucb1 = runBladeScenario(
             sneak,
-            STEERING,
+            { ...STEERING, actionPriors: null },
             "search",
-            fullPullPlaybook([
-                entryProposing(sneak, {
-                    kind: "activate-ability",
-                    card: "Sneak Attack",
-                }),
-            ])
+            playbook
         );
-        expect(result.ok, result.failureMessage).toBe(true);
-    }, 120_000);
+        expect(ucb1.ok, `UCB1 arm: ${ucb1.failureMessage}`).toBe(true);
+    }, 240_000);
 
     // Issue #12048 — the weight is the pull at FULL confidence: a proposal
     // the store's curve puts at chance pulls nothing, whatever the weight.
