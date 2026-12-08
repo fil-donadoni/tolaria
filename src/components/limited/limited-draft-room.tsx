@@ -23,6 +23,7 @@ import LimitedDraftPool from "./limited-draft-pool";
 import LimitedTableRing from "./limited-table-ring";
 import LimitedDraftIntro from "./limited-draft-intro";
 import { isDraftIntroRunning } from "~/lib/limited/draftIntro";
+import { PRESS_RESPONSE, RESPONSE_MOTION } from "~/lib/surface-response";
 
 /**
  * The Draft Room (issue #2587, PRD #2405 slice 8, ADR 0101 §6) — the pick
@@ -257,7 +258,7 @@ export default function LimitedDraftRoom({
                             <Link
                                 to="/limited/$eventId/build"
                                 params={{ eventId }}
-                                className="rounded-sm px-2 py-1 text-xs tracking-caps text-accent-strong uppercase transition-colors hover:text-parchment"
+                                className={`rounded-sm px-2 py-1 text-xs tracking-caps text-accent-strong uppercase hover:text-parchment ${RESPONSE_MOTION} ${PRESS_RESPONSE}`}
                             >
                                 Build your deck →
                             </Link>

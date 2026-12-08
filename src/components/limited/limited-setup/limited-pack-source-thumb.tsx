@@ -4,6 +4,7 @@
 import type { PackSourceInfo } from "~/hooks/useLimitedEvent";
 import { getArtCropImageUrl, resolveCardImageId } from "~/lib/images";
 import { cn } from "~/lib/utils";
+import { PRESS_RESPONSE, RESPONSE_MOTION } from "~/lib/surface-response";
 
 export default function LimitedPackSourceThumb({
     source,
@@ -29,7 +30,10 @@ export default function LimitedPackSourceThumb({
             data-pack-source-thumb={source.key}
             onClick={onSelect}
             className={cn(
-                "flex min-h-[var(--control-h)] w-28 shrink-0 flex-col overflow-hidden rounded-sm border text-left transition",
+                "flex min-h-[var(--control-h)] w-28 shrink-0 flex-col overflow-hidden rounded-sm border text-left shadow-resting",
+                // No lift: the x-scrolling strip would clip a raised thumb.
+                RESPONSE_MOTION,
+                PRESS_RESPONSE,
                 "disabled:cursor-not-allowed disabled:opacity-50",
                 selected
                     ? "border-accent"

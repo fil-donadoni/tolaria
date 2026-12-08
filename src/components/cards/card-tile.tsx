@@ -7,6 +7,7 @@ import type {
 } from "react";
 import { useDraggable } from "@dnd-kit/react";
 import { cn } from "~/lib/utils";
+import { RESPONSE_MOTION } from "~/lib/surface-response";
 import { pileCardTop } from "~/lib/card-layout";
 import { CARD_RING_TILE_CLASS } from "~/lib/card-ring";
 import {
@@ -43,7 +44,7 @@ interface ContextRecipe {
      *  swipe starting ON a card may scroll (zone strip scrolls on x, issue
      *  #1633; the phone pack grid on y, issue #2664). */
     touch: string;
-    /** Hover / focus lift. */
+    /** Hover / focus lift and press (the face adds the raised shadow). */
     lift: string;
     /** The "this click acts" hover ring: accent "adds" in `search`, danger
      *  "removes" in `zone` (issue #2724). Not a `card-ring` ROLE (ADR 0103
@@ -63,7 +64,7 @@ const CONTEXT_RECIPES: Record<CardTileContext, ContextRecipe> = {
         keyActivates: true,
         gridNav: false,
         touch: "touch-none",
-        lift: "hover:scale-[1.03]",
+        lift: "hover:scale-[1.03] active:translate-y-px",
         hoverCue:
             "group-hover:[--card-ring-color:color-mix(in_oklab,var(--color-accent)_60%,transparent)]",
         selectedRing: "card-ring-selected",
@@ -77,7 +78,7 @@ const CONTEXT_RECIPES: Record<CardTileContext, ContextRecipe> = {
         touch: "touch-pan-x",
         // `focus-visible:z-20` lifts a focused tile clear of the pile-mates
         // overlapping it: a ring on a 20px sliver is no focus indicator.
-        lift: "hover:-translate-y-0.5 hover:z-10 focus-visible:z-20 focus-visible:-translate-y-0.5",
+        lift: "hover:-translate-y-0.5 hover:z-10 focus-visible:z-20 focus-visible:-translate-y-0.5 active:translate-y-px",
         hoverCue:
             "group-hover:[--card-ring-color:color-mix(in_oklab,var(--color-danger-strong)_70%,transparent)]",
         selectedRing: "[--card-ring-color:var(--color-accent-soft)]",
@@ -89,7 +90,7 @@ const CONTEXT_RECIPES: Record<CardTileContext, ContextRecipe> = {
         keyActivates: false,
         gridNav: false,
         touch: "touch-pan-y",
-        lift: "hover:-translate-y-0.5",
+        lift: "hover:-translate-y-0.5 active:translate-y-px",
         hoverCue: null,
         selectedRing: "card-ring-selected",
         selectedLift: "",
@@ -263,6 +264,8 @@ export default function CardTile({
     const draggable = !!drag && !inert;
     const clickable = !!onClick && !inert;
     const stacked = stackIndex !== undefined;
+    // The tiles that lift are the ones whose shadow rises with them.
+    const responds = (draggable || clickable) && !pending && !!recipe.lift;
 
     const handleKeyDown = (e: KeyboardEvent<HTMLElement>) => {
         if (recipe.keyActivates && onClick) {
@@ -280,7 +283,8 @@ export default function CardTile({
     const rootClass = cn(
         // No `outline-none`: an interactive tile is a tab stop and the global
         // `:focus-visible` outline (src/index.css) is the keyboard cursor.
-        "group shrink-0 select-none transition",
+        "group shrink-0 select-none",
+        RESPONSE_MOTION,
         CARD_RING_TILE_CLASS,
         fill ? "w-full" : sizing.width,
         stacked ? "absolute left-0" : "relative",
@@ -288,7 +292,7 @@ export default function CardTile({
         // The touch gesture holds while pending: the scroller still scrolls.
         draggable && recipe.touch,
         draggable && !pending && "cursor-grab",
-        (draggable || clickable) && !pending && recipe.lift,
+        responds && recipe.lift,
         pending && "cursor-not-allowed opacity-60",
         inert && "pointer-events-none opacity-40",
         isDragging && "opacity-30",
@@ -387,7 +391,15 @@ export default function CardTile({
 
     const content = label ? (
         <>
-            <div className="relative aspect-5/7 w-full card-corner">{face}</div>
+            <div
+                className={cn(
+                    "relative aspect-5/7 w-full card-corner shadow-resting",
+                    RESPONSE_MOTION,
+                    responds && "group-hover:shadow-raised"
+                )}
+            >
+                {face}
+            </div>
             <span
                 className={cn(
                     "max-w-full truncate text-xs",
@@ -410,7 +422,13 @@ export default function CardTile({
             | undefined,
         ...attrs,
     };
-    const faceBoxClass = label ? "" : "aspect-5/7 card-corner";
+    // With a label the root is the column; the face box above carries both.
+    const faceBoxClass = label
+        ? ""
+        : cn(
+              "aspect-5/7 card-corner shadow-resting",
+              responds && "hover:shadow-raised"
+          );
 
     if (draggable) {
         return (

@@ -176,7 +176,7 @@ export default function LimitedDraftBar({
             <Popover open={open} onOpenChange={setOpen}>
                 <PopoverTrigger
                     aria-label="More"
-                    className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] shrink-0 items-center justify-center rounded-sm transition-colors hover:text-parchment data-[state=open]:text-accent-strong short-viewport:min-h-[var(--control-h-xs)] short-viewport:min-w-[var(--control-h-xs)]"
+                    className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] shrink-0 items-center justify-center rounded-sm transition duration-(--motion-fast) ease-(--motion-ease-standard) not-disabled:active:translate-y-px hover:text-parchment data-[state=open]:text-accent-strong short-viewport:min-h-[var(--control-h-xs)] short-viewport:min-w-[var(--control-h-xs)]"
                 >
                     <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                 </PopoverTrigger>

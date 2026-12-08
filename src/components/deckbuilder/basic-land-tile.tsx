@@ -10,6 +10,7 @@ import {
     legalBasicLandPrintings,
     type BasicLandSubtype,
 } from "./basicLands";
+import { TILE_RESPONSE } from "~/lib/surface-response";
 
 interface BasicLandTileProps {
     subtype: BasicLandSubtype;
@@ -77,7 +78,7 @@ export default function BasicLandTile({
                         aria-label={`Choose ${subtype} art`}
                         aria-haspopup="dialog"
                         title={`Choose ${subtype} art`}
-                        className="aspect-5/7 w-14 overflow-hidden md:w-20 short-viewport:w-14 rounded-sm border border-border-subtle/40 bg-surface-elevated/40 transition hover:border-accent/60 disabled:opacity-40"
+                        className={`aspect-5/7 w-14 overflow-hidden md:w-20 short-viewport:w-14 rounded-sm border border-border-subtle/40 bg-surface-elevated/40 hover:border-accent/60 disabled:opacity-40 ${TILE_RESPONSE}`}
                     >
                         {cardId !== null && <CardImage card={{ id: cardId }} />}
                     </button>

@@ -2,6 +2,7 @@ import { useDroppable } from "@dnd-kit/react";
 import type { DeckZone } from "@convex/deckLayout";
 import { cn } from "~/lib/utils";
 import { draftStripDropId } from "../limitedDraftDrag";
+import { PRESS_RESPONSE, RESPONSE_MOTION } from "~/lib/surface-response";
 
 /**
  * One half of a phone STRIP — a drop target that also navigates (issue
@@ -46,7 +47,9 @@ export default function DraftStripDropZone({
             onClick={onSelect}
             style={{ minHeight: "var(--control-h)" }}
             className={cn(
-                "flex min-w-0 flex-col items-center gap-0.5 px-2 text-center transition",
+                "flex min-w-0 flex-col items-center gap-0.5 px-2 text-center",
+                RESPONSE_MOTION,
+                PRESS_RESPONSE,
                 isDropTarget
                     ? "bg-accent-soft/30 ring-2 ring-inset ring-accent"
                     : "hover:bg-surface-elevated/40",

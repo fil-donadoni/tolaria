@@ -21,6 +21,7 @@ import { CUBE_SOURCE_KEY, CUBE_DISPLAY_NAME } from "@convex/limited/cubeSource";
 import type { DraftLabState } from "@/lib/limited/draftLabEngine";
 import SelectField from "~/components/ui/select-field";
 import { Input } from "~/components/ui/input";
+import { PRESS_RESPONSE, RESPONSE_MOTION } from "~/lib/surface-response";
 
 function sourceLabel(setCode: string): string {
     return setCode === CUBE_SOURCE_KEY
@@ -89,7 +90,7 @@ export default function DraftLabControls({
                 type="button"
                 onClick={onStart}
                 disabled={!canStart}
-                className="rounded-sm border border-border-strong px-3 py-1.5 text-sm text-text-muted transition-colors hover:border-accent hover:text-parchment disabled:opacity-40"
+                className={`rounded-sm border border-border-strong px-3 py-1.5 text-sm text-text-muted hover:border-accent hover:text-parchment disabled:opacity-40 ${RESPONSE_MOTION} ${PRESS_RESPONSE}`}
             >
                 {canStart
                     ? state
@@ -101,7 +102,7 @@ export default function DraftLabControls({
                 type="button"
                 onClick={onStep}
                 disabled={!canStep}
-                className="rounded-sm border border-border-strong px-3 py-1.5 text-sm text-text-muted transition-colors hover:border-accent hover:text-parchment disabled:opacity-40"
+                className={`rounded-sm border border-border-strong px-3 py-1.5 text-sm text-text-muted hover:border-accent hover:text-parchment disabled:opacity-40 ${RESPONSE_MOTION} ${PRESS_RESPONSE}`}
             >
                 Step
             </button>
@@ -109,7 +110,7 @@ export default function DraftLabControls({
                 type="button"
                 onClick={onToggleAutoPlay}
                 disabled={!canAutoPlay}
-                className={`rounded-sm border px-3 py-1.5 text-sm transition-colors disabled:opacity-40 ${
+                className={`rounded-sm border px-3 py-1.5 text-sm disabled:opacity-40 ${RESPONSE_MOTION} ${PRESS_RESPONSE} ${
                     isAutoPlaying
                         ? "border-accent text-accent-strong"
                         : "border-border-strong text-text-muted hover:border-accent hover:text-parchment"
