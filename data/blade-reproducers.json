@@ -4560,10 +4560,13 @@
         "landsPlayed": {
             "me": 1
         },
-        "hiddenHand": {
-            "opp": 3
-        },
         "cards": [
+            {
+                "name": "Island",
+                "owner": "opp",
+                "zone": "hand",
+                "count": 3
+            },
             {
                 "name": "Oko, Thief of Crowns",
                 "owner": "me",
