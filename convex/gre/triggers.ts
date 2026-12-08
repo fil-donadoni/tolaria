@@ -46,6 +46,7 @@ import {
 } from "./copy";
 import { raiseTriggerTargetSelection } from "./rules";
 import { withoutSuppressedTriggerEvents } from "./triggerSuppression";
+import { lookBackEventsBeforeEntry } from "./entryLookBackCutoff";
 import {
     attackWatchFirings,
     watchedCreatureAttacksMonarch,
@@ -607,6 +608,9 @@ export function collectTriggers(
     // evaluate it as the object it was before the blink: a morph's ETB trigger
     // suppressed, a returned-transformed permanent's front face firing.
     const lookBackSources = new Set<CardInstanceState>();
+    // CR 603.10a — a permanent that entered partway through this batch never
+    // sees a departure that happened before it existed (`entryLookBackCutoff`).
+    const beforeEntry = lookBackEventsBeforeEntry(rawEvents);
 
     const out: StackItem[] = [];
     for (let j = 0; j < ordered.length; j++) {
@@ -674,6 +678,7 @@ export function collectTriggers(
             // (Vesuvan Doppelganger's upkeep re-copy).
             const abilities = effectiveTriggeredAbilities(permanent);
             if (abilities.length === 0) continue;
+            const unseen = beforeEntry.get(source.id);
             for (let m = 0; m < abilities.length; m++) {
                 const ability = abilities[m];
                 // Battlefield-zone abilities only here; graveyard-zone
@@ -693,6 +698,7 @@ export function collectTriggers(
                         const event = events[i2];
                         if (!triggerHandlesEventType(ability, event.type))
                             continue;
+                        if (unseen?.has(event)) continue;
                         // CR 603.2 — the per-turn cap is checked per event, so
                         // a reached cap empties the batch (no trigger fires).
                         if (triggerCapReached(source, ability)) continue;
@@ -721,6 +727,7 @@ export function collectTriggers(
                 for (let i2 = 0; i2 < eventList.length; i2++) {
                     const event = eventList[i2];
                     if (!triggerHandlesEventType(ability, event.type)) continue;
+                    if (unseen?.has(event)) continue;
                     // CR 603.2 — "this ability triggers only N times each turn"
                     // (Nadu, Winged Wisdom). The cap is checked BEFORE
                     // `matches`, so an over-quota ability never fires: no stack
