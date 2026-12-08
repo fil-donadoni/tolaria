@@ -52,7 +52,8 @@ import {
     specFromState,
 } from "../../scenarioBuilder";
 import { describeMove } from "../../describeMove";
-import { canonicalMoveKey, relativeSeatIndexes } from "../../canonicalMoveKey";
+import { canonicalMoveKey } from "../../canonicalMoveKey";
+import { nameSeatsByRole } from "./readerLabel";
 import { moveKey, decidingPlayer } from "../../search";
 import { seatPlayerId } from "../blade/matcher";
 import { buildVerdictPosition, candidateMoves } from "./candidates";
@@ -482,7 +483,7 @@ export function lowerDecision(
     // compares in. Cosmetic and local, and placed exactly here — after every
     // check above, none of which reads a player name, and before the only
     // describer calls on `rebuilt`.
-    nameSeatsByRole(rebuilt, seatId);
+    nameSeatsByRole(rebuilt, seatId, "the Bot");
 
     const candidates: VerdictCandidate[] = moves.map((move) => ({
         // The STORED key stays `moveKey` (issue #3400) and this slice does not
@@ -593,27 +594,6 @@ export function lowerDecision(
             dropped,
         },
     };
-}
-
-/** Name every seat of a REBUILT position by its role relative to `seatId`, so
- *  the describer's sentences read "the opponent" rather than the blade
- *  harness's "Blade P2". Mutates `state`, which the only caller built itself.
- *  Derived from the same relative seat frame `canonicalMoveKey` keys in, so a
- *  third seat gets a number rather than a special case. */
-function nameSeatsByRole(state: GameState, seatId: string): void {
-    const seats = relativeSeatIndexes(state, seatId);
-    const playerList = state.players;
-    for (let i = 0; i < playerList.length; i++) {
-        const player = playerList[i];
-        const seat = seats.get(player.id);
-        if (seat === undefined) continue;
-        player.name =
-            seat === 0
-                ? "the Bot"
-                : state.players.length === 2
-                  ? "the opponent"
-                  : `opponent ${seat}`;
-    }
 }
 
 /** The cut windows of both boards, one clause per distinct card + mode

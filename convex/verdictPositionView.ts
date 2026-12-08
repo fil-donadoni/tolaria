@@ -23,6 +23,7 @@ import { projectPublicState, type PublicGameState } from "./gameProjections";
 import { buildVerdictPosition } from "./gre/ai/verdicts/candidates";
 import type { BladeSeat, BladeSetupStep } from "./gre/ai/blade/types";
 import { instanceName } from "./gre/describeMove";
+import { homonymPermanentIds } from "./gre/ai/verdicts/readerLabel";
 import type { GameState } from "./gre/state";
 
 /** The rebuilt position as the deciding seat sees it, or why it could not be
@@ -37,6 +38,11 @@ export type VerdictPositionView =
           deciderId: string;
           state: PublicGameState;
           candidateCards: string[][];
+          /** The permanents that share their name with another permanent
+           *  on the battlefield (`homonymPermanentIds`): the board shows
+           *  their id, the one a candidate label names them by (issue
+           *  #11967). */
+          badgedIds: string[];
       }
     | { ok: false; reason: string };
 
@@ -104,6 +110,7 @@ export function verdictPositionView(
             candidateCards: candidateKeys.map((key) =>
                 candidateCardNames(state, key)
             ),
+            badgedIds: [...homonymPermanentIds(state)],
         };
     } catch (cause) {
         return {

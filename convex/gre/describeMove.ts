@@ -53,14 +53,24 @@ function playerLabel(state: GameState, id: string): string {
     return state.players.find((p) => p.id === id)?.name ?? id;
 }
 
-function targetLabel(state: GameState, t: TargetSelection): string {
+/** How a describer names a card instance: `instanceName` by default; a
+ *  reader-facing caller may tell same-named permanents apart
+ *  (`convex/gre/ai/verdicts/readerLabel.ts`, issue #11967). */
+export type InstanceNamer = (state: GameState, id: string) => string;
+
+/** A target named as a trace reads it: a player by name, a card by its name. */
+export function targetLabel(
+    state: GameState,
+    t: TargetSelection,
+    nameOf: InstanceNamer = instanceName
+): string {
     switch (t.type) {
         case "player":
             return playerLabel(state, t.id);
         case "permanent":
         case "graveyard-card":
         case "hand-card":
-            return instanceName(state, t.id);
+            return nameOf(state, t.id);
         case "spell": {
             const item = state.stack.find((s) => s.id === t.id);
             return item ? cardName(item) : `spell ${t.id}`;
@@ -68,13 +78,22 @@ function targetLabel(state: GameState, t: TargetSelection): string {
     }
 }
 
-function withTargets(state: GameState, targets: TargetSelection[]): string {
+function withTargets(
+    state: GameState,
+    targets: TargetSelection[],
+    nameOf: InstanceNamer
+): string {
     if (targets.length === 0) return "";
-    return ` → ${targets.map((t) => targetLabel(state, t)).join(", ")}`;
+    return ` → ${targets.map((t) => targetLabel(state, t, nameOf)).join(", ")}`;
 }
 
-/** A short, human-readable description of `move` in the context of `state`. */
-export function describeMove(move: Move, state: GameState): string {
+/** A short, human-readable description of `move` in the context of `state`.
+ *  `nameOf` names card instances (default `instanceName`, the trace's own). */
+export function describeMove(
+    move: Move,
+    state: GameState,
+    nameOf: InstanceNamer = instanceName
+): string {
     switch (move.kind) {
         case "pass":
             return "pass";
@@ -149,7 +168,7 @@ export function describeMove(move: Move, state: GameState): string {
             return move.targets.length === 0
                 ? "choose no targets"
                 : `target ${move.targets
-                      .map((t) => targetLabel(state, t))
+                      .map((t) => targetLabel(state, t, nameOf))
                       .join(", ")}`;
         case "play-land":
             // CR 712.12 — a modal land play names the FACE that enters, not
@@ -167,21 +186,21 @@ export function describeMove(move: Move, state: GameState): string {
         // printed the real card would leak the very identity the mechanic
         // hides, and traces are read while a game is live.
         case "turn-face-up":
-            return `turn face up ${instanceName(state, move.cardInstanceId)}`;
+            return `turn face up ${nameOf(state, move.cardInstanceId)}`;
         // CR 116.2k / 702.170a — the plot special action; a hand card, named
         // for the trace like a cast.
         case "plot":
-            return `plot ${instanceName(state, move.cardInstanceId)}`;
+            return `plot ${nameOf(state, move.cardInstanceId)}`;
         // CR 116.2h / 702.143a — the foretell special action; the actor's own
         // hand card, so the trace may name it.
         case "foretell":
-            return `foretell ${instanceName(state, move.cardInstanceId)}`;
+            return `foretell ${nameOf(state, move.cardInstanceId)}`;
         // CR 116.2f / 702.62a — the suspend special action; the actor's own
         // hand card, exiled face up.
         case "suspend":
-            return `suspend ${instanceName(state, move.cardInstanceId)}`;
+            return `suspend ${nameOf(state, move.cardInstanceId)}`;
         case "cast-spell": {
-            const name = instanceName(state, move.cardInstanceId);
+            const name = nameOf(state, move.cardInstanceId);
             const x = move.chosenX !== undefined ? ` (X=${move.chosenX})` : "";
             // CR 118.9 / 702.103a — an alternative-cost cast is a DIFFERENT
             // move from the plain one and must read as such in a trace: "cast
@@ -216,19 +235,19 @@ export function describeMove(move: Move, state: GameState): string {
             const improvise = move.improviseArtifactIds?.length
                 ? ` [improvise:${move.improviseArtifactIds.length}]`
                 : "";
-            return `cast ${name}${x}${alt}${zone}${kicker}${buyback}${improvise}${withTargets(state, move.targets)}`;
+            return `cast ${name}${x}${alt}${zone}${kicker}${buyback}${improvise}${withTargets(state, move.targets, nameOf)}`;
         }
         case "activate-ability": {
-            const name = instanceName(state, move.cardInstanceId);
+            const name = nameOf(state, move.cardInstanceId);
             const x = move.chosenX !== undefined ? ` (X=${move.chosenX})` : "";
             const mode = move.chosenModeIds?.length
                 ? ` [${move.chosenModeIds.join(", ")}]`
                 : "";
-            return `activate ${name}${x}${mode}${withTargets(state, move.targets)}`;
+            return `activate ${name}${x}${mode}${withTargets(state, move.targets, nameOf)}`;
         }
         case "activate-mana-ability":
             // CR 605.3a (issue #8355) — the doomed-source float.
-            return `float mana from ${instanceName(state, move.cardInstanceId)}`;
+            return `float mana from ${nameOf(state, move.cardInstanceId)}`;
         case "activate-granted-ability": {
             // CR 113.1b (issue #2903) — a player-level granted ability (Channel).
             const def = tryGetDefinition(move.sourceCardId);
@@ -240,7 +259,7 @@ export function describeMove(move: Move, state: GameState): string {
         case "declare-attackers": {
             if (move.attackerIds.length === 0) return "no attacks";
             const attackers = move.attackerIds
-                .map((id) => instanceName(state, id))
+                .map((id) => nameOf(state, id))
                 .join(", ");
             // CR 508.1g / 701.43d — the optional exert cost is part of the
             // decision, so the trace line must show it: two otherwise identical
@@ -248,14 +267,14 @@ export function describeMove(move: Move, state: GameState): string {
             // two different moves, and a label that hid it would make the
             // DecisionTrace unreadable exactly where it matters.
             const exerted = (move.exertIds ?? [])
-                .map((id) => instanceName(state, id))
+                .map((id) => nameOf(state, id))
                 .join(", ");
             // CR 508.1g / 702.154 — enlist likewise: the same attack with and
             // without the tap are two different moves.
             const enlisted = (move.enlists ?? [])
                 .map(
                     (pair) =>
-                        `${instanceName(state, pair.attackerId)} ← ${instanceName(state, pair.enlistedId)}`
+                        `${nameOf(state, pair.attackerId)} ← ${nameOf(state, pair.enlistedId)}`
                 )
                 .join(", ");
             const costs = (
@@ -271,7 +290,7 @@ export function describeMove(move: Move, state: GameState): string {
                 : `block: ${move.assignments
                       .map(
                           (a) =>
-                              `${instanceName(state, a.blockerId)} ↦ ${instanceName(
+                              `${nameOf(state, a.blockerId)} ↦ ${nameOf(
                                   state,
                                   a.attackerId
                               )}`

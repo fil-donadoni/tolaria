@@ -87,7 +87,8 @@ function permanentLine(
     state: GameState,
     card: SlimBattlefieldCard,
     names: NamedCards,
-    nameById: ReadonlyMap<string, string>
+    nameById: ReadonlyMap<string, string>,
+    withId = true
 ): string {
     const parts = [names.nameOf(card)];
     const engine = findPermanent(state, card.id);
@@ -110,7 +111,8 @@ function permanentLine(
     }
     if (card.isToken) flags.push("token");
     const flagText = flags.length ? ` (${flags.join(", ")})` : "";
-    return `${parts.join(" ")}${flagText}${counterText(card.counters)} [${card.id}]`;
+    const seen = `${parts.join(" ")}${flagText}${counterText(card.counters)}`;
+    return withId ? `${seen} [${card.id}]` : seen;
 }
 
 function findPermanent(
@@ -231,6 +233,40 @@ function playerBlock(
     return out;
 }
 
+/** Every battlefield permanent's name, by id, as the seat's view shows it. */
+function battlefieldNames(
+    view: ReturnType<typeof projectPublicState>
+): Map<string, string> {
+    const nameById = new Map<string, string>();
+    view.players.forEach((p) =>
+        p.battlefield.forEach((c) => {
+            const def = definitionOf(c.knownCardId ?? c.card.id);
+            nameById.set(c.id, def?.name ?? "face-down 2/2 creature");
+        })
+    );
+    return nameById;
+}
+
+/** Each battlefield permanent as the board below writes it for `seatId` —
+ *  name, P/T, tapped, counters, attachments — WITHOUT its id: what a reader
+ *  can see of it. Two copies with the same line look the same (issue
+ *  #11967, `readerLabel.ts`). */
+export function visiblePermanentLines(
+    state: GameState,
+    seatId: string
+): Map<string, string> {
+    const view = projectPublicState(state, 0, seatId);
+    const names = new NamedCards();
+    const nameById = battlefieldNames(view);
+    const out = new Map<string, string>();
+    view.players.forEach((p) =>
+        p.battlefield.forEach((c) => {
+            out.set(c.id, permanentLine(state, c, names, nameById, false));
+        })
+    );
+    return out;
+}
+
 /**
  * The board of `state` as `seatId` sees it, ready to be read by a model.
  * `deckKnowledge` lists the decklists the seat is granted.
@@ -242,13 +278,7 @@ export function renderJudgeBoard(
 ): string {
     const view = projectPublicState(state, 0, seatId);
     const names = new NamedCards();
-    const nameById = new Map<string, string>();
-    view.players.forEach((p) =>
-        p.battlefield.forEach((c) => {
-            const def = definitionOf(c.knownCardId ?? c.card.id);
-            nameById.set(c.id, def?.name ?? "face-down 2/2 creature");
-        })
-    );
+    const nameById = battlefieldNames(view);
 
     const you = view.players.find((p) => p.id === seatId);
     const opp = view.players.find((p) => p.id !== seatId);
