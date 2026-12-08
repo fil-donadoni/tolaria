@@ -217,8 +217,25 @@ describe("asset graph — chunk cycles", () => {
             "card-set-lea-GGGG7777.js": `import{h}from"./helper-HHHH8888.js";`,
             "helper-HHHH8888.js": `import"./card-set-lea-GGGG7777.js";export const h=1;`,
         });
-        expect(chunksInStaticCycle(dist, SET_CHUNK_PREFIX)).toEqual([
+        expect(chunksInStaticCycle(dist)).toEqual([
             "card-set-lea-GGGG7777.js",
+            "helper-HHHH8888.js",
+        ]);
+    });
+
+    it("flags a cycle between two chunks neither of which is a Set's (issue #12054)", () => {
+        // The shape the build emitted: `card-registry` (its own group) and the
+        // helper chunk holding its expanders imported each other, and the
+        // registry's module-load code read a helper constant still undefined.
+        const dist = fakeDist(ENTRY, {
+            "index-AAAA1111.js": `import("./deck-builder.route-DDDD4444.js");`,
+            "deck-builder.route-DDDD4444.js": `import{c}from"./effectiveColors-EEEE5555.js";`,
+            "card-registry-RRRR1111.js": `import{p}from"./effectiveColors-EEEE5555.js";export const r=p;`,
+            "effectiveColors-EEEE5555.js": `import{r}from"./card-registry-RRRR1111.js";export const p=1,c=r;`,
+        });
+        expect(chunksInStaticCycle(dist)).toEqual([
+            "card-registry-RRRR1111.js",
+            "effectiveColors-EEEE5555.js",
         ]);
     });
 
@@ -228,7 +245,7 @@ describe("asset graph — chunk cycles", () => {
             "card-set-lea-GGGG7777.js": `import{h}from"./helper-HHHH8888.js";`,
             "helper-HHHH8888.js": `export const h=1;`,
         });
-        expect(chunksInStaticCycle(dist, SET_CHUNK_PREFIX)).toEqual([]);
+        expect(chunksInStaticCycle(dist)).toEqual([]);
     });
 });
 
