@@ -3,6 +3,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { WorkflowRun } from "../lib/afk-dispatch";
 import {
+    parkedPrCandidates,
+    landQueueFor,
+    landQueueByBranch,
     classifyClaim,
     buildClaimFacts,
     DEFAULT_MIN_AGE_HOURS,
@@ -639,6 +642,37 @@ describe("claim-verdict — a PR handed to the merge queue (issue #5469)", () =>
             "stranded"
         );
         expect(classifyClaim({ ...failed, run: "active" }).state).toBe("live");
+    });
+
+    it("`ui-owed` on the open PR is a hand-off, never resumed; `land-failed` beside it wins (issue #12064)", () => {
+        const judge = (labels: string[]) =>
+            classifyClaim({
+                ...handedOff,
+                run: "ended",
+                landQueue: landQueueFor(
+                    7,
+                    landQueueByBranch([
+                        {
+                            headRefName: "fix/issue-7",
+                            labels: labels.map((name) => ({ name })),
+                        },
+                    ])
+                ),
+            }).state;
+        expect(judge(["ui-owed"])).toBe("pr-open");
+        expect(judge(["ui-owed", "land-failed"])).toBe("stranded");
+    });
+
+    it("a `ui-owed` PR is no parked PR to resume (issue #12064)", () => {
+        expect(
+            parkedPrCandidates([
+                {
+                    headRefName: "fix/issue-7",
+                    number: 9,
+                    labels: [{ name: "ui-owed" }],
+                },
+            ])
+        ).toEqual([]);
     });
 
     it("no land label keeps the pre-runner verdicts", () => {

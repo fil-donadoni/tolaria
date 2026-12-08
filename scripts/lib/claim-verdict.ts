@@ -22,7 +22,11 @@
 import { spawnSync } from "node:child_process";
 import { statSync } from "node:fs";
 import { CLAIM_LABEL, HAND_BACK_LABEL, PR_OPEN_LABEL } from "./claim-labels";
-import { FAILED_LABEL, READY_LABEL } from "./land-labels";
+import {
+    isHandedOff,
+    landQueueState,
+    type LandQueueState,
+} from "./land-labels";
 import {
     PASS_WORKFLOW,
     WORKFLOW_RUN_FIELDS,
@@ -54,10 +58,11 @@ export type ClaimFacts = {
     /** An open PR whose head branch ends in `issue-N`. */
     hasOpenPr: boolean;
     /**
-     * Where that PR stands in the merge queue (issue #5469):
-     * `ready` = labelled `ready-to-land` (the session handed off, the runner
-     * lands it), `failed` = labelled `land-failed` (a repair pick), `null` =
-     * neither, or no open PR. Optional so every caller that predates the
+     * Where that PR stands after its pass (issue #5469, `landQueueState`):
+     * `ready` = labelled `ready-to-land` (the session handed off, the queue
+     * lands it), `ui-owed` = handed to the UI batch walk (issue #12064),
+     * `failed` = labelled `land-failed` (a repair pick), `null` = none of
+     * these, or no open PR. Optional so every caller that predates the
      * runner keeps its verdicts.
      */
     landQueue?: LandQueueState | null;
@@ -137,8 +142,7 @@ export const CLAIM_VERDICT_STATES = [
 /** What the `afk-pass` runs say about one claim — see `ClaimFacts.run`. */
 export type PassRunState = "active" | "ended" | "none" | "unknown";
 
-/** A PR's place in the merge queue, by label (issue #5469). */
-export type LandQueueState = "ready" | "failed";
+export type { LandQueueState };
 
 export type ClaimVerdictState = (typeof CLAIM_VERDICT_STATES)[number];
 
@@ -204,14 +208,18 @@ export function classifyClaim(
     unprovenHours = UNPROVEN_CLAIM_HOURS
 ): ClaimVerdict {
     const run = facts.run ?? "none";
-    // Handed to the merge queue (issue #5469): the session ended at push +
-    // `ready-to-land` BY DESIGN, so a dead owner here is the normal shape, not
-    // a corpse. Not `stranded` (nothing to resume — the queue lands it), not
-    // `orphan` (the label must stand until the merge).
-    if (facts.hasOpenPr && facts.landQueue === "ready") {
+    // Handed off (issue #5469): the session ended at push + `ready-to-land`
+    // or `ui-owed` (issue #12064) BY DESIGN, so a dead owner here is the
+    // normal shape, not a corpse. Not `stranded` (nothing to resume — the
+    // queue or the UI batch has it), not `orphan` (the label must stand
+    // until the merge).
+    if (facts.hasOpenPr && isHandedOff(facts.landQueue)) {
         return {
             state: "pr-open",
-            reason: "PR queued for the merge queue (`ready-to-land`) — holds no slot; the claim is released at merge",
+            reason:
+                facts.landQueue === "ui-owed"
+                    ? "PR waiting for the UI batch walk (`ui-owed`) — holds no slot; the claim is released at merge"
+                    : "PR queued for the merge queue (`ready-to-land`) — holds no slot; the claim is released at merge",
         };
     }
     // The pipeline's own pass is at work: nothing else needs reading.
@@ -493,11 +501,7 @@ export function parkedPrCandidates(
         const m = /^(?:feat|fix)\/issue-(\d+)$/.exec(r.headRefName);
         if (!m || r.isDraft || !Number.isInteger(r.number)) return [];
         const names = (r.labels ?? []).map((l) => l.name);
-        if (
-            names.some(
-                (n) => n === READY_LABEL || n === FAILED_LABEL || n === "queued"
-            )
-        )
+        if (landQueueState(names) !== null || names.includes("queued"))
             return [];
         return [
             {
@@ -518,17 +522,15 @@ export function openPrMap(rows: OpenPrRow[]): Map<string, number | null> {
     );
 }
 
-/** Head branch → land-queue state, for the PRs that carry one of the
- *  runner's labels (issue #5469). `land-failed` wins over a stale
- *  `ready-to-land` left beside it: the failure is the newer fact. */
+/** Head branch → land-queue state, for the PRs that carry a hand-off or
+ *  failure label (issue #5469, precedence in `landQueueState`). */
 export function landQueueByBranch(
     rows: OpenPrRow[]
 ): Map<string, LandQueueState> {
     const out = new Map<string, LandQueueState>();
     for (const p of rows) {
-        const names = (p.labels ?? []).map((l) => l.name);
-        if (names.includes(FAILED_LABEL)) out.set(p.headRefName, "failed");
-        else if (names.includes(READY_LABEL)) out.set(p.headRefName, "ready");
+        const state = landQueueState((p.labels ?? []).map((l) => l.name));
+        if (state !== null) out.set(p.headRefName, state);
     }
     return out;
 }

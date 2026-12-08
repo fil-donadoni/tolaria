@@ -1590,7 +1590,7 @@ resume is pinned — an input, never a literal (`host-pinned`).
 
 | Outcome        | When                                                                                                                                                                                                                 | Run   |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| `handed-off`   | the issue's PR is labelled `ready-to-land`                                                                                                                                                                           | green |
+| `handed-off`   | the issue's PR is labelled `ready-to-land` or `ui-owed`                                                                                                                                                              | green |
 | `closed`       | the issue is closed                                                                                                                                                                                                  | green |
 | `usage-limit`  | a transcript carries the API's rate-limit refusal (`error: "rate_limit"`)                                                                                                                                            | green |
 | `aborted`      | the issue holds neither `in-progress` nor `pr-open` (`abort.md` released)                                                                                                                                            | green |
@@ -2183,7 +2183,9 @@ which lists the only five differences:
 5. one review round, then it opens the PR and labels it `ready-to-land`;
 6. it exits. The job's last step removes the worktree; the claim stands
    (`land:ready` moves it to `pr-open`) until the merge releases it. Only an
-   abort has the pass remove the label itself.
+   abort has the pass remove the label itself. A PR that owes a UI walk is
+   labelled `ui-owed` instead ([`ui-batch`](#ui-batch)): also a hand-off, so
+   its claim is never resumed (issue #12064).
 
 **A repair pick** is the same issue re-fired by the `land-failed` label. The
 failing run's log is on GitHub: the pass finds the failing check with
