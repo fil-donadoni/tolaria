@@ -13,26 +13,40 @@ import {
     setSearchVariant,
     type SearchVariant,
 } from "../../searchVariant";
+import { moveKey } from "../../../search";
+import { matchesMove } from "../../blade/matcher";
+import type { BladeScenario, MoveMatcher } from "../../blade/types";
 import { ABSENT_PLAYBOOK } from "../consult";
 import {
     fullPullPlaybook,
-    bearsKey,
     entryProposing,
+    LETHAL_BOLT,
     rootMoves,
     THREE_CREATURES,
 } from "./playbook.fixture";
 
+const BEARS: MoveMatcher = { kind: "cast-spell", card: "Grizzly Bears" };
+// A proposal the search makes on its own, by a decisive margin: followed
+// (issue #12077 — the pull steers exploration and never makes a pick by
+// visits alone).
+const LETHAL: MoveMatcher = {
+    kind: "cast-spell",
+    card: "Lightning Bolt",
+    target: "opp",
+};
+
 afterEach(() => setRootDecisionSink(null));
 
 describe("Playbook decision record and DecisionTrace", () => {
-    function consult(weight: number) {
-        const { state, botId } = rootMoves(THREE_CREATURES);
-        const playbook = fullPullPlaybook([
-            entryProposing(THREE_CREATURES, {
-                kind: "cast-spell",
-                card: "Grizzly Bears",
-            }),
-        ]);
+    function consult(
+        weight: number,
+        scenario: BladeScenario,
+        proposed: MoveMatcher
+    ) {
+        const { state, botId, moves } = rootMoves(scenario);
+        const playbook = fullPullPlaybook([entryProposing(scenario, proposed)]);
+        const proposedMove = moves.find((m) => matchesMove(state, m, proposed));
+        if (!proposedMove) throw new Error("the proposal is no root move");
         const records: RootDecisionRecord[] = [];
         setRootDecisionSink((r) => records.push(r));
         const variant: SearchVariant = {
@@ -53,35 +67,40 @@ describe("Playbook decision record and DecisionTrace", () => {
                 undefined,
                 playbook
             );
-            return { state, botId, move, trace, records };
+            return {
+                proposedKey: moveKey(proposedMove),
+                move,
+                trace,
+                records,
+            };
         } finally {
             setSearchVariant(previous);
         }
     }
 
     it("a followed proposal: proposal, nearest distance, support, followed", () => {
-        const { state, trace, records } = consult(1);
+        const { proposedKey, trace, records } = consult(1, LETHAL_BOLT, LETHAL);
         expect(records).toHaveLength(1);
         expect(records[0].playbook).toMatchObject({
             nearestDistance: 0,
             support: 1,
             followed: true,
         });
-        expect(records[0].playbook?.proposalKey).toBe(bearsKey(state));
+        expect(records[0].playbook?.proposalKey).toBe(proposedKey);
         expect(trace?.playbook).toMatchObject({
             kind: "in-memory",
             weight: 1,
             nearestDistance: 0,
             followed: true,
         });
-        expect(trace?.playbook?.proposal).toContain("Grizzly Bears");
+        expect(trace?.playbook?.proposal).toContain("Lightning Bolt");
         expect(trace?.playbook?.entries.map((e) => e.source.kind)).toEqual([
             "owner",
         ]);
     }, 120_000);
 
     it("at weight 0 the proposal is still recorded, and not followed", () => {
-        const { trace, records } = consult(0);
+        const { trace, records } = consult(0, THREE_CREATURES, BEARS);
         expect(records[0].playbook).toMatchObject({
             support: 1,
             followed: false,

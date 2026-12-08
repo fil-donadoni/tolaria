@@ -13,6 +13,10 @@ import {
     type VerdictSearchRow,
 } from "../../verdicts";
 import { LADDER_VARIANTS, setSearchVariant } from "../../searchVariant";
+import {
+    setRootDecisionSink,
+    type RootDecisionRecord,
+} from "../../decisionTelemetry";
 import { playbookEntriesOfFiles } from "../entriesFile";
 import {
     fullPullPlaybook,
@@ -59,11 +63,27 @@ describe("a verdict read with a Playbook (ADR 0187 Decision 9)", () => {
         expect(reading.pickIsProposal).toEqual(SEEDS.map(() => false));
     }, 240_000);
 
-    it("under the reading's variant, the search is handed the Playbook and plays its proposal", () => {
+    // The search records a consultation only when it was handed the
+    // Playbook; the pick stays its own (issue #12077: the Bears are
+    // outcome-equal with the dork and lose the tie-break, and the visits the
+    // pull buys them never decide it).
+    it("under the reading's variant, the search is handed the Playbook and keeps its own pick", () => {
+        const consulted = (): number => {
+            const records: RootDecisionRecord[] = [];
+            setRootDecisionSink((r) => records.push(r));
+            try {
+                searchVerdict(dorkVerdict(), BUDGET, bearsPlaybook());
+            } finally {
+                setRootDecisionSink(null);
+            }
+            return records.filter((r) => r.playbook !== undefined).length;
+        };
+        expect(consulted()).toBe(0);
         setSearchVariant(LADDER_VARIANTS["playbook-root-weight-1"]);
+        expect(consulted()).toBe(SEEDS.length);
         const read = searchVerdict(dorkVerdict(), BUDGET, bearsPlaybook());
-        expect(read.agreed).toBe(0);
-        expect(read.playbook!.pickIsProposal).toEqual(SEEDS.map(() => true));
+        expect(read.agreed).toBe(SEEDS.length);
+        expect(read.playbook!.pickIsProposal).toEqual(SEEDS.map(() => false));
     }, 240_000);
 });
 
