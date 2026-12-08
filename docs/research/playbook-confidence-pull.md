@@ -269,8 +269,11 @@ hand-built root.
 **The `must` tier under the calibrated arm: 751 run, 751 green, 21 skipped
 by the tier** (one more skipped entry than in § 3). No red is left of § 3's
 four: Toxic Deluge at 2 life (issue #12078) is green on all five seeds as
-well. Its root has the proposal `X = 0` at 123 visits with about 20 bought; drawn on earned visits, the band now holds `pass` (95) beside the two casts, all three outcome-equal, and the material tie-break plays `pass`. The `announcement-variant` defect issue
-#12078 describes is not fixed by this: it is no longer reached on this entry.
+well. Its root has the proposal `X = 0` at 123 visits with about 20 bought;
+drawn on earned visits, the band now holds `pass` (95) beside the two casts,
+all three outcome-equal, and the material tie-break plays `pass`. The
+`announcement-variant` defect issue #12078 describes is not fixed by this: it
+is no longer reached on this entry.
 
 **What the pull still does.** On the steering fixtures (three creatures, a
 lethal Bolt, a land drop) a proposal the search would not make alone is no
