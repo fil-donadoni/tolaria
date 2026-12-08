@@ -1,0 +1,383 @@
+// What a Playbook proposal is worth (ADR 0187 Amendment III, issue #12048):
+// the curve from the answer's confidence to the probability that the proposal
+// is right, fitted on the store alone, and the root pull it gives.
+//
+// THE CONFIDENCE is the contract's (`playbookSupportConfidence`, point 5 of
+// the reference answer): each supporter of the proposed move, nearest first,
+// adds `1 / (1 + distance) · (1 − moveDistance / 2)`. Near agreeing entries
+// add about 1 each, far or crooked ones about 0.
+//
+// THE CURVE is a logistic regression of "the proposal is one of the entry's
+// right moves" on `ln(confidence)` and `ln(candidates)`:
+//
+//     p = σ(intercept + slope · ln(confidence) + candidatesSlope · ln(n))
+//
+// - `ln(confidence)`: as the confidence falls to 0 — no near support — the
+//   probability falls to 0 when the slope is positive. A curve whose slope is
+//   not positive did not learn that nearer is better: it pulls nothing
+//   (`playbookPull`), so far from every entry the pull is always about zero.
+// - `ln(n)`: a proposal among two candidates is right by chance half the
+//   time, among ten a tenth; without it the curve would average the two.
+//
+// FITTED ON THE STORE ALONE (`fitPlaybookCalibration`): each entry is asked
+// back at its own position, with its own candidates, against the store with
+// its WHOLE GAME left out — two decisions a turn apart are near-copies, the
+// rule `./split` cuts the exam by. An entry no game names is its own unit. No
+// exam Verdict is read: the curve measures agreement with the judges that
+// wrote the store (most entries are a language model's), not with the owner.
+// Fitted again at every export (`playbook-export.spec.ts`): distances shrink
+// as the store grows, so yesterday's curve under-reads today's confidence.
+//
+// THE PULL is read ABOVE CHANCE (owner ruling, 2026-12-08): "right 40% of the
+// time" is worse than a coin among 2 candidates and four times chance among
+// 10. The pull is how far the fitted probability exceeds `1 / n`, as a share
+// of the room above it — `(p − 1/n) / (1 − 1/n)` — and 0 at or below chance.
+// It is a number in [0, 1]; the search multiplies it by the one scale left,
+// `EvalWeights.playbookRootWeight`, the pull at full confidence.
+//
+// Pure, no engine import: the export's engine half and a script both read it.
+
+import type { PlaybookProposal } from "./consult";
+import {
+    PLAYBOOK_CONTRACT_VERSION,
+    playbookReferenceAnswer,
+    playbookRequestOf,
+    proposalOfAnswer,
+    type PlaybookAnswer,
+} from "./contract";
+import type { PlaybookEntry } from "./types";
+
+/** The calibration layout this module writes. A reader refuses any other. */
+export const PLAYBOOK_CALIBRATION_SCHEMA = 1;
+
+/** The ridge on the slopes of the fit (never on the intercept): enough to
+ *  keep a small or separable store finite, too small to move a fit on
+ *  hundreds of entries. */
+export const PLAYBOOK_CALIBRATION_RIDGE = 1e-2;
+
+/** What the leave-one-out read, for the report and the research note. */
+export type PlaybookCalibrationCounts = {
+    /** Entries asked back. */
+    entries: number;
+    /** Units left out: games, plus one per entry no game names. */
+    units: number;
+    /** Entries the rest of the store proposed a move for. */
+    answered: number;
+    /** Of those, proposals among the entry's right moves. */
+    right: number;
+};
+
+/** One fitted curve. */
+export type PlaybookCalibration = {
+    schema: typeof PLAYBOOK_CALIBRATION_SCHEMA;
+    /** The contract whose confidence the curve reads. */
+    contract: typeof PLAYBOOK_CONTRACT_VERSION;
+    /** Neighbours read per question, at the fit and in play. */
+    k: number;
+    intercept: number;
+    slope: number;
+    candidatesSlope: number;
+    counts: PlaybookCalibrationCounts;
+    /** The catalogues the store's vectors were computed under. */
+    catalogueVersions: string[];
+};
+
+/** One entry asked back: its proposal's confidence, its candidate count, and
+ *  whether the proposal was right. */
+export type PlaybookCalibrationSample = {
+    entryId: string;
+    confidence: number;
+    candidates: number;
+    right: boolean;
+    /** L1 to the nearest entry read. */
+    nearestDistance: number;
+};
+
+function sigmoid(x: number): number {
+    return x >= 0 ? 1 / (1 + Math.exp(-x)) : Math.exp(x) / (1 + Math.exp(x));
+}
+
+/** The fitted probability that a proposal of `confidence` among
+ *  `candidates` moves is right. 0 for no confidence. */
+export function playbookFittedProbability(
+    calibration: Pick<
+        PlaybookCalibration,
+        "intercept" | "slope" | "candidatesSlope"
+    >,
+    confidence: number,
+    candidates: number
+): number {
+    if (!(confidence > 0) || candidates < 1) return 0;
+    return sigmoid(
+        calibration.intercept +
+            calibration.slope * Math.log(confidence) +
+            calibration.candidatesSlope * Math.log(candidates)
+    );
+}
+
+/** The pull of a proposal, in [0, 1]: how far the fitted probability exceeds
+ *  chance among `candidates`, as a share of the room above chance. 0 at or
+ *  below chance, with fewer than two candidates, with no calibration, and
+ *  under a curve that does not rise with the confidence. */
+export function playbookPull(
+    calibration: PlaybookCalibration | undefined,
+    confidence: number,
+    candidates: number
+): number {
+    if (!calibration || !(calibration.slope > 0) || candidates < 2) return 0;
+    const p = playbookFittedProbability(calibration, confidence, candidates);
+    const chance = 1 / candidates;
+    if (!(p > chance)) return 0;
+    return (p - chance) / (1 - chance);
+}
+
+/** The proposal `answer` makes, with the pull `calibration` gives it (0
+ *  with none). */
+export function calibratedProposalOfAnswer(
+    answer: PlaybookAnswer,
+    calibration: PlaybookCalibration | undefined
+): PlaybookProposal | null {
+    const proposal = proposalOfAnswer(answer);
+    if (!proposal) return null;
+    return {
+        ...proposal,
+        pull: playbookPull(
+            calibration,
+            proposal.confidence,
+            proposal.candidateCount
+        ),
+    };
+}
+
+/** The unit an entry is left out with: its game, or itself. */
+export function playbookLeaveOutUnit(entry: PlaybookEntry): string {
+    const gameId = entry.game?.gameId;
+    return gameId !== undefined && gameId.length > 0
+        ? `game:${gameId}`
+        : `entry:${entry.id}`;
+}
+
+/** Every entry of `entries` asked back against the store with its unit left
+ *  out, by the contract's reference answer at `k` neighbours. An entry the
+ *  rest of the store proposes nothing for yields no sample. */
+export function playbookLeaveOneOutSamples(
+    entries: readonly PlaybookEntry[],
+    k: number
+): PlaybookCalibrationSample[] {
+    const units = entries.map(playbookLeaveOutUnit);
+    const out: PlaybookCalibrationSample[] = [];
+    for (let i = 0; i < entries.length; i++) {
+        const entry = entries[i];
+        const rest = entries.filter((_, j) => units[j] !== units[i]);
+        if (rest.length === 0) continue;
+        const answer = playbookReferenceAnswer(
+            playbookRequestOf(
+                entry.vectors.position,
+                entry.vectors.candidates,
+                k
+            ),
+            rest
+        );
+        if (answer.proposal === null || answer.confidence === null) continue;
+        let nearest = Infinity;
+        for (let c = 0; c < answer.candidates.length; c++) {
+            const support = answer.candidates[c].support;
+            for (let j = 0; j < support.length; j++) {
+                if (support[j].distance < nearest)
+                    nearest = support[j].distance;
+            }
+        }
+        out.push({
+            entryId: entry.id,
+            confidence: answer.confidence,
+            candidates: entry.candidates.length,
+            right: entry.rightIndexes.includes(answer.proposal),
+            nearestDistance: nearest,
+        });
+    }
+    return out;
+}
+
+/** Logistic regression of `right` on `[1, ln(confidence), ln(candidates)]`
+ *  by Newton's method, ridge `PLAYBOOK_CALIBRATION_RIDGE` on the slopes.
+ *  Deterministic: a fixed start, a fixed iteration cap, one summation
+ *  order. A sample of no confidence carries no `ln` and is dropped. */
+export function fitPlaybookCurve(
+    samples: readonly PlaybookCalibrationSample[]
+): { intercept: number; slope: number; candidatesSlope: number } {
+    const rows = samples
+        .filter((s) => s.confidence > 0 && s.candidates >= 1)
+        .map((s) => ({
+            x: [1, Math.log(s.confidence), Math.log(s.candidates)],
+            y: s.right ? 1 : 0,
+        }));
+    let w = [0, 0, 0];
+    if (rows.length === 0)
+        return { intercept: 0, slope: 0, candidatesSlope: 0 };
+    for (let iter = 0; iter < 100; iter++) {
+        const g = [0, 0, 0];
+        const h = [
+            [0, 0, 0],
+            [0, 0, 0],
+            [0, 0, 0],
+        ];
+        for (let i = 0; i < rows.length; i++) {
+            const { x, y } = rows[i];
+            const p = sigmoid(w[0] * x[0] + w[1] * x[1] + w[2] * x[2]);
+            const r = p * (1 - p);
+            for (let a = 0; a < 3; a++) {
+                g[a] += (p - y) * x[a];
+                for (let b = 0; b < 3; b++) h[a][b] += r * x[a] * x[b];
+            }
+        }
+        for (let a = 1; a < 3; a++) {
+            g[a] += PLAYBOOK_CALIBRATION_RIDGE * w[a];
+            h[a][a] += PLAYBOOK_CALIBRATION_RIDGE;
+        }
+        // A degenerate column (every sample at one candidate count) leaves
+        // `h` singular: a tiny diagonal keeps the step defined, and the
+        // ridge holds that slope at 0.
+        for (let a = 0; a < 3; a++) h[a][a] += 1e-12;
+        const step = solve3(h, g);
+        w = [w[0] - step[0], w[1] - step[1], w[2] - step[2]];
+        if (Math.max(...step.map(Math.abs)) < 1e-10) break;
+    }
+    return { intercept: w[0], slope: w[1], candidatesSlope: w[2] };
+}
+
+/** `h⁻¹ g` for a symmetric 3×3 `h`, by Gaussian elimination with partial
+ *  pivoting. */
+function solve3(h: number[][], g: number[]): number[] {
+    const m = h.map((row, i) => [...row, g[i]]);
+    for (let c = 0; c < 3; c++) {
+        let pivot = c;
+        for (let r = c + 1; r < 3; r++) {
+            if (Math.abs(m[r][c]) > Math.abs(m[pivot][c])) pivot = r;
+        }
+        [m[c], m[pivot]] = [m[pivot], m[c]];
+        for (let r = c + 1; r < 3; r++) {
+            const f = m[r][c] / m[c][c];
+            for (let k = c; k < 4; k++) m[r][k] -= f * m[c][k];
+        }
+    }
+    const x = [0, 0, 0];
+    for (let r = 2; r >= 0; r--) {
+        let sum = m[r][3];
+        for (let k = r + 1; k < 3; k++) sum -= m[r][k] * x[k];
+        x[r] = sum / m[r][r];
+    }
+    return x;
+}
+
+/** The store's curve: the leave-one-out samples at `k`, fitted. */
+export function fitPlaybookCalibration(
+    entries: readonly PlaybookEntry[],
+    k: number
+): { calibration: PlaybookCalibration; samples: PlaybookCalibrationSample[] } {
+    const samples = playbookLeaveOneOutSamples(entries, k);
+    const curve = fitPlaybookCurve(samples);
+    return {
+        calibration: {
+            schema: PLAYBOOK_CALIBRATION_SCHEMA,
+            contract: PLAYBOOK_CONTRACT_VERSION,
+            k,
+            ...curve,
+            counts: {
+                entries: entries.length,
+                units: new Set(entries.map(playbookLeaveOutUnit)).size,
+                answered: samples.length,
+                right: samples.filter((s) => s.right).length,
+            },
+            catalogueVersions: [
+                ...new Set(entries.map((e) => e.catalogueVersion)),
+            ].sort(),
+        },
+        samples,
+    };
+}
+
+/** A calibration read back from its file, refused unless it is this
+ *  module's layout for this contract. */
+export function playbookCalibrationOfText(
+    text: string,
+    name: string
+): PlaybookCalibration {
+    let value: unknown;
+    try {
+        value = JSON.parse(text);
+    } catch {
+        throw new Error(`${name}: not JSON`);
+    }
+    const c = value as Partial<PlaybookCalibration> | null;
+    if (!c || typeof c !== "object") throw new Error(`${name}: not a curve`);
+    if (c.schema !== PLAYBOOK_CALIBRATION_SCHEMA) {
+        throw new Error(
+            `${name}: schema ${String(c.schema)}, expected ${PLAYBOOK_CALIBRATION_SCHEMA}`
+        );
+    }
+    if (c.contract !== PLAYBOOK_CONTRACT_VERSION) {
+        throw new Error(
+            `${name}: fitted under contract ${String(c.contract)}, this build reads ${PLAYBOOK_CONTRACT_VERSION} — fit it again (playbook:export)`
+        );
+    }
+    const fields = ["intercept", "slope", "candidatesSlope"] as const;
+    for (let f = 0; f < fields.length; f++) {
+        const field = fields[f];
+        if (typeof c[field] !== "number" || !Number.isFinite(c[field])) {
+            throw new Error(`${name}: ${field} is not a finite number`);
+        }
+    }
+    if (typeof c.k !== "number" || !Number.isInteger(c.k) || c.k < 1) {
+        throw new Error(`${name}: k is not a positive integer`);
+    }
+    return c as PlaybookCalibration;
+}
+
+/** One reliability row: proposals in a confidence band, how many were right,
+ *  and the curve's mean probability there. */
+export type PlaybookReliabilityRow = {
+    from: number;
+    to: number;
+    proposals: number;
+    right: number;
+    meanFitted: number;
+    meanPull: number;
+};
+
+/** The samples in `bands` equal-count confidence bands, each read against the
+ *  curve — what the research note prints beside the fit. */
+export function playbookReliability(
+    calibration: PlaybookCalibration,
+    samples: readonly PlaybookCalibrationSample[],
+    bands: number
+): PlaybookReliabilityRow[] {
+    const sorted = samples.slice().sort((a, b) => a.confidence - b.confidence);
+    const rows: PlaybookReliabilityRow[] = [];
+    for (let b = 0; b < bands; b++) {
+        const slice = sorted.slice(
+            Math.floor((b * sorted.length) / bands),
+            Math.floor(((b + 1) * sorted.length) / bands)
+        );
+        if (slice.length === 0) continue;
+        let fitted = 0;
+        let pull = 0;
+        for (let i = 0; i < slice.length; i++) {
+            const s = slice[i];
+            fitted += playbookFittedProbability(
+                calibration,
+                s.confidence,
+                s.candidates
+            );
+            pull += playbookPull(calibration, s.confidence, s.candidates);
+        }
+        rows.push({
+            from: slice[0].confidence,
+            to: slice[slice.length - 1].confidence,
+            proposals: slice.length,
+            right: slice.filter((s) => s.right).length,
+            meanFitted: fitted / slice.length,
+            meanPull: pull / slice.length,
+        });
+    }
+    return rows;
+}

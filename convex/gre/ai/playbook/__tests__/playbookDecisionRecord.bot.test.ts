@@ -14,8 +14,8 @@ import {
     type SearchVariant,
 } from "../../searchVariant";
 import { ABSENT_PLAYBOOK } from "../consult";
-import { inMemoryPlaybook } from "../inMemory";
 import {
+    fullPullPlaybook,
     bearsKey,
     entryProposing,
     rootMoves,
@@ -27,7 +27,7 @@ afterEach(() => setRootDecisionSink(null));
 describe("Playbook decision record and DecisionTrace", () => {
     function consult(weight: number) {
         const { state, botId } = rootMoves(THREE_CREATURES);
-        const playbook = inMemoryPlaybook([
+        const playbook = fullPullPlaybook([
             entryProposing(THREE_CREATURES, {
                 kind: "cast-spell",
                 card: "Grizzly Bears",

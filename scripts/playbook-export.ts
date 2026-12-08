@@ -15,6 +15,12 @@
 // Playbook-side records a ruling admits (`selectAdmittedDesignated`); the
 // engine half re-checks each before lowering it. Without `--rulings` no
 // record is read: none reaches an export unmoderated.
+//
+// THE CURVE (issue #12048, ADR 0187 Amendment III). Every export fits the
+// store's confidence → probability curve again, over its own entries plus the
+// `--store` files (the lowered Synthetic Verdicts), each entry asked back with
+// its game left out, and writes it beside the entries
+// (`<out>.calibration.json`). No exam Verdict is read.
 import { spawnSync } from "node:child_process";
 import {
     existsSync,
@@ -31,6 +37,7 @@ import {
     formatPlaybookExport,
     isInsideCheckout,
     parsePlaybookExportArgs,
+    playbookCalibrationPathOf,
     type DesignatedExportCounts,
     type PlaybookExportSummary,
 } from "./lib/playbook-export";
@@ -61,6 +68,11 @@ async function main(): Promise<void> {
         throw new Error(
             `${out} is inside the checkout: the Playbook is not published with the code (ADR 0187)`
         );
+    }
+    const calibrationOut = playbookCalibrationPathOf(out);
+    const store = (args.store ?? []).map((f) => resolve(f));
+    for (const f of store) {
+        if (!existsSync(f)) throw new Error(`no store entries file at ${f}`);
     }
     const version = catalogueVersion(root);
     const dir = mkdtempSync(join(tmpdir(), "playbook-export-"));
@@ -106,6 +118,8 @@ async function main(): Promise<void> {
                 PLAYBOOK_EXPORT_OUT: out,
                 PLAYBOOK_EXPORT_SUMMARY: summaryPath,
                 PLAYBOOK_CATALOGUE_VERSION: version,
+                PLAYBOOK_EXPORT_CALIBRATION: calibrationOut,
+                PLAYBOOK_EXPORT_STORE: store.join(","),
                 ...designatedEnv,
             },
         }

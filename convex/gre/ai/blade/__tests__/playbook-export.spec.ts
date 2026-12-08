@@ -12,16 +12,29 @@
 // entry (`designatedEntryOf`, which refuses again an exam-side record or one
 // no admitting ruling names — issue #11718).
 //
+// THE CURVE (issue #12048). With PLAYBOOK_EXPORT_CALIBRATION=<path> it fits
+// the store's confidence → probability curve over every entry it wrote plus
+// those of PLAYBOOK_EXPORT_STORE (comma-separated entries files, the lowered
+// Synthetic Verdicts), each asked back with its game left out
+// (`fitPlaybookCalibration`), and writes it there.
+//
 // Env: PLAYBOOK_EXPORT_OUT=<path> (required), PLAYBOOK_EXPORT_SUMMARY=<path>
 // (required), PLAYBOOK_CATALOGUE_VERSION=<hash>,
-// PLAYBOOK_EXPORT_DESIGNATED=<path>. Unset — every
+// PLAYBOOK_EXPORT_DESIGNATED=<path>, PLAYBOOK_EXPORT_CALIBRATION=<path>,
+// PLAYBOOK_EXPORT_STORE=<path>[,…]. Unset — every
 // `bun run test:blade` — it skips. Behaviour is asserted in
 // `playbook/__tests__/*.bot.test.ts`.
 import { describe, expect, it } from "vitest";
 import { BLADE_SCENARIOS } from "../registry";
 import { committedVerdictCorpus } from "../../__tests__/committedVerdictCorpus.fixture";
 import { heldOutVerdicts, testPositionKeysOf } from "../../verdicts";
+import {
+    fitPlaybookCalibration,
+    playbookReliability,
+} from "../../playbook/calibration";
 import { playbookJsonLines } from "../../playbook/contract";
+import { playbookEntriesOfFiles } from "../../playbook/entriesFile";
+import { DEFAULT_PLAYBOOK_NEIGHBOURS } from "../../playbook/inMemory";
 import type { DesignatedDecision } from "../../playbook/designated";
 import { designatedEntryOf } from "../../playbook/designatedEntry";
 import { playbookEntryOf, type PlaybookRefusal } from "../../playbook/entry";
@@ -88,6 +101,14 @@ describe.runIf(Boolean(OUT && SUMMARY))("playbook export — engine half", () =>
             else designatedRefusals.push(out);
         }
         fs.writeFileSync(OUT as string, playbookJsonLines(entries));
+        const calibration = ENV.PLAYBOOK_EXPORT_CALIBRATION
+            ? fitStoreCurve(
+                  entries,
+                  (ENV.PLAYBOOK_EXPORT_STORE ?? "").split(",").filter(Boolean),
+                  ENV.PLAYBOOK_EXPORT_CALIBRATION,
+                  fs
+              )
+            : undefined;
         fs.writeFileSync(
             SUMMARY as string,
             JSON.stringify({
@@ -96,6 +117,7 @@ describe.runIf(Boolean(OUT && SUMMARY))("playbook export — engine half", () =>
                 playbookSide: playbookSide.length,
                 entries: ownerEntries,
                 refusals,
+                ...(calibration ? { calibration } : {}),
                 ...(designated === null
                     ? {}
                     : {
@@ -109,3 +131,41 @@ describe.runIf(Boolean(OUT && SUMMARY))("playbook export — engine half", () =>
         expect(ownerEntries + refusals.length).toBe(playbookSide.length);
     }, 3_600_000);
 });
+
+/** Fit the curve over `own` plus the entries of `storeFiles`, write it to
+ *  `path`, and return what the report prints. An entry both exported here
+ *  and held in a store file (an earlier export passed back) is read once. */
+function fitStoreCurve(
+    own: readonly PlaybookEntry[],
+    storeFiles: readonly string[],
+    path: string,
+    fs: {
+        readFileSync: (p: string, e: "utf8") => string;
+        writeFileSync: (p: string, d: string) => void;
+    }
+) {
+    const held = playbookEntriesOfFiles(
+        storeFiles.map((name) => ({
+            name,
+            text: fs.readFileSync(name, "utf8"),
+        }))
+    );
+    const ids = new Set(own.map((e) => e.id));
+    const store = [...own, ...held.filter((e) => !ids.has(e.id))];
+    const { calibration, samples } = fitPlaybookCalibration(
+        store,
+        DEFAULT_PLAYBOOK_NEIGHBOURS
+    );
+    fs.writeFileSync(path, `${JSON.stringify(calibration, null, 2)}\n`);
+    return {
+        path,
+        storeEntries: store.length,
+        units: calibration.counts.units,
+        answered: calibration.counts.answered,
+        right: calibration.counts.right,
+        intercept: calibration.intercept,
+        slope: calibration.slope,
+        candidatesSlope: calibration.candidatesSlope,
+        bands: playbookReliability(calibration, samples, 5),
+    };
+}

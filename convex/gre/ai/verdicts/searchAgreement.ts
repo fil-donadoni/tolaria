@@ -79,6 +79,10 @@ export type VerdictPlaybookReading = {
     nearestDistance: number | null;
     /** Entries supporting the proposed move. */
     support: number;
+    /** The answer's confidence and the proposal's pull off the store's
+     *  fitted curve (issue #12048); `null` with no proposal. */
+    confidence: number | null;
+    pull: number | null;
     /** Wall-clock milliseconds the question took, in memory. */
     ms: number;
     /** Per seed: the search's pick is the proposed move. */
@@ -101,7 +105,8 @@ export function searchVerdict(
     // ADR 0187 — a Playbook to read the position with. It is asked once,
     // before any seed, and its proposal is read against the verdict and each
     // seed's pick. The SEARCH is handed it only when the run's weights give
-    // it a pull (`playbookRootWeight` above 0, a search variant): at 0 the
+    // it a say (`playbookRootWeight` or `playbookNearTie` above 0, a search
+    // variant): at 0 both, the
     // searches are today's, byte for byte, and the reading is beside them.
     playbook?: Playbook
 ): VerdictSearchRow {
@@ -122,9 +127,10 @@ export function searchVerdict(
         return { ...base, timing, error: pairs.error };
     }
 
+    const resolved = resolveEvalWeights(getSearchVariant());
     const steer =
         playbook !== undefined &&
-        resolveEvalWeights(getSearchVariant()).playbookRootWeight > 0;
+        (resolved.playbookRootWeight > 0 || resolved.playbookNearTie > 0);
     let reading: VerdictPlaybookReading | undefined;
     let proposedMove: Move | null = null;
     let agreed = 0;
@@ -222,6 +228,8 @@ function askPlaybook(
             agrees: index >= 0 && agreesWithVerdict(verdict, index),
             nearestDistance: move ? (proposal?.nearestDistance ?? null) : null,
             support: move ? (proposal?.support.length ?? 0) : 0,
+            confidence: move ? (proposal?.confidence ?? null) : null,
+            pull: move ? (proposal?.pull ?? null) : null,
             ms: Math.round(ms * 10) / 10,
             pickIsProposal: [],
         },

@@ -32,6 +32,14 @@
 // The proposal is the candidate with the highest vote, then the lowest summed
 // distance, then the lowest index; `null` when no entry is near.
 //
+//   5. THE CONFIDENCE of the proposal (contract 3, issue #12048): each of its
+//      supporters, nearest first, adds its vote times how well its right move
+//      maps onto the candidate — `1 / (1 + distance) · (1 − moveDistance / 2)`
+//      (`playbookSupportConfidence`), so a near entry whose move points the
+//      same way adds about 1 and a far or crooked one about 0. `null` with no
+//      proposal. It is a reading, not a probability: what it is worth is the
+//      store's fitted curve (`./calibration`).
+//
 // EXACT ON BOTH SIDES. Counts are whole numbers, so every L1, dot product and
 // squared norm is an exact `f64` whatever the summation order while it stays
 // below 2^53 (counts below about 2^26 — every count a board holds); the cosine
@@ -47,8 +55,9 @@ import type { NamedVector, PlaybookEntry } from "./types";
 
 /** The layout of a request and an answer, and the answer's definition.
  *  Bumped on any change of either: 2 = the direction mapping and the
- *  inverse-distance vote (ADR 0187 Amendment I). */
-export const PLAYBOOK_CONTRACT_VERSION = 2;
+ *  inverse-distance vote (ADR 0187 Amendment I); 3 = the proposal's
+ *  confidence (ADR 0187 Amendment III, issue #12048). */
+export const PLAYBOOK_CONTRACT_VERSION = 3;
 
 /** The distance the reference reads positions by (unweighted L1). */
 export const PLAYBOOK_REFERENCE_METRIC = "l1-unweighted";
@@ -76,6 +85,9 @@ export type PlaybookAnswer = {
     candidates: { index: number; support: PlaybookSupport[] }[];
     /** The candidate the neighbours propose, or `null`. */
     proposal: number | null;
+    /** The proposal's confidence (`playbookSupportConfidence` over its
+     *  support), `null` exactly when `proposal` is. */
+    confidence: number | null;
 };
 
 /** The request for a position and its candidates' after-states. */
@@ -150,6 +162,27 @@ export function changeCosineDistance(a: NamedVector, b: NamedVector): number {
 /** One supporter's vote: `1 / (1 + distance)`. */
 export function playbookVote(distance: number): number {
     return 1 / (1 + distance);
+}
+
+/** How well a neighbour's right move maps onto the candidate it supports:
+ *  `1 − moveDistance / 2`, 1 for the same direction, 0 for the opposite. */
+export function playbookDirectionMatch(moveDistance: number): number {
+    return 1 - moveDistance / 2;
+}
+
+/** The confidence of a proposal (point 5 of the reference): over its
+ *  support, nearest first as the answer lists it, the sum of each
+ *  supporter's vote times its direction match. 0 for no support. */
+export function playbookSupportConfidence(
+    support: readonly { distance: number; moveDistance: number }[]
+): number {
+    let confidence = 0;
+    for (let s = 0; s < support.length; s++) {
+        confidence +=
+            playbookVote(support[s].distance) *
+            playbookDirectionMatch(support[s].moveDistance);
+    }
+    return confidence;
 }
 
 /** `after − before`, by column name, zeros omitted, sorted by name. */
@@ -256,23 +289,26 @@ export function playbookReferenceAnswer(
             proposalSum = sum;
         }
     }
+    const candidates = support.map((list, index) => ({
+        index,
+        support: list
+            .slice()
+            .sort(
+                (a, b) =>
+                    a.distance - b.distance ||
+                    (a.entryId < b.entryId ? -1 : a.entryId > b.entryId ? 1 : 0)
+            ),
+    }));
     return {
         contract: PLAYBOOK_CONTRACT_VERSION,
-        candidates: support.map((list, index) => ({
-            index,
-            support: list
-                .slice()
-                .sort(
-                    (a, b) =>
-                        a.distance - b.distance ||
-                        (a.entryId < b.entryId
-                            ? -1
-                            : a.entryId > b.entryId
-                              ? 1
-                              : 0)
-                ),
-        })),
+        candidates,
         proposal,
+        // Summed over the answer's own order (distance, then entry id), the
+        // one order the service sums it in.
+        confidence:
+            proposal === null
+                ? null
+                : playbookSupportConfidence(candidates[proposal].support),
     };
 }
 
@@ -306,7 +342,9 @@ export function playbookContractText(fixture: PlaybookContractFixture): string {
 }
 
 /** The proposal a contract answer makes, or `null` when it makes none. The
- *  nearest distance is read over every neighbour, supporting or not. */
+ *  nearest distance is read over every neighbour, supporting or not. Its
+ *  pull is 0: only the store's fitted curve gives one
+ *  (`calibratedProposalOfAnswer`, `./calibration`). */
 export function proposalOfAnswer(
     answer: PlaybookAnswer
 ): PlaybookProposal | null {
@@ -324,5 +362,8 @@ export function proposalOfAnswer(
         index: answer.proposal,
         nearestDistance: nearest,
         support: row.support.slice(),
+        confidence: answer.confidence ?? playbookSupportConfidence(row.support),
+        candidateCount: answer.candidates.length,
+        pull: 0,
     };
 }

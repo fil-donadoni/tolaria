@@ -13,9 +13,13 @@ import {
     type VerdictSearchRow,
 } from "../../verdicts";
 import { LADDER_VARIANTS, setSearchVariant } from "../../searchVariant";
-import { inMemoryPlaybook } from "../inMemory";
 import { playbookEntriesOfFiles } from "../entriesFile";
-import { entryProposing, SEEDS, THREE_CREATURES } from "./playbook.fixture";
+import {
+    fullPullPlaybook,
+    entryProposing,
+    SEEDS,
+    THREE_CREATURES,
+} from "./playbook.fixture";
 
 const BUDGET = { iterations: THREE_CREATURES.budget.iterations, seeds: SEEDS };
 
@@ -28,7 +32,7 @@ function dorkVerdict(): Verdict {
 
 /** A Playbook whose only entry proposes the Grizzly Bears there. */
 function bearsPlaybook() {
-    return inMemoryPlaybook([
+    return fullPullPlaybook([
         entryProposing(THREE_CREATURES, {
             kind: "cast-spell",
             card: "Grizzly Bears",
@@ -86,6 +90,8 @@ describe("the Playbook reading's report", () => {
                 agrees: true,
                 nearestDistance: 3,
                 support: 2,
+                confidence: 0.5,
+                pull: 0,
                 ms: 4,
                 pickIsProposal: [true, false],
             }),
@@ -94,6 +100,8 @@ describe("the Playbook reading's report", () => {
                 agrees: false,
                 nearestDistance: null,
                 support: 0,
+                confidence: null,
+                pull: null,
                 ms: 2,
                 pickIsProposal: [false, false],
             }),
