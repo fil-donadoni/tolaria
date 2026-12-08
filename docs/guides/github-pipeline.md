@@ -138,13 +138,16 @@ by `bun run runner prune [--dry-run]`.
   `KeepAlive` restarts it when it dies, and it runs `run.sh` **under
   [`caffeinate -i -s`](#g-caffeinate)**: a sleeping MacBook fails every job in
   flight. Log: `~/.cache/tolaria/gh-runner/<name>.log`.
-- **The `lane` runner is `ProcessType` Interactive**, every other role
-  Standard (issue #7925). A Standard agent is scheduled below the owner's
-  apps, level with every other runner, so health's `test` step used to
-  compete on equal terms with the Bot-play replay and the passes. A runner
-  installed before issue #7925 has no `ProcessType`: re-run
-  `bun run runner install` once the `lane` runner is idle (it restarts the
-  idle runners).
+- **The `lane` runner is `ProcessType` Interactive, `pass` runners
+  Background**, every other role Standard (issue #7925, issue #12057). A
+  Standard agent is scheduled below the owner's apps, level with every other
+  runner, so health's `test` step used to compete on equal terms with the
+  Bot-play replay and the passes. A Background agent runs on the efficiency
+  cores only, I/O-throttled, so AFK passes never take the performance cores
+  from the owner's hand-run sessions or the lane (ADR 0156 Amendment X). A
+  runner installed before a level changed keeps its old one: re-run
+  `bun run runner install` once the runners are idle (it restarts the idle
+  runners).
 - **`convex dev` becomes a launchd agent** too, the
   [Convex agent](#g-convex-agent) `com.tolaria.convex`
   (`scripts/runner-units/com.tolaria.convex.plist`): `convex dev --local` in

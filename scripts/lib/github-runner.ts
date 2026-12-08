@@ -145,11 +145,22 @@ export function systemdRunnerUnit(name: string): string {
  * (load 40–110), 4 CPU-bound processes run as a LaunchAgent: 5.7–6.6 s alone
  * and 8.3–11.1 s beside a Standard 4-thread spinner when Standard;
  * 2.4–2.5 s with or without the spinner when Interactive. `lane` (the
- * merge's and the verdict's gates, ADR 0160) is Interactive. Every other
- * role is Standard, written explicitly.
+ * merge's and the verdict's gates, ADR 0160) is Interactive.
+ *
+ * `pass` is Background (issue #12057, ADR 0156 Amendment X): the owner's
+ * hand-run sessions outrank AFK work. On Apple Silicon a Background job is
+ * confined to the efficiency cores and I/O-throttled, so the passes cannot
+ * take the performance cores from the owner's terminal or the lane. On
+ * 2026-12-07 six passes started together and two queue lanes took 1 h 53 and
+ * 2 h 08 instead of 6–25 min. Every other role is Standard, written
+ * explicitly.
  */
-export function processTypeFor(role: RunnerRole): "Interactive" | "Standard" {
-    return role === "lane" ? "Interactive" : "Standard";
+export function processTypeFor(
+    role: RunnerRole
+): "Interactive" | "Standard" | "Background" {
+    if (role === "lane") return "Interactive";
+    if (role === "pass") return "Background";
+    return "Standard";
 }
 
 /** A runner's plist: the per-runner placeholders first, then the shared
