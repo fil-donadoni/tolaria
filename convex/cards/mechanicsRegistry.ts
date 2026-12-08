@@ -56,6 +56,8 @@
 // Ward cycle, a protection Aura, not the modern templated keyword). Its row
 // stays `status: "planned"`, unchanged.
 
+import type { CardDefinition } from "./types";
+
 export type MechanicKind =
     | "keyword-ability"
     | "keyword-action"
@@ -110,6 +112,58 @@ export type MechanicKind =
     | "deck-construction";
 export type MechanicStatus = "implemented" | "planned" | "out-of-scope";
 
+/** One `CardDefinition` field a keyword's enforcement lives in. A bare field
+ *  name is satisfied by a present, non-empty value (`undefined`, `false` and
+ *  `[]` are absent). The `entersWith` form further demands an entry counter
+ *  whose `count` is the named value — the CR 614.1c replacement that IS the
+ *  keyword (`"sunburst"`, `"X"`), not merely some entry counter. */
+export type KeywordFieldRequirement =
+    | keyof CardDefinition
+    | { readonly field: "entersWith"; readonly counterCount: string };
+
+/** How an `implemented` keyword ability (CR 702) is enforced — data a guard
+ *  checks, never `binding` prose (issue #12102). A `staticAbilities` string
+ *  is enforcement only when something reads it; for a keyword whose string is
+ *  a label, the behaviour lives in a `CardDefinition` field, and a definition
+ *  carrying the label without the field ships the keyword inert.
+ *
+ *  - `reads-string`: the engine branches on the string at runtime (flying,
+ *    trample, persist) — the string alone is the whole keyword.
+ *  - `expanded`: the `getDefinition` keyword expansion named `by`
+ *    (`convex/cards/registry.ts`) builds the enforcing fields; `fields` is
+ *    what the RESOLVED definition must then carry, which proves the
+ *    expansion ran and yielded them.
+ *  - `requires-fields`: the author writes the enforcing fields; `fields` is
+ *    what a definition carrying the keyword must have.
+ *
+ *  Enforced catalogue-wide in `__tests__/mechanicsRegistry.test.ts`. */
+export type KeywordEnforcement =
+    | { readonly kind: "reads-string" }
+    | {
+          readonly kind: "expanded";
+          readonly by: string;
+          readonly fields: readonly KeywordFieldRequirement[];
+      }
+    | {
+          readonly kind: "requires-fields";
+          readonly fields: readonly KeywordFieldRequirement[];
+      };
+
+const READS_STRING: KeywordEnforcement = { kind: "reads-string" };
+
+function expandedBy(
+    by: string,
+    ...fields: KeywordFieldRequirement[]
+): KeywordEnforcement {
+    return { kind: "expanded", by, fields };
+}
+
+function requiresFields(
+    ...fields: KeywordFieldRequirement[]
+): KeywordEnforcement {
+    return { kind: "requires-fields", fields };
+}
+
 export interface MechanicRow {
     /** Canonical lowercase kebab-case id, derived from the CR keyword name
      *  (e.g. "First Strike" -> "first-strike"). Unique across the registry
@@ -139,6 +193,9 @@ export interface MechanicRow {
      *  the FULL declared string. A row may have `binding`, `bindingPattern`,
      *  or both. */
     bindingPattern?: RegExp;
+    /** How the keyword is enforced — required on every `implemented`
+     *  `keyword-ability` row (see {@link KeywordEnforcement}). */
+    enforcement?: KeywordEnforcement;
     /** Freeform note: why out-of-scope, what's simplified, a known gap. */
     note?: string;
 }
@@ -774,6 +831,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.2",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "deathtouch",
         note: "markDeathtouchDamage at every damage sink + checkDeathtouchDestroySBA (sba.ts)",
     },
@@ -784,6 +842,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.3",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "defender",
         note: "combatRegistry.ts AttackRestrictionRule",
     },
@@ -794,6 +853,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.4",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "double strike",
         note: "phases.ts combat-damage-step ordering",
     },
@@ -804,6 +864,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.5",
         status: "implemented",
+        enforcement: requiresFields("targetRequirement"),
         binding:
             "TargetRequirement + attach/finalizeSpellResolution legality checks",
     },
@@ -814,6 +875,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.6",
         status: "implemented",
+        enforcement: requiresFields("activatedAbilities"),
         binding: "Equipment activatedAbilities cost pattern + attach system",
     },
     // 702.7 First Strike
@@ -823,6 +885,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.7",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "first strike",
         note: "phases.ts combat-damage-step ordering",
     },
@@ -833,6 +896,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.8",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "flash",
         note: "constants.ts canCastAtInstantSpeed",
     },
@@ -843,6 +907,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.9",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "flying",
         note: "combatRegistry.ts EvasionRule",
     },
@@ -853,6 +918,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.10",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "haste",
         note: 'HONOURED (issue #730): `validateAttackerEligibility` (combat.ts) bypasses the `isSummoningSick` attack restriction when `staticAbilities` includes "haste" — both natively-declared haste and haste granted for a duration (`grantAbility` appends to `staticAbilities`; Ray of Command / Magus of the Unseen grant it to a freshly-stolen permanent). `haste` is also an AI-eval heuristic weight (evaluate.ts). Not yet wired for the "can activate {T} abilities the turn it enters" clause of CR 702.10c — attack-eligibility only.',
     },
@@ -863,6 +929,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.11",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "hexproof",
         note: "HONOURED (issue #958): CR 702.11b — permanentGuard.ts bridges the `hexproof` staticAbilities string to the shroud `cantBeTargeted` targeting-legality path, narrowed to opponent-controlled sources (the source's controllerId ≠ the permanent's controllerId). Gated in rules.ts getLegalTargets and game.ts selectTarget (server-authoritative) and mirrored client-side in src/lib/targeting.ts so an opponent's targeted spell greys the permanent while the controller's own can still target it. Reads the instance's effective (materialized) staticAbilities, so a dynamically-granted hexproof is honoured like a printed one.",
     },
@@ -873,6 +940,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.11d",
         status: "implemented",
+        enforcement: READS_STRING,
         binding:
             "gre/hexproofQuality.ts (parseHexproofQuality) + gre/permanentGuard.ts isGuardedAgainst",
         bindingPattern:
@@ -886,6 +954,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.12",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "indestructible",
         note: "state.ts destroyWithReplacements + SBA 704.5g skip; always granted dynamically via a keyword-grant staticEffect, never declared literally",
     },
@@ -896,6 +965,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.13",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "intimidate",
         note: "combatRegistry.ts EvasionRule — blocked only by artifact creatures and/or creatures sharing a colour with it, both colours read at layer 5",
     },
@@ -906,6 +976,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.14",
         status: "implemented",
+        enforcement: READS_STRING,
         binding:
             "convex/gre/combatRegistry.ts (EvasionRule per landwalk variant)",
         bindingPattern:
@@ -919,6 +990,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.15",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "lifelink",
         note: "CR 702.15b — damage dealt by a lifelink source gains its controller that much life, simultaneously with the damage (CR 119.3). Wired at every damage sink via applyLifelinkLifeGain (state.ts): combat (phases.ts applyOneCombatDamage — player + permanent), permanent-source non-combat (dealDamageFromPermanentToPlayer, markDamageFromPermanentSource), and stack-item damage (SpellContext.dealDamage). Reads the source's effective (layer-6-materialized) staticAbilities. Life gain flows through gainLifeEmitting, emitting LIFE_GAINED.",
     },
@@ -929,6 +1001,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.16",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "convex/gre/protection.ts",
         bindingPattern: /^protection from /,
         note: 'dedicated convex/gre/protection.ts module, covering EVERY CR 702.16 clause — can\'t be Targeted (702.16b), Enchanted (702.16c), Equipped (702.16d), Damaged (702.16e), Blocked (702.16f). FIVE quality families are parsed by the one total, fail-closed `parseProtectionQuality`: the COLOUR/colourless form "protection from <colour>" (CR 702.16a, read through CR 612.6 colour-word text changes — Sleight of Mind); the PLAYER form "protection from each of your opponents" (CR 702.16k, issue #1748 — Figure of Fable), whose quality is re-derived live from the protected permanent\'s OWN controller so a control-change effect moves it with the permanent; and the CHARACTERISTIC form naming card types, supertypes and/or CR 205.3m creature SUBTYPES, "protection from legendary creatures" (CR 702.16a, issue #1120 — Tsabo Tavoc) and "protection from Kavu" (issue #2765 — Shoreline Raider; subtype words are closed against the vendored `CREATURE_SUBTYPES` table so a typo parses to null, and plurals resolve to the singular), matched against the source object\'s LIVE types/supertypes per 702.16a\'s CR 109.2 exception; and the SPELL-RESTRICTED ANY-COLOUR form "protection from spells that are one or more colors" (CR 702.16a, issue #2296 — Emrakul, the Aeons Torn), the only family whose quality is a CONJUNCTION of two dimensions: the source must BE a spell (CR 112.1/113.3 — never a permanent, a blocker, or an ability of a coloured permanent) AND have at least one colour (CR 105.2), which is why `ProtectionSourceView.isSpell` is a REQUIRED boolean every consult site must state. The first four flow through the SAME `isProtectedFrom(target, ProtectionSourceView)` predicate, which every consumer reads: `getLegalTargets` (offered set) and the `selectTarget` mutation (accepted set) so they can never diverge, plus the client click gate `src/lib/targeting.ts`; `dealDamage`/`markDamageFromPermanentSource`/`applyAllCombatDamage` (702.16e); `validateBlockerEligibility` (702.16f); the aura attach + `checkAuraAttachmentSBA` fall-off pass (702.16c/704.5m); and `checkAttachmentSBA` (702.16d/704.5n). A protection string the parser cannot name returns null and fails a catalogue-wide CI guard (`gre/__tests__/protectionQuality.test.ts`) rather than shipping inert — a non-creature subtype or an unknown word is the unnameable shape. The FIFTH family is EVERYTHING, "protection from everything" (CR 702.16j, issue #2386 — Hexdrinker\'s LEVEL 8+ band): the only family that reads NO field of the source at all — protection from each object regardless of its characteristic values, and with no same-controller exception, so the protected permanent\'s own controller cannot target, enchant, equip, damage or block it either. Distinct from `setProtectionFromEverything`, the separate PLAYER-scoped protection The One Ring grants — CR 702.16j names both scopes ("A permanent or player with protection from everything"), and a player carries no staticAbilities[] to parse, so the two authorities stay separate.',
@@ -940,6 +1013,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.17",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "reach",
         note: "combatRegistry.ts EvasionRule — can block flying",
     },
@@ -950,6 +1024,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.18",
         status: "implemented",
+        enforcement: READS_STRING,
         binding:
             "permanent-guard staticEffect OR bare `staticAbilities` keyword string (gre/permanentGuard.ts isGuardedAgainst)",
         note: 'HONOURED (issue #959, gap closed): CR 702.18 — every printed-shroud card (Blastoderm nem/green.ts, Blurred Mongoose inv/green.ts, Spectral Cloak leg/blue.ts) pairs the `staticAbilities: ["shroud"]` reminder string with a `permanent-guard` staticEffect (`cantBeTargeted: true`), evaluated live by `isGuardedAgainst` and consumed by `rules.ts::getLegalTargets` + `game.ts::selectTarget` (server-authoritative) — the same "can\'t be the target of spells or abilities" path hexproof\'s controller-relative guard reuses, but unfiltered (blocks the permanent\'s own controller too, unlike hexproof). `isGuardedAgainst` ALSO bridges the bare `staticAbilities: ["shroud"]` keyword string directly (the `hasShroud` helper, mirroring the existing `hasHexproof` bridge for CR 702.11b), so a card that grants shroud DYNAMICALLY via `SpellContext.grantStaticAbility(target, "shroud", …)` — Homarid Warrior / Svyelunite Priest (fem/blue.ts), Sylvan Safekeeper (jud/green.ts), Blurred Mongoose\'s own activated ability (inv/green.ts), Skyshroud Blessing (pls/green.ts), the usg/green.ts grant — is now honoured live, unfiltered, the moment the string lands on `staticAbilities`, with no per-card `permanent-guard` staticEffect required. Previously (pre-fix) these appended only the bare keyword STRING with no paired guard and stayed inert; that gap is closed at the engine level in `permanentGuard.ts`, not per-card.',
@@ -961,6 +1036,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.19",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "trample",
         note: "phases.ts/state.ts excess-combat-damage carryover",
     },
@@ -971,6 +1047,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.20",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "vigilance",
         note: "phases.ts/moves.ts untap-step no-op-on-attack override",
     },
@@ -981,6 +1058,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.21",
         status: "implemented",
+        enforcement: expandedBy("expandWard", "triggeredAbilities"),
         bindingPattern:
             /^ward(?: \{[1-9]\d*\}|—pay [1-9]\d* life|—discard a card|—sacrifice a food|—sacrifice three nonland permanents)$/,
         binding:
@@ -994,6 +1072,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.22",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "banding",
         bindingPattern: /^bands with other:/,
         note: 'convex/gre/banding.ts — plain banding (702.22e) and the parametrized "bands with other [quality]" variant (702.22j, BANDS_WITH_OTHER_PREFIX)',
@@ -1005,6 +1084,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.23",
         status: "implemented",
+        enforcement: requiresFields("triggeredAbilities"),
         bindingPattern: /^rampage \d+$/,
         note: 'convex/cards/abilities/triggers/rampageTrigger.ts factory — "rampage N" static string is board-visible reminder data, rampageTrigger(N) is the enforcing triggered ability',
     },
@@ -1015,6 +1095,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.24",
         status: "implemented",
+        enforcement: requiresFields("cumulativeUpkeep"),
         binding: "cumulative-upkeep",
         note: "convex/cards/abilities/cumulativeUpkeep.ts (ADR 0042), used across ice/*.ts. ADR 0079 (issue #1933): the cost legs come from the shared `CostLegs` type in `convex/cards/types.ts` — one authority for both `AlternativeCost` (CR 118.9) and `MayPayCost` (CR 117.3a / 118.4). Legs are NESTED: `permanent: { action (return|sacrifice), filter, count }` (was the sibling `action`/`count`/`filter` trio on an alt cost, and `sacrifice: { filter, count }` on a may-pay), `hand: { action (exile|discard), requirements }` (was `handCost` / the filterless `discard`), `life` (was `payLife`), plus `mana` and `energy`. A non-mana cumulative-upkeep cost therefore declares `permanent` with a sacrifice action; the CR 702.24a \u00d7N repetition scales every leg (Polar Kraken, ice/blue.ts).",
     },
@@ -1025,6 +1106,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.25",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "flanking",
         note: "Issue #3994. convex/cards/abilities/flanking.ts: a triggered keyword derived from the live layer-6 `staticAbilities` multiset by `effectiveTriggeredAbilities` (gre/copy.ts), never expanded at `getDefinition`: Agility, Sidewinder Sliver and Jabari's Banner grant it at runtime, and each occurrence is one CR 702.25b instance. Fires per BLOCKERS_CONFIRMED pair; the body is the shipped `pump` Op on `$event.blockerId`.",
     },
@@ -1035,6 +1117,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.26",
         status: "implemented",
+        enforcement: READS_STRING,
         binding:
             "convex/gre/phasing.ts phasingTurnBasedAction + convex/gre/state.ts (phaseOutPermanent, phaseInBundle)",
         note: "CR 702.26a / 502.1 — the turn-based action of the untap step (`untapStep`, first entry only, never on a skipped step, CR 702.26m): the permanents with phasing read before anything phases in, so the toggle is simultaneous. A phased-out permanent lives in a `PhasedOutBundle`, off every battlefield array, which is what \"treated as though it does not exist\" (CR 702.26b) costs every reader; the rules that do reach it are named: the cleanup damage wipe (CR 514.2) and duration ticks (CR 702.26f). Host and attachments phase as one bundle, recursively (CR 702.26g); an attachment that would phase out both ways goes with the host (CR 702.26h); a directly-phased attachment keeps `attachedTo` and the attachment SBAs settle a host that is gone (CR 702.26i). The source's static effects stop applying as it phases out (CR 702.26b). Granted phasing (Teferi's Curse) reads the same `staticAbilities`, so it follows layer 6. Out of scope, because this engine plays two-player games only: CR 702.26k and 702.26n (a player leaving ends the game).",
@@ -1046,6 +1129,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.27",
         status: "implemented",
+        enforcement: requiresFields("buyback"),
         binding:
             "convex/game.ts (announceCast / finalizeTargetSelection — resolveBuybackChoice, foldBuybackCost) + convex/gre/state.ts (finalizeSpellResolution)",
         note: "Cost-system / keyword-cast capability (engine infra, NOT an Effect Script Op) — mirrors the Kicker plumbing (issue #692), scaled down since CR 702.27 has no Multikicker-style repeatable variant. `CardDefinition.buyback` (a plain ManaCost — the optional additional cost). `announceCast` accepts a `buyback` boolean, folds `buyback` into the pending mana cost via `foldBuybackCost` (mirrors `foldKickerCost`), threads it through `pendingTarget`/`pendingCast` as `buybackPaid`, and snapshots it on the StackItem. `finalizeSpellResolution` (`convex/gre/state.ts`) reads `item.buybackPaid` and routes the card to its owner's HAND instead of the graveyard as it resolves (CR 702.27a) — checked after a spell's own exile-self/shuffle-self-into-library resolution redirects, which take precedence. Used by Corpse Dance (`convex/cards/sets/tmp/black.ts`), the first — and so far only — SHIPPED buyback card: its reanimation clause (\"the TOP creature card of your graveyard\") was blocked on the deterministic top-of-graveyard selector, closed by issue #1967 (`EffectZonePositionSelector`, `moveZone`'s fifth shape), which unblocked the card and with it this keyword's first real consumer.",
@@ -1057,6 +1141,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.28",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "shadow",
         note: "combatRegistry.ts EvasionRule (attacker-has-shadow half, attacker-keyed like Fear/Flying) + combat.ts validateBlockerEligibility Pass 0d (the reverse half — a shadow BLOCKER can't block a non-shadow attacker — not expressible by the attacker-keyed EvasionRule shape). Issue #1156, Dauthi Voidwalker — first shadow creature shipped.",
     },
@@ -1067,6 +1152,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.29",
         status: "implemented",
+        enforcement: requiresFields("activatedAbilities"),
         binding: "cycling",
         note: 'Cost-system / keyword-cast capability (engine/cost infra, NOT an Effect Script Op): an activated ability usable only from the hand at instant speed (CR 702.29a-b). Modeled as a normal `useStack: true` activated ability declared via the `cyclingAbility(cost)` factory (convex/cards/abilities/cycling.ts): `activateFromHand: true` (new ActivatedAbility flag, twin of activateFromGraveyard) + `cost: { mana, discardThis: true, cyclingCost: true }` + `effects: [{ op: "draw", amount: 1 }]`. activateAbility locates the source in hand, gates on activateFromHand + ownership; the discard-this cost routes through discardToGraveyard (emitting CARD_DISCARDED, CR 701.9) so "whenever you discard" triggers fire (Marauding Mako). CR 702.29c/d (issue #2442): `cost.cyclingCost` — declared once on the shared `cyclingActivationShell`, so typecycling carries it too (702.29f) — rides to the choke point and marks the ONE CARD_DISCARDED event `cause: "cycling"`; a second event would make a "cycles or discards" ability fire twice, which 702.29d forbids. "When you cycle this card" is the `cycledTrigger(...)` template (same file), collected by collectTriggers from whatever zone the cycled card wound up in. Used by the IKO/SNC Triomes, Miscalculation, Unearth, Marauding Mako.',
     },
@@ -1081,6 +1167,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.29",
         status: "implemented",
+        enforcement: requiresFields("activatedAbilities"),
         binding:
             "convex/cards/abilities/cycling.ts typecyclingAbility (shares cyclingActivationShell with cyclingAbility)",
         // Parametrized keyword: the printed name carries the searched-for
@@ -1096,6 +1183,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.30",
         status: "implemented",
+        enforcement: requiresFields("echo"),
         binding: "echo",
         note: "convex/cards/abilities/echo.ts (CR 702.30) + `echoPending` instance flag (state.ts); ADR 0155 — a card declares the `echo: <cost>` FIELD (no `staticAbilities` string): `expandEchoCumulativeUpkeep` builds the trigger at the getDefinition seam and `armEchoOnArrival` arms the flag on every battlefield entry and control change. Used in usg/red.ts (Goblin Patrol). ADR 0079 (issue #1933): the cost legs come from the shared `CostLegs` type in `convex/cards/types.ts` — one authority for both `AlternativeCost` (CR 118.9) and `MayPayCost` (CR 117.3a / 118.4). Legs are NESTED: `permanent: { action: 'return' | 'sacrifice', filter, count }` (was the sibling `action`/`count`/`filter` trio on an alt cost, and `sacrifice: { filter, count }` on a may-pay), `hand: { action: 'exile' | 'discard', requirements }` (was `handCost` / the filterless `discard`), `life` (was `payLife`), plus `mana` and `energy`.",
     },
@@ -1106,6 +1194,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.31",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "horsemanship",
         note: "combatRegistry.ts EvasionRule — attacker-keyed only: CR 702.31b lets a horsemanship creature block anything, so unlike Shadow it owes no blocker-keyed check in validateBlockerEligibility. The client's block affordance reads the same rule through card-utils.ts (isHorsemanshipBarred).",
     },
@@ -1116,6 +1205,11 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.32",
         status: "implemented",
+        enforcement: expandedBy(
+            "expandFadingVanishing",
+            "entersWith",
+            "triggeredAbilities"
+        ),
         bindingPattern: /^fading \d+$/,
         note: 'convex/cards/abilities/fadingVanishing.ts — "fading N" static string expanded at the getDefinition seam (ADR 0054) into entersWith N fade counters + an upkeep remove-or-sacrifice trigger',
     },
@@ -1126,6 +1220,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.33",
         status: "implemented",
+        enforcement: requiresFields("kickers"),
         binding: "kicker",
         note: 'Cost-system / keyword-cast capability (engine infra, NOT an Effect Script Op). PLURAL and leg-based since ADR 0079 / issue #1937: CardDefinition.kickers is an ARRAY of KickerCost, each `CostLegs & { id, description, multi? }` — so a Kicker cost is an additional cost of ANY kind (CR 702.33a: mana / sacrifice-or-return a matching permanent / pay life / discard-or-exile from hand), and "Kicker {A} and/or {B}" is two INDEPENDENTLY payable Kickers on one spell. CardDefinition.kickedTargetRequirement still replaces targetRequirement when the spell was kicked at all. announceCast accepts a per-kicker `kickerPayments` record, validates it via resolveKickerPayments and gates the non-mana legs via canPayKickerLegs (convex/gre/kicker.ts), folds each paid Kicker\'s mana leg into the pending cost (foldKickerCosts), its life leg into pendingCast.payLife, and its permanent / hand legs into the cast\'s SINGLE sacrificeSelection / alternativeCostHandChoice pickers — permanent picks marked `explicit` so they are NEVER auto-picked (a forced pick is still information the caster must see). The record threads through pendingTarget/pendingCast and is snapshotted on the StackItem as kickerPayments; the TOTAL is always DERIVED (totalKickerCount), never stored beside it. SpellContext.getKickerCount() reads the derived total (DSL: { kickerCount: true }, `> 0` = was kicked) and getKickerPaidCount(id) reads one entry (DSL: { additionalCostPaid: "<id>" }, the per-Kicker intervening-if). Paying a Kicker also EMITS a `SPELL_KICKED` GameEvent (CR 702.33d, issue #1097) from the single cast choke point `emitSpellCastEvent` via buildSpellKickedEvents — one event PER KICK (a Multikicker paid N times is N kicks, CR 702.33d), never emitted for a spell COPY (CR 707.10 — a copy carries kickerPayments but is not cast). Backs "whenever a player kicks a spell" (Saproling Infestation). projectPublicState carries the card\'s kickers to the client; the cast-cost dialog renders one control per Kicker with its `description` legible before commit, offering only the ones affordableKickersForCard says are payable. Used by Overload, Bloodchief\'s Thirst, Burst Lightning, Tear Asunder, Consult the Star Charts. ADR 0085 / issue #2078: a kickers[] entry now carries a `keyword` discriminator (AdditionalCostKeyword, default "kicker") because several keywords share this cost half word for word (CR 702.175a Offspring), and the payment record is PARTITIONED BY KEYWORD at the write onto the StackItem — kickerPayments receives only the entries whose ADDITIONAL_COST_KEYWORDS row says countsAsKicked (CR 702.33d), the rest go to the sibling unkickedCostPayments. That is why none of the kicked-ness readers needs the card definition, including the client-side spellWasKicked filter, which only ever sees a slim stack item. A per-id question ({ additionalCostPaid: "<id>" }) reads ACROSS both records (additionalCostPaidCount).',
     },
@@ -1136,6 +1231,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.33e",
         status: "implemented",
+        enforcement: requiresFields("kickers"),
         binding:
             "convex/gre/kicker.ts (KickerCost.multi / kickerPayments — shared Kicker cost-system path)",
         note: "The Kicker variant that may be paid any number of times as the spell is cast. Since ADR 0079 it is a property of ONE Kicker (KickerCost.multi), not of the card, so a two-Kicker card can have one repeatable and one single Kicker. Shares the whole Kicker cost-system path; that Kicker's entry in StackItem.kickerPayments records how many times it was paid, and the DERIVED total (totalKickerCount) drives 'a charge counter for each time it was kicked' via entersWith.counters count 'kicker'. Used by Everflowing Chalice.",
@@ -1147,6 +1243,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.34",
         status: "implemented",
+        enforcement: requiresFields("flashback"),
         binding: "convex/gre/flashback.ts",
         note: "Cost-system / keyword-cast capability (engine infra, NOT an Effect Script Op): convex/gre/flashback.ts (getFlashbackCost / findFlashbackCastable) + CardDefinition.flashback (printed cost) + CardInstanceState.grantedFlashback (Snapcaster's until-EOT grant, cleared at CLEANUP). announceCast/finalizeTargetSelection/commitPendingCast (convex/game.ts) locate the graveyard card, pay the flashback cost, and flag the stack item exileOnResolve + castFromGraveyard; finalizeSpellResolution exiles it (CR 702.34a). getLegalActions offers the cast; projectPublicState carries the affordance to the client (GraveyardFlashbackButton). Used by Faithless Looting, Firebolt, Lingering Souls, Echo of Eons, Sevinne's Reclamation; granted by Snapcaster Mage. ADR 0079 (issue #1933): the cost legs come from the shared `CostLegs` type in `convex/cards/types.ts` — one authority for both `AlternativeCost` (CR 118.9) and `MayPayCost` (CR 117.3a / 118.4). Legs are NESTED: `permanent: { action (return|sacrifice), filter, count }` (was the sibling `action`/`count`/`filter` trio on an alt cost, and `sacrifice: { filter, count }` on a may-pay), `hand: { action (exile|discard), requirements }` (was `handCost` / the filterless `discard`), `life` (was `payLife`), plus `mana` and `energy`.",
     },
@@ -1157,6 +1254,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.35",
         status: "implemented",
+        enforcement: requiresFields("madness"),
         binding: "convex/gre/madness.ts",
         note: "Cost-system / keyword-cast capability (engine infra, NOT an Effect Script Op): convex/gre/madness.ts (getMadnessCost / markMadnessExiled / openMadnessCastWindow / declineMadness) + CardDefinition.madness (printed madness cost; `Madness {0}` is the empty cost `{}`) + CardInstanceState.madnessExiled / madnessTriggerPending. discardToGraveyard (convex/gre/state.ts) redirects a discarded madness card hand→exile (CR 702.35c); collectTriggers (triggers.ts) builds a reflexive triggered ability StackItem off the CARD_DISCARDED event (CR 702.35a), which resolveTopOfStack resolves by opening the owner's single cast window (openMadnessCastWindow sets castableFromExileBy + raises a BLOCKING `madness-cast` pending choice — Cast/Decline). The choice freezes priority so the cast can never be lost by passing. Accept: the client fires the ordinary announceCast on the exiled card, consumeMadnessCastChoice (game.ts) pops the choice, castRawManaCost charges the madness cost, and the normal cast flow (targets/mana) runs. Decline: submitMadnessDecline → declineMadness bins the card immediately. The vs-AI bot always declines (brain.ts / submit-madness-decline). The CR 514.1 cleanup hand-size discard implements the CR 514.3 exception (finalizeCleanupDiscard grants priority + stays in CLEANUP) so the discard-to-hand-size line resolves in the discarding player's own end step. Used by Basking Rootwalla, Blazing Rootwalla, Anje's Ravager. ADR 0079 (issue #1933): the cost legs come from the shared `CostLegs` type in `convex/cards/types.ts` — one authority for both `AlternativeCost` (CR 118.9) and `MayPayCost` (CR 117.3a / 118.4). Legs are NESTED: `permanent: { action (return|sacrifice), filter, count }` (was the sibling `action`/`count`/`filter` trio on an alt cost, and `sacrifice: { filter, count }` on a may-pay), `hand: { action (exile|discard), requirements }` (was `handCost` / the filterless `discard`), `life` (was `payLife`), plus `mana` and `energy`.",
     },
@@ -1167,6 +1265,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.36",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "fear",
         note: "combatRegistry.ts EvasionRule — blocked only by artifact/black creatures",
     },
@@ -1177,6 +1276,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.37",
         status: "implemented",
+        enforcement: requiresFields("morph"),
         binding:
             "CardDefinition.morph (printed turn-up cost) + convex/gre/morph.ts (morphCastAlternativeCost / getMorphCost / canTurnFaceUp / morphTurnUpPaymentPlan) + convex/gre/faceDown.ts (turnFaceDown / turnFaceUp, ADR 0013) + convex/gre/alternativeCost.ts (the {3} cast option) + convex/game.ts (announceCast morph commit, turnPermanentFaceUp mutation) + convex/gre/moves.ts|applyMove.ts|search.ts|legalActions.ts|describeMove.ts (the turn-face-up special-action Move) + convex/gameProjections.ts (stack + battlefield face-down redaction, canTurnFaceUp affordance) + src/components/board/turn-face-up-button.tsx",
         note: "CR 702.37 morph, issue #2705. TWO mechanisms under one keyword, deliberately split across two costs that must never be confused. (1) THE CAST, CR 702.37a/c: \"You may cast this card as a 2/2 face-down creature with no text, no name, no subtypes, and no mana cost by paying {3} rather than paying its mana cost.\" The rule itself says \"This follows the rules for paying alternative costs\", so this rides the existing CR 118.9 `AlternativeCost` / `announceCast.alternativeCostId` plumbing (the Gush/evoke/dash/bestow leg) rather than a bespoke cast path — but it is the FIRST alternative cost that also changes the OBJECT put on the stack, which is `turnFaceDown(stackItem)` applied at each commit site, the same seam `applyBestowCharacteristics` occupies. The {3} is a CONSTANT of the rule and is SYNTHESIZED per card by `morphCastAlternativeCost`, never declared as card data: a card that declared it could disagree with 702.37a. (2) THE TURN-UP, CR 702.37e / CR 116.2b: \"Any time you have priority, you may turn a face-down permanent you control with a morph ability face up. This is a special action; it doesn't use the stack.\" Modeled as the `turn-face-up` Move kind — the engine's second special action after `summon-companion`, and generalized rather than copied from it: per-PERMANENT (a cardInstanceId), VARIABLE-cost (the permanent's own printed morph cost, read through `faceDownOf`), REPEATABLE and available to EITHER player at ANY priority, where companion is fixed {3} / per-player / once per game / sorcery timing. The shared shape both now register in is `SPECIAL_ACTION_MOVE_KINDS` (convex/gre/moves.ts): a CR 116.2 action that puts nothing on the stack, resets the pass cycle and leaves priority with the actor. 702.37e's parenthetical — \"If the permanent wouldn't have a morph cost if it were face up, it can't be turned face up this way\" — is `getMorphCost` returning undefined, which is exactly what keeps an Illusionary Mask face-down creature (CR 708.2, ADR 0013) from being unmorphable while still leaving it turnable-up by the sentinel definition's damage/tap REPLACEMENT effects (a different mechanism with a different trigger, deliberately not merged). CR 708.8 / 702.37e last sentence — \"Any abilities relating to the permanent entering the battlefield don't trigger when it's turned face up\" — is structural, not a suppression flag: the turn-up mutates the permanent in place via `turnFaceUp` and never runs the enter-the-battlefield path, so no ETB event is emitted and no ETB watcher (its own or another permanent's) can see one. FACE-DOWN REPRESENTATION is entirely reused from ADR 0013 (Illusionary Mask): `turnFaceDown` swaps `card.card.id` to `FACE_DOWN_CARD_ID` and rebuilds the CR 708.2a copiable values (2/2 Creature, no subtypes, no abilities) as layer-1 instance state with layers 2-7 replayed, so every def-derived reader sees the vanilla 2/2 automatically. CR 708.9 REVEAL-ON-LEAVE was also missing and is fixed here: a face-down permanent leaving the battlefield, and a face-down spell leaving the stack to anywhere but the battlefield, must be revealed to all players as it moves. `removePermanentTo` and `sendStackItemToGraveyard` (both single funnels) now call `turnFaceUp` at the same site as the CR 707.2 copy revert, so a dead or countered morph creature reaches the graveyard as its real card rather than as an unreanimatable, untypeable face-down sentinel. That gap predated morph — an Illusionary Mask creature had it too — and was invisible because nothing in the pool reanimates or type-matches. WIRE REDACTION is asymmetric per viewer: the controller's projection restores the real id from `faceDownOf`, every other viewer gets the sentinel with `faceDownOf` deleted. Issue #2705 found the BATTLEFIELD zone already redacted and the STACK not redacted at all (`state.stack.map(slimCard)` was viewer-blind), so a face-down morph SPELL leaked its real id to the opponent for the whole time it sat on the stack; `projectStackItem` closes that. CONSTRAINTS on a morph card, enforced catalogue-wide by `morphCards.test.ts`: creature card, no `targetRequirement`, no `additionalCosts`, no `modes`, no X in the mana cost, no kicker and no buyback — because CR 702.37c gives the face-down spell \"no text\", so none of those clauses may apply to the face-down cast, and the guard fails CLOSED rather than letting a future card ship with a clause silently applied to the wrong object. The same constraint is what makes the face-down cast's TIMING provably identical to the face-up one (a creature spell either way, CR 117.1a), so `castTimingBaseLegal` needs no morph branch. MEGAMORPH (CR 702.37b — the same face-down cast plus a +1/+1 counter as the permanent is turned face up if the megamorph cost was paid) is NOT implemented and is deliberately not half-wired: no shipped card has one, it needs its own sibling field and its own turn-up clause, and a keyword whose counter clause nothing enforces is exactly the partial-mechanic shape the GRE rules forbid. CR 702.37f (X in a morph cost) is likewise unreachable: no printed morph cost contains X, and the catalogue guard above rejects one. Shipped by Exalted Angel (ons/white.ts).",
@@ -1196,6 +1296,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.39",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "provoke",
         note: 'Issue #4010. convex/cards/abilities/provoke.ts: a targeted triggered keyword derived from the live layer-6 `staticAbilities` multiset (`liveKeywordTriggers.ts`), because a grant can carry it (Hunter Sliver); each occurrence is one CR 702.39b instance. The body is the shipped `mayPay` + `if` over `restrictCombat` `must-block` with `scope: "combat"` and `tapUntap`.',
     },
@@ -1206,6 +1307,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.40",
         status: "implemented",
+        enforcement: READS_STRING,
         binding:
             "GameState.spellsCastThisTurn (gre/state.ts) + collectCastTriggers/resolveCastCopyTrigger (ADR 0052) — engine-synthesized cast-copy trigger whose count is priorSpellCount, not a per-card resolve()",
     },
@@ -1216,6 +1318,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.41",
         status: "implemented",
+        enforcement: requiresFields("selfCostReduction"),
         bindingPattern: /^affinity for /,
         binding:
             "convex/cards/abilities/affinity.ts affinity({quality, filter}) factory + CardDefinition.selfCostReduction",
@@ -1237,6 +1340,11 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.43",
         status: "implemented",
+        enforcement: expandedBy(
+            "expandModular",
+            "entersWith",
+            "triggeredAbilities"
+        ),
         bindingPattern: /^modular \d+$/,
         binding: "convex/cards/abilities/modular.ts expandModular",
         note: 'Issue #10527. CR 702.43a names a static AND a triggered ability, and `expandModular` declares both from the one `staticAbilities` string at the `getDefinition` seam, the annihilator/mobilize shape: a card can never print the keyword with nothing enforcing it. (1) "This permanent enters with N +1/+1 counters on it" is a CR 614.1c replacement, so it becomes an `entersWith.counters` entry: every entry path applies it through `applyEntersWithCounters`, which gates it on a loss of abilities (CR 613.1f — nothing under Humility) and runs it through the counter-placement replacements (Hardened Scales), and a copy owes it through the copied definition. (2) The dies trigger is a self `leftTrigger` to the graveyard ("this permanent" — a modular artifact that is not a creature still triggers), targeting `type: "Creature"` + `requireTypes: "Artifact"` (CR 205.2b: the target filter for a stacked type, added for this keyword because `type` is a union), whose body is `if counters ≥ 1 → mayPay (the "may") → counters add` on `{ target: 0 }`, the count read off `$source`. That read is CR 608.2h last-known information: the source left before the trigger existed, so `getCounterCount` answers from the firing `PERMANENT_LEFT` event\'s `countersBeforeLeave` (CR 603.10a) — every +1/+1 counter it had, from any source. No counter to move: nobody is asked. No artifact creature to target: the trigger leaves the stack (CR 603.3d). CR 702.43b: every matching string expands, so two instances SUM their entry counters and put two triggers on the stack, each moving the FULL count (the count reads the permanent, not the instance); one shared id auto-orders them. Definition-level, both halves, so `isDefinitionLevelKeyword` quarantines a compiled GRANT of modular (CR 614.12 would owe the entry clause to a permanent entering under the grant). Out of scope: "Modular—Sunburst" (CR 702.44c) — the grammar refuses it, the pattern does not match it.',
@@ -1248,6 +1356,10 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.44",
         status: "implemented",
+        enforcement: requiresFields(
+            { field: "entersWith", counterCount: "sunburst" },
+            "noteManaSpent"
+        ),
         binding:
             'CardDefinition.entersWith.counters[].count === "sunburst" (cards/entersWith.ts distinctColorsSpent) + CardDefinition.noteManaSpent — a CR 614.1c entry-counter replacement, not an Effect Script Op and not a trigger',
         note: 'Issue #2378. Sunburst is a CR 614.1c SELF-REPLACEMENT ("as it enters"), so it is declared through the same `entersWith.counters` channel as Everflowing Chalice\'s kicker counters and Ravenous\'s X counters — the only new thing is a third COUNT vocabulary word, `"sunburst"`, beside the frozen `"X"` and `"kicker"`. It is NOT an EffectOp, NOT a SpellContext getter and NOT a triggered ability: modelling "enters with N counters" as a PERMANENT_ENTERED trigger is the shape issue #1693 retired and `cards/__tests__/entersWithCounters.test.ts` fails CI on. Two halves. (1) CAPTURE started as pre-existing infra from issue #900 but covered only HALF the cast-commit paths, and finishing it is part of this issue. A card setting `CardDefinition.noteManaSpent: true` gets the mana pool snapshotted around payment and the per-colour `manaSpentDelta` (CR 106.10) stored on its stack item as `notedManaSpent` — but the engine commits a cast at FOUR sites (`convex/game.ts` + `convex/gre/activation.ts`) and only two did that: `tryAutoCommitPendingCast` (park-and-pay) and `finalizeTargetSelection`\'s immediate branch. `announceCast`\'s two immediate-commit branches (normal cost and alternative cost) did not, and those are the shipped "tap lands at priority, THEN cast" flow — the pool already covers the cost, nothing parks, and the spell reached the stack with no record at all, so Pentad Prism entered with ZERO counters. All four now pay through one shared seam, `payCastManaCost`, guarded behaviourally and structurally by `convex/gre/__tests__/castManaSpentCapture.test.ts`. Nothing about the capture is sunburst-specific; it works for spells, not just activations. (2) PLACEMENT: `finalizeSpellResolution` hands that record to `applyEntersWithCounters` as the REQUIRED `EntersWithCastValues.manaSpentToCast`, and `resolveEntersWithCounters` turns it into a count with `distinctColorsSpent` — CR 702.44a counts COLORS, not pips or symbols, so {R}{R} is one and CR 105.1\'s five colors cap it at five; colorless (`C`) is skipped, so colored mana spent on the GENERIC part of a cost contributes its color while colorless spent there contributes nothing. The counter TYPE stays the card\'s own declaration (`charge` on a noncreature, `+1/+1` on a card entering as a creature) because CR 702.44a picks between them by the object\'s printed type, "ignoring any type-changing effects" — which is precisely a static, per-card fact. `manaSpentToCast` is REQUIRED rather than optional so the other five producers (reanimate/blink, token creation, token copy, land entry, the debug scenario builder) each have to state `{}` explicitly: CR 702.44b adds counters "only if the object … is entering the battlefield from the stack as a resolving spell", so zero is the CORRECT answer there, and requiring the field means a future sixth entry path cannot get zero by forgetting. CR 702.44c (sunburst setting a variable for ANOTHER ability, "Modular—Sunburst") and 702.44d (multiple instances) have no card in the pool; 702.44d already works — repeated `entersWith` entries SUM. Shipped by Pentad Prism (5dn/colorless.ts), whose mana ability is a documented CR 605.1a `useStack: true` SIMPLIFICATION (the Jeweled Amulet idiom): `activateManaAbility` has no `removeCounter` cost leg, so a true mana ability would add mana without paying the counter.',
@@ -1275,6 +1387,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.47",
         status: "implemented",
+        enforcement: requiresFields("splice"),
         binding:
             "convex/gre/splice.ts (spliceAugmentedDefinition / enumerateSpliceOptions / spliceMergedEffects) + convex/gre/kicker.ts (additionalCostPaymentSnapshot) + convex/gre/state.ts (resolveTopOfStackInner merge)",
         note: "Cost-system / keyword-cast capability (engine infra, NOT an Effect Script Op), issue #2394. \"Splice onto [quality] [cost]\" (CR 702.47a) is a static ability functioning while the card is in HAND: as its owner casts a spell with the named subtype, they may reveal it and pay [cost] as an additional cost of that spell, which then gains the revealed card's rules text (CR 702.47c). Declared as CardDefinition.splice = { subtype, cost: CostLegs, description } — and it is the ONLY cost declaration in the catalogue that prices a cast of a DIFFERENT card, which is why it is not a kickers[] entry. convex/gre/splice.ts SYNTHESIZES one KickerCost per splice-eligible hand card at every cast of a matching-subtype spell (`spliceAugmentedDefinition`, called at the two game.ts cast-definition lookups and the Bot's three), with id `splice:<handCardInstanceId>` and keyword \"splice\" — so the whole ADR 0079/0085 additional-cost path serves it unchanged: resolveKickerPayments validates it, canPayKickerLegs gates its non-mana legs, foldKickerCosts folds its mana leg into the total, the cast-cost dialog renders one toggle per option with the revealed card's name, enumerateKickerVariants makes it a Bot axis, and additionalCostPaymentSnapshot's keyword partition routes the payment to unkickedCostPayments (a spliced spell is NOT kicked — CR 702.33d is kicker costs only). The revealed card STAYS IN HAND and is never cast (CR 702.47c): no SPELL_CAST event, no stack object, no graveyard. allowsMulti: false is CR 702.47b (\"You can't splice any one card onto the same spell more than once\"), enforced at announcement. At resolution the spell runs ONE merged Effect Script — its own ops first (CR 702.47b: \"The effects of the main spell must happen first\"), then the `effects` of each card named by the new StackItem.splicedCardIds, rebuilt from that persisted field on every resolution attempt so the interpreter's resume cursor (ADR 0100) spans both halves. The snapshot stores PRINTED card ids, not the revealed instances, because CR 702.47a lets the revealed card be discarded to the spell's own cost before it resolves. CR 702.47e is free — the field leaves the stack with the item. TWO shapes fail CLOSED and are catalogue-guarded (`cards/__tests__/splice.test.ts`) rather than silently unofferable: a spell whose body is not an Effect Script (an imperative resolve() has no resume cursor to extend), and a splice card with a targetRequirement (CR 702.47b/d put the added text's targets in the main spell's own CR 601.2c announcement, and the cast flow announces ONE requirement — so Glacial Ray's shape needs a heterogeneous target-slot list first). Shipped by Through the Breach (cards/sets/chk/red.ts).",
@@ -1294,6 +1407,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.49",
         status: "implemented",
+        enforcement: requiresFields("activatedAbilities"),
         binding: "ninjutsuAbility",
         note: 'CR 702.49a is an ACTIVATED ability, not a special action — it is announced, sits on the stack and can be responded to (CR 702.49b names the stack explicitly, "until the ability leaves the stack"). So the keyword adds no activation path of its own (issue #2390): `ninjutsuAbility` (`convex/cards/abilities/ninjutsu.ts`) builds an ordinary `ActivatedAbility` in the shape `cyclingAbility` established for the OTHER from-hand keyword, out of three parts that already existed plus one cost leg. (1) `activateFromHand: true` — CR 702.49a\'s "functions only while the card with ninjutsu is in a player\'s hand"; the same flag Cycling uses, so `activateAbilityOnState`\'s hand lookup, `getHandStackAbilities` and the Bot\'s hand enumeration all reach it with no keyword-specific branch. (2) `cost.returnUnblockedAttacker` — the return leg, routed through the ONE unified give-up-a-permanent selection layer (`gre/sacrificeChoice.ts`, `action: "return"`, the Gush/Thwart shape) rather than an auto-pick, because with two unblocked attackers WHICH one goes back is a real tactical choice (ADR 0079 / the `sacrificeChoice` invariant). Its candidate set is not expressible as a `PermanentFilter` — CR 509.1h "unblocked" is the negation of `combat.blockedAttackerIds` (ADR 0019), a fact about the GAME, not about the permanent — so `SacrificeRequirement.candidateIds` narrows the requirement to ids precomputed by `ninjutsuReturnCandidateIds` (`gre/ninjutsu.ts`), and every consumer (auto-resolve, affordability, the pick\'s legality gate, the Bot\'s picks, the client\'s battlefield highlight) reads that ONE set back instead of re-deriving a combat fact five ways. (3) the body is a plain Effect Script — `moveZone` with the HAND source (`{ ref: "$source" }` on a hand-source ability) plus `tapped` and the new `attacking` rider, no keyword-shaped Op: the zone move is the one `moveZone` already owned, reached from a bare `$source` rather than a `choice` Op\'s picks (the `cards` shape\'s own `from: "hand"` branch, Stoneforge Mystic, calls the same `putFromHandOntoBattlefield` primitive). TIMING is deliberately NOT a second rule. CR 702.49a states no window, and the official "only after blockers are declared" reading falls straight out of CR 509.1h: an attacking creature is neither blocked nor unblocked until the declare-blockers step, so before it the candidate set is empty and the activation is unaffordable (CR 601.2 / 118.3). A separate phase restriction would be a second authority on the same question, free to drift from the cost that actually gates it. CR 702.49c — "enters attacking the same player, planeswalker, or battle as the creature that was returned" — is a STAMP, not a re-derivation: the returned creature leaves combat as it leaves the battlefield (CR 506.4), taking its `combat.attackTargets` entry with it, so the defender is captured onto `CardInstanceState.enterAttackingTarget` at cost payment (both the immediate and the parked commit path) and consumed by the entry funnel as the ninja enters: the `moveZone` riders are an `AuthoredEntryState` (`entersTapped`, `entersAttacking`, `attackTargetSpecified` — CR 508.4, the effect names the defender, so no as-enters attack-target choice), joined before `PERMANENT_ENTERED` is announced. `joinCombatAttacking` routes through the shared `markAttacking` helper and deliberately does NOT call `recordAttackerDeclared` — CR 506.3c makes such a creature attacking but never "attacked", so "whenever a creature attacks" abilities correctly never see it, the same split the enters-attacking TOKEN path (CR 508.4) already draws. The REVEAL leg (CR 702.49a/b) is `grantKnowledgeToAll` at commit: knowledge in this engine is per-viewer and monotonic (ADR 0026), so CR 702.49b\'s window closing leaves nothing to undo — what the opponents saw, they saw. OUT OF SCOPE, and not a divergence: CR 702.49d COMMANDER ninjutsu, the variant that also functions from the command zone — this engine models no command zone, so the variant has no zone to function from. Shipped by Fallen Shinobi (`mh1/multicolor.ts`), the pool\'s only ninjutsu card.',
     },
@@ -1304,6 +1418,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.50",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "gre/epic.ts applyEpicAbilities + buildEpicCopyTrigger",
         note: "Issue #6745. Engine code at the end of `finalizeSpellResolution`, so a spell that does not resolve does neither half. CR 702.50b is a `cantCastSpells` entry of `playerRestrictions` (never cleared), read by the shared cast gate `castProhibitionReason`, so server, client and Bot agree. The upkeep half is a `DelayedTriggerInstance` on the repeating `each-own-upkeep` timing carrying `spellToCopy`, the spell as it resolved less the keyword, persisted and slimmed like a stack item. Each firing is a cast-copy stack item with a count of one, so a copy is cloned and offered new targets (CR 707.10c) on the path Storm uses. A copy made by anything else keeps epic. Used by Enduring Ideal.",
     },
@@ -1314,6 +1429,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.51",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "gre/payWith.ts spellHasConvoke + buildConvokeCreatureChoice",
         note: 'Cost-system capability (engine/cost infra, NOT an Effect Script Op), issue #1338 / PRD #702 / ADR 0063. The COLOURED sibling of Delve in the `payWith` CR 601.2g cast-cost family: "For each coloured mana in this spell\'s total cost, you may tap an untapped creature you control of that colour rather than pay that mana. For each generic mana ... you may tap an untapped creature rather than pay that mana" (702.51a). Unlike Delve (generic-only) a convoke creature can pay a COLOURED pip — including a guild-hybrid `{B/G}` pip (satisfied by a creature of EITHER colour), which is how Hogaak\'s two `{B/G}` pips are paid. Summoning sickness does NOT prevent convoking (a convoke tap is not a `{T}` mana-ability cost, 602.5a). Modeled as **Model 2** — a PRE-PAYMENT creature PICKER (`PendingCast.convokeCreatureChoice`), never auto-picked (tapping your best blocker is tactical). `convex/gre/payWith.ts` owns the keyword read (`spellHasConvoke`), the eligible-creature scan (`convokeEligibleCreatures`), the per-creature colour read (`creatureConvokeColors`), the shared colour/hybrid greedy (`coverColoredAndHybridPips`, reused by the castability probe) and the Arena-style picker builder (`buildConvokeCreatureChoice`). Payment: `recordConvokeCreaturePick` / the `selectConvokeCreatures` mutation validate the picked creatures (untapped, controlled, creatures), colour-match them to the coloured + hybrid pips, reduce the cost, and — for a convoke+delve card — open the delve picker on the REMAINING generic (CR 601.2g ordering: convoke → delve → mana); the creatures are TAPPED at cast commit (`tryAutoCommitPendingCast`). Castability: `coloredCostLeftover` (gre/rules.ts) feeds each eligible creature to the affordability probe as a coloured PSEUDO-SOURCE so `getLegalActions` emits "cast" for a spell payable only by convoking. Interacts with `cantSpendManaToCast` (CR 601.2f, Hogaak): that flag drops ALL real mana sources from the probe, forcing every pip through convoke/delve. Guild-hybrid pips ride `ManaCost.hybrid` (issue #1338, guild-hybrid only); since #1738/#1739 they are also payable with real mana from the pool and by land auto-tap, so convoke is one payment route among several — only MONOCOLOUR hybrid ({2/W}) is still unmodelled (issue #1743). Bot: `BotAction { kind: "convoke-creatures" }` + the `"convoke-creatures"` `botActionRealisation` branch. UI: `src/components/board/convoke-creature-dialog.tsx`. Used by Hogaak, Arisen Necropolis (mh1/multicolor.ts).',
     },
@@ -1332,6 +1448,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.53",
         status: "implemented",
+        enforcement: requiresFields("activatedAbilities"),
         binding: "transmuteAbility",
         note: 'CR 702.53a is an ACTIVATED ability that functions only from the hand, so the keyword adds no activation path of its own: `transmuteAbility` (`convex/cards/abilities/transmute.ts`) builds an ordinary `ActivatedAbility` in the shape `cyclingAbility` established — `activateFromHand: true`, `cost: { mana, discardThis: true }` (the discard routes through the CR 701.9 choke point; NOT a cycling cost, so "when you cycle" never fires), `sorcerySpeedOnly: true` ("Activate only as a sorcery", CR 602.5d), and the typecycling tutor-to-hand Effect Script (search-library `choice` → `reveal` → `moveZone` → shuffle) filtered by `manaValueEquals`. "The same mana value as the discarded card" is the card\'s PRINTED mana value (CR 202.3 — what the engine\'s own graveyard-card mana-value read computes), passed by the caller as a literal; the Oracle compiler\'s `transmute` keyword-line rule reads it off the card\'s mana cost (none = 0, CR 202.3a — Tolaria West). Used by the compiled Transmute cards (Tolaria West, Dizzy Spell, Muddle the Mixture, …).',
     },
@@ -1358,6 +1475,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.56",
         status: "implemented",
+        enforcement: requiresFields("kickers"),
         binding:
             'kickers[] entry { keyword: "replicate", multi: true } (CR 702.56a cost half, ADDITIONAL_COST_KEYWORDS row countsAsKicked:false / allowsMulti:true / requiresTrigger:true / castCopyTrigger:true) + collectCastTriggers/resolveCastCopyTrigger (gre/state.ts, ADR 0052) — engine-synthesized cast-copy trigger whose count is the entry\'s own payments, not a per-card resolve()',
         note: 'CR 702.56a is TWO abilities and the card authors only the first. The COST half is the Multikicker clause ("you may pay [cost] any number of times") on a `kickers[]` entry (ADR 0079) carrying `multi: true` and the ADR 0085 discriminator `keyword: "replicate"`; its row says countsAsKicked: false, so the payment lands in StackItem.unkickedCostPayments and a replicated spell is invisible to every kicked-ness reader (getKickerCount / { kickerCount: true } / wasKicked / spellWasKicked / the kicked target-requirement swap / SPELL_KICKED). The TRIGGER half is Storm\'s cast-copy mechanism with a different Cast-Copy Count provider (ADR 0052, amended): collectCastTriggers reads the row\'s castCopyTrigger flag, and for each such entry with additionalCostPaidCount > 0 pushes a trigger (triggeredAbilityId "replicate") carrying a detached castCopySnapshot and castCopiesRemaining = that entry\'s payment count. "If a replicate cost was paid for it" is a CR 603.4 intervening if, so an unpaid entry puts nothing on the stack (Storm, with no such clause, still pushes a zero-count trigger). resolveCastCopyTrigger is keyword-agnostic: one copy per iteration from the snapshot (so copies exist even when the original was countered), each offered a CR 707.10c retarget with the zero-branch auto-keep. CR 702.56b (multiple instances, each on its own payments) is the per-id record\'s shape — one trigger per entry id. A copy is not cast (CR 707.10), so it never re-triggers. Client: getTriggeredAbilityOracleText labels the "replicate" trigger id; the cast-cost dialog renders the entry description ("Replicate {U}"). Bot reachability is the multikicker path — enumerateKickerVariants samples [0, 1, 2] payments for a `multi` entry, and the search sandbox casts through emitSpellCastEvent, so the copies resolve in simulation. Used by Lose Focus.',
@@ -1401,6 +1519,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.61",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "split second",
         note: "Issue #4007. convex/cards/abilities/splitSecond.ts: read live off the stack (`splitSecondSpellOnStack`), nothing materialized, so the lock starts and ends with the spell. Only a SPELL's own `staticAbilities` count, so a permanent with the keyword and an ability on the stack whose item spreads such a source lock nothing (CR 702.61a), and a face-down spell has none (CR 708.2). Casts: `castProhibitionReason`, the one gate of `getLegalActions` and of every cast during resolution (CR 608.2g). Activations: `activationPreconditionViolation`, which exempts mana abilities and which the mutations, `enumerateAbilityMoves` and the client read; the player-grant path has no source permanent, so `activatePlayerAbility` and `enumerateGrantedAbilityMoves` read the lock directly. Special actions and land plays read neither gate, and triggers are untouched (CR 702.61b). The client's `legalActions` carry the cast half over the wire; the activation hint is `nonManaActivationLockedPlayers`, forwarded by `board.tsx` through the Abeyance channel.",
     },
@@ -1411,6 +1530,11 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.62",
         status: "implemented",
+        enforcement: expandedBy(
+            "expandSuspend",
+            "suspend",
+            "triggeredAbilities"
+        ),
         bindingPattern: /^suspend \d+$/,
         binding:
             "convex/gre/suspend.ts + convex/cards/abilities/suspend.ts expandSuspend",
@@ -1423,6 +1547,11 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.63",
         status: "implemented",
+        enforcement: expandedBy(
+            "expandFadingVanishing",
+            "entersWith",
+            "triggeredAbilities"
+        ),
         bindingPattern: /^vanishing \d+$/,
         note: 'convex/cards/abilities/fadingVanishing.ts — "vanishing N" static string expanded at the getDefinition seam (ADR 0054) into entersWith N time counters + an upkeep remove trigger + a separate COUNTER_REMOVED sacrifice trigger (CR 702.63a)',
     },
@@ -1449,6 +1578,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.66",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "gre/payWith.ts spellHasDelve + buildDelveExileChoice",
         note: 'Cost-system capability (engine/cost infra, NOT an Effect Script Op), issue #1336 / PRD #702 / ADR 0063. The first consumer of the `payWith` CR 601.2g cast-cost variant: "For each generic mana in this spell\'s total cost, you may exile a card from your graveyard rather than pay that mana" (702.66a); each exiled card pays for {1} (702.66b), never a coloured pip, and the spell\'s mana value is unchanged (702.66c). Modeled as **Model 2** — a PRE-PAYMENT pending choice, cast order `reduce` (601.2f `applyCostModifiers`) → `payWith` prompt → `solveSmartAutoTap` for the remainder. `convex/gre/payWith.ts` owns the keyword read (`spellHasDelve`), the eligible-fuel scan (`delveEligibleCards`), the generic clamp (`applyGenericOffset`) and the Arena-style prompt policy (`buildDelveExileChoice`: skip when nothing is eligible, prompt with the forced minimum pre-seeded otherwise). Payment reuses the generalized graveyard-exile picker `PendingCast.exileFromGraveyardChoice` in its VARIABLE-OFFSET mode (`offsetGeneric: { min, max }`, alongside the fixed-`count` flashback/escape mode and the Nethergoyf `minCardTypes` mode) — recorded by `recordCastExileCostPick` / the `selectCastExileCost` mutation, with the picked cards moving graveyard → exile at cast commit (`tryAutoCommitPendingCast`). Castability is server-driven: `coloredCostLeftover` (convex/gre/rules.ts) feeds the graveyard cards to the affordability probe as generic-only PSEUDO-SOURCES (mirroring Improvise) so `getLegalActions` still emits "cast" for a spell payable only by delving; the complementary `genericManaShortfall` (same greedy model, pseudo-sources excluded) yields the forced minimum. The solver never auto-picks the fuel — which cards leave the graveyard is a tactical choice and stays the caster\'s. Bot: `BotAction { kind: "cast-exile-cost" }` + the `"cast-exile-cost"` `botActionRealisation` branch. UI: `src/components/board/cast-exile-cost-dialog.tsx`. Used by Treasure Cruise (ktk/blue.ts).',
     },
@@ -1475,6 +1605,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.69",
         status: "implemented",
+        enforcement: READS_STRING,
         binding:
             "GameState.permanentsToGraveyardThisTurn (gre/state.ts, written by removePermanentTo) + collectCastTriggers/resolveCastCopyTrigger (ADR 0052) — Storm's engine-synthesized cast-copy trigger with another count provider, read when the trigger resolves (CR 608.2h) rather than at the cast",
         note: "CR 702.69a counts every permanent put into any graveyard from the battlefield this turn: tokens and noncreatures included, a departure replaced into another zone not. CR 702.69b: one trigger per instance. A copy is not cast (CR 707.10), so it never re-triggers. Client: getTriggeredAbilityOracleText labels the trigger id. The Bot reaches it through the ordinary cast Move, and its sandbox casts through emitSpellCastEvent, so the copies resolve in simulation. Used by Bitter Ordeal.",
@@ -1510,6 +1641,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.73",
         status: "implemented",
+        enforcement: expandedBy("expandChangeling", "subtypes"),
         binding: "convex/cards/abilities/changeling.ts expandChangeling",
         note: "CR 702.73a is a characteristic-defining ability, modelled as the object's BASE subtype line: `expandChangeling` (the `getDefinition` seam, ADR 0054) appends every CR 205.3m creature type, so every zone's reader sees it (CR 604.3), a later layer-4 set still replaces it (CR 613.3) and a layer-6 removal does not undo it (CR 613.6). Tokens and \"except it has changeling\" copies build the same line through `withChangelingSubtypes`. Definition-level, so a GRANT to another permanent is refused by `isDefinitionLevelKeyword`.",
     },
@@ -1520,6 +1652,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.74",
         status: "implemented",
+        enforcement: requiresFields("evoke"),
         // Evoke never appears as a literal `staticAbilities[]` string (like
         // Flashback/Madness/Escape, it is cost-system infra with its own
         // dedicated CardDefinition field, not a board-visible keyword string).
@@ -1533,6 +1666,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.75",
         status: "implemented",
+        enforcement: expandedBy("expandHideaway", "triggeredAbilities"),
         // Parametrized keyword: the declared string is `hideaway N`
         // ("hideaway 4"), matched by bindingPattern — the protection / ward /
         // rampage / crew mechanism.
@@ -1563,6 +1697,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.78",
         status: "implemented",
+        enforcement: requiresFields("kickers"),
         binding:
             'staticAbilities "conspire" + kickers[] entry conspireCost() (cards/abilities/conspire.ts, ADDITIONAL_COST_KEYWORDS row castCopyTrigger:true) + collectCastTriggers/resolveCastCopyTrigger (gre/state.ts, ADR 0052)',
         note: 'CR 702.78a is two abilities. The COST half is an optional kickers[] entry with a permanent leg of action "tap": two untapped creatures, the colour clause bound to the cast spell at pricing time (sharesColorWithCastSpell), paid through the cast\'s permanent-cost selection and never a kick. The TRIGGER half is the cast-copy trigger with a count of 1, put on the stack only when the entry was paid (CR 603.4). CR 702.78b is the per-id record: each instance its own entry and its own trigger.',
@@ -1575,6 +1710,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.79",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "persist",
         note: "Issue #1372 — CR 702.79a is a TRIGGERED ability derived from the live layer-6 `staticAbilities` multiset (`liveKeywordTriggers.ts`), because a grant can carry it; the look-back reads the multiset it left with (`keywordsAtLeave`, CR 603.10a). The card declares only the string. Fully declarative (ADR 0045): a self `leftTrigger` on PERMANENT_LEFT with `toZone: \"graveyard\"` — the rule says \"this PERMANENT is put into a graveyard from the battlefield\", so the trigger is NOT narrowed to CREATURE_DIED (a persist creature made a noncreature still persists). Intervening-if (CR 603.4) reads the event's `countersBeforeLeave` last known information (CR 603.10a), snapshotted in the departure funnel `removePermanentTo` before the CR 122.2 counter strip — never the graveyard card, a new object with no counters (CR 400.7), which would loop forever. CR 704.8: `checkCounterAnnihilationSBA` (CR 704.5q) runs AFTER the same pass's zone-change SBAs, so a permanent dying in the batch that annihilated its counters keeps the -1/-1 counter in its LKI and does not persist; a counter annihilated in an EARLIER check is gone and it persists again (the Kitchen Finks loop). Body: one `moveZone $source graveyard → battlefield` with `entersWithCounters: { \"-1/-1\": 1 }` — the counter is given AS it enters (CR 122.6 / 614.1c) through the entry funnel's effect-counter slot (`stageReanimatedOnBattlefield`'s `entryCounters`, issue #3814), before PERMANENT_ENTERED, and rides an as-enters park (`StagedEntry.entryCounters`). Owner's control is the reanimation branch's default (CR 108.3); the trigger's controller is the last controller (CR 603.3a). A token never returns (CR 111.7, `returnToBattlefield` guard); a card gone from the graveyard is not found (CR 400.7). Multiple instances (printed plus granted) each trigger, and the second finds no card (CR 400.7). NOT covered: an AURA with persist (the Aura branch of `returnToBattlefield` does not thread entry counters; no such card in the pool).",
     },
@@ -1585,6 +1721,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.80",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "wither",
         note: "markInfectWitherDamage (gre/state.ts) at every damage sink — combat (applyOneCombatDamage, phases.ts) and non-combat (SpellContext.dealDamage) — diverts damage to a CREATURE into -1/-1 counters (addCounterToCard) instead of marked damage. Creature-only half of CR 702.90/infect's shared permanent-branch change; a 0-toughness death from the counters is the existing getEffectiveToughness<=0 SBA (sba.ts), not a new lethal-damage path.",
     },
@@ -1595,6 +1732,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.81",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "convex/gre/retrace.ts",
         note: 'Cost-system / keyword-cast capability (engine infra, NOT an Effect Script Op). CR 702.81a is the whole keyword — the retrace section has exactly one subrule: "You may cast this card from your graveyard by discarding a land card as an additional cost to cast it." convex/gre/retrace.ts holds RETRACE_COST_LEGS (the shared CostLegs hand leg { action: "discard", requirements: [{ filter: { type: "Land" }, count: 1 }] }, ADR 0079), hasPrintedRetrace (the ordinary staticAbilities: ["retrace"] keyword channel), collectRetraceGrants (the SINGLE producer sweep over the one RetraceGrant shape — cardTypes + duringYourTurnOnly, both fail-closed — from TWO producers: EmblemDefinition.grantsRetraceToOwnGraveyard on a command-zone emblem (an emblem is not a permanent, CR 114.1, so the battlefield scan every other graveyard-cast grant uses cannot see it) and CardDefinition.grantsRetraceToOwnGraveyard on a permanent its controller controls (Six, MH3, issue #2377: "During your turn, nonland permanent cards in your graveyard have retrace"), read live off that player\'s battlefield), hasRetrace, findRetraceCastable and canPayRetraceDiscard. Wired at: getLegalActions (gre/rules.ts, last graveyard branch — every other graveyard mechanism is cheaper for the caster, so a card qualifying for two takes the other), locateCastSource + castExtraHandCostLegs (the single authority feeding buildCastHandCostChoice\'s now-REQUIRED extraLegs at every cast-commit path) + graveyardCastStackFlags (convex/game.ts), projectGraveyardCard castKind: "retrace" (convex/gameProjections.ts), GraveyardFlashbackButton label/tooltip (src/components/board/graveyard-flashback-button.tsx), and enumerateMoves\' graveyard cast loop (gre/moves.ts). DIVERGENCE FROM FLASHBACK: CR 702.81a never exiles, so graveyardCastStackFlags sets castFromGraveyard WITHOUT exileOnResolve and a retraced instant/sorcery returns to the graveyard as it finishes resolving (CR 608.2m) — recastable for as long as lands remain to discard, which is also what bounds the loop. No printed-retrace card is in the pool; the exposures are Wrenn and Six\'s −7 emblem (convex/cards/emblems.ts) and Six\'s battlefield grant (convex/cards/sets/mh3/green.cards.ts).',
     },
@@ -1613,6 +1751,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.83",
         status: "implemented",
+        enforcement: expandedBy("expandKeywordTriggers", "triggeredAbilities"),
         // Expanded from the bare `staticAbilities: ["exalted"]` string at the
         // `getDefinition` seam (convex/cards/abilities/keywordTriggers.ts,
         // issue #699): injects a CR 702.83a triggered ability — whenever a
@@ -1629,6 +1768,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.84",
         status: "implemented",
+        enforcement: requiresFields("activatedAbilities"),
         binding: "convex/cards/abilities/unearth.ts",
         note: 'Graveyard-activation capability, NOT an Effect Script Op (issue #8165). CR 702.84a: "[Cost]: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step. If it would leave the battlefield, exile it instead of putting it anywhere else. Activate only as a sorcery." Declared by the `unearthAbility(cost)` factory over `activateFromGraveyard` + `sorcerySpeedOnly` and four Ops: `moveZone from: "graveyard"` (binding the returned object, so a card that left the graveyard in response gets none of the rest), indefinite `grantAbility haste`, `exileOnLeave` and a next-end-step `delayedTrigger`. The "Unearth [mana cost]" keyword line lowers through the same factory; a non-mana cost ("Unearth—Pay eight {E}") stays refused by the shared cost parameter.',
     },
@@ -1639,6 +1779,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.85",
         status: "implemented",
+        enforcement: expandedBy("expandCascade", "triggeredAbilities"),
         // Issue #3216 — "cascade" is a TRIGGERED ability (CR 702.85a), not a
         // static one, and it is expanded IMPLICITLY from the bare
         // `staticAbilities` string at the `getDefinition` seam
@@ -1679,6 +1820,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.86",
         status: "implemented",
+        enforcement: expandedBy("expandAnnihilator", "triggeredAbilities"),
         bindingPattern: /^annihilator \d+$/,
         binding: "convex/cards/abilities/annihilator.ts expandAnnihilator",
         note: 'Issue #2295 — "annihilator N" is a TRIGGERED ability (CR 702.86a), expanded IMPLICITLY from the `staticAbilities` string at the `getDefinition` seam (`expandAnnihilator`, chained in `convex/cards/registry.ts` alongside `expandHideaway` / `expandKeywordTriggers` / `expandFadingVanishing` / `expandChapterAbilities`, ADR 0054). A card declares ONLY the string; the seam injects the CR 702.86a attack trigger, so the keyword can never be printed with nothing enforcing it (the deathtouch/hexproof shape Guard A catches) and the trigger can never be declared without the keyword (the string is the expansion\'s only input). Fully declarative (DSL-first, ADR 0045) — no `resolve()`: the injected trigger is an `ATTACKERS_DECLARED` (CR 508.1) ability whose body is the shipped Portal to Phyrexia composition, `choice(kind: "sacrifice-permanents", player: "opponent", zone: "battlefield", count: N)` feeding `sacrifice(permanents: { ref })`. NO `filter` on the choice — CR 702.86a is "N permanents", any type, the defending player\'s choice; a filter-less battlefield choice offers every permanent that player controls (`choiceCandidates` → `getBattlefieldIds(owner, undefined)`), and `pendingChoiceSubmit` still gates every pick on membership in that player\'s battlefield, so widening is not fail-open. TIMING: the trigger goes on the stack during the declare-attackers step and therefore resolves BEFORE blockers are declared (CR 509.1); it is independent of its source thereafter (a blocked or removed attacker does not change it). CR 608.2b: `count` clamps to however many permanents the defending player controls, and zero permanents raises no choice at all — the binding stays uncaptured, `sacrifice` skips, the trigger is a clean no-op with nothing suspended. CR 702.86b (multiple instances each trigger separately) is why the expansion counts EVERY matching `staticAbilities` entry rather than the first: two instances inject two abilities with DISTINCT ids, and `gre/triggers.ts`\'s scan pushes one stack object per ability. That is deliberately the opposite of the one-Oracle-line dedup standard (`triggerDedup.test.ts` only flags same-`oracleText` triggers on DISTINCT scalar events, so duplicate instances are outside its net by construction). DEFENDING PLAYER: 2-player only (CLAUDE.md § Out of Scope), so it is exactly the trigger controller\'s single opponent — the bare `player: "opponent"` ref; no multiplayer defending-player resolver is built. BOT: the forced sacrifice rides the existing `sacrifice-permanents` branch of `chooseResolution` (src/lib/ai/brain.ts — `worstFirst`, exhaustive over `PendingChoiceKind` behind `assertNever`, so it can never freeze) with candidates from `bot-view.ts`\'s battlefield branch, which offers the WHOLE battlefield when the choice carries no filter. NOT covered (no card in the pool demands it): granting annihilator to another creature — that is the `triggeredGrantTemplates: [annihilatorTrigger(N)]` shape Rapid Fire uses for rampage, not a string grant.',
@@ -1690,6 +1832,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.87",
         status: "implemented",
+        enforcement: requiresFields("activatedAbilities"),
         binding: "convex/cards/abilities/levelUp.ts",
         note: 'shared factory convex/cards/abilities/levelUp.ts, covering the keyword ability AND the leveler LEVEL symbols it is always printed with (CR 711.2), so a second leveler card is a card-file edit and no engine change. levelUpAbility() builds CR 702.87a\'s "[Cost]: Put a level counter on this permanent. Activate only as a sorcery." — the already-exercised `counters` Op (action "add", counter type "level", target $source, issue #841) behind `sorcerySpeedOnly: true`, which gre/moves.ts (bot Move enumeration), gre/ai/abilityTiming.ts and src/lib/card-utils.ts (the client activation gate) already honour; CR 711.4 makes the ability level-independent, so it carries no canActivate. levelBandStatics() builds each LEVEL symbol as a layer-7b `pt-set` (CR 613.4b — "base power and toughness [P/T]") plus one layer-6 `keyword-grant` per granted ability (CR 613.1f), both applying to the source itself and both gated on ctx.getCounterCount(target, "level") being in the band\'s [N1, N2] range (open-ended for the CR 711.2b "N3+" band). The keyword-grants declare `dependsOnCounters: true` (CR 613.5, issue #1711) — a materialized kind would otherwise freeze at the level the permanent entered with. CR 711.5/711.6 (below N1, and in every zone but the battlefield, the card has its uppermost printed P/T) needs nothing: that is the definition\'s own power/toughness, so the sub-N1 band is expressed by omission. No new Op and no new StaticEffect kind. Used by Hexdrinker (mh1/green.ts), whose LEVEL 8+ band is what brought permanent-scoped "protection from everything" (CR 702.16j) into gre/protection.ts.',
     },
@@ -1700,6 +1843,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.88",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "convex/gre/rebound.ts",
         note: "Cost-system / keyword-cast capability (engine infra, NOT an Effect Script Op), the twin of Flashback/Madness: convex/gre/rebound.ts (hasRebound / markReboundExiled / openReboundCastWindow / declineRebound) + CardInstanceState.reboundExiled. finalizeSpellResolution (state.ts) exiles a resolving spell that has rebound AND was cast from hand (StackItem.reboundFromHand, stamped at cast-commit by reboundCastStackFlags in game.ts) instead of graveyarding it (CR 702.88a), and schedules a caster-scoped next-upkeep DelayedTriggerInstance (reboundCardInstanceId). fireDelayedTriggers (phases.ts) builds a reflexive Cast/Decline StackItem (buildReboundReflexiveTrigger, triggers.ts — mirrors buildMadnessReflexiveTrigger) instead of running an Effect Script; resolveTopOfStack resolves it by opening the caster's single cast window (openReboundCastWindow sets castableFromExileBy + castFromExileWithoutPayingManaCost + raises a BLOCKING `rebound-cast` pending choice — Cast/Decline, sharing the Madness Model A plumbing). Accept: the client fires the ordinary announceCast on the exiled card (castRawManaCost's existing free-cast-waiver branch waives the mana cost); the exile recast has castFromZone === 'exile' so the from-hand gate never re-stamps reboundFromHand, AND finalizeSpellResolution deletes the flag off the card the instant it consumes it (the SAME object is re-pushed onto the stack by the recast, so a stale flag would silently re-trigger the redirect) — no second rebound (CR 702.88a) — and it resolves to the graveyard normally. Decline: submitReboundDecline → declineRebound leaves the card in exile permanently (CR 702.88c). The vs-AI bot always declines (brain.ts / submit-rebound-decline), mirroring Madness's minimal policy. Used by Ephemerate (mh1/white.ts).",
     },
@@ -1710,6 +1854,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.89",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "umbra armor",
         note: "Keyword on the Aura, read live by umbraArmorAurasOf (gre/umbraArmor.ts). Each such Aura is a destroy-shield candidate of the destroyed permanent's replacement set (gre/replacements.ts), after indestructible (CR 702.12b: nothing would be destroyed) and beside regeneration; applyUmbraArmor (state.ts) removes all marked damage and the deathtouch mark, destroys the Aura through destroyWithReplacements, keeps the permanent. Every destroy reaches it: Effect Script, destroyAll, lethal and deathtouch SBAs, combat. A mass destroy walks hosts before attachments (attachmentsLast) so an Aura destroyed by the same event still saves its host. Beside another applicable replacement, the permanent's controller chooses (CR 616.1, ADR 0190) inside a unit of work.",
     },
@@ -1720,6 +1865,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.90",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "infect",
         note: "markInfectWitherDamage (creature half, shared with wither) + markInfectPoisonDamage (player half — PlayerState.poisonCounters) in gre/state.ts, wired at every damage sink — combat (applyOneCombatDamage, phases.ts) and non-combat (SpellContext.dealDamage). CR 702.90c: infect damage is still 'damage' for every other purpose (deathtouch, lifelink, damage-dealt tallies), so those callers are unaffected — only the life-loss/damage-marking step is diverted. 10-poison loss is the existing SBA (sba.ts).",
     },
@@ -1730,6 +1876,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.91",
         status: "implemented",
+        enforcement: expandedBy("expandKeywordTriggers", "triggeredAbilities"),
         // Issue #3222 — expanded from the bare `staticAbilities: ["battle cry"]`
         // string at the `getDefinition` seam, the exalted/prowess mechanism
         // (`convex/cards/abilities/keywordTriggers.ts`, ADR 0054): the card
@@ -1766,6 +1913,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.92",
         status: "implemented",
+        enforcement: requiresFields("triggeredAbilities"),
         binding:
             "livingWeapon() self-ETB enteredTrigger — createToken (PHYREXIAN_GERM_TOKEN, bind) + attach Op (ADR 0065)",
     },
@@ -1778,6 +1926,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.93",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "undying",
         note: "Issue #3997 — CR 702.93a is persist's sentence (CR 702.79a) with a +1/+1 counter in both places, so both keywords share `returnWithCounterTrigger` and differ only in the counter kind: read the persist row for the trigger (a self `leftTrigger` to the graveyard, so a noncreature permanent returns too), the CR 603.4 intervening-if on `countersBeforeLeave` (CR 603.10a) and the `moveZone` with `entersWithCounters` (CR 122.6). CR 704.8's own example is Young Wolf: a +1/+1 counter annihilated in the same SBA check that kills it is still in the snapshot, so it does not return. A permanent with BOTH keywords carries both ids and checks each against its own counter kind. NOT covered, as for persist: an AURA with undying (no such card in the pool).",
     },
@@ -1788,6 +1937,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.94",
         status: "implemented",
+        enforcement: requiresFields("miracle"),
         binding: "convex/gre/miracle.ts",
         note: "Keyword-cast capability (engine infra, NOT an Effect Script Op). CR 702.94a: the miracle cost is `CardDefinition.miracle` (compiled from a `Miracle {cost}` keyword line); its presence opens the REVEAL WINDOW at the draw itself: whenever a draw commits and the card it put into hand is the drawing player's first card this turn (`PlayerState.drawnThisTurn[0]`, `miracleRevealCandidate`), a `miracle-reveal` Pending Choice is raised for them BEFORE the drawing effect draws again. Never a CARD_DRAWN trigger (it would resolve after \"draw two cards\" showed the second card). Two shapes, one kind, one `submitMiracleReveal` mutation (`applyMiracleRevealSubmit`): the DSL `draw` Op raises it stack-coupled (`SpellContext.requestMiracleReveal`) and resumes at the next card; the turn-based draw step, the Aladdin's Lamp draw-look draws, the declined Zur's Weirding draw and the synchronous `drawCards` primitive raise it STACKLESS (`offerStacklessMiracleReveal`; `isStacklessMiracleReveal` exempts it from resolution suspension, and `processPendingActionTriggers` holds the draw's events until it is answered so the linked trigger joins the same APNAP batch). The choice is a PRIVATE CHOICE (`PendingChoice.privateToChooser`): `projectPublicState` drops it for a viewer who cannot act for its chooser (`viewerMayActForChooser` — in solo the projected viewer follows the head chooser, so the seat that owes it always receives it). Revealing (`revealForMiracle`) grants every player knowledge of the card (CR 702.94b needs no state: knowledge is never revoked) and emits the dedicated MIRACLE_REVEALED event, which only this module emits, so no other reveal fires the linked ability (CR 603.11). `collectTriggers` turns it into the linked triggered ability (`buildMiracleTrigger`, an inline-body trigger controlled by the owner, both players get priority): its body is the shared `castDuringResolution` Op with `source: \"hand\"` and `alternativeCost` = the miracle cost, paid through `castChosenSpell`'s third payment mode (cost modifiers applied, CR 601.2f; auto-tap via `planResolutionCastPayment`), cast during resolution and outside priority (CR 608.2g), so a sorcery's own timing (CR 307.1) never applies and a revealed sorcery is cast on an opponent's turn. Declined or no longer in hand: an ordinary card. The Bot reveals iff it would cast (miracle cost payable now AND a creature, or a spell script valued positive on the current board — `miracleRevealCandidates`). X in a miracle cost (Entreat the Angels) is refused by the grammar rule. Used by Metamorphosis Fanatic, Devastation Tide.",
     },
@@ -1806,6 +1956,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.96",
         status: "implemented",
+        enforcement: requiresFields("overload"),
         binding: "convex/gre/overload.ts (CardDefinition.overload)",
         note: 'CR 702.96a — two static abilities functioning while the spell is on the stack: "You may choose to pay [cost] rather than pay this spell\'s mana cost", and "If you chose to pay this spell\'s overload cost, change its text by replacing all instances of the word \'target\' with the word \'each.\'" Issue #3215. Cost-system / keyword-cast capability (engine infra, NOT an Effect Script Op), declared as `CardDefinition.overload: AlternativeCost` — a dedicated field like `evoke`/`dash`/`bestow`, so the chosen cost is IDENTIFIABLE by reference at cast commit (`isOverloadAlternativeCost`). The COST half is ordinary CR 118.9 infra (702.96a defers to 601.2b and 601.2f–h in so many words), so `getAlternativeCost` / `affordableAlternativeCosts` resolve it and cost increases/reductions apply to the OVERLOAD cost through the same `applyCostModifiers` pass every other alternative cost uses. The TEXT-CHANGING half (702.96c, a rule-612 effect) needed no rewriting machinery: a spell\'s "text" here is its Effect Script, and the script already had one construct meaning "every object this spell is affecting" — `forEach { set: "targets" }` (issue #1083) — so an overload card ships ONE script and the modes differ only in what `SpellContext.targets` CONTAINS. `castAdjustedTargetRequirement` returns undefined for an overload cast (702.96b — "that spell won\'t require any targets"), so no target is announced, `StackItem.targets` stays empty and the CR 608.2b legality gate treats the spell as untargeted: it cannot fizzle and cannot be countered by "counter target spell that targets…". At resolution `buildSpellContext` swaps in `overloadAffectedTargets`, which re-scans the card\'s own printed `targetRequirement` through `getLegalTargets` with `ignoreTargetingRestrictions` — keeping every INTRINSIC filter ("each creature you don\'t control") and dropping protection (702.16b), permanent guards including hexproof (702.11b) and shroud (702.18), which is 702.96b\'s "may affect objects that couldn\'t be chosen as legal targets". One scan, so the sweep can never disagree with the targets the same card offers in its printed mode (ADR 0068). `CardInstanceState.overloaded` is the marker, stamped at the three no-target commit paths in game.ts and by the `gre/castMode.ts` census inside both search executors; `enumerateMoves` offers the overload cast beside the printed one (`targets: []`, the morph shape) so the tree chooses on the resulting board rather than on price. `validateEffectScript` refuses an overload card that reaches its objects through a fixed `{ target: n }` slot — that would read only the first swept object. Used by Damn (mh2) and Winds of Abandon (mh1).',
     },
@@ -1826,6 +1977,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.98",
         status: "implemented",
+        enforcement: expandedBy("expandUnleash", "entersWith"),
         binding: "unleash",
         note: 'CR 702.98a — two static abilities. "You may have this permanent enter with an additional +1/+1 counter" is a replacement (CR 614.1c), so `expandUnleash` declares it as a `mayEnterWithCounters` as-enters choice: a copy owes it through the copied definition (CR 707.2), every entry path shares `applyEntersWithCounters`, and an ability-loss effect removes the offer and the counter (CR 613.1f). "This permanent can\'t block as long as it has a +1/+1 counter on it" is read by `validateBlockerEligibility` off the instance\'s keyword and counters, for a counter from any source. Definition-level for the first half, so `isDefinitionLevelKeyword` quarantines a compiled grant of unleash.',
     },
@@ -1836,6 +1988,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.99",
         status: "implemented",
+        enforcement: expandedBy("expandCipher", "effects"),
         binding: "expandCipher",
         note: "CR 702.99a represents two abilities. The spell ability is the last step of the script: `expandCipher` (`getDefinition` seam, ADR 0054) appends an `if` on `spellRepresentedByCard` holding an optional `choice` of a creature you control and `exileSelf { encodedOn }`, so a countered or fizzled spell encodes nothing and a copy is asked nothing (CR 707.10a). `exileSelf` stamps `encodedOn` on the card (CR 702.99b), and `finalizeSpellResolution` exiles it ahead of every redirect of a card going to a graveyard. The static ability functions from exile, and `gre/cipher.ts` owns it: the combat damage event names the encoded cards (`encodedCardIds`, read while the creature is on the battlefield, CR 603.2), so a creature killed by the same damage still fires (CR 113.7a), and a CR 613.1f loss later than the encoding fires nothing while the card stays encoded. `collectTriggers` builds one inline trigger per card, controlled by the creature's controller, whose body is `castDuringResolution { free, asCopy }` (CR 707.12): the copy is owned by the caster (CR 112.2a), becomes a spell copy at the cast choke point (`onCardCopyCast`), and ceases to exist if not cast (CR 704.5e, `checkCardCopySBA`). CR 702.99c: the link names the instance, so it survives a change of controller or of creature-ness; it ends when the card leaves exile (`moveCard`, `removeFromZone`) or at a same-id return (`clearExileLinksToEnteringSource`). Wire: the card pins to its creature through `exiledByPermanentId`. Bot: `playableExileCards` prices an encoded card as held by the creature's controller, so the search prefers encoding over the graveyard. Definition-level, so `isDefinitionLevelKeyword` quarantines a compiled grant of cipher.",
     },
@@ -1848,6 +2001,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.100",
         status: "implemented",
+        enforcement: expandedBy("expandKeywordTriggers", "triggeredAbilities"),
         binding: "evolve",
         note: "Issue #4001 — CR 702.100a compares the entering creature to the source as the ability triggers and again as it resolves (CR 603.4), through the layers on both sides, reading the entering creature's last known information if it has left (CR 608.2h). CR 702.100b is `evolvedTrigger`, read off `COUNTER_ADDED.byTriggeredAbilityId`; CR 702.100c fails the comparison for a noncreature source and CR 208.3 for an entrant that is no longer a creature; CR 702.100d is one injected trigger per declared instance.",
     },
@@ -1860,6 +2014,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.101",
         status: "implemented",
+        enforcement: expandedBy("expandExtort", "triggeredAbilities"),
         binding: "extort",
         note: 'CR 702.101a is one spell-cast trigger: a `mayPay` of {W/B}, then a `loseLife` whose `bindLost` feeds the `gainLife`, since "the total life lost this way" is what a CR 614 replacement left of the loss. A static grant (Pontiff of Blight) expands to a `triggered-grant` beside the keyword grant, one entry per grant, which is what makes CR 702.101b hold: each instance triggers separately. A one-shot "gains extort" stays quarantined as `ungrantable-keyword`.',
     },
@@ -1870,6 +2025,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.102",
         status: "implemented",
+        enforcement: requiresFields("splitHalves"),
         binding: "convex/cards/fusedSplit.ts",
         note: "CR 702.102a-d: a split card whose `staticAbilities` carries `fuse` registers a THIRD twin beside its halves, the fused split spell (`${id}#fused`): the combined name, the union of the type lines, the summed cost (702.102b/c), the left half's target group then the right half's, and the left half's Effect Script followed by the right half's with its target slots shifted past the left half's (702.102d). It is offered as a third split cast option (`split-fused:`) only while the card is in a hand (702.102a, `fusedCastZoneAllowed`), so every cast surface — timing, affordability, the target walk, the Bot's enumerator, the client picker — reads it through the cast-mode census. Halves whose scripts cannot be concatenated positionally (a variable left target count before a targeting right half, a whole-target-set sweep beside the other half's targets, a reserved `$target<N>` read on the right half) build no fused twin; a binding name both halves declare is renamed on the right half (`$fusedRight`), and the compiler refuses those cards under `fusedSplitShapeRefusal`'s reason.",
     },
@@ -1880,6 +2036,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.103",
         status: "implemented",
+        enforcement: requiresFields("bestow"),
         binding: "convex/gre/bestow.ts",
         note: "Cost-system / keyword-cast capability (engine infra, NOT an Effect Script Op), issue #2388 — and the FIRST cast mode in this engine that changes the SPELL'S OWN CHARACTERISTICS rather than only its cost. The COST half reuses the CR 118.9 alternative-cost machinery verbatim, because 702.103a says to (\"casting a spell using its bestow ability follows the rules for paying alternative costs\"): CardDefinition.bestow is an AlternativeCost in its own dedicated field, the evoke/dash shape, resolved by getAlternativeCost / affordableAlternativeCosts (convex/gre/alternativeCost.ts) and selected through announceCast's existing alternativeCostId arg, so the client's AltCostPicker, the mana-payment park and the deferred commit all work unchanged. The CHARACTERISTIC half is convex/gre/bestow.ts and is what is new. (a) THE CHARACTERISTIC CHANGE IS A CR 613 LAYER-4 CONTINUOUS EFFECT (ADR 0084, issue #2073), not a stored rewrite: cards/abilities/bestow.ts expands the `bestow` field at the getDefinition seam (ADR 0054, the expandHideaway / expandFadingVanishing chain) into two SELF-APPLYING layer-4 static effects — `type-remove` Creature plus `subtype-set` Aura, giving `Enchantment — Aura` per CR 205.1a's \"the new card type(s) replaces any existing card types … the new subtype(s) replaces any existing subtypes\" — each gated by an `applies` predicate reading the live `bestowed` marker. Bestow's type change comes from an ABILITY (CR 702.103a), so CR 613.1 requires it be recomputed at every read; it is NOT a copiable-value change, which is why face-down (ADR 0013) and transform (ADR 0067), both of which DO mutate stored characteristics, are not precedents for it. Because CR 613.1 governs OBJECTS and a bestowed spell is an Aura spell for the whole time it sits on the stack, gre/layers2to5.ts's derivation walks state.stack alongside the battlefields — collecting a stack object as its own source, and giving it the layer-3-to-5 answer with no layer-2 relocation, since layer 2's output is a battlefield placement a stack object has none of. The derivation MATERIALISES its answer onto types/subtypes, so every existing consult site (the CR 608.2b target filters, the `spellTypes` snapshot emitSpellCastEvent takes for \"whenever you cast a creature spell\", the client's) reads it with no edit. applyBestowCharacteristics is therefore only the MARKER, the CR 208.3 P/T clear and the grantedEnchantRestriction stamp for the gained enchant creature, so every CR 303.4c / 704.5m legality site reads it through resolveEnchantRestriction with no bestow-specific code; ceasing to be bestowed clears one flag and the printed line comes back from the derivation, with no restore-from-definition routine to drift from the card. cards/registry.ts's layer-2-to-5 precheck reads the `bestow` field directly because it indexes the RAW definition and the expansion runs after it — the same stale-FALSE hazard compiledStaticEffects has, and a miss there drops every bestow card from the layer-4 walk. (b) At announcement castAdjustedTargetRequirement swaps in the \"enchant creature\" TargetRequirement, the same cast-time requirement replacement Kicker's own CardDefinition.kickedTargetRequirement performs (CR 702.33). (c) CR 702.103e / 608.3b: a bestowed Aura spell whose target is illegal does NOT fizzle — it ceases to be bestowed and keeps resolving as a creature spell, handled at BOTH legality gates (targetLegalityGate for the CR 608.2b cases, finalizeSpellResolution for the aura-host-only ones). (d) CR 702.103f: a bestowed Aura that becomes unattached or is attached to an illegal object reverts to a creature IN PLACE instead of being put into its owner's graveyard — the explicit exception to CR 704.5m, implemented inside checkAuraAttachmentSBA off the verdict that sweep already computes, not as a parallel predicate. The revert itself is only the marker going away: the layer-4 effect stops applying and the object reads as its printed self again. (e) CardInstanceState.bestowed marks the object and rides stack→battlefield for free (a stack item IS its CardInstanceState, the escaped/evoked/dashed precedent); every CR 400.7 boundary calls revertBestow rather than deleting the flag, because the type line has to come back with it (resetStackTransientState, removePermanentTo, resetBattlefieldTransientState). Serialized as a boolean by compactCard/expandCard, which additionally re-clears power/toughness on expand (an explicit `undefined` does not survive JSON, so the definition fallback would restore the printed 1/1). Bot: the cast-spell Move grew an alternativeCostId and enumerateCastMoves emits a bestow variant with its own cost and its own target group (convex/gre/moves.ts); the search sandbox applies the same characteristic change before resolving, so a bestow line is valued as the attachment it is. Used by Springheart Nantuko (MH3). A second Bestow card needs only the `bestow` field.",
     },
@@ -1898,6 +2055,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.105",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "dethrone",
         note: "Issue #4008. convex/cards/abilities/dethrone.ts: a triggered keyword derived from the live layer-6 `staticAbilities` multiset (`liveKeywordTriggers.ts`), because a grant can carry it; each occurrence is one CR 702.105b instance. Reads `combat.attackTargets` and both life totals at ATTACKERS_DECLARED; the body is the shipped `counters` Op on `$source`.",
     },
@@ -1925,6 +2083,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.108",
         status: "implemented",
+        enforcement: expandedBy("expandKeywordTriggers", "triggeredAbilities"),
         // Expanded from the bare `staticAbilities: ["prowess"]` string at the
         // `getDefinition` seam (convex/cards/abilities/keywordTriggers.ts,
         // issue #699): injects a CR 702.108a triggered ability — whenever its
@@ -1941,6 +2100,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.109",
         status: "implemented",
+        enforcement: requiresFields("dash"),
         binding: "dash",
         note: "CR 702.109a represents TWO abilities, both engine infra (issue #1314): (1) the alternative-cast static ability — `CardDefinition.dash` reuses the `AlternativeCost` shape (CR 118.9 already governs paying it), extended with a `mana` leg (`AlternativeCost.mana`) since Dash — unlike Gush/Evoke — is a mana-for-mana swap, not a mana-for-something-else substitution; `convex/gre/alternativeCost.ts`'s `getAlternativeCost`/`affordableAlternativeCosts` resolve this field alongside `evoke`/the generic `alternativeCosts[]` array, and the cast-commit sites in `convex/game.ts` tag the resulting stack item `dashed: true` whenever the chosen alt cost === `def.dash` (compared by reference) — that flag rides onto the entering permanent for free (a stack item IS its CardInstanceState, the `escaped`/`evoked` precedent). The dash mana leg is routed through the SAME tap-lands payment machinery a printed cost uses (`isManaCostCovered`/`payManaCostForSpell`/`pendingCast.manaCost`) — it pays/parks exactly like an ordinary cast, never silently zeroed. `convex/gre/rules.ts`'s \"cast\" legality gate accounts for it too: a dash-cost creature is castable whenever EITHER the printed cost OR the dash cost is affordable. (2) the haste-and-return triggered ability — `dashTrigger` (convex/cards/abilities/dash.ts), built on `enteredTrigger` with a CR 603.4 check-time `condition` reading `CardInstanceState.dashed`, and a DSL effects[] body composing two already-shipped Ops: `grantAbility` (haste, CR 611.2a/613.1f) + `delayedTrigger` (next-end-step return to hand, CR 603.7/ADR 0048) — zero new Ops. A card adds BOTH `dash: {...}` and `dashTrigger(name)` (alongside its own ETB ability, if any). No catalogue card ships against this yet — Death-Greeter's Champion (issue #917) is ALSO blocked on Backup (CR 702.165, separate ticket) and stays a stub; the capability is proven via a synthetic probe card in convex/gre/__tests__/dash.test.ts, mirroring the evoke.test.ts precedent for an engine capability with no consuming card yet. ADR 0079 (issue #1933): the cost legs come from the shared `CostLegs` type in `convex/cards/types.ts` — one authority for both `AlternativeCost` (CR 118.9) and `MayPayCost` (CR 117.3a / 118.4). Legs are NESTED: `permanent: { action (return|sacrifice), filter, count }` (was the sibling `action`/`count`/`filter` trio on an alt cost, and `sacrifice: { filter, count }` on a may-pay), `hand: { action (exile|discard), requirements }` (was `handCost` / the filterless `discard`), `life` (was `payLife`), plus `mana` and `energy`. The mana-for-mana swap of Dash rides the shared `mana` leg.",
     },
@@ -1959,6 +2119,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.111",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "menace",
         note: "combat.ts — needs 2+ blockers",
     },
@@ -1985,6 +2146,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.114",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "devoid",
         note: "CR 702.114a is a characteristic-defining ability read off the definition by `hasDevoid` (`cards/colors.ts`): `getCardColors` and `getEffectiveColors` report no printed colour in every zone, the mana cost stays payable.",
     },
@@ -1995,6 +2157,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.115",
         status: "implemented",
+        enforcement: expandedBy("expandIngest", "triggeredAbilities"),
         binding: "convex/cards/abilities/ingest.ts expandIngest",
         note: 'Issue #4014 — "ingest" is a TRIGGERED ability (CR 702.115a), expanded IMPLICITLY from the `staticAbilities` string at the `getDefinition` seam (`expandIngest`, `convex/cards/registry.ts`, ADR 0054). The injected `damageDealtTrigger` (self source, combat damage, player recipient) has one `exileTopOfLibrary` Op on `$event.damagedPlayer`: "that player" is whoever was dealt the damage, a redirection to the controller included, never the bare opponent. An empty library is a clean no-op (CR 608.2b). CR 702.115b: one trigger per declared instance. NOT covered: a GRANTED ingest — a definition-level expander never reads the target instance, so a granting card stays quarantined as `ungrantable-keyword` (`isDefinitionLevelKeyword`).',
     },
@@ -2005,6 +2168,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.116",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "myriad",
         note: 'Issue #3999 — "myriad" is a TRIGGERED ability (CR 702.116a) derived from the live layer-6 `staticAbilities` multiset (`liveKeywordTriggers.ts`), because a grant can carry it (Legion Loyalty, Blade of Selves); each occurrence is one CR 702.116b instance. `MYRIAD_TRIGGER` is an `attacksTrigger({ scope: "self" })` whose `resolve()` does nothing (`effects[]` may not be empty and no no-op Op exists): this engine plays two-player games only, where "each opponent other than defending player" has no member (CR 506.2), so no token is ever offered. The trigger still goes on the stack (CR 603.3) and resolves doing nothing.',
     },
@@ -2023,6 +2187,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.118",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "skulk",
         note: "combatRegistry.ts EvasionRule — attacker-keyed only: CR 702.118b restricts who may block a creature with skulk, never what it may block. It is the one evasion rule that compares power, so `evaluateBlockerKeywords` takes the caller's layer read (`EvasionPowerReader`). The client's block affordance reads the same comparison through card-utils.ts (isSkulkBarred).",
     },
@@ -2033,6 +2198,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.119",
         status: "implemented",
+        enforcement: requiresFields("emerge"),
         binding: "emerge",
         note: 'CR 702.119a represents TWO static abilities, both engine infra (issue #3218): (1) the alternative cost — `CardDefinition.emerge` reuses the `AlternativeCost` shape (CR 118.9 governs paying it) with a `mana` leg and a one-permanent `sacrifice` leg whose `filter` IS the variant: `{ types: "Creature" }` for emerge, the quality for "emerge from [quality]" (CR 702.119b, e.g. `{ types: "Artifact" }` — any artifact permanent, creature or not); `emergeCostShapeError` refuses any other leg shape, catalogue-wide. `getAlternativeCost` / `affordableAlternativeCosts` (`convex/gre/alternativeCost.ts`) offer and pay it beside evoke/dash/overload; the victim rides the cast\'s ONE permanent-cost `SacrificeSelection`. (2) the reduction — "its total cost is reduced by an amount of generic mana equal to the sacrificed permanent\'s mana value" — owned by `convex/gre/emerge.ts`: identified by reference (`isEmergeAlternativeCost`, chosen alt cost === `def.emerge`), applied to the already-modified total (CR 601.2f: after increases, generic only, floored at {0}) once the victim is known (CR 702.119c: chosen at 601.2b, sacrificed at 601.2h). A forced victim reduces at announcement (`settleEmergeReduction`, both commit sites in `convex/game.ts`); a real choice parks with `PendingCast.emergeReductionOwed` and `selectSacrificeOnState` reduces before the pool is tested. The castability gate (`convex/gre/rules.ts`, `canPotentiallyPayCost`\'s `extraReductionGeneric`) prices the cast with the LARGEST reduction any matching permanent buys (`largestEmergeReduction`); the Bot\'s enumerator (`convex/gre/moves.ts`) names that same victim on its Move (`planCastCostPicks`) and prices its tap plan with the same reduction. The mana value is the permanent\'s own (`permanentManaValue`: {X} = 0 off the stack, a non-copy token 0). No catalogue card ships against this yet — Crabomination\'s ETB is blocked on a random-graveyard pick (issue #1702) and the card is carried by issue #7594; the capability is proven via a synthetic probe card in convex/gre/__tests__/emerge.test.ts, the dash.test.ts precedent.',
     },
@@ -2043,6 +2209,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.120",
         status: "implemented",
+        enforcement: requiresFields("kickers"),
         binding: "convex/gre/kicker.ts",
         note: 'CR 702.120a "For each mode you choose beyond the first as you cast this spell, you pay an additional [cost]" (issue #2267). The COST half is the ADR 0085 additional-cost family verbatim: a `kickers[]` entry with `keyword: "escalate"` whose legs are the shared CostLegs vocabulary (Collective Brutality\'s hand discard; a mana leg folds through foldKickerCosts). Its ADDITIONAL_COST_KEYWORDS row sets countsAsKicked:false (CR 702.33d — never kicked; the payment lands in unkickedCostPayments), no twin trigger, allowsMulti:false, and the one new axis `paidPerExtraMode: true`: the count is DERIVED from the announced mode list by withPerExtraModePayments (chosenModeIds.length - 1), never chosen. announceCast writes it before resolveKickerPayments (which admits a count above one on the row flag), so the existing canPayKickerLegs gate, foldKickerCosts / kickerLifeCost and the cast\'s single alternativeCostHandChoice picker charge it unchanged; canPayKickerLegs pools every hand leg\'s requirements so N discards need N distinct cards. Client: affordableKickersForCard drops the entry (isCasterChosenCostEntry — it is not a toggle) and the mode picker caps its max at perExtraModeAffordableModeCap. Bot: enumerateKickerVariants pins the axis at 0; moves.ts writes the count per mode combination and drops combinations it cannot pay; applyKickerHandLegsForSearch charges the discard in the search tree. Used by Collective Brutality.',
     },
@@ -2053,6 +2220,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.121",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "melee",
         note: "Issue #4016. convex/cards/abilities/melee.ts: a triggered keyword derived from the live layer-6 `staticAbilities` multiset (`liveKeywordTriggers.ts`), because a grant can carry it (Adriana, Titania); each occurrence is one CR 702.121b instance. The body is the shipped `pump` Op on `$source`, its amount the `opponentsAttackedThisCombat` value member, read at resolution off `combat.attackedPlayerIds`, the record stamped at the declaration.",
     },
@@ -2063,6 +2231,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.122",
         status: "implemented",
+        enforcement: requiresFields("activatedAbilities"),
         bindingPattern: /^crew \d+$/,
         binding:
             "convex/cards/abilities/vehicle.ts makeVehicle/crewAbility factory, enchantedPermanentIsVehicle for a granted crew (issue #7212) + gre/tapOtherCost.ts totalPower cost shape",
@@ -2091,6 +2260,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.125",
         status: "implemented",
+        enforcement: expandedBy("expandUndaunted", "selfCostReduction"),
         binding:
             "convex/cards/abilities/undaunted.ts expandUndaunted + CardDefinition.selfCostReduction",
         note: 'Issue #4155 — cost-system capability, NOT an Effect Script Op: a static ability functioning while the spell is on the stack (CR 702.125a), so a self-host reduction read off the announced card, the affinity mechanism. `expandUndaunted` derives `selfCostReduction` from the bare `staticAbilities` string at the `getDefinition` seam (ADR 0054), so the compiled keyword line enforces itself. The amount is `{ perCount: { X: N }, countMode: "opponents" }`: N declared instances (CR 702.125c) times the opponents of the CASTER (CR 601.2a). Generic-only, floored at {0} by `applyCostModifiers` (CR 601.2f). CR 702.125b holds by construction: `state.players` never holds a player who has left, since a player leaving ends the two-player game (CR 104.2a). Castability, payment and Bot enumeration all route through `getCostModifiers`, so there is no client work and no BotAction kind. NOT covered: a GRANTED undaunted — a definition-level expander never reads an instance, so a granting card stays quarantined as `ungrantable-keyword` (`isDefinitionLevelKeyword`).',
@@ -2102,6 +2272,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.126",
         status: "implemented",
+        enforcement: READS_STRING,
         binding:
             "Issue #1313 — \"improvise\" static staticAbilities string, generalizing the land-tap payment shape (`PendingCast.tappedLandIds` / `tapForPayment` / `untapForPayment`, game.ts) to artifacts instead of duplicating a parallel Convoke-style mechanism (Convoke itself, CR 702.51, is still `status: \"planned\"` — no existing tap-during-payment machinery to reuse beyond the land-mana one this generalizes). `PendingCast.improviseTappedArtifactIds` (gre/state.ts) tracks taps for rollback; `tapArtifactForImprovise`/`untapArtifactForImprovise` (game.ts) tap/untap an untapped controlled Artifact and directly adjust `pendingCast.manaCost.X` (the normalized generic requirement) by ±1 — the SAME field `applyCostModifiers`'s `reductionGeneric` clamp reduces, so `isManaCostCovered`/`tryAutoCommitPendingCast` need no Improvise-specific branch. `rollbackPendingCast` untaps on cancel/abandon. Client: `useBattlefieldVisualState`/`useBattlefieldInteraction` (src/hooks) offer the tap affordance on the caster's own untapped artifacts during an Improvise cast's payment step, routed through `hasImprovise`/`pendingCastRemainingGeneric` (src/lib/card-utils.ts) — the same view-reducer path the land-tap affordance already uses. Scope note: an artifact that ALSO has a mana ability keeps the existing tap-for-mana left-click as the default (unchanged precedent); Improvise is offered only on artifacts with no mana ability of their own, since the two payment modes on the same click target would need a picker UI the ticket didn't require.",
     },
@@ -2128,6 +2299,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.129",
         status: "implemented",
+        enforcement: requiresFields("activatedAbilities"),
         binding: "convex/cards/abilities/eternalize.ts",
         note: 'Cost-system / graveyard-activation capability (engine infra, NOT an Effect Script Op), issue #2339. CR 702.129a: "Eternalize [cost]" = "[cost], Exile this card from your graveyard: Create a token that\'s a copy of this card, except it\'s a 4/4 black Zombie [subtypes] with no mana cost. Eternalize only as a sorcery." Declared via the `eternalizeAbility(cost, subtypes, imagePrintId)` factory (convex/cards/abilities/eternalize.ts), which builds a plain `useStack: true` activated ability out of four seams: `activateFromGraveyard: true` (the Ashen Ghoul seam, issue #737 — `activateAbility` in convex/game.ts locates the source in its OWNER\'s graveyard and gates on the flag); `cost.exileThis: true` (new, this issue — the source moves graveyard → exile through `exileCardFromGraveyard` (convex/gre/state.ts) at activation COMMIT, so a cancelled mana payment leaves the graveyard untouched; carried across a deferred payment as `PendingActivation.exileThisSource`, classified "non-park" in gre/owedPayment.ts); `sorcerySpeedOnly: true` (CR 307.5 timing, the existing `isSorceryTiming` regime); and the `createTokenCopy` Op\'s new `except` clause (CR 707.2 copiable-value overrides — basePower/baseToughness, colors, additionalSubtypes, noManaCost, imagePrintId — mapped 1:1 onto `CopyEffectOptions` and applied by `applyCopy` in convex/gre/copy.ts). "No mana cost" is an instance-level `CardInstanceState.manaCostOverride` ({}), read through the single mana-cost authority `getInstanceManaCost` (convex/cards/registry.ts) that the layer context, CAST/ATTACK restriction contexts and `getEffectiveColors` all share, so the token\'s mana value is 0 on the server AND across the wire (`slimCard` rewrites `card` to `{ id }`, so an embedded cost would not survive). `createTokenCopyOf` (convex/gre/state.ts) recovers the source from the graveyard or exile — and ONLY when the caller opts in via `lastKnownFromGraveyardOrExile`, so every battlefield-sourced copy caller (Dance of Many, Satya) keeps its CR 608.2b fizzle and no lookup ever reaches a hidden zone (CR 400.2) — because the eternalize cost exiled the card before the ability resolves (CR 608.2b last known information); the interpreter sets that opt exactly where it recovers `{ ref: "$source" }` from exile/graveyard, the same way `moveZone` does for Ashen Ghoul. Client affordance rides the existing graveyard reducers with no keyword-specific code: `getGraveyardStackAbilities` + `isActivationTimingAllowed` (src/lib/card-utils.ts) offer it, `<GraveyardActivateButton>` renders it; token art is pinned per card via `except.imagePrintId` and preferred by `<CardImage>` over the copied definition\'s printing. Bot: the `activate-ability` Move enumerator (convex/gre/moves.ts) now scans the player\'s OWN graveyard as well as the battlefield — before this issue it skipped every `activateFromGraveyard` ability outright, so the bot was blind to Ashen Ghoul too. Used by Fanatic of Rhonas (MH3). Embalm (CR 702.128) is the SAME seam with a different `except` (white, printed body kept) and needs no redesign to ship.',
     },
@@ -2146,6 +2318,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.131",
         status: "implemented",
+        enforcement: READS_STRING,
         // Declared as the literal `staticAbilities: ["ascend"]` string. The
         // engine consumes it in two places (issue #1460): the PERMANENT form
         // (CR 702.131b) is a STATIC ability, so `checkStaticDesignationGrants`
@@ -2165,6 +2338,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.132",
         status: "implemented",
+        enforcement: READS_STRING,
         // CR 702.132a — a cast with a generic component parks on
         // `PendingCast.assistChoice` (`gre/assist.ts`). The caster may name
         // another player; that player gets a mana window, then the caster
@@ -2181,6 +2355,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.133",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "convex/gre/jumpStart.ts",
         note: "Cost-system / keyword-cast capability (engine infra, NOT an Effect Script Op). CR 702.133a is the whole keyword: cast from the graveyard (instant or sorcery only) by discarding any card as an additional cost, and exile the card any time it would leave the stack. convex/gre/jumpStart.ts holds JUMP_START_COST_LEGS (the shared CostLegs hand leg, ADR 0079) and hasJumpStart; locateCastSource claims it last among graveyard mechanisms (viaJumpStart), which stamps the exileAnyTimeLeavesStack stack flag, read at every stack departure in state.ts (resolve, fizzle, counter of any destination, moveSpellFromStack). A card that also has retrace is cast under retrace (documented deviation, no mechanism picker exists).",
     },
@@ -2193,6 +2368,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.134",
         status: "implemented",
+        enforcement: expandedBy("expandMentor", "triggeredAbilities"),
         binding: "mentor",
         note: 'CR 702.134a — a trigger whose target carries the power comparison as `powerBelowSource`, checked as it goes on the stack and again at resolution, with the source\'s last known information once it has left (CR 608.2b). CR 702.134b — one injected trigger per declared instance. CR 702.134c — a resolved mentor ability queues `CREATURE_MENTORED`; its one reader, Aegis of the Legion, stays behind its own "Whenever equipped creature mentors a creature" Grammar Gap. Definition-level, so `isDefinitionLevelKeyword` quarantines a compiled grant of mentor.',
     },
@@ -2213,6 +2389,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.136",
         status: "implemented",
+        enforcement: expandedBy("expandRiot", "entersWith"),
         binding: "riot",
         note: "CR 702.136a is one replacement (CR 614.1c): `expandRiot` declares a `mayEnterWithCounters` as-enters choice whose `declinedKeyword` is haste, so a copy owes it through the copied definition (CR 707.2) and every entry path shares `applyEntersWithCounters`. A declined answer becomes an indefinite layer-6 grant as the permanent enters, so the haste outlives riot, is not copiable, and yields to a later ability loss; an ability loss already in force removes the offer, the counter and the haste (CR 613.1f). CR 702.136b is one clause per declared instance. Definition-level, so `isDefinitionLevelKeyword` quarantines a compiled grant of riot (Rhythm of the Wild stays behind its own Grammar Gap).",
     },
@@ -2223,6 +2400,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.137",
         status: "implemented",
+        enforcement: requiresFields("alternativeCosts"),
         binding:
             "convex/gre/alternativeCost.ts (alternativeCostConditionMet, opponent-lost-life-this-turn) + convex/oracle/grammar/slots/keywordLine.ts (spectacleRule)",
         note: 'CR 702.137a — an alternative cost (CR 118.9) gated by a cast condition, issue #10529. Cost-system infra, NOT an Effect Script Op: a Spectacle card declares one `alternativeCosts` entry `{ id: "spectacle", mana, condition: { kind: "opponent-lost-life-this-turn" } }`, and `alternativeCostConditionMet` (`gre/alternativeCost.ts`) reads the CR 119.3 per-turn `GameState.lifeLostThisTurn` tally — every path that lowers a life total (damage, a lose-life effect, a paid life cost) bumps it through `recordLifeLost`. The selection, payment, cost modifiers, the client\'s alt-cost picker (`affordableAltCostsForCard`, handed the projected tally) and the Bot\'s `enumerateCastMoves` are the shared alternative-cost path, unchanged. The Oracle grammar emits it from the "Spectacle [cost]" line (`spectacleRule`, `oracle/grammar/slots/keywordLine.ts`). A card reading "if its spectacle cost was paid" (Rafter Demon) is a different card\'s effect and stays a grammar gap. Used by Skewer the Critics, Light Up the Stage, Drill Bit, Dead Revels, Hackrobat and Spikewheel Acrobat (compiled).',
@@ -2234,6 +2412,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.138",
         status: "implemented",
+        enforcement: requiresFields("escape"),
         binding: "convex/gre/escape.ts",
         note: 'Cost-system / keyword-cast capability (engine/cost infra, NOT an Effect Script Op, issue #695): convex/gre/escape.ts (getEscapeCost / findEscapeCastable / hasEscape + countDistinctCardTypes) + CardDefinition.escape (mana + exile N other graveyard cards, CR 702.138a) + CardDefinition.grantsEscapeToOwnGraveyard (Underworld Breach\'s zone-wide grant). locateCastSource/castRawManaCost/graveyardCastStackFlags (convex/game.ts) route the graveyard cast: pay the escape mana, exile the "other" cards via the reused flashback exileFromGraveyardChoice picker (fixed count, or the Nethergoyf variable "any number with N+ card types" via minCardTypes), and stamp the stack item `escaped` (CR 702.138b) — which rides onto the resulting permanent (a stack item IS its CardInstanceState), NO exileOnResolve. getLegalActions offers the cast; projectPublicState carries the affordance to the client. The `escaped` game-state is read in DSL via the `{ escaped: { of } }` EffectValue (SpellContext.isEscaped) for "sacrifice it unless it escaped". Used by Uro, Phlage, Nethergoyf; granted by Underworld Breach.',
     },
@@ -2244,6 +2423,10 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.139",
         status: "implemented",
+        // The string is read, but `selectCompanion` also needs the card's
+        // `COMPANION_CONDITIONS` entry (gre/companion.ts), keyed by card id —
+        // no definition field the enforcement guard can check.
+        enforcement: READS_STRING,
         binding: "convex/gre/companion.ts",
         note: "Deckbuild-condition / special-action capability (engine infra, NOT an Effect Script Op — ADR 0064): `convex/gre/companion.ts` (`selectCompanion` scans the Sideboard for a Companion-keyword card whose per-card condition closure the Maindeck satisfies; `canSummonCompanion` gates the CR 116.2 special action) + `PlayerState.companion` (the per-player slot: `{ instance, used }`, NOT a general \"outside the game\" zone) + `GameState.pendingCompanionPay` (the {3} payment, mirrors `pendingCast` but dedicated — no target/mode/stack item). Auto-declared at game init (`buildPlayerState`/`buildCompanionInstance`, game.ts) from the Match deck's sideboard snapshot (threaded through `NextGameSeat.deck.sideboard`, matches.ts, so a Bo3 Game re-scans post-sideboard). The `summonCompanion` mutation (game.ts) solves the {3} via the shared auto-tap solver (`solveSmartAutoTap`) and moves the companion straight to hand — no stack item. Projected to BOTH players (CR 702.139c) via `SlimCompanionSlot` (gameProjections.ts), with `canSummon` carried only to the slot's own controller. UI: a companion-slot chip + \"Companion {3}\" summon button in the pile cluster, gated through the wire projection. Bot: `summon-companion` is a `Move` (moves.ts/legalActions.ts), realised via `executor.ts`'s `summonCompanion` mutation call — rides the existing ISMCTS search rather than a bespoke heuristic (evaluate.ts already scores hand-card value, so summoning into hand is naturally incentivized once legal). Used by Lutri, the Spellchaser (singleton condition) and Lurrus of the Dream-Den (permanent-MV≤2 condition, `permanentManaValueAtMost2`/`everyPermanent`, issue #1392) — Lurrus additionally declares `CardDefinition.graveyardPlayPermission` (cast, permanent types, MV ≤ 2, once per turn, own turn only) — a row on the one graveyard play permission record (ADR 0093), read by the single resolver `getGraveyardPlayPermissions` (`gre/rules.ts`) that also reads the turn-scoped Op-granted `grantGraveyardPlay`/Yawgmoth's Will form.",
     },
@@ -2270,6 +2453,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.142",
         status: "implemented",
+        enforcement: requiresFields("activatedAbilities"),
         binding: "convex/cards/abilities/boast.ts",
         note: 'Activation-timing capability (engine/cost infra, NOT an Effect Script Op, issue #2375). CR 702.142a: "Boast — [Cost]: [Effect]" means "[Cost]: [Effect]. Activate only if this creature attacked this turn and only once each turn." The shared authoring primitive `boastAbility()` (convex/cards/abilities/boast.ts) expands the keyword into TWO declarative, JSON-serialisable fields on the ActivatedAbility — the new `requiresAttackedThisTurn: true` plus the already-shipped `oncePerTurn: true` — and stamps `boast: true` as the CR 702.142b marker ("effects may refer to boast abilities"). Expansion at AUTHORING time, not read time, is deliberate: every existing `oncePerTurn` consumer keeps working untouched and exactly ONE new field has to be taught to consumers. `requiresAttackedThisTurn` is enforced server-side by `assertActivationTimingLegal` (convex/game.ts) off `CardInstanceState.hasAttackedThisTurn` (set in gre/combat.ts at declare-attackers, CR 508.1; persists past END_OF_COMBAT and is cleared at CLEANUP, CR 514.2 — gre/phases.ts), and mirrored on every other surface that decides whether an activation is offered: `isActivationTimingAllowed` (src/lib/card-utils.ts — the UI affordance hint shared by every zone-listing helper), `enumerateAbilityMoves` (convex/gre/moves.ts — bot Move legality) and `hasFlexibleActivation` (convex/gre/evaluate.ts — the hold-priority valuation term). A `canActivate` closure was rejected explicitly: moves.ts and evaluate.ts both skip ANY ability carrying one, so a closure-gated Boast would be structurally invisible to the bot, and the client affordability sweep (src/lib/__tests__/activation-affordability.catalogue.test.ts) auto-skips them. Used by Broadside Bombardiers (LCC), whose damage reads the cost-sacrificed permanent\'s mana value through the `{ sacrificed: { read: "manaValue", plus: 2 } }` EffectValue member (CR 608.2h last-known information).',
     },
@@ -2280,6 +2464,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.143",
         status: "implemented",
+        enforcement: requiresFields("foretell"),
         binding: "convex/gre/foretell.ts",
         note: "Special-action capability (engine infra, NOT an Effect Script Op, issue #2096). CR 702.143a/b / 116.2h: the foretell cost is `CardDefinition.foretell` (compiled from a `Foretell {cost}` keyword line); the special action is the `foretell` Move kind (a member of `SPECIAL_ACTION_MOVE_KINDS`, gre/moves.ts), gated by `canForetell` (priority during the player's OWN turn — any step, stack empty or not; {2} affordable — gre/foretell.ts) and committed by `applyForetell` (the `foretellCard` mutation, convex/game.ts) / `foretellInSearch` (the Bot's sandboxes): {2} paid first, then the card is exiled FACE DOWN (`exileFaceDownCard`, `knownTo` = its owner, CR 406.3); the hand card's `canForetell` projection drives the client's Foretell menu entry. CR 702.143a/c/d: `makeForetold` stamps the FORETOLD designation (`CardInstanceState.foretold`, plus a CR 702.143d `grantedForetellCost`) and `foretoldOnTurn`, from which the owner's cast permission is DERIVED at read time (`exileCastPermission`, gre/castCost.ts: \"after the current turn has ended\"), so a grant on the same card coexists and the caster announces which they cast under (`exileCastRoutes`, `declineManaCostReplacement`). No timing rider, so a foretold instant is castable in the opponent's turn. The cost is substituted at the one chokepoint `castRawManaCost` (gre/castCost.ts) and probed by the foretell branch of `getLegalActions` (gre/rules.ts), both through `exileCastRoutes`. CR 702.143c on the stack: both cast commit kernels stamp `foretold` on the stack item from the card in exile, whatever cost was paid (`foretoldCastStackFlags`). CR 702.143f: `endGame` reveals every foretold card still in exile to all players (`revealForetoldCards`, gre/state.ts). The Bot values a foretold card as latent hand material from the moment it is exiled (`evaluate`'s hand term reads an own exile grant whose window opens on a later turn). No Effect Script reads \"was foretold\" yet (no shipped card says it): the fact rides `StackItem.foretold` for the first caller.",
     },
@@ -2290,6 +2475,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.144",
         status: "implemented",
+        enforcement: expandedBy("expandDemonstrate", "triggeredAbilities"),
         binding:
             'staticAbilities "demonstrate" + expandDemonstrate (cards/abilities/demonstrate.ts, ADR 0054): a cast trigger of cost-free mayPay + if + copyResolvingSpell twice',
         note: "CR 702.144a: the controller may copy the spell; if they do, the opponent copies it too, and each may choose new targets for their own copy. The copies re-run the same script under their own controller, and a copy is not cast (CR 707.10), so it never re-triggers. The offers are sequenced by GameState.queuedCopyRetargets, because pendingTarget holds one selection at a time: the controller answers first, then the opponent. Used by Healing Technique, Incarnation Technique.",
@@ -2333,6 +2519,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.149",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "training",
         note: 'Issue #4018. convex/cards/abilities/training.ts: a triggered keyword derived from the live layer-6 `staticAbilities` multiset (`liveKeywordTriggers.ts`), because a grant can carry it; each occurrence is one CR 702.149b instance. CR 702.149a compares the declared attackers\' effective power once, at ATTACKERS_DECLARED. CR 702.149c is `trainedTrigger`, read off `COUNTER_ADDED.byTriggeredAbilityId`; its "Whenever this creature trains" readers stay behind their own Grammar Gap.',
     },
@@ -2355,6 +2542,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.151",
         status: "implemented",
+        enforcement: requiresFields("activatedAbilities"),
         binding:
             "ActivatedAbility pair (attach/unattach Effect Script Ops) + StaticTypeRemove (CR 702.151b) + checkAttachmentSBA (CR 704.5n)",
     },
@@ -2381,6 +2569,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.154",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "enlist",
         note: "Issue #4009. An optional attack cost (CR 508.1g), chosen on `combat.enlists` while attackers are open (`toggleEnlist`, `declareAttackers.enlists`, `Move.enlists`) and paid at `emitAttackersDeclaredEvents` by `payDeclaredEnlistCosts` (gre/enlist.ts). Each payment raises one CREATURE_ENLISTED, the event a 'whenever this creature enlists a creature' watcher can listen to. The linked trigger comes from the live layer-6 `staticAbilities` multiset (`liveKeywordTriggers.ts`, a `perPermanent` row, cards/abilities/enlist.ts), and its body is the shipped `pump` Op reading `$event.enlistedPower`: live power, then last known (CR 608.2h).",
     },
@@ -2401,6 +2590,10 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.156",
         status: "implemented",
+        enforcement: requiresFields(
+            { field: "entersWith", counterCount: "X" },
+            "triggeredAbilities"
+        ),
         binding:
             'entersWith: { counters: [{ type: "+1/+1", count: "X" }] } (CR 614.1c replacement, applied at resolution off StackItem.chosenX) + enteredTrigger({ scope: "self", interveningIf: X >= 5, effects: [{ op: "draw" }] }) (CR 603.4)',
         note: 'Ravenous is TWO abilities on one keyword, and they resolve at different times — that split is the whole implementation. (1) "This creature enters with X +1/+1 counters on it" is a CR 614.1c ETB REPLACEMENT: declare `entersWith: { counters: [{ type: "+1/+1", count: "X" }] }`, which `applyEntersWithCounters` resolves off the RESOLVING stack item\'s `chosenX` (`cards/entersWith.ts`) — no Effect Script involved. (2) "If X is 5 or more, draw a card when it enters" is a genuine TRIGGERED ability with a CR 603.4 intervening-if: declare an `enteredTrigger({ scope: "self" })` whose `interveningIf` reads `self.chosenXOnCast` and whose `effects` are a plain DSL `draw`. The next Ravenous card copies exactly that pair. CRITICAL — read X from `CardInstanceState.chosenXOnCast` (the typed, SERIALIZED snapshot `finalizeSpellResolution` writes, twin of `wasKicked`), never from `{ X: true }` / `ctx.getX()` at the trigger site and never from the +1/+1 counter COUNT. `getX()` reads the currently-resolving stack item, and a trigger\'s item only carries a stale `chosenX` by an untyped `{...self}` spread off the permanent, whose raw field the card serializer drops — so a trigger fired after any save/load reads 0. The counter count is the proxy anti-pattern issue #1753 retired: any later pump or -1/-1 annihilation changes it, X never changes. An Effect Script reads that same snapshot through the reserved `{ ref: "$source.chosenXOnCast" }` (CR 400.7d), last-known included. Expressed inline on the first card per the closure-on-1st/extract-on-2nd convention; a SECOND Ravenous card is the point to extract a `ravenous()` factory returning the entersWith declaration + the trigger.',
@@ -2417,6 +2610,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.157",
         status: "implemented",
+        enforcement: requiresFields("kickers", "triggeredAbilities"),
         binding:
             'kickers[] entry { keyword: "squad", multi: true } (CR 702.157a cost half, ADDITIONAL_COST_KEYWORDS row countsAsKicked:false / allowsMulti:true / requiresTrigger:true) + enteredTrigger { scope: "self", conditionOnSelf: additionalCostPaidCondition("<id>") } whose effects are [{ op: "createTokenCopy", source: { ref: "$source" }, count: { additionalCostPaid: "<id>" } }] (CR 702.157a trigger half)',
         note: 'CR 702.157a is TWO linked abilities and NEITHER needed a new engine seam — the whole slice is vocabulary plus a card. The COST half is the same clause as Multikicker\'s — CR 702.157a "as an additional cost to cast this spell, you may pay [cost] any number of times" against CR 702.33c "you may pay an additional [cost] any number of times as you cast this spell": semantically identical, differently worded — so it is a `kickers[]` entry (ADR 0079) carrying `multi: true` and the ADR 0085 discriminator `keyword: "squad"`. Its ADDITIONAL_COST_KEYWORDS row (gre/kicker.ts) states countsAsKicked: false — CR 702.33d defines "kicked" over KICKER costs alone — so a squad payment lands in StackItem.unkickedCostPayments, is invisible to wasKicked / the `count: "kicker"` ETB tally / `{ kickerCount: true }` / the kicked target-requirement swap / the client `spellWasKicked` filter, and is read only by the per-id `{ additionalCostPaid: "<id>" }` (additionalCostPaidCount, which sums across BOTH records). It is the first row to set allowsMulti AND requiresTrigger together. The TRIGGER half is an `enteredTrigger({ scope: "self" })` gated at CHECK time (CR 603.4 intervening if — "if its squad cost was paid") by the shared `additionalCostPaidCondition("<id>")` predicate over the permanent\'s own snapshotted record, so with zero payments the ability never goes on the stack at all; its body is one already-exercised Op, `createTokenCopy` with `source: { ref: "$source" }` and `count: { additionalCostPaid: "<id>" }`, which creates all N copies through one `createTokenPermanents` call so they enter SIMULTANEOUSLY (CR 603.6a — a "whenever a creature token you control enters" trigger therefore sees the whole set). The copies carry NO squad count of their own: `createTokenCopyOf` builds each token from a minimal placeholder spec that `applyCopy` overwrites with the source\'s COPIABLE values (CR 707.2), and a payment record is not one — so a token copy creates no further tokens, with no suppression code anywhere. CR 702.157b ("each instance is paid separately, and each triggers on its own payments") needs nothing extra either: the record is keyed by KickerCost.id, never by keyword, so two squad entries on one card are already two independent counts with two independent intervening-ifs — the same plurality ADR 0079 built for "Kicker {A} and/or {B}". The count does not survive a CR 400.7 re-entry: `resetBattlefieldTransientState` (gre/state.ts) already deletes `unkickedCostPayments` on every zone change, so a blinked Squad creature enters with no payment and its trigger does not fire. Bot reachability is the multikicker path unchanged — `enumerateKickerVariants` samples repeat counts [0, 1, 2] for a `multi` entry, and `createTokenCopy` has had its OP_VALUERS valuer and its `beneficial` OP_BENEFICENCE sign since issue #1459/#1515.',
@@ -2470,6 +2664,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.163",
         status: "implemented",
+        enforcement: requiresFields("triggeredAbilities"),
         binding:
             "forMirrodin() self-ETB enteredTrigger — createToken (REBEL_TOKEN, bind) + attach Op (ADR 0065), via the shared equipmentAttachTokenTrigger() factory (abilities/equipment.ts)",
     },
@@ -2488,6 +2683,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.165",
         status: "implemented",
+        enforcement: requiresFields("triggeredAbilities"),
         bindingPattern: /^backup \d+$/,
         binding:
             "convex/cards/abilities/triggers/backupTrigger.ts backupTrigger(n, grantedAbilities) factory",
@@ -2532,6 +2728,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.170",
         status: "implemented",
+        enforcement: requiresFields("plot"),
         binding: "convex/gre/plot.ts",
         note: "Special-action capability (engine infra, NOT an Effect Script Op, issue #3219). CR 702.170a/b / 116.2k: the plot cost is `CardDefinition.plot` (compiled from a `Plot {cost}` keyword line); the special action is the `plot` Move kind (a member of `SPECIAL_ACTION_MOVE_KINDS`, gre/moves.ts), gated by `canPlot` (own main phase, empty stack, priority, affordable — gre/plot.ts) and committed by `applyPlot` (the `plotCard` mutation, convex/game.ts) / `plotInSearch` (the Bot's sandboxes); the hand card's `canPlot` projection drives the client's Plot menu entry. CR 702.170c/d: `becomePlotted` stamps the PLOTTED designation (`CardInstanceState.plottedOnTurn`, independent of the plot ability). The owner's cast permission is DERIVED from it at read time (`exileCastPermission`, gre/castCost.ts: any later turn, free as an alternative cost, CR 118.9, at sorcery timing via `castNeedsSorceryWindow`, gre/rules.ts), never written into the `castableFromExile*` grant record, so it coexists with another effect's grant, each with its own cost and timing (`castsUnderPlotPermission`). Every exile-cast consumer asks that one authority. 702.170e/f: no shipped card refers to plotting or lets plot function outside the hand. Used by Pillage the Bog (OTJ).",
     },
@@ -2542,6 +2739,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.171",
         status: "implemented",
+        enforcement: requiresFields("activatedAbilities"),
         bindingPattern: /^saddle \d+$/,
         binding:
             "convex/cards/abilities/mount.ts withSaddle/saddleAbility factory + gre/tapOtherCost.ts totalPower cost shape + the becomeSaddled Op",
@@ -2570,6 +2768,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.174",
         status: "implemented",
+        enforcement: requiresFields("kickers"),
         binding:
             'convex/cards/abilities/gift.ts (giftCost / giftTrigger / giftSpellOps) + convex/gre/kicker.ts (kickers[] entry, keyword: "gift") + convex/gre/gift.ts (GIFT_GIVEN)',
         note: 'CR 702.174a is TWO abilities, both shipped. COST HALF: "As an additional cost to cast this spell, you may choose an opponent" is a legless kickers[] entry with `keyword: "gift"` (giftCost), the Offspring shape: an optional toggle in the cast-cost dialog and on the Bot kicker axis, paid at most once, never "kicked" (CR 702.33d; ADDITIONAL_COST_KEYWORDS row countsAsKicked:false), read back as "the gift was promised" (CR 702.174k) by { additionalCostPaid: "gift" }. The engine is two-player (ADR 0010), so the chosen opponent is the one opponent and every delivery names "opponent". SECOND HALF (CR 702.174b): on a permanent the twin trigger giftTrigger ("When this permanent enters, if its gift cost was paid, [effect]"), linked by additionalCostTwin and gated at check time and at resolution like offspringTrigger; on an instant or sorcery giftSpellOps, the `if` branch the spell\'s Effect Script opens with (CR 702.174j: before every other spell ability, and never if the spell leaves the stack unresolved). The row\'s requiresTrigger is "on-permanent", so the catalogue twin guard demands the trigger of a permanent card only. DELIVERIES (CR 702.174d–i) compose shipped Ops for the opponent: card = draw; Food / Treasure = createToken of the shared spec; tapped Fish = createToken FISH_TOKEN entersTapped; Octopus = createToken OCTOPUS_TOKEN; extra turn = extraTurn. GIVE-A-GIFT (CR 702.174c): the resolver emits GIFT_GIVEN { playerId } as a gift-paid instant/sorcery or a permanent\'s gift trigger begins a fresh resolution past the target-legality gate (emitGiftGivenIfGiven, gre/gift.ts) — an engine event, not an Op; read by giftGivenTrigger. CR 702.174m (a part that has its effect only if the gift was promised chooses its targets only then): on a permanent the promised ETB trigger is check-time gated on the payment, so an unpromised trigger announces no target; on an instant or sorcery the promise opens the two kicker announcement encodings, kickedTargetRequirement (the swapped requirement of an "instead" clause) and announcedOnlyIfKicked (a group only the promised clause names), through the keyword row\'s gatesTargets flag (targetGatePaid, gre/kicker.ts: announceCast, the castability gate, the Bot enumerator) and announcedCardRequirement (the CR 608.2b re-check and the CR 707.10c retarget). The compiler reads "if the gift was promised" in the permanent form, and "If the gift was promised, instead …" / "If the gift wasn\'t promised, …" on a spell, and the ADDITIVE "If the gift was promised, <effect>" — its "also" dropped for a subject the sentence before it acted on (giftSentenceRule).',
@@ -2581,6 +2780,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.175",
         status: "implemented",
+        enforcement: requiresFields("kickers"),
         binding:
             'convex/cards/abilities/offspring.ts (offspringTrigger) + convex/gre/kicker.ts (kickers[] entry, keyword: "offspring")',
         note: 'CR 702.175a is TWO abilities, and BOTH ship (issue #2079). COST HALF: "You may pay an additional [cost] as you cast this spell" — word for word Kicker\'s cost half (CR 702.33a) — is a kickers[] entry carrying the ADR 0085 discriminator `keyword: "offspring"`, whose ADDITIONAL_COST_KEYWORDS row (gre/kicker.ts) states countsAsKicked: false: CR 702.33d defines "kicked" over kicker costs alone, so an offspring payment lands in StackItem.unkickedCostPayments and is invisible to wasKicked, the count "kicker" ETB tally, { kickerCount: true }, the kicked target-requirement swap and the spellWasKicked filter, while { additionalCostPaid: "<id>" } still reads it. It is an ADDITIONAL cost, never an alternative one (CR 601.2f), and `allowsMulti: false` — CR 702.175 has no "any number of times" clause. TRIGGER HALF: "When this permanent enters, if its offspring cost was paid, create a token that\'s a copy of it, except it\'s 1/1" is the reusable template `offspringTrigger(cardName, costId)` (cards/abilities/offspring.ts), the shape dashTrigger established for the other keyword that means two abilities. It takes the COST ENTRY\'s id, which is what makes CR 702.175b work: a card with two instances of offspring declares two entries with distinct ids and two triggers, each reading only its own payments. The intervening if (CR 603.4) is two checks and neither is a declared interveningIf: a check-time `conditionOnSelf` (additionalCostPaidCondition) so an unpaid cost announces nothing, and a resolution-time `if { additionalCostPaid }` branch inside effects[] that reads the RESOLVING STACK ITEM\'s own payment record. Blink is not the reason for that shape (issue #2042 retired it: resolveTopOfStackInner prefers the departure-time StackItem.sourceLki snapshot over the live permanent); CR 707.10 is — an ability COPY is put on the stack without re-running matches, so the check-time gate never runs for one and only the resolution-time branch gates it. The body is one already-exercised Op: createTokenCopy with CR 707.2\'s except clause as `except: { basePower: 1, baseToughness: 1 }` (issue #2076), resolving its source through the LKI store (ADR 0086 / issue #2075) so a creature killed in response to the trigger still produces the token from its last known copiable values (CR 608.2h / 111.12). Both halves are linked by TriggeredAbility.additionalCostTwin and the link is guarded BIDIRECTIONALLY, catalogue-wide and keyword-generically off ADDITIONAL_COST_KEYWORDS.requiresTrigger (cards/__tests__/additionalCostKeywords.test.ts) — a cost entry with no twin trigger and an orphan twin both fail CI, so Gift (CR 702.174) and Casualty inherit both directions by adding a table row. Used by Intrepid Rabbit.',
@@ -2592,6 +2792,12 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.176",
         status: "implemented",
+        enforcement: expandedBy(
+            "expandImpending",
+            "impending",
+            "entersWith",
+            "triggeredAbilities"
+        ),
         bindingPattern: /^impending \d+$/,
         note: 'convex/cards/abilities/impending.ts — CR 702.176a is FOUR abilities, shipped as a COMPOSITION of Warp\'s cost half and Bestow\'s and Vanishing\'s expansions (issue #1970). (1) The alternative cost is `CardDefinition.impending`, the `AlternativeCost` shape `dash`/`warp` use, resolved by `getAlternativeCost`/`affordableAlternativeCosts`; choosing it stamps `impended: true` at every cast-commit site in `convex/game.ts` and in the cast-mode census (`gre/castMode.ts`), and the marker rides onto the permanent ("this permanent\'s impending cost was paid" — an INSTANCE fact, cleared on any zone change, CR 400.7). The other three are expanded from the `"impending N"` keyword string at the getDefinition seam (ADR 0054): (2) an `entersWith` replacement (CR 614.1c) counted `{ ifImpended: N }`, so a hard-cast copy enters with no time counters; (3) a self-applying layer-4 `type-remove` of Creature gated on `impended && time > 0`, re-read at every derivation of the layers-2-to-5 walk, so the last counter coming off makes it a creature with no event involved; (4) a `phaseTrigger` at the controller\'s END_STEP with the CR 603.4 intervening-if on the same condition, removing one time counter (no sacrifice tail). The Oracle grammar emits both halves from the "Impending N—[cost]" line (`impendingRule`, `oracle/grammar/slots/keywordLine.ts`). Used by Overlord of the Balemurk.',
     },
@@ -2602,6 +2808,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.177",
         status: "implemented",
+        enforcement: requiresFields("activatedAbilities"),
         binding: "convex/gre/exhaust.ts",
         note: 'CR 702.177a: "Exhaust — [Cost]: [Effect]" compiles to an activated or mana ability carrying `exhaust`, spent per ability and per object on `CardInstanceState.exhaustedAbilities` (cleared on re-entry, CR 400.7) by `recordActivation` and, for a for-mana tap, by `recordExhaustOnManaTap` (given back when the tap is reversed). One gate, `exhaustGateOpen`, read by `activationPreconditionViolation` (server, Bot enumerator, client hint) and by the mana-ability readers. CR 702.177b ("as long as you haven\'t activated an exhaust ability this turn") has no reader: an effect that says it stays unparsed, as does a trigger on activating an exhaust ability.',
     },
@@ -2621,6 +2828,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.179",
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "convex/gre/speed.ts",
         note: 'Issue #7502. `PlayerState.speed` (absent = no speed, CR 702.179b; read as 0, CR 702.179f), the CR 704.5aa state-based action, the source-less CR 702.179d trigger heard at `recordLifeLost` and resolved off its `speed` designation, and CR 702.179e `hasMaxSpeed`. Speed as a value (CR 702.179f) is the `{ speed: { of } }` EffectValue (`SpellContext.getSpeed`) and the `"speed"` cost-reduction census (`CensusDrivenCostReduction`). CR 702.179c has no reader until a card prints an increase: no card in the corpus does.',
     },
@@ -2631,6 +2839,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.180",
         status: "implemented",
+        enforcement: requiresFields("harmonize"),
         binding: "convex/gre/harmonize.ts",
         note: 'Cost-system / keyword-cast capability (engine infra, NOT an Effect Script Op). CR 702.180a is three static abilities, one seam each: (1) the graveyard cast for `CardDefinition.harmonize` — `castRawManaCost` / `graveyardCastMechanism` ("harmonize", after escape and flashback) / `locateCastSource` / `getLegalActions`; (2) the reduction — the creature is an ANNOUNCEMENT choice (CR 702.180b), `announceCast`\'s `harmonizeCreatureId`, carried on `PendingTarget`/`PendingCast.harmonizeTapCreatureId`; `applyHarmonizeReduction` takes its power (negative = 0) off the generic part of the already-modified total at both commit sites (CR 601.2f), and `commitCast` taps it as the cost is paid (a creature tapped meanwhile makes the commit stale). Not a {T} cost, so a summoning-sick creature may tap (CR 302.6). The gate prices the largest reduction any untapped creature buys (`largestHarmonizeReduction`); (3) the exile — `graveyardCastStackFlags` stamps the exile-any-time-it-leaves-the-stack flags. Bot: the enumerator names the largest-power creature on the cast Move (`harmonizeCreatureId`, emerge\'s victim rule), prices and keeps the tap plan off it; both search sandboxes tap it. UI: the graveyard button reads "Harmonize" and asks for the creature first (`harmonize-creature-dialog.tsx`). Emitted by the Oracle grammar from the "Harmonize [cost]" line (`harmonizeRule`). Used by Channeled Dragonfire, Mammoth Bellow, Roamer\'s Routine, Unending Whisper, Ureni\'s Rebuff, Winternight Stories.',
     },
@@ -2641,6 +2850,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.181",
         status: "implemented",
+        enforcement: expandedBy("expandMobilize", "triggeredAbilities"),
         bindingPattern: /^mobilize \d+$/,
         binding: "convex/cards/abilities/mobilize.ts expandMobilize",
         note: 'Issue #2611 — "mobilize N" is a TRIGGERED ability (CR 702.181a), expanded IMPLICITLY from the `staticAbilities` string at the `getDefinition` seam (`expandMobilize`, `convex/cards/registry.ts`, ADR 0054 — the annihilator/firebending shape). Fully declarative: an `attacksTrigger({ scope: "self" })` whose body is `createToken` (WARRIOR_TOKEN, `count: N`, `entersTapped` + `entersAttacking`, CR 508.4) with `bindAll` naming every token as a picks binding, then ONE `delayedTrigger` (`timing: "next-end-step"`, CR 603.7a) freezing them by a `{ select: { set: "bound" } }` list capture and sacrificing them (picks-form `sacrifice`). The tokens enter attacking without being declared, so they fire no attackers-declared trigger and ignore attack restrictions and costs (CR 508.4c, `joinCombatAttacking`); which defender each attacks is the CR 508.4 as-enters `attack-target` choice. Emitted by the Oracle grammar from the "Mobilize N" keyword line (`mobilizeRule`, `oracle/grammar/slots/keywordLine.ts`). Used by Voice of Victory.',
@@ -2655,6 +2865,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.182",
         status: "implemented",
+        enforcement: requiresFields("triggeredAbilities"),
         binding:
             "jobSelect() self-ETB enteredTrigger — createToken (HERO_TOKEN, bind) + attach Op (ADR 0065), via the shared equipmentAttachTokenTrigger() factory (abilities/equipment.ts)",
     },
@@ -2673,6 +2884,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.184",
         status: "implemented",
+        enforcement: requiresFields("stationThresholds"),
         binding: "convex/cards/abilities/station.ts",
         note: 'Issue #10528. The keyword ability AND the station symbols it is printed with (CR 721), declared as data (`CardDefinition.stationThresholds`) and expanded at the `getDefinition` seam beside the Class level bars (`expandStationThresholds`), so a station card is a card-file edit. CR 702.184a: the station ability (had at all times, CR 721.4) is a `tapOtherFilter { count: 1 }` cost (the Hand of Justice leg — the source is never a candidate, so "another"), `sorcerySpeedOnly`, and the already-exercised `counters` Op adding `"charge"` to `$source`, its count `{ ref: "$costTapped.power" }`: `$costTapped` is a new implicit ability-site binding (the `$host` shape) seeded from `StackItem.costTapped`, the one permanent a single-pick tap-other leg tapped, recorded by both commit paths (`activation.ts`, the search\'s `applyActivationCostsForSearch`). It reads the creature LIVE as the ability resolves (CR 608.2h) and, once it has left, the last known power/toughness stamped at the battlefield-departure funnel (the enlist precedent). CR 721.2a: each striation\'s keywords become self `keyword-grant`s, its statics and triggers are wrapped by the section gates shared with Class (`sectionGates.ts`), and its activated abilities carry the declarative `functionsAtStationCharge`, read by `stationChargeGateOpen` at every site `exhaustGateOpen` is (`activationPreconditionViolation`, the mana-tap sites, the client listing, the Bot damage reach) — all charge-gated (N or more). CR 721.2b: the striation holding the P/T box adds a layer-4 `type-add` Creature and a layer-7b `pt-set`; CR 721.2c: a station card declares no top-level P/T. CR 702.184c (a static making station use another characteristic): no card in the catalogue prints one; the `$costTapped.power` read is where it would substitute. No new Op. Proven via synthetic definitions (`convex/cards/__tests__/station.helper.ts`) until the Tron cards ship (issues #10552, #10554, #10561).',
     },
@@ -2683,6 +2895,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.185",
         status: "implemented",
+        enforcement: requiresFields("warp"),
         binding: "warp",
         note: 'CR 702.185a represents TWO static abilities that function while the card is on the stack, one of which creates a delayed triggered ability. All of it is engine infra (issue #1268), first shipped against a synthetic probe (`convex/gre/__tests__/fixtures/warpProbe.ts`) on the `dash`/`evoke` precedent for a capability with no consuming card; Quantum Riddler (`cards/sets/eoe/blue.ts`, issue #3294) is the first card to declare it, and the probe stays as the keyword\'s own coverage. (1) The alternative-cast static ability: `CardDefinition.warp` reuses the `AlternativeCost` shape with a pure MANA leg, the Dash shape (CR 118.9 already governs paying it, and 702.185a says so explicitly — "follows the rules for paying alternative costs in rules 601.2b and 601.2f-h"). `gre/alternativeCost.ts`\'s `getAlternativeCost`/`affordableAlternativeCosts` resolve the field alongside `evoke`/`dash`/the generic `alternativeCosts[]`, the cast-commit sites in `convex/game.ts` tag the resulting stack item `warped: true` whenever the chosen alt cost === `def.warp` (compared by reference), and the cast-mode census (`gre/castMode.ts`) stamps the same marker inside both search executors. (2) The delayed exile + recast permission: `gre/warp.ts`. `scheduleWarpExile` creates the delayed ability at the permanent\'s entry (`finalizeSpellResolution`), `fireDelayedTriggers` puts a `warpTrigger` StackItem on the stack at the next end step (`buildWarpExileTrigger`, the `reboundTrigger` shape), and `applyWarpExile` exiles the permanent and opens the recast window. Engine-owned rather than a DSL `warpTrigger` template the way Dash\'s second half is, for ONE reason: CR 400.7. The ability exiles "the permanent this spell becomes", so at fire time it must decide whether the object under that id is still the SAME one — a permanent that left and returned is a new object — and no check-time predicate available to a delayed body can ask that. The answer is the marker itself: `resetBattlefieldTransientState` clears `warped` on the way out. (3) The recast window is DERIVED from `warpExiledOnTurn` at read time ("after the current turn has ended"), so a grant on the same card coexists. Honoured at the one shared authority `exileCastPermission` (`gre/castCost.ts`), which `getLegalActions`, `findCastableExileCard`, the exile projection, the land-play leg and the Bot\'s non-hand cast enumeration all read. 702.185b/c ship as DERIVABLE STATE only (`CardInstanceState.warpExiledOnTurn`, `PlayerState.spellsWarpedThisTurn`): no card refers to "a warped card in exile" or "a spell was warped this turn" yet, and both facts are observable only at the moment they happen, so they are recorded rather than left to be re-derived.',
     },
@@ -2722,6 +2935,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.189",
         status: "implemented",
+        enforcement: expandedBy("expandFirebending", "triggeredAbilities"),
         bindingPattern: /^firebending \d+$/i,
         binding:
             'expandFirebending (cards/abilities/firebending.ts) → attacksTrigger + the addMana Op\'s persistsUntil: "end-of-combat"',
@@ -2734,6 +2948,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.195",
         status: "implemented",
+        enforcement: READS_STRING,
         // Declared as the literal `staticAbilities: ["storied"]` string. A
         // STATIC ability (CR 702.195a), so it is a row of the static
         // designation grants (`gre/designationGrants.ts`, shared with Ascend):
@@ -2758,6 +2973,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "714.2",
         status: "implemented",
+        enforcement: requiresFields("chapterAbilities"),
         binding:
             "CardDefinition.chapterAbilities → expandChapterAbilities (cards/abilities/sagas.ts) + finalChapter / checkSagaSacrificeSBA (gre/sagas.ts, gre/sba.ts)",
         note: 'CR 714.2b — "{rN} — [Effect]" means "When one or more lore counters are put onto this Saga, if the number of lore counters on it was less than N and became at least N, [effect]". Desugared at the single `getDefinition` choke point (the ADR 0054 pattern) into a `counterAddedTrigger`-built TriggeredAbility tagged with `chapterNumbers`, plus the CR 714.3a `entersWith` lore counter. The chapter condition is a TRIGGER condition evaluated once off the event payload (`total - added < N && total >= N`), never re-checked at resolution. `chapters: [1, 2]` (CR 714.2c "I, II —") is ONE ability, one Oracle line on the stack. Both CR 714 gates — the 714.3c precombat-main turn-based counter and the 714.4 sacrifice SBA — test for one or more EFFECTIVE chapter abilities (2026 rules), so a Saga under Blood Moon / Humility persists inert instead of being sacrificed. First card: History of Benalia (dom/white.ts).',
@@ -2776,6 +2992,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "716.2",
         status: "implemented",
+        enforcement: requiresFields("classLevelBars"),
         binding:
             "CardDefinition.classLevelBars → expandClassLevelBars (cards/abilities/classLevels.ts) + setClassLevelOnCard (gre/state.ts) + the setLevel Op",
         note: 'CR 716.2a — "[Cost]: Level N — [Abilities]" means "[Cost]: This Class\'s level becomes N. Activate only if this Class is level N-1 and only as a sorcery" AND "As long as this Class is level N or greater, it has [abilities]". Desugared at the single `getDefinition` choke point (the ADR 0054 / ADR 0078 pattern) into: one ActivatedAbility per bar, carrying the already-shipped `sorcerySpeedOnly: true` (CR 307.5 timing template) plus the new DECLARATIVE `classLevelBar: N` gate and a `setLevel` Op on `$source`; and every ability printed in that bar\'s text box section, level-gated at N or greater — statics through their own `applies` predicate (a RECOMPUTED read, so the band tracks the level live with no materialization pass), triggers through `matches` (the engine\'s only authority, tagged `classLevelSection` for readback the `chapterNumbers` way), activated abilities through the declarative `functionsAtClassLevel`. CR 716.3 needs no code: a top-section ability is declared on the definition like any other card\'s and the expander never touches it. THE LEVEL IS NOT A COUNTER (CR 716.4 / 711.7 — "class levels do not interact with level counters"): it is `CardInstanceState.classLevel`, a field of its own, so no counter-removal, counter-doubling or "for each counter" effect can see it, and CR 716.2b\'s "levels are not a copiable characteristic" needs no code either — `applyCopy` rewrites only copiable values, so a copy keeps its own level and a fresh token copy has none (level 1, CR 716.2d). The gate is declarative rather than a `canActivate` closure because `enumerateAbilityMoves` (gre/moves.ts) and `hasFlexibleActivation` (gre/evaluate.ts) both SKIP any ability carrying one — the Boast trap (CR 702.142a, issue #2375) — so a closure-gated level bar would be a move the Bot could never make. It is enforced server-side by `assertActivationTimingLegal` (convex/game.ts) and mirrored on every other activation surface: `isActivationTimingAllowed` (src/lib/card-utils.ts, the UI affordance), `enumerateAbilityMoves` (Bot Move legality) and `hasFlexibleActivation` (the hold-priority valuation term). "Levels are gained one at a time, upward only" is structural, not a check: at level L only the bar for L+1 passes the gate, and `setClassLevelOnCard` additionally refuses a level that is not strictly greater than the current one so no future producer can re-arm a spent "becomes level N" trigger. First card: Stormchaser\'s Talent (blb/blue.ts).',
@@ -2787,6 +3004,7 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: '— (obsolete; see CR glossary "Unblockable (Obsolete)")',
         status: "implemented",
+        enforcement: READS_STRING,
         binding: "unblockable",
         note: 'combatRegistry.ts EvasionRule (global — no blocker qualifies). CR removed "Unblockable" as a keyword ability in 2018 (errata\'d to plain "can\'t be blocked" text); kept here because legacy card text and this engine\'s own cards still use the literal string.',
     },

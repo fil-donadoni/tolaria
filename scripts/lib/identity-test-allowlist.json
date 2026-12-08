@@ -175,6 +175,11 @@
         "reason": "Cross-source check: registry ids must not collide with engine-internal marker ids."
     },
     {
+        "file": "convex/cards/__tests__/mechanicsRegistry.test.ts",
+        "test": "Keyword enforcement — a keyword bound to a definition field carries it (issue #12102) > every `implemented` keyword-ability row declares how its keyword is enforced",
+        "reason": "Census over MECHANICS_REGISTRY: every implemented keyword-ability row carries an enforcement declaration, so a new keyword cannot skip the question."
+    },
+    {
         "file": "convex/cards/__tests__/opBeneficenceCensus.bot.test.ts",
         "test": "OP_BENEFICENCE census (issue #3006) > every implemented Op is signed, parametrized, or structural — nothing falls through to the `?? \"neutral\"` fallback",
         "reason": "Coverage: every implemented Op has a beneficence sign, none falls to the fallback."
