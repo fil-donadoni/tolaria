@@ -242,31 +242,38 @@ export function setChunkViolations(
 }
 
 /**
- * The chunks whose static imports lead back to themselves. A cycle through
- * `card-catalogue` is the failure issue #4854 hit in a built bundle only: a
- * helper the sets share sat in a chunk that imported the sets back, so the
- * route that loaded first evaluated a set while its helper was still
- * `undefined` (`TypeError: … is not a function`) — green in dev, in tsc and in
- * every unit test.
+ * The chunks whose static imports lead back to themselves — ANY chunk, not
+ * only a Set's. A static cycle between two chunks lets the one evaluated
+ * first run its top level while the other's module state is still
+ * `undefined`, in a built bundle only — green in dev, in tsc and in every
+ * unit test:
+ *
+ *  - issue #4854: a helper the sets share sat in a chunk that imported the
+ *    sets back, so a set ran before its helper existed
+ *    (`TypeError: … is not a function`);
+ *  - issue #12054: `card-registry` (its own codeSplitting group) and the
+ *    helper chunk holding its expanders imported each other, so the
+ *    registry's module-load `setRegistryEntry` read `IMPENDING_PATTERN`
+ *    before `impending.ts` ran (`reading 'exec'`) and every route that
+ *    evaluates the registry died. That cycle was not a Set's, so the
+ *    Set-only version of this check passed it.
  */
-export function chunksInStaticCycle(distDir: string, prefix: string): string[] {
+export function chunksInStaticCycle(distDir: string): string[] {
     const assets = readdirSync(join(distDir, "assets")).filter((f) =>
         f.endsWith(".js")
     );
-    return assets
-        .filter((f) => f.startsWith(prefix))
-        .filter((chunk) => {
-            const seen = new Set<string>();
-            const queue = staticImports(distDir, chunk);
-            while (queue.length > 0) {
-                const next = queue.pop()!;
-                if (next === chunk) return true;
-                if (seen.has(next)) continue;
-                seen.add(next);
-                queue.push(...staticImports(distDir, next));
-            }
-            return false;
-        });
+    return assets.sort().filter((chunk) => {
+        const seen = new Set<string>();
+        const queue = staticImports(distDir, chunk);
+        while (queue.length > 0) {
+            const next = queue.pop()!;
+            if (next === chunk) return true;
+            if (seen.has(next)) continue;
+            seen.add(next);
+            queue.push(...staticImports(distDir, next));
+        }
+        return false;
+    });
 }
 
 export interface CompiledAssetViolation {

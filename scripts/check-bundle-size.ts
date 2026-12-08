@@ -221,9 +221,9 @@ function main(): void {
     console.log(
         `[check:bundle] login page JS (entry + static graph): ${loginGzip} B gzip`
     );
-    for (const chunk of chunksInStaticCycle(distDir, SET_CHUNK_PREFIX)) {
+    for (const chunk of chunksInStaticCycle(distDir)) {
         failures.push(
-            `${chunk} is in a static import cycle — a set can evaluate before a helper it shares exists (issue #4854)`
+            `${chunk} is in a static import cycle — whichever side evaluates first reads the other's module state as undefined (issue #4854, issue #12054)`
         );
     }
     for (const v of lightSurfaceViolations(distDir)) {
