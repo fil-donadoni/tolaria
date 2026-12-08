@@ -1,6 +1,7 @@
 import type { ManaLossConfirm } from "~/hooks/useManaLossConfirm";
 import GameDialog from "~/components/ui/game-dialog";
 import { Button } from "~/components/ui/button";
+import ManaSymbol from "~/components/cards/mana-symbol";
 
 /** Confirmation for a manual pass that would empty the viewer's mana pool
  *  (CR 500.5). Lists the mana, as CR 106.4b has the player announce it.
@@ -25,9 +26,8 @@ export default function ManaLossConfirmDialog({
             <ul className="mt-3 flex justify-center gap-4">
                 {state.mana.map(({ color, amount }) => (
                     <li key={color} className="flex items-center gap-1">
-                        <img
-                            src={`/img/symbols/${color}.svg`}
-                            alt={`{${color}}`}
+                        <ManaSymbol
+                            symbol={color}
                             className="size-5 shrink-0"
                         />
                         <span className="font-bold">{amount}</span>
