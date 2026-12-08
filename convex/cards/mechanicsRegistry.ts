@@ -136,7 +136,7 @@ export type KeywordFieldRequirement =
  *  - `requires-fields`: the author writes the enforcing fields; `fields` is
  *    what a definition carrying the keyword must have.
  *
- *  Enforced catalogue-wide in `__tests__/keywordEnforcement.test.ts`. */
+ *  Enforced catalogue-wide in `__tests__/mechanicsRegistry.test.ts`. */
 export type KeywordEnforcement =
     | { readonly kind: "reads-string" }
     | {
@@ -2423,6 +2423,9 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.139",
         status: "implemented",
+        // The string is read, but `selectCompanion` also needs the card's
+        // `COMPANION_CONDITIONS` entry (gre/companion.ts), keyed by card id —
+        // no definition field the enforcement guard can check.
         enforcement: READS_STRING,
         binding: "convex/gre/companion.ts",
         note: "Deckbuild-condition / special-action capability (engine infra, NOT an Effect Script Op — ADR 0064): `convex/gre/companion.ts` (`selectCompanion` scans the Sideboard for a Companion-keyword card whose per-card condition closure the Maindeck satisfies; `canSummonCompanion` gates the CR 116.2 special action) + `PlayerState.companion` (the per-player slot: `{ instance, used }`, NOT a general \"outside the game\" zone) + `GameState.pendingCompanionPay` (the {3} payment, mirrors `pendingCast` but dedicated — no target/mode/stack item). Auto-declared at game init (`buildPlayerState`/`buildCompanionInstance`, game.ts) from the Match deck's sideboard snapshot (threaded through `NextGameSeat.deck.sideboard`, matches.ts, so a Bo3 Game re-scans post-sideboard). The `summonCompanion` mutation (game.ts) solves the {3} via the shared auto-tap solver (`solveSmartAutoTap`) and moves the companion straight to hand — no stack item. Projected to BOTH players (CR 702.139c) via `SlimCompanionSlot` (gameProjections.ts), with `canSummon` carried only to the slot's own controller. UI: a companion-slot chip + \"Companion {3}\" summon button in the pile cluster, gated through the wire projection. Bot: `summon-companion` is a `Move` (moves.ts/legalActions.ts), realised via `executor.ts`'s `summonCompanion` mutation call — rides the existing ISMCTS search rather than a bespoke heuristic (evaluate.ts already scores hand-card value, so summoning into hand is naturally incentivized once legal). Used by Lutri, the Spellchaser (singleton condition) and Lurrus of the Dream-Den (permanent-MV≤2 condition, `permanentManaValueAtMost2`/`everyPermanent`, issue #1392) — Lurrus additionally declares `CardDefinition.graveyardPlayPermission` (cast, permanent types, MV ≤ 2, once per turn, own turn only) — a row on the one graveyard play permission record (ADR 0093), read by the single resolver `getGraveyardPlayPermissions` (`gre/rules.ts`) that also reads the turn-scoped Op-granted `grantGraveyardPlay`/Yawgmoth's Will form.",
