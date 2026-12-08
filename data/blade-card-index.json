@@ -1100,6 +1100,11 @@
             "needsSetup": false
         },
         {
+            "label": "lethal next turn: Oko elks the attacker an artifact makes unblockable",
+            "tier": "must",
+            "needsSetup": false
+        },
+        {
             "label": "loyalty: Oko elks the opposing Craw Wurm",
             "tier": "must",
             "needsSetup": false

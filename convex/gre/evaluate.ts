@@ -32,7 +32,10 @@ import {
     revertAnimation,
     shouldEnterTapped,
 } from "./state";
-import { validateAttackerEligibility } from "./combat";
+import {
+    validateAttackerEligibility,
+    validateBlockerEligibility,
+} from "./combat";
 import {
     anyCombatDamageUnpreventableStatic,
     isCombatDamageUnpreventable,
@@ -3282,24 +3285,59 @@ function blockersByAttacker(
     return out;
 }
 
-/** Whether the defending (non-active) player could still block the declared
- *  attack — CR 509.1a: only untapped creatures can be chosen to block, so
- *  without one a declared attack goes unblocked. An untapped permanent with an
- *  activation that animates ITSELF (a manland; a Vehicle's crew, CR 702.122a)
- *  can become a creature before blocks, so it counts as a possible blocker:
- *  the pre-block window under-reports, never over-fires. */
-function defenderMayBlock(state: GameState): boolean {
-    const defender = state.players.find((p) => p.id !== state.activePlayerId);
-    return !!defender?.battlefield.some(
-        (c) =>
-            !c.isTapped &&
-            (isCreature(c) ||
-                getEffectiveActivatedAbilities(c).some(
-                    ({ ability }) =>
-                        ability.animatesSelf === true ||
-                        selfAnimateOp(ability) !== undefined
-                ))
-    );
+/** The declared attackers whose damage is already locked in before blocks:
+ *  those no permanent of the defending (non-active) player can block.
+ *
+ *  CR 509.1a — only untapped creatures can be chosen to block, so without one
+ *  a declared attack goes unblocked whole. CR 509.1b — a creature that can
+ *  block at all still cannot block an attacker whose restrictions it would
+ *  disobey (an evasion ability, "can't be blocked this turn"), so such an
+ *  attacker goes unblocked whatever the defender declares (issue #12000):
+ *  read per attacker off `validateBlockerEligibility`, the engine's own
+ *  check, against every untapped creature the defender controls.
+ *
+ *  `null` keeps the window shut: an untapped permanent with an activation
+ *  that animates ITSELF (a manland; a Vehicle's crew, CR 702.122a) can become
+ *  a creature before blocks, and which attackers it could then block is not
+ *  read here. The window under-reports, never over-fires. */
+function preBlockUnblockableAttackerIds(
+    state: GameState,
+    attackerIds: readonly string[],
+    attacker: PlayerState,
+    defender: PlayerState
+): Set<string> | null {
+    const blockers: CardInstanceState[] = [];
+    const bf = defender.battlefield;
+    for (let i = 0; i < bf.length; i++) {
+        const c = bf[i];
+        if (c.isTapped) continue;
+        if (isCreature(c)) {
+            blockers.push(c);
+            continue;
+        }
+        if (
+            getEffectiveActivatedAbilities(c).some(
+                ({ ability }) =>
+                    ability.animatesSelf === true ||
+                    selfAnimateOp(ability) !== undefined
+            )
+        ) {
+            return null;
+        }
+    }
+    const out = new Set<string>();
+    for (let i = 0; i < attackerIds.length; i++) {
+        const atk = attacker.battlefield.find((c) => c.id === attackerIds[i]);
+        if (!atk) continue;
+        if (
+            !blockers.some(
+                (b) => validateBlockerEligibility(atk, b, bf, state).eligible
+            )
+        ) {
+            out.add(atk.id);
+        }
+    }
+    return out;
 }
 
 /** The combat damage a CONFIRMED block leaves headed at the defending PLAYER,
@@ -3327,26 +3365,27 @@ function declaredFaceDamage(
     // PRE-damage phase in which `blockersConfirmed` can be true, so it is the
     // term's entire support window (CR 509 → 510).
     //
-    // Issue #10492 — a second, PRE-block window: a declared attack the
-    // defender cannot block AT ALL, because it controls no untapped creature
-    // (CR 509.1a), is the same locked-in damage as a confirmed empty block,
-    // one declaration early. It opens in DECLARE_ATTACKERS and in
-    // DECLARE_BLOCKERS before the defender confirms. A permanent that can
-    // animate itself keeps it shut (`defenderMayBlock`); a creature flashed in
-    // before blocks, or an effect letting a tapped creature block, is outside
-    // this reading; the term recomputes on the state that holds it.
+    // Issue #10492 — a second, PRE-block window: a declared attacker the
+    // defender cannot block (`preBlockUnblockableAttackerIds`: no untapped
+    // creature, CR 509.1a, or none that may block it, CR 509.1b — issue
+    // #12000) deals locked-in damage, the same as past a confirmed empty
+    // block, one declaration early. It opens in DECLARE_ATTACKERS and in
+    // DECLARE_BLOCKERS before the defender confirms, and counts only those
+    // attackers. A permanent that can animate itself keeps it shut; a
+    // creature flashed in before blocks, an evasion granted or lost before
+    // blocks, or an effect letting a tapped creature block, is outside this
+    // reading; the term recomputes on the state that holds it.
     const combat = state.combat;
     if (!combat || !combat.confirmed || combat.attackerIds.length === 0) {
         return null;
     }
     const confirmedBlock =
         state.phase === "DECLARE_BLOCKERS" && combat.blockersConfirmed;
-    const unblockableAttack =
+    const preBlock =
         (state.phase === "DECLARE_ATTACKERS" ||
             state.phase === "DECLARE_BLOCKERS") &&
-        !combat.blockersConfirmed &&
-        !defenderMayBlock(state);
-    if (!confirmedBlock && !unblockableAttack) return null;
+        !combat.blockersConfirmed;
+    if (!confirmedBlock && !preBlock) return null;
     // CR 615 / 615.12 — a resolved Fog. `applyAllCombatDamage` returns
     // immediately on this flag UNLESS a source-side unpreventable-combat-damage
     // static is on the board (Questing Beast), in which case its controller's
@@ -3367,6 +3406,18 @@ function declaredFaceDamage(
     const attacker = state.players.find((p) => p.id === attackerId);
     const defender = state.players.find((p) => p.id !== attackerId);
     if (!attacker || !defender) return null;
+    // Before blocks, only the attackers nothing can block are counted.
+    const lockedIn = confirmedBlock
+        ? null
+        : preBlockUnblockableAttackerIds(
+              state,
+              combat.attackerIds,
+              attacker,
+              defender
+          );
+    if (!confirmedBlock && (lockedIn === null || lockedIn.size === 0)) {
+        return null;
+    }
 
     const byAttacker = blockersByAttacker(combat, defender);
     let damage = 0;
@@ -3374,6 +3425,7 @@ function declaredFaceDamage(
     const atkIdList = combat.attackerIds;
     for (let i = 0; i < atkIdList.length; i++) {
         const atkId = atkIdList[i];
+        if (lockedIn && !lockedIn.has(atkId)) continue;
         // CR 508.1a — an attacker aimed at a planeswalker never reaches the
         // player's life (issue #1220).
         if (combat.attackTargets?.[atkId] !== undefined) continue;

@@ -4548,6 +4548,134 @@
             }
         ]
     },
+    "lethal next turn: Oko elks the attacker an artifact makes unblockable": {
+        "phase": "PRECOMBAT_MAIN",
+        "turn": 12,
+        "activePlayer": "me",
+        "priority": "me",
+        "life": {
+            "me": 4,
+            "opp": 19
+        },
+        "landsPlayed": {
+            "me": 1
+        },
+        "cards": [
+            {
+                "name": "Island",
+                "owner": "opp",
+                "zone": "hand",
+                "count": 3
+            },
+            {
+                "name": "Oko, Thief of Crowns",
+                "owner": "me",
+                "counters": {
+                    "loyalty": 4
+                },
+                "summoningSick": true
+            },
+            {
+                "name": "Sentinel of the Nameless City",
+                "owner": "me"
+            },
+            {
+                "name": "Badgermole Cub",
+                "owner": "me"
+            },
+            {
+                "name": "Copperline Gorge",
+                "owner": "me"
+            },
+            {
+                "name": "Forest",
+                "owner": "me"
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "tapped": true
+            },
+            {
+                "name": "Hallowed Fountain",
+                "owner": "me",
+                "tapped": true
+            },
+            {
+                "name": "Taiga",
+                "owner": "me",
+                "summoningSick": true
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Sylvan Safekeeper",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Kappa Cannoneer",
+                "owner": "opp",
+                "counters": {
+                    "+1/+1": 6
+                },
+                "tapped": true
+            },
+            {
+                "name": "Palace Jailer",
+                "owner": "opp"
+            },
+            {
+                "name": "Retrofitter Foundry",
+                "owner": "opp"
+            },
+            {
+                "name": "Thopter Foundry",
+                "owner": "opp"
+            },
+            {
+                "name": "Portable Hole",
+                "owner": "opp"
+            },
+            {
+                "name": "Mox Ruby",
+                "owner": "opp"
+            },
+            {
+                "name": "Mana Vault",
+                "owner": "opp"
+            },
+            {
+                "name": "Everflowing Chalice",
+                "owner": "opp",
+                "counters": {
+                    "charge": 1
+                },
+                "tapped": true
+            },
+            {
+                "name": "Plains",
+                "owner": "opp"
+            },
+            {
+                "name": "Plains",
+                "owner": "opp",
+                "tapped": true
+            },
+            {
+                "name": "Island",
+                "owner": "opp"
+            },
+            {
+                "name": "Island",
+                "owner": "opp",
+                "tapped": true
+            }
+        ]
+    },
     "lethal reach: blocks every attacker at 5 life against an on-board Pyrite Spellbomb": null,
     "lethal reach: the full report board blocks every attacker into an on-board Pyrite Spellbomb": null,
     "life as mana: Bolas's Citadel plays the top card with life to spare": {
