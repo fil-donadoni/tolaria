@@ -37,6 +37,7 @@ import {
 } from "..";
 import { BLADE_SHARDS, bladeShardSlice } from "../shard";
 import { resolveBladeVariant } from "../variant";
+import { playbookOfEnv } from "./playbookFiles.helper";
 
 const TIER = (process.env.BLADE_TIER ?? "must") as BladeTier;
 
@@ -68,7 +69,17 @@ if (TIER !== "must" && TIER !== "stretch") {
 // mechanism throws exactly as an unknown registry name does.
 const VARIANT_NAME = process.env.BLADE_VARIANT;
 const VARIANT = resolveBladeVariant(VARIANT_NAME);
-const VARIANT_SUFFIX = VARIANT ? ` [variant: ${VARIANT.name}]` : "";
+// Optional PLAYBOOK leg (ADR 0187, issue #11347):
+//   BLADE_PLAYBOOK=<entries.jsonl>[,…] BLADE_VARIANT=playbook-root-weight-1 bun run test:blade
+// hands every entry's search an in-memory Playbook over those files — the
+// `must` floor of a Playbook reading. Without a variant that weighs it the
+// proposal is read and never steers.
+const { playbook: PLAYBOOK, line: PLAYBOOK_LINE } = await playbookOfEnv(
+    process.env.BLADE_PLAYBOOK
+);
+const VARIANT_SUFFIX =
+    (VARIANT ? ` [variant: ${VARIANT.name}]` : "") +
+    (PLAYBOOK ? ` [${PLAYBOOK_LINE}]` : "");
 
 const tierScenarios = bladeScenariosForTier(TIER);
 
@@ -267,8 +278,18 @@ export function registerBladeShard(shard: number): void {
                         probe,
                         `registry entry "${label}" not found`
                     ).toBeDefined();
-                    const first = runBladeScenario(probe!, VARIANT);
-                    const second = runBladeScenario(probe!, VARIANT);
+                    const first = runBladeScenario(
+                        probe!,
+                        VARIANT,
+                        "search",
+                        PLAYBOOK
+                    );
+                    const second = runBladeScenario(
+                        probe!,
+                        VARIANT,
+                        "search",
+                        PLAYBOOK
+                    );
                     expect(second.seeds.map((s) => s.move)).toEqual(
                         first.seeds.map((s) => s.move)
                     );
@@ -287,7 +308,12 @@ export function registerBladeShard(shard: number): void {
 
         for (const scenario of scenarios) {
             it(scenario.label, NO_WALL_CLOCK_CEILING, () => {
-                const result = runBladeScenario(scenario, VARIANT);
+                const result = runBladeScenario(
+                    scenario,
+                    VARIANT,
+                    "search",
+                    PLAYBOOK
+                );
                 if (TIER === "stretch") {
                     // Report-only: a stretch entry documents a position the bot is
                     // not expected to solve yet. Print the verdict, never fail on

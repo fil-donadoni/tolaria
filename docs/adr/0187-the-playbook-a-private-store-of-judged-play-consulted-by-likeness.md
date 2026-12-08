@@ -13,6 +13,9 @@ weight table as a path of its own.
 **Amended 2026-12-03 (issue #11339): the engine and the definition of
 "alike" are measured and chosen.** See § Amendment I, at the end.
 
+**Amended 2026-12-08 (issue #11347): the first reading misses; the freeze
+stands until PRD issue #11330 closes.** See § Amendment III, at the end.
+
 ## Context
 
 ADR 0186 built a **Generated Vector** and fitted ONE weight table over it.
@@ -267,3 +270,46 @@ The moderation, as issue #11718 built it, with the owner's choices of
   id = the account handle). Each entry carries the record id and the ruling's
   model, effort, prompt version and reason. An exam-side record is never
   exported, whatever its ruling.
+
+## Amendment III (2026-12-08, issue #11347): the first reading misses; the freeze stands until the PRD closes
+
+Decision 9 held the freeze until the Playbook was first read on the exam, or
+until 2026-12-21. The reading is `docs/research/playbook-first-reading.md`
+(measured on 2026-12-07). Its pass rule, confirmed by the owner
+before the run, was a no-harm rule at `playbookRootWeight` 1: strict pick
+agreement not below the Brain's, and no `must` entry turning red.
+
+It misses on the second condition:
+
+- 84 of 748 `must` entries turn red. In 83 the Playbook proposed a forbidden
+  move from a neighbour 69–257 away (median 135) and the search played it.
+- Pick agreement is not below: 90 against 78 of 177 strict. Over the seeds
+  the arms tie, 455 against 452 of 885.
+- The Playbook's proposal alone is right on 77 of 177, level with the Brain.
+- The pull does not read the distance: the steered search plays the proposal
+  on 68–79% of seeds in every distance band, while the proposal alone falls
+  from 57% right in the nearest quarter to 37–40% in the far half.
+
+On 2026-12-08 the owner ruled:
+
+1. **The marker stays unwritten and no Promotion runs.**
+   `data/prototype-gate-read.json` is written by the reading that passes.
+2. **The freeze stands until PRD issue #11330 closes.** This replaces
+   Decision 9's date of 2026-12-21.
+3. **The pull is continuous in the Playbook's confidence.** One weight for
+   every proposal is replaced by a pull that follows how near the supporting
+   entries are and how far they agree. The curve is fitted on the store
+   alone, never on the exam, and again whenever the store grows. This is how
+   Decision 2's "steers" is built; where the search is switched off is still
+   set only by measurement.
+4. **A decision kind no entry holds gets no proposal, and each such question
+   is recorded.** The record is a census of holes, and a hole is closed with
+   entries. The Playbook is meant to cover whatever a game can ask.
+5. **The `must` tier is a source.** Every `must` entry is lowered to an
+   entry, with variants around it that are verified to keep its answer, at
+   every export. One `must` position in five stays out of the store, with
+   its variants, so the floor still measures generalisation and not lookup.
+   This adds a source to Decision 5.
+6. **A second reading follows**, under the same no-harm rule. The
+   improvement threshold, and the growth of the store to 10–100×, aimed by
+   Tolaria's decks, their Primers, combos and synergies, wait for it.
