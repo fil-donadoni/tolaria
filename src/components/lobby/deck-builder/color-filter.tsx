@@ -1,8 +1,8 @@
 import { cn } from "~/lib/utils";
+import SegmentedControl from "~/components/ui/segmented-control";
 import ManaSymbol from "../../cards/mana-symbol";
 import type { ColorMode } from "./useCardSearch";
 import { Button } from "~/components/ui/button";
-import SegmentedControl from "~/components/ui/segmented-control";
 
 const COLORS = ["W", "U", "B", "R", "G"] as const;
 
@@ -15,11 +15,11 @@ interface ColorFilterProps {
     onChangeMode: (mode: ColorMode) => void;
 }
 
-const MODE_LABELS: Record<ColorMode, string> = {
-    "include-any": "At least one",
-    "include-all": "All of these",
-    "at-most": "At most these",
-};
+const MODE_OPTIONS: readonly { value: ColorMode; label: string }[] = [
+    { value: "include-any", label: "At least one" },
+    { value: "include-all", label: "All of these" },
+    { value: "at-most", label: "At most these" },
+];
 
 export default function ColorFilter({
     selectedColors,
@@ -74,14 +74,11 @@ export default function ColorFilter({
             </div>
 
             <SegmentedControl
-                ariaLabel="Color match mode"
-                className="flex-wrap self-start"
-                options={(Object.keys(MODE_LABELS) as ColorMode[]).map((m) => ({
-                    value: m,
-                    label: MODE_LABELS[m],
-                }))}
+                options={MODE_OPTIONS}
                 value={mode}
                 onChange={onChangeMode}
+                ariaLabel="Color match mode"
+                className="flex flex-wrap self-start type-secondary"
             />
         </div>
     );

@@ -586,7 +586,7 @@ describe("SideboardingDialog preview mode persists (issue #9820)", () => {
             document.querySelector<HTMLElement>(
                 '[data-testid="sideboard-preview"]'
             )!
-        ).getByRole("tab", { name: /printed card/i });
+        ).getByRole("radio", { name: /printed card/i });
 
     it("choose Printed, change card, reopen the window → still Printed", () => {
         const first = renderDialog(
@@ -594,12 +594,12 @@ describe("SideboardingDialog preview mode persists (issue #9820)", () => {
         );
         fireEvent.pointerEnter(tile(BOLT, "main")!);
         fireEvent.click(printedTab());
-        expect(printedTab().getAttribute("aria-selected")).toBe("true");
+        expect(printedTab().getAttribute("aria-checked")).toBe("true");
         fireEvent.pointerEnter(tile(SIDE, "side")!);
-        expect(printedTab().getAttribute("aria-selected")).toBe("true");
+        expect(printedTab().getAttribute("aria-checked")).toBe("true");
         first.unmount();
         renderDialog(<SideboardingDialog match={baseMatch()} viewerId="me" />);
-        expect(printedTab().getAttribute("aria-selected")).toBe("true");
+        expect(printedTab().getAttribute("aria-checked")).toBe("true");
     });
 
     it("the Inspect Overlay opens on the same choice", () => {
@@ -621,8 +621,8 @@ describe("SideboardingDialog preview mode persists (issue #9820)", () => {
             )!;
             expect(
                 within(overlay)
-                    .getByRole("tab", { name: /printed/i })
-                    .getAttribute("aria-selected")
+                    .getByRole("radio", { name: /printed/i })
+                    .getAttribute("aria-checked")
             ).toBe("true");
         } finally {
             vi.useRealTimers();

@@ -5,15 +5,25 @@ import { ControlTooltip } from "./control-tooltip";
 export type SegmentedControlOption<Value extends string> = {
     value: Value;
     label: React.ReactNode;
+    /** Accessible name, when the visible label alone does not say enough. */
+    ariaLabel?: string;
     /** One line saying what the segment does, shown in the shared tooltip. */
     hint?: string;
+    /** `data-*` hooks the segment carries (walks and tests). */
+    data?: Record<`data-${string}`, string>;
 };
 
-type SegmentedControlProps<Value extends string> = {
+type SegmentedControlProps<Value extends string> = Omit<
+    React.ComponentProps<"div">,
+    "onChange"
+> & {
     /** `readonly` so a call site can pass a `const` literal array without a
      *  cast — the component only ever reads it. */
     options: readonly SegmentedControlOption<Value>[];
-    value: Value;
+    /** `undefined` = nothing chosen yet (an optional filter). */
+    value: Value | undefined;
+    /** Also fires on a click of the already-selected segment, so an optional
+     *  filter can clear itself. */
     onChange: (value: Value) => void;
     /** Accessible name for the group (WAI-ARIA radiogroup pattern) — every
      *  call site names what the segments choose ("Filter by card type"),
@@ -24,24 +34,20 @@ type SegmentedControlProps<Value extends string> = {
      *  `Button` disables rather than unmounting. */
     disabled?: boolean;
     className?: string;
+    /** Layout classes every segment takes (equal widths, a taller rung). */
+    itemClassName?: string;
 };
 
 /**
- * Shared segmented-control primitive (ADR 0103 §5/§22, issue #2729).
+ * THE segmented control (ADR 0103 §5/§22, issue #2729; PRD #11621 §I): every
+ * single-choice pill group — a filter, a format or scope picker, a mode switch
+ * in place. Sibling views of a page are `tabs.tsx` instead.
  *
- * `.segment-pill` / `.segment-active` / `.segment-inactive` (`index.css`,
- * issue #2723) are already the v4 "dark field, hairline, accent focus ring"
- * recipe every segmented control in the app paints with — but there was no
- * shared COMPONENT wrapping them: the lobby controls
- * (`games-format-selector.tsx`, `play-mode-selector.tsx`) hand-roll `role="radiogroup"`/`role="radio"`
- * markup on `bg-accent`/`bg-surface-elevated` directly, each with click-only
- * selection and no roving tabindex. This component is the WAI-ARIA APG radio
- * group pattern (`https://www.w3.org/WAI/ARIA/apg/patterns/radio/`) on top of
- * the same three CSS classes: one tab stop for the group, `ArrowLeft`/
- * `ArrowRight` moving AND selecting between segments, `aria-checked` mirroring
- * the selected value.
- *
- * Every pill choice reaches for this rather than hand-rolling the group.
+ * The WAI-ARIA APG radio group pattern
+ * (`https://www.w3.org/WAI/ARIA/apg/patterns/radio/`) on the `.segment-pill` /
+ * `.segment-active` / `.segment-inactive` recipes (`index.css`): one tab stop
+ * for the group, the four arrows moving AND selecting between segments,
+ * `aria-checked` mirroring the selected value.
  */
 export default function SegmentedControl<Value extends string>({
     options,
@@ -50,6 +56,8 @@ export default function SegmentedControl<Value extends string>({
     ariaLabel,
     disabled = false,
     className,
+    itemClassName,
+    ...groupProps
 }: SegmentedControlProps<Value>) {
     const groupRef = useRef<HTMLDivElement>(null);
 
@@ -66,9 +74,11 @@ export default function SegmentedControl<Value extends string>({
         index: number
     ) => {
         if (disabled) return;
-        if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+        const forward = event.key === "ArrowRight" || event.key === "ArrowDown";
+        const back = event.key === "ArrowLeft" || event.key === "ArrowUp";
+        if (!forward && !back) return;
         event.preventDefault();
-        const delta = event.key === "ArrowRight" ? 1 : -1;
+        const delta = forward ? 1 : -1;
         const nextIndex = (index + delta + options.length) % options.length;
         onChange(options[nextIndex].value);
         focusSegmentAt(nextIndex);
@@ -76,6 +86,7 @@ export default function SegmentedControl<Value extends string>({
 
     return (
         <div
+            {...groupProps}
             ref={groupRef}
             role="radiogroup"
             aria-label={ariaLabel}
@@ -97,10 +108,12 @@ export default function SegmentedControl<Value extends string>({
                 const noSelection = !options.some((o) => o.value === value);
                 const segment = (
                     <button
+                        {...option.data}
                         key={option.value}
                         type="button"
                         role="radio"
                         aria-checked={selected}
+                        aria-label={option.ariaLabel}
                         disabled={disabled}
                         tabIndex={
                             selected || (noSelection && index === 0) ? 0 : -1
@@ -112,7 +125,8 @@ export default function SegmentedControl<Value extends string>({
                         // segment still reads once every plate goes grey.
                         className={cn(
                             "segment-pill control-disabled text-xs font-medium",
-                            selected ? "segment-active" : "segment-inactive"
+                            selected ? "segment-active" : "segment-inactive",
+                            itemClassName
                         )}
                     >
                         {option.label}

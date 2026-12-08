@@ -1,6 +1,4 @@
-import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs";
-
-export const EVENT_PANEL_ID = "event-page-panel";
+import { TabsList, TabsTrigger } from "~/components/ui/tabs";
 
 export type EventPageTab = "event" | "review";
 
@@ -9,29 +7,17 @@ const TABS: { key: EventPageTab; label: string }[] = [
     { key: "review", label: "Review the table" },
 ];
 
-/** The event page's [Event] [Review the table] switcher (issue #5392). The
- *  caller renders it only once the Play Phase has begun. */
-export default function LimitedReviewTabs({
-    tab,
-    onChange,
-}: {
-    tab: EventPageTab;
-    onChange: (tab: EventPageTab) => void;
-}) {
+/** The event page's [Event] [Review the table] tab bar (issue #5392). The
+ *  caller owns the `Tabs` root and the panels, and renders this only once the
+ *  Play Phase has begun. */
+export default function LimitedReviewTabs() {
     return (
-        <Tabs value={tab} onValueChange={(next) => onChange(next)}>
-            <TabsList aria-label="Event page">
-                {TABS.map((t) => (
-                    <TabsTrigger
-                        key={t.key}
-                        value={t.key}
-                        id={`event-tab-${t.key}`}
-                        aria-controls={EVENT_PANEL_ID}
-                    >
-                        {t.label}
-                    </TabsTrigger>
-                ))}
-            </TabsList>
-        </Tabs>
+        <TabsList aria-label="Event page">
+            {TABS.map((t) => (
+                <TabsTrigger key={t.key} value={t.key}>
+                    {t.label}
+                </TabsTrigger>
+            ))}
+        </TabsList>
     );
 }

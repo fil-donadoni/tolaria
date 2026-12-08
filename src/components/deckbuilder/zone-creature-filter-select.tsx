@@ -1,17 +1,15 @@
-import type { ZoneCreatureFilter } from "./deckZoneFilter";
 import SegmentedControl from "~/components/ui/segmented-control";
+import type { ZoneCreatureFilter } from "./deckZoneFilter";
 
 /** In render order — the default first, mirroring every other Zone control's
  *  no-op-first convention (`ZoneGroupingSelect`, `ZoneOrderingSelect`). */
-const CREATURE_FILTER_LABELS: Record<ZoneCreatureFilter, string> = {
-    all: "All",
-    creatures: "Creatures",
-    "non-creatures": "Non-creatures",
-};
-const CREATURE_FILTER_ORDER: ZoneCreatureFilter[] = [
-    "all",
-    "creatures",
-    "non-creatures",
+const CREATURE_FILTER_OPTIONS: readonly {
+    value: ZoneCreatureFilter;
+    label: string;
+}[] = [
+    { value: "all", label: "All" },
+    { value: "creatures", label: "Creatures" },
+    { value: "non-creatures", label: "Non-creatures" },
 ];
 
 export interface ZoneCreatureFilterSelectProps {
@@ -37,13 +35,11 @@ export default function ZoneCreatureFilterSelect({
 }: ZoneCreatureFilterSelectProps) {
     return (
         <SegmentedControl
-            ariaLabel={`${zoneLabel} creature filter`}
-            options={CREATURE_FILTER_ORDER.map((option) => ({
-                value: option,
-                label: CREATURE_FILTER_LABELS[option],
-            }))}
+            options={CREATURE_FILTER_OPTIONS}
             value={value}
             onChange={onChange}
+            ariaLabel={`${zoneLabel} creature filter`}
+            className="type-secondary"
         />
     );
 }

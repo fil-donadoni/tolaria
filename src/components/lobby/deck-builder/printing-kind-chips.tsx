@@ -1,5 +1,5 @@
-import { PRINTING_KINDS, type PrintingKindFilter } from "~/lib/printingPicker";
 import SegmentedControl from "~/components/ui/segmented-control";
+import { PRINTING_KINDS, type PrintingKindFilter } from "~/lib/printingPicker";
 
 interface PrintingKindChipsProps {
     counts: Record<PrintingKindFilter, number>;
@@ -33,6 +33,9 @@ export default function PrintingKindChips({
     return (
         <SegmentedControl
             ariaLabel="Printing kind"
+            value={value}
+            onChange={onChange}
+            className="type-secondary"
             options={kinds.map((k) => ({
                 value: k,
                 label: (
@@ -45,8 +48,6 @@ export default function PrintingKindChips({
                     </>
                 ),
             }))}
-            value={value}
-            onChange={onChange}
         />
     );
 }

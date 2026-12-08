@@ -123,6 +123,17 @@ export default function GraveyardTargetDialog({
         }
     }
 
+    const picker = activeGraveyard ? (
+        <GraveyardCardPicker
+            cards={activeGraveyard.cards}
+            isPending={isPending}
+            selectedIds={pendingTarget.selected
+                .filter((t) => t.type === "graveyard-card")
+                .map((t) => t.id)}
+            onPick={handlePick}
+        />
+    ) : null;
+
     return (
         <GameDialog
             open
@@ -134,26 +145,18 @@ export default function GraveyardTargetDialog({
             size="wide"
             dismissable={!isPending}
         >
-            {eligible.length > 1 && activeGraveyard && (
-                <div className="mb-3">
-                    <GraveyardTabs
-                        graveyards={eligible}
-                        activeId={activeGraveyard.playerId}
-                        onSelect={(id) => setChosenGraveyardId(id)}
-                        isPending={isPending}
-                    />
-                </div>
-            )}
-            {activeGraveyard ? (
-                <GraveyardCardPicker
-                    cards={activeGraveyard.cards}
+            {eligible.length > 1 && activeGraveyard ? (
+                <GraveyardTabs
+                    graveyards={eligible}
+                    activeId={activeGraveyard.playerId}
+                    onSelect={(id) => setChosenGraveyardId(id)}
                     isPending={isPending}
-                    selectedIds={pendingTarget.selected
-                        .filter((t) => t.type === "graveyard-card")
-                        .map((t) => t.id)}
-                    onPick={handlePick}
-                />
-            ) : null}
+                >
+                    {picker}
+                </GraveyardTabs>
+            ) : (
+                picker
+            )}
         </GameDialog>
     );
 }
