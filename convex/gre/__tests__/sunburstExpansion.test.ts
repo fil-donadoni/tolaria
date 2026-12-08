@@ -21,7 +21,6 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
-import type { CardDefinition } from "../../cards/types";
 import { activateAbilityOnState } from "../activation";
 import { commitCast } from "../castCommit";
 import {
@@ -81,14 +80,14 @@ function position(
 function castAndResolve(
     state: GameState,
     cardId: string,
-    manaCost: CardDefinition["manaCost"],
+    manaCost: Record<string, number>,
     chosenX?: number
 ) {
     const item = commitCast(state, {
         casterId: "p1",
         cardInstanceId: "spell",
         cardDef: getDefinition(cardId),
-        manaCost: manaCost!,
+        manaCost,
         source: { zone: "hand" },
         legs: {},
         record: {},
@@ -143,7 +142,7 @@ describe("Engineered Explosives — compiled Sunburst (CR 702.44a)", () => {
 
         const names = (who: string) =>
             getPlayer(state, who)
-                .battlefield.map((c) => getDefinition(c.card.id).name)
+                .battlefield.map((c) => getDefinition(c.card.id as string).name)
                 .sort();
         // Both sides' Grizzly Bears (mana value 2) are gone; mana value 1, 3,
         // 0 (the token) and the land stay.
