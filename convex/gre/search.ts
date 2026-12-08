@@ -539,16 +539,19 @@ export type Edge = {
      *  land drop (`deferredDropPlaysExileLand`) a land the line UNLOCKED from
      *  one it held. Absent on every other edge. */
     exileLandTurn?: number;
-    /** The visits the Playbook's root term BOUGHT (issue #12077): the
-     *  iterations this edge won the root selection only by
-     *  `playbookRootBonus` — without it another edge scored higher. An upper
-     *  bound: once the proposal leads in visits, UCB alone would pick a
-     *  less-visited sibling at almost every step, so nearly all its visits
-     *  count. `selectRootMove` draws its visit band's top on `visits` minus
-     *  these, so the pull steers exploration and never decides the pick by
-     *  visits alone: an outcome-equal sibling the bonus starved of visits
-     *  stays in contention for the root rules. Absent with no Playbook
-     *  preference, so every pick without one is unchanged. */
+    /** The visits the Playbook's root term BOUGHT (issue #12077): the root
+     *  selections this edge won only by `playbookRootBonus`. One counts when
+     *  the same scores without the term have another argmax AND the edge,
+     *  re-scored without the term at the visits it earned (`visits` minus
+     *  these), would still lose: a proposal the search already favours keeps
+     *  the share the search alone would give it. (Read at its raw visits, a
+     *  proposal that leads loses almost every step without the term, and
+     *  measured 1660 of 1666 visits bought on a move the Brain alone plays.)
+     *  `selectRootMove` draws its visit band's top on the earned visits, so
+     *  the pull steers exploration and never decides the pick by visits
+     *  alone: an outcome-equal sibling the bonus starved of visits stays in
+     *  contention for the root rules. Absent with no Playbook preference, so
+     *  every pick without one is unchanged. */
     pulledVisits?: number;
 };
 
