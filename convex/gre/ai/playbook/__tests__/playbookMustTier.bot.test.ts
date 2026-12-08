@@ -1,7 +1,8 @@
 // The `must` tier as a Playbook source (ADR 0187 Amendment III point 5,
 // issue #12050): every store-side `must` entry lowered through its registry
 // Verdict, with the variants the Brain still answers; one position in five
-// held out for ever, with its variants, a Minimal Pair on one side.
+// held out for ever, with its variants, a Minimal Pair on one side. A
+// `predicate` entry is lowered on the must tier's side only (issue #12096).
 
 import { describe, expect, it } from "vitest";
 import { BLADE_SCENARIOS } from "../../blade/registry";
@@ -15,6 +16,7 @@ import {
     brainPlaysExpectedMove,
     mustTierExport,
     mustVariantsOf,
+    predicateVerdictOf,
     withoutHeldOutMust,
 } from "../mustTier";
 import {
@@ -24,7 +26,11 @@ import {
     mustTierUnitOf,
     mustVariantVerdictIdOf,
 } from "../split";
-import { verdictFromScenario } from "../../verdicts/registrySource";
+import {
+    verdictFromScenario,
+    verdictsFromRegistry,
+} from "../../verdicts/registrySource";
+import { matchesMove } from "../../blade/matcher";
 
 const MUST = BLADE_SCENARIOS.filter((s) => s.tier === "must");
 const SIDES = mustTierSidesOf(BLADE_SCENARIOS);
@@ -122,8 +128,9 @@ describe("the must tier as a source (issue #12050)", () => {
         expect(out.summary.refusals).toEqual([
             {
                 verdictId: `registry:${predicate.label}`,
-                refused:
-                    "the registry Verdict is refused (predicate): anything",
+                refused: expect.stringContaining(
+                    "the predicate lowering is refused (unconstraining)"
+                ),
             },
         ]);
         expect(out.summary.variants.generated).toBe(3);
@@ -204,5 +211,127 @@ describe("the must tier as a source (issue #12050)", () => {
         expect(playbookLeaveOutUnit(entry(variantId))).toBe(
             playbookLeaveOutUnit(entry(id))
         );
+    });
+});
+
+/** `entry` with its `moves` matchers restated as a predicate: the same
+ *  accepted set, read through the closure the gate calls. */
+function asPredicate(entry: BladeScenario, accept = true): BladeScenario {
+    const matchers = entry.expect.moves!;
+    return {
+        ...entry,
+        label: `${entry.label} (matchers as a predicate)`,
+        expect: {
+            predicate: (move, state) =>
+                accept && matchers.some((m) => matchesMove(state, move, m)),
+            describe: "one of the entry's matchers",
+        },
+    };
+}
+
+describe("the must tier's predicate entries (issue #12096)", () => {
+    const store = plainEntryOn("store");
+    const heldOut = plainEntryOn("held-out");
+
+    it("right is exactly the candidates the predicate accepts on the built position", () => {
+        const viaMatchers = verdictFromScenario(store);
+        if (!("verdict" in viaMatchers)) throw new Error("no verdict");
+        const predicate = asPredicate(store);
+        const lowered = predicateVerdictOf(predicate);
+        if (!("verdict" in lowered)) throw new Error(lowered.refused);
+        expect(lowered.verdict.answer).toEqual(viaMatchers.verdict.answer);
+        expect(lowered.verdict.candidates).toEqual(
+            viaMatchers.verdict.candidates
+        );
+
+        const out = mustTierExport([predicate], {
+            catalogueVersion: "test",
+            check: () => null,
+        });
+        expect(out.summary.refusals).toEqual([]);
+        expect(out.summary.entries).toBe(1);
+        const [entry] = out.entries;
+        expect(entry.source).toEqual(MUST_TIER_SOURCE);
+        expect(entry.verdictId).toBe(`registry:${predicate.label}`);
+        const answer = viaMatchers.verdict.answer;
+        if (answer.kind !== "right") throw new Error(answer.kind);
+        expect(entry.rightIndexes).toEqual(answer.rightIndexes);
+    });
+
+    it("refuses, and counts, a predicate that accepts no candidate or every one", () => {
+        const none = asPredicate(store, false);
+        const all: BladeScenario = {
+            ...store,
+            label: `${store.label} (accepts all)`,
+            expect: { predicate: () => true, describe: "anything" },
+        };
+        const out = mustTierExport([none, all], {
+            catalogueVersion: "test",
+            check: () => null,
+        });
+        expect(out.entries).toEqual([]);
+        expect(out.summary.entries).toBe(0);
+        expect(out.summary.refusals).toEqual([
+            {
+                verdictId: `registry:${none.label}`,
+                refused: expect.stringContaining(
+                    "the predicate lowering is refused (no-match)"
+                ),
+            },
+            {
+                verdictId: `registry:${all.label}`,
+                refused: expect.stringContaining(
+                    "the predicate lowering is refused (unconstraining)"
+                ),
+            },
+        ]);
+    });
+
+    it("leaves the registry Verdicts the Weight Fit reads unchanged: still a predicate gap", () => {
+        const predicate = asPredicate(store);
+        const registry = verdictsFromRegistry([predicate]);
+        expect(registry.verdicts).toEqual([]);
+        expect(registry.gaps).toEqual([
+            expect.objectContaining({
+                label: predicate.label,
+                reason: "predicate",
+            }),
+        ]);
+    });
+
+    it("lowers its variants through the same Brain check and predicate", () => {
+        const predicate = asPredicate(store);
+        let checked = 0;
+        const out = mustTierExport([predicate], {
+            catalogueVersion: "test",
+            check: () => {
+                checked++;
+                return null;
+            },
+        });
+        expect(checked).toBe(3);
+        expect(out.summary.variants.generated).toBe(3);
+        expect(out.summary.variants.droppedByLowering).toBe(0);
+        expect(out.summary.variants.admitted).toBe(3);
+        for (const entry of out.entries.slice(1)) {
+            expect(mustTierUnitOf(entry.verdictId)).toBe(
+                `registry:${predicate.label}`
+            );
+            expect(entry.rightIndexes.length).toBeGreaterThan(0);
+        }
+    });
+
+    it("keeps a held-out predicate entry out, with every variant of it", () => {
+        const predicate = asPredicate(heldOut);
+        const out = mustTierExport([predicate], {
+            catalogueVersion: "test",
+            check: () => null,
+        });
+        expect(out.summary.heldOut).toBe(1);
+        expect(out.entries).toEqual([]);
+        expect(out.heldOutKeys.has(mustTierKeyOf(predicate))).toBe(true);
+        for (const v of mustVariantsOf(predicate)) {
+            expect(out.heldOutKeys.has(mustTierKeyOf(v.scenario))).toBe(true);
+        }
     });
 });

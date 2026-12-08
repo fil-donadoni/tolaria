@@ -47,9 +47,17 @@ the `must-tier` source kind, read from the registry in the code: a new `must`
 entry is in the store at the next export with no other step. It is lowered
 through its registry Verdict (`verdictsFromRegistry`): a `moves` expectation
 names its accepted set, a `forbidden` one the moves it rules out. An entry the
-registry lowers to no Verdict (a `predicate`, a forced or unconstraining
-position, a refused Minimal Pair half) is refused with the registry's reason
-and counted.
+registry lowers to no Verdict (a forced or unconstraining position, a refused
+Minimal Pair half) is refused with the registry's reason and counted.
+
+A `predicate` entry is lowered on the Playbook side only (issue #12096,
+`predicateVerdictOf`): the position is built and enumerated as the registry
+builds it, and every candidate the entry's own predicate accepts there, called
+as the gate calls it, is right. A predicate that accepts no candidate, or
+every one, is refused with that reason and counted. The registry Verdict, and
+so the Weight Fit's corpus, still has a `predicate` gap there. The variants of
+a predicate entry are lowered the same way and go through the same Brain
+check.
 
 Around each entry it generates three [variants](#g-variant) and keeps those
 where the Brain, at the entry's own budget and seeds, still plays the
