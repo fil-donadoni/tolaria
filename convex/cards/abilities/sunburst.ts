@@ -14,7 +14,7 @@
 //   Its counter TYPE is a static fact of the PRINTED card ("ignoring any
 //   type-changing effects"): `+1/+1` on a printed creature, `charge` otherwise.
 // - `noteManaSpent: true` — the cast-payment capture of per-colour mana spent
-//   (CR 106.10) the count reads. Without it the record is never written and
+//   that the count reads. Without it the record is never written and
 //   every cast counts zero colours.
 //
 // CR 702.44b (counters only from the stack as a resolving spell) is the entry
@@ -46,7 +46,7 @@ export function countSunburst(
 }
 
 /** ADR 0054 keyword expansion — per instance of `sunburst`, one CR 702.44a
- *  entry-counter clause, plus the CR 106.10 mana-spent capture. Returns the
+ *  entry-counter clause, plus the mana-spent capture it counts. Returns the
  *  input unchanged without the keyword or when already complete; never
  *  mutates it; idempotent. */
 export function expandSunburst(def: CardDefinition): CardDefinition {
