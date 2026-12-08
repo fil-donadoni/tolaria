@@ -676,4 +676,13 @@ export const LADDER_VARIANTS: Record<string, SearchVariant> = {
         name: "generated-vector",
         evalWeights: { generatedWeights: GENERATED_COLUMN_WEIGHTS },
     },
+    // ADR 0187 Decision 9 — the Playbook arm of its first reading on the exam
+    // (issue #11347): the proposal steers the root at weight 1, the value the
+    // owner fixed before the run. A search handed no Playbook is today's under
+    // it; the runners hand one in (`BLADE_VERDICT_SEARCH_PLAYBOOK`,
+    // `BLADE_PLAYBOOK`).
+    "playbook-root-weight-1": {
+        name: "playbook-root-weight-1",
+        evalWeights: { playbookRootWeight: 1 },
+    },
 };

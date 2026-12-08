@@ -221,7 +221,7 @@ export function promotionRefusal(root: string): string | null {
             ? `${PROTOTYPE_GATE_MARKER_PATH} is not committed`
             : markerProblem(text);
     if (why === null) return null;
-    return `refused — the Prototype gate (PRD issue #10849, ADR 0186 Decision 7) is not read: ${why}. Until it is, player Verdicts are the exam and a Promotion would hand them to the fit. Put new Verdicts on the exam side with \`bun run verdicts:exam\`; nothing read, nothing written`;
+    return `refused — the Prototype gate (PRD issue #10849, ADR 0186 Decision 7) is not read: ${why}. The Playbook's first reading on the exam missed (ADR 0187 Amendment III), so the marker waits for one that passes. Until it is, player Verdicts are the exam and a Promotion would hand them to the fit. Put new Verdicts on the exam side with \`bun run verdicts:exam\`; nothing read, nothing written`;
 }
 
 function markerProblem(text: string): string | null {

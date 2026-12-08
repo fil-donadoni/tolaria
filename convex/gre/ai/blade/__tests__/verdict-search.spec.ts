@@ -21,7 +21,12 @@
 //     (`heldOutReceiptRefusals`), so its exit 0 makes the block a receipt.
 //     Options: BLADE_VERDICT_SEARCH_LABEL=<substring> (filter verdict ids),
 //     BLADE_VERDICT_SEARCH_OUT=<path>.json (write rows + text),
-//     BLADE_VARIANT=<name from LADDER_VARIANTS> (the A/B arm).
+//     BLADE_VARIANT=<name from LADDER_VARIANTS> (the A/B arm),
+//     BLADE_VERDICT_SEARCH_PLAYBOOK=<entries.jsonl>[,<entries.jsonl>…] (ADR
+//     0187: an in-memory Playbook over those entries — the files the service
+//     loads — asked on every verdict and read beside the picks; it steers
+//     the search only under a variant that weighs it, e.g.
+//     `playbook-root-weight-1`).
 //
 // It lives HERE, as a blade `*.spec.ts`, for the reason `verdict-report.spec.ts`
 // gives: the blade module drags `lib.dom` into any script that imports it.
@@ -30,9 +35,11 @@ import { BLADE_SCENARIOS } from "../registry";
 import { DEFAULT_BLADE_SEED } from "../runner";
 import { LADDER_VARIANTS, setSearchVariant } from "../../searchVariant";
 import { committedVerdictCorpus } from "../../__tests__/committedVerdictCorpus.fixture";
+import { playbookOfEnv } from "./playbookFiles.helper";
 import {
     burnedCountOf,
     formatHeldOutPickAgreement,
+    formatPlaybookReading,
     formatVerdictSearchReport,
     heldOutReceiptRefusals,
     searchHeldOutVerdicts,
@@ -188,6 +195,13 @@ describe.runIf(RUN)("verdicts through the search (runner)", () => {
                   }
                 : { iterations, seeds: DEFAULT_SEEDS };
         };
+        const { playbook, line } = await playbookOfEnv(
+            ENV.BLADE_VERDICT_SEARCH_PLAYBOOK
+        );
+        const playbookLine = playbook
+            ? `${line}; variant ${variantName ?? "none"}`
+            : "";
+        if (playbookLine) console.log(playbookLine);
         const { verdicts } = await committedVerdictCorpus(BLADE_SCENARIOS);
         const heldOut = ENV.BLADE_VERDICT_SEARCH_SIDE === "held-out";
         const selected = verdicts.filter((v) => !label || v.id.includes(label));
@@ -204,19 +218,22 @@ describe.runIf(RUN)("verdicts through the search (runner)", () => {
                   verdicts,
                   testPositionKeysOf(BLADE_SCENARIOS),
                   (v) => budgetOf(v.id),
-                  (v, budget) => log(searchVerdict(v, budget))
+                  (v, budget) => log(searchVerdict(v, budget, playbook))
               )
             : selected.map((verdict) =>
-                  log(searchVerdict(verdict, budgetOf(verdict.id)))
+                  log(searchVerdict(verdict, budgetOf(verdict.id), playbook))
               );
         const budgetLine = `registry entries at their own budget and seeds, locked verdicts at ${iterations} iterations × ${DEFAULT_SEEDS.length} seeds`;
-        const text = heldOut
+        const agreement = heldOut
             ? formatHeldOutPickAgreement(
                   rows,
                   budgetLine,
                   burnedCountOf(verdicts, testPositionKeysOf(BLADE_SCENARIOS))
               )
             : formatVerdictSearchReport(rows, budgetLine);
+        const text = playbook
+            ? `${agreement}\n\n${playbookLine}\n${formatPlaybookReading(rows)}`
+            : agreement;
         console.log(`\n${text}`);
         const outPath = ENV.BLADE_VERDICT_SEARCH_OUT;
         if (outPath) {
@@ -230,7 +247,10 @@ describe.runIf(RUN)("verdicts through the search (runner)", () => {
         }
         if (heldOut) expect(heldOutReceiptRefusals(rows)).toEqual([]);
         else expect(rows.length).toBe(selected.length);
-        // The run is synchronous and linear in the exam: n = 111 took 63 min
-        // on a loaded 8-core machine (issue #10855), past the old 60-min cap.
-    }, 10_800_000);
+        // No wall-clock ceiling (as the blade suite, issue #6567): the run is
+        // synchronous, so a timeout cannot interrupt it — vitest lets the body
+        // finish and then fails it for having taken long. The exam of 177
+        // took 4 h 25 min on a loaded machine (issue #11347) and tripped the
+        // old 3-hour cap after writing every row.
+    }, 0);
 });
