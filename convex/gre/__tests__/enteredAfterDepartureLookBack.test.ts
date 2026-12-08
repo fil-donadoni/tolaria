@@ -7,9 +7,9 @@
 // Driven through the real entry points (`resolveTopOfStack`,
 // `applyPendingChoiceSubmit`) with Birthing Ritual's OWN end-step script
 // wrapped in a probe sorcery: sacrifice a Cat, THEN put Ajani, Nacatl Pariah
-// onto the battlefield. The mirror case (Ajani enters FIRST, a Cat dies
-// AFTER, in one resolution) proves the cutoff is positional, not a blanket
-// "entered this batch → blind".
+// onto the battlefield. The second case (a Cat dies, Ajani enters, another
+// Cat dies, in one resolution) proves the cutoff is positional, not a blanket
+// "entered this batch → blind": the flip sees the second death only.
 
 import { describe, expect, it } from "vitest";
 import { withTemporaryDefinition } from "../../cards/registry";
@@ -40,9 +40,20 @@ function birthingRitualScript(): EffectOp[] {
     return effects;
 }
 
-/** Ajani onto the battlefield from the top card, THEN sacrifice a creature —
- *  the reverse order, in one resolution. */
-const ENTER_THEN_SACRIFICE: EffectOp[] = [
+/** A sacrifice, Ajani onto the battlefield from the top card, then a SECOND
+ *  sacrifice — one resolution, a death on each side of the entry. */
+const SACRIFICE_ENTER_SACRIFICE: EffectOp[] = [
+    {
+        op: "choice",
+        kind: "sacrifice-permanents",
+        player: "controller",
+        zone: "battlefield",
+        filter: { type: "Creature" },
+        count: { min: 1, max: 1 },
+        prompt: "Sacrifice a creature.",
+        bind: "$firstPick",
+    },
+    { op: "sacrifice", permanents: { ref: "$firstPick" } },
     {
         op: "libraryLook",
         action: "look",
@@ -93,7 +104,8 @@ function probe(effects: EffectOp[]): CardDefinition {
     } as CardDefinition;
 }
 
-/** p1: a Cauldron Familiar on the battlefield, Ajani on top of the library. */
+/** p1: two Cauldron Familiars on the battlefield, Ajani on top of the
+ *  library. */
 function board(): GameState {
     const library = [AJANI, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST];
     return makeState({
@@ -107,13 +119,13 @@ function board(): GameState {
                         zone: "library",
                     })
                 ),
-                battlefield: [
+                battlefield: ["familiar", "familiar2"].map((id) =>
                     makeInstance(FAMILIAR, {
-                        id: "familiar",
+                        id,
                         controllerId: "p1",
                         ownerId: "p1",
-                    }),
-                ],
+                    })
+                ),
             }),
             makePlayer("p2"),
         ],
@@ -163,10 +175,22 @@ describe("a permanent entering after a departure in the same resolution (CR 603.
         expect(stackAbilityIds(state)).toEqual([AJANI_ETB]);
     });
 
-    it("a Cat dying AFTER Ajani entered, in the same resolution, does trigger the flip", () => {
-        const state = run(ENTER_THEN_SACRIFICE, [["ajani"], ["familiar"]]);
+    it("a Cat dying AFTER Ajani entered, in the same resolution, triggers the flip; the one BEFORE does not", () => {
+        const state = run(SACRIFICE_ENTER_SACRIFICE, [
+            ["familiar"],
+            ["ajani"],
+            ["familiar2"],
+        ]);
         expect([...stackAbilityIds(state)].sort()).toEqual(
             [AJANI_CATS_DIE, AJANI_ETB].sort()
         );
+        const flip = [
+            ...state.stack,
+            ...(state.pendingTriggerBatch ?? []),
+        ].find((item) => item.triggeredAbilityId === AJANI_CATS_DIE)!;
+        const seen = (flip.triggerEventBatch ?? [flip.triggerEvent!]).map(
+            (ev) => (ev.type === "CREATURE_DIED" ? ev.creatureInstanceId : null)
+        );
+        expect(seen).toEqual(["familiar2"]);
     });
 });
