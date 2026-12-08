@@ -45,10 +45,7 @@ the Op vocabulary.
   Enforced catalogue-wide in `mechanicsRegistry.test.ts`. To satisfy: ship
   the mechanic first, or add a narrow `{ cardId, keyword, issue }` row to
   `KEYWORD_ALLOWLIST` with a real open issue (the allowlist empties out,
-  never a standing hatch). A row's `enforcement` (`reads-string` /
-  `expanded` / `requires-fields`) says what makes the keyword work; a card
-  carrying a field-bound keyword without that field reds the same suite.
-  History: `docs/agents/gre-guards.md`.
+  never a standing hatch). History: `docs/agents/gre-guards.md`.
 - **Guard B — documented-divergence-needs-issue (#962, widened #1900).**
   Every confession marker in `convex/cards/sets/**` (vocabulary:
   `Deferred`/`divergence`/`not implemented`/`TODO`/`simplif*`/`approximat*`/
