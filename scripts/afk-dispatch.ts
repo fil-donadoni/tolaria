@@ -15,7 +15,7 @@
 //      waiting past `afkDispatch.repairAgeHours` under a hold (issue #5957);
 //   2. orphan claims (`classifyClaim`'s verdict, `lib/claim-verdict.ts`) are released;
 //   3. dead passes' pushed work is dispatched as `resume` — unless the
-//      resume breaker trips (issue #12065): `afkDispatch.zombieResumes`
+//      resume breaker trips: `afkDispatch.zombieResumes`
 //      consecutive resumes that left the PR's head and labels unchanged hand
 //      the issue back as `ready-for-human` with one comment, and the run
 //      exits 1 once, for the email — then fresh picks
