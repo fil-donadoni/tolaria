@@ -211,28 +211,58 @@ quartile). Composing the two outputs gives 82 of 177 strict, and 1 of the 84
   (118 games). That is at most about $0.0008 a game at the timeout bound, and
   about $0.0001 for the calls alone.
 
-## 7. Recommendation
+## 7. What this reading does not show
+
+- **The exam is not independent of the judge.** The pass Guideline v6 was
+  revised on the exam's own disagreements, and the owner conceded some exam
+  Verdicts to the model. The judge's agreement with the owner on this exam
+  (354 of 393 over three passes) therefore overstates what a synthetic store
+  can reach. The 46 exam Verdicts added on 2026-12-07, and every later one,
+  are the clean measure; a second reading reports them apart.
+- **The service does not hold this store.** The reading answered in memory
+  from the two files. Loading them into the service takes the owner's
+  credentials and was not done. In play nothing changes, since the shipped
+  weight is 0.
+- **The Brain arm was handed the store to read.** The search never receives
+  it at weight 0, and a test pins that on one board. It was not checked
+  against a run with no store over the whole exam. The `must` tier under the
+  Brain ran with no store.
+- **Why the floor breaks and the exam does not.** On a `must` entry the Brain
+  is right by construction, so an override can only harm. On the exam the
+  Brain is right on 44% of Verdicts, so an override that is right 40% of the
+  time is about neutral. The floor asks for more than accuracy: the Playbook
+  must not overrule a search that is sure.
+- **Not the budget.** The pull is strongest on a small budget, but 60 of the
+  84 reds run at 400 iterations, the exam's budget.
+
+## 8. Recommendation
 
 **The reading misses, so it goes back to the owner** (Decision 9): the
-marker stays unwritten, Promotion stays shut, and the freeze stands until the
-owner rules.
+marker stays unwritten and Promotion stays shut.
 
-What the reading says the Playbook needs before a second one:
+Before a second reading the Playbook needs a pull that follows how sure it
+is, no proposal at a decision kind the store does not hold, and the `must`
+positions among its sources. The per-class Playbook-alone figures name no
+class where the search could be switched off: the largest leads are 5 of 7
+resolution choices and 3 of 3 optional payments, too few to read.
 
-1. **A proposal steers only where the store is near.** The pull should read
-   the nearest distance and stay at zero past a threshold. Fix that threshold
-   on store-side data before any exam run, for instance by asking the store's
-   own entries with each one left out.
-2. **It is asked only at decisions the store holds.** A question whose
-   candidates span no kind any entry was judged in should be answered
-   "nothing near", not mapped by direction onto a resolution choice.
-3. **Then the same no-harm rule, at the same weight.** The improvement
-   threshold still waits for the 5–10× store.
+## 9. Ruling, 2026-12-08
 
-The per-class Playbook-alone figures name no class where the search could be
-switched off: the largest leads are 5 of 7 resolution choices and 3 of 3
-optional payments, too few to read.
+The owner ruled in session (ADR 0187 Amendment III):
 
-## 8. Ruling
-
-_Pending: the owner rules on this reading (issue #11347)._
+- **The reading is a miss.** `data/prototype-gate-read.json` stays unwritten.
+- **The freeze stands until PRD issue #11330 closes**, in place of
+  2026-12-21.
+- **The pull becomes continuous.** It follows the Playbook's confidence in
+  its proposal instead of one weight for every distance: near and agreeing
+  neighbours pull, far or split ones barely do. The curve is fitted on the
+  store alone and again whenever the store grows.
+- **A decision kind the store does not hold gets no proposal, and is
+  recorded**, so each hole becomes entries. Such cases should grow rare: the
+  Playbook is meant to cover whatever a game can ask.
+- **Every `must` entry becomes a Playbook source**, with verified variants
+  around it, taken in at every export. One `must` position in five stays out
+  of the store, so the floor still measures generalisation.
+- **Growth to 10–100× follows validation**, aimed by Tolaria's decks, their
+  Primers, combos and synergies.
+- **A second reading** under the same no-harm rule follows those slices.
