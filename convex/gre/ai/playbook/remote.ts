@@ -27,7 +27,7 @@
 // pull 0 and steers nothing. The shipped weight is 0, so play is unchanged;
 // the curve must reach this side before a remote proposal pulls.
 //
-// AN UNCOVERED KIND IS AN ANSWER TOO (contract 4, issue #12049): the
+// AN UNCOVERED KIND IS AN ANSWER TOO (contract 4, ADR 0187 Amendment III): the
 // service read no entry because the store holds none of the question's move
 // kinds; the Playbook proposes nothing and names those kinds (`uncovered`),
 // distinct from every absence.
