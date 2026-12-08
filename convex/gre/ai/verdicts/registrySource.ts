@@ -74,39 +74,23 @@ function indexesMatching(
     return out;
 }
 
-/** Lower ONE blade entry. Returns either a verdict or the reason there is
- *  none — never nothing. */
-export function verdictFromScenario(
+/** What a blade entry's position lowers to before its expectation is read:
+ *  the built state, the deciding seat's candidates and the Verdict fields
+ *  every expectation shape shares — or the gap that stops it (the entry does
+ *  not build, the seat owes a forced answer or no decision). Shared by
+ *  `verdictFromScenario` and the must tier's predicate lowering
+ *  (`playbook/mustTier.ts`), so both read one position the same way. */
+export type RegistryPosition = {
+    state: GameState;
+    botId: string;
+    moves: Move[];
+    base: Omit<Verdict, "answer">;
+};
+
+export function registryPositionOf(
     scenario: BladeScenario
-): { verdict: Verdict } | { gap: VerdictGap } {
-    const gap = (
-        reason: VerdictGap["reason"],
-        detail: string
-    ): { gap: VerdictGap } => ({
-        gap: {
-            label: scenario.label,
-            tier: scenario.tier,
-            reason,
-            detail,
-            ...(scenario.classification?.kind === "conditional"
-                ? { conditional: scenario.classification.discriminant }
-                : {}),
-        },
-    });
-
-    if (scenario.expect.predicate) {
-        return gap("predicate", scenario.expect.describe);
-    }
-    // Issue #3590 — the right move here is decided by where the seat has
-    // already been, not by the position: a fit over the feature vector can
-    // only mislearn from it.
-    if (scenario.revisit) {
-        return gap(
-            "history",
-            "the entry's answer depends on the decision history its `revisit` loop builds, which no evaluation term can see"
-        );
-    }
-
+): RegistryPosition | { gap: VerdictGap } {
+    const gap = scenarioGap(scenario);
     let state: GameState;
     try {
         state = buildBladeState(scenario);
@@ -143,7 +127,7 @@ export function verdictFromScenario(
         description: describeMove(move, state),
     }));
 
-    const base = {
+    const base: Omit<Verdict, "answer"> = {
         id: `registry:${scenario.label}`,
         spec: scenario.spec,
         ...(scenario.setup ? { setup: scenario.setup } : {}),
@@ -166,6 +150,49 @@ export function verdictFromScenario(
             ? { classification: scenario.classification }
             : {}),
     };
+    return { state, botId, moves, base };
+}
+
+/** The gap `reason`/`detail` makes of `scenario`. */
+function scenarioGap(
+    scenario: BladeScenario
+): (reason: VerdictGap["reason"], detail: string) => { gap: VerdictGap } {
+    return (reason, detail) => ({
+        gap: {
+            label: scenario.label,
+            tier: scenario.tier,
+            reason,
+            detail,
+            ...(scenario.classification?.kind === "conditional"
+                ? { conditional: scenario.classification.discriminant }
+                : {}),
+        },
+    });
+}
+
+/** Lower ONE blade entry. Returns either a verdict or the reason there is
+ *  none — never nothing. */
+export function verdictFromScenario(
+    scenario: BladeScenario
+): { verdict: Verdict } | { gap: VerdictGap } {
+    const gap = scenarioGap(scenario);
+
+    if (scenario.expect.predicate) {
+        return gap("predicate", scenario.expect.describe);
+    }
+    // Issue #3590 — the right move here is decided by where the seat has
+    // already been, not by the position: a fit over the feature vector can
+    // only mislearn from it.
+    if (scenario.revisit) {
+        return gap(
+            "history",
+            "the entry's answer depends on the decision history its `revisit` loop builds, which no evaluation term can see"
+        );
+    }
+
+    const position = registryPositionOf(scenario);
+    if ("gap" in position) return position;
+    const { state, moves, base } = position;
 
     if (scenario.expect.moves) {
         const matchers = scenario.expect.moves;
