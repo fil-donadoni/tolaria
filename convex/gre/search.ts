@@ -7496,16 +7496,7 @@ export function selectRootMove(
     // overriding the material tie-break with a vote the pull itself cast.
     // Membership still reads raw visits: the proposal was rolled out on every
     // visit it bought, so it stays in the band and wins if its mean rose.
-    const maxVisits = pool.reduce(
-        (m, e) =>
-            Math.max(
-                m,
-                typeof process !== "undefined" && process.env.SCRATCH_RAW
-                    ? e.visits
-                    : earnedVisits(e)
-            ),
-        0
-    );
+    const maxVisits = pool.reduce((m, e) => Math.max(m, earnedVisits(e)), 0);
     const explored = starved
         ? pool
         : pool.filter((e) => e.visits >= maxVisits * (1 - weights.visitTol));
@@ -7608,18 +7599,6 @@ export function selectRootMove(
         const didFlip =
             heldFrom !== undefined && edge === heldFrom ? false : flippedByRule;
         if (out) out.mechanism = mech;
-        if (typeof process !== "undefined" && process.env.SCRATCH_ROOT) {
-            // SCRATCH-DEBUG
-            console.log(
-                `ROOT mech=${mech} pick=${edge.key.slice(0, 60)}\n` +
-                    pool
-                        .map(
-                            (e) =>
-                                `   ${e.key.slice(0, 60).padEnd(60)} v=${e.visits} bought=${e.pulledVisits ?? 0} mean=${mean(e).toFixed(4)} margin=${(e.totalMargin / e.visits).toFixed(2)} ${explored.includes(e) ? "B" : "-"}${contenders.includes(e) ? "C" : "-"}${playbook?.proposalKey === e.key ? " P" : ""}`
-                        )
-                        .join("\n")
-            );
-        }
         if (sink) {
             const meansDesc = explored
                 .map((e) => mean(e))
