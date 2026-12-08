@@ -14,7 +14,11 @@
 //      and so does the first that sees a repair pick (a `land-failed` PR)
 //      waiting past `afkDispatch.repairAgeHours` under a hold (issue #5957);
 //   2. orphan claims (`classifyClaim`'s verdict, `lib/claim-verdict.ts`) are released;
-//   3. dead passes' pushed work is dispatched as `resume`, then fresh picks
+//   3. dead passes' pushed work is dispatched as `resume` — unless the
+//      resume breaker trips: `afkDispatch.zombieResumes`
+//      consecutive resumes that left the PR's head and labels unchanged hand
+//      the issue back as `ready-for-human` with one comment, and the run
+//      exits 1 once, for the email — then fresh picks
 //      are claimed (`in-progress`, re-read just before) and dispatched to
 //      `afk-pass.yml` with their issue and model tier — as far as the merge
 //      queue's depth admits them (no fresh pick past
@@ -101,6 +105,10 @@ import {
     queueDepth,
     usageLimitResetAt,
     WORKFLOW_RUN_FIELDS,
+    zombieComment,
+    zombieHandBackArgs,
+    zombieLine,
+    breakResumes,
     parseWorkflowRuns,
     type BudgetConfig,
     type Dispatch,
@@ -284,7 +292,10 @@ function judgeClaims(
     claimed: readonly ClaimedIssue[],
     passRuns: readonly WorkflowRun[],
     /** The run's one `gh pr list`, when it already made it. */
-    openPrRows?: OpenPrRow[]
+    openPrRows?: OpenPrRow[],
+    /** Filled with each claim's verdict and reason, for the resume
+     *  breaker's comment (issue #12065). */
+    verdictText?: Map<number, string>
 ): JudgedClaim[] {
     if (claimed.length === 0) return [];
     const rows = openPrRows ?? fetchOpenPrRows(shChecked);
@@ -304,6 +315,11 @@ function judgeClaims(
     if (DRY_RUN)
         for (const c of verdicts)
             say(`claim #${c.issue}: ${c.verdict.state} — ${c.verdict.reason}`);
+    for (const c of verdicts)
+        verdictText?.set(
+            c.issue,
+            `\`${c.verdict.state}\` — ${c.verdict.reason}`
+        );
     return verdicts.map((c) => ({
         issue: c.issue,
         state: c.verdict.state,
@@ -795,7 +811,8 @@ async function main(): Promise<void> {
             `repair picks unreadable (${(err as Error).message.split("\n")[0]}) — no repair this run`
         );
     }
-    const picked = pick({
+    const verdictText = new Map<number, string>();
+    const pickedRaw = pick({
         prFiles: prs.files,
         prByIssue: prs.byIssue,
         prFacts: prs.facts,
@@ -812,8 +829,14 @@ async function main(): Promise<void> {
             issues.map((i) => i.number),
             trusted
         ),
-        claims: judgeClaims(slug, claimed, passRuns, prRows),
+        claims: judgeClaims(slug, claimed, passRuns, prRows, verdictText),
     });
+    // The resume breaker (issue #12065): an issue whose last resumes changed
+    // nothing is not resumed again — handed back below, whatever the reason
+    // its claim keeps reading as resumable.
+    const broken = breakResumes(pickedRaw, repairs, records, dispatchConfig);
+    const { picked, trips } = broken;
+    repairs = broken.repairs;
     const plan = planDispatch(
         picked,
         slots,
@@ -848,6 +871,7 @@ async function main(): Promise<void> {
         budgetLine,
         // A warning, never a failure or an edit of the PR (issue #8258).
         ...(picked.plan.stalledPrs ?? []).map(stalledPrLine),
+        ...trips.map(zombieLine),
     ];
     for (const l of lines) say(l);
     // The silent stall (issue #10716): free slots, nothing dispatched, files
@@ -902,6 +926,27 @@ async function main(): Promise<void> {
     for (const n of plan.release)
         if (attempt(`release #${n}`, () => gh(releaseEditArgs(n))))
             done.push(`released #${n}`);
+    // The hand-back first, then its one comment: a comment whose relabel
+    // failed would be posted again by the next run.
+    for (const t of trips)
+        if (
+            attempt(`hand back #${t.issue}`, () =>
+                gh(zombieHandBackArgs(t.issue))
+            ) &&
+            attempt(`comment #${t.issue}`, () =>
+                gh([
+                    "issue",
+                    "comment",
+                    String(t.issue),
+                    "--body",
+                    zombieComment(
+                        t,
+                        verdictText.get(t.issue) ?? "unknown (not read)"
+                    ),
+                ])
+            )
+        )
+            done.push(`handed back #${t.issue} (resume breaker)`);
     for (const d of plan.dispatch) {
         if (!d.resume) {
             let free = false;
@@ -948,7 +993,14 @@ async function main(): Promise<void> {
         say(
             `failing this run once so GitHub emails the owner about the quarantined host(s); acknowledge with "${ACK_MARKER}" (ack_failures=true)`
         );
-    if (failures > 0 || notifyQuarantine || idle.notify) process.exit(1);
+    // A trip fails the run once, for the email: the hand-back takes the issue
+    // out of the queue, so no later run trips it again.
+    if (trips.length > 0)
+        say(
+            `failing this run once so GitHub emails the owner: ${trips.length} issue(s) handed back by the resume breaker`
+        );
+    if (failures > 0 || notifyQuarantine || idle.notify || trips.length > 0)
+        process.exit(1);
 }
 
 if (import.meta.main) {
