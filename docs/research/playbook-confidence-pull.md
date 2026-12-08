@@ -190,3 +190,27 @@ specified.**
 
 The choice is the owner's; nothing ships: `playbookRootWeight` and
 `playbookNearTie` stay 0.
+
+## 6. The owner's ruling (2026-12-08)
+
+**Keep the calibrated pull; drop the near-tie arm.** Issue #12079 retires the
+arm; issue #12061 tares the scale with the calibrated pull alone.
+
+The four reds of the calibrated arm, re-run seed by seed with the root table
+printed (same store, curve and Bot as § 3), share one shape in three of four:
+
+- **The delayed-trigger tutor, the utility land search, Serra Angel against
+  The One Ring.** Under the Brain alone the candidates sit within
+  `outcomeEps` of each other and the material tie-break picks the right one.
+  The pull buys the proposal 10–15 extra visits; `selectRootMove` keeps only
+  the edges within `visitTol` (0.15) of the most visited, the right move
+  falls 1–3 visits short of that band, and the proposal wins as the lone
+  contender. The pull overrides the tie-break through the visit band: the
+  near-tie arm's failure by another road. Issue #12077 makes the band read
+  only the visits the search earned.
+- **Toxic Deluge at 2 life** (red on one seed of five). The pull makes
+  `X = 0` the argmax; the `announcement-variant` rule then admits `X = 2`,
+  whose every rollout lost, as outcome-equal (`outcomeEps` is absolute and the
+  best mean is 0.04) and prefers it for the Bears it kills. A Bot defect the
+  Brain alone does not reach here, latent wherever a pay-life announcement's
+  argmax sits at a low reward: issue #12078.
