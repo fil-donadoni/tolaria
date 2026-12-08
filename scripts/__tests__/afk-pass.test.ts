@@ -211,6 +211,13 @@ describe("afk-pass outcome", () => {
         ).toBe("no-hand-off");
     });
 
+    it("`land-failed` beside a hand-off label is no hand-off (issue #12064)", () => {
+        const labels = ["ready-to-land", "land-failed"];
+        expect(
+            passOutcome(facts({ pr: { ...ready, labels }, exitCode: 0 }))
+        ).toBe("no-hand-off");
+    });
+
     it("a usage limit explains a timeout or an error, and exits 0", () => {
         const o = passOutcome(
             facts({ usageLimited: true, timedOut: true, exitCode: null })
