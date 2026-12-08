@@ -2,7 +2,8 @@
 
 > **Measured at** `bbb303863` on 2026-12-07, 18:28–22:53 Rome. That commit is
 > the base `6bea47d75` (`origin/staging`) plus the commit of this note's PR
-> that adds the Playbook arm. Both arms ran on that commit, that day and the
+> that adds the Playbook arm. It was rebased before landing, so the sha is on
+> no branch; the arm's code is unchanged in the PR as landed. Both arms ran on that commit, that day and the
 > same Verdict Lock: 255 Verdicts, 178 on the exam, one of them Indifferent,
 > so n = 177. Both ran through `bun run verdicts:pick-agreement`, every exam
 > Verdict at 400 iterations × 5 seeds. The `must` tier ran through
@@ -43,7 +44,9 @@ right against 24 wrong.
 | no `must` entry green under the Brain red under the Playbook | 748/748 green | 664/748 green    | **miss**: 84 red, 83 by proposal |
 
 Beside the rule, the "Playbook alone" column: the first proposal taken as the
-pick, with no search, is right on 77 of 177 (43.5%) and answers 172 of 177.
+pick, with no search, is right on 77 of 177 (43.5%) and answers 172 of 177. On one more Verdict it
+proposes a move that is none of the Verdict's candidates: that is a miss, and
+it is why the distance bands below count 173 proposals.
 That is level with the Brain's search, not above it, in total and in the
 nearest quarter of the store.
 
@@ -86,9 +89,11 @@ The two pick-agreement runs exited 1, and only on vitest's 3-hour ceiling,
 which tripped after each body had searched every Verdict and written its rows.
 Both outputs hold 178 rows with no unsearchable Verdict, so the receipt check
 (`heldOutReceiptRefusals`) is empty on both. The PR removes that ceiling, as
-the blade suite did (issue #6567). The tables below are
-`docs/research/scripts/playbook-first-reading/compare.mjs` over the two
-outputs, which stay outside the repository.
+the blade suite did (issue #6567). The two outputs stay outside the repository. The tables of § 3 and the
+proposal columns of § 5 are
+`docs/research/scripts/playbook-first-reading/compare.mjs` over them. The
+flip counts of § 3, the strict columns of § 5 and the post-hoc figure there
+were counted by hand from the same two files.
 
 ## 3. Pick agreement, per source and per Decision Class
 
@@ -149,8 +154,9 @@ whether that move meets the entry's expectation.
   replacement order, a block or a foretell. The proposal maps a neighbour's right move onto
   whichever candidate points the same way (Amendment I's mapping by
   direction), so it proposes there anyway.
-- **Far neighbours.** The nearest entry is 69–257 away (median 135), which
-  is the exam's middle and far quarters. The support is owner and synthetic
+- **Far neighbours.** The nearest entry is 69–257 away (median 135). One
+  red lies inside the exam's nearest quarter (up to 73); the rest are beyond
+  it. The support is owner and synthetic
   together on 64 entries, synthetic alone on 20.
 
 ## 5. Distance
@@ -197,7 +203,7 @@ quartile). Composing the two outputs gives 82 of 177 strict, and 1 of the 84
   search's wall-clock cap, never added to it.
 - **Search time.** One search took a median of 10.1–10.9 s per decision on
   this machine under this load, the same in both arms. Asking adds about
-  0.4% of it.
+  0.4% of it. The Playbook arm's figure includes the search's own question.
 - **Cost per decision.** One Convex action call and one service request.
     - At Convex's list price (read 2026-12-07, Starter), a call is
       $2.20 per million, and action compute is $0.33 per GB-hour past the

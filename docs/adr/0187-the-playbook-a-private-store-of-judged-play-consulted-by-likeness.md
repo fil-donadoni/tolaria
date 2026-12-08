@@ -275,14 +275,14 @@ The moderation, as issue #11718 built it, with the owner's choices of
 
 Decision 9 held the freeze until the Playbook was first read on the exam, or
 until 2026-12-21. The reading is `docs/research/playbook-first-reading.md`
-(measured at `bbb303863`, 2026-12-07). Its pass rule, confirmed by the owner
+(measured on 2026-12-07). Its pass rule, confirmed by the owner
 before the run, was a no-harm rule at `playbookRootWeight` 1: strict pick
 agreement not below the Brain's, and no `must` entry turning red.
 
 It misses on the second condition:
 
 - 84 of 748 `must` entries turn red. In 83 the Playbook proposed a forbidden
-  move from a far neighbour (distance 69–257) and the search played it.
+  move from a neighbour 69–257 away (median 135) and the search played it.
 - Pick agreement is not below: 90 against 78 of 177 strict. Over the seeds
   the arms tie, 455 against 452 of 885.
 - The Playbook's proposal alone is right on 77 of 177, level with the Brain.
