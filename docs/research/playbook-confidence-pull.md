@@ -44,7 +44,7 @@ under the calibrated pull and under the near-tie alternative?
   direction match `1 − moveDistance / 2` (`playbookSupportConfidence`,
   `convex/gre/ai/playbook/contract.ts`). Both sides compute it, the
   contract fixture pins it, and Convex refuses an answer whose confidence is
-  not its support's. Private PR `PRIVATE_PR_NUMBER`.
+  not its support's. Private-repository PR #9, merged as `bf0623e`.
 - **The curve** (`convex/gre/ai/playbook/calibration.ts`). A logistic
   regression of "the proposal is one of the entry's right moves" on
   `ln(confidence)` and `ln(candidates)`. Every entry is asked back at its own
@@ -163,7 +163,7 @@ that every red is a forbidden proposal the search held outcome-equal.
   positions; the store side here is the curve's leave-one-out. The scale is
   to be tared on the held-out fifth of the `must` tier, which issue #12050
   cuts (issue #12061).
-- **The service.** It computes the confidence (private PR `PRIVATE_PR_NUMBER`) but
+- **The service.** It computes the confidence (private-repository PR #9, merged as `bf0623e`) but
   does not serve the curve, so a remote proposal pulls nothing (issue
   #12062). Play is unchanged: the shipped weight is 0.
 - **A larger store.** The curve is fitted again at every export; its numbers
