@@ -23,7 +23,7 @@
 // PURE — no clock, no network, no files: the cockpit (`scripts/cockpit.ts`)
 // renders the same trends, and the tests run it on recorded responses.
 
-import type { PassRecord } from "./afk-dispatch";
+import { emptyResumeCounts, type PassRecord } from "./afk-dispatch";
 import { decodeStatus } from "./health-verdict-store";
 import { escalationTitle } from "./health-ladder";
 import { FAILED_LABEL, READY_LABEL } from "./land-labels";
@@ -806,6 +806,10 @@ export interface PassLatency {
     /** Minutes per pass. */
     minutes: Spread;
     byOutcome: Record<string, number>;
+    /** Empty resumes per issue (issue #12065, `emptyResumeCounts`): resumed
+     *  passes that left the PR's head and labels unchanged, most first — a
+     *  new loop class shows here in a day. */
+    emptyResumes: { issue: number; empty: number; resumes: number }[];
 }
 
 export function passLatency(f: TrendFacts): PassLatency {
@@ -813,7 +817,11 @@ export function passLatency(f: TrendFacts): PassLatency {
     const byOutcome: Record<string, number> = {};
     for (const p of passes)
         byOutcome[p.outcome] = (byOutcome[p.outcome] ?? 0) + 1;
-    return { minutes: spread(passes.map((p) => p.durationS / 60)), byOutcome };
+    return {
+        minutes: spread(passes.map((p) => p.durationS / 60)),
+        byOutcome,
+        emptyResumes: emptyResumeCounts(passes),
+    };
 }
 
 /** Hours from a merged PR's last `ready-to-land` to its merge. */
@@ -1165,6 +1173,13 @@ export function summaryMarkdown(t: Trends): string {
                   `- outcomes: ${Object.entries(t.pass.byOutcome)
                       .sort(([a], [b]) => a.localeCompare(b))
                       .map(([o, n]) => `\`${o}\` ${n}`)
+                      .join(", ")}`,
+              ]
+            : []),
+        ...(t.pass.emptyResumes.length
+            ? [
+                  `- empty resumes (resumed passes that left the PR's head and labels unchanged): ${t.pass.emptyResumes
+                      .map((e) => `#${e.issue} ${e.empty} of ${e.resumes}`)
                       .join(", ")}`,
               ]
             : []),

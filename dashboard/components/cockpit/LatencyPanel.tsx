@@ -33,6 +33,14 @@ export function LatencyPanel({ trends }: { trends: Trends }) {
                     ? outcomes.map(([o, n]) => `${o} ${n}`).join(" · ")
                     : "none in the window"}
             </p>
+            <p className="text-muted-foreground mt-1 text-xs">
+                empty resumes (head and labels unchanged):{" "}
+                {trends.pass.emptyResumes.length
+                    ? trends.pass.emptyResumes
+                          .map((e) => `#${e.issue} ${e.empty} of ${e.resumes}`)
+                          .join(" · ")
+                    : "none in the window"}
+            </p>
         </Section>
     );
 }

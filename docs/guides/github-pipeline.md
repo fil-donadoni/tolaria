@@ -1514,6 +1514,26 @@ threshold counts as the email. The line `idle: …` names the PRs whose files
 defer the most candidates and every `merge:manual` PR waiting. A genuinely
 empty queue defers nothing and never trips it.
 
+**A zombie resume loop is stopped by the dispatcher** (issue #12065). A
+resume is EMPTY when its pass ended with the issue's PR head SHA where the
+previous pass of the issue left it and no PR label the previous one lacked
+(the pass record's `resume`, `prHead` and `prLabels`, written by
+[afk-pass](#afk-pass)). An issue the run would resume, or repair, whose
+newest records end in `afkDispatch.zombieResumes` (default 3) consecutive
+empty resumes trips the **resume breaker**, whatever keeps resuming it (the
+`ui-owed` misread of issue #12064 resumed issue #11627 93 times in one day):
+no pass is dispatched for it, it is handed back the `abort.md` way
+(`in-progress`, `pr-open`, `ready-for-agent` and the assignee off,
+`ready-for-human` on), ONE comment names the run count, the unchanged head and
+the claim verdict the dispatcher kept reading, and the PR is left untouched.
+The run lists every trip (`resume breaker: #N handed back …`) and exits 1
+once, for the email: the hand-back takes the issue out of the queue, so no
+later run trips it again. A fresh pick is the baseline and never counts; a
+missing fact (no PR, an older record, an unread PR list) fails open. The
+breaker reads the records the budget already downloads (`AFK_BUDGET_HOURS`):
+a slower loop shows in the [weekly report](#weekly-report) and the
+[cockpit](#cockpit), which count empty resumes per issue.
+
 ### afk-pass
 
 `.github/workflows/afk-pass.yml` runs ONE [pass](#g-pass): `bun run afk:pass`
@@ -1559,7 +1579,10 @@ resume is pinned — an input, never a literal (`host-pinned`).
    uploaded as the `afk-pass-record` artifact `if: always()` (14 days), and
    the job summary; even a refused dispatch or a crash leaves one, and a
    job whose worktree or job setup failed gets a `setup-failed` record from
-   a bash step (`if: failure()`, no bun needed);
+   a bash step (`if: failure()`, no bun needed). Beside the outcome it
+   carries the [resume breaker](#afk-dispatch)'s facts: `resume` (the
+   dispatch's input) and, when the issue's PR list was read, `prHead` (the
+   PR's head SHA, `null` with no PR) and `prLabels`;
 6. **refills the slot** — `gh workflow run afk-dispatch.yml`,
    `continue-on-error` (the kill switch refuses the dispatch).
 
@@ -1753,7 +1776,7 @@ The sections and their sources:
 | RED episodes and time to green | the base's `health` commit statuses; `RED ladder stopped @ <sha>` issues                                                                                  | a RED opens an episode, later REDs and AMBERs join it, the next GREEN closes it; INFRA decides nothing. Without the owner = no RED of it reached the ladder's stop rung. Target: ≥ 80 %, p90 < 6 h |
 | Flaky tests                    | `queue-lane`'s `lane.json` (`outcomes[].flake`); health GREENs reading `flake: <step> passed on a fresh run`; `Flaky test:` / `Flaky health step:` issues | per test file or health step                                                                                                                                                                       |
 | Cost per issue                 | the `afk-pass` records; each machine's `telemetry:budget`                                                                                                 | `costUsd` summed per issue, split by model tier (most weighted tokens) and `area:*` label; per `/next-ticket` issue, dollars and allowance share                                                   |
-| Pass and queue latency         | the `afk-pass` records; `ready-to-land` labels; each machine's `telemetry:latency`                                                                        | pass minutes and outcomes; last `ready-to-land` → merged; `/next-ticket` session wall clock                                                                                                        |
+| Pass and queue latency         | the `afk-pass` records; `ready-to-land` labels; each machine's `telemetry:latency`                                                                        | pass minutes and outcomes; empty resumes per issue (the [resume breaker](#afk-dispatch)'s count); last `ready-to-land` → merged; `/next-ticket` session wall clock                                 |
 
 **A failed landing's cause** is Amendment I's taxonomy, read off the comment
 its labeller posts with the label (within two minutes):
@@ -1840,7 +1863,7 @@ weekly report's trends over a window ending now. The Actions tab is the
 
 The page: throughput and the drain forecast, failed landings by cause, RED
 episodes and time to green, flaky tests, cost per issue (by model tier, by
-area), pass and queue latency, the machines, the runners (idle / busy /
+area), pass and queue latency (empty resumes per issue included), the machines, the runners (idle / busy /
 offline). The server's one route is `GET /api/cockpit`, read from disk per
 request — a second `bun run cockpit` beside a running one finds the port
 taken, writes a fresh reading, and the open server serves it. A source it

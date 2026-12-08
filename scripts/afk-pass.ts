@@ -138,12 +138,18 @@ function openPrs(): OpenPr[] {
             "--limit",
             "200",
             "--json",
-            "number,headRefName,labels",
+            "number,headRefName,headRefOid,labels",
         ])
-    ) as { number: number; headRefName: string; labels: { name: string }[] }[];
+    ) as {
+        number: number;
+        headRefName: string;
+        headRefOid: string;
+        labels: { name: string }[];
+    }[];
     return rows.map((r) => ({
         number: r.number,
         headRefName: r.headRefName,
+        headRefOid: r.headRefOid,
         labels: r.labels.map((l) => l.name),
     }));
 }
@@ -344,6 +350,7 @@ async function main(): Promise<number> {
             models: {},
             costUsd: null,
             usageLimitResetAt: null,
+            resume: p.resume,
         });
         return 1;
     }
@@ -395,6 +402,17 @@ async function main(): Promise<number> {
         models: passTokens(usage),
         costUsd: resultCost(run.stdout),
         usageLimitResetAt: resetAt,
+        resume: p.resume,
+        // The resume breaker's facts (issue #12065), only when read: an
+        // unread PR list is no proof the head stood still.
+        ...(stateRead
+            ? {
+                  prState: {
+                      head: pr?.headRefOid ?? null,
+                      labels: pr?.labels ?? [],
+                  },
+              }
+            : {}),
     });
     return outcomeExitCode(outcome);
 }

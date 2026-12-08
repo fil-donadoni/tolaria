@@ -328,6 +328,48 @@ describe("afk-pass record", () => {
         });
     });
 
+    it("records the resume breaker's facts, and only when known (issue #12065)", () => {
+        const base = {
+            issue: 7,
+            pr: 9,
+            outcome: "no-hand-off" as const,
+            host: "macbook",
+            startedMs: 0,
+            endedMs: 60_000,
+            models: {},
+            costUsd: null,
+            usageLimitResetAt: null,
+        };
+        const rec = passRecord({
+            ...base,
+            resume: true,
+            prState: { head: "abc123", labels: ["ui-owed"] },
+        });
+        expect(rec).toMatchObject({
+            resume: true,
+            prHead: "abc123",
+            prLabels: ["ui-owed"],
+        });
+        expect(parsePassRecord(JSON.stringify(rec))).toEqual(rec);
+        // No PR: a known null head, still a fact.
+        const noPr = passRecord({
+            ...base,
+            resume: false,
+            prState: { head: null, labels: [] },
+        });
+        expect(parsePassRecord(JSON.stringify(noPr))).toMatchObject({
+            resume: false,
+            prHead: null,
+            prLabels: [],
+        });
+        // Unread: no key at all, never a guessed head.
+        const unread = passRecord(base);
+        expect("prHead" in unread || "prLabels" in unread).toBe(false);
+        expect(
+            Object.keys(parsePassRecord(JSON.stringify(unread))!)
+        ).not.toContain("prHead");
+    });
+
     it("the summary carries numbers, never a host", () => {
         const rec = passRecord({
             issue: 7,
