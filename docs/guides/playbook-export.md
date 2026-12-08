@@ -70,9 +70,11 @@ The service does not serve the curve yet, so a remote proposal pulls nothing
 
 `convex/gre/ai/playbook/playbook-contract.jsonl` is the
 [contract fixture](#g-contract-fixture): an `entry` line per
-[entry](#g-entry), one `request` line, one `answer` line, each a canonical
-JSON encoding. The private repository copies it and checks its own answer
-against the `answer` line. Tolaria's side is pinned by
+[entry](#g-entry), then per question a `request` line and its `answer` line,
+each a canonical JSON encoding. The second question is at a move kind no
+entry offered, so its answer is `uncovered` (contract 4, issue #12049). The
+private repository copies it and checks its own answer against each `answer`
+line. Tolaria's side is pinned by
 `playbook/__tests__/playbookContract.bot.test.ts`, which rebuilds the file from
 registry Verdicts and compares it byte for byte. A deliberate change to the
 columns, the [entry](#g-entry) or the request rewrites it:
@@ -196,13 +198,16 @@ writes.
 
 ### <a id="g-contract-fixture"></a>Contract fixture
 
-One request, the [entries](#g-entry) the service is loaded with, and the
-[reference answer](#g-reference-answer) to the request.
+The [entries](#g-entry) the service is loaded with, and two requests, each
+with its [reference answer](#g-reference-answer): one answered, one at a move
+kind no entry offered.
 
 ### <a id="g-reference-answer"></a>Reference answer
 
 The definition of "alike" the owner chose (ADR 0187 Amendment I, contract 2;
-contract 3 adds the confidence). The k entries nearest the asked position, by
+contract 3 adds the confidence; contract 4 the kinds gate: a request none of
+whose candidates' move kinds any entry offered reads no entry and is
+`uncovered`). The k entries nearest the asked position, by
 unweighted L1 over column names. Each supports the asked candidate whose
 change (after − position) points the way its right move's change did, by
 cosine distance. Each supporter votes 1 / (1 + distance), and the proposal is
