@@ -22,7 +22,7 @@
 // its game left out, and writes it beside the entries
 // (`<out>.calibration.json`). No exam Verdict is read.
 //
-// THE MUST TIER (issue #12050, ADR 0187 Amendment III). Every `must` blade
+// THE MUST TIER (ADR 0187 Amendment III point 5). Every `must` blade
 // entry on the store side of its own cut is an entry of the `must-tier`
 // source, with the variants around it the Brain still answers; one position
 // in five stays out with its variants. `--variants none|<kind>[,…]` narrows

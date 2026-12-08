@@ -12,7 +12,7 @@
 // entry (`designatedEntryOf`, which refuses again an exam-side record or one
 // no admitting ruling names — issue #11718).
 //
-// THE MUST TIER (issue #12050). Every `must` blade entry on the store side of
+// THE MUST TIER. Every `must` blade entry on the store side of
 // its own cut is lowered to a `must-tier` entry, with the variants the Brain
 // still answers (`mustTierExport`); one position in five stays out with its
 // variants, and every entry of any source standing on one of those positions

@@ -49149,6 +49149,7 @@
         {"id":"601.2i","line":"describe(\"announcement window (CR 401.5, CR 601.2i)\", () => {","sites":1,"status":"confirmed","ruleHash":"483c59e2092745af"},
         {"id":"508.1a","line":"* attack while that attack still lies ahead (CR 508.1a: attackers are","sites":1,"status":"confirmed","ruleHash":"24ddc9805c9db3ff"},
         {"id":"601.4","line":"// consider (CR 601.4 is the cast's), only the board its count may read.","sites":1,"status":"confirmed","ruleHash":"69638e3310dc4ed7"},
+        {"id":"119.1","line":"/** The life a spec leaves a seat at when it names none (CR 119.1). */","sites":1,"status":"confirmed","ruleHash":"8333313167c9eb90"},
         {"id":"704.3","line":"// state-based action is checked between them (CR 704.3).","sites":1,"status":"confirmed","ruleHash":"af9d4c6d9584be2f"},
         {"id":"608.2h","line":"// first (CR 608.2h), because both are unreadable once it has left the stack.","sites":1,"status":"confirmed","ruleHash":"4020079ffa4c17c4"},
         {"id":"508.1m","line":"// per CR 109.2, CR 508.1m). Its \"you may mill\" is a cost-free `mayPay`","sites":1,"status":"confirmed","ruleHash":"7ab8b7aa19db08c2"},
