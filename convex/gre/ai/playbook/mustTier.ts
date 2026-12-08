@@ -9,8 +9,16 @@
 // it (`verdictsFromRegistry`): a `moves` expectation names its accepted set,
 // a `forbidden` one the moves it rules out, and a Minimal Pair half is
 // checked against its anchor. An entry that yields no Verdict there — a
-// `predicate`, a forced or unconstraining position, a refused pair — is
-// refused here with the registry's own reason, and counted.
+// forced or unconstraining position, a refused pair — is refused here with
+// the registry's own reason, and counted.
+//
+// A `predicate` ENTRY IS LOWERED HERE, never in the registry
+// (`predicateVerdictOf`): the registry Verdict feeds the Weight Fit, whose
+// corpus this tier leaves alone. The position is built and enumerated as the
+// registry builds it (`registryPositionOf`), and every candidate the entry's
+// own predicate accepts on that built state — called as the gate calls it,
+// `predicate(move, state)` — is right. A predicate that accepts no candidate,
+// or every one, states no preference and is refused, and counted.
 //
 // VARIANTS AROUND IT. For each entry, positions that differ in ways that
 // should not change the answer are generated deterministically
@@ -34,6 +42,7 @@ import { runBladeScenario } from "../blade/runner";
 import type { BladeScenario, BladeSeat } from "../blade/types";
 import { scenarioKeyOf } from "../verdicts/identity";
 import {
+    registryPositionOf,
     verdictFromScenario,
     verdictsFromRegistry,
 } from "../verdicts/registrySource";
@@ -146,6 +155,69 @@ export const brainPlaysExpectedMove: MustVariantCheck = (scenario) => {
     }
 };
 
+/** The must tier's lowering of a `predicate` entry: right is every
+ *  candidate its predicate accepts on the built position, called as the gate
+ *  calls it (`checkExpectation` in `../blade/runner`). Else why none: the
+ *  entry is no predicate, reads its decision history or is a Minimal Pair
+ *  half (a half names its right move as a `moves` expectation), its position
+ *  yields no decision, or its predicate accepts no candidate or all of them. */
+export function predicateVerdictOf(
+    scenario: BladeScenario
+): { verdict: Verdict } | { refused: string } {
+    const expectation = scenario.expect;
+    if (!expectation.predicate) {
+        return { refused: "the entry's expectation is not a predicate" };
+    }
+    if (scenario.revisit) {
+        return {
+            refused:
+                "the predicate lowering is refused (history): the entry's answer depends on the decision history its `revisit` loop builds",
+        };
+    }
+    if (scenario.pairOf) {
+        return {
+            refused:
+                "the predicate lowering is refused (pair): a Minimal Pair half names its right move as a `moves` expectation",
+        };
+    }
+    const position = registryPositionOf(scenario);
+    if ("gap" in position) {
+        return {
+            refused: `the predicate lowering is refused (${position.gap.reason}): ${position.gap.detail}`,
+        };
+    }
+    const { state, moves, base } = position;
+    const rightIndexes: number[] = [];
+    for (let i = 0; i < moves.length; i++) {
+        if (expectation.predicate(moves[i], state)) rightIndexes.push(i);
+    }
+    if (rightIndexes.length === 0) {
+        return {
+            refused: `the predicate lowering is refused (no-match): the predicate accepts none of the ${moves.length} candidate(s) — ${expectation.describe}`,
+        };
+    }
+    if (rightIndexes.length === moves.length) {
+        return {
+            refused: `the predicate lowering is refused (unconstraining): the predicate accepts every one of the ${moves.length} candidate(s), so the entry states no preference — ${expectation.describe}`,
+        };
+    }
+    return { verdict: { ...base, answer: { kind: "right", rightIndexes } } };
+}
+
+/** One entry's (or variant's) Verdict for the must tier: the registry's,
+ *  else the predicate lowering's, else why none. */
+function mustVerdictOf(
+    scenario: BladeScenario
+): { verdict: Verdict } | { refused: string } {
+    if (scenario.expect.predicate) return predicateVerdictOf(scenario);
+    const lowered = verdictFromScenario(scenario);
+    return "verdict" in lowered
+        ? lowered
+        : {
+              refused: `the registry Verdict is refused (${lowered.gap.reason}): ${lowered.gap.detail}`,
+          };
+}
+
 /** What the export reports of the must tier. */
 export type MustTierExportSummary = {
     /** `must` entries in the registry. */
@@ -222,15 +294,25 @@ export function mustTierExport(
     for (let i = 0; i < storeSide.length; i++) {
         const scenario = storeSide[i];
         const verdictId = `registry:${scenario.label}`;
-        const verdict = verdictOf.get(verdictId);
+        const predicate = scenario.expect.predicate
+            ? predicateVerdictOf(scenario)
+            : null;
+        const verdict =
+            predicate === null
+                ? verdictOf.get(verdictId)
+                : "verdict" in predicate
+                  ? predicate.verdict
+                  : undefined;
         if (verdict === undefined) {
             const gap = gapOf.get(scenario.label);
             refusals.push({
                 verdictId,
                 refused:
-                    gap === undefined
-                        ? "the registry yields no Verdict"
-                        : `the registry Verdict is refused (${gap.reason}): ${gap.detail}`,
+                    predicate !== null && "refused" in predicate
+                        ? predicate.refused
+                        : gap === undefined
+                          ? "the registry yields no Verdict"
+                          : `the registry Verdict is refused (${gap.reason}): ${gap.detail}`,
             });
             continue;
         }
@@ -252,7 +334,7 @@ export function mustTierExport(
                 variants.droppedByBrain++;
                 continue;
             }
-            const lowered = verdictFromScenario(variant.scenario);
+            const lowered = mustVerdictOf(variant.scenario);
             const entry =
                 "verdict" in lowered
                     ? lower({
