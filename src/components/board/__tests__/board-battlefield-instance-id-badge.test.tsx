@@ -132,9 +132,6 @@ describe("battlefield instance-id badge (issue #11967)", () => {
         const { container } = renderCard(makeCreature("131"), new Set(["131"]));
         const badge = container.querySelector("[data-instance-id-badge]");
         expect(badge?.textContent).toBe("131");
-        expect(badge?.getAttribute("title")).toBe(
-            "Named [131] in the candidates"
-        );
     });
 
     it("shows nothing on a permanent the board does not name", () => {

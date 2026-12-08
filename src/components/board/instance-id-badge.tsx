@@ -9,17 +9,14 @@ import { useShowsCardId } from "~/hooks/cardIdBadgeContext";
  *
  * Placed top-centre, the slot `ManualNoteBadge` uses on a Manual Game board;
  * the review board is a GRE board, where that note never renders. Purely
- * presentational: pointer-events are off.
+ * presentational: pointer-events are off, so it carries no tooltip (a hover
+ * could never reach it).
  */
 export default function InstanceIdBadge({ cardId }: { cardId: string }) {
     if (!useShowsCardId(cardId)) return null;
     return (
         <div className="absolute inset-x-1 top-1 z-20 flex justify-center pointer-events-none">
-            <Badge
-                variant="count"
-                data-instance-id-badge={cardId}
-                title={`Named [${cardId}] in the candidates`}
-            >
+            <Badge variant="count" data-instance-id-badge={cardId}>
                 {cardId}
             </Badge>
         </div>
