@@ -4,6 +4,7 @@
 // the UCB1 control arm, and `selectRootMove` on a hand-built root.
 
 import { describe, expect, it } from "vitest";
+import { BLADE_SCENARIOS } from "../../blade/registry";
 import { runBladeScenario } from "../../blade/runner";
 import type { BladeScenario } from "../../blade/types";
 import type { SearchVariant } from "../../searchVariant";
@@ -108,6 +109,33 @@ describe("Playbook root preference: the pull steers exploration (ADR 0187 Decisi
                 evalWeights: { playbookRootWeight: 0 },
             }) + 30
         );
+    }, 120_000);
+
+    // Issue #12077 — a proposal the search already favours keeps the share
+    // of visits the search alone gives it: only the selections it would have
+    // lost at its earned visits count as bought. Counted at its raw visits,
+    // nearly every visit of a leading proposal reads as bought, the band's
+    // top drops to `pass`, and `pass` — outcome-equal, better margin — takes
+    // the pick from the very move the Brain alone plays.
+    it("a proposal the search already makes keeps its pick", () => {
+        const sneak = BLADE_SCENARIOS.find(
+            (s) =>
+                s.label ===
+                "cheat into play: activates Sneak Attack at the beginning of combat"
+        );
+        if (!sneak) throw new Error("the Sneak Attack entry is gone");
+        const result = runBladeScenario(
+            sneak,
+            STEERING,
+            "search",
+            fullPullPlaybook([
+                entryProposing(sneak, {
+                    kind: "activate-ability",
+                    card: "Sneak Attack",
+                }),
+            ])
+        );
+        expect(result.ok, result.failureMessage).toBe(true);
     }, 120_000);
 
     // Issue #12048 — the weight is the pull at FULL confidence: a proposal
