@@ -4297,3 +4297,184 @@ describe("an announced-targets attach onto the event's creature (CR 701.3a, issu
         }
     );
 });
+
+describe("characteristic sets — setColor / setSubtype / setBasePT read back through the layers (CR 105.3, CR 205.1a, CR 613.4b)", () => {
+    /** A red 1/1 Kithkin, the host's own kind seeded as `$source`. */
+    const KITHKIN_HOST = abilityHost(
+        {
+            types: ["Creature"],
+            subtypes: ["Kithkin"],
+            power: 1,
+            toughness: 1,
+            manaCost: { R: 1 },
+        },
+        true
+    );
+
+    /** Resolves `effects` as a sorcery announcing the plan's permanent slot. */
+    function resolveAsTargetedSpell(
+        plan: Extract<Plan, { kind: "run" }>,
+        effects: EffectOp[],
+        id: string
+    ): void {
+        registerTokenDefinition({
+            id,
+            name: id,
+            rarity: "common",
+            manaCost: { U: 1 },
+            types: ["Sorcery"],
+            effects,
+            targetRequirement: { type: "any", count: 1 },
+        });
+        plan.scenario.state.stack.push({
+            ...makeInstance(id, {
+                controllerId: CASTER_ID,
+                ownerId: CASTER_ID,
+                zone: "hand",
+            }),
+            castById: CASTER_ID,
+            targets: plan.scenario.targets,
+        });
+        resolveTopOfStack(plan.scenario.state);
+    }
+
+    const ops: [string, EffectOp, EffectOp][] = [
+        [
+            "setColor",
+            {
+                op: "setColor",
+                target: { ref: "$source" },
+                colors: [],
+                duration: { phase: "end-of-turn" },
+            },
+            {
+                op: "setColor",
+                target: { target: 0 },
+                colors: ["U"],
+                duration: { phase: "end-of-turn" },
+            },
+        ],
+        [
+            "setSubtype",
+            {
+                op: "setSubtype",
+                target: { ref: "$source" },
+                subtypes: ["Kithkin", "Spirit"],
+            },
+            {
+                op: "setSubtype",
+                target: { target: 0 },
+                subtypes: ["Elk"],
+                duration: { phase: "end-of-turn" },
+            },
+        ],
+        [
+            "setBasePT",
+            {
+                op: "setBasePT",
+                target: { ref: "$source" },
+                power: 2,
+                toughness: 2,
+            },
+            {
+                op: "setBasePT",
+                target: { target: 0 },
+                power: 0,
+                toughness: 2,
+                duration: { phase: "end-of-turn" },
+            },
+        ],
+    ];
+
+    it.each(ops)(
+        "a $source %s executes through resolution and the layer-applied characteristic holds",
+        (name, sourceOp) => {
+            const plan = planSmokeTest([sourceOp], KITHKIN_HOST);
+            if (plan.kind !== "run") throw new Error(JSON.stringify(plan));
+            expect(plan.assertions).toHaveLength(1);
+            // Unresolved, the seeded source still has its own colour, subtype
+            // line and P/T — so the green below is the Op's outcome.
+            expect(failedAssertions(plan)).not.toEqual([]);
+            resolveOnSeededSource(plan, [sourceOp], `gen-11706-src-${name}`);
+            expect(failedAssertions(plan)).toEqual([]);
+        }
+    );
+
+    it.each(ops)(
+        "an announced-slot %s executes through resolution and the layer-applied characteristic holds",
+        (name, _sourceOp, slotOp) => {
+            const plan = planSmokeTest([slotOp]);
+            if (plan.kind !== "run") throw new Error(JSON.stringify(plan));
+            expect(plan.assertions).toHaveLength(1);
+            expect(failedAssertions(plan)).not.toEqual([]);
+            resolveAsTargetedSpell(plan, [slotOp], `gen-11706-slot-${name}`);
+            expect(failedAssertions(plan)).toEqual([]);
+        }
+    );
+
+    it("seeds the $source with the host's printed colours (CR 105.2)", () => {
+        const plan = planSmokeTest([ops[0][1]], KITHKIN_HOST);
+        if (plan.kind !== "run") throw new Error(JSON.stringify(plan));
+        expect(plan.assertions[0].label).toContain("(were [R])");
+    });
+
+    it.each<[string, EffectOp, ReturnType<typeof abilityHost> | undefined]>([
+        // The filler is a green 2/8 Bear: none of these changes it.
+        [
+            "a slot becoming green",
+            { op: "setColor", target: { target: 0 }, colors: ["G"] },
+            undefined,
+        ],
+        [
+            "a slot becoming a Bear",
+            {
+                op: "setSubtype",
+                target: { target: 0 },
+                subtypes: ["Bear"],
+                duration: { phase: "end-of-turn" },
+            },
+            undefined,
+        ],
+        [
+            "a slot getting base power 2",
+            { op: "setBasePT", target: { target: 0 }, power: 2 },
+            undefined,
+        ],
+        [
+            "a $source becoming red",
+            { op: "setColor", target: { ref: "$source" }, colors: ["R"] },
+            KITHKIN_HOST,
+        ],
+        // CR 608.2h — the list is read from a choice when the effect applies.
+        [
+            "a subtype list read from a choice",
+            {
+                op: "setSubtype",
+                target: { target: 0 },
+                subtypes: { ref: "$chosen" },
+                family: "creature",
+                duration: { phase: "end-of-turn" },
+            },
+            undefined,
+        ],
+        // CR 208.1 — only a creature's P/T is read.
+        [
+            "a base P/T set on a non-creature $source",
+            {
+                op: "setBasePT",
+                target: { ref: "$source" },
+                power: 4,
+                toughness: 4,
+            },
+            abilityHost({ types: ["Artifact"] }, true),
+        ],
+    ])(
+        "%s keeps its op-own-tests skip — a canned run would prove nothing",
+        (_name, op, host) => {
+            const plan = planSmokeTest([op], host);
+            expect(plan.kind).toBe("skip");
+            if (plan.kind !== "skip") return;
+            expect(plan.skips.map((s) => s.code)).toContain("op-own-tests");
+        }
+    );
+});

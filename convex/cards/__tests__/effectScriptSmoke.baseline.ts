@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 573;
+export const UNGUARDED_SMOKE_SITES_CEILING = 570;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -32,7 +32,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'All Hallow\'s Eve (18787a2d-6688-47e9-94bc-ccf229df823f) ability "all-hallows-eve-scream"',
     "Allied Strategies (51d4f211-10e8-486d-b982-287ab0c060c9)",
     'Amulet of Vigor (997bc933-ac30-477b-a4e1-5333b796a99d) ability "amulet-of-vigor-untap"',
-    'Ancient Kavu (c8ccb5d0-735b-443f-addd-8b70f5f2c60d) ability "ancient-kavu-colorless"',
     'Anje\'s Ravager (22924c44-5551-4a48-a574-dfef91a5d4d7) ability "anjes-ravager-attack-wheel"',
     'Ankh of Mishra (f594b7aa-d44e-47c4-989b-565f881e25f1) ability "ankh-of-mishra-land-etb"',
     'Appa, Steadfast Guardian (829d91e9-4878-4e55-a262-ac0d55b65d4e) ability "appa-steadfast-guardian-airbend"',
@@ -204,10 +203,8 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Fiery Justice (8965ce61-0522-4f77-a82d-89441d1ba867)",
     'Fight or Flight (46bde162-3737-4b93-a27a-63b909a4183d) ability "fight-or-flight-divide"',
     'Figure of Destiny (0da69523-cece-425a-b08a-fb27fac29374) ability "figure-of-destiny-avatar"',
-    'Figure of Destiny (0da69523-cece-425a-b08a-fb27fac29374) ability "figure-of-destiny-spirit"',
     'Figure of Destiny (0da69523-cece-425a-b08a-fb27fac29374) ability "figure-of-destiny-warrior"',
     'Figure of Fable (e0ef33dd-5f6d-48fa-8ef6-a8092868d50f) ability "figure-of-fable-avatar"',
-    'Figure of Fable (e0ef33dd-5f6d-48fa-8ef6-a8092868d50f) ability "figure-of-fable-scout"',
     'Figure of Fable (e0ef33dd-5f6d-48fa-8ef6-a8092868d50f) ability "figure-of-fable-soldier"',
     "Fire Covenant (6a0139c2-ad86-4c71-ab6d-4840c37d5d20)",
     "Flash (63af3c26-5b1f-46f6-9aa2-036c615bf5ea)",

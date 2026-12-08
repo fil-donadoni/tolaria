@@ -4451,51 +4451,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 105.2c — "This creature becomes colorless until end of turn": a
-    // `setColor` of the empty set on `$source`, the form the canned smoke
-    // scenario refuses. Evidence for every card printing the same self form
-    // (Raging Spirit, Blazing Blade Askari).
-    {
-        rule: "becomes colorless",
-        card: {
-            oracleId: "598a7347-b772-4839-a02f-b930076c1354",
-            name: "Ancient Kavu",
-            manaCost: "{3}{R}",
-            typeLine: "Creature — Kavu",
-            oracleText:
-                "{2}: This creature becomes colorless until end of turn.",
-            power: "3",
-            toughness: "3",
-            layout: "normal",
-        },
-        expected: {
-            name: "Ancient Kavu",
-            types: ["Creature"],
-            subtypes: ["Kavu"],
-            manaCost: { X: 3, R: 1 },
-            power: 3,
-            toughness: 3,
-            oracleText:
-                "{2}: This creature becomes colorless until end of turn.",
-            activatedAbilities: [
-                {
-                    id: "ancient-kavu-ability",
-                    oracleText:
-                        "{2}: This creature becomes colorless until end of turn.",
-                    cost: { mana: { X: 2 } },
-                    useStack: true,
-                    effects: [
-                        {
-                            op: "setColor",
-                            target: { ref: "$source" },
-                            colors: [],
-                            duration: { phase: "end-of-turn" },
-                        },
-                    ],
-                },
-            ],
-        },
-    },
     // CR 702.16a — "This creature gains protection from the color of your
     // choice until end of turn": five `grantAbility` modes on `$source`, the
     // form the canned smoke scenario refuses. Evidence for every card printing
