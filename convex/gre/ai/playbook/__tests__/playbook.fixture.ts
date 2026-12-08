@@ -49,8 +49,8 @@ export function fullPullPlaybook(entries: readonly PlaybookEntry[]): Playbook {
     );
 }
 
-/** The weight the steering tests run at: on this board it makes a proposal
- *  among outcome-near moves and leaves a lethal Bolt to the search. */
+/** The weight the steering tests run at: on this board it buys the proposal
+ *  visits, and the pick stays the search's (issue #12077). */
 export const STEERING: SearchVariant = {
     name: "playbook-root-weight-1",
     evalWeights: { playbookRootWeight: 1 },
