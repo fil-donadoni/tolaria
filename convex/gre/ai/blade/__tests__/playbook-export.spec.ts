@@ -12,6 +12,13 @@
 // entry (`designatedEntryOf`, which refuses again an exam-side record or one
 // no admitting ruling names — issue #11718).
 //
+// THE MUST TIER. Every `must` blade entry on the store side of
+// its own cut is lowered to a `must-tier` entry, with the variants the Brain
+// still answers (`mustTierExport`); one position in five stays out with its
+// variants, and every entry of any source standing on one of those positions
+// is dropped (`withoutHeldOutMust`). PLAYBOOK_EXPORT_VARIANTS=none|<kind>[,…]
+// narrows the variants; unset, every kind.
+//
 // THE CURVE (issue #12048). With PLAYBOOK_EXPORT_CALIBRATION=<path> it fits
 // the store's confidence → probability curve over every entry it wrote plus
 // those of PLAYBOOK_EXPORT_STORE (comma-separated entries files, the lowered
@@ -21,7 +28,7 @@
 // Env: PLAYBOOK_EXPORT_OUT=<path> (required), PLAYBOOK_EXPORT_SUMMARY=<path>
 // (required), PLAYBOOK_CATALOGUE_VERSION=<hash>,
 // PLAYBOOK_EXPORT_DESIGNATED=<path>, PLAYBOOK_EXPORT_CALIBRATION=<path>,
-// PLAYBOOK_EXPORT_STORE=<path>[,…]. Unset — every
+// PLAYBOOK_EXPORT_STORE=<path>[,…], PLAYBOOK_EXPORT_VARIANTS. Unset — every
 // `bun run test:blade` — it skips. Behaviour is asserted in
 // `playbook/__tests__/*.bot.test.ts`.
 import { describe, expect, it } from "vitest";
@@ -39,6 +46,12 @@ import type { DesignatedDecision } from "../../playbook/designated";
 import { designatedEntryOf } from "../../playbook/designatedEntry";
 import { playbookEntryOf, type PlaybookRefusal } from "../../playbook/entry";
 import type { DesignatedRuling } from "../../playbook/moderation";
+import {
+    MUST_VARIANT_KINDS,
+    mustTierExport,
+    withoutHeldOutMust,
+    type MustVariantKind,
+} from "../../playbook/mustTier";
 import { playbookSidesOf } from "../../playbook/split";
 import type { PlaybookEntry } from "../../playbook/types";
 
@@ -78,6 +91,13 @@ describe.runIf(Boolean(OUT && SUMMARY))("playbook export — engine half", () =>
             if ("entry" in out) entries.push(out.entry);
             else refusals.push(out);
         }
+        const must = mustTierExport(BLADE_SCENARIOS, {
+            catalogueVersion: ENV.PLAYBOOK_CATALOGUE_VERSION ?? "unknown",
+            kinds: variantKindsOf(ENV.PLAYBOOK_EXPORT_VARIANTS),
+        });
+        const owner = withoutHeldOutMust(entries, must.heldOutKeys);
+        entries.splice(0, entries.length, ...owner.kept);
+        refusals.push(...owner.dropped);
         const ownerEntries = entries.length;
         const designated = ENV.PLAYBOOK_EXPORT_DESIGNATED
             ? fs
@@ -97,9 +117,16 @@ describe.runIf(Boolean(OUT && SUMMARY))("playbook export — engine half", () =>
             const out = designatedEntryOf(record, ruling, {
                 catalogueVersion: ENV.PLAYBOOK_CATALOGUE_VERSION ?? "unknown",
             });
-            if ("entry" in out) entries.push(out.entry);
-            else designatedRefusals.push(out);
+            if (!("entry" in out)) {
+                designatedRefusals.push(out);
+                continue;
+            }
+            const kept = withoutHeldOutMust([out.entry], must.heldOutKeys);
+            entries.push(...kept.kept);
+            designatedRefusals.push(...kept.dropped);
         }
+        const designatedEntries = entries.length - ownerEntries;
+        entries.push(...must.entries);
         fs.writeFileSync(OUT as string, playbookJsonLines(entries));
         const calibration = ENV.PLAYBOOK_EXPORT_CALIBRATION
             ? fitStoreCurve(
@@ -117,20 +144,40 @@ describe.runIf(Boolean(OUT && SUMMARY))("playbook export — engine half", () =>
                 playbookSide: playbookSide.length,
                 entries: ownerEntries,
                 refusals,
+                must: must.summary,
                 ...(calibration ? { calibration } : {}),
                 ...(designated === null
                     ? {}
                     : {
                           designated: {
-                              entries: entries.length - ownerEntries,
+                              entries: designatedEntries,
                               refusals: designatedRefusals,
                           },
                       }),
             })
         );
         expect(ownerEntries + refusals.length).toBe(playbookSide.length);
-    }, 3_600_000);
+        // No wall-clock ceiling (the blade suite's rule, issue #6567): the
+        // must tier's variants are one search each at the entry's budget and
+        // seeds — about an hour over the whole tier (issue #12050).
+    }, 0);
 });
+
+/** The variant kinds PLAYBOOK_EXPORT_VARIANTS names: every kind unset,
+ *  none for `none`; an unknown kind throws. */
+function variantKindsOf(raw: string | undefined): MustVariantKind[] {
+    if (raw === undefined || raw.length === 0) return [...MUST_VARIANT_KINDS];
+    if (raw === "none") return [];
+    const known: readonly string[] = MUST_VARIANT_KINDS;
+    return raw.split(",").map((kind) => {
+        if (!known.includes(kind)) {
+            throw new Error(
+                `PLAYBOOK_EXPORT_VARIANTS: unknown kind ${kind} (${MUST_VARIANT_KINDS.join(", ")}, or none)`
+            );
+        }
+        return kind as MustVariantKind;
+    });
+}
 
 /** Fit the curve over `own` plus the entries of `storeFiles`, write it to
  *  `path`, and return what the report prints. An entry both exported here

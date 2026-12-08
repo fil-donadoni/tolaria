@@ -22,7 +22,9 @@
 // FITTED ON THE STORE ALONE (`fitPlaybookCalibration`): each entry is asked
 // back at its own position, with its own candidates, against the store with
 // its WHOLE GAME left out — two decisions a turn apart are near-copies, the
-// rule `./split` cuts the exam by. An entry no game names is its own unit. No
+// rule `./split` cuts the exam by. A must-tier entry is left out with every
+// variant of its `must` position; any other entry no game names is its own
+// unit. No
 // exam Verdict is read: the curve measures agreement with the judges that
 // wrote the store (most entries are a language model's), not with the owner.
 // Fitted again at every export (`playbook-export.spec.ts`): distances shrink
@@ -38,6 +40,7 @@
 // Pure, no engine import: the export's engine half and a script both read it.
 
 import type { PlaybookProposal } from "./consult";
+import { mustTierUnitOf } from "./split";
 import {
     PLAYBOOK_CONTRACT_VERSION,
     playbookReferenceAnswer,
@@ -150,12 +153,16 @@ export function calibratedProposalOfAnswer(
     };
 }
 
-/** The unit an entry is left out with: its game, or itself. */
+/** The unit an entry is left out with: its game; a must-tier entry's
+ *  `must` position with every variant of it (issue #12050) — near-copies, as
+ *  a game's decisions are; or itself. */
 export function playbookLeaveOutUnit(entry: PlaybookEntry): string {
     const gameId = entry.game?.gameId;
-    return gameId !== undefined && gameId.length > 0
-        ? `game:${gameId}`
-        : `entry:${entry.id}`;
+    if (gameId !== undefined && gameId.length > 0) return `game:${gameId}`;
+    if (entry.source.kind === "must-tier") {
+        return `must:${mustTierUnitOf(entry.verdictId)}`;
+    }
+    return `entry:${entry.id}`;
 }
 
 /** Every entry of `entries` asked back against the store with its unit left

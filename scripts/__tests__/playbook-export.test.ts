@@ -29,6 +29,14 @@ describe("playbook:export flags", () => {
         expect(
             parsePlaybookExportArgs(["--store", "/pb/a.jsonl,/pb/b.jsonl"])
         ).toEqual({ store: ["/pb/a.jsonl", "/pb/b.jsonl"] });
+        // Issue #12050 — the must tier's variant kinds, checked by the
+        // engine half.
+        expect(parsePlaybookExportArgs(["--variants", "none"])).toEqual({
+            variants: "none",
+        });
+        expect(() => parsePlaybookExportArgs(["--variants"])).toThrow(
+            /needs a value/
+        );
     });
 
     // Issue #12048 — the curve is written beside the entries.
@@ -156,13 +164,56 @@ describe("playbook:export curve (issue #12048)", () => {
             "/pb/e.jsonl"
         );
         expect(text).toContain(
-            "curve over 100 store entries (40 games left out whole): answered 98, right 50"
+            "curve over 100 store entries (40 units left out whole: a game, or a must position with its variants): answered 98, right 50"
         );
         expect(text).toContain(
             "p = σ(1.500 + 0.250·ln(confidence) + -0.800·ln(candidates))"
         );
         expect(text).toContain(
             "confidence 0.00100–0.0100: 20/49 right, fitted 40.0%, pull 5.0%"
+        );
+    });
+});
+
+describe("playbook:export must tier (issue #12050)", () => {
+    it("counts the must positions, the entries, the refusals and the variants", () => {
+        const text = formatPlaybookExport(
+            {
+                store: 0,
+                exam: 0,
+                playbookSide: 0,
+                entries: 0,
+                refusals: [],
+                must: {
+                    positions: 10,
+                    heldOut: 2,
+                    storeSide: 8,
+                    entries: 7,
+                    refusals: [
+                        {
+                            verdictId: "registry:x",
+                            refused:
+                                "the registry Verdict is refused (predicate): p",
+                        },
+                    ],
+                    variants: {
+                        generated: 21,
+                        admitted: 15,
+                        droppedByBrain: 4,
+                        droppedByLowering: 2,
+                    },
+                },
+            },
+            "cafe",
+            "/pb/e.jsonl"
+        );
+        expect(text).toContain("must positions 10: held out 2, store side 8");
+        expect(text).toContain("must-tier entries 7, refused 1");
+        expect(text).toContain(
+            "registry:x: the registry Verdict is refused (predicate): p"
+        );
+        expect(text).toContain(
+            "variants 21: admitted 15, dropped 6 (4 the Brain does not answer, 2 that do not lower)"
         );
     });
 });
