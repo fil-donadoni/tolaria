@@ -7,6 +7,9 @@ import { Button } from "~/components/ui/button";
 import { useLeaveToLobby } from "~/hooks/useLeaveToLobby";
 import { leaveLabelForMatch } from "~/lib/matchNavigation";
 import type { GameOver, Player } from "~/types/game";
+import { lifePoints } from "~/lib/life-series";
+import GameOverCounts from "./game-over-counts";
+import GameOverLifeChart from "./game-over-life-chart";
 import SideboardingDialog from "./sideboarding-dialog";
 import VerdictProposalOffer from "./verdict-proposal-offer";
 
@@ -49,6 +52,11 @@ type GameOverDialogProps = {
     /** The finished Game — keys its Verdict Proposals (issue #3986). Absent
      *  where no game backs the dialog (the design-system specimen). */
     gameId?: string;
+    /** The game's life series (`convex/gre/gameRecord.ts`), flat, in
+     *  `allPlayers` order. Absent for a game that recorded none. */
+    lifeSeries?: number[];
+    /** The engine's global turn number the game ended on. */
+    finalTurn?: number;
 };
 
 export default function GameOverDialog({
@@ -57,6 +65,8 @@ export default function GameOverDialog({
     match,
     viewerId,
     gameId,
+    lifeSeries,
+    finalTurn = 1,
 }: GameOverDialogProps) {
     // Once the player clicks Continue on an undecided Bo3, the interstitial hands
     // off to the Sideboarding step (#395), which owns the swap editor, the
@@ -102,6 +112,28 @@ export default function GameOverDialog({
     const scoreLine = match
         ? match.players.map((p) => `${p.name}: ${p.score}`).join("  ·  ")
         : null;
+
+    // The chart reads from the viewer's side; a viewer holding no seat reads
+    // it from the first player's.
+    const selfSeat = Math.max(
+        0,
+        allPlayers.findIndex((p) => p.id === viewerId)
+    );
+    const opponentSeat = selfSeat === 0 ? 1 : 0;
+    const self = allPlayers[selfSeat];
+    const opponent = allPlayers[opponentSeat];
+    const points =
+        self && opponent
+            ? lifePoints(
+                  lifeSeries,
+                  { self: selfSeat, opponent: opponentSeat },
+                  finalTurn,
+                  { self: self.life, opponent: opponent.life }
+              )
+            : [];
+    // A game that ended before its first turn began recorded nothing.
+    const recorded =
+        points.length > 0 || allPlayers.some((p) => p.gameCounts !== undefined);
 
     // The big result headline is viewer-relative (TitleTreatment, issue #597):
     // "Victory" when the viewer's seat took the game, "Defeat" otherwise. The
@@ -159,8 +191,43 @@ export default function GameOverDialog({
             // The result treatment and every line under it are centred.
             align="center"
             title={matchOver ? "Match Over" : "Game Over"}
-            icon={<SkullIcon />}
+            // The chart takes the emblem's height: on a short phone the
+            // header is pinned and would leave the body a sliver.
+            icon={recorded ? undefined : <SkullIcon />}
             dismissable={false}
+            // The actions are in the footer, so the scrolling body needs its
+            // own tab stop.
+            bodyScrollLabel="Game summary"
+            // The footer stays put while the chart and counts scroll.
+            footer={
+                <div className="flex w-full flex-col gap-2">
+                    {interstitial && (
+                        <Button
+                            type="button"
+                            variant="primary"
+                            onClick={() => setSideboarding(true)}
+                            className="w-full"
+                        >
+                            Continue to Sideboarding
+                        </Button>
+                    )}
+                    {gameId && (
+                        <VerdictProposalOffer
+                            gameId={gameId}
+                            onOpen={() => setReviewing(true)}
+                        />
+                    )}
+                    <Button
+                        size="large"
+                        type="button"
+                        variant={interstitial ? "secondary" : "primary"}
+                        onClick={handleLeave}
+                        className="w-full"
+                    >
+                        {leaveLabelForMatch(match)}
+                    </Button>
+                </div>
+            }
         >
             <div className="flex flex-col items-center text-center gap-2 mt-1">
                 <TitleTreatment title={resultTitle} subtitle={resultSubtitle} />
@@ -170,16 +237,9 @@ export default function GameOverDialog({
                     rule + diamond the lobby hero and Match Result share, never
                     a second variant. */}
                 <OrnamentalDivider className="w-full max-w-40" />
-                {/* Stats row (issue #2729, "the moment"): final life totals —
-                    the one number the engine actually carries on each
-                    `allPlayers` entry at this point. Reads from `allPlayers`
-                    directly (not `winner`/`loser`) so a draw — CR 104.4a,
-                    empty `winnerId`/`loserId` — shows both players' real
-                    life instead of a "? life" fallback. Damage-dealt /
-                    cards-drawn style counters in the prototype mock require
-                    plumbing the engine does not track today (a real feature,
-                    not a skin edit) — see
-                    docs/findings/2729-game-over-stats-row-scope.md. */}
+                {/* Final life totals, read from `allPlayers` (not
+                    `winner`/`loser`) so a draw — CR 104.4a, empty
+                    `winnerId`/`loserId` — shows both players' real life. */}
                 <div className="flex gap-8">
                     {allPlayers.map((p) => (
                         <div key={p.id} className="flex flex-col items-center">
@@ -197,31 +257,14 @@ export default function GameOverDialog({
                         {scoreLine}
                     </p>
                 )}
-                {interstitial && (
-                    <Button
-                        type="button"
-                        variant="primary"
-                        onClick={() => setSideboarding(true)}
-                        className="mt-3 w-full"
-                    >
-                        Continue to Sideboarding
-                    </Button>
-                )}
-                {gameId && (
-                    <VerdictProposalOffer
-                        gameId={gameId}
-                        onOpen={() => setReviewing(true)}
+                {points.length > 0 && (
+                    <GameOverLifeChart
+                        points={points}
+                        selfName={self.name}
+                        opponentName={opponent.name}
                     />
                 )}
-                <Button
-                    size="large"
-                    type="button"
-                    variant={interstitial ? "secondary" : "primary"}
-                    onClick={handleLeave}
-                    className="mt-3 w-full"
-                >
-                    {leaveLabelForMatch(match)}
-                </Button>
+                {recorded && <GameOverCounts players={[self, opponent]} />}
             </div>
         </GameDialog>
     );

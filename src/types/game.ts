@@ -8,6 +8,7 @@ import type {
     PileChoiceNotice,
     ChoiceAnnouncement,
 } from "@convex/gre/state";
+import type { GameCounts } from "@convex/gre/state";
 import type {
     CopyExcept,
     ManaCost,
@@ -96,6 +97,11 @@ export interface Player {
     /** Number of turns this player has taken so far (CR 500.1). Extra turns
      *  (CR 500.7) increment this normally. */
     turnsTaken?: number;
+    /** The end-of-game counts, on the wire only once the game is over; absent
+     *  while every count is zero. */
+    gameCounts?: GameCounts;
+    /** Spells cast this game — the sixth end-of-game count. */
+    spellsCastThisGame?: number;
     /** Instance id of the last card this player drew this turn (Jandor's
      *  Ring discard cost). Cleared at the start of each turn. */
     lastDrawnCardId?: string;
