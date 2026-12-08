@@ -15,8 +15,10 @@
 // remote implementation answers the question before the search starts and
 // hands the search a Playbook that returns that answer.
 //
-// HOW MUCH IT WEIGHS is not here: it is `EvalWeights.playbookRootWeight`, 0 in
-// the shipped vector, read only at the root (`search.ts`).
+// HOW MUCH IT WEIGHS: the proposal carries its pull in [0, 1], read off the
+// store's fitted curve (`./calibration`, issue #12048); the search multiplies
+// it by `EvalWeights.playbookRootWeight`, the pull at full confidence, 0 in the
+// shipped vector, read only at the root (`search.ts`).
 //
 // Light on purpose: no engine import at runtime, so the Brain Worker can name
 // the absent Playbook without bundling the vector code `./inMemory` needs, and
@@ -45,6 +47,16 @@ export type PlaybookProposal = {
     nearestDistance: number;
     /** The entries supporting the proposed move, nearest first. */
     support: PlaybookSupport[];
+    /** The answer's confidence in the proposal (contract 3,
+     *  `playbookSupportConfidence`). */
+    confidence: number;
+    /** How many candidates the question held — what chance is among. */
+    candidateCount: number;
+    /** The pull at the root, in [0, 1]: how far the store's fitted curve
+     *  puts the proposal above chance (`playbookPull`, `./calibration`). 0
+     *  with no curve. The search multiplies it by
+     *  `EvalWeights.playbookRootWeight`, the pull at full confidence. */
+    pull: number;
 };
 
 /** The kinds of Playbook a search can be handed. */

@@ -196,7 +196,8 @@ describe.runIf(RUN)("verdicts through the search (runner)", () => {
                 : { iterations, seeds: DEFAULT_SEEDS };
         };
         const { playbook, line } = await playbookOfEnv(
-            ENV.BLADE_VERDICT_SEARCH_PLAYBOOK
+            ENV.BLADE_VERDICT_SEARCH_PLAYBOOK,
+            ENV.BLADE_VERDICT_SEARCH_PLAYBOOK_CALIBRATION
         );
         const playbookLine = playbook
             ? `${line}; variant ${variantName ?? "none"}`

@@ -5,6 +5,7 @@ import {
     formatPlaybookExport,
     isInsideCheckout,
     parsePlaybookExportArgs,
+    playbookCalibrationPathOf,
 } from "../lib/playbook-export";
 
 describe("playbook:export flags", () => {
@@ -24,6 +25,19 @@ describe("playbook:export flags", () => {
         );
         expect(() => parsePlaybookExportArgs(["--side", "all"])).toThrow(
             /unknown flag/
+        );
+        expect(
+            parsePlaybookExportArgs(["--store", "/pb/a.jsonl,/pb/b.jsonl"])
+        ).toEqual({ store: ["/pb/a.jsonl", "/pb/b.jsonl"] });
+    });
+
+    // Issue #12048 — the curve is written beside the entries.
+    it("writes the curve beside the entries", () => {
+        expect(playbookCalibrationPathOf("/pb/e.jsonl")).toBe(
+            "/pb/e.calibration.json"
+        );
+        expect(playbookCalibrationPathOf("/pb/e")).toBe(
+            "/pb/e.calibration.json"
         );
     });
 
@@ -105,5 +119,50 @@ describe("playbook:export report", () => {
         );
         expect(text).toContain("designated-player entries 3, refused 1");
         expect(text).toContain("pd1-x: no choice");
+    });
+});
+
+describe("playbook:export curve (issue #12048)", () => {
+    it("prints the curve, its counts and its bands", () => {
+        const text = formatPlaybookExport(
+            {
+                store: 0,
+                exam: 0,
+                playbookSide: 0,
+                entries: 0,
+                refusals: [],
+                calibration: {
+                    path: "/pb/e.calibration.json",
+                    storeEntries: 100,
+                    units: 40,
+                    answered: 98,
+                    right: 50,
+                    intercept: 1.5,
+                    slope: 0.25,
+                    candidatesSlope: -0.8,
+                    bands: [
+                        {
+                            from: 0.001,
+                            to: 0.01,
+                            proposals: 49,
+                            right: 20,
+                            meanFitted: 0.4,
+                            meanPull: 0.05,
+                        },
+                    ],
+                },
+            },
+            "cafe",
+            "/pb/e.jsonl"
+        );
+        expect(text).toContain(
+            "curve over 100 store entries (40 games left out whole): answered 98, right 50"
+        );
+        expect(text).toContain(
+            "p = σ(1.500 + 0.250·ln(confidence) + -0.800·ln(candidates))"
+        );
+        expect(text).toContain(
+            "confidence 0.00100–0.0100: 20/49 right, fitted 40.0%, pull 5.0%"
+        );
     });
 });

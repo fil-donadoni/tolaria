@@ -381,8 +381,23 @@ export type EvalWeights = {
      *  proposal is played whatever it scores (`playbookRootBonus`). `0` is off — the shipped value, in
      *  every Difficulty (they differ by budget, never by weights), until the
      *  Playbook is first read on the exam (ADR 0187 Decision 9). A
-     *  search-side constant, never fitted. */
+     *  search-side constant, never fitted.
+     *
+     *  Since issue #12048 (ADR 0187 Amendment III) it is the pull at FULL
+     *  confidence: the term weighs `playbookRootWeight · pull`, the pull
+     *  being the store's fitted probability above chance
+     *  (`playbook/calibration.ts`). Its value is set by measurement on
+     *  store-side data and the held-out fifth of the `must` tier, never by
+     *  hand and never on an exam Verdict. Still `0`. */
     playbookRootWeight: number;
+    /** The Playbook's near-tie arm (issue #12048), the alternative measured
+     *  beside the continuous pull: `1` lets the proposal decide only among
+     *  the root moves the search already holds outcome-equal — the
+     *  contenders within `outcomeEps` of the best mean — and never overrule
+     *  a search that is sure (`selectRootMove`, mechanism
+     *  `playbook-near-tie`). `0` is off, the shipped value. A measurement
+     *  switch, never fitted. */
+    playbookNearTie: number;
     /** Fitted logistic margin → win-probability constant, ladder corpus
      *  (`CALIBRATED_REWARD_K`; issue #1929). */
     calibratedRewardK: number;
@@ -607,6 +622,7 @@ export const FIT_BASE_EVAL_WEIGHTS: Readonly<EvalWeights> = Object.freeze({
     materialLinearShare: 1,
     rootHeuristicShare: 0.1,
     playbookRootWeight: 0,
+    playbookNearTie: 0,
     calibratedRewardK: 9.983957e-4,
     choicePriorC: 0.75,
     saturationPriorC: 4,

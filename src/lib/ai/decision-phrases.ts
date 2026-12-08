@@ -68,6 +68,8 @@ export const MECHANISM_SENTENCES: Record<RootDecisionMechanism, string> = {
         "Once it resolves, its own side of the board is better off — so it cast it.",
     "last-window-deferral":
         "Doing it now or at the opponent's end step comes to the same board, so it kept its mana open for the last window.",
+    "playbook-near-tie":
+        "The search held several moves equal, and the Playbook proposed one of them — so it played that one.",
 };
 
 /** Whether the pick came from the SEARCH itself rather than from a named

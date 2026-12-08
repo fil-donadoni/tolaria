@@ -9,10 +9,45 @@ import type { BladeScenario, MoveMatcher } from "../../blade/types";
 import { enumerateRootMoves, moveKey } from "../../../search";
 import { beginDominanceDecision, endDominanceDecision } from "../../dominance";
 import type { SearchVariant } from "../../searchVariant";
-import { playbookQuestionVectors } from "../inMemory";
+import {
+    PLAYBOOK_CALIBRATION_SCHEMA,
+    type PlaybookCalibration,
+} from "../calibration";
+import { PLAYBOOK_CONTRACT_VERSION } from "../contract";
+import {
+    DEFAULT_PLAYBOOK_NEIGHBOURS,
+    inMemoryPlaybook,
+    playbookQuestionVectors,
+} from "../inMemory";
+import type { Playbook } from "../consult";
 import { PLAYBOOK_ENTRY_SCHEMA, type PlaybookEntry } from "../types";
 
 export const SEEDS = [1, 2, 3, 4, 5];
+
+/** A curve at full confidence for an entry at the board's own position
+ *  (confidence 1, issue #12048): `σ(30)` is 1 to nine places, so the pull
+ *  is the whole `playbookRootWeight` — the steering tests read the weight
+ *  as they did before the pull followed the confidence. */
+export const FULL_PULL_CALIBRATION: PlaybookCalibration = {
+    schema: PLAYBOOK_CALIBRATION_SCHEMA,
+    contract: PLAYBOOK_CONTRACT_VERSION,
+    k: DEFAULT_PLAYBOOK_NEIGHBOURS,
+    intercept: 30,
+    slope: 1,
+    candidatesSlope: 0,
+    counts: { entries: 0, units: 0, answered: 0, right: 0 },
+    catalogueVersions: [],
+};
+
+/** An in-memory Playbook over `entries` whose proposals pull at full
+ *  confidence (`FULL_PULL_CALIBRATION`). */
+export function fullPullPlaybook(entries: readonly PlaybookEntry[]): Playbook {
+    return inMemoryPlaybook(
+        entries,
+        DEFAULT_PLAYBOOK_NEIGHBOURS,
+        FULL_PULL_CALIBRATION
+    );
+}
 
 /** The weight the steering tests run at: on this board it makes a proposal
  *  among outcome-near moves and leaves a lethal Bolt to the search. */

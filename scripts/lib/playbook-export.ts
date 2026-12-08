@@ -12,10 +12,20 @@ export type PlaybookExportArgs = {
     /** The moderation's rulings directory (`playbook:moderate --rulings`).
      *  Absent: no designated player's decision is read at all. */
     rulings?: string;
+    /** The store's other entries files — the lowered Synthetic Verdicts
+     *  (`playbook:synthetic lower`) — which the curve is fitted over beside
+     *  this export's own entries (issue #12048). Never written. */
+    store?: string[];
 };
 
 export const PLAYBOOK_EXPORT_USAGE =
-    "usage: bun run playbook:export -- [--out <entries.jsonl>] [--rulings <dir>]";
+    "usage: bun run playbook:export -- [--out <entries.jsonl>] [--rulings <dir>] [--store <entries.jsonl>[,…]]";
+
+/** Where the store's fitted curve is written: beside the entries,
+ *  `<name>.calibration.json` (issue #12048). */
+export function playbookCalibrationPathOf(out: string): string {
+    return `${out.replace(/\.jsonl$/, "")}.calibration.json`;
+}
 
 export function parsePlaybookExportArgs(
     argv: readonly string[]
@@ -23,7 +33,7 @@ export function parsePlaybookExportArgs(
     const args: PlaybookExportArgs = {};
     for (let i = 0; i < argv.length; i++) {
         const flag = argv[i];
-        if (flag === "--out" || flag === "--rulings") {
+        if (flag === "--out" || flag === "--rulings" || flag === "--store") {
             const v = argv[i + 1];
             if (v === undefined || v.startsWith("--")) {
                 throw new Error(
@@ -31,7 +41,8 @@ export function parsePlaybookExportArgs(
                 );
             }
             if (flag === "--out") args.out = v;
-            else args.rulings = v;
+            else if (flag === "--rulings") args.rulings = v;
+            else args.store = v.split(",").filter(Boolean);
             i++;
         } else {
             throw new Error(`unknown flag ${flag}\n${PLAYBOOK_EXPORT_USAGE}`);
@@ -66,6 +77,30 @@ export type PlaybookExportSummary = {
         entries: number;
         refusals: { verdictId: string; refused: string }[];
     };
+    /** The curve fitted over the whole store (issue #12048). */
+    calibration?: PlaybookExportCalibration;
+};
+
+/** What the engine half reports of the curve it fitted: the store it read,
+ *  the leave-one-out counts, the curve and its reliability bands. */
+export type PlaybookExportCalibration = {
+    path: string;
+    /** Entries the fit read: this export's plus the `--store` files'. */
+    storeEntries: number;
+    units: number;
+    answered: number;
+    right: number;
+    intercept: number;
+    slope: number;
+    candidatesSlope: number;
+    bands: {
+        from: number;
+        to: number;
+        proposals: number;
+        right: number;
+        meanFitted: number;
+        meanPull: number;
+    }[];
 };
 
 /** What the script half selected of the designated records
@@ -101,6 +136,18 @@ export function formatPlaybookExport(
             `  designated records ${designated.records}: exam side ${designated.exam}, unmoderated ${designated.unmoderated}, rejected ${designated.rejected}, admitted ${designated.admitted}${designated.unreadable > 0 ? `; ${designated.unreadable} unreadable` : ""}`,
             `  designated-player entries ${lowered.entries}, refused ${lowered.refusals.length}`,
             ...lowered.refusals.map((r) => `    ${r.verdictId}: ${r.refused}`)
+        );
+    }
+    const c = summary.calibration;
+    if (c !== undefined) {
+        lines.push(
+            `  curve over ${c.storeEntries} store entries (${c.units} games left out whole): answered ${c.answered}, right ${c.right}`,
+            `    p = σ(${c.intercept.toFixed(3)} + ${c.slope.toFixed(3)}·ln(confidence) + ${c.candidatesSlope.toFixed(3)}·ln(candidates))${c.slope > 0 ? "" : " — does not rise with the confidence: pulls nothing"}`,
+            ...c.bands.map(
+                (b) =>
+                    `    confidence ${b.from.toPrecision(3)}–${b.to.toPrecision(3)}: ${b.right}/${b.proposals} right, fitted ${(b.meanFitted * 100).toFixed(1)}%, pull ${(b.meanPull * 100).toFixed(1)}%`
+            ),
+            `    → ${c.path}`
         );
     }
     lines.push(`  → ${out}`);

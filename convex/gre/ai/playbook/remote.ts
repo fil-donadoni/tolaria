@@ -22,6 +22,11 @@
 // must be the same keys in the same order, or the answer is read as none
 // (`mismatch`): an index into another list would propose another move.
 //
+// NO CURVE YET (issue #12048). The answer carries its confidence (contract 3),
+// but the store's fitted curve is not served: a remote proposal is read with
+// pull 0 and steers nothing. The shipped weight is 0, so play is unchanged;
+// the curve must reach this side before a remote proposal pulls.
+//
 // Plain data on the wire (`PlaybookReply`), so it survives `postMessage`.
 
 import { moveKey } from "../../search";

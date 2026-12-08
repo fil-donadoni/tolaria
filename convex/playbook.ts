@@ -51,6 +51,7 @@ const vAskResult = v.union(
                 v.object({ index: v.number(), support: v.array(vSupport) })
             ),
             proposal: v.union(v.number(), v.null()),
+            confidence: v.union(v.number(), v.null()),
         }),
     }),
     v.object({

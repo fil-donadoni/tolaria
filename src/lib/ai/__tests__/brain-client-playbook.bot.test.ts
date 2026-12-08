@@ -42,6 +42,7 @@ const ANSWER: PlaybookAskResult = {
             { index: 1, support: [] },
         ],
         proposal: null,
+        confidence: null,
     },
 };
 

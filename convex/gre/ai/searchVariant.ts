@@ -685,4 +685,30 @@ export const LADDER_VARIANTS: Record<string, SearchVariant> = {
         name: "playbook-root-weight-1",
         evalWeights: { playbookRootWeight: 1 },
     },
+    // ADR 0187 Amendment III (issue #12048) — the calibrated arm: the pull
+    // follows the store's fitted confidence above chance, and
+    // `playbookRootWeight` is the pull at FULL confidence. The scale is set by
+    // measurement (store side, and the held-out fifth of the `must` tier once
+    // issue #12050 cuts it); these are the values measured. A Playbook handed
+    // with no curve pulls nothing under them (`BLADE_PLAYBOOK_CALIBRATION`).
+    // Since issue #12048 `playbook-root-weight-1` is the same arm at scale 1:
+    // the first reading's uncalibrated pull is no longer expressible.
+    "playbook-calibrated-scale-1": {
+        name: "playbook-calibrated-scale-1",
+        evalWeights: { playbookRootWeight: 1 },
+    },
+    "playbook-calibrated-scale-2": {
+        name: "playbook-calibrated-scale-2",
+        evalWeights: { playbookRootWeight: 2 },
+    },
+    "playbook-calibrated-scale-4": {
+        name: "playbook-calibrated-scale-4",
+        evalWeights: { playbookRootWeight: 4 },
+    },
+    // The alternative measured beside it (issue #12048): the proposal
+    // decides only among root moves the search holds outcome-equal.
+    "playbook-near-tie": {
+        name: "playbook-near-tie",
+        evalWeights: { playbookNearTie: 1 },
+    },
 };

@@ -70,12 +70,16 @@ if (TIER !== "must" && TIER !== "stretch") {
 const VARIANT_NAME = process.env.BLADE_VARIANT;
 const VARIANT = resolveBladeVariant(VARIANT_NAME);
 // Optional PLAYBOOK leg (ADR 0187, issue #11347):
-//   BLADE_PLAYBOOK=<entries.jsonl>[,…] BLADE_VARIANT=playbook-root-weight-1 bun run test:blade
+//   BLADE_PLAYBOOK=<entries.jsonl>[,…] BLADE_PLAYBOOK_CALIBRATION=<calibration.json> \
+//     BLADE_VARIANT=playbook-calibrated-scale-1 bun run test:blade
 // hands every entry's search an in-memory Playbook over those files — the
 // `must` floor of a Playbook reading. Without a variant that weighs it the
 // proposal is read and never steers.
+// BLADE_PLAYBOOK_CALIBRATION=<calibration.json> gives the proposals their
+// pull off the store's fitted curve (issue #12048); with none they pull nothing.
 const { playbook: PLAYBOOK, line: PLAYBOOK_LINE } = await playbookOfEnv(
-    process.env.BLADE_PLAYBOOK
+    process.env.BLADE_PLAYBOOK,
+    process.env.BLADE_PLAYBOOK_CALIBRATION
 );
 const VARIANT_SUFFIX =
     (VARIANT ? ` [variant: ${VARIANT.name}]` : "") +
