@@ -6,7 +6,9 @@ import { describe, expect, it } from "vitest";
 import { runBladeScenario } from "../../blade/runner";
 import type { BladeScenario } from "../../blade/types";
 import type { SearchVariant } from "../../searchVariant";
+import { DEFAULT_PLAYBOOK_NEIGHBOURS, inMemoryPlaybook } from "../inMemory";
 import {
+    FULL_PULL_CALIBRATION,
     fullPullPlaybook,
     entryProposing,
     STEERING,
@@ -65,5 +67,28 @@ describe("Playbook root preference: a proposal is made (ADR 0187 Decision 2)", (
             playbook
         );
         expect(steered.ok, steered.failureMessage).toBe(true);
+    }, 120_000);
+
+    // Issue #12048 — the weight is the pull at FULL confidence: a proposal
+    // the store's curve puts at chance pulls nothing, whatever the weight.
+    it("a proposal the curve puts at or below chance steers nothing", () => {
+        const playbook = inMemoryPlaybook(
+            [
+                entryProposing(THREE_CREATURES, {
+                    kind: "cast-spell",
+                    card: "Grizzly Bears",
+                }),
+            ],
+            DEFAULT_PLAYBOOK_NEIGHBOURS,
+            // σ(−30): the proposal is right with probability ~0.
+            { ...FULL_PULL_CALIBRATION, intercept: -30 }
+        );
+        const result = runBladeScenario(
+            THREE_CREATURES,
+            STEERING,
+            "search",
+            playbook
+        );
+        expect(result.ok, result.failureMessage).toBe(true);
     }, 120_000);
 });

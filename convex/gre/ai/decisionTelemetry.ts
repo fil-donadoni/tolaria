@@ -50,6 +50,7 @@ export const ROOT_DECISION_MECHANISMS = [
     "standing-spend-hold",
     "resolved-payoff",
     "last-window-deferral",
+    "playbook-near-tie",
 ] as const;
 
 export type RootDecisionMechanism = (typeof ROOT_DECISION_MECHANISMS)[number];
@@ -154,6 +155,11 @@ export const ROOT_RULE_ALLOWLIST: Record<
         kind: "rule",
         issue: 4757,
         why: "identical-vector proof: a deferrable action taken now or at the opponent's end step reaches the same board, so no weight separates them — it waits for the last window unless it beats pass by more than OUTCOME_EPS",
+    },
+    "playbook-near-tie": {
+        kind: "rule",
+        issue: 12048,
+        why: "a measurement arm of the Playbook (ADR 0187 Amendment III), off in every shipped vector (`playbookNearTie` 0): among root moves the search holds outcome-equal, the Playbook's proposal is taken; a search that is sure is never overruled. Not a hand-written preference about a position — the owner chooses between it and the continuous pull on measurement",
     },
 };
 

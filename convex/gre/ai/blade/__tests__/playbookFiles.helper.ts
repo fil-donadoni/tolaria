@@ -5,12 +5,20 @@
 // (`BLADE_VERDICT_SEARCH_PLAYBOOK`, `verdict-search.spec.ts`), so both arms of
 // a reading answer from the same store the same way.
 //
+// The store's fitted curve (issue #12048) rides beside it: a calibration file
+// (`playbook:export` writes one next to the entries) gives every proposal its
+// pull; with none, proposals are read and pull nothing.
+//
 // `node:fs` is imported dynamically, as `verdict-search.spec.ts` writes its
 // report: the blade module graph is typed for the browser.
 
+import { playbookCalibrationOfText } from "../../playbook/calibration";
 import type { Playbook } from "../../playbook/consult";
 import { playbookEntriesOfFiles } from "../../playbook/entriesFile";
-import { inMemoryPlaybook } from "../../playbook/inMemory";
+import {
+    DEFAULT_PLAYBOOK_NEIGHBOURS,
+    inMemoryPlaybook,
+} from "../../playbook/inMemory";
 
 export type EnvPlaybook = {
     /** `undefined` when the variable names no file. */
@@ -20,7 +28,8 @@ export type EnvPlaybook = {
 };
 
 export async function playbookOfEnv(
-    value: string | undefined
+    value: string | undefined,
+    calibrationPath?: string
 ): Promise<EnvPlaybook> {
     const files = (value ?? "").split(",").filter(Boolean);
     if (files.length === 0) return { line: "" };
@@ -31,8 +40,18 @@ export async function playbookOfEnv(
         files.map((name) => ({ name, text: fs.readFileSync(name, "utf8") }))
     );
     const catalogues = [...new Set(entries.map((e) => e.catalogueVersion))];
+    const calibration = calibrationPath
+        ? playbookCalibrationOfText(
+              fs.readFileSync(calibrationPath, "utf8"),
+              calibrationPath
+          )
+        : undefined;
     return {
-        playbook: inMemoryPlaybook(entries),
-        line: `Playbook: ${entries.length} entries from ${files.join(", ")}; catalogue ${catalogues.join(", ")}`,
+        playbook: inMemoryPlaybook(
+            entries,
+            calibration?.k ?? DEFAULT_PLAYBOOK_NEIGHBOURS,
+            calibration
+        ),
+        line: `Playbook: ${entries.length} entries from ${files.join(", ")}; catalogue ${catalogues.join(", ")}; ${calibration ? `curve ${calibrationPath} (slope ${calibration.slope.toFixed(3)}, fitted on ${calibration.counts.entries} entries)` : "no curve: proposals pull nothing"}`,
     };
 }
