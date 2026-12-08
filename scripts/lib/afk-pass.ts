@@ -403,6 +403,11 @@ export interface RecordInput {
     models: Record<string, Categories>;
     costUsd: number | null;
     usageLimitResetAt: string | null;
+    /** The resume breaker's facts (issue #12065): the dispatch was a resume,
+     *  and the issue's PR as the pass left it (`null` = no PR). Unknown —
+     *  the inputs or the PR unread — is left out, never guessed. */
+    resume?: boolean;
+    prState?: { head: string | null; labels: string[] };
 }
 
 export function passRecord(r: RecordInput): PassRecord {
@@ -418,6 +423,10 @@ export function passRecord(r: RecordInput): PassRecord {
         models: r.models,
         costUsd: r.costUsd,
         usageLimitResetAt: r.usageLimitResetAt,
+        ...(r.resume !== undefined ? { resume: r.resume } : {}),
+        ...(r.prState !== undefined
+            ? { prHead: r.prState.head, prLabels: r.prState.labels }
+            : {}),
     };
 }
 

@@ -520,6 +520,7 @@ describe("cost and latency", () => {
         expect(passLatency(facts())).toEqual({
             minutes: { n: 3, median: 70, p90: 180 },
             byOutcome: { "handed-off": 2, timeout: 1 },
+            emptyResumes: [],
         });
     });
 

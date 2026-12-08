@@ -138,12 +138,18 @@ function openPrs(): OpenPr[] {
             "--limit",
             "200",
             "--json",
-            "number,headRefName,labels",
+            "number,headRefName,headRefOid,labels",
         ])
-    ) as { number: number; headRefName: string; labels: { name: string }[] }[];
+    ) as {
+        number: number;
+        headRefName: string;
+        headRefOid: string;
+        labels: { name: string }[];
+    }[];
     return rows.map((r) => ({
         number: r.number,
         headRefName: r.headRefName,
+        headRefOid: r.headRefOid,
         labels: r.labels.map((l) => l.name),
     }));
 }
@@ -165,8 +171,10 @@ function git(args: string[]): string {
     }).trim();
 }
 
-/** Push a stopped pass's work to its branch (`wipAction` decides). */
-function pushWip(outcome: PassOutcome, issue: number): void {
+/** Push a stopped pass's work to its branch (`wipAction` decides). Returns
+ *  the SHA pushed — the PR's new head, which the record must name (issue
+ *  #12065) — or `null` when nothing was pushed. */
+function pushWip(outcome: PassOutcome, issue: number): string | null {
     const branch = git(["rev-parse", "--abbrev-ref", "HEAD"]);
     const dirty = git(["status", "--porcelain"]) !== "";
     let unpushed = true;
@@ -179,7 +187,7 @@ function pushWip(outcome: PassOutcome, issue: number): void {
     const act = wipAction({ outcome, issue, branch, dirty, unpushed });
     if (act.kind === "none") {
         say(`no WIP push (${act.why})`);
-        return;
+        return null;
     }
     if (act.commit) {
         git(["add", "-A"]);
@@ -195,6 +203,7 @@ function pushWip(outcome: PassOutcome, issue: number): void {
     say(
         `pushed the pass's work to ${act.branch}${act.commit ? " (wip commit)" : ""}`
     );
+    return git(["rev-parse", "HEAD"]);
 }
 
 function writeRecord(dir: string, input: RecordInput): void {
@@ -344,6 +353,7 @@ async function main(): Promise<number> {
             models: {},
             costUsd: null,
             usageLimitResetAt: null,
+            resume: p.resume,
         });
         return 1;
     }
@@ -377,9 +387,13 @@ async function main(): Promise<number> {
 
     // Unread, the pass may have handed off: a WIP commit would land on a PR
     // already in the queue. Its branch holds whatever the session pushed.
+    // A WIP push moves the PR's head after the read above: the record names
+    // the pushed SHA, or the breaker would count real work as an empty
+    // resume (issue #12065).
+    let pushedHead: string | null = null;
     if (stateRead)
         try {
-            pushWip(outcome, p.issue);
+            pushedHead = pushWip(outcome, p.issue);
         } catch (err) {
             say(`the WIP push failed: ${firstLine(err)}`);
         }
@@ -395,6 +409,20 @@ async function main(): Promise<number> {
         models: passTokens(usage),
         costUsd: resultCost(run.stdout),
         usageLimitResetAt: resetAt,
+        resume: p.resume,
+        // The resume breaker's facts (issue #12065), only when read: an
+        // unread PR list is no proof the head stood still.
+        ...(stateRead
+            ? {
+                  prState: {
+                      head:
+                          pr === null
+                              ? null
+                              : (pushedHead ?? pr.headRefOid ?? null),
+                      labels: pr?.labels ?? [],
+                  },
+              }
+            : {}),
     });
     return outcomeExitCode(outcome);
 }

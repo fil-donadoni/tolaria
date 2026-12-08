@@ -34,7 +34,7 @@ import {
 import { claimFate, type JudgedClaim, type PickResult } from "./picker";
 import type { PassRunState } from "./claim-verdict";
 import type { HealthMarker, RepairItem } from "./queue-plan";
-import { CLAIM_LABEL } from "./claim-labels";
+import { CLAIM_LABEL, HAND_BACK_LABEL, releaseEditArgs } from "./claim-labels";
 import { FAILED_LABEL, READY_LABEL } from "./land-labels";
 import { lineageBlocks, type Lineage } from "./health-verdict-store";
 
@@ -155,6 +155,14 @@ export interface PassRecord {
     costUsd: number | null;
     /** When the pass hit the subscription's usage limit: when it resets. */
     usageLimitResetAt: string | null;
+    /** The dispatch was a resume (`AFK_RESUME`), not a fresh pick — the
+     *  resume breaker's input (issue #12065). Absent on older records. */
+    resume?: boolean;
+    /** The issue's PR head SHA when the pass ended; `null` = no PR, absent =
+     *  an older record (issue #12065). */
+    prHead?: string | null;
+    /** The issue's PR labels when the pass ended (issue #12065). */
+    prLabels?: string[];
 }
 
 const num = (v: unknown): number =>
@@ -206,6 +214,14 @@ export function parsePassRecord(text: string): PassRecord | null {
         models,
         costUsd: typeof r.costUsd === "number" ? r.costUsd : null,
         usageLimitResetAt: reset,
+        ...(typeof r.resume === "boolean" ? { resume: r.resume } : {}),
+        ...(typeof r.prHead === "string" || r.prHead === null
+            ? { prHead: r.prHead }
+            : {}),
+        ...(Array.isArray(r.prLabels) &&
+        r.prLabels.every((l) => typeof l === "string")
+            ? { prLabels: r.prLabels as string[] }
+            : {}),
     };
 }
 
@@ -628,9 +644,16 @@ export interface AfkDispatchConfig {
      *  candidates are deferred, before the run fails once for the email
      *  (issue #10716, `idleDispatchNotice`). */
     idleHours: number;
+    /** Consecutive empty resumes of one issue past which the dispatcher stops
+     *  resuming it and hands it back (issue #12065, `zombieTrips`). */
+    zombieResumes: number;
 }
 
 export const DEFAULT_REPAIR_AGE_HOURS = 4;
+/** Three empty resumes: the `ui-owed` misread (issue #12064) resumed one
+ *  issue every ~15 min, 93 times in a day; three is 45 min of it, and above
+ *  a resume that legitimately finds nothing to do once or twice. */
+export const DEFAULT_ZOMBIE_RESUMES = 3;
 /** The 2026-11-24 → 11-25 stall lasted ~16 h with 3 free slots; 4 h is a
  *  fraction of it and above a queue retry's minutes. */
 export const DEFAULT_IDLE_HOURS = 4;
@@ -653,6 +676,7 @@ export function parseAfkDispatchConfig(raw: unknown): AfkDispatchConfig {
         queueMax: positive(block?.queueMax, DEFAULT_QUEUE_MAX),
         failedMax: positive(block?.failedMax, DEFAULT_FAILED_MAX),
         idleHours: positive(block?.idleHours, DEFAULT_IDLE_HOURS),
+        zombieResumes: positive(block?.zombieResumes, DEFAULT_ZOMBIE_RESUMES),
     };
 }
 
@@ -907,6 +931,180 @@ export function idleDispatchLine(
 }
 
 // ─────────────────────────────────────────────────────────────────────────
+// The resume breaker (issue #12065)
+// ─────────────────────────────────────────────────────────────────────────
+
+/**
+ * An EMPTY resume: a resumed pass (`cur.resume`) that ended with the issue's
+ * PR head where the previous pass of the issue left it and wore no PR label
+ * the previous one did not — the pass changed nothing a reader can see. A
+ * fresh pick is never empty (it is the baseline), and a record missing a
+ * fact — no PR on either side, an older record without the fields — is never
+ * empty either: the breaker fails OPEN, it never hands back on a guess.
+ */
+export function emptyResume(prev: PassRecord, cur: PassRecord): boolean {
+    if (cur.resume !== true) return false;
+    if (!cur.prHead || !prev.prHead || cur.prHead !== prev.prHead) return false;
+    if (cur.prLabels === undefined || prev.prLabels === undefined) return false;
+    const before = new Set(prev.prLabels);
+    return cur.prLabels.every((l) => before.has(l));
+}
+
+const byEnd = (a: PassRecord, b: PassRecord) => ms(a.endedAt) - ms(b.endedAt);
+
+/** Each issue's records, oldest first. */
+function recordsByIssue(
+    records: readonly PassRecord[]
+): Map<number, PassRecord[]> {
+    const out = new Map<number, PassRecord[]>();
+    for (const r of records) {
+        const list = out.get(r.issue) ?? [];
+        list.push(r);
+        out.set(r.issue, list);
+    }
+    for (const list of out.values()) list.sort(byEnd);
+    return out;
+}
+
+/** The trailing run of empty resumes of one issue's records (oldest first):
+ *  how many, and the head they left unchanged. A resume that moved the head
+ *  or added a label, and any fresh pick, ends the run. */
+export function zombieStreak(issueRecords: readonly PassRecord[]): {
+    resumes: number;
+    head: string | null;
+    pr: number | null;
+} {
+    let resumes = 0;
+    for (let i = issueRecords.length - 1; i > 0; i--) {
+        if (!emptyResume(issueRecords[i - 1], issueRecords[i])) break;
+        resumes++;
+    }
+    const last = issueRecords[issueRecords.length - 1];
+    return {
+        resumes,
+        head: resumes > 0 ? (last.prHead ?? null) : null,
+        pr: resumes > 0 ? last.pr : null,
+    };
+}
+
+/** One issue the breaker stops resuming. */
+export interface ZombieTrip {
+    issue: number;
+    /** Consecutive empty resumes read. */
+    resumes: number;
+    /** The PR head they left unchanged. */
+    head: string;
+    pr: number | null;
+}
+
+/**
+ * The resume breaker: of the issues this run would resume (`candidates`),
+ * those whose newest records end in `zombieResumes` or more empty resumes —
+ * whatever the reason the loop happens (a misread claim verdict, issue
+ * #12064; a PR held on an open blocker; a pass that dies the same way every
+ * time). The dispatcher resumes none of them and hands each back
+ * (`zombieHandBackArgs`); the hand-back takes the issue out of the queue, so
+ * a later run never trips it again — one comment, one email.
+ *
+ * The records are the ones the dispatcher already reads (the budget window):
+ * a loop slower than `zombieResumes` passes per window is not seen here, only
+ * in the weekly count (`emptyResumeCounts`).
+ */
+export function zombieTrips(
+    records: readonly PassRecord[],
+    candidates: readonly number[],
+    config: Pick<AfkDispatchConfig, "zombieResumes">
+): ZombieTrip[] {
+    const by = recordsByIssue(records);
+    const out: ZombieTrip[] = [];
+    for (const issue of [...new Set(candidates)].sort((a, b) => a - b)) {
+        const s = zombieStreak(by.get(issue) ?? []);
+        if (s.resumes >= config.zombieResumes && s.head !== null)
+            out.push({ issue, resumes: s.resumes, head: s.head, pr: s.pr });
+    }
+    return out;
+}
+
+/** The run's resumes and repairs with the breaker applied: every tripped
+ *  issue out of both lists, so no pass is dispatched for it this run. */
+export function breakResumes(
+    picked: PickResult,
+    repairs: readonly RepairItem[],
+    records: readonly PassRecord[],
+    config: Pick<AfkDispatchConfig, "zombieResumes">
+): { picked: PickResult; repairs: RepairItem[]; trips: ZombieTrip[] } {
+    const trips = zombieTrips(
+        records,
+        [
+            ...picked.resume.map((r) => r.number),
+            ...repairs.map((r) => r.number),
+        ],
+        config
+    );
+    const tripped = new Set(trips.map((t) => t.issue));
+    return {
+        picked: {
+            ...picked,
+            resume: picked.resume.filter((r) => !tripped.has(r.number)),
+        },
+        repairs: repairs.filter((r) => !tripped.has(r.number)),
+        trips,
+    };
+}
+
+/** Empty resumes per issue over a window's records (issue #12065), most
+ *  first — the weekly report's and the cockpit's count, so a new loop class
+ *  shows in a day, not after hundreds of runs. Issues with none are left out. */
+export function emptyResumeCounts(
+    records: readonly PassRecord[]
+): { issue: number; empty: number; resumes: number }[] {
+    const out: { issue: number; empty: number; resumes: number }[] = [];
+    for (const [issue, list] of recordsByIssue(records)) {
+        let empty = 0;
+        for (let i = 1; i < list.length; i++)
+            if (emptyResume(list[i - 1], list[i])) empty++;
+        if (empty > 0)
+            out.push({
+                issue,
+                empty,
+                resumes: list.filter((r) => r.resume === true).length,
+            });
+    }
+    return out.sort((a, b) => b.empty - a.empty || a.issue - b.issue);
+}
+
+/** The hand-back edit (`abort.md` § 2 and its release, ONE act): the claim
+ *  off (`in-progress`, `pr-open`, the assignee), out of the queue
+ *  (`ready-for-agent` off), to the owner (`ready-for-human` on). The PR is
+ *  not touched. */
+export function zombieHandBackArgs(issue: number): string[] {
+    return [
+        ...releaseEditArgs(issue),
+        "--remove-label",
+        "ready-for-agent",
+        "--add-label",
+        HAND_BACK_LABEL,
+    ];
+}
+
+/** The one comment the hand-back posts: the run count, the unchanged head,
+ *  the claim verdict the dispatcher kept reading. */
+export function zombieComment(trip: ZombieTrip, verdict: string): string {
+    return [
+        `The AFK dispatcher stopped resuming this issue (resume breaker, issue #12065): ${trip.resumes} consecutive resumed passes left ${trip.pr === null ? "the PR" : `PR #${trip.pr}`}'s head at \`${trip.head}\` and added no PR label.`,
+        "",
+        `The claim verdict it kept reading: ${verdict}.`,
+        "",
+        `The claim is released and the issue handed back as \`${HAND_BACK_LABEL}\`; the PR is untouched. Fix whatever keeps the passes from moving it (or the verdict that keeps resuming it), then put \`ready-for-agent\` back.`,
+    ].join("\n");
+}
+
+/** The job-summary line per trip: numbers and a SHA only. */
+export function zombieLine(trip: ZombieTrip): string {
+    return `resume breaker: #${trip.issue} handed back — ${trip.resumes} empty resumes, PR ${trip.pr === null ? "?" : `#${trip.pr}`} head \`${trip.head.slice(0, 12)}\` unchanged`;
+}
+
+// ─────────────────────────────────────────────────────────────────────────
 // Claims
 // ─────────────────────────────────────────────────────────────────────────
 
@@ -914,6 +1112,8 @@ export interface OpenPr {
     number: number;
     headRefName: string;
     labels: string[];
+    /** The PR head SHA, when the read asked for it (issue #12065). */
+    headRefOid?: string;
 }
 
 export const ISSUE_BRANCH = /^(?:feat|fix)\/issue-(\d+)$/;

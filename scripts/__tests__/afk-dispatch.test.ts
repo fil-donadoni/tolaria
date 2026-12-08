@@ -37,6 +37,13 @@ import {
     queueAdmission,
     queueDepth,
     usageLimitResetAt,
+    breakResumes,
+    emptyResumeCounts,
+    zombieComment,
+    zombieHandBackArgs,
+    zombieLine,
+    zombieTrips,
+    DEFAULT_ZOMBIE_RESUMES,
     type FailureStreak,
     type Hold,
     type HoldInput,
@@ -1743,5 +1750,200 @@ describe("afk-dispatch silent stall (issue #10716)", () => {
         expect(line).toContain("PR #10701 (5), PR #10700 (2)");
         expect(line).toContain("waiting on owner merge: #10708");
         expect(line).toContain("8 candidate(s) deferred");
+    });
+});
+
+describe("the resume breaker (issue #12065)", () => {
+    const LIMIT = { zombieResumes: 3 };
+    // One pass of issue 50, ending `minutesAgo` before NOW.
+    const pass = (
+        minutesAgo: number,
+        over: Partial<PassRecord> = {}
+    ): PassRecord =>
+        record({
+            issue: 50,
+            pr: 500,
+            outcome: "no-hand-off",
+            endedAt: iso(minutesAgo),
+            resume: true,
+            prHead: "aaa111",
+            prLabels: ["ui-owed"],
+            ...over,
+        });
+    // A fresh pick that opened the PR, then `n` resumes that changed nothing.
+    const loop = (n: number): PassRecord[] => [
+        pass(200, { resume: false }),
+        ...Array.from({ length: n }, (_, i) => pass(150 - 15 * i)),
+    ];
+
+    it("three no-progress resumes trip the breaker", () => {
+        expect(zombieTrips(loop(3), [50], LIMIT)).toEqual([
+            { issue: 50, resumes: 3, head: "aaa111", pr: 500 },
+        ]);
+        expect(zombieTrips(loop(2), [50], LIMIT)).toEqual([]);
+    });
+
+    it("a resume that moved the head resets the count", () => {
+        const recs = [
+            ...loop(2),
+            pass(100, { prHead: "bbb222" }),
+            pass(90, { prHead: "bbb222" }),
+            pass(80, { prHead: "bbb222" }),
+        ];
+        expect(zombieTrips(recs, [50], LIMIT)).toEqual([]);
+        expect(
+            zombieTrips([...recs, pass(70, { prHead: "bbb222" })], [50], LIMIT)
+        ).toEqual([{ issue: 50, resumes: 3, head: "bbb222", pr: 500 }]);
+    });
+
+    it("a resume that added a PR label is progress", () => {
+        const recs = [
+            ...loop(2),
+            pass(100, { prLabels: ["ui-owed", "ready-to-land"] }),
+            pass(90, { prLabels: ["ui-owed", "ready-to-land"] }),
+        ];
+        expect(zombieTrips(recs, [50], LIMIT)).toEqual([]);
+        // A label taken OFF is no progress: the set is no bigger.
+        const dropped = [...loop(2), pass(100, { prLabels: [] })];
+        expect(zombieTrips(dropped, [50], LIMIT)).toHaveLength(1);
+    });
+
+    it("a fresh pick never counts, and ends the run before it", () => {
+        const fresh = loop(3).map((r) => ({ ...r, resume: false }));
+        expect(zombieTrips(fresh, [50], LIMIT)).toEqual([]);
+        expect(
+            zombieTrips([...loop(3), pass(10, { resume: false })], [50], LIMIT)
+        ).toEqual([]);
+    });
+
+    it("fails open on a missing fact: no PR, an older record, an unread PR", () => {
+        const noPr = loop(3).map((r) => ({ ...r, prHead: null, pr: null }));
+        expect(zombieTrips(noPr, [50], LIMIT)).toEqual([]);
+        // An older record: written before the fields existed.
+        const old = loop(3).map((r) => {
+            const rest = { ...r };
+            delete rest.prHead;
+            delete rest.prLabels;
+            return rest;
+        });
+        expect(zombieTrips(old, [50], LIMIT)).toEqual([]);
+        const torn = parsePassRecord(
+            JSON.stringify({ ...pass(5), prHead: 42, prLabels: "x" })
+        )!;
+        expect(zombieTrips([...loop(2), torn], [50], LIMIT)).toEqual([]);
+    });
+
+    it("judges only the issues this run would resume, records in any order", () => {
+        const recs = [...loop(3)].reverse();
+        expect(zombieTrips(recs, [51], LIMIT)).toEqual([]);
+        expect(zombieTrips(recs, [50, 50], LIMIT)).toHaveLength(1);
+    });
+
+    it("drops a tripped issue from the resumes and the repairs, nothing else", () => {
+        const labels: Record<number, string[]> = {
+            1: ["ready-for-agent"],
+            50: ["ready-for-agent", "in-progress"],
+        };
+        const picked = pick({
+            issues: queue(labels),
+            config: CONFIG,
+            port: port(labels),
+            trust: TRUST,
+            provenance: OWNED([1, 50]),
+            claims: facts(
+                [50],
+                [passRun(1, 50, { conclusion: "success" })],
+                ["fix/issue-50"],
+                []
+            ),
+        });
+        expect(picked.resume.map((r) => r.number)).toEqual([50]);
+        const repair = {
+            number: 50,
+            pr: 500,
+            branch: "fix/issue-50",
+            model: "sonnet",
+        };
+        const other = { ...repair, number: 60, pr: 600 };
+        const broken = breakResumes(picked, [repair, other], loop(3), LIMIT);
+        expect(broken.trips.map((t) => t.issue)).toEqual([50]);
+        expect(broken.picked.resume).toEqual([]);
+        expect(broken.repairs).toEqual([other]);
+        const slots = { free: ["hw", "hw", "hw"], online: ["hw"] };
+        const plan = planDispatch(
+            broken.picked,
+            slots,
+            () => null,
+            broken.repairs
+        );
+        expect(plan.dispatch.map((d) => d.issue)).not.toContain(50);
+        expect(plan.dispatch.map((d) => d.issue)).toEqual([60, 1]);
+        // No trip: the lists pass through untouched.
+        const intact = breakResumes(picked, [repair], loop(2), LIMIT);
+        expect(intact.trips).toEqual([]);
+        expect(intact.picked).toEqual(picked);
+        expect(intact.repairs).toEqual([repair]);
+    });
+
+    it("the hand-back takes the issue out of the queue, so a later run never resumes it", () => {
+        const args = zombieHandBackArgs(50);
+        expect(args.slice(0, 3)).toEqual(["issue", "edit", "50"]);
+        const removed = args.flatMap((a, i) =>
+            args[i - 1] === "--remove-label" ? [a] : []
+        );
+        const added = args.flatMap((a, i) =>
+            args[i - 1] === "--add-label" ? [a] : []
+        );
+        expect(removed).toEqual(
+            expect.arrayContaining(["in-progress", "ready-for-agent"])
+        );
+        expect(added).toEqual(["ready-for-human"]);
+        expect(args).toContain("--remove-assignee");
+        // What the edit leaves: the dispatcher's queue read (`--label
+        // ready-for-agent`) no longer lists it, and no claim stands.
+        const after = ["ready-for-agent", "in-progress", "bug"]
+            .filter((l) => !removed.includes(l))
+            .concat(added);
+        expect(after).not.toContain("ready-for-agent");
+        expect(after).not.toContain("in-progress");
+        expect(mayClaim(after)).toBe(false);
+    });
+
+    it("the comment names the run count, the head and the verdict", () => {
+        const trip = { issue: 50, resumes: 4, head: "aaa111", pr: 500 };
+        const body = zombieComment(trip, "`stranded` — pushed branch, PR open");
+        expect(body).toContain("4 consecutive resumed passes");
+        expect(body).toContain("PR #500");
+        expect(body).toContain("`aaa111`");
+        expect(body).toContain("`stranded` — pushed branch, PR open");
+        expect(body).toContain("ready-for-human");
+        expect(zombieLine(trip)).toContain("#50 handed back — 4 empty resumes");
+    });
+
+    it("counts empty resumes per issue for the weekly report", () => {
+        const recs = [
+            ...loop(3),
+            pass(100, { issue: 51, resume: false }),
+            pass(90, { issue: 51 }),
+            pass(80, { issue: 51, prHead: "ccc333" }),
+        ];
+        expect(emptyResumeCounts(recs)).toEqual([
+            { issue: 50, empty: 3, resumes: 3 },
+            { issue: 51, empty: 1, resumes: 2 },
+        ]);
+    });
+
+    it("the limit is config, 3 by default and in the repo", () => {
+        expect(DEFAULT_ZOMBIE_RESUMES).toBe(3);
+        expect(parseAfkDispatchConfig({}).zombieResumes).toBe(3);
+        expect(
+            parseAfkDispatchConfig({ afkDispatch: { zombieResumes: 5 } })
+                .zombieResumes
+        ).toBe(5);
+        const repo = JSON.parse(
+            readFileSync(join(__dirname, "../../tolaria.config.json"), "utf8")
+        );
+        expect(parseAfkDispatchConfig(repo).zombieResumes).toBe(3);
+        expect(repo.afkDispatch.zombieResumes).toBe(3);
     });
 });
