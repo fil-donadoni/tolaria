@@ -11,7 +11,7 @@
 import { describe, it, expect } from "vitest";
 import * as fs from "fs";
 import * as path from "path";
-import { getAllCards } from "../index";
+import { getAllCards, getAllCatalogueCards } from "../index";
 import {
     MECHANICS_REGISTRY,
     ENGINE_INTERNAL_MARKERS,
@@ -22,9 +22,10 @@ import {
     EVENT_FIELD_REGISTRY,
     getEventFieldRow,
     isRegisteredEventField,
+    type KeywordFieldRequirement,
     type MechanicRow,
 } from "../mechanicsRegistry";
-import type { GameEvent } from "../types";
+import type { CardDefinition, GameEvent } from "../types";
 
 describe("Mechanics Registry (CR 701 keyword actions + CR 702 keyword abilities, ADR 0045/0046)", () => {
     it("is a total census: ~240+ rows spanning both CR 701 and CR 702", () => {
@@ -191,61 +192,260 @@ describe("Mechanics Registry (CR 701 keyword actions + CR 702 keyword abilities,
 // blanket escape hatch — the guard test below asserts every KEYWORD_ALLOWLIST
 // entry is well-formed and stays truthful (real card, real declared keyword).
 // -----------------------------------------------------------------------
-describe("Guard A — keyword-must-be-implemented (issue #962)", () => {
-    /** Narrow, per-(card,keyword) exemption for a shipped card whose declared
-     *  keyword's Mechanics Registry row isn't `implemented` yet. Empty right
-     *  now — deathtouch (#957) and hexproof (#958) were the two known
-     *  offenders and both shipped before this guard landed (issue #962
-     *  dependency note). Add an entry here ONLY with a real open tracking
-     *  issue; remove it the moment that issue closes. */
-    const KEYWORD_ALLOWLIST: ReadonlyArray<{
-        readonly cardId: string;
-        readonly keyword: string;
-        readonly issue: number;
-    }> = [];
+/** Narrow, per-(card,keyword) exemption for a shipped card whose declared
+ *  keyword is not enforced yet: its Mechanics Registry row isn't
+ *  `implemented` (Guard A), or the card lacks the field the row's
+ *  `enforcement` requires (the keyword-enforcement guard below). Add an entry
+ *  ONLY with a real open tracking issue; remove it the moment that issue
+ *  closes — a row whose card is no longer an offender reds as stale. `cardId`
+ *  is the catalogue id (a compiled card's is its Scryfall oracle UUID). */
+const KEYWORD_ALLOWLIST: ReadonlyArray<{
+    readonly cardId: string;
+    readonly keyword: string;
+    readonly issue: number;
+}> = [
+    // Compiled cards carrying a field-bound keyword with no field (the
+    // keyword-enforcement guard below), one tracking issue per keyword class.
+    // Baton of Courage
+    {
+        cardId: "d363970c-2418-42f9-8d13-0e5700161b62",
+        keyword: "sunburst",
+        issue: 12091,
+    },
+    // Engineered Explosives
+    {
+        cardId: "8492a272-e595-4f94-a6eb-08d29f211fd6",
+        keyword: "sunburst",
+        issue: 12091,
+    },
+    // Etched Oracle
+    {
+        cardId: "1b4e70c6-8f74-4b0b-9ad7-33fce05c401b",
+        keyword: "sunburst",
+        issue: 12091,
+    },
+    // Lunar Avenger
+    {
+        cardId: "3f2348e5-6bf9-4a7e-91a4-ba93bb108897",
+        keyword: "sunburst",
+        issue: 12091,
+    },
+    // Sawtooth Thresher
+    {
+        cardId: "3c36de4a-807d-471d-ba59-0462d7bb028a",
+        keyword: "sunburst",
+        issue: 12091,
+    },
+    // Skyreach Manta
+    {
+        cardId: "f6b11e69-09ec-4e26-a64d-c129c45574b1",
+        keyword: "sunburst",
+        issue: 12091,
+    },
+    // Suncrusher
+    {
+        cardId: "66c22071-959e-4986-aa25-ed883a20796b",
+        keyword: "sunburst",
+        issue: 12091,
+    },
+    // Suntouched Myr
+    {
+        cardId: "07d6c82f-b943-435e-a716-a58ae30b3922",
+        keyword: "sunburst",
+        issue: 12091,
+    },
+    // Barbed Batterfist
+    {
+        cardId: "de1d02d1-91dc-47d6-bdbe-87602428abfb",
+        keyword: "for mirrodin!",
+        issue: 12103,
+    },
+    // Dragonwing Glider
+    {
+        cardId: "5456b036-231e-4a64-b060-0709f5254664",
+        keyword: "for mirrodin!",
+        issue: 12103,
+    },
+    // Goldwarden's Helm
+    {
+        cardId: "f4057210-ef07-4496-94c8-95c3b807c23c",
+        keyword: "for mirrodin!",
+        issue: 12103,
+    },
+    // Mirran Bardiche
+    {
+        cardId: "3006ea5a-5391-41eb-b0c8-092741dca2eb",
+        keyword: "for mirrodin!",
+        issue: 12103,
+    },
+    // Sylvok Battle-Chair
+    {
+        cardId: "71c1a1d0-5616-42f8-a59c-42c1ccd48d26",
+        keyword: "for mirrodin!",
+        issue: 12103,
+    },
+    // Vulshok Splitter
+    {
+        cardId: "f05078dd-b928-4b3f-9636-f299ebac180b",
+        keyword: "for mirrodin!",
+        issue: 12103,
+    },
+    // Batterbone
+    {
+        cardId: "94266c32-774f-42fa-84d7-7b646c950587",
+        keyword: "living weapon",
+        issue: 12103,
+    },
+    // Colossal Dreadmask
+    {
+        cardId: "98164430-64c1-465f-b786-45753c965f44",
+        keyword: "living weapon",
+        issue: 12103,
+    },
+    // Flayer Husk
+    {
+        cardId: "cbd47a02-5a6e-4daa-9877-f65c8639c569",
+        keyword: "living weapon",
+        issue: 12103,
+    },
+    // Mandibular Kite
+    {
+        cardId: "6b922f71-18e6-4a74-b792-d477d4a1deca",
+        keyword: "living weapon",
+        issue: 12103,
+    },
+    // Necropouncer
+    {
+        cardId: "4ed51dbc-bbec-4c78-a71e-26322a8d2439",
+        keyword: "living weapon",
+        issue: 12103,
+    },
+    // Sickleslicer
+    {
+        cardId: "d44746d5-3d34-4480-b4cd-c66de72f0622",
+        keyword: "living weapon",
+        issue: 12103,
+    },
+    // Skinwing
+    {
+        cardId: "d11bc5d8-378a-441f-b92a-a60005745f25",
+        keyword: "living weapon",
+        issue: 12103,
+    },
+    // Strandwalker
+    {
+        cardId: "d0d7ff8f-7733-4323-8575-c50b3e730dbc",
+        keyword: "living weapon",
+        issue: 12103,
+    },
+    // Zoanthrope
+    {
+        cardId: "3540411d-8611-4c74-9deb-e13dae25bbd6",
+        keyword: "ravenous",
+        issue: 12104,
+    },
+];
 
-    /** Same resolution `isNamedMechanic` uses internally, but returns the row
-     *  itself (not just a boolean) so this guard can inspect `status`. */
-    function findMechanicRow(value: string): MechanicRow | undefined {
-        const lower = value.toLowerCase();
-        return MECHANICS_REGISTRY.find(
-            (row) =>
-                lower === row.name.toLowerCase() ||
-                row.binding === value ||
-                row.bindingPattern?.test(value)
-        );
-    }
+function isAllowlisted(cardId: string, keyword: string): boolean {
+    return KEYWORD_ALLOWLIST.some(
+        (a) => a.cardId === cardId && a.keyword === keyword
+    );
+}
 
-    function isEngineInternalMarker(value: string): boolean {
-        return ENGINE_INTERNAL_MARKERS.some(
-            (m) => m.binding === value || m.bindingPattern?.test(value)
-        );
-    }
+/** Same resolution `isNamedMechanic` uses internally, but returns the row
+ *  itself (not just a boolean) so a guard can inspect `status` and
+ *  `enforcement`. */
+function findMechanicRow(value: string): MechanicRow | undefined {
+    const lower = value.toLowerCase();
+    return MECHANICS_REGISTRY.find(
+        (row) =>
+            lower === row.name.toLowerCase() ||
+            row.binding === value ||
+            row.bindingPattern?.test(value)
+    );
+}
 
-    it("every card's staticAbilities keyword resolves to an `implemented` Mechanics Registry row", () => {
-        const offenders: string[] = [];
-        for (const card of getAllCards()) {
-            for (const s of card.staticAbilities ?? []) {
-                // Not a CR keyword at all (engine-internal rules-text marker,
-                // e.g. "does-not-untap") — no status to check.
-                if (isEngineInternalMarker(s)) continue;
-                const row = findMechanicRow(s);
-                // An unresolvable string is the name-authority guard's job
-                // (the describe block above) — don't double-report it here.
-                if (!row) continue;
-                if (row.status === "implemented") continue;
-                if (
-                    KEYWORD_ALLOWLIST.some(
-                        (a) => a.cardId === card.id && a.keyword === s
-                    )
-                ) {
-                    continue;
-                }
-                offenders.push(
-                    `${card.id} (${card.name}): "${s}" -> registry row "${row.id}" is status="${row.status}" (${row.cr})`
-                );
-            }
+function isEngineInternalMarker(value: string): boolean {
+    return ENGINE_INTERNAL_MARKERS.some(
+        (m) => m.binding === value || m.bindingPattern?.test(value)
+    );
+}
+
+/** Guard A's offenders: a declared keyword whose row is not `implemented`. */
+function unimplementedKeywordOffenders(
+    cards: readonly CardDefinition[]
+): { card: CardDefinition; keyword: string; row: MechanicRow }[] {
+    const out: { card: CardDefinition; keyword: string; row: MechanicRow }[] =
+        [];
+    for (const card of cards) {
+        for (const s of card.staticAbilities ?? []) {
+            // Not a CR keyword at all (engine-internal rules-text marker,
+            // e.g. "does-not-untap") — no status to check.
+            if (isEngineInternalMarker(s)) continue;
+            const row = findMechanicRow(s);
+            // An unresolvable string is the name-authority guard's job
+            // (the describe block above) — don't double-report it here.
+            if (!row) continue;
+            if (row.status !== "implemented")
+                out.push({ card, keyword: s, row });
         }
+    }
+    return out;
+}
+
+/** Whether `def` carries one required field: present and non-empty, and for
+ *  the `entersWith` form an entry counter with the named `count`. */
+function hasKeywordField(
+    def: CardDefinition,
+    req: KeywordFieldRequirement
+): boolean {
+    if (typeof req !== "string") {
+        return (def.entersWith?.counters ?? []).some(
+            (c) => c.count === req.counterCount
+        );
+    }
+    const value: unknown = def[req];
+    if (value === undefined || value === null || value === false) return false;
+    return !(Array.isArray(value) && value.length === 0);
+}
+
+function describeKeywordField(req: KeywordFieldRequirement): string {
+    return typeof req === "string"
+        ? req
+        : `${req.field}.counters[] with count "${req.counterCount}"`;
+}
+
+/** The keyword-enforcement guard's offenders: a resolved definition carrying
+ *  an `implemented` keyword whose row's `enforcement` names fields the
+ *  definition lacks. */
+function unenforcedKeywordOffenders(
+    cards: readonly CardDefinition[]
+): { card: CardDefinition; keyword: string; missing: string[] }[] {
+    const out: { card: CardDefinition; keyword: string; missing: string[] }[] =
+        [];
+    for (const card of cards) {
+        for (const s of card.staticAbilities ?? []) {
+            if (isEngineInternalMarker(s)) continue;
+            const row = findMechanicRow(s);
+            if (row?.status !== "implemented" || !row.enforcement) continue;
+            if (row.enforcement.kind === "reads-string") continue;
+            const missing = row.enforcement.fields
+                .filter((req) => !hasKeywordField(card, req))
+                .map(describeKeywordField);
+            if (missing.length > 0) out.push({ card, keyword: s, missing });
+        }
+    }
+    return out;
+}
+
+describe("Guard A — keyword-must-be-implemented (issue #962)", () => {
+    it("every card's staticAbilities keyword resolves to an `implemented` Mechanics Registry row", () => {
+        const offenders = unimplementedKeywordOffenders(getAllCards())
+            .filter(({ card, keyword }) => !isAllowlisted(card.id, keyword))
+            .map(
+                ({ card, keyword, row }) =>
+                    `${card.id} (${card.name}): "${keyword}" -> registry row "${row.id}" is status="${row.status}" (${row.cr})`
+            );
         expect(
             offenders,
             "shipped (non-stub) cards declaring a keyword whose Mechanics Registry row is not " +
@@ -255,7 +455,7 @@ describe("Guard A — keyword-must-be-implemented (issue #962)", () => {
     });
 
     it("every KEYWORD_ALLOWLIST entry is well-formed: a real open issue, a real card, a keyword it actually declares", () => {
-        const cards = getAllCards();
+        const cards = getAllCatalogueCards();
         // One row per card and keyword — asserted of the (usually empty) list
         // as a whole, so the block asserts even when the loop has nothing to
         // walk (issue #4492).
@@ -277,6 +477,86 @@ describe("Guard A — keyword-must-be-implemented (issue #962)", () => {
                 `${a.cardId} (${card?.name}) does not declare "${a.keyword}" — stale allowlist entry`
             ).toContain(a.keyword);
         }
+    });
+});
+
+// -----------------------------------------------------------------------
+// Keyword enforcement (issue #12102). Guard A trusts an `implemented` row,
+// but for some keywords the `staticAbilities` string is only a label: the
+// behaviour lives in a `CardDefinition` field (Sunburst's entry counters,
+// Morph's turn-up cost, Living weapon's Germ trigger). A card carrying the
+// label without the field passes Guard A and ships the keyword inert. Each
+// `implemented` keyword-ability row therefore declares its `enforcement`, and
+// every RESOLVED catalogue definition (post-`getDefinition`, hand-written and
+// compiled alike) carrying an `expanded` / `requires-fields` keyword must
+// carry the declared fields. For `expanded` that proves the expansion ran.
+// -----------------------------------------------------------------------
+describe("Keyword enforcement — a keyword bound to a definition field carries it (issue #12102)", () => {
+    const keywordAbilityRows = MECHANICS_REGISTRY.filter(
+        (r) => r.kind === "keyword-ability" && r.status === "implemented"
+    );
+
+    it("every `implemented` keyword-ability row declares how its keyword is enforced", () => {
+        const undeclared = keywordAbilityRows
+            .filter((r) => r.enforcement === undefined)
+            .map((r) => `${r.id} (${r.cr})`);
+        expect(
+            undeclared,
+            "implemented keyword-ability rows with no `enforcement` — declare reads-string, " +
+                "expanded (by + fields) or requires-fields (fields)"
+        ).toEqual([]);
+        expect(keywordAbilityRows.length).toBeGreaterThan(0);
+    });
+
+    it("every declared field list is non-empty and every `expanded` row names a real getDefinition expansion", () => {
+        const registrySource = fs.readFileSync(
+            path.join(__dirname, "..", "registry.ts"),
+            "utf8"
+        );
+        const bad: string[] = [];
+        for (const r of keywordAbilityRows) {
+            const e = r.enforcement;
+            if (!e || e.kind === "reads-string") continue;
+            if (e.fields.length === 0) bad.push(`${r.id}: empty fields`);
+            if (
+                e.kind === "expanded" &&
+                !new RegExp(`\\b${e.by}\\(`).test(registrySource)
+            ) {
+                bad.push(`${r.id}: ${e.by} is not called in registry.ts`);
+            }
+        }
+        expect(bad).toEqual([]);
+    });
+
+    it("every resolved catalogue definition carrying a field-bound keyword carries its fields", () => {
+        const offenders = unenforcedKeywordOffenders(getAllCatalogueCards())
+            .filter(({ card, keyword }) => !isAllowlisted(card.id, keyword))
+            .map(
+                ({ card, keyword, missing }) =>
+                    `${card.id} (${card.name}): "${keyword}" is missing ${missing.join(", ")}`
+            );
+        expect(
+            offenders,
+            "cards declaring a keyword without the field that enforces it — the keyword ships " +
+                "inert. Add the field (or the expansion), or a narrow, issue-linked KEYWORD_ALLOWLIST row"
+        ).toEqual([]);
+    });
+
+    it("every KEYWORD_ALLOWLIST row still exempts a live offender — none outlives its fix", () => {
+        const cards = getAllCatalogueCards();
+        const live = new Set(
+            [
+                ...unimplementedKeywordOffenders(cards),
+                ...unenforcedKeywordOffenders(cards),
+            ].map(({ card, keyword }) => `${card.id}/${keyword}`)
+        );
+        const stale = KEYWORD_ALLOWLIST.filter(
+            (a) => !live.has(`${a.cardId}/${a.keyword}`)
+        ).map((a) => `${a.cardId}/${a.keyword} (issue #${a.issue})`);
+        expect(
+            stale,
+            "KEYWORD_ALLOWLIST rows whose card now enforces the keyword — delete them"
+        ).toEqual([]);
     });
 });
 
