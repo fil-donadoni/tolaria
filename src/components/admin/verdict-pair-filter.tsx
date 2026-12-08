@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import SegmentedControl from "@/components/ui/segmented-control";
 import { PAIR_FILTERS, type PairFilter } from "./verdict-review-model";
 
 /** The admin's pair filter (issue #4801, user story 35): complete pairs,
@@ -13,22 +13,15 @@ export default function VerdictPairFilter({
     onChange: (next: PairFilter) => void;
 }) {
     return (
-        <div
-            role="group"
-            aria-label="Filter verdicts by pair"
-            className="flex flex-wrap gap-2"
-        >
-            {PAIR_FILTERS.map((filter) => (
-                <Button
-                    key={filter.id}
-                    type="button"
-                    variant={filter.id === value ? "primary" : "secondary"}
-                    aria-pressed={filter.id === value}
-                    onClick={() => onChange(filter.id)}
-                >
-                    {filter.label} ({counts[filter.id]})
-                </Button>
-            ))}
-        </div>
+        <SegmentedControl
+            ariaLabel="Filter verdicts by pair"
+            value={value}
+            onChange={onChange}
+            className="flex flex-wrap self-start"
+            options={PAIR_FILTERS.map((filter) => ({
+                value: filter.id,
+                label: `${filter.label} (${counts[filter.id]})`,
+            }))}
+        />
     );
 }

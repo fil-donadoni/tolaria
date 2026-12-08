@@ -79,7 +79,7 @@ describe("CardPreviewBody seeds its toggle from the saved preview default (issue
         const { container, getByRole } = render(
             <CardPreviewBody {...CONTENT} size="sm" />
         );
-        fireEvent.click(getByRole("tab", { name: /live text/i }));
+        fireEvent.click(getByRole("radio", { name: /live text/i }));
         const img = container.querySelector("img")!;
         expect(img.getAttribute("alt")).toBe(CONTENT.cardName);
     });
@@ -94,7 +94,7 @@ describe("CardPreviewBody tabs and report (issue #9162)", () => {
 
     function selected(container: HTMLElement): string | null {
         return container
-            .querySelector('[role="tab"][aria-selected="true"]')!
+            .querySelector('[role="radio"][aria-checked="true"]')!
             .getAttribute("data-preview-mode");
     }
 

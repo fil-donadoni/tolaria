@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { acceptsShortcut, isDialogOpen } from "~/lib/keyboard-shortcuts";
 import { cyclePreviewView, previewViewsOf } from "~/lib/preview-views";
 import type { CardPreviewView } from "~/lib/preview-views";
-import { Button } from "~/components/ui/button";
+import SegmentedControl from "~/components/ui/segmented-control";
 
 export type { CardPreviewMode, CardPreviewView } from "~/lib/preview-views";
 
@@ -41,7 +41,7 @@ export default function CardPreviewModeToggle({
     className?: string;
     /** Rides the hint row's right edge (the preview's report button). */
     trailing?: ReactNode;
-    /** Just the tab strip, inline: no pinned bar, pager or hint. For a host
+    /** Just the view switch, inline: no pinned bar, pager or hint. For a host
      *  that carries the control inside its own header (Inspect Overlay). */
     compact?: boolean;
 }) {
@@ -89,27 +89,18 @@ export default function CardPreviewModeToggle({
                     : `sticky bottom-0 flex flex-col gap-1 border-t border-border-subtle bg-surface-elevated px-3 pb-1.5 pt-2 ${className}`
             }
         >
-            <div
-                role="tablist"
-                aria-label="Card preview view"
-                className="flex rounded-sm bg-surface-base/70 p-0.5"
-            >
-                {views.map((m) => (
-                    <Button
-                        variant={mode === m ? "secondary" : "ghost"}
-                        size="small"
-                        key={m}
-                        type="button"
-                        role="tab"
-                        aria-selected={mode === m}
-                        data-preview-mode={m}
-                        onClick={() => onChange(m)}
-                        className="flex-1"
-                    >
-                        {label(m)}
-                    </Button>
-                ))}
-            </div>
+            <SegmentedControl
+                ariaLabel="Card preview view"
+                value={mode}
+                onChange={onChange}
+                className="flex"
+                itemClassName="flex-1 whitespace-nowrap font-semibold"
+                options={views.map((m) => ({
+                    value: m,
+                    label: label(m),
+                    data: { "data-preview-mode": m },
+                }))}
+            />
             {!compact && (
                 <div className="flex items-center justify-between gap-2 type-secondary text-text-muted">
                     <span className="flex items-center gap-2">

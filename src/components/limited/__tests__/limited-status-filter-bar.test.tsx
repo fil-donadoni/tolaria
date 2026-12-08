@@ -22,12 +22,14 @@ describe("LimitedStatusFilterBar — one scrollable row (issue #3684)", () => {
                 onChange={vi.fn()}
             />
         );
-        const group = screen.getByRole("group", { name: "Filter by status" });
+        const group = screen.getByRole("radiogroup", {
+            name: "Filter by status",
+        }).parentElement!;
         expect(group.className).toContain("flex-nowrap");
         expect(group.className).toContain("overflow-x-auto");
         expect(group.className).toContain("overscroll-x-contain");
         expect(group.className).not.toContain("flex-wrap ");
-        expect(group.querySelectorAll("button")).toHaveLength(
+        expect(group.querySelectorAll("[role=radio]")).toHaveLength(
             LIMITED_EVENT_STATUS_CHIPS.length
         );
     });
@@ -42,7 +44,7 @@ describe("LimitedStatusFilterBar — one scrollable row (issue #3684)", () => {
                 onChange={onChange}
             />
         );
-        const pressed = screen.getAllByRole("button", { pressed: true });
+        const pressed = screen.getAllByRole("radio", { checked: true });
         expect(pressed).toHaveLength(1);
         fireEvent.click(pressed[0]!);
         expect(onChange).toHaveBeenCalledWith(undefined);

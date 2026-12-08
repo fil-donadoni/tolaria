@@ -629,6 +629,23 @@ describe("engagement guard — the entity predicates themselves", () => {
         ).toBe(1);
     });
 
+    it("a hand-written tab or radio role, or a borrowed pill class, counts; the shared components do not", () => {
+        expect(
+            count(
+                `const A = () => <div role="tablist"><Button role="tab" /></div>;`
+            ).handRolledChoice
+        ).toBe(2);
+        expect(
+            count(`const A = () => <span className="segment-pill">x</span>;`)
+                .handRolledChoice
+        ).toBe(1);
+        expect(
+            count(
+                `const A = () => <Tabs><TabsList><TabsTrigger value="a" /></TabsList><SegmentedControl role="group" /></Tabs>;`
+            ).handRolledChoice
+        ).toBeUndefined();
+    });
+
     it("a block container with border, radius and fill is a hand-rolled frame", () => {
         expect(
             count(

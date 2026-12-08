@@ -130,6 +130,7 @@ construction: what a predicate does not see is said beside it.
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `rawButton`          | every `<button` opening tag                                                                                                                  |
 | `rawFormControl`     | every `<input`, `<select`, `<textarea` opening tag                                                                                           |
+| `handRolledChoice`   | a literal `role="tab"`, `tablist`, `radio` or `radiogroup`, and every use of the `segment-pill` class                                        |
 | `nativeTooltip`      | `title=` on an HTML element, or on a shared component that forwards it to the DOM (`Button`, `Badge`, `Input`, `Textarea`, `Link`, triggers) |
 | `arbitraryTextSize`  | `text-[…]` holding a size (`10px`, `0.7rem`, `length:`, `clamp(`) — never an arbitrary colour                                                |
 | `arbitraryRadius`    | `rounded-[…]` and its side/corner forms                                                                                                      |

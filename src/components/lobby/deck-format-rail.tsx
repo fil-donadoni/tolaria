@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
-import { Button } from "~/components/ui/button";
+import SegmentedControl from "~/components/ui/segmented-control";
 import { FORMAT_RULES } from "@convex/formats";
 import { SHELF_FORMATS, type ShelfFormat } from "~/lib/deckShelfFormats";
 import type { LobbyDeck } from "~/lib/deckTypes";
@@ -21,6 +21,11 @@ const ENTRY =
  * the fixed order, each counting "mine + presets", then a link to the Limited
  * archive. A left column from `md` up; on a phone a horizontal strip, so the
  * deck tiles keep the page's width. There is no "all" entry.
+ *
+ * On a phone the radiogroup itself is the strip that scrolls, never a child of
+ * one: a group wider than the screen inside a scroller leaves its own centre
+ * off-screen, where no gesture reaches it (check:ui lobby @ 390x844). The
+ * Limited link sits after it, always in view.
  */
 export default function DeckFormatRail({
     decks,
@@ -28,33 +33,29 @@ export default function DeckFormatRail({
     onChange,
 }: DeckFormatRailProps) {
     return (
-        <div
-            role="radiogroup"
-            aria-label="Format"
-            className="flex gap-1.5 overflow-x-auto pb-1 md:w-48 md:shrink-0 md:flex-col md:overflow-visible md:pb-0"
-        >
-            {SHELF_FORMATS.map((format) => {
-                const { mine, presets } = shelfFormatCount(decks, format);
-                const on = format === value;
-                return (
-                    <Button
-                        size="large"
-                        key={format}
-                        type="button"
-                        role="radio"
-                        aria-checked={on}
-                        aria-label={`${FORMAT_RULES[format].label}, ${mine} of yours plus ${presets} presets`}
-                        variant={on ? "primary" : "secondary"}
-                        onClick={() => onChange(format)}
-                        className="min-h-11 justify-between gap-3 text-sm"
-                    >
-                        {FORMAT_RULES[format].label}
-                        <span className="text-xs font-medium tabular-nums opacity-70">
-                            {mine} + {presets}
-                        </span>
-                    </Button>
-                );
-            })}
+        <div className="flex gap-1.5 md:w-48 md:shrink-0 md:flex-col">
+            <SegmentedControl
+                ariaLabel="Format"
+                value={value}
+                onChange={onChange}
+                className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto border-0 bg-transparent p-0 pb-1 md:flex-none md:flex-col md:items-stretch md:overflow-visible md:pb-0"
+                itemClassName="min-h-11 shrink-0 justify-between gap-3 px-3 text-sm"
+                options={SHELF_FORMATS.map((format) => {
+                    const { mine, presets } = shelfFormatCount(decks, format);
+                    return {
+                        value: format,
+                        ariaLabel: `${FORMAT_RULES[format].label}, ${mine} of yours plus ${presets} presets`,
+                        label: (
+                            <>
+                                {FORMAT_RULES[format].label}
+                                <span className="text-xs font-medium tabular-nums opacity-70">
+                                    {mine} + {presets}
+                                </span>
+                            </>
+                        ),
+                    };
+                })}
+            />
             <Link
                 to="/limited/decks"
                 className={cn(

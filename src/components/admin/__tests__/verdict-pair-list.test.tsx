@@ -94,7 +94,7 @@ describe("VerdictPairList", () => {
         render(<VerdictPairList />);
         await screen.findAllByTestId("verdict-pair-row");
         expect(rows()).toHaveLength(4);
-        const group = screen.getByRole("group", {
+        const group = screen.getByRole("radiogroup", {
             name: "Filter verdicts by pair",
         });
         for (const label of [
@@ -104,7 +104,7 @@ describe("VerdictPairList", () => {
             "Absolute Verdicts (1)",
         ]) {
             expect(
-                within(group).getByRole("button", { name: label })
+                within(group).getByRole("radio", { name: label })
             ).toBeTruthy();
         }
     });
@@ -116,7 +116,7 @@ describe("VerdictPairList", () => {
     ])("the %s filter shows only its group", async (label, expected) => {
         render(<VerdictPairList />);
         await screen.findAllByTestId("verdict-pair-row");
-        fireEvent.click(screen.getByRole("button", { name: label }));
+        fireEvent.click(screen.getByRole("radio", { name: label }));
         expect(kinds()).toEqual(expected);
     });
 
@@ -140,7 +140,7 @@ describe("VerdictPairList", () => {
         render(<VerdictPairList />);
         await screen.findAllByTestId("verdict-pair-row");
         fireEvent.click(
-            screen.getByRole("button", { name: "Complete pairs (0)" })
+            screen.getByRole("radio", { name: "Complete pairs (0)" })
         );
         expect(
             screen.getByText("No verdict matches this filter.")

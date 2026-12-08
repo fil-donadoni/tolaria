@@ -4390,7 +4390,7 @@ export const SURFACES: readonly Surface[] = [
         asserts: [
             {
                 label: "status filter",
-                locator: { role: "group", name: "Filter by status" },
+                locator: { role: "radiogroup", name: "Filter by status" },
                 check: "visible",
             },
             {

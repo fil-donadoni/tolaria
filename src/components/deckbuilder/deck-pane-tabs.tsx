@@ -1,3 +1,4 @@
+import { Tabs, TabsList } from "~/components/ui/tabs";
 import type { DeckPane } from "./deckPanes";
 import DeckPaneTab from "./deck-pane-tab";
 
@@ -22,20 +23,28 @@ export default function DeckPaneTabs({
     onSelect: (pane: DeckPane) => void;
 }) {
     return (
-        <div
-            role="tablist"
-            aria-label="Deck panes"
-            data-deck-pane-tabs
-            className="flex shrink-0 items-stretch gap-1 border-b border-border-subtle/30 bg-surface/60 px-2 py-1"
+        <Tabs
+            value={activeId}
+            onValueChange={(next) => {
+                const pane = panes.find((p) => p.id === next);
+                if (pane) onSelect(pane);
+            }}
+            className="shrink-0"
         >
-            {panes.map((pane) => (
-                <DeckPaneTab
-                    key={pane.id}
-                    pane={pane}
-                    active={pane.id === activeId}
-                    onSelect={() => onSelect(pane)}
-                />
-            ))}
-        </div>
+            <TabsList
+                aria-label="Deck panes"
+                data-deck-pane-tabs
+                className="items-stretch gap-1 bg-surface/60 px-2"
+            >
+                {panes.map((pane) => (
+                    <DeckPaneTab
+                        key={pane.id}
+                        pane={pane}
+                        active={pane.id === activeId}
+                        onSelect={() => onSelect(pane)}
+                    />
+                ))}
+            </TabsList>
+        </Tabs>
     );
 }
