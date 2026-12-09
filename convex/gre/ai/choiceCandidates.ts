@@ -2774,11 +2774,15 @@ const sacrificePermanentsCandidates: ChoiceCandidateGenerator = (
  *    brings its own predecessors along, and the fill walks the ranking in
  *    order, so every emitted set is closed under it.
  *  - `spare`: members one extra set keeps for as long as the rest can pay —
- *    the cheapest set drawn with them ranked last. */
+ *    the cheapest set drawn with them ranked last.
+ *  - `spareEach`: every identity is left out of at least one set — for each
+ *    one the prefix sets always give up, the cheapest set without it
+ *    (issue #12175). At `pool.length <= limit` the guarantee is whole. */
 type PrefixRanking = {
     worth?: (card: CardInstanceState) => number;
     goesFirst?: (a: CardInstanceState, b: CardInstanceState) => boolean;
     spare?: (card: CardInstanceState) => boolean;
+    spareEach?: boolean;
 };
 
 type PrefixSet = { cards: CardInstanceState[]; setKey: string; worth: number };
@@ -2863,6 +2867,52 @@ function cheapestPrefixSets(
         out.push(set);
     }
 
+    if (ranking.spareEach) {
+        // Issue #12175 — every set above is the cheapest prefix led by one
+        // identity, so with `pick >= 2` the two cheapest members are in all of
+        // them and the chooser can NEVER hold either. For each identity the
+        // emitted sets always give up, one more set: the cheapest `pick`
+        // drawn without ONE instance of it (a second copy still ranks, so the
+        // keep differs by exactly that card). Highest worth first — the
+        // dropped card most likely to be the one worth holding — and these
+        // displace the costliest leads, never the cheapest set: at
+        // `pool <= limit` both kinds fit (`1 + keep` leads, `pick` spares,
+        // one shared), above it the spares go first.
+        const spared = (r: Ranked) =>
+            out.some((set) => !set.cards.includes(r.card));
+        const alwaysGiven: Ranked[] = [];
+        const givenIds = new Set<string>();
+        for (let i = ranked.length - 1; i >= 0; i--) {
+            const r = ranked[i];
+            if (givenIds.has(r.identity)) continue;
+            givenIds.add(r.identity);
+            if (!spared(r)) alwaysGiven.push(r);
+        }
+        const extra: PrefixSet[] = [];
+        for (let i = 0; i < alwaysGiven.length; i++) {
+            const held = alwaysGiven[i];
+            const picked = fill(
+                [],
+                ranked.filter((r) => r !== held)
+            );
+            if (!picked) continue;
+            // `held` stays, so a set holding a member `held` must go before
+            // is not closed under `goesFirst`: skip it.
+            if (picked.some((r) => goesFirst(held.card, r.card))) continue;
+            const set = toSet(picked);
+            if (seenSets.has(set.setKey)) continue;
+            seenSets.add(set.setKey);
+            extra.push(set);
+        }
+        if (extra.length > 0) {
+            const head = out.slice(0, 1);
+            const rest = out.slice(1);
+            out.length = 0;
+            out.push(...head, ...extra, ...rest);
+            out.length = Math.min(out.length, limit);
+        }
+    }
+
     const spare = ranking.spare;
     if (spare) {
         // A stable partition keeps the ranking's order inside each half, and
@@ -2890,7 +2940,8 @@ function cheapestPrefixSets(
  *  Keeping N is giving up the REST, so each candidate is the complement of
  *  one {@link cheapestPrefixSets} set of the pool size minus N: the chooser
  *  keeps its best and the answer set is the same cheapest-first containment
- *  `sacrifice-permanents` reads. The pool is what the submit path accepts —
+ *  `sacrifice-permanents` reads, widened so every card of the pool is kept
+ *  by at least one candidate (issue #12175). The pool is what the submit path accepts —
  *  the allow-list, and on the battlefield the filter over the effective view
  *  — so no emitted keep can throw mid-search. */
 function keepCandidates(
@@ -2910,11 +2961,15 @@ function keepCandidates(
     if (keep >= pool.length) {
         return [{ key: `${choice.kind}:all`, move: submit(pool), hint: {} }];
     }
+    // `spareEach` (issue #12175): with two or more to give up, the cheapest
+    // prefix holds the two lowest-ranked cards in every set, so no keep held
+    // either. Each card is now kept by some candidate.
     const given = cheapestPrefixSets(
         state,
         pool,
         pool.length - keep,
-        CHOICE_TOP_K
+        CHOICE_TOP_K,
+        { spareEach: true }
     );
     return given.map((g) => {
         const gone = new Set(g.cards.map((c) => c.id));
