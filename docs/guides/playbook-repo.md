@@ -97,6 +97,15 @@ otherwise `uncovered` is `null`. The gate reads the whole store, whatever a
 candidate points the same way: 25 of the first reading's 84 `must` reds were
 proposals at a kind no entry held.
 
+**One vote per unit** (contract 6, issue #12172, ADR 0187 Amendment IV rule
+2). The `k` neighbours of an answer are the `k` nearest units, each read once
+by its nearest entry (ties by entry id). An entry's unit is its game
+(`game.gameId`); for an entry of the `must-tier` source kind with no game,
+its Verdict id up to ` ~variant:` (a `must` position with its variants);
+otherwise the entry itself. A `filter` is applied first: a unit is read by
+its nearest admitted entry. The service compares these strings and knows no
+Magic.
+
 **The curve** (contract 5, issue #12062, ADR 0187 Amendment III point 3).
 `playbook-service load <file>` also stores the curve file the export wrote
 beside it (`<name>.calibration.json`, [the curve](playbook-export.md#the-curve)),
@@ -107,10 +116,12 @@ and says which in its log; `/health` says whether it holds one (`curve`).
 Every answer then carries the curve's coefficients and the `k` it was fitted
 at (`curve`), when the request reads that `k`; otherwise `curve` is `null`:
 no curve, a curve fitted on another store, or another `k` is an answer with
-no pull, never an error. The curve is fitted over the export's entries and
-every `--store` file it read, so load all of them: `load` the export's file
-and each `--store` file, in any order; the last calibration file loaded is
-the one stored. A calibration file beside the entries that this build cannot
+no pull, never an error. The curve is fitted over the entries the export
+wrote, and since issue #12172 the export's file holds the whole store — its
+own entries and the `--store` files' that the
+[separability gate](playbook-export.md#the-separability-gate) admitted — so
+`load --replace` that one file; the calibration file beside it is the one
+stored. A calibration file beside the entries that this build cannot
 read (another schema or contract) refuses the `load`, entries and all. The
 service computes no probability: Tolaria reads the proposal's pull off the
 four numbers (`remote.ts`), exactly as the in-memory Playbook over the same

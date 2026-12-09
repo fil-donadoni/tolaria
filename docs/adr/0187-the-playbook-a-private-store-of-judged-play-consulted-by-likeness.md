@@ -325,3 +325,62 @@ scale (§ 8 there, measured 2026-12-09). On 2026-12-09 the owner ruled to
 record this and move on: `playbookRootWeight` stays 0, and issue #12169
 measures why the `must` source flattens the curve before a scale is tared
 again.
+
+## Amendment IV (2026-12-09, issue #12172): three rules so the `must` tier teaches without flattening the pull
+
+Amendment III point 5 made the `must` tier a source. With it in the store the
+curve stopped rising with the confidence and every proposal pulled nothing
+(point 3's follow-up above). Issue #12169's question, why, is answered in
+`docs/research/playbook-confidence-pull.md` § 9:
+
+- The flat curve comes from the `must` questions alone. Asked back, the
+  owner's and the Synthetic entries keep a rising curve; the `must` entries
+  do not, and they were more than half of the questions.
+- The `must` tier is built of contrasts: one board, the opposite answer for
+  one detail. Besides the declared Minimal Pairs there are many undeclared
+  ones. The Generated Vector does not see the detail that decides, so the
+  nearer a `must` supporter is, the more often it holds the opposite answer.
+- One `must` position with its three variants filled four of the five
+  neighbours of an answer with one judgement, which read as agreement.
+- In real games the `must` entries hardly appear among the supporters, so
+  the curve the pull needs in play is the one over game questions.
+
+On 2026-12-09 the owner chose three rules. No rule reads the source of an
+entry to decide its pull: "no pull from `must`" would make the tier useless
+and the floor pass by construction.
+
+1. **A separability gate at every export.** An entry enters the store only
+   when the Generated Vector tells it apart from the entries that say the
+   opposite. An entry with an opposing entry of another unit within ε is
+   refused, whatever its source (`convex/gre/ai/playbook/separability.ts`).
+   Entry B opposes entry A when, asked A's own question, B supports none of
+   A's right moves. The gate is one pass over every entry offered to the
+   export, refused ones included, so its outcome does not depend on order. A
+   `must` position is refused with all its variants; a game loses only the
+   decision. The refusals are counted in a census, by the declared Minimal
+   Pair's Discriminant where the opponent is the pair's other half. The
+   census is the list of what the Generated Vector must learn to see: when a
+   feature lands and a pair separates, the next export admits it with no
+   other step.
+2. **One vote per unit.** The reference answer reads the `k` nearest units,
+   each by its nearest entry. A unit is a game, a `must` position with its
+   variants, or an entry no game names. This is contract 6, and the service
+   answers the same.
+3. **The curve is fitted on game questions.** The owner's, the designated
+   players' and the Synthetic entries are asked back against the whole
+   store, `must` entries included as answers. A `must` entry is never a
+   question of the fit. The pull acts in play, so it is calibrated on what
+   play asks.
+
+**ε is fixed on the store**, never on an exam Verdict nor on the held-out
+fifth: 14, the size of a change that by construction does not change the
+answer. It is the distance from a `must` entry to its own `hand` variant, the
+largest of the three variant kinds in the usual case (§ 9 there).
+
+**What is given up.** The store holds fewer `must` judgements: each refused
+one is a position where the Playbook would have answered its twin wrongly
+with high confidence. The curve says nothing about `must` questions; the
+held-out fifth of the `must` tier measures those, by running them.
+
+`playbookRootWeight` stays 0 in the shipped vector. The held-out fifth under
+the calibrated pull with the three rules is in § 9 of the note.
