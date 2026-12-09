@@ -21,8 +21,21 @@
 // branches in `game.ts`), parks instead whenever a choice is possible
 // (`costReplacementChoicePossible`), so its payment reaches one of the commits
 // above.
+//
+// A choice answer that pays a cost (a may-pay answer, CR 118.12; a land's
+// entry pay choice, CR 614.12; Zur's Weirding's life at the draw step) is a
+// unit too (`runChoiceAnswerCostUnit`): the answer, its payment and whatever
+// it resumes are probed together. An open choice takes the answered choice off
+// the queue, keeps it with the answer on `suspendedCostPayment`, and the
+// replacement-order answer puts it back and re-submits the answer. A
+// number-pick answer pays only mana, which raises no replacement event, and
+// is not wrapped.
 
-import type { GameState, SuspendedCostPayment } from "./state";
+import type {
+    GameState,
+    SuspendedChoiceAnswer,
+    SuspendedCostPayment,
+} from "./state";
 import {
     rewriteReplacementChoicePossible,
     subjectReplacementChoicePossible,
@@ -91,6 +104,48 @@ export function runCostPaymentUnit<T>(
     return result;
 }
 
+/** Runs a cost-paying choice answer as a unit of work. `submit` is the whole
+ *  answer: it validates it against the queue head, pays, dequeues the head
+ *  and resumes what the choice suspended (a resolution, a land's entry, the
+ *  draw step). Returns false when the answer suspended on the
+ *  replacement-order choices its probe found: nothing paid, the answered
+ *  choice off the queue and kept on `suspendedCostPayment`.
+ *
+ *  Inside another unit the answer belongs to it. When any choice besides the
+ *  answered head is queued, or no choice is possible, `submit` runs without
+ *  a session and keeps the conservative order (`orderReplacementCandidates`). */
+export function runChoiceAnswerCostUnit(
+    state: GameState,
+    playerId: string,
+    answer: SuspendedChoiceAnswer,
+    submit: (s: GameState) => void
+): boolean {
+    if (isReplacementChoiceSessionOpen(state)) {
+        submit(state);
+        return true;
+    }
+    const queue = state.pendingChoices ?? [];
+    if (queue.length !== 1 || !costReplacementChoicePossible(state)) {
+        submit(state);
+        return true;
+    }
+    const requests = probeReplacementOrderChoices(state, submit);
+    if (requests.length > 0) {
+        state.suspendedCostPayment = {
+            commit: "choice-answer",
+            playerId,
+            priorityPlayerId: state.priorityPlayerId,
+            answer,
+            answeredChoice: queue[0],
+        };
+        state.pendingChoices = [];
+        enqueueReplacementOrderChoices(state, requests, "cost");
+        return false;
+    }
+    withReplacementChoiceSession(state, false, () => submit(state));
+    return true;
+}
+
 /** The commits a suspended payment can name, injected by the resume
  *  dispatcher so this module does not import the commit sites. */
 export type CostPaymentCommits = {
@@ -105,6 +160,11 @@ export type CostPaymentCommits = {
         genericSpendOrder?: readonly string[]
     ) => void;
     attackTax: (state: GameState) => void;
+    choiceAnswer: (
+        state: GameState,
+        playerId: string,
+        answer: SuspendedChoiceAnswer
+    ) => void;
 };
 
 /** Resumes the cost payment `GameState.suspendedCostPayment` names once every
@@ -136,6 +196,17 @@ export function resumeSuspendedCostPayment(
             return;
         case "attack-tax":
             commits.attackTax(state);
+            return;
+        case "choice-answer":
+            // The answered choice goes back to the head of the queue (every
+            // replacement-order choice the suspension raised is answered, so
+            // the queue is empty) and the answer is submitted again.
+            if (!suspended.answer || !suspended.answeredChoice) return;
+            state.pendingChoices = [
+                suspended.answeredChoice,
+                ...(state.pendingChoices ?? []),
+            ];
+            commits.choiceAnswer(state, suspended.playerId, suspended.answer);
             return;
     }
 }

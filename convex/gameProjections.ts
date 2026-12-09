@@ -2166,6 +2166,18 @@ export function projectPublicState(
         // instance id, which a hidden zone never ships; the reveal it gates is
         // already applied to `players[].library` above (CR 401.5).
         announcementLibraryTops: undefined,
+        // CR 616.1 (ADR 0190) — a choice answer suspended on its
+        // replacement-order choices keeps the answered choice off the queue;
+        // it crosses the wire only through `pendingChoices`' own redaction,
+        // so the kept copy never ships.
+        ...(state.suspendedCostPayment?.answeredChoice
+            ? {
+                  suspendedCostPayment: {
+                      ...state.suspendedCostPayment,
+                      answeredChoice: undefined,
+                  },
+              }
+            : {}),
         // The end-of-game life series, once the game is over: until then a
         // reader skips its companion on the writer's proof
         // (`publicViewNeedsLifeSeries`), which holds because of this gate.
