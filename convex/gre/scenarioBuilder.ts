@@ -118,8 +118,10 @@ import type {
     AnimateSpecWithPT,
     CardType,
     Color,
+    CopyExcept,
     GameEvent,
     TargetSelection,
+    TokenSpec,
 } from "../cards/types";
 import {
     resolveScenarioBattlefieldCounters,
@@ -174,7 +176,8 @@ import type {
     ContinuousEffectSlot,
 } from "./continuousEffects";
 import { getKeywordCounterGrant } from "../cards/mechanicsRegistry";
-import { applyCopy } from "./copy";
+import { applyCopy, type CopySource } from "./copy";
+import { copiableValuesOf, copyExceptOf } from "./identitySwap";
 import {
     applyZoneCharacteristics,
     refreshOffBattlefieldCharacteristics,
@@ -308,6 +311,27 @@ function lowerAbilityResolutions(
     return Object.keys(out).length > 0 ? out : undefined;
 }
 
+/** The body a token created AS a copy starts from: a 0/0 creature
+ *  `applyCopy` overwrites inside `createTokenPermanents` before anything
+ *  observes it (CR 707.5), the same placeholder `createTokenCopyOf` uses. */
+const TOKEN_COPY_PLACEHOLDER: TokenSpec = {
+    name: "Copy",
+    types: ["Creature"],
+    power: 0,
+    toughness: 0,
+};
+
+/** The definition id a spec's `copyOf` names. The copied identity may be a
+ *  token or a nonmodal back face — a synthesized token definition — named the
+ *  way a token entry is (its catalogue key or raw `token:` id), so it resolves
+ *  through the token catalogue first, then as a printed card. */
+function copiedDefinitionId(copyOf: string): string {
+    const copiedTokenSpec = findTokenSpec(copyOf);
+    return copiedTokenSpec
+        ? tokenDefinitionId(copiedTokenSpec)
+        : getCardByName(copyOf).id;
+}
+
 /**
  * Create a scenario entry's TOKEN permanents (CR 111 / 707.2) and apply the
  * per-entry battlefield knobs to each copy.
@@ -331,7 +355,20 @@ function placeScenarioTokens(
     entry: ScenarioSpec["cards"][number],
     player: PlayerState
 ): CardInstanceState[] {
-    const spec = findTokenSpec(entry.name);
+    // CR 707.2 / 111.1 — a token entry with `copyOf` is a token CREATED AS a
+    // copy (Reflection of Kiki-Jiki, Kiki-Jiki): it is created through the
+    // engine's own copy-on-entry option, from the same disposable placeholder
+    // `createTokenCopyOf` uses, so it presents the copied definition and the
+    // entry's CR 707.9b "except" clause exactly as the live token did.
+    const copyOf = entry.copyOf
+        ? {
+              source: {
+                  card: { id: copiedDefinitionId(entry.copyOf) },
+              } as CopySource,
+              copyOpts: entry.copyExcept ?? {},
+          }
+        : undefined;
+    const spec = copyOf ? TOKEN_COPY_PLACEHOLDER : findTokenSpec(entry.name);
     if (!spec) {
         throw new Error(
             `Unknown token: "${entry.name}". Token names come from the token catalogue (cards/tokenCatalogue.ts).`
@@ -350,7 +387,7 @@ function placeScenarioTokens(
             player.id,
             entry.count ?? 1,
             undefined,
-            { placement: true }
+            copyOf ? { placement: true, copyOf } : { placement: true }
         )
     );
     const created = player.battlefield.filter((c) => ids.has(c.id));
@@ -1193,20 +1230,20 @@ export function buildStateFromScenario(
                 // the debug board can exercise the two-face copy preview
                 // (Current = copied object, Original = printed identity).
                 if (entry.copyOf) {
-                    // The copied identity may be a token or a nonmodal back
-                    // face — a synthesized token definition — named the way
-                    // a token entry is (its catalogue key or raw `token:`
-                    // id), so it resolves through the token catalogue first.
-                    const copiedTokenSpec = findTokenSpec(entry.copyOf);
-                    const sourceId = copiedTokenSpec
-                        ? tokenDefinitionId(copiedTokenSpec)
-                        : getCardByName(entry.copyOf).id;
-                    // applyCopy only reads the source's presented def id
-                    // (`source.card.id`), so a minimal stand-in suffices.
+                    // applyCopy reads the source's presented def id
+                    // (`source.card.id`), so a minimal stand-in suffices; the
+                    // CR 707.9b "except" clause rides as the effect's own
+                    // options, which `copyExceptOf` turns back into the same
+                    // stamp.
                     const source = {
-                        card: { id: sourceId },
-                    } as unknown as CardInstanceState;
-                    applyCopy(state, instance as CardInstanceState, source);
+                        card: { id: copiedDefinitionId(entry.copyOf) },
+                    } as CopySource;
+                    applyCopy(
+                        state,
+                        instance as CardInstanceState,
+                        source,
+                        entry.copyExcept ?? {}
+                    );
                     // CR 707.8 / 712.8e — a copy of a nonmodal DFC's FRONT
                     // face that has since transformed: `copyOf` names that
                     // front face, and the copy then turns its own back face
@@ -3020,10 +3057,23 @@ function displayNameForDefId(defId: string, isToken: boolean): string {
  *  identity, not its printed name), never the pre-copy identity. */
 function presentedName(card: CardInstanceState): string {
     const defId = (card.card as { id?: string }).id ?? "";
-    return displayNameForDefId(
-        defId,
-        card.isToken === true || isSynthesizedTokenDefinitionId(defId)
-    );
+    // Keyed on the definition, never on `isToken`: a token created as a copy
+    // of a printed card presents that card's own id (CR 707.2), named the way
+    // the card is.
+    return displayNameForDefId(defId, isSynthesizedTokenDefinitionId(defId));
+}
+
+/** CR 111.1 / 707.2 — the identity a TOKEN entry is created from, given the
+ *  definition the token is (or was) presenting: a token shape is named by its
+ *  catalogue key; a printed card's definition means the token was created as
+ *  a copy of that card, so it is named by the card and placed through
+ *  `copyOf`. */
+function tokenOrigin(defId: string): { name: string; copyOf?: string } {
+    if (isSynthesizedTokenDefinitionId(defId)) {
+        return { name: displayNameForDefId(defId, true) };
+    }
+    const name = displayNameForDefId(defId, false);
+    return { name, copyOf: name };
 }
 
 /** Is `defId` minted by the token codec (`tokenDefinitionId`)? A NON-token
@@ -3118,22 +3168,25 @@ function nameableCards(
 function entryIdentity(card: CardInstanceState): {
     name: string;
     copyOf?: string;
+    /** CR 707.9b — the "except" clause of the copy `copyOf` places, carried
+     *  only where that copy is the one the permanent presents now. */
+    copyExcept?: CopyExcept;
     transformed?: true;
 } {
     if (card.faceDown && card.faceDownOf) {
         // `faceDownOf` is the pre-face-down identity `turnFaceDown` swapped
         // out; `card.card.id` itself is just the FACE_DOWN sentinel. A token
         // stays a token underneath a face-down mask (`isToken` is permanent
-        // on the instance), so its faceDownOf is still a TOKEN defId.
-        return {
-            name: displayNameForDefId(card.faceDownOf, card.isToken === true),
-        };
+        // on the instance), so it keeps its token entry.
+        return card.isToken
+            ? withCopyExcept(tokenOrigin(card.faceDownOf), card)
+            : { name: displayNameForDefId(card.faceDownOf, false) };
     }
     if (card.copiedFrom) {
         if (card.isToken) {
             // Unsupported combination — `lowerCard` reports it and falls
-            // back to the token's own original (pre-copy) shape.
-            return { name: displayNameForDefId(card.copiedFrom, true) };
+            // back to the token's own original (pre-copy) identity.
+            return tokenOrigin(card.copiedFrom);
         }
         const copiedFront = nonmodalTransformedFrontId(card);
         // CR 707.2 / 707.8 — `copyOf` names what the copy presents: the
@@ -3150,16 +3203,50 @@ function entryIdentity(card: CardInstanceState): {
                   ),
                   transformed: true,
               }
-            : {
-                  name: displayNameForDefId(card.copiedFrom, false),
-                  copyOf: presentedName(card),
-              };
+            : withCopyExcept(
+                  {
+                      name: displayNameForDefId(card.copiedFrom, false),
+                      copyOf: presentedName(card),
+                  },
+                  card
+              );
+    }
+    if (card.isToken) {
+        // CR 707.2 / 111.1 — a token born a copy keeps no `copiedFrom`
+        // (`createTokenPermanents` clears the placeholder's), so the copy is
+        // read off what it presents: a printed card's definition, or a token
+        // shape carrying a CR 707.9b "except" clause (without one, a copy of
+        // a token shape IS that shape and its plain entry rebuilds it).
+        const origin = tokenOrigin(presentedDefId(card));
+        if (!origin.copyOf && card.copyExcept) origin.copyOf = origin.name;
+        return withCopyExcept(origin, card);
     }
     const front = nonmodalTransformedFrontId(card);
     if (front) {
         return { name: displayNameForDefId(front, false), transformed: true };
     }
     return { name: presentedName(card) };
+}
+
+/** `identity`, carrying `card`'s CR 707.9b "except" stamp when the identity
+ *  places a copy — the clause the builder re-applies with `copyOf`. */
+function withCopyExcept(
+    identity: { name: string; copyOf?: string },
+    card: CardInstanceState
+): { name: string; copyOf?: string; copyExcept?: CopyExcept } {
+    return identity.copyOf && card.copyExcept
+        ? {
+              ...identity,
+              copyExcept: JSON.parse(
+                  JSON.stringify(card.copyExcept)
+              ) as CopyExcept,
+          }
+        : identity;
+}
+
+/** The definition id `card` presents right now (`card.card.id`). */
+function presentedDefId(card: CardInstanceState): string {
+    return (card.card as { id?: string }).id ?? "";
 }
 
 /** Order-sensitive twin of {@link sameStringSet} — for id lists whose ORDER is
@@ -3195,11 +3282,17 @@ function reportCharacteristicDrift(
     card: CardInstanceState,
     label: string,
     animated: AnimateSpec | undefined,
+    /** CR 707.9b — the lowered "except" clause of the copy this permanent
+     *  is: the rebuild re-applies it, so its values are the baseline. */
+    copyExcept: CopyExcept | undefined,
     dropped: string[]
 ): void {
     const defId = (card.card as { id?: string }).id ?? "";
-    const def = tryGetDefinition(defId);
-    if (!def) return; // unresolvable id already threw upstream of this call
+    const printedDef = tryGetDefinition(defId);
+    if (!printedDef) return; // unresolvable id already threw upstream of this call
+    const def = copyExcept
+        ? { ...printedDef, ...copiableValuesOf(printedDef, copyExcept) }
+        : printedDef;
     // CR 208.2 / 611.1 (issue #3459) — the baseline is the printed card PLUS
     // whatever the lowered animate call will put back on the rebuilt board. Its
     // absence is what made an animated manland report drift and rebuild as a
@@ -3738,7 +3831,7 @@ function lowerCard(
     owner: "me" | "opp",
     dropped: string[]
 ): ScenarioCard {
-    const { name, copyOf, transformed } = entryIdentity(card);
+    const { name, copyOf, copyExcept, transformed } = entryIdentity(card);
     const label = `${name} (${owner}${zone === "battlefield" ? "" : `, ${zone}`})`;
 
     const entry: ScenarioCard = { name, owner };
@@ -3812,10 +3905,12 @@ function lowerCard(
             if (card.isToken) {
                 // CR 111 / 708.2 — the token branch of the builder never
                 // reads `faceDown`; a face-down token can't be lowered as
-                // such. Fall back to a face-up token of its true shape.
+                // such. Fall back to a face-up token of its true shape (a
+                // token created as a copy keeps its `copyOf`).
                 dropped.push(
                     `${label}: a face-down TOKEN — the scenario spec's token entries don't support faceDown; lowered as a face-up "${name}" token, face-down status dropped`
                 );
+                lowerCopy(entry, copyOf, copyExcept);
             } else {
                 entry.faceDown = true;
                 // CR 701.58a — the producer the builder cannot re-derive from
@@ -3830,11 +3925,14 @@ function lowerCard(
         } else if (card.copiedFrom) {
             if (card.isToken) {
                 dropped.push(
-                    `${label}: a TOKEN copying another object — the scenario spec can't express a token-as-copy; lowered as a plain "${name}" token, copy status dropped`
+                    `${label}: a TOKEN that became a copy of another object after it was created — the scenario spec can place a token created AS a copy, not a second copy effect over it; lowered as the token it was created as ("${name}"), copy status dropped`
                 );
-            } else if (copyOf) {
-                entry.copyOf = copyOf;
             }
+            lowerCopy(entry, copyOf, copyExcept);
+        } else if (card.isToken) {
+            // CR 707.2 / 111.1 — a token created AS a copy of a printed card
+            // (or of a token shape, with an "except" clause).
+            lowerCopy(entry, copyOf, copyExcept);
         }
         // CR 712.8e — back face up (see `nonmodalTransformedFrontId`). Not
         // under a face-down mask, where the face-down branch above already
@@ -3869,7 +3967,13 @@ function lowerCard(
             entry.animated = animated;
             reportAnimationOrderLoss(state, card, label, dropped);
         }
-        reportCharacteristicDrift(card, label, animated, dropped);
+        reportCharacteristicDrift(
+            card,
+            label,
+            animated,
+            entry.copyExcept,
+            dropped
+        );
     } else if (zone === "exile") {
         if (card.plottedOnTurn !== undefined) entry.plotted = true;
         if (card.warpExiledOnTurn !== undefined) entry.warpExiled = true;
@@ -3913,12 +4017,70 @@ function lowerCard(
                 animationRebuildKeys(card, entry.animated),
                 modalBackFaceRebuildKeys(card, zone)
             ),
-            // CR 712.8e — the two markers `stampBackFaceForEntry` re-writes
-            // for a `transformed` entry, carried exactly when it was lowered.
-            entry.transformed ? TRANSFORM_MARKER_KEYS : undefined
+            unionKeys(
+                // CR 712.8e — the two markers `stampBackFaceForEntry`
+                // re-writes for a `transformed` entry, carried exactly when
+                // it was lowered.
+                entry.transformed ? TRANSFORM_MARKER_KEYS : undefined,
+                copyExceptRebuildKeys(card, entry.copyExcept)
+            )
         )
     );
     return entry;
+}
+
+/** Write a lowered copy onto `entry`: `copyOf`, and the CR 707.9b "except"
+ *  clause the builder re-applies with it. */
+function lowerCopy(
+    entry: ScenarioCard,
+    copyOf: string | undefined,
+    copyExcept: CopyExcept | undefined
+): void {
+    if (!copyOf) return;
+    entry.copyOf = copyOf;
+    if (copyExcept) entry.copyExcept = copyExcept;
+}
+
+/** CR 707.9b — the keys a copy's lowered "except" clause re-writes on the
+ *  rebuild, so they are rebuild behaviour rather than residue: the stamp
+ *  itself; `copyOptions` when the copy effect's own options amount to exactly
+ *  that stamp (the rebuild re-applies the stamp AS the options, so options
+ *  that add anything — an inherited member, an art override, a granted
+ *  trigger — keep reporting); and the layer-5 colour and mana-cost overrides
+ *  `applyCopy` derives from it (`colorOverride` with no layer timestamp, a
+ *  `{}` cost). */
+function copyExceptRebuildKeys(
+    card: CardInstanceState,
+    copyExcept: CopyExcept | undefined
+): ReadonlySet<string> | undefined {
+    if (!copyExcept) return undefined;
+    const allowed = new Set<string>(["copyExcept"]);
+    const options = card.copyOptions;
+    if (
+        options &&
+        options.imagePrintId === undefined &&
+        options.additionalTriggeredAbilityIds === undefined &&
+        JSON.stringify(copyExceptOf(undefined, options)) ===
+            JSON.stringify(copyExcept)
+    ) {
+        allowed.add("copyOptions");
+    }
+    if (
+        copyExcept.colorOverride &&
+        card.colorOverride &&
+        card.colorOverrideSeq === undefined &&
+        sameStringSet(card.colorOverride.slice(), copyExcept.colorOverride)
+    ) {
+        allowed.add("colorOverride");
+    }
+    if (
+        copyExcept.noManaCost &&
+        card.manaCostOverride &&
+        Object.keys(card.manaCostOverride).length === 0
+    ) {
+        allowed.add("manaCostOverride");
+    }
+    return allowed;
 }
 
 /** CR 712.8f (issue #4767) — the keys a BACK-FACE-UP modal permanent may treat

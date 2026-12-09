@@ -21,6 +21,7 @@ import { describeMove } from "../describeMove";
 import { transformPermanent } from "../transform";
 import { applyCopy } from "../copy";
 import { resolveTopOfStack } from "../state";
+import { getEffectiveActivatedAbilities } from "../activatedAbilities";
 import { makeState, pushSpell } from "../../cards/__tests__/setup.helper";
 import { getCardByName, registerTokenDefinition } from "../../cards";
 import { findTokenSpec, listTokenCatalogue } from "../../cards/tokenCatalogue";
@@ -55,6 +56,26 @@ registerTokenDefinition({
     ],
 });
 
+/** The same token copy WITH Reflection of Kiki-Jiki's CR 707.9 "except it
+ *  has haste" clause. */
+const HASTY_TOKEN_COPY = "test-12032-hasty-token-copy";
+registerTokenDefinition({
+    id: HASTY_TOKEN_COPY,
+    name: HASTY_TOKEN_COPY,
+    rarity: "common",
+    manaCost: { U: 1 },
+    types: ["Instant"],
+    targetRequirement: { type: ["Creature"], count: 1 },
+    effects: [
+        {
+            op: "createTokenCopy",
+            source: { target: 0 },
+            controller: "controller",
+            except: { additionalStaticAbilities: ["haste"] },
+        },
+    ],
+});
+
 /** A creature token the catalogue names, for the non-token-copies-a-token
  *  shape. */
 const CREATURE_TOKEN_KEY = listTokenCatalogue().find((e) =>
@@ -84,14 +105,18 @@ function mine(state: GameState, name: string): CardInstanceState[] {
 
 /** Resolve the token-copy spell at `target`, leaving no card behind that a
  *  spec cannot name (the test spell is registered by id only). */
-function tokenCopyOf(state: GameState, target: CardInstanceState): void {
-    pushSpell(state, TOKEN_COPY, state.players[0].id, [
+function tokenCopyOf(
+    state: GameState,
+    target: CardInstanceState,
+    spell: string = TOKEN_COPY
+): void {
+    pushSpell(state, spell, state.players[0].id, [
         { type: "permanent", id: target.id },
     ]);
     resolveTopOfStack(state);
     for (const p of state.players) {
         p.graveyard = p.graveyard.filter(
-            (c) => (c.card as { id?: string }).id !== TOKEN_COPY
+            (c) => (c.card as { id?: string }).id !== spell
         );
     }
 }
@@ -109,6 +134,10 @@ function presented(state: GameState): string[] {
                 subtypes: c.subtypes,
                 power: c.power,
                 toughness: c.toughness,
+                staticAbilities: c.staticAbilities,
+                activatedAbilities: getEffectiveActivatedAbilities(c).map(
+                    (a) => a.id
+                ),
                 transformed: c.transformed === true,
                 transformedFrom: c.transformedFrom,
                 copiedFrom: c.copiedFrom,
@@ -275,4 +304,60 @@ describe("Lowering — a presented identity that is a synthesized token definiti
             })
         ).toThrow(/no nonmodal back face/);
     });
+});
+
+// CR 707.2 / 111.1 / 707.9 — a TOKEN created as a copy of a PRINTED card
+// (issue #12032). The token presents the printed definition and carries no
+// `copiedFrom` (`createTokenPermanents` clears the placeholder's), so the name
+// funnel's token branch threw on it. The spec places it as a `token` entry
+// with `copyOf`, created through the engine's own copy-on-entry option, and
+// the copy effect's "except" clause rides as `copyExcept`.
+describe("Lowering — a token created as a copy of a printed card (CR 707.2 / 111.1, issue #12032)", () => {
+    const CASES: [string, string, string[]][] = [
+        ["a plain token copy of Grizzly Bears", TOKEN_COPY, []],
+        [
+            'a token copy of Grizzly Bears with an "except it has haste" clause (CR 707.9)',
+            HASTY_TOKEN_COPY,
+            ["haste"],
+        ],
+    ];
+    for (const [label, spell, keywords] of CASES) {
+        it(`${label}: lowers, rebuilds a TOKEN presenting the copied card and offers the same candidates`, () => {
+            const live = board([]);
+            // The Reflection's copy activation is the judged move, and the
+            // token copy is one of its legal targets.
+            transformPermanent(live, mine(live, FABLE)[0]);
+            tokenCopyOf(live, mine(live, "Grizzly Bears")[0], spell);
+            const liveToken = live.players[0].battlefield.find(
+                (c) => c.isToken
+            )!;
+            expect(liveToken.staticAbilities).toEqual(keywords);
+
+            const outcome = lowerDecision(
+                live,
+                live.players[0].id,
+                copyActivation(live)
+            );
+
+            expect(outcome.ok ? "ok" : outcome.error).toBe("ok");
+            if (!outcome.ok) return;
+            expect(
+                outcome.lowered.dropped.filter(
+                    (note) => !note.endsWith("not captured (createdBy)")
+                )
+            ).toEqual([]);
+            expect(savePathUnresolved(outcome.lowered.spec)).toEqual([]);
+            const rebuilt = buildStateFromScenario(
+                makeState(),
+                outcome.lowered.spec
+            );
+            const token = rebuilt.players[0].battlefield.find((c) => c.isToken);
+            expect(token).toBeDefined();
+            expect((token!.card as { id?: string }).id).toBe(
+                getCardByName("Grizzly Bears").id
+            );
+            expect(token!.copiedFrom).toBeUndefined();
+            expect(presented(rebuilt)).toEqual(presented(live));
+        });
+    }
 });
