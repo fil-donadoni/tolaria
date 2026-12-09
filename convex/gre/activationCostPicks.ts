@@ -101,8 +101,8 @@ export type ActivationCostPicks = {
  *  Ascending mana value is the conservative default — the cheapest matching
  *  card is the least material given up — and it is also the order the search
  *  enumerates variants in, so the first variant reproduces the historical
- *  deterministic pick exactly. Ties break on instance id so the order is
- *  stable across runs (determinism is a hard requirement for the search). */
+ *  deterministic pick exactly. Ties break as `cheapestFirst` documents
+ *  (definition id, then instance id). */
 export function activationDiscardCandidates(
     player: PlayerState,
     ability: ActivatedAbility
