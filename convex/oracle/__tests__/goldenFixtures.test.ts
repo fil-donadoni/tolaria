@@ -27,14 +27,15 @@ function goldenDefect(fixture: GoldenFixture): string | null {
 }
 
 // A card whose script the canned smoke generator cannot scenario-ize (its
-// `moveZone` leaves the battlefield), so it exhibits a card-dependent form and
-// a fixture of it clears something. A `$source` pump does NOT qualify any more
-// — the generator seeds the ability's source and runs it (issue #3831).
+// `moveZone` returns a source that already died, a zone the generator does not
+// seed), so it exhibits a card-dependent form and a fixture of it clears
+// something. Neither a `$source` pump nor a battlefield self-bounce qualifies
+// any more — the generator seeds the ability's source and runs both.
 const SELF_BOUNCE = oracleCard({
-    name: "Flickering Sprite",
-    manaCost: "{1}{U}",
-    typeLine: "Creature — Faerie",
-    oracleText: "{2}: Return Flickering Sprite to its owner's hand.",
+    name: "Gravebound Imp",
+    manaCost: "{1}{B}",
+    typeLine: "Creature — Imp",
+    oracleText: "When Gravebound Imp dies, return it to its owner's hand.",
     power: "1",
     toughness: "1",
 });

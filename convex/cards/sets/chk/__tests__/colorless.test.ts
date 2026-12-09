@@ -84,40 +84,6 @@ describe("Sensei's Divining Top (CR 401.4 look/reorder, CR 121.1 draw, issue #17
         expect(state.players[0].battlefield.map((c) => c.id)).toContain("top");
     });
 
-    it("{T}: draws a card, then puts the Top on top of its owner's library (issue #1726)", () => {
-        const top = makeInstance(senseisDiviningTop.id, {
-            id: "top",
-            controllerId: "p1",
-            ownerId: "p1",
-            isTapped: true, // the {T} cost has already been paid at activation.
-        });
-        const state = makeState({
-            players: [
-                makePlayer("p1", {
-                    battlefield: [top],
-                    library: lib(["a", "b"]),
-                }),
-                makePlayer("p2"),
-            ],
-        });
-        state.stack.push({
-            ...top,
-            zone: "stack",
-            castById: "p1",
-            abilityId: "senseis-divining-top-draw",
-            targets: [],
-        });
-        resolveTopOfStack(state);
-
-        // Drew "a" (the pre-existing library top) into hand.
-        expect(state.players[0].hand.map((c) => c.id)).toEqual(["a"]);
-        // The Top left the battlefield and is now on top of the library.
-        expect(state.players[0].battlefield.some((c) => c.id === "top")).toBe(
-            false
-        );
-        expect(state.players[0].library.map((c) => c.id)).toEqual(["top", "b"]);
-    });
-
     it("wire format: the drawn hand and the Top's move to library top both survive projectPublicState", () => {
         const top = makeInstance(senseisDiviningTop.id, {
             id: "top",

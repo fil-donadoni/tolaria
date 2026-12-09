@@ -85,7 +85,6 @@ const callToArms = getDefinition("a92f0d4a-23d8-47d4-b910-d142e0eefd3d");
 
 const balduvianBears = getDefinition("ef5297cb-e763-4871-9cd3-0e2dbcc52095");
 const armorOfFaith = getDefinition("fccbbc47-99c6-4ba9-95c2-992d5d2a67b2");
-const blinkingSpirit = getDefinition("14fc0683-9cfa-4439-a533-8773e7747ec4");
 const cooperation = getDefinition("21a815ed-c8b4-4414-8b27-ea612e2977e2");
 const elvishHealer = getDefinition("00bd8485-d63a-4077-a3d1-4d0f2f4d8035");
 const hallowedGround = getDefinition("4b35c0f4-5633-4ea9-9bda-daaf787aebdd");
@@ -229,31 +228,6 @@ describe("Cooperation (Aura grants banding, CR 702.22)", () => {
             kind: "keyword-grant",
             keyword: "banding",
         });
-    });
-});
-
-// --- Blinking Spirit ({0}: bounce self, CR 701.14) -------------------------
-
-describe("Blinking Spirit ({0}: return self to hand, CR 701.14)", () => {
-    it("returns itself to its owner's hand", () => {
-        const spirit = makeInstance(blinkingSpirit.id, {
-            id: "spirit",
-            controllerId: "p1",
-            ownerId: "p1",
-        });
-        const state = makeState({
-            players: [
-                makePlayer("p1", { battlefield: [spirit] }),
-                makePlayer("p2"),
-            ],
-        });
-        resolveActivated(state, spirit, "blinking-spirit-bounce");
-        expect(
-            state.players[0].battlefield.find((c) => c.id === "spirit")
-        ).toBeUndefined();
-        expect(
-            state.players[0].hand.find((c) => c.id === "spirit")
-        ).toBeDefined();
     });
 });
 
