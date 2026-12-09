@@ -22,10 +22,12 @@
 // must be the same keys in the same order, or the answer is read as none
 // (`mismatch`): an index into another list would propose another move.
 //
-// NO CURVE YET (issue #12048). The answer carries its confidence (contract 3),
-// but the store's fitted curve is not served: a remote proposal is read with
-// pull 0 and steers nothing. The shipped weight is 0, so play is unchanged;
-// the curve must reach this side before a remote proposal pulls.
+// THE CURVE RIDES IN THE ANSWER (contract 5, issue #12062). The service holds
+// the store's fitted curve when one fitted on exactly its entries was loaded
+// with them, and the answer carries its coefficients; the proposal's pull is
+// read off them here (`calibratedProposalOfAnswer`), exactly as the in-memory
+// Playbook over the same entries and curve reads it. No curve in the answer:
+// pull 0, the proposal is read and recorded only.
 //
 // AN UNCOVERED KIND IS AN ANSWER TOO (contract 4, ADR 0187 Amendment III): the
 // service read no entry because the store holds none of the question's move
@@ -35,7 +37,8 @@
 // Plain data on the wire (`PlaybookReply`), so it survives `postMessage`.
 
 import { moveKey } from "../../search";
-import { proposalOfAnswer, type PlaybookAnswer } from "./contract";
+import { calibratedProposalOfAnswer } from "./calibration";
+import type { PlaybookAnswer } from "./contract";
 import type { Playbook, PlaybookAbsence } from "./consult";
 
 /** What the page hands the search about the question it asked: the answer
@@ -82,7 +85,7 @@ export function remotePlaybook(reply: PlaybookReply): Playbook {
                 uncovered = reply.answer.uncovered.slice();
                 return null;
             }
-            return proposalOfAnswer(reply.answer);
+            return calibratedProposalOfAnswer(reply.answer);
         },
     };
 }

@@ -11,11 +11,18 @@ import {
     setRootDecisionSink,
     type RootDecisionRecord,
 } from "@convex/gre/ai/decisionTelemetry";
+import { playbookCurveOfStore } from "@convex/gre/ai/playbook/calibration";
 import { playbookReferenceAnswer } from "@convex/gre/ai/playbook/contract";
+import { inMemoryPlaybook } from "@convex/gre/ai/playbook/inMemory";
 import { playbookQuestionOf } from "@convex/gre/ai/playbook/question";
-import type { PlaybookReply } from "@convex/gre/ai/playbook/remote";
+import {
+    remotePlaybook,
+    type PlaybookReply,
+} from "@convex/gre/ai/playbook/remote";
+import { moveKey } from "@convex/gre/search";
 import {
     entryProposing,
+    fullPullCalibration,
     rootMoves,
     THREE_CREATURES,
 } from "@convex/gre/ai/playbook/__tests__/playbook.fixture";
@@ -57,6 +64,27 @@ const uncovering: PlaybookFetch = async (_url, init) => ({
     ok: true,
     json: async () =>
         playbookReferenceAnswer(JSON.parse(init.body), [MAY_PAY_ONLY]),
+});
+
+/** The store's curve, fitted on `[BEARS]` (its digest and catalogue), with
+ *  a pull strictly between 0 and 1 for a proposal at distance 0. */
+const CURVE_FILE = {
+    ...fullPullCalibration([BEARS]),
+    intercept: 0.25,
+    slope: 1,
+    candidatesSlope: -0.1,
+};
+
+/** A service holding `[BEARS]` and the curve fitted on them: it serves the
+ *  curve in its answer (contract 5, issue #12062). */
+const answeringWithCurve: PlaybookFetch = async (_url, init) => ({
+    ok: true,
+    json: async () =>
+        playbookReferenceAnswer(
+            JSON.parse(init.body),
+            [BEARS],
+            playbookCurveOfStore(CURVE_FILE, [BEARS])
+        ),
 });
 
 /** The service is stopped. */
@@ -170,6 +198,33 @@ describe("the remote Playbook, through the server", () => {
             uncovered: [...kinds].sort(),
         });
         expect(records[0].playbook?.absence).toBeUndefined();
+    });
+
+    // Issue #12062 — the service serves the store's curve, and the remote
+    // proposal pulls exactly what the in-memory Playbook over the same
+    // entries and curve pulls.
+    it("a service holding the store's curve: the remote proposal pulls as the in-memory one", async () => {
+        const reply = await ask(answeringWithCurve);
+        if (!reply?.answered) throw new Error("expected an answer");
+        expect(reply.answer.curve).not.toBeNull();
+        const { state, botId, moves } = rootMoves(THREE_CREATURES);
+        expect(moves.map(moveKey)).toEqual(reply.keys);
+        const question = { state, seatId: botId, moves };
+        const remote = remotePlaybook(reply).propose(question);
+        const local = inMemoryPlaybook([BEARS], 5, CURVE_FILE).propose(
+            question
+        );
+        expect(local?.pull).toBeGreaterThan(0);
+        expect(local?.pull).toBeLessThan(1);
+        expect(remote?.index).toBe(local?.index);
+        expect(remote?.pull).toBe(local?.pull);
+        // With no curve served, the same answer pulls nothing.
+        const bare = remotePlaybook({
+            ...reply,
+            answer: { ...reply.answer, curve: null },
+        }).propose(question);
+        expect(bare?.index).toBe(local?.index);
+        expect(bare?.pull).toBe(0);
     });
 
     it("an answer about other candidates is read as none (`mismatch`)", async () => {

@@ -37,6 +37,15 @@
 // It is a number in [0, 1]; the search multiplies it by the one scale left,
 // `EvalWeights.playbookRootWeight`, the pull at full confidence.
 //
+// THE CURVE BELONGS TO ONE STORE (issue #12062). A curve fitted on other
+// entries under-reads or over-reads this store's confidences, so a curve is
+// read only over the store it was fitted on: the calibration names its
+// entries by digest (`entriesSha256`, `playbookStoreDigest`) and its
+// catalogues, and `playbookCurveOfStore` hands out the curve only when both
+// match the entries at hand — otherwise none, and proposals pull nothing.
+// The service holds the curve the same way and serves it in its answer
+// (contract 5); the pull is read off it here, on Tolaria's side only.
+//
 // Pure, no engine import: the export's engine half and a script both read it.
 
 import type { PlaybookProposal } from "./consult";
@@ -48,11 +57,14 @@ import {
     moveKindOfKey,
     proposalOfAnswer,
     type PlaybookAnswer,
+    type PlaybookCurve,
 } from "./contract";
 import type { PlaybookEntry } from "./types";
+import { sha256Hex } from "../verdicts/sha256";
 
-/** The calibration layout this module writes. A reader refuses any other. */
-export const PLAYBOOK_CALIBRATION_SCHEMA = 1;
+/** The calibration layout this module writes. A reader refuses any other.
+ *  2 = the store's digest (`entriesSha256`, issue #12062). */
+export const PLAYBOOK_CALIBRATION_SCHEMA = 2;
 
 /** The ridge on the slopes of the fit (never on the intercept): enough to
  *  keep a small or separable store finite, too small to move a fit on
@@ -84,7 +96,56 @@ export type PlaybookCalibration = {
     counts: PlaybookCalibrationCounts;
     /** The catalogues the store's vectors were computed under. */
     catalogueVersions: string[];
+    /** The store the curve was fitted on (`playbookStoreDigest`). */
+    entriesSha256: string;
 };
+
+/** The digest of a store: SHA-256, hex, of every entry id in ascending
+ *  order (code-unit order, the byte order of the ASCII ids the export
+ *  writes), each followed by a newline. Two stores holding the same ids
+ *  share it; the service computes the same over the entries it indexed. */
+export function playbookStoreDigest(
+    entries: readonly Pick<PlaybookEntry, "id">[]
+): string {
+    const ids = entries
+        .map((e) => e.id)
+        .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    let text = "";
+    for (let i = 0; i < ids.length; i++) text += `${ids[i]}\n`;
+    return sha256Hex(text);
+}
+
+/** The catalogues a store's entries were computed under, sorted and
+ *  distinct. */
+export function playbookStoreCatalogues(
+    entries: readonly Pick<PlaybookEntry, "catalogueVersion">[]
+): string[] {
+    return [...new Set(entries.map((e) => e.catalogueVersion))].sort();
+}
+
+/** The curve `calibration` gives over `entries` (point 6 of the contract):
+ *  its coefficients and `k` when it was fitted on exactly these entries —
+ *  the same digest, the same catalogues — else `null`. */
+export function playbookCurveOfStore(
+    calibration: PlaybookCalibration | undefined,
+    entries: readonly PlaybookEntry[]
+): PlaybookCurve | null {
+    if (!calibration) return null;
+    if (calibration.entriesSha256 !== playbookStoreDigest(entries)) return null;
+    const catalogues = playbookStoreCatalogues(entries);
+    if (
+        calibration.catalogueVersions.length !== catalogues.length ||
+        calibration.catalogueVersions.some((c, i) => c !== catalogues[i])
+    ) {
+        return null;
+    }
+    return {
+        k: calibration.k,
+        intercept: calibration.intercept,
+        slope: calibration.slope,
+        candidatesSlope: calibration.candidatesSlope,
+    };
+}
 
 /** One entry asked back: its proposal's confidence, its candidate count, and
  *  whether the proposal was right. */
@@ -124,7 +185,10 @@ export function playbookFittedProbability(
  *  below chance, with fewer than two candidates, with no calibration, and
  *  under a curve that does not rise with the confidence. */
 export function playbookPull(
-    calibration: PlaybookCalibration | undefined,
+    calibration:
+        | Pick<PlaybookCurve, "intercept" | "slope" | "candidatesSlope">
+        | null
+        | undefined,
     confidence: number,
     candidates: number
 ): number {
@@ -135,12 +199,12 @@ export function playbookPull(
     return (p - chance) / (1 - chance);
 }
 
-/** The proposal `answer` makes, with the pull `calibration` gives it (0
- *  with none). */
+/** The proposal `answer` makes, with the pull the curve it carries gives it
+ *  (point 6; 0 with none). */
 export function calibratedProposalOfAnswer(
-    answer: PlaybookAnswer,
-    calibration: PlaybookCalibration | undefined
+    answer: PlaybookAnswer
 ): PlaybookProposal | null {
+    const calibration = answer.curve;
     const proposal = proposalOfAnswer(answer);
     if (!proposal) return null;
     return {
@@ -297,9 +361,8 @@ export function fitPlaybookCalibration(
                 answered: samples.length,
                 right: samples.filter((s) => s.right).length,
             },
-            catalogueVersions: [
-                ...new Set(entries.map((e) => e.catalogueVersion)),
-            ].sort(),
+            catalogueVersions: playbookStoreCatalogues(entries),
+            entriesSha256: playbookStoreDigest(entries),
         },
         samples,
     };
@@ -338,6 +401,15 @@ export function playbookCalibrationOfText(
     }
     if (typeof c.k !== "number" || !Number.isInteger(c.k) || c.k < 1) {
         throw new Error(`${name}: k is not a positive integer`);
+    }
+    if (typeof c.entriesSha256 !== "string") {
+        throw new Error(`${name}: no entriesSha256`);
+    }
+    if (
+        !Array.isArray(c.catalogueVersions) ||
+        !c.catalogueVersions.every((v) => typeof v === "string")
+    ) {
+        throw new Error(`${name}: catalogueVersions is not a list of strings`);
     }
     return c as PlaybookCalibration;
 }

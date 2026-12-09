@@ -14,6 +14,12 @@ import { describe, expect, it } from "vitest";
 import { BLADE_SCENARIOS } from "../../blade/registry";
 import { verdictFromScenario } from "../../verdicts/registrySource";
 import {
+    calibratedProposalOfAnswer,
+    fitPlaybookCalibration,
+    playbookCurveOfStore,
+    type PlaybookCalibration,
+} from "../calibration";
+import {
     changeCosineDistance,
     moveKindOfKey,
     playbookContractText,
@@ -75,18 +81,38 @@ function requestOfEntry(entry: PlaybookEntry) {
     );
 }
 
-function buildFixture(): PlaybookContractFixture {
+/** The fixture's curve (contract 5): the calibration file the export writes
+ *  for these entries — their digest, their catalogue, the counts of the
+ *  leave-one-out — with coefficients set so the first question's proposal
+ *  pulls more than nothing (three entries fit no rising curve). The
+ *  service stores it with the entries and serves it as `curve`. */
+function fixtureCalibration(
+    entries: readonly PlaybookEntry[]
+): PlaybookCalibration {
+    return {
+        ...fitPlaybookCalibration(entries, K).calibration,
+        intercept: 0.5,
+        slope: 0.75,
+        candidatesSlope: -0.25,
+    };
+}
+
+function buildFixture(): PlaybookContractFixture & {
+    calibration: PlaybookCalibration;
+} {
     const entries = ENTRY_LABELS.map(entryOfLabel);
+    const calibration = fixtureCalibration(entries);
+    const curve = playbookCurveOfStore(calibration, entries);
     const questions = [entries[0], entryOfLabel(UNCOVERED_LABEL)].map(
         (asked) => {
             const request = requestOfEntry(asked);
             return {
                 request,
-                answer: playbookReferenceAnswer(request, entries),
+                answer: playbookReferenceAnswer(request, entries, curve),
             };
         }
     );
-    return { entries, questions };
+    return { entries, calibration, questions };
 }
 
 const ENV: Record<string, string | undefined> =
@@ -129,6 +155,25 @@ describe("playbook contract fixture (ADR 0187)", () => {
         expect(answer.candidates.every((c) => c.support.length === 0)).toBe(
             true
         );
+    });
+
+    it("both answers carry the curve fitted on the fixture's own entries (contract 5)", () => {
+        const { entries, calibration, questions } = buildFixture();
+        const curve = playbookCurveOfStore(calibration, entries);
+        expect(curve).toEqual({
+            k: K,
+            intercept: 0.5,
+            slope: 0.75,
+            candidatesSlope: -0.25,
+        });
+        for (const { answer } of questions) expect(answer.curve).toEqual(curve);
+        // The first question's proposal pulls: what the remote side reads
+        // off the served curve, the in-memory side reads off the same one.
+        expect(
+            calibratedProposalOfAnswer(questions[0].answer)?.pull
+        ).toBeGreaterThan(0);
+        // A curve fitted on another store is not served.
+        expect(playbookCurveOfStore(calibration, entries.slice(1))).toBeNull();
     });
 });
 

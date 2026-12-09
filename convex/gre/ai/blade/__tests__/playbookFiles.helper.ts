@@ -12,7 +12,10 @@
 // `node:fs` is imported dynamically, as `verdict-search.spec.ts` writes its
 // report: the blade module graph is typed for the browser.
 
-import { playbookCalibrationOfText } from "../../playbook/calibration";
+import {
+    playbookCalibrationOfText,
+    playbookCurveOfStore,
+} from "../../playbook/calibration";
 import type { Playbook } from "../../playbook/consult";
 import { playbookEntriesOfFiles } from "../../playbook/entriesFile";
 import {
@@ -46,6 +49,14 @@ export async function playbookOfEnv(
               calibrationPath
           )
         : undefined;
+    // A curve is read only over the store it was fitted on (issue #12062):
+    // handed beside other entries it would pull nothing, silently — so a
+    // measurement refuses it instead.
+    if (calibration && playbookCurveOfStore(calibration, entries) === null) {
+        throw new Error(
+            `${calibrationPath} was fitted on another store than ${files.join(", ")}: list every entries file the export read (its --out and every --store), from the same export`
+        );
+    }
     return {
         playbook: inMemoryPlaybook(
             entries,
