@@ -289,3 +289,47 @@ shows the cost: shield first absorbs 2 damage whole, replacement first leaves
 - **The gate** counts every transient entry and every recipient-keyed shield,
   and counts protection on any permanent or player once (one event has one
   recipient).
+
+## Amendment VII — a cost payment is a unit of work (2026-12-09, issue #11935)
+
+Amendment V left costs outside a unit. A permanent sacrificed as a cost, a
+card discarded as a cost, life paid or a counter put on as a cost now ask the
+payer (CR 616.1: the controller of the sacrificed permanent, the owner of the
+card discarded from hand). A cost is paid in one go once every payment is
+chosen (CR 601.2h, 602.2b), so a commit that pays it is probed on a clone and
+suspends before anything is paid (`runCostPaymentUnit`,
+`gre/costPaymentUnit.ts`). The gate is the rewrite and subject gates together
+(`costReplacementChoicePossible`).
+
+- **One resume value, three commits.** The answer resumes `resume: "cost"`,
+  and `GameState.suspendedCostPayment` names what it re-runs: the deferred
+  activation commit from `pendingActivation`, the deferred cast commit from
+  `pendingCast`, or the attack declaration's land-sacrifice tax (CR 508.1j)
+  from the completed `combat.pendingAttackSacrifice`. It also keeps the player
+  who held priority when the commit was entered, so the re-run passes the
+  commit's own priority check, and a generic-mana spend order the player
+  already answered (CR 601.2g), so it is not asked again.
+- **An immediate commit parks.** `activateAbilityOnState`'s inline branch,
+  `finalizeTargetSelection`'s inline spell and ability branches and
+  `announceCast`'s inline and alternative-cost branches keep nothing a
+  suspension could re-run them from. When the cost has a leg that raises a
+  replacement event (a sacrifice, a discard, life, a counter put on) and the
+  gate is up, they park on `pendingActivation` or `pendingCast` and commit at
+  once through the deferred unit
+  (`activationCostMayOweReplacementOrder`, `castCostMayOweReplacementOrder`).
+  A parked commit may ask the CR 601.2g generic-mana choice the inline branch
+  would have settled itself. A loyalty ability never parks: its cost is
+  loyalty counters (CR 606.4), which the engine moves without an event.
+- **Inside a unit, no probe.** A commit run inside a resolution (a cast made
+  during resolution) belongs to that unit. While another unit waits on its
+  answers, a commit runs without a session and keeps the conservative order,
+  so the picks already committed are not cleared.
+- **The Bot's search cannot owe one.** `applyMove`, the search's cast
+  sandbox (`applyCastSacrificeVictims`) and `applyMoveInSearch` never open a
+  session (Decision 4): their payments keep the conservative order.
+- **Still outside.** A mana ability's own sacrifice paid inline
+  (`activateFixedSacrificeManaAbility`, `tapSourceIntoPayment`, `tapUntap` in
+  `game.ts`) and a cost paid inside a choice answer (the may-pay answer,
+  Zur's Weirding's life, a land's entry pay choice) keep the conservative
+  order. That work is issue #12137, which the `tracked-by` marker in
+  `gre/replacements.ts` now names.

@@ -409,7 +409,7 @@ describe("CR 601.2h / 616.1 — the deferred cast commit pays its additional sac
     });
 });
 
-describe("CR 508.1g / 616.1 — the attack declaration's sacrifice tax is a unit", () => {
+describe("CR 508.1j / 616.1 — the attack declaration's sacrifice tax is a unit", () => {
     // Flooded Woodlands taxes p1's green attacker one land; p1's only land
     // carries its own shuffle clause, and p2 controls Rest in Peace.
     const LAND = optionId("land", "test-shuffle-land-shuffle");

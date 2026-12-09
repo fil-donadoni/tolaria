@@ -302,7 +302,7 @@ export function applyAttackSacrificeTaxAndFinalize(state: GameState): boolean {
     return false;
 }
 
-/** CR 508.1g / 616.1 (ADR 0190) — pays the completed land-sacrifice tax
+/** CR 508.1j / 616.1 (ADR 0190) — pays the completed land-sacrifice tax
  *  waiting on `combat.pendingAttackSacrifice` and finalizes the declaration.
  *  The payment is a cost, so it is a unit of work for the replacement-order
  *  seam: a sacrificed land whose graveyard-bound replacements owe the
