@@ -102,9 +102,11 @@ refusals per source, the census, and one line per refused entry naming the
 entry it cannot be told apart from:
 
 ```
-  separability gate at ε = 14 over 3378 entries (1400 from --store files): kept 2852, refused 526 (151 judgements) — must-tier 507, owner 19
-    declared pair, discriminant step: 12 judgements, 44 entries
-    undeclared: 120 judgements, 430 entries
+  separability gate at ε = 14 over 3384 entries (1400 from --store files): kept 2851, refused 533 (153 judgements) — must-tier 514, owner 19
+    declared pair, discriminant card: 27 judgements, 102 entries
+    …
+    undeclared: 82 judgements, 316 entries
+    owner × owner: 19 judgements, 19 entries
 ```
 
 **The census** counts each refused judgement once, under its nearest
@@ -112,9 +114,10 @@ opponent. A row named by a Discriminant kind holds the `must` judgements
 whose nearest opponent is the other half of their declared Minimal Pair;
 `undeclared` holds those refused by a `must` position no pair links them to;
 any other row names the two sources, the refused one first. A half is refused
-only if the other half opposes it in turn, which is the usual case. Each row is something the
-Generated Vector does not see. When a feature lands and a pair separates, the
-next export admits it with no other step.
+only if the other half opposes it in turn, which is the usual case. Each row
+is something the Generated Vector does not see. When a feature lands and a
+pair separates, the next export admits it with no other step. (The example is
+the export of `docs/research/playbook-confidence-pull.md` § 9.)
 
 **ε is a constant** (`PLAYBOOK_SEPARABILITY_EPSILON`), fixed on the store and
 never on an exam Verdict nor on the held-out fifth: the distance from a `must`

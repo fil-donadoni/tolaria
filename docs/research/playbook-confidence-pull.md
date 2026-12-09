@@ -38,6 +38,11 @@ under the calibrated pull and under the near-tie alternative?
   `playbookRootWeight` and `playbookNearTie` stay 0. **§ 8: with the `must`
   source in the store the curve no longer rises with the confidence, the
   pull is 0 at every scale, and there is no scale to tare** (issue #12169).
+- **§ 9: three rules bring the slope back (+0.330 on game questions)**: a
+  separability gate at export, one vote per unit, a curve fitted on game
+  questions (issue #12172). On the held-out fifth the calibrated pull at
+  scale 1 turns 2 of 184 red, both on proposals supported by `must` entries
+  alone.
 
 ## 1. What was built
 
@@ -348,3 +353,244 @@ rung is the held-out fifth.
 Record the result and move on: the scale is not tared on this store,
 `playbookRootWeight` stays 0, and issue #12169 finds why the `must` source
 flattens the curve.
+
+## 9. Why the curve went flat, and the three rules (issues #12169 and #12172)
+
+### 9.1 Why: the `must` questions, and only them
+
+> **Measured at** `930baa949` on 2026-12-09, Rome, read-only, over the store
+> of § 8 (3,378 entries, catalogues `2bf496947409a536` and
+> `ea111402759e5bb5`), by the session of issue #12051. Contract 5: neighbours
+> read by entry, every entry asked back.
+
+**The flat curve comes from the `must` questions alone.** Leave-one-out over
+the whole store, split by the source of the entry asked:
+
+| asked                       |     n | right | slope on `ln(confidence)` | median confidence | right by confidence fifth, low → high |
+| --------------------------- | ----: | ----: | ------------------------: | ----------------: | ------------------------------------- |
+| every entry                 | 3,370 | 48.2% |                    −0.009 |             0.062 | 43 / 47 / 52 / 56 / 43%               |
+| owner                       |    77 | 41.6% |                    +0.294 |             0.069 | 38 / 33 / 47 / 53 / 38%               |
+| synthetic                   | 1,400 | 47.6% |                    +0.302 |             0.017 | 42 / 47 / 42 / 44 / 62%               |
+| `must` tier (with variants) | 1,893 | 49.0% |                    −0.148 |             0.139 | 52 / 50 / 52 / 52 / 39%               |
+
+More entries of the same kind do not raise the slope: without the `must`
+source it reads +0.42 / +0.24 / +0.40 / +0.26 at 25 / 50 / 75 / 100% of the
+games.
+
+**A `must` question is supported by `must` entries only, and the nearer the
+supporter, the more often it holds the opposite answer.** Of 1,893 `must`
+questions, the proposal's nearest supporter is a `must` entry in every one. By
+confidence fifth:
+
+| fifth | wrong / right | wrong whose supporter is the declared Minimal Pair partner | median supporter distance (wrong) |
+| ----- | ------------- | ---------------------------------------------------------: | --------------------------------: |
+| 1     | 183 / 196     |                                                          4 |                                45 |
+| 2     | 188 / 190     |                                                         14 |                                29 |
+| 3     | 184 / 195     |                                                         45 |                                19 |
+| 4     | 180 / 198     |                                                         74 |                                 9 |
+| 5     | 230 / 149     |                                                         93 |                                 2 |
+
+The `must` tier is built of contrasts: one board, the opposite answer for one
+detail. Besides the declared pairs (`pairOf`), many undeclared ones have the
+same shape ("keep mana open: casts Impulse at the opponent's end step"
+against "holds Impulse in its own main"), down to distance 0 ("free damage
+into a tapped board" against "free attack: holds a blocker back against a
+lethal crack-back"). The Generated Vector does not see the detail that
+decides.
+
+**In real games the `must` entries hardly appear.** On the 177 exam Verdicts,
+asked at the Verdict's candidates, the proposal's nearest supporter is
+synthetic on 132 (62 right), the owner's on 33 (15 right), `must` on 12 (7
+right); 26 questions read at least one `must` supporter. So the curve the
+pull needs in play is the one over game questions. (This is the only table
+here that reads exam Verdicts, and nothing was fitted or chosen on it.)
+
+**A first probe of a gate restored the curve, the `must` questions first.**
+It dropped every entry whose leave-one-out proposal was wrong from a
+neighbour within ε (a `must` position with its variants; repeated until
+stable):
+
+|         | `must` entries kept | slope, all | slope, `must` questions | `must` questions right |
+| ------- | ------------------: | ---------: | ----------------------: | ---------------------: |
+| no gate |               1,901 |     −0.009 |                  −0.148 |                  49.0% |
+| ε = 10  |               1,510 |     +0.291 |                  +0.479 |                  57.3% |
+| ε = 25  |               1,157 |     +0.630 |                  +1.217 |                  69.9% |
+
+These slopes are inflated: that probe selected on the outcome the curve is
+fitted on. The gate that was built (§ 9.2) does not read a proposal.
+
+The catalogue mix, § 8's other suspect, is not the cause: the owner's and the
+Synthetic questions keep their slope in the same store.
+
+### 9.2 The three rules (owner's choice, 2026-12-09; ADR 0187 Amendment V)
+
+No rule reads the source of an entry to decide its pull.
+
+1. **A separability gate at every export**
+   (`convex/gre/ai/playbook/separability.ts`). An entry is refused when an
+   entry of another unit stands within ε of it and opposes it: asked the
+   entry's own question, the other supports none of its right moves. One
+   pass over every entry offered, refused ones included; a `must` position
+   is refused with its variants, a game only by the decision.
+2. **One vote per unit** (contract 6). The reference answer reads the `k`
+   nearest units, each by its nearest entry. Private-repository PR
+   #14 (merge `8afc040`).
+3. **The curve is fitted on game questions**: the owner's and the Synthetic
+   entries asked back against the whole store. A `must` entry is never
+   asked.
+
+### 9.3 The export under the three rules
+
+> **Measured at** `7db1ebfe8` on 2026-12-09, Rome, on the MacBook (Apple M1
+> Pro, shared with other sessions, load average 60–190). `bun run
+playbook:export -- --store ~/playbook-runs/synthetic-1-v6/entries.jsonl`
+> (no `--rulings`), catalogues `2bf496947409a536` and `ea111402759e5bb5`. The
+> export took 3 h 39 min. Curve digest `entriesSha256` `87682fba…bf99`. The
+> ε table was read afterwards from the entries the export offered to the gate
+> (`PLAYBOOK_EXPORT_OFFERED`) by
+> `docs/research/scripts/playbook-confidence-pull/separability-probe.ts`, at
+> `7aa5ad9ae`; its census fix changes no count here.
+
+**ε = 14, chosen on the store alone.** A `must` position enters with three
+variants of itself that keep its answer: the same board with another life
+total, another hand, one more land. Their distance from the position they
+vary is the scale at which the Generated Vector moves without the judgement
+moving:
+
+| variant |   n | median | p99 | max |
+| ------- | --: | -----: | --: | --: |
+| `life`  | 453 |      6 |   6 |   6 |
+| `hand`  | 472 |     14 |  30 |  46 |
+| `land`  | 489 |      5 |   5 |   7 |
+
+ε is the largest of the three typical distances, the `hand` variant's 14: two
+entries no farther apart than a position is from its own variant, and holding
+opposite answers, are one position to the vector. No exam Verdict and no
+held-out position was read to choose it, and no slope either: the table below
+was read after the choice.
+
+**The gate.** 3,384 entries offered (77 owner, 1,907 `must` with variants,
+1,400 Synthetic); 2,851 kept, 533 refused in 153 judgements: 514 `must`
+entries, 19 owner, no Synthetic.
+
+| census row                             | judgements | entries |
+| -------------------------------------- | ---------: | ------: |
+| declared pair, Discriminant `card`     |         27 |     102 |
+| declared pair, Discriminant `other`    |          8 |      32 |
+| declared pair, Discriminant `step`     |          8 |      32 |
+| declared pair, Discriminant `life`     |          4 |      14 |
+| declared pair, Discriminant `stack`    |          3 |      11 |
+| declared pair, Discriminant `sequence` |          2 |       7 |
+| undeclared (two `must` positions)      |         82 |     316 |
+| owner × owner                          |         19 |      19 |
+
+52 of the 134 refused `must` judgements are halves of a declared Minimal
+Pair; 82 oppose a `must` position no pair links them to. Each row is a
+detail the Generated Vector does not see.
+
+**The curve**, on 1,458 game questions (58 owner, 1,400 Synthetic) asked
+against the 2,851 kept entries (535 units), 695 right:
+
+`p = σ(2.145 + 0.330·ln(confidence) − 0.791·ln(candidates))`
+
+| confidence fifth | right     | fitted | pull above chance |
+| ---------------- | --------- | -----: | ----------------: |
+| 0.00–0.00906     | 126 / 291 |  36.3% |              5.8% |
+| 0.00906–0.0138   | 129 / 292 |  44.0% |             12.1% |
+| 0.0138–0.0189    | 133 / 291 |  46.3% |             16.9% |
+| 0.0189–0.0307    | 122 / 292 |  50.1% |             22.0% |
+| 0.0307–0.410     | 185 / 292 |  58.5% |             33.4% |
+
+The slope is +0.330, against § 8's −0.009 and § 2's 0.26: the curve rises
+again, and the pull is no longer 0.
+
+| split                         |     n | right |  slope | right by confidence fifth, low → high |
+| ----------------------------- | ----: | ----: | -----: | ------------------------------------- |
+| asked of owner                |    58 | 48.3% |  1.238 | 27 / 33 / 55 / 33 / 92%               |
+| asked of Synthetic            | 1,400 | 47.6% |  0.319 | 44 / 43 / 46 / 42 / 63%               |
+| nearest supporter `must` tier |    18 | 38.9% | −1.968 | 100 / 0 / 33 / 75 / 0%                |
+| nearest supporter owner       |    91 | 50.5% |  0.387 | 50 / 28 / 44 / 56 / 74%               |
+| nearest supporter Synthetic   | 1,349 | 47.6% |  0.332 | 42 / 44 / 46 / 42 / 63%               |
+
+The owner's 58 questions and the 18 answered by a `must` supporter are too
+few to read a slope from; the Synthetic rows carry the fit. In both the rise
+sits in the top fifth: below a confidence of about 0.03 a proposal is right
+42–46% of the time whatever its confidence.
+
+**What each rule moved**, on the same offered entries:
+
+| store                                    | entries kept | refused (judgements) | game questions | slope, game questions | `must` questions right | slope, `must` questions |
+| ---------------------------------------- | -----------: | -------------------: | -------------: | --------------------: | ---------------------: | ----------------------: |
+| § 8: by entry, every entry asked         |        3,378 |                    — |              — |                −0.009 |                  49.0% |                  −0.148 |
+| rules 2 and 3, no gate                   |        3,384 |                    0 |          1,477 |                +0.217 |                  49.9% |                  −0.142 |
+| gate at ε = 0 (identical positions only) |        3,316 |              68 (18) |          1,477 |                +0.218 |                  51.3% |                  −0.004 |
+| ε = 6                                    |        3,124 |             260 (75) |          1,467 |                +0.306 |                  56.5% |                  +0.302 |
+| **ε = 14**                               |    **2,851** |        **533 (153)** |      **1,458** |            **+0.330** |              **59.9%** |              **+0.534** |
+| ε = 25                                   |        2,428 |            956 (270) |          1,447 |                +0.327 |                  63.5% |                  +0.848 |
+| ε = 46                                   |        1,771 |          1,613 (493) |          1,375 |                +0.407 |                  68.8% |                  +1.079 |
+
+(§ 8's row is the whole-store curve, not a game-question slope. The `must`
+questions are never fitted; they are asked here only to show what the gate
+does to them.)
+
+- Rules 2 and 3 alone take the slope from −0.009 to +0.217.
+- The gate adds the rest, and by ε = 6 most of it. Between 6 and 25 the
+  game-question slope does not move (0.306 / 0.330 / 0.327): the choice of ε
+  in that range decides how much of the `must` tier teaches, not the curve.
+- A wider gate keeps buying `must` questions answered right, at the price of
+  the tier: ε = 25 refuses 926 `must` entries, ε = 46 refuses 1,511 and
+  starts on the Synthetic entries.
+
+### 9.4 The held-out fifth under `playbook-calibrated-scale-1`
+
+> **Measured at** `7aa5ad9ae` on 2026-12-09, Rome, same machine.
+> `BLADE_MUST_SIDE=held-out bun run test:blade`, alone and then with
+> `BLADE_PLAYBOOK=<export>` (the one file of § 9.3),
+> `BLADE_PLAYBOOK_CALIBRATION=<export>.calibration.json` and
+> `BLADE_VARIANT=playbook-calibrated-scale-1`.
+
+| arm                                         | passed | red | skipped |
+| ------------------------------------------- | -----: | --: | ------: |
+| the Brain alone                             |    184 |   0 |      21 |
+| calibrated pull at scale 1, the § 9.3 store |    182 |   2 |      21 |
+
+§ 8's 0 red under this arm was the Brain alone (a pull of 0). This is the
+first run where the held-out fifth is pulled. Both reds are red on all five
+seeds and green under the Brain alone. Each was read again with no search:
+the proposal on the entry's root, its pull, the entries behind it.
+
+| entry                                                          | proposal                  | meets it | nearest | confidence | pull | candidates | supporters            |
+| -------------------------------------------------------------- | ------------------------- | -------- | ------: | ---------: | ---: | ---------: | --------------------- |
+| reanimation: Reanimate takes the target its life can pay for   | pass                      | no       |      14 |      0.122 | 0.46 |          3 | 4, all `must` (14–60) |
+| as-enters choice: takes the haste when attacking now is lethal | resolution choice, accept | no       |      47 |      0.040 | 0.26 |          2 | 5, all `must` (47–58) |
+
+- **Reanimate: a near `must` hold from another position.** Four `must`
+  entries propose the pass, each matching it exactly, the nearest at 14: the
+  variant scale, so by rule 1 an opposing entry. The gate could not refuse
+  it: the position it opposes is held out, and the gate reads the store
+  alone.
+- **The as-enters choice: a far proposal on a loose match.** The nearest
+  supporter is 47 away and no supporter's move matches the candidate closely
+  (change distance 0.65–2.0). The pull is still 0.26.
+- **Both pulls come off a curve the supporters were not fitted on.** Every
+  supporter is a `must` entry. The curve is fitted on game questions, where
+  a confidence above 0.03 is the top fifth and a `must` supporter is the
+  nearest in 18 of 1,458. A `must` question asked of `must` entries reaches
+  these confidences routinely (§ 9.1's median of 0.139) and is right 59.9% of
+  the time after the gate (§ 9.3). Rule 3 keeps the flat `must` questions out
+  of the fit; it does not make the fitted curve describe them.
+
+### 9.5 For the owner
+
+- The three rules did what they were chosen for: the curve rises again
+  (+0.330), and no rule reads a source to decide a pull.
+- **Scale 1 is not clean on the held-out fifth: 2 red of 184**, both
+  proposals supported by `must` entries alone, both green under the Brain
+  alone. No scale is tared here; `playbookRootWeight` stays 0 in the shipped
+  vector.
+- What the two reds leave open, for a ruling and not decided here: whether
+  the `must` proposals need their own reading of the confidence (the curve
+  is fitted where they hardly appear), or the tare simply stops below the
+  scale that turns them red.
+- No exam Verdict was read to fit, to choose ε or to choose a rule. § 9.1's
+  one exam table chose nothing.

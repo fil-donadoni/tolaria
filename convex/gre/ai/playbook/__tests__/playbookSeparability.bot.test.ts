@@ -5,7 +5,6 @@
 
 import { describe, expect, it } from "vitest";
 import {
-    PLAYBOOK_SEPARABILITY_EPSILON,
     playbookOpposes,
     playbookSeparabilityGate,
     separabilityCensus,
@@ -64,10 +63,6 @@ function entry(
 const ids = (entries: readonly PlaybookEntry[]) => entries.map((e) => e.id);
 
 describe("the separability gate (issue #12172)", () => {
-    it("the shipped ε is the variant scale", () => {
-        expect(PLAYBOOK_SEPARABILITY_EPSILON).toBe(14);
-    });
-
     it("an entry opposes another when it supports none of its right moves", () => {
         expect(playbookOpposes(entry("a", 10, 0), entry("b", 10, 1))).toBe(
             true
