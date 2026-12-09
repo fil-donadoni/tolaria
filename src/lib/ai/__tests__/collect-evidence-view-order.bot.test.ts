@@ -55,7 +55,11 @@ function parkedEvidenceCast(): PendingCast {
         cardInstanceId: "spell",
         manaCost: { generic: 1 },
         tappedLandIds: [],
-        exileFromGraveyardChoice: { count: 0, minTotalManaValue: 1 },
+        exileFromGraveyardChoice: {
+            count: 0,
+            minTotalManaValue: 1,
+            excludeInstanceId: "spell",
+        },
     };
 }
 
