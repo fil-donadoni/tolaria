@@ -41,6 +41,11 @@ import { resolveArtPrintId } from "~/lib/tokenArt";
 // Over-promotion also costs memory (issue #6940): at ~240 cards Chrome
 // exhausts its tile budget and EVICTS layers, which paints as blank slots.
 // `unbounded-card-surfaces-contained-layer.test.tsx` holds the mode.
+// Faces whose real art has loaded once in this page. A remount
+// of the image — an Equipment moving into its host's cluster — starts with
+// `loaded` unset and would flash the spinner over an already-cached source.
+const loadedFaces = new Set<string>();
+
 const CONTAINED_LAYER: React.CSSProperties = { contain: "paint" };
 
 type CardImageProps = {
@@ -103,7 +108,7 @@ function CardImageImpl({
 }: CardImageProps) {
     const cardInstance = isCardInstance(card) ? card : undefined;
     const defId = getDefId(card);
-    const [loaded, setLoaded] = useState(false);
+    const [loadedHere, setLoaded] = useState(false);
     const tokenPrints = useTokenPrints();
     // A face-down object (CR 708.2 permanent/spell, CR 406.3 exiled card)
     // renders a FACE-DOWN FACE for every viewer, its controller included —
@@ -172,6 +177,8 @@ function CardImageImpl({
     // The hook owns the WebP → jpg fallback too, keyed to the image id so a
     // memo-retained component that switches identity re-tries for the new
     // card instead of inheriting the previous card's failure.
+    const faceKey = imageId ? `${imageId}:${face}` : null;
+    const loaded = loadedHere || (faceKey !== null && loadedFaces.has(faceKey));
     const { slotRef, attrs, onError, onLoad } =
         usePrintedFaceSource<HTMLDivElement>({
             imageId,
@@ -181,7 +188,10 @@ function CardImageImpl({
             // A lazy grid fetches art as it scrolls into view; its bitmap is
             // made on the same terms, once the slot nears the viewport.
             lazy,
-            onLoad: () => setLoaded(true),
+            onLoad: () => {
+                if (faceKey) loadedFaces.add(faceKey);
+                setLoaded(true);
+            },
             onExhausted: () => setLoaded(true),
         });
     return (
