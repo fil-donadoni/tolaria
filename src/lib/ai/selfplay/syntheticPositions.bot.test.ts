@@ -9,7 +9,10 @@ import { PRESET_DECKS } from "@convex/deckPresets";
 import { playbookSideOfGame } from "@convex/gre/ai/playbook/split";
 import { deckToPlayerInput } from "./decks";
 import {
+    countDecision,
+    emptySyntheticTallies,
     maskOpponentHands,
+    NO_MOVE_KIND,
     playSyntheticGame,
     syntheticGameIdOf,
     type SyntheticDeck,
@@ -85,32 +88,34 @@ describe("Synthetic Verdict positions (issue #11346)", () => {
             )
         ).toBe(true);
     });
+});
 
-    it("counts every decision under the kind of the move played (issue #12173)", () => {
-        const outcome = playSyntheticGame(gameOnSide("playbook"));
-        const tallies = Object.values(outcome.byKind);
-        // Every decision is counted once, under one kind.
-        expect(tallies.reduce((n, t) => n + t.decisions, 0)).toBe(
-            outcome.decisions
-        );
-        // A decision is either a position or a skip — never both, never
-        // neither — and the per-kind skips sum to the game's.
-        for (const t of tallies) {
-            const skips = Object.values(t.skipped).reduce((n, k) => n + k, 0);
-            expect(t.positions + skips).toBe(t.decisions);
-        }
-        const skipped: Record<string, number> = {};
-        for (const t of tallies) {
-            for (const [why, n] of Object.entries(t.skipped)) {
-                skipped[why] = (skipped[why] ?? 0) + n;
-            }
-        }
-        expect(skipped).toEqual(outcome.skipped);
-        if (outcome.decided) {
-            expect(tallies.reduce((n, t) => n + t.positions, 0)).toBe(
-                outcome.positions.length
-            );
-        }
-        expect(outcome.decisions).toBeGreaterThan(0);
+describe("decisions per move kind (issue #12173)", () => {
+    it("counts each decision once, under its kind, as a position or one skip", () => {
+        const t = emptySyntheticTallies();
+        countDecision(t, "submit-target", "stack-not-lowerable", [
+            { field: "wasKicked" },
+            { field: "kickerPayments" },
+        ]);
+        countDecision(t, "submit-target", "single-candidate");
+        countDecision(t, "pass", "position");
+        countDecision(t, "pass", "position");
+        countDecision(t, NO_MOVE_KIND, "no-move");
+        expect(t.byKind).toEqual({
+            "submit-target": {
+                decisions: 2,
+                positions: 0,
+                skipped: { "stack-not-lowerable": 1, "single-candidate": 1 },
+                blockers: { wasKicked: 1, kickerPayments: 1 },
+            },
+            pass: { decisions: 2, positions: 2, skipped: {} },
+            none: { decisions: 1, positions: 0, skipped: { "no-move": 1 } },
+        });
+        // The game's own skips are the per-kind skips summed.
+        expect(t.skipped).toEqual({
+            "stack-not-lowerable": 1,
+            "single-candidate": 1,
+            "no-move": 1,
+        });
     });
 });
