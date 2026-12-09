@@ -161,6 +161,7 @@ import {
     animatePermanentAsCreature,
     applyKeywordCounterGrant,
     beginApplyingStaticEffects,
+    buildSelfCastTriggerItem,
     createTokenPermanents,
     exileFaceDownCard,
     getOpponentId,
@@ -2634,6 +2635,44 @@ function seedDeclaredStack(
         }
     };
 
+    /** CR 405.1 / 702.85a — the SPELL a stack-sourced trigger names, which
+     *  must already be seeded BELOW it (a trigger goes on the stack above its
+     *  spell), present the entry's `name`, and be a spell rather than another
+     *  ability: only a spell's cast trigger functions from the stack. */
+    const stackSourceSpell = (
+        entry: ScenarioStackItem,
+        index: number
+    ): StackItem => {
+        const at = entry.source!.index;
+        if (entry.sourceSeat !== undefined || entry.sourceNth !== undefined) {
+            throw new Error(
+                `buildStateFromScenario: stack index ${index} is a "trigger" naming its source both on the stack and by sourceSeat / sourceNth.`
+            );
+        }
+        if (at >= index) {
+            throw new Error(
+                `buildStateFromScenario: stack index ${index} is a trigger sourced from index ${at}, which is not already on the stack — a reference points LOWER than its own index (CR 405.1).`
+            );
+        }
+        const spell = state.stack[at];
+        if (
+            !spell ||
+            spell.abilityId !== undefined ||
+            spell.triggeredAbilityId !== undefined ||
+            keywordTriggerOf(spell) !== undefined
+        ) {
+            throw new Error(
+                `buildStateFromScenario: stack index ${index} is a trigger sourced from index ${at}, which is not a spell (CR 702.85a — a cast trigger's source is its spell).`
+            );
+        }
+        if (presentedName(spell) !== entry.name) {
+            throw new Error(
+                `buildStateFromScenario: stack index ${index} is a "${entry.name}" trigger sourced from index ${at}, which is "${presentedName(spell)}".`
+            );
+        }
+        return spell;
+    };
+
     const base = state.stack.length;
     items.forEach((entry, index) => {
         const casterId = seatPlayer(entry.controller).id;
@@ -2693,13 +2732,6 @@ function seedDeclaredStack(
                     `buildStateFromScenario: stack index ${index} is a "trigger" with no ${entry.abilityId ? "event" : "abilityId"}.`
                 );
             }
-            const sourceSeat = seatPlayer(entry.sourceSeat ?? entry.controller);
-            const source = pick(
-                sourceSeat.battlefield,
-                entry.name,
-                entry.sourceNth ?? 0,
-                `the source of stack index ${index}`
-            );
             // CR 603.2 — the event is rebuilt BEFORE the item, because the
             // item carries it: an id in it is resolved against the board and
             // the stack as they now stand.
@@ -2708,6 +2740,33 @@ function seedDeclaredStack(
                 player: (seat) => seatPlayer(seat).id,
                 target: (target) => resolveTarget(target, index),
             });
+            if (entry.source !== undefined) {
+                // CR 702.85a — a cast trigger whose source is its
+                // own SPELL, already seeded below it on the rebuilt stack.
+                const spell = stackSourceSpell(entry, index);
+                state.stack.push({
+                    ...buildSelfCastTriggerItem(
+                        spell,
+                        currentAbilityId(entry.abilityId),
+                        event,
+                        allocInstanceId(state)
+                    ),
+                    castById: casterId,
+                    ...(targets !== undefined ? { targets } : {}),
+                    ...(entry.x !== undefined ? { chosenX: entry.x } : {}),
+                    ...(entry.castOffSorceryTiming
+                        ? { castOffSorceryTiming: true }
+                        : {}),
+                });
+                return;
+            }
+            const sourceSeat = seatPlayer(entry.sourceSeat ?? entry.controller);
+            const source = pick(
+                sourceSeat.battlefield,
+                entry.name,
+                entry.sourceNth ?? 0,
+                `the source of stack index ${index}`
+            );
             // The engine's own trigger primitive, never a hand-built item —
             // the same argument the activated branch makes above: CR 113.7a's
             // fresh id with `triggerSourceId` pinned to the source, the
@@ -5243,6 +5302,33 @@ function eventFieldRefusalReason(event: GameEvent, field: string): string {
  * every item AND every field individually, because "which field blocked us,
  * how often" is the number that decides which capability to build next.
  */
+/** Where a trigger's source sits when it is on neither the battlefield nor
+ *  the stack — the words a refusal note names it by (a departed source,
+ *  CR 603.10a), or "in no zone" for an object that ceased to exist
+ *  (CR 111.7). */
+function triggerSourceZone(
+    state: GameState,
+    sourceId: string | undefined
+): string {
+    if (sourceId === undefined) return "unrecorded";
+    const zoneWords = [
+        ["graveyard", "in a graveyard"],
+        ["exile", "in exile"],
+        ["hand", "in a hand"],
+        ["library", "in a library"],
+    ] as const;
+    const playerList = state.players;
+    for (let i = 0; i < playerList.length; i++) {
+        for (let j = 0; j < zoneWords.length; j++) {
+            const [zone, words] = zoneWords[j];
+            if (playerList[i][zone].some((c) => c.id === sourceId)) {
+                return words;
+            }
+        }
+    }
+    return "in no zone";
+}
+
 function lowerStack(
     state: GameState,
     spec: ScenarioSpec,
@@ -5334,6 +5420,58 @@ function lowerStack(
                     : "spell"
         }`;
 
+        let source: CardInstanceState | undefined;
+        let sourceBattlefield: CardInstanceState[] | undefined;
+        let sourceSeat: "me" | "opp" | undefined;
+        // CR 113.7a — an activated ability's stack item borrows its source
+        // permanent's own battlefield id, which is what makes the source
+        // findable at all. A TRIGGER's item id is fresh instead, and the
+        // source rides in `triggerSourceId` — the engine's own rule, read
+        // here rather than guessed.
+        const sourceId = isAbility ? item.id : item.triggerSourceId;
+        if (isClone) {
+            const playerList = state.players;
+            for (let i = 0; i < playerList.length; i++) {
+                const player = playerList[i];
+                const found = player.battlefield.find((c) => c.id === sourceId);
+                if (!found) continue;
+                source = found;
+                sourceBattlefield = player.battlefield;
+                sourceSeat = seatOf(player.id);
+                break;
+            }
+        }
+        // CR 702.85a — a cast trigger functions only while its SPELL
+        // is on the stack, and is sourced from that spell, put on the stack
+        // above it. The engine builds the item as a spread of the spell
+        // (`buildSelfCastTriggerItem`), so the expected item — that primitive
+        // applied to the spell as it now stands — is what the residue scan
+        // excuses and what the drift comparison below checks against.
+        const stackSourceIndex =
+            isTrigger && !source && sourceId !== undefined
+                ? state.stack.findIndex((s) => s.id === sourceId)
+                : -1;
+        const stackSourceSpell =
+            stackSourceIndex !== -1 && stackSourceIndex < index
+                ? state.stack[stackSourceIndex]
+                : undefined;
+        const selfCastExpected =
+            stackSourceSpell &&
+            stackSourceSpell.abilityId === undefined &&
+            stackSourceSpell.triggeredAbilityId === undefined &&
+            keywordTriggerOf(stackSourceSpell) === undefined
+                ? (buildSelfCastTriggerItem(
+                      stackSourceSpell,
+                      item.triggeredAbilityId!,
+                      // Carried by the entry, never compared; a missing one
+                      // is refused by name below.
+                      item.triggerEvent as NonNullable<
+                          StackItem["triggerEvent"]
+                      >,
+                      item.id
+                  ) as unknown as Record<string, unknown>)
+                : undefined;
+
         const carried = (k: string): boolean =>
             keyword
                 ? STACK_KEYWORD_TRIGGER_KEYS.has(k) ||
@@ -5341,7 +5479,9 @@ function lowerStack(
                 : STACK_ITEM_ALLOWLIST.has(k) ||
                   (!isClone && STACK_SPELL_ALLOWLIST.has(k)) ||
                   (isClone && STACK_ABILITY_CLONE_KEYS.has(k)) ||
-                  (isTrigger && STACK_TRIGGER_ALLOWLIST.has(k));
+                  (isTrigger && STACK_TRIGGER_ALLOWLIST.has(k)) ||
+                  (selfCastExpected !== undefined &&
+                      selfCastExpected[k] !== undefined);
         const keyList = Object.keys(item)
             .filter(
                 (k) =>
@@ -5420,30 +5560,53 @@ function lowerStack(
                   )
                 : undefined;
 
-        let source: CardInstanceState | undefined;
-        let sourceBattlefield: CardInstanceState[] | undefined;
-        let sourceSeat: "me" | "opp" | undefined;
         if (isClone) {
-            // CR 113.7a — an activated ability's stack item borrows its source
-            // permanent's own battlefield id, which is what makes the source
-            // findable at all. A TRIGGER's item id is fresh instead, and the
-            // source rides in `triggerSourceId` — the engine's own rule, read
-            // here rather than guessed. A source that has LEFT (a sacrifice
-            // cost, a removal in response; a dies-trigger whose source is
-            // already in a graveyard, CR 603.10) leaves nothing to clone from,
-            // and the spec describes both kinds BY their source.
-            const sourceId = isAbility ? item.id : item.triggerSourceId;
-            const playerList = state.players;
-            for (let i = 0; i < playerList.length; i++) {
-                const player = playerList[i];
-                const found = player.battlefield.find((c) => c.id === sourceId);
-                if (!found) continue;
-                source = found;
-                sourceBattlefield = player.battlefield;
-                sourceSeat = seatOf(player.id);
-                break;
-            }
-            if (!source) {
+            // A source that has LEFT (a sacrifice cost, a removal in response;
+            // a dies-trigger whose source is already in a graveyard, CR 603.10)
+            // leaves nothing to clone from, and the spec describes both kinds
+            // BY their source.
+            if (selfCastExpected) {
+                // The drift comparison against the expected item: every key
+                // but those the `trigger` entry carries itself. A spell that
+                // changed after its cast trigger went on the stack has no
+                // second entry to describe the trigger's copy by.
+                const expected = selfCastExpected;
+                const keyList2 = [
+                    ...new Set(Object.keys(item).concat(Object.keys(expected))),
+                ]
+                    .filter(
+                        (k) =>
+                            !STACK_ITEM_ALLOWLIST.has(k) &&
+                            !STACK_TRIGGER_ALLOWLIST.has(k) &&
+                            JSON.stringify(
+                                (item as Record<string, unknown>)[k]
+                            ) !== JSON.stringify(expected[k])
+                    )
+                    .sort();
+                for (let i = 0; i < keyList2.length; i++) {
+                    const key = keyList2[i];
+                    refuse(
+                        index,
+                        label,
+                        `snapshot:${key}`,
+                        `it has drifted on "${key}" from the spell it is a cast trigger of (CR 702.85a), at stack index ${stackSourceIndex} — the spec has one entry for the spell, not two`
+                    );
+                }
+            } else if (stackSourceSpell) {
+                refuse(
+                    index,
+                    label,
+                    "trigger-source-not-a-spell",
+                    `its source, at stack index ${stackSourceIndex}, is not a spell — only a spell's cast trigger functions from the stack (CR 702.85a), and the spec names no other stack source`
+                );
+            } else if (stackSourceIndex !== -1) {
+                refuse(
+                    index,
+                    label,
+                    "trigger-source-not-below",
+                    `its source is at stack index ${stackSourceIndex}, not below it — a cast trigger is put on the stack above its spell (CR 405.1), and a reference points lower than its own index`
+                );
+            } else if (!source) {
                 refuse(
                     index,
                     label,
@@ -5451,7 +5614,7 @@ function lowerStack(
                         ? "trigger-source-not-on-battlefield"
                         : "source-left-battlefield",
                     isTrigger
-                        ? "its source is not on the battlefield (CR 603.10) — a dies / leaves-the-battlefield trigger is sourced from the object's last known information, and the spec describes a trigger by a source it can place"
+                        ? `its source is ${triggerSourceZone(state, sourceId)}, not on the battlefield or the stack (CR 603.10) — the spec describes a trigger by a source it can place`
                         : "its source permanent is no longer on the battlefield (CR 608.2h) — the spec describes an ability by its source, and there is none to name"
                 );
             } else {
@@ -5674,6 +5837,15 @@ function lowerStack(
             ...(keyword && subject ? { keyword, subject } : {}),
             ...(resolution !== undefined ? { resolution } : {}),
             ...(event !== undefined ? { event } : {}),
+            ...(selfCastExpected
+                ? {
+                      abilityId: item.triggeredAbilityId,
+                      source: {
+                          zone: "stack" as const,
+                          index: stackSourceIndex,
+                      },
+                  }
+                : {}),
             ...(isClone && source && sourceBattlefield && sourceSeat
                 ? {
                       abilityId: isAbility
