@@ -85,7 +85,7 @@ export const PLAYBOOK_SYNTHETIC_USAGE = `usage: bun run playbook:synthetic -- <s
           [--games 400] [--workers N] [--iterations ${SYNTHETIC_ITERATIONS}] [--game-timeout 1200] [--seed ${SYNTHETIC_SEED}]
           [--top-up K] [--top-up-rounds 4]   then play more games until every deck has K decided games
           [--kind <move kind>[,…] [--kind-supply 20] [--kind-games 4]]   then, in rounds, more games of the decks
-              that asked a kind short of --kind-supply kept positions
+              that asked a kind short of --kind-supply kept positions (at most --top-up-rounds rounds)
   plan    [--total 1400] [--per-game-cap 2] [--seed ${SYNTHETIC_SEED}]
           [--kind <move kind>[,…]]   a hole round: aim at those move kinds, not the admitted classes
           [--focus <deck id> --primer <Deck Primer file>]   a vertical round: only that deck's positions, read with its Deck Primer
