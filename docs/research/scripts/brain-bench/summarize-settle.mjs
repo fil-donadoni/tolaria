@@ -243,7 +243,7 @@ for (const n of budgets) {
     for (const [r, b] of lostBank) {
         const a = aware.get(r.label);
         console.log(
-            `  - ${r.label} (${r.decisionClass}): aware ${a.stoppedBy} at ${a.completed}, bank ${b?.stoppedBy} at ${b?.completed} → ${b?.ok ? "KEPT" : "lost"}`
+            `  - ${r.label} (${r.decisionClass}): aware ${a?.stoppedBy} at ${a?.completed}, bank ${b?.stoppedBy} at ${b?.completed} → ${b?.ok ? "KEPT" : "lost"}`
         );
     }
     const bankChanged = banked.filter(([, a, b]) => a.move !== b.move);
@@ -267,6 +267,8 @@ for (const n of budgets) {
             Math.max(0, (b.completed - aware.get(r.label).completed) * msPer),
         ])
     );
+    // Drawn only from decisions the ceiling arm ran (it may cover a slice).
+    const population = paired.filter(([r]) => bankUse.has(r.label));
     let seed = 0x5eed;
     const rand = () => {
         seed = (seed * 1103515245 + 12345) % 2147483648;
@@ -278,10 +280,10 @@ for (const n of budgets) {
     let wait = 0;
     let longest = 0;
     let drawnContested = 0;
-    for (let g = 0; g < games; g++) {
+    for (let g = 0; g < (population.length > 0 ? games : 0); g++) {
         let pot = 0;
         for (let d = 0; d < Math.round(perGame); d++) {
-            const [r, a] = paired[Math.floor(rand() * paired.length)];
+            const [r, a] = population[Math.floor(rand() * population.length)];
             const own = a.completed * msPer;
             if (a.stoppedBy === "settled") {
                 pot += (r.completed - a.completed) * msPer;
@@ -300,7 +302,7 @@ for (const n of budgets) {
         }
     }
     console.log(
-        `bank simulation (${games} games of ${Math.round(perGame)} decisions): contested demand met ${pct(granted, wanted)}; mean grant per contested decision ${fmt(granted / drawnContested)} ms = ${fmt(granted / drawnContested / msPer)} iterations; game wait ${fmt(wait / games / 1000, 1)} s (today ${fmt((fullMs / paired.length) * Math.round(perGame) / 1000, 1)} s); longest decision ${fmt(longest)} ms`
+        `bank simulation (${games} games of ${Math.round(perGame)} decisions): contested demand met ${pct(granted, wanted)}; population ${population.length}; mean grant per contested decision ${fmt(granted / drawnContested)} ms = ${fmt(granted / drawnContested / msPer)} iterations; game wait ${fmt(wait / games / 1000, 1)} s (today ${fmt((timeMs * Math.round(perGame)) / 1000, 1)} s); longest decision ${fmt(longest)} ms`
     );
 
     // --- the wait
