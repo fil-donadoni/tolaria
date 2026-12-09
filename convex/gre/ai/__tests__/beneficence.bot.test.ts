@@ -174,6 +174,31 @@ describe("opBeneficence — the sign of an Op for its recipient (issue #1888)", 
         ).toBe("harmful");
     });
 
+    // CR 509.1b (issue #12178) — "can't be blocked" restricts the DEFENDING
+    // player's blocks: evasion, a gift to the creature that receives it. The
+    // restrictions on the creature's own attacks and blocks are an attack on
+    // it. Signed "harmful", the bot pointed Manifold Key's unblockable grant
+    // at the opponent's creature.
+    it("signs a `restrictCombat` evasion grant as a gift and its own-creature restrictions as attacks (CR 509.1b)", () => {
+        const sign = (
+            restriction: "cant-attack" | "cant-block" | "cant-be-blocked"
+        ) =>
+            opBeneficence({
+                op: "restrictCombat",
+                restriction,
+                target: { target: 0 },
+            });
+        expect(sign("cant-be-blocked")).toBe("beneficial");
+        expect(sign("cant-attack")).toBe("harmful");
+        expect(sign("cant-block")).toBe("harmful");
+        expect(
+            opBeneficence({
+                op: "restrictCombat",
+                restriction: "cant-attack-all",
+            })
+        ).toBe("neutral");
+    });
+
     // CR 122.1 — "A counter is a marker placed on an object or player". Issue
     // #1969 generalized the energy-only `getEnergy` Op into `addPlayerCounter`
     // over a closed kind vocabulary, and DELETED its flat `OP_BENEFICENCE`

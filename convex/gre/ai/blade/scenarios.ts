@@ -37386,4 +37386,85 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: { moves: [{ kind: "cast-spell", card: "Ball Lightning" }] },
         note: "Issue #10623. The hand term priced Ball Lightning as a standing 6/1 body (150 points) less a flat self-sacrifice cost, more than any attack it could make, so the Bot held it forever (0/5 seeds before the fix). The end-step weight (`endStepSelfSacrificeWeight`) now scales the body away and leaves its one attack (32 points). Proof of failure: the base valuation chose pass on all 5 seeds.",
     },
+    {
+        // CR 509.1b — "can't be blocked" restricts the DEFENDING player's
+        // blocks: a gift to the creature that receives it. The Bot controls no
+        // creature, so every legal target is an opponent's, on the Bot's own
+        // turn: the activation spends {3} and the Key for nothing.
+        label: "evasion grant: does NOT activate Manifold Key's unblockable ability with no creature of its own",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Manifold Key", owner: "me", zone: "battlefield" },
+                { name: "Swamp", owner: "me", zone: "battlefield", count: 3 },
+                {
+                    name: "Grizzly Bears",
+                    owner: "opp",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 6,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 300 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            forbidden: [{ kind: "activate-ability", card: "Manifold Key" }],
+        },
+        note: "Issue #12178. `opBeneficence` signed every per-object `restrictCombat` mode harmful, `cant-be-blocked` included, while its valuer priced the grant as positive evasion: target ranking steered the grant onto the opponent's creature and the valuer still paid for it, so the Bot activated the Key on the opponent's Grizzly Bears on 10/10 seeds. Signed beneficial, the only targets are misdirected and the activation no longer outranks passing.",
+    },
+    {
+        // The same board with a creature of the Bot's own that can attack: the
+        // grant now has a right recipient, and the opponent's creature is
+        // still the wrong one.
+        label: "evasion grant: never points Manifold Key's unblockable ability at an opponent's creature",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Manifold Key", owner: "me", zone: "battlefield" },
+                { name: "Swamp", owner: "me", zone: "battlefield", count: 3 },
+                {
+                    name: "Hill Giant",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                {
+                    name: "Grizzly Bears",
+                    owner: "opp",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+                {
+                    name: "Grizzly Bears",
+                    owner: "opp",
+                    zone: "battlefield",
+                    summoningSick: false,
+                },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 6,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 300 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            forbidden: [
+                {
+                    kind: "activate-ability",
+                    card: "Manifold Key",
+                    target: "Grizzly Bears",
+                },
+            ],
+        },
+        note: "Issue #12178. Before the fix the Bot pointed the unblockable grant at an opponent's Grizzly Bears on 10/10 seeds, never at its own Hill Giant: the harmful sign on `cant-be-blocked` ranked the opponent's creature as the right recipient. Whether to grant the Giant evasion at all is not pinned here; only the misdirected target is.",
+    },
 ];
