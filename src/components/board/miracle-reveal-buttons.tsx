@@ -1,4 +1,6 @@
 import { Button } from "~/components/ui/button";
+import { useSkipHotkey } from "~/hooks/useSkipHotkey";
+import { HOTKEYS } from "~/lib/hotkeys";
 
 /** The two answers of a `miracle-reveal` pending choice (CR 702.94a — "You may
  *  reveal this card from your hand as you draw it"): Reveal, which shows the
@@ -13,6 +15,11 @@ export default function MiracleRevealButtons({
     disabled: boolean;
     onAnswer: (reveal: boolean) => void;
 }) {
+    // N is "Don't reveal" (issue #10458).
+    useSkipHotkey(() => {
+        if (!disabled) onAnswer(false);
+    });
+
     return (
         <div className="flex gap-2 mt-1">
             <Button
@@ -27,6 +34,7 @@ export default function MiracleRevealButtons({
                 type="button"
                 variant="ghost"
                 disabled={disabled}
+                keycap={HOTKEYS.skip}
                 onClick={() => onAnswer(false)}
             >
                 Don't reveal
