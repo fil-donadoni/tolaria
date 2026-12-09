@@ -252,6 +252,7 @@ function searchPatchPlugin(name, patches, append = "") {
  *     iteration;
  *   - the early stop reads its REMAINING iterations from
  *     `globalThis.__benchRemaining(iterationsLeft, done, elapsedMs, timeMs)`
+ *     (`done` = THIS consult's iterations, never a kept tree's visits)
  *     when one is installed — the clock-aware variant;
  *   - once the root pick is made, `globalThis.__benchPicked(root, move)`.
  *
@@ -284,7 +285,7 @@ const SETTLE_HOOK_PATCHES = [
         "rootDecisionSettled(\n" +
             "                root,\n" +
             "                globalThis.__benchRemaining\n" +
-            "                    ? globalThis.__benchRemaining(maxIter - kept - i, kept + i, now() - start, timeMs)\n" +
+            "                    ? globalThis.__benchRemaining(maxIter - kept - i, i, now() - start, timeMs)\n" +
             "                    : maxIter - kept - i,\n" +
             "                weights\n" +
             "            )",

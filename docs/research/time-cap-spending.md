@@ -42,15 +42,16 @@ gates (§ 7).
    clock allows instead of the 1320 the budget declares, the settle rule
    fires on 35–40% of decisions, returns **7–9% of the time** and changes
    **no pick** (0 of 877 run live). It cannot return more than half a
-   decision: a visit lead beats the iterations left only past half the cap
-   (§ 4).
+   decision from an empty tree: a visit lead beats the iterations left only
+   past half the cap (§ 4; a kept tree from tree reuse can lower that).
 4. **At Chromium's rate today's rule already fires**: 56 of 225 decisions
    (25%) at 971, since the 8300 ms cap let Chromium past half of 1320.
 5. **A looser stop returns a quarter.** The same rule with the visit lead
    against a tenth of the clock's remaining iterations returns **26%** of
    the time, changing no pick, live at 232 and at 971 (a third of the tier each; § 4).
 6. **The rate estimate is conservative as it is.** A search's cumulative
-   rate underestimates the iterations left by 12–27% at the median, because
+   rate underestimates the iterations left by 12–27% at the median (the
+   high end at 971), because
    iterations get cheaper as the search goes on: the stop it drives fires
    late, never early (§ 5).
 7. **The bank, funded by the proven stop, buys a contested decision about a
@@ -232,10 +233,20 @@ on, because it is still the proof the settle rule always was: the visit lead
 must beat every iteration the clock can still add. That proof has a floor.
 The leader cannot have more visits than iterations done, so its lead can beat
 the iterations left only once more than half the cap has run. **A
-clock-aware stop can save at most half a decision's time.** On the lab it
+clock-aware stop can save at most half a decision's time** — from an empty
+tree (below). On the lab it
 fires at 0.55–0.90 of the cap (10th–90th percentile 0.67–0.90 at 232, median
 0.81), which is why a third of the decisions settle and only 7% of the time
 comes back.
+
+**An empty tree, unlike the field.** Every lab search starts from an empty
+root: the blade path passes no kept tree. In the field, tree reuse (PR
+#10622) and pondering (PR #10660) shipped after both field readings of § 1.
+A consult may start from a kept subtree whose root visits count toward the
+budget (ADR 0185), and toward the visit lead. There the half-cap bound does
+not hold: a lead carried in from the kept tree can beat the iterations left
+sooner. So the lab's savings are a floor for a consult that inherits a tree,
+and the 8300 ms field reading (issue #12149) is what tells them apart.
 
 **Looser stops**, read off the `full` tree (`loose` in the arm's output): the
 visit lead asked to beat only a fraction of the clock's remaining iterations,
@@ -269,14 +280,15 @@ left over the rate. Read on this machine's real per-iteration times
 estimate's predicted iterations left over the true ones, median and
 10th–90th percentile:
 
-| estimator | at 10% of the search | 25% | 50% | 75% |
-| --------- | -------------------- | --- | --- | --- |
+| estimator                             | at 10% of the search | 25%              | 50%              | 75%              |
+| ------------------------------------- | -------------------- | ---------------- | ---------------- | ---------------- |
+| cumulative (from the first iteration) | 0.77 (0.56–0.94)     | 0.83 (0.66–0.97) | 0.86 (0.72–1.00) | 0.88 (0.73–1.04) |
+| past the first iteration              | 0.79 (0.59–0.98)     | 0.84 (0.68–0.99) | 0.87 (0.73–1.00) | 0.88 (0.74–1.04) |
+| over the last quarter run             | 0.88 (0.63–1.09)     | 0.91 (0.72–1.09) | 0.96 (0.81–1.11) | 0.98 (0.84–1.13) |
 
-| cumulative (from the first iteration) | 0.77 (0.56–0.94) | 0.83 (0.66–0.97) | 0.86 (0.72–1.00) | 0.88 (0.73–1.04) |
-| past the first iteration | 0.79 (0.59–0.98) | 0.84 (0.68–0.99) | 0.87 (0.73–1.00) | 0.88 (0.74–1.04) |
-| over the last quarter run | 0.88 (0.63–1.09) | 0.91 (0.72–1.09) | 0.96 (0.81–1.11) | 0.98 (0.84–1.13) |
-
-(403, whole tier. The 232 arm reads the same within 0.02 at the median.)
+(403, whole tier. The 232 arm reads the same within 0.02 at the median; the
+971 arm, a third of the tier, reads a little lower: cumulative 0.73, 0.80,
+0.84, 0.86.)
 
 These are Node (V8) times, six processes at once on a machine that was also
 running other passes; a browser engine's JIT warms differently, so the shape
@@ -285,11 +297,12 @@ carries over and the percentages are this machine's.
 **Read:** iterations get cheaper as a search goes on. The first iteration
 pays the root's priors (`policyValue` over every candidate) and the early
 tree is shallow, so a rate measured from the start **underestimates** the
-iterations left, by 12–23% at the median. An underestimate makes the stop
+iterations left, by 12–23% at the median at 232 and 403, and by 14–27% at 971. An underestimate makes the stop
 fire later than the clock allows, never earlier, so it is the safe side: on
 the virtual clock (exact rate) no pick changed, and a slower estimate only
 stops later. A rate over the last quarter of the iterations run is close to
-exact at the median but overestimates in a tenth of searches by 9–14%, the
+exact at the median but overestimates in a tenth of searches by 9–14% (90th percentile 1.09–1.14
+across the three arms), the
 side that could stop a search the clock would still have let run.
 
 ## 6. The time bank
@@ -391,9 +404,10 @@ adds two.
   it saves 26% with no changed pick on a third of the tier at 232 (live)
   and at 971 (live). It is not a proof any more; the build owes a whole-tier field-budget
   census of it as a variant, at each family's budget, with zero flips.
-- **The rate estimate.** The cumulative rate (iterations done over time
-  elapsed, from the search's start) underestimates the iterations left by
-  12–27% at the median, so it stops late, never early: the safe side, and no
+- **The rate estimate.** The cumulative rate (THIS consult's iterations over
+  the time it has run, from the search's start; never the kept tree's root
+  visits, which cost this consult nothing) underestimates the iterations
+  left by 12–27% at the median, so it stops late, never early: the safe side, and no
   safety factor is needed. A recent-window rate is closer but overestimates in
   a tenth of searches by up to 14%: use it only with a margin. Round the
   remaining iterations UP (the bench uses `⌈⌉`).
