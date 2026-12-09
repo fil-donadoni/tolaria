@@ -193,6 +193,10 @@ type BrainChannel = {
         playbook?: PlaybookAsker
     ) => Promise<BrainResult>;
     calibrate: () => Promise<CalibrationReading | null>;
+    ask: (
+        message: Omit<BrainPlaybookQuestion, "kind" | "id">,
+        asker: PlaybookAsker
+    ) => Promise<PlaybookReply | null>;
     ponder: (
         state: PublicGameState,
         gameId: string,
@@ -444,6 +448,17 @@ function createBrainChannel(): BrainChannel {
             }
             return reply;
         });
+    }
+
+    /** Ask the Playbook a question no consult follows (the opening hand,
+     *  issue #12022): `null` without a running Worker or while the
+     *  deployment says it has no service, as for a consult. */
+    function ask(
+        message: Omit<BrainPlaybookQuestion, "kind" | "id">,
+        asker: PlaybookAsker
+    ): Promise<PlaybookReply | null> {
+        const w = Date.now() >= unconfiguredUntil ? getWorker() : null;
+        return w ? askFor(w, message, asker) : Promise.resolve(null);
     }
 
     async function consult(
@@ -709,6 +724,7 @@ function createBrainChannel(): BrainChannel {
         prime,
         consult: (...args) => whileBusy(() => consult(...args)),
         calibrate,
+        ask,
         ponder,
         stopPondering,
         busy: () => consulting > 0,
@@ -904,6 +920,18 @@ export function consultBrain(
         reuse,
         playbook
     );
+}
+
+/** Put a window no search answers to the Playbook (issue #12022 — the
+ *  opening hand): the Worker computes the question, `asker` takes it to the
+ *  server, within `PLAYBOOK_ASK_TIMEOUT_MS`. `null` when nothing was asked. */
+export function askBrainPlaybook(
+    state: PublicGameState,
+    botId: string,
+    deckKnowledge: DeckKnowledgeBySeat | undefined,
+    asker: PlaybookAsker
+): Promise<PlaybookReply | null> {
+    return botBrain.ask({ state, botId, deckKnowledge }, asker);
 }
 
 /** Take a calibration reading in the Bot's Worker (issue #10451): the same
