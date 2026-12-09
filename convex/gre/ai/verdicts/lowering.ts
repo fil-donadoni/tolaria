@@ -169,6 +169,10 @@ export type LoweringOutcome =
           /** What the lowering had managed to drop before it refused — empty
            *  for the refusals that fire before `specFromState` ever runs. */
           dropped: string[];
+          /** On a `stack-not-lowerable` refusal, the facts that blocked the
+           *  declared stack, as the error names them — so a census counts the
+           *  blocking FIELD without parsing the sentence (issue #12173). */
+          blockers?: StackBlocker[];
           /** The position as lowered, on every refusal raised after
            *  `specFromState` ran; absent before it. The live board at that
            *  `seq` is overwritten in place, so this is the only copy a later
@@ -305,6 +309,7 @@ export function lowerDecision(
             ok: false,
             kind: "stack-not-lowerable",
             dropped,
+            blockers,
             spec,
             error: `the stack could not be declared in the scenario — ${blockers
                 .map(formatStackBlocker)
