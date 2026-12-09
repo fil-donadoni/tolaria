@@ -277,13 +277,35 @@ export function readerMoveLabel(move: Move, state: GameState): string {
  * every permanent named by its board line instead of its id. Two candidates
  * with the same sight differ only by which of two identical-looking copies
  * they use, and are one candidate to a reader (`judgeCandidatesOf`).
+ *
+ * A reader CAN see whether one move names the same copy twice or two copies
+ * once each: both blockers on one Goblin Guide is not one blocker on each
+ * (issue #12177). So when a move names two or more distinct permanents that
+ * share a board line, each is told apart as `(copy N)`, numbered in the order
+ * the move first names it; a line named through one permanent only stays bare,
+ * which keeps "block this Guide" and "block that Guide" one candidate.
  */
 export function readerMoveSight(
     move: Move,
     state: GameState,
     seatId: string
 ): string {
-    return labelWith(move, state, sightNamer(state, seatId));
+    const sight = sightNamer(state, seatId);
+    const idsByLine = new Map<string, string[]>();
+    const plain = labelWith(move, state, (s, id) => {
+        const line = sight(s, id);
+        const ids = idsByLine.get(line) ?? [];
+        if (!ids.includes(id)) ids.push(id);
+        idsByLine.set(line, ids);
+        return line;
+    });
+    const shared = [...idsByLine.values()].some((ids) => ids.length > 1);
+    if (!shared) return plain;
+    return labelWith(move, state, (s, id) => {
+        const line = sight(s, id);
+        const ids = idsByLine.get(line) ?? [];
+        return ids.length > 1 ? `${line} (copy ${ids.indexOf(id) + 1})` : line;
+    });
 }
 
 function labelWith(
