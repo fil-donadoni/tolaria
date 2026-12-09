@@ -92,7 +92,7 @@ for (const n of budgets) {
         `pick is not the most-visited child at the end (a root rule overrode visits): ${notTop}`
     );
     console.log(
-        "\n| class | decisions | median fixed at | iterations after the pick was fixed, median | p75 | share of all iterations spent after |"
+        "\n| class | decisions | median pinned at | iterations after the pick was pinned, median | p75 | share of all iterations spent after |"
     );
     console.log("| --- | ---: | ---: | ---: | ---: | ---: |");
     const all = { n: 0, after: [], completed: [] };
@@ -115,7 +115,7 @@ for (const n of budgets) {
     );
     const fixedFirst = searched.filter((r) => r.fixedAt === 1).length;
     console.log(
-        `\npick fixed from iteration 1: ${fixedFirst} of ${searched.length}`
+        `\npick pinned from iteration 1: ${fixedFirst} of ${searched.length}`
     );
     console.log(
         `today's rule would have held on the full arm's tree: ${searched.filter((r) => r.settleToday !== null).length}`
