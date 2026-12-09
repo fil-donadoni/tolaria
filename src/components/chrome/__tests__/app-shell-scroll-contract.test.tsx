@@ -40,6 +40,7 @@ vi.mock("../route-outlet", () => ({
 
 vi.mock("@tanstack/react-router", () => ({
     useRouterState: () => pathname,
+    useNavigate: () => vi.fn(),
     Outlet: () => <div data-testid="outlet" />,
 }));
 vi.mock("~/hooks/useViewportMode", () => ({

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { acceptsShortcut } from "~/lib/keyboard-shortcuts";
+import { registerCardSearchField } from "~/lib/cardSearchField";
 import { CloseButton } from "~/components/ui/close-button";
 import { Input } from "~/components/ui/input";
 
@@ -38,6 +39,14 @@ export default function SearchBar({
         };
         window.addEventListener("keydown", onKeyDown);
         return () => window.removeEventListener("keydown", onKeyDown);
+    }, []);
+
+    // `Mod` + K focuses this field too (issue #12184): the global shortcut
+    // lives in the app shell, which finds the field through this registry
+    // rather than opening a second search box over the builder.
+    useEffect(() => {
+        const input = inputRef.current;
+        return input ? registerCardSearchField(input) : undefined;
     }, []);
 
     return (

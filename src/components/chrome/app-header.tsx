@@ -21,6 +21,7 @@
 import { Link } from "@tanstack/react-router";
 import AppNavLink from "./app-nav-link";
 import AppHeaderAdminMenu from "./app-header-admin-menu";
+import AppHeaderSearchButton from "./app-header-search-button";
 import AppHeaderProfile from "./app-header-profile";
 
 export default function AppHeader({
@@ -59,6 +60,7 @@ export default function AppHeader({
                     Limited
                 </AppNavLink>
                 <AppHeaderAdminMenu />
+                <AppHeaderSearchButton />
             </nav>
             <AppHeaderProfile />
         </header>

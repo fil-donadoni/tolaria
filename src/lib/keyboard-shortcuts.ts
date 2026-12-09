@@ -10,6 +10,8 @@
  * copy would not have.
  */
 
+import { isMacPlatform } from "~/lib/hotkeys";
+
 /** The shared fields that are not native form elements but own their keys all
  *  the same: the select (type-ahead, on the field and in its list), the
  *  checkbox and the radio (issue #11629). */
@@ -57,6 +59,40 @@ export function acceptsShortcut(
     if (event.defaultPrevented) return false;
     if (event.metaKey || event.ctrlKey || event.altKey) return false;
     if (isTypingTarget(event.target)) return false;
+    if (!options.whileDialogOpen && isDialogOpen()) return false;
+    return true;
+}
+
+/** Is the platform's command modifier (⌘ on a Mac, Ctrl elsewhere) the ONLY
+ *  modifier held? Shift and Alt change the chord, and the OTHER platform's
+ *  modifier is a different chord altogether (Ctrl+K on a Mac is kill-line). */
+export function isModChord(
+    event: Pick<KeyboardEvent, "metaKey" | "ctrlKey" | "altKey" | "shiftKey">,
+    mac: boolean = isMacPlatform()
+): boolean {
+    if (event.altKey || event.shiftKey) return false;
+    return mac
+        ? event.metaKey && !event.ctrlKey
+        : event.ctrlKey && !event.metaKey;
+}
+
+/**
+ * Should a window-level `Mod`+key shortcut act on this event? The deliberate
+ * counterpart of {@link acceptsShortcut} (issue #12184): that one turns away
+ * every modifier because a bare key belongs to the page; this one ADMITS the
+ * platform's command chord and nothing else.
+ *
+ * It fires from a text field (the command-palette convention — `Mod` + K is
+ * never typed text), and defers to an open dialog through the same
+ * {@link isDialogOpen} test, unless `whileDialogOpen` — the binding that
+ * closes its own dialog.
+ */
+export function acceptsModShortcut(
+    event: KeyboardEvent,
+    options: { whileDialogOpen?: boolean } = {}
+): boolean {
+    if (event.defaultPrevented || event.repeat) return false;
+    if (!isModChord(event)) return false;
     if (!options.whileDialogOpen && isDialogOpen()) return false;
     return true;
 }

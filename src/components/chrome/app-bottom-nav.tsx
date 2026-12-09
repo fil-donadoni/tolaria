@@ -24,6 +24,7 @@
 import { Home, Layers } from "lucide-react";
 import AppBottomNavItem from "./app-bottom-nav-item";
 import AppBottomNavMe from "./app-bottom-nav-me";
+import AppBottomNavSearch from "./app-bottom-nav-search";
 
 export default function AppBottomNav({
     /** A game is in progress — badge the destination that leads back to it. */
@@ -54,6 +55,7 @@ export default function AppBottomNav({
                 badge={limitedBadge}
             />
             <AppBottomNavMe />
+            <AppBottomNavSearch />
         </nav>
     );
 }
