@@ -71,7 +71,9 @@ export default function ActivatableAbilityMenu({
         <>
             <ContextMenu>
                 <ContextMenuTrigger>{children}</ContextMenuTrigger>
-                <ContextMenuContent className="w-72">
+                {/* Fit-to-content (the shared popup is `w-fit`), capped at 18rem so
+                    a long ability wraps instead of widening (issue #10467). */}
+                <ContextMenuContent className="max-w-72">
                     {abilities.map((a) => (
                         <ContextMenuItem
                             key={a.id}
@@ -81,7 +83,7 @@ export default function ActivatableAbilityMenu({
                             // into its own left column. `block` keeps the cost
                             // inline in the text flow (the mana symbols are
                             // 1em inline images), so it reads as one paragraph.
-                            className="block leading-snug whitespace-normal"
+                            className="block min-h-0 py-0.5 leading-snug whitespace-normal"
                             onClick={(e) =>
                                 onActivate(a.id, e.ctrlKey || e.metaKey)
                             }
