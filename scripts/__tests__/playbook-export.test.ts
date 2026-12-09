@@ -143,6 +143,7 @@ describe("playbook:export curve (issue #12048)", () => {
                     path: "/pb/e.calibration.json",
                     storeEntries: 100,
                     units: 40,
+                    questions: 60,
                     answered: 98,
                     right: 50,
                     intercept: 1.5,
@@ -158,19 +159,107 @@ describe("playbook:export curve (issue #12048)", () => {
                             meanPull: 0.05,
                         },
                     ],
+                    byAskedSource: [
+                        {
+                            source: "owner",
+                            proposals: 10,
+                            right: 4,
+                            slope: 0.3,
+                            bands: [
+                                { proposals: 5, right: 1 },
+                                { proposals: 5, right: 3 },
+                                { proposals: 0, right: 0 },
+                            ],
+                        },
+                    ],
+                    bySupporterSource: [
+                        {
+                            source: "must-tier",
+                            proposals: 4,
+                            right: 1,
+                            slope: -0.5,
+                            bands: [{ proposals: 4, right: 1 }],
+                        },
+                    ],
                 },
             },
             "cafe",
             "/pb/e.jsonl"
         );
         expect(text).toContain(
-            "curve over 100 store entries (40 units left out whole: a game, or a must position with its variants): answered 98, right 50"
+            "curve on 60 game questions against 100 store entries (40 units, each left out whole when asked: a game, or a must position with its variants): answered 98, right 50"
+        );
+        expect(text).toContain(
+            "asked of owner: 4/10 right, slope 0.300, by confidence fifth 20% / 60% / –"
+        );
+        expect(text).toContain(
+            "nearest supporter must-tier: 1/4 right, slope -0.500, by confidence fifth 25%"
         );
         expect(text).toContain(
             "p = σ(1.500 + 0.250·ln(confidence) + -0.800·ln(candidates))"
         );
         expect(text).toContain(
             "confidence 0.00100–0.0100: 20/49 right, fitted 40.0%, pull 5.0%"
+        );
+    });
+});
+
+describe("playbook:export separability gate (issue #12172)", () => {
+    it("prints ε, the counts, the census and each refusal, and says the file is the whole store", () => {
+        const text = formatPlaybookExport(
+            {
+                store: 0,
+                exam: 0,
+                playbookSide: 0,
+                entries: 0,
+                refusals: [],
+                separability: {
+                    epsilon: 14,
+                    offered: 30,
+                    fromStoreFiles: 20,
+                    kept: 27,
+                    refusals: [
+                        { verdictId: "registry:a", refused: "inseparable: x" },
+                        { verdictId: "registry:b", refused: "inseparable: y" },
+                        { verdictId: "v1-o", refused: "inseparable: z" },
+                    ],
+                    census: {
+                        refusedEntries: 3,
+                        refusedJudgements: 3,
+                        bySource: [
+                            { source: "must-tier", entries: 2 },
+                            { source: "owner", entries: 1 },
+                        ],
+                        rows: [
+                            {
+                                key: "step",
+                                declared: true,
+                                judgements: 2,
+                                entries: 2,
+                            },
+                            {
+                                key: "owner × must-tier",
+                                declared: false,
+                                judgements: 1,
+                                entries: 1,
+                            },
+                        ],
+                    },
+                },
+            },
+            "cafe",
+            "/pb/e.jsonl"
+        );
+        expect(text).toContain(
+            "separability gate at ε = 14 over 30 entries (20 from --store files): kept 27, refused 3 (3 judgements) — must-tier 2, owner 1"
+        );
+        expect(text).toContain(
+            "declared pair, discriminant step: 2 judgements, 2 entries"
+        );
+        expect(text).toContain("owner × must-tier: 1 judgements, 1 entries");
+        expect(text).toContain("registry:a: inseparable: x");
+        expect(text).toContain(
+            "→ /pb/e.jsonl (the whole store: load it alone)"
         );
     });
 });

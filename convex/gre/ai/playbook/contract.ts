@@ -17,7 +17,14 @@
 //   1. distance of an entry = L1 between the request's position vector and
 //      the entry's, column by name, a missing column counting zero,
 //      unweighted;
-//   2. the `k` nearest entries, ties by entry id ascending;
+//   2. the `k` nearest UNITS (contract 6, ADR 0187 Amendment IV, issue
+//      #12172). An entry's unit is `playbookEntryUnit`: its game, a must-tier
+//      entry's `must` position with every variant of it, or itself. A unit
+//      is read once, by its nearest entry (ties by entry id ascending), and
+//      the `k` nearest of those are the neighbours: one judgement is one
+//      vote. (Read by entry, a `must` position and its three variants filled
+//      four of the five neighbours with one judgement, and read as
+//      agreement.)
 //   3. a neighbour's right move is mapped onto today's candidates by
 //      AFTER-STATES, never by move names, and by DIRECTION: the change its
 //      right move made (after − position) against the change each request
@@ -81,8 +88,9 @@ import type { NamedVector, PlaybookEntry } from "./types";
  *  inverse-distance vote (ADR 0187 Amendment I); 3 = the proposal's
  *  confidence (ADR 0187 Amendment III, issue #12048); 4 = the kinds gate
  *  (Amendment III point 4, issue #12049); 5 = the store's curve
- *  (point 6). */
-export const PLAYBOOK_CONTRACT_VERSION = 5;
+ *  (point 6); 6 = one vote per unit (point 2, ADR 0187 Amendment IV, issue
+ *  #12172). */
+export const PLAYBOOK_CONTRACT_VERSION = 6;
 
 /** The distance the reference reads positions by (unweighted L1). */
 export const PLAYBOOK_REFERENCE_METRIC = "l1-unweighted";
@@ -215,6 +223,94 @@ export function playbookUncoveredKinds(
         if (storeKinds.has(kinds[i])) return null;
     }
     return [...new Set(kinds)].sort();
+}
+
+/** What separates a must-tier variant's name from its entry's Verdict id
+ *  (`registry:<label>`): `registry:<label> ~variant:<kind>`. */
+export const MUST_VARIANT_SEPARATOR = " ~variant:";
+
+/** The Verdict id of the `must` entry a must-tier entry was lowered from —
+ *  itself, or the entry a variant was generated around. An entry and its
+ *  variants are near-copies: they are one unit wherever a unit is read. */
+export function mustTierUnitOf(verdictId: string): string {
+    const at = verdictId.indexOf(MUST_VARIANT_SEPARATOR);
+    return at < 0 ? verdictId : verdictId.slice(0, at);
+}
+
+/** The unit of an entry (point 2): its game (`game:<id>`) — two decisions a
+ *  turn apart are near-copies; a must-tier entry's `must` position with
+ *  every variant of it (`must:<Verdict id>`, issue #12050); or itself
+ *  (`entry:<id>`). A unit votes once in an answer, and is left out whole
+ *  when one of its entries is asked back (`./calibration`). Strings only:
+ *  the service computes the same and knows no Magic. */
+export function playbookEntryUnit(
+    entry: Pick<PlaybookEntry, "id" | "verdictId" | "game" | "source">
+): string {
+    const gameId = entry.game?.gameId;
+    if (gameId !== undefined && gameId.length > 0) return `game:${gameId}`;
+    if (entry.source.kind === "must-tier") {
+        return `must:${mustTierUnitOf(entry.verdictId)}`;
+    }
+    return `entry:${entry.id}`;
+}
+
+/** Point 2: the `k` nearest units of `entries` to `position`, each by its
+ *  nearest entry, nearest first (distance, then entry id). */
+export function playbookNearestUnits(
+    position: NamedVector,
+    entries: readonly PlaybookEntry[],
+    k: number
+): { entry: PlaybookEntry; distance: number }[] {
+    const sorted = entries
+        .map((entry) => ({
+            entry,
+            distance: namedL1(position, entry.vectors.position),
+        }))
+        .sort(
+            (a, b) =>
+                a.distance - b.distance ||
+                (a.entry.id < b.entry.id ? -1 : a.entry.id > b.entry.id ? 1 : 0)
+        );
+    const seen = new Set<string>();
+    const out: { entry: PlaybookEntry; distance: number }[] = [];
+    for (let i = 0; i < sorted.length && out.length < k; i++) {
+        const unit = playbookEntryUnit(sorted[i].entry);
+        if (seen.has(unit)) continue;
+        seen.add(unit);
+        out.push(sorted[i]);
+    }
+    return out;
+}
+
+/** Point 3: the candidates of a question `entry` supports — each of its
+ *  right moves mapped onto the candidate whose change (`changes`, after −
+ *  position per candidate) points the same way, ties to the lower index —
+ *  with the cosine distance of the mapping, once per candidate. */
+export function playbookSupportedCandidates(
+    entry: PlaybookEntry,
+    changes: readonly NamedVector[]
+): Map<number, number> {
+    const best = new Map<number, number>();
+    for (let r = 0; r < entry.rightIndexes.length; r++) {
+        const right = entry.rightIndexes[r];
+        const change = namedDifference(
+            entry.vectors.candidates[right],
+            entry.vectors.position
+        );
+        let at = -1;
+        let atDistance = Infinity;
+        for (let c = 0; c < changes.length; c++) {
+            const d = changeCosineDistance(change, changes[c]);
+            if (d < atDistance) {
+                at = c;
+                atDistance = d;
+            }
+        }
+        if (at < 0) continue;
+        const seen = best.get(at);
+        if (seen === undefined || atDistance < seen) best.set(at, atDistance);
+    }
+    return best;
 }
 
 /** Σ |a − b| over every column either names. Both sorted by name. */
@@ -363,52 +459,23 @@ export function playbookReferenceAnswer(
             curve: served,
         };
     }
-    const nearest = entries
-        .map((entry) => ({
-            entry,
-            distance: namedL1(request.position, entry.vectors.position),
-        }))
-        .sort(
-            (a, b) =>
-                a.distance - b.distance ||
-                (a.entry.id < b.entry.id ? -1 : a.entry.id > b.entry.id ? 1 : 0)
-        )
-        .slice(0, request.k);
+    const nearest = playbookNearestUnits(request.position, entries, request.k);
     const changes = request.candidates.map((after) =>
         namedDifference(after, request.position)
     );
     const support: PlaybookSupport[][] = request.candidates.map(() => []);
     for (let n = 0; n < nearest.length; n++) {
         const { entry, distance } = nearest[n];
-        const best = new Map<number, number>();
-        for (let r = 0; r < entry.rightIndexes.length; r++) {
-            const right = entry.rightIndexes[r];
-            const change = namedDifference(
-                entry.vectors.candidates[right],
-                entry.vectors.position
-            );
-            let at = -1;
-            let atDistance = Infinity;
-            for (let c = 0; c < changes.length; c++) {
-                const d = changeCosineDistance(change, changes[c]);
-                if (d < atDistance) {
-                    at = c;
-                    atDistance = d;
-                }
+        playbookSupportedCandidates(entry, changes).forEach(
+            (moveDistance, index) => {
+                support[index].push({
+                    entryId: entry.id,
+                    source: { id: entry.source.id, kind: entry.source.kind },
+                    distance,
+                    moveDistance,
+                });
             }
-            if (at < 0) continue;
-            const seen = best.get(at);
-            if (seen === undefined || atDistance < seen)
-                best.set(at, atDistance);
-        }
-        best.forEach((moveDistance, index) => {
-            support[index].push({
-                entryId: entry.id,
-                source: { id: entry.source.id, kind: entry.source.kind },
-                distance,
-                moveDistance,
-            });
-        });
+        );
     }
     // `support[c]` was filled nearest first, so each vote is summed in the
     // one order the service sums it in.

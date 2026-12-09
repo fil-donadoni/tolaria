@@ -11,7 +11,9 @@ import {
     PLAYBOOK_CALIBRATION_SCHEMA,
     playbookCalibrationOfText,
     playbookFittedProbability,
+    playbookIsGameQuestion,
     playbookLeaveOneOutSamples,
+    playbookReliabilityBySource,
     playbookCurveOfStore,
     playbookPull,
     playbookStoreDigest,
@@ -40,7 +42,7 @@ function curve(over: Partial<PlaybookCalibration>): PlaybookCalibration {
         intercept: 0,
         slope: 1,
         candidatesSlope: 0,
-        counts: { entries: 0, units: 0, answered: 0, right: 0 },
+        counts: { entries: 0, units: 0, questions: 0, answered: 0, right: 0 },
         catalogueVersions: [],
         entriesSha256: playbookStoreDigest([]),
         ...over,
@@ -234,6 +236,8 @@ describe("the curve is fitted on the store alone, each game left out whole", () 
                     candidates: 4,
                     right: i < Math.round((100 * c) / (1 + c)),
                     nearestDistance: 1 / c,
+                    askedSource: "owner",
+                    supporterSource: "owner",
                 });
             }
         }
@@ -257,6 +261,7 @@ describe("the curve is fitted on the store alone, each game left out whole", () 
         expect(calibration.counts).toEqual({
             entries: 2,
             units: 2,
+            questions: 2,
             answered: 2,
             right: 2,
         });
@@ -269,6 +274,153 @@ describe("the curve is fitted on the store alone, each game left out whole", () 
                 "c.json"
             )
         ).toThrow(/contract 2/);
+    });
+});
+
+/** `e` as the must tier writes it: the `must` position `label`, or its
+ *  `variant`. */
+function must(
+    e: PlaybookEntry,
+    label: string,
+    variant?: string
+): PlaybookEntry {
+    return {
+        ...e,
+        verdictId:
+            variant === undefined
+                ? `registry:${label}`
+                : `registry:${label} ~variant:${variant}`,
+        source: { id: "blade-must", kind: "must-tier" },
+        game: null,
+    };
+}
+
+describe("one vote per unit (contract 6, ADR 0187 Amendment IV, issue #12172)", () => {
+    it("a must position and its variants are one neighbour, by their nearest entry", () => {
+        // A `must` position and three variants at distances 1–4, right on
+        // candidate 0; two other judgements at 5 and 6, right on candidate
+        // 1. Read by entry at k = 5, the one position votes four times and
+        // candidate 0 wins (1/2 + 1/3 + 1/4 + 1/5 against 1/6); read by
+        // unit it votes once, by its nearest writing, and the sixth entry
+        // is read too.
+        const at = (n: number) => twoWay(n);
+        const q = at(10);
+        const store = [
+            must(entry("m", null, at(11).position, at(11).after, 0), "p"),
+            must(
+                entry("m-l", null, at(12).position, at(12).after, 0),
+                "p",
+                "life"
+            ),
+            must(
+                entry("m-h", null, at(13).position, at(13).after, 0),
+                "p",
+                "hand"
+            ),
+            must(
+                entry("m-d", null, at(14).position, at(14).after, 0),
+                "p",
+                "land"
+            ),
+            entry("o1", null, at(15).position, at(15).after, 1),
+            entry("o2", null, at(16).position, at(16).after, 1),
+            entry("o3", null, at(17).position, at(17).after, 1),
+        ];
+        const answer = playbookReferenceAnswer(
+            playbookRequestOf(q.position, q.after, 5, CASTS),
+            store
+        );
+        expect(answer.candidates[0].support.map((s) => s.entryId)).toEqual([
+            "pb1-m",
+        ]);
+        expect(answer.candidates[1].support.map((s) => s.entryId)).toEqual([
+            "pb1-o1",
+            "pb1-o2",
+            "pb1-o3",
+        ]);
+        // 1/2 against 1/6 + 1/7 + 1/8: the near judgement still wins, once.
+        expect(answer.proposal).toBe(0);
+        expect(answer.confidence).toBe(1 / 2);
+    });
+
+    it("two decisions of one game are one neighbour", () => {
+        const q = twoWay(10);
+        const a = twoWay(11);
+        const b = twoWay(12);
+        const c = twoWay(20);
+        const answer = playbookReferenceAnswer(
+            playbookRequestOf(q.position, q.after, 2, CASTS),
+            [
+                entry("g-1", "g", a.position, a.after, 0),
+                entry("g-2", "g", b.position, b.after, 0),
+                entry("far", "h", c.position, c.after, 1),
+            ]
+        );
+        // At k = 2 by entry the far game is cut; by unit it is read.
+        expect(
+            answer.candidates.map((x) => x.support.map((s) => s.entryId))
+        ).toEqual([["pb1-g-1"], ["pb1-far"]]);
+    });
+});
+
+describe("the curve is fitted on game questions (ADR 0187 Amendment IV, issue #12172)", () => {
+    const a = twoWay(10);
+    const b = twoWay(30);
+    const m = twoWay(11);
+    const store = [
+        entry("a", "g1", a.position, a.after, 0),
+        entry("b", "g2", b.position, b.after, 0),
+        must(entry("m", null, m.position, m.after, 1), "p"),
+        must(entry("m-l", null, m.position, m.after, 1), "p", "life"),
+    ];
+
+    it("a must-tier entry answers and is never asked", () => {
+        expect(store.map(playbookIsGameQuestion)).toEqual([
+            true,
+            true,
+            false,
+            false,
+        ]);
+        const { calibration, samples } = fitPlaybookCalibration(store, 5);
+        expect(samples.map((s) => s.entryId)).toEqual(["pb1-a", "pb1-b"]);
+        // `a` is answered by the must position one away, which says the
+        // opposite: the must tier is in the store the questions are asked
+        // against.
+        expect(samples[0]).toMatchObject({
+            nearestDistance: 1,
+            right: false,
+            askedSource: "owner",
+            supporterSource: "must-tier",
+        });
+        expect(calibration.counts).toEqual({
+            entries: 4,
+            units: 3,
+            questions: 2,
+            answered: 2,
+            right: 0,
+        });
+    });
+
+    it("reads the questions by the source asked and by the supporter's", () => {
+        const samples = playbookLeaveOneOutSamples(
+            store,
+            5,
+            playbookIsGameQuestion
+        );
+        expect(
+            playbookReliabilityBySource(samples, "asked", 2).map((r) => [
+                r.source,
+                r.proposals,
+                r.right,
+                r.bands.map((x) => x.proposals),
+            ])
+        ).toEqual([["owner", 2, 0, [1, 1]]]);
+        expect(
+            playbookReliabilityBySource(samples, "supporter", 2).map((r) => [
+                r.source,
+                r.proposals,
+            ])
+        ).toEqual([["must-tier", 2]]);
     });
 });
 

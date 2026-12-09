@@ -13,8 +13,9 @@ export type PlaybookExportArgs = {
      *  Absent: no designated player's decision is read at all. */
     rulings?: string;
     /** The store's other entries files — the lowered Synthetic Verdicts
-     *  (`playbook:synthetic lower`) — which the curve is fitted over beside
-     *  this export's own entries (issue #12048). Never written. */
+     *  (`playbook:synthetic lower`). Their entries go through the
+     *  separability gate with this export's own, and the admitted ones are
+     *  written to `out` beside them (issue #12172). Never written. */
     store?: string[];
     /** The kinds of variant generated around each `must` entry
      *  (issue #12050): `none`, or a comma-separated list. Absent: every
@@ -89,8 +90,42 @@ export type PlaybookExportSummary = {
     };
     /** The `must` tier as a source (issue #12050). */
     must?: MustTierExportCounts;
+    /** The separability gate over the whole store (issue #12172). */
+    separability?: PlaybookExportSeparability;
     /** The curve fitted over the whole store (issue #12048). */
     calibration?: PlaybookExportCalibration;
+};
+
+/** What the engine half reports of the separability gate
+ *  (`playbookSeparabilityGate`, `separabilityCensus`). */
+export type PlaybookExportSeparability = {
+    epsilon: number;
+    /** Entries the gate read: this export's plus the `--store` files'. */
+    offered: number;
+    fromStoreFiles: number;
+    kept: number;
+    refusals: { verdictId: string; refused: string }[];
+    census: {
+        refusedEntries: number;
+        refusedJudgements: number;
+        bySource: { source: string; entries: number }[];
+        rows: {
+            key: string;
+            declared: boolean;
+            judgements: number;
+            entries: number;
+        }[];
+    };
+};
+
+/** One source kind's share of the fit's questions
+ *  (`playbookReliabilityBySource`). */
+export type PlaybookExportSourceRow = {
+    source: string;
+    proposals: number;
+    right: number;
+    slope: number;
+    bands: { proposals: number; right: number }[];
 };
 
 /** What the engine half reports of the must tier (`mustTierExport`). */
@@ -112,9 +147,11 @@ export type MustTierExportCounts = {
  *  the leave-one-out counts, the curve and its reliability bands. */
 export type PlaybookExportCalibration = {
     path: string;
-    /** Entries the fit read: this export's plus the `--store` files'. */
+    /** Entries the fit read: every one the gate admitted. */
     storeEntries: number;
     units: number;
+    /** Game questions asked back; a must-tier entry is never one. */
+    questions: number;
     answered: number;
     right: number;
     intercept: number;
@@ -128,6 +165,10 @@ export type PlaybookExportCalibration = {
         meanFitted: number;
         meanPull: number;
     }[];
+    /** The questions by the source of the entry asked, and by the source of
+     *  the proposal's nearest supporter. */
+    byAskedSource: PlaybookExportSourceRow[];
+    bySupporterSource: PlaybookExportSourceRow[];
 };
 
 /** What the script half selected of the designated records
@@ -175,18 +216,44 @@ export function formatPlaybookExport(
             `  variants ${v.generated}: admitted ${v.admitted}, dropped ${v.droppedByBrain + v.droppedByLowering} (${v.droppedByBrain} the Brain does not answer, ${v.droppedByLowering} that do not lower)`
         );
     }
+    const g = summary.separability;
+    if (g !== undefined) {
+        lines.push(
+            `  separability gate at ε = ${g.epsilon} over ${g.offered} entries (${g.fromStoreFiles} from --store files): kept ${g.kept}, refused ${g.refusals.length} (${g.census.refusedJudgements} judgements)${g.census.bySource.length > 0 ? ` — ${g.census.bySource.map((r) => `${r.source} ${r.entries}`).join(", ")}` : ""}`,
+            ...g.census.rows.map(
+                (r) =>
+                    `    ${r.declared ? `declared pair, discriminant ${r.key}` : r.key}: ${r.judgements} judgements, ${r.entries} entries`
+            ),
+            ...g.refusals.map((r) => `    ${r.verdictId}: ${r.refused}`)
+        );
+    }
     const c = summary.calibration;
     if (c !== undefined) {
+        const share = (r: { proposals: number; right: number }) =>
+            r.proposals === 0
+                ? "–"
+                : `${Math.round((100 * r.right) / r.proposals)}%`;
+        const bySource = (label: string, rows: PlaybookExportSourceRow[]) =>
+            rows.map(
+                (r) =>
+                    `    ${label} ${r.source}: ${r.right}/${r.proposals} right, slope ${r.slope.toFixed(3)}, by confidence fifth ${r.bands.map(share).join(" / ")}`
+            );
         lines.push(
-            `  curve over ${c.storeEntries} store entries (${c.units} units left out whole: a game, or a must position with its variants): answered ${c.answered}, right ${c.right}`,
+            `  curve on ${c.questions} game questions against ${c.storeEntries} store entries (${c.units} units, each left out whole when asked: a game, or a must position with its variants): answered ${c.answered}, right ${c.right}`,
             `    p = σ(${c.intercept.toFixed(3)} + ${c.slope.toFixed(3)}·ln(confidence) + ${c.candidatesSlope.toFixed(3)}·ln(candidates))${c.slope > 0 ? "" : " — does not rise with the confidence: pulls nothing"}`,
             ...c.bands.map(
                 (b) =>
                     `    confidence ${b.from.toPrecision(3)}–${b.to.toPrecision(3)}: ${b.right}/${b.proposals} right, fitted ${(b.meanFitted * 100).toFixed(1)}%, pull ${(b.meanPull * 100).toFixed(1)}%`
             ),
+            ...bySource("asked of", c.byAskedSource),
+            ...bySource("nearest supporter", c.bySupporterSource),
             `    → ${c.path}`
         );
     }
-    lines.push(`  → ${out}`);
+    lines.push(
+        g !== undefined && g.fromStoreFiles > 0
+            ? `  → ${out} (the whole store: load it alone)`
+            : `  → ${out}`
+    );
     return lines.join("\n");
 }

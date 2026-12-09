@@ -43,6 +43,7 @@ import { scenarioKeyOf } from "../verdicts/identity";
 import { sha256Hex } from "../verdicts/sha256";
 import type { Verdict } from "../verdicts/types";
 import type { BladeScenario } from "../blade/types";
+import { MUST_VARIANT_SEPARATOR } from "./contract";
 
 /** One game in `PLAYBOOK_EXAM_MODULUS` is on the exam — 5, i.e. 20%. */
 export const PLAYBOOK_EXAM_MODULUS = 5;
@@ -161,9 +162,9 @@ export function mustTierSidesOf(
     return out;
 }
 
-/** What separates a variant's name from its entry's Verdict id
- *  (`registry:<label>`): `registry:<label> ~variant:<kind>`. */
-export const MUST_VARIANT_SEPARATOR = " ~variant:";
+// The separator and the unit of a must-tier entry are the contract's: the
+// reference answer reads units (`./contract`, point 2).
+export { MUST_VARIANT_SEPARATOR, mustTierUnitOf } from "./contract";
 
 /** The Verdict id of `variant` of the entry whose Verdict id is `verdictId`. */
 export function mustVariantVerdictIdOf(
@@ -171,12 +172,4 @@ export function mustVariantVerdictIdOf(
     variant: string
 ): string {
     return `${verdictId}${MUST_VARIANT_SEPARATOR}${variant}`;
-}
-
-/** The Verdict id of the `must` entry a must-tier entry was lowered from —
- *  itself, or the entry a variant was generated around. An entry and its
- *  variants are near-copies: they are one unit wherever a unit is left out. */
-export function mustTierUnitOf(verdictId: string): string {
-    const at = verdictId.indexOf(MUST_VARIANT_SEPARATOR);
-    return at < 0 ? verdictId : verdictId.slice(0, at);
 }
