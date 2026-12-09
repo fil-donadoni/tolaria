@@ -47,7 +47,7 @@ import {
     engineReading,
     evaluateRead,
 } from "./flat-eval-terms.mjs";
-import { ARMS, armReading } from "./flat-eval.mjs";
+import { ARMS, armReading, counters } from "./flat-eval.mjs";
 
 const MUST = bladeScenariosForTier("must");
 /** Every tenth `must` entry: the sample the equality check reads. */
@@ -301,7 +301,26 @@ function iteration(arm, id, iterations) {
     });
 }
 
+/** The incremental arm's reading over the captured states: the share of
+ *  battlefield rows whose attack cell it kept from the parent, the share of
+ *  probes whose Danger Clock it reused whole, and how often the flat Danger
+ *  Clock fell back to the object path; plus how many captured states carry a
+ *  non-zero Danger Clock, so the equality check is known to have read one. */
+function touched(id) {
+    const states = statesOf(id);
+    for (const k of Object.keys(counters)) counters[k] = 0;
+    let nonZeroDanger = 0;
+    for (const { state, playerId, parent } of states) {
+        armReading("incremental", state, playerId, parent);
+        if (globalThis.__evalApi.dangerClock(state, playerId) !== 0) {
+            nonZeroDanger++;
+        }
+    }
+    return { id, states: states.length, nonZeroDanger, ...counters };
+}
+
 globalThis.__flatEval = {
+    touched,
     positions,
     shares,
     capture,

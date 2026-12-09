@@ -275,6 +275,9 @@ function parentReading(parent, playerId) {
     }
     let row = bySeat.get(playerId);
     if (!row) {
+        // The parent's own build is the cost of an earlier evaluation, not of
+        // this probe: it stays out of the counters.
+        const saved = { ...counters };
         let cols = null;
         let danger = 0;
         evaluateRead(parent, playerId, {
@@ -284,6 +287,7 @@ function parentReading(parent, playerId) {
             ctx.columns = cols = buildColumns(parent, ctx.pass);
             ctx.columns.pass = ctx.pass;
         });
+        Object.assign(counters, saved);
         row = { cols, danger, active: parent.activePlayerId };
         bySeat.set(playerId, row);
     }
