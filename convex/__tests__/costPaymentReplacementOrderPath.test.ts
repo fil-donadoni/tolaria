@@ -16,6 +16,7 @@ import {
 } from "../game";
 import { registerTokenDefinition } from "../cards";
 import type { EffectOp } from "../cards/types";
+import type { PermanentFilter } from "../cards/filters";
 import type { CardInstanceState, GameState } from "../gre/state";
 import type { Id } from "../_generated/dataModel";
 import {
@@ -48,7 +49,7 @@ const call = (fn: unknown, ctx: Ctx, args: Record<string, unknown>) =>
     );
 
 const DRAW: EffectOp = { op: "draw", player: "controller", count: 1 };
-const SACRIFICE_A_CREATURE = { types: ["Creature"] };
+const SACRIFICE_A_CREATURE: PermanentFilter = { types: ["Creature"] };
 
 beforeAll(() => {
     registerTokenDefinition({

@@ -410,10 +410,11 @@ describe("CR 601.2h / 616.1 — the deferred cast commit pays its additional sac
                 playerId: "p1",
                 kind: "may-pay",
                 count: 1,
+                prompt: "Pay?",
             },
         ];
         tryAutoCommitPendingCast(state, "p1");
-        expect(state.pendingChoices.map((c) => c.kind)).toEqual(["may-pay"]);
+        expect(state.pendingChoices?.map((c) => c.kind)).toEqual(["may-pay"]);
         expect(state.suspendedCostPayment).toBeUndefined();
         expect(zoneIds(state, "battlefield")).not.toContain("bs");
         expect(state.stack.map((s) => s.id)).toContain("spell");
