@@ -252,8 +252,8 @@ export default function PendingChoicePrompt({
         setIsBusy(true);
         try {
             if (isReboundCast) {
-                // CR 702.88c — decline: the card remains exiled (no zone
-                // change).
+                // CR 702.88a — decline ("may cast"): the card remains exiled
+                // (no zone change).
                 await submitReboundDecline({ gameId, playerId });
             } else {
                 // CR 702.35a — decline: send the card to the graveyard.
