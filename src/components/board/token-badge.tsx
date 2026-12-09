@@ -1,6 +1,7 @@
 import { Sparkles } from "lucide-react";
 import type { CardInstance } from "~/types/game";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
+import { Badge } from "@/components/ui/badge";
 
 /** CR 111.1 / 111.7 — persistent "this permanent is a TOKEN" marker.
  *
@@ -40,13 +41,14 @@ export default function TokenBadge({ card }: { card: CardInstance }) {
         <ControlTooltip
             label="Token — ceases to exist if it leaves the battlefield"
             trigger={
-                <div
+                <Badge
+                    variant="icon"
                     data-token="true"
-                    className={`absolute ${stacked ? "bottom-8" : "bottom-1"} left-1 z-20 rounded-full bg-black/70 p-1 ring-1 ring-white/30 drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]`}
+                    className={`absolute ${stacked ? "bottom-8" : "bottom-1"} left-1 z-20`}
                     aria-label="Token"
                 >
-                    <Sparkles className="size-3 text-secondary-accent-strong" />
-                </div>
+                    <Sparkles className="text-secondary-accent-strong" />
+                </Badge>
             }
         />
     );

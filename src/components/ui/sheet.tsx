@@ -5,7 +5,24 @@ import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 import { cn } from "@/lib/utils";
 
 import { CloseButton } from "@/components/ui/close-button";
+import { useSheetSwipe } from "@/hooks/useSheetSwipe";
 
+/**
+ * THE sheet (PRD #11621 §I, issue #11633): one component, two modes —
+ *
+ *   side   — `left` / `right` / `top`: an edge panel (the debug sheet), no
+ *            grip, closed by its close button, Escape or an outside press;
+ *   bottom — `side="bottom"`: the phone sheet. A grip you drag down to
+ *            dismiss ({@link useSheetSwipe}, the ONE swipe gesture), the shared
+ *            scrim, a hairline top edge, the safe-area inset, and a height cap
+ *            of the viewport less `2rem` (`dvh`) with the BODY scrolling, so a
+ *            pinned `footer` never leaves the screen.
+ *
+ * Replaces the three bespoke copies (`BottomSheet`, `ActionSheet`'s shell, the
+ * controller phase sheet) that each had their own scrim, cap and swipe.
+ * Portaled and unmounted when closed (base-ui dialog); Escape and the
+ * dialog-over-dialog case are the dialog's own.
+ */
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
     return <SheetPrimitive.Root data-slot="sheet" {...props} />;
 }
@@ -22,12 +39,24 @@ function SheetPortal({ ...props }: SheetPrimitive.Portal.Props) {
     return <SheetPrimitive.Portal data-slot="sheet-portal" {...props} />;
 }
 
-function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
+function SheetOverlay({
+    className,
+    scrim = false,
+    ...props
+}: SheetPrimitive.Backdrop.Props & {
+    /** The shared full-screen scrim (`.modal-scrim`: colour plus the heavy
+     *  backdrop blur every modal overlay uses) instead of the light side
+     *  wash. Replaces the wash classes outright: a utility merged over the
+     *  scrim's own rule could win the cascade and blank it. */
+    scrim?: boolean;
+}) {
     return (
         <SheetPrimitive.Backdrop
             data-slot="sheet-overlay"
             className={cn(
-                "fixed inset-0 z-50 bg-black/10 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-xs",
+                scrim
+                    ? "fixed inset-0 z-modal modal-scrim transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0"
+                    : "fixed inset-0 z-50 bg-black/10 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-xs",
                 className
             )}
             {...props}
@@ -39,8 +68,11 @@ function SheetContent({
     className,
     children,
     side = "right",
-    showCloseButton = true,
+    showCloseButton = side !== "bottom",
     showOverlay = true,
+    title,
+    footer,
+    style,
     ...props
 }: SheetPrimitive.Popup.Props & {
     side?: "top" | "right" | "bottom" | "left";
@@ -55,20 +87,76 @@ function SheetContent({
      * document, not on the backdrop.
      */
     showOverlay?: boolean;
+    /** Bottom mode: the title row text and the dialog's accessible name. */
+    title?: string;
+    /** Bottom mode: a pinned footer (a CTA row). A flex sibling of the
+     *  scrolling body, never `position: sticky` (the shell's sticky census,
+     *  issue #2274, is a registry of elements pinned to a scroller). */
+    footer?: React.ReactNode;
 }) {
+    const bottom = side === "bottom";
+    // The swipe closes through the dialog's own close, so a controlled and an
+    // uncontrolled sheet both end the same way (reason `close-press`).
+    const closeRef = React.useRef<HTMLButtonElement>(null);
+    const swipe = useSheetSwipe(() => closeRef.current?.click());
     return (
         <SheetPortal>
-            {showOverlay && <SheetOverlay />}
+            {showOverlay && <SheetOverlay scrim={bottom} />}
             <SheetPrimitive.Popup
                 data-slot="sheet-content"
                 data-side={side}
+                {...(title ? { "aria-label": title } : {})}
                 className={cn(
                     "fixed z-50 flex flex-col gap-4 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition duration-200 ease-in-out data-ending-style:opacity-0 data-starting-style:opacity-0 data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-0 data-[side=bottom]:h-auto data-[side=bottom]:border-t data-[side=bottom]:data-ending-style:translate-y-[2.5rem] data-[side=bottom]:data-starting-style:translate-y-[2.5rem] data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=left]:data-ending-style:translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-l data-[side=right]:data-ending-style:translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b data-[side=top]:data-ending-style:translate-y-[-2.5rem] data-[side=top]:data-starting-style:translate-y-[-2.5rem] data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm",
+                    bottom &&
+                        "z-modal max-h-[calc(100dvh-2rem)] gap-0 rounded-t-2xl border-[var(--hairline)] bg-surface pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-2xl",
                     className
                 )}
+                style={bottom ? { ...swipe.style, ...style } : style}
                 {...props}
             >
-                {children}
+                {bottom ? (
+                    <>
+                        {/* The grip: the visible pill inside a 48px hit area
+                            (ADR 0009's touch-target convention) — the one
+                            drag-to-dismiss handle every bottom sheet shares. */}
+                        <div
+                            data-slot="sheet-grip"
+                            role="presentation"
+                            aria-hidden="true"
+                            className="flex h-12 w-full shrink-0 touch-none items-center justify-center select-none"
+                            {...swipe.gripProps}
+                        >
+                            <div className="h-1 w-10 rounded-full bg-[var(--hairline-strong)]" />
+                        </div>
+                        <SheetPrimitive.Close
+                            ref={closeRef}
+                            aria-hidden
+                            tabIndex={-1}
+                            className="sr-only"
+                        />
+                        {title && (
+                            <div className="flex shrink-0 items-center justify-between px-3">
+                                <SheetTitle className="text-display text-sm text-parchment">
+                                    {title}
+                                </SheetTitle>
+                                <SheetPrimitive.Close
+                                    render={
+                                        <CloseButton
+                                            aria-label={`Close ${title.toLowerCase()}`}
+                                        />
+                                    }
+                                />
+                            </div>
+                        )}
+                        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                            {children}
+                        </div>
+                        {footer && <div className="shrink-0">{footer}</div>}
+                    </>
+                ) : (
+                    children
+                )}
                 {showCloseButton && (
                     <SheetPrimitive.Close
                         data-slot="sheet-close"

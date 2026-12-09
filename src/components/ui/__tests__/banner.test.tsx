@@ -6,20 +6,13 @@
 //   info         5 sites (attack-direction, incompleteness, cube availability)
 //   prominent    1 site  (active-game notice)
 //   success      1 site  (limited event winner)
-//   neutral      0 sites (declared, kept for callers that want the quiet note)
 // Every one of them passes `tone` and nothing else that touches the skin, so
 // the tone table below is the whole surface this change can move.
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { Banner, type BannerTone } from "../banner";
 
-const TONES: readonly BannerTone[] = [
-    "danger",
-    "info",
-    "prominent",
-    "success",
-    "neutral",
-];
+const TONES: readonly BannerTone[] = ["danger", "info", "prominent", "success"];
 
 function classTokens(el: Element): string[] {
     return el.className.split(/\s+/).filter(Boolean);

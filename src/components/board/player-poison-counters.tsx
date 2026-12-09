@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { ControlTooltip } from "~/components/ui/control-tooltip"; /** Poison counters badge shown under the player name in {@link PlayerNameplate}.
  *  CR 122 (counters on a player) / CR 704.5c (ten or more loses). Rendered only
  *  when the count is greater than zero. Uses the official poison glyph (the
@@ -27,13 +28,14 @@ export default function PlayerPoisonCounters({
         <ControlTooltip
             label={`${count} poison counter${count === 1 ? "" : "s"} (lose at 10)`}
             trigger={
-                <div
-                    className={`${compact ? "" : "mt-0.5"} inline-flex items-center gap-1 type-secondary font-semibold leading-none text-danger-strong`}
+                <Badge
+                    variant="count"
+                    className={`${compact ? "" : "mt-0.5"} text-danger-strong`}
                     aria-label={`${count} poison counters`}
                 >
                     <PoisonGlyph />
                     <span className="tabular-nums">{count}</span>
-                </div>
+                </Badge>
             }
         />
     );

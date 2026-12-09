@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
 import ActionSheet, { type ActionSheetItem } from "../action-sheet";
 
 function makeItems(onSelect = vi.fn()): ActionSheetItem[] {
@@ -10,9 +10,6 @@ function makeItems(onSelect = vi.fn()): ActionSheetItem[] {
 }
 
 describe("ActionSheet", () => {
-    beforeEach(() => vi.useFakeTimers());
-    afterEach(() => vi.useRealTimers());
-
     it("renders nothing when closed", () => {
         render(
             <ActionSheet open={false} onClose={vi.fn()} items={makeItems()} />
@@ -42,54 +39,26 @@ describe("ActionSheet", () => {
         );
         fireEvent.click(screen.getByText("Cast"));
         expect(onSelect).toHaveBeenCalledOnce();
-        // handleClose defers onClose behind the slide-out animation.
-        act(() => vi.advanceTimersByTime(200));
         expect(onClose).toHaveBeenCalledOnce();
     });
 
-    it("dismisses (onClose) when the backdrop is clicked", () => {
+    it("dismisses (onClose) on Escape", () => {
         const onClose = vi.fn();
-        const { baseElement } = render(
-            <ActionSheet open onClose={onClose} items={makeItems()} />
-        );
-        // Backdrop is the outermost portal child; the sheet stops propagation.
-        const backdrop = baseElement.querySelector(".fixed.inset-0")!;
-        fireEvent.click(backdrop);
-        act(() => vi.advanceTimersByTime(200));
+        render(<ActionSheet open onClose={onClose} items={makeItems()} />);
+        fireEvent.keyDown(document.activeElement ?? document.body, {
+            key: "Escape",
+        });
         expect(onClose).toHaveBeenCalledOnce();
     });
 
-    it("an unmount during the slide-out settles the close at once, leaving no timer to fire later (issue #8296)", () => {
-        const onClose = vi.fn();
-        const { baseElement, unmount } = render(
-            <ActionSheet open onClose={onClose} items={makeItems()} />
-        );
-        fireEvent.click(baseElement.querySelector(".fixed.inset-0")!);
-        expect(onClose).not.toHaveBeenCalled();
-        unmount();
-        expect(onClose).toHaveBeenCalledOnce();
-        vi.advanceTimersByTime(200);
-        expect(onClose).toHaveBeenCalledOnce();
-    });
-
-    it("an unmount with no close pending never calls onClose", () => {
-        const onClose = vi.fn();
-        const { unmount } = render(
-            <ActionSheet open onClose={onClose} items={makeItems()} />
-        );
-        unmount();
-        expect(onClose).not.toHaveBeenCalled();
-    });
-
-    it("a second close during the slide-out still calls onClose once", () => {
-        const onClose = vi.fn();
-        const { baseElement } = render(
-            <ActionSheet open onClose={onClose} items={makeItems()} />
-        );
-        const backdrop = baseElement.querySelector(".fixed.inset-0")!;
-        fireEvent.click(backdrop);
-        fireEvent.click(backdrop);
-        act(() => vi.advanceTimersByTime(200));
-        expect(onClose).toHaveBeenCalledOnce();
+    it("is the shared sheet's bottom mode: grip, scrim, queryable handle", () => {
+        render(<ActionSheet open onClose={vi.fn()} items={makeItems()} />);
+        expect(document.querySelector("[data-action-sheet]")).not.toBeNull();
+        expect(
+            document.querySelector('[data-slot="sheet-grip"]')
+        ).not.toBeNull();
+        expect(
+            document.querySelector('[data-slot="sheet-overlay"]')!.className
+        ).toContain("modal-scrim");
     });
 });

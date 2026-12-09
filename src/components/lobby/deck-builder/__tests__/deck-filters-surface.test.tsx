@@ -199,7 +199,12 @@ beforeEach(() => {
 
 /** The Filters trigger, whichever shape the surface class gives it. */
 function filtersTrigger(container: HTMLElement): HTMLElement {
-    return within(container).getByRole("button", { name: /^Filters/ });
+    // `hidden`: an open sheet is modal, so the page behind it is out of the
+    // accessibility tree (aria-hidden) while the trigger is still in the DOM.
+    return within(container).getByRole("button", {
+        name: /^Filters/,
+        hidden: true,
+    });
 }
 
 function tagRow(container: HTMLElement): HTMLElement | null {

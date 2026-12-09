@@ -43,12 +43,6 @@ export const V4_EYEBROW_FAINT =
 export const V4_PLATE =
     "rounded-[var(--panel-radius)] border border-[var(--hairline)] bg-surface/85 backdrop-blur-md inset-shadow-bevel";
 
-/** The ivory count badge (ADR 0103 §3 — the one opaque ivory element carries
- *  the number the player scans for). Used on the pile thumbs and on the phone
- *  chips; `tabular-nums` so a count never jumps width as it ticks. */
-export const V4_COUNT_BADGE =
-    "inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-bold leading-5 tabular-nums text-surface-base";
-
 /** A quiet informational chip — hairline edge, muted label. The neutral
  *  sibling of the seat-coloured `signal-self` / `signal-opponent` chips the
  *  stack rows use, which keep their hues because they carry meaning (§3). */
@@ -59,7 +53,7 @@ export const V4_CHIP =
  *  from exile, Play from the graveyard / library top, Flashback, Activate,
  *  Summon a companion, Turn face up. ADR 0103 §3 gives the primary action the
  *  monochrome ivory plate, and its foreground is `surface-base` graphite, the
- *  SAME on-ivory pairing `V4_COUNT_BADGE` and `hand-card-confirm-pill` already
+ *  SAME on-ivory pairing `hand-card-confirm-pill` already
  *  use.
  *
  *  Extracted on the eighth copy (issue #3280). All eight buttons carried the

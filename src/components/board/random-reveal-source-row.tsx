@@ -4,6 +4,7 @@ import { formatOracleText } from "~/lib/oracle-text";
 import { ART_CROP_RATIO, getArtCropImageUrl } from "~/lib/images";
 import { sourceKindLabel } from "~/lib/random-reveal-flip";
 import ControllerChip from "~/components/board/controller-chip";
+import { Panel } from "@/components/ui/panel";
 
 /** The object a Random Reveal comes from, laid out like a stack row
  *  (`stack-row.tsx`): art crop with its kind badge, name, mana pips,
@@ -21,9 +22,11 @@ export default function RandomRevealSourceRow({
 }) {
     const def = tryGetDefinition(cardId);
     return (
-        <div
+        <Panel
+            tone="accent"
+            density="compact"
             data-testid="reveal-source-row"
-            className="flex w-full gap-3 rounded-panel border border-accent/50 bg-accent-soft/40 p-2 text-left"
+            className="flex w-full gap-3 text-left"
         >
             <span className="relative block w-16 shrink-0 self-start">
                 <span
@@ -67,6 +70,6 @@ export default function RandomRevealSourceRow({
                     </span>
                 )}
             </span>
-        </div>
+        </Panel>
     );
 }
