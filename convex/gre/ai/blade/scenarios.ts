@@ -37042,4 +37042,73 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         expect: { moves: [{ kind: "cast-spell", card: "Syphon Soul" }] },
         note: "Issue #8027. `dealDamage` aimed at a player was priced at the removal-grade `damage` weight (about 23 a point), so the card in hand outweighed the life its cast takes (8 a point on the leaf's life term) and the Bot never cast a face-burn sorcery (Boltwave, Sizzle). It now prices at `lifeSwing`, the price `loseLife` pays (`opValuers.ts`). Holding both reads the pair at one copy plus a decayed one; casting one realises its life swing and keeps the other undecayed, about 9 points ahead on the material tie-break. Proof of failure: pricing the player branch at `damage` again turns this entry red (0/8 seeds, the pass about 14 points ahead).",
     },
+    {
+        // Ball Lightning (6/1 trample, haste; sacrificed at the beginning of
+        // the end step) in the second main phase: no combat is left before
+        // the trigger takes it, so the cast throws the card away.
+        label: "end-step self-sacrifice: does NOT cast Ball Lightning postcombat, its combat over",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "step",
+                detail: "the bot's second main phase, its combat over",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Ball Lightning", owner: "me", zone: "hand" },
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 3,
+                },
+                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { forbidden: [{ kind: "cast-spell", card: "Ball Lightning" }] },
+        note: "Issue #10623. A creature its own end-step trigger sacrifices is worth, in hand, the one attack it gets before it goes (`endStepAttackValue`), never nothing: priced at zero, holding it tied casting it here, and the search cast it postcombat on 13 of 20 seeds at the Bot-play sweep's 48 iterations. At this entry's 400 iterations even that zero price holds here, and so does the base valuation: this is the pair's anchor, the position where not casting is right, and the precombat half is what discriminates.",
+    },
+    {
+        // The same board in the first main phase: the 6/1 trampler attacks
+        // into the lone 2/2 — 4 damage through a block, 6 without one.
+        label: "end-step self-sacrifice: casts Ball Lightning precombat, into a lone Grizzly Bears",
+        pairOf: {
+            anchor: "end-step self-sacrifice: does NOT cast Ball Lightning postcombat, its combat over",
+            discriminant: {
+                kind: "step",
+                detail: "the bot's second main phase, its combat over",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Ball Lightning", owner: "me", zone: "hand" },
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 3,
+                },
+                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "cast-spell", card: "Ball Lightning" }] },
+        note: "Issue #10623. The hand term priced Ball Lightning as a standing 6/1 body (150 points) less a flat self-sacrifice cost, more than any attack it could make, so the Bot held it forever (0/5 seeds before the fix). The end-step weight (`endStepSelfSacrificeWeight`) now scales the body away and leaves its one attack (32 points). Proof of failure: the base valuation chose pass on all 5 seeds.",
+    },
 ];
