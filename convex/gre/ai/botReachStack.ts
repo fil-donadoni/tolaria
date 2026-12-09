@@ -48,9 +48,12 @@ const THREAT_SPELL = "Craw Wurm";
  *  object targets when it names no Land (CR 601.2c), and the instant
  *  candidate for a requirement on the spell's card types. */
 const CREATURE_TARGETING_SPELL = "Lightning Bolt";
-/** An activated ability that names a player, for a requirement on an ability
- *  (CR 113.1c: an ability on the stack is an object; CR 112.1: a spell is a card). */
-const ABILITY_SOURCE = "Prodigal Sorcerer";
+/** An activated ability that destroys the holder's creature, for a requirement
+ *  on an ability (CR 113.1c: an ability on the stack is an object; CR 112.1: a
+ *  spell is a card). The ability is one a player counters. Against a 1-damage
+ *  ping the counter only saves a life point, and a player holds it for a
+ *  better target. */
+const ABILITY_SOURCE = "Visara the Dreadful";
 /** A spell that targets a land, for a requirement on what the stacked object
  *  targets (CR 601.2c). */
 const LAND_TARGETING_SPELL = "Stone Rain";
@@ -132,7 +135,10 @@ export function stackPose(
                     name: ABILITY_SOURCE,
                     controller: "opp",
                     abilityId: ability.id,
-                    targets: [{ kind: "player", seat: "me" }],
+                    // The position's plain creature, which both seats control.
+                    targets: [
+                        { kind: "permanent", name: BASE_SPELL, seat: "me" },
+                    ],
                 },
             ],
         };
