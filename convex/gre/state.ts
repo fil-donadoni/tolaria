@@ -576,6 +576,7 @@ export type {
     LandEntrySourceZone,
     PendingChoice,
     ReplacementOrderDecision,
+    SuspendedCostPayment,
     PendingTarget,
     MulliganState,
     OpeningHandWindow,

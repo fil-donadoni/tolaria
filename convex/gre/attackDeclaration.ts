@@ -7,6 +7,7 @@ import type { PermanentFilter } from "../cards/filters";
 import type { ManaCost } from "../cards/types";
 import { assertGameNotOver } from "./activation";
 import { isLegalBandComposition } from "./banding";
+import { runCostPaymentUnit } from "./costPaymentUnit";
 import {
     collectAttackManaTax,
     collectAttackSacrificeTax,
@@ -290,15 +291,44 @@ export function applyAttackSacrificeTaxAndFinalize(state: GameState): boolean {
             picked: [],
         };
         autoResolveFungible(state, sel);
-        if (!isSacrificeSelectionComplete(sel)) {
-            // Park the choice; selectSacrifice resumes finalizeConfirmAttackers.
-            combat.pendingAttackSacrifice = sel;
-            return true;
-        }
-        applySacrificeSelection(state, sel);
+        // Park the choice; selectSacrifice resumes finalizeConfirmAttackers.
+        // A complete selection waits here too while its payment is a unit of
+        // work (`payAttackSacrificeTax`).
+        combat.pendingAttackSacrifice = sel;
+        if (!isSacrificeSelectionComplete(sel)) return true;
+        return payAttackSacrificeTax(state) === undefined;
     }
     finalizeConfirmAttackers(state);
     return false;
+}
+
+/** CR 508.1j / 616.1 (ADR 0190) — pays the completed land-sacrifice tax
+ *  waiting on `combat.pendingAttackSacrifice` and finalizes the declaration.
+ *  The payment is a cost, so it is a unit of work for the replacement-order
+ *  seam: a sacrificed land whose graveyard-bound replacements owe the
+ *  attacking player a choice suspends it before any land moves, and the
+ *  answer re-runs it (`resumeAttackSacrificeTax`). Returns `undefined` when
+ *  it suspended, `true` once the attack was finalized. */
+export function payAttackSacrificeTax(state: GameState): true | undefined {
+    const sel = state.combat?.pendingAttackSacrifice;
+    if (!sel) return true;
+    return runCostPaymentUnit(
+        state,
+        { commit: "attack-tax", playerId: sel.playerId },
+        (s) => {
+            const paid = s.combat?.pendingAttackSacrifice;
+            if (paid) applySacrificeSelection(s, paid);
+            if (s.combat) s.combat.pendingAttackSacrifice = undefined;
+            finalizeConfirmAttackers(s);
+            return true as const;
+        }
+    );
+}
+
+/** Resumes a land-sacrifice attack tax suspended on its replacement-order
+ *  choices (`resume: "cost"`). */
+export function resumeAttackSacrificeTax(state: GameState): void {
+    payAttackSacrificeTax(state);
 }
 
 /** Finalize the attacker declaration once every combat-declaration cost is paid

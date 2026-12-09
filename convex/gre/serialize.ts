@@ -1772,6 +1772,9 @@ export const PERSISTED_OPTIONAL_KEYS = [
     // in progress: written by the submit, read when the unit re-runs, which
     // can be after a reload while the next choice of the unit is pending.
     "replacementOrderDecisions",
+    // CR 616.1 (ADR 0190) — a cost payment suspended on its replacement-order
+    // choices: the answer arrives in a later mutation.
+    "suspendedCostPayment",
     "combatBlockRestrictions",
     "blocksPredeterminedThisCombat",
     "blocksDeclaredByAttacker",

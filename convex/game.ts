@@ -691,7 +691,9 @@ import { activationRestrictionViolation } from "./gre/activationRestrictions";
 import { commitCast } from "./gre/castCommit";
 import {
     activateAbilityOnState,
+    activationCostMayOweReplacementOrder,
     activationSourceTypes,
+    castCostMayOweReplacementOrder,
     activationSourceSubject,
     assertActivationTimingLegal,
     assertDiscardFilterCostAffordable,
@@ -5216,7 +5218,15 @@ export function finalizeTargetSelection(
             needsSacrificeChoice ||
             ability.cost.exileFromGraveyard ||
             ability.cost.tapOtherFilter ||
-            ability.cost.discardFilter
+            ability.cost.discardFilter ||
+            // CR 616.1 (ADR 0190) — a cost leg whose replacements may owe the
+            // payer a choice commits through the deferred unit.
+            activationCostMayOweReplacementOrder(
+                state,
+                ability,
+                activationSac,
+                phyrexianLife
+            )
         ) {
             // SINGLE AUTHORITY (CR 602.1 / 118.8): the deferred-payment
             // descriptor is built by `buildPendingActivation` here too, exactly
@@ -5970,7 +5980,14 @@ export function finalizeTargetSelection(
         !!castAssistChoice ||
         (castSac !== undefined && !isSacrificeSelectionComplete(castSac)) ||
         (altHandChoice !== undefined && !altHandChoice.pickedCardIds);
-    if (parkForSacrifice) {
+    // CR 616.1 (ADR 0190) — a settled cost whose replacements may owe the
+    // payer a choice commits through the deferred unit.
+    const parkForReplacementOrder = castCostMayOweReplacementOrder(state, {
+        sacrificeSelection: castSac,
+        payLife,
+        handChoice: altHandChoice,
+    });
+    if (parkForSacrifice || parkForReplacementOrder) {
         state.pendingCast = {
             playerId,
             cardInstanceId,
@@ -6039,7 +6056,7 @@ export function finalizeTargetSelection(
         // genuinely still needs the player's input (real sacrifice/hand
         // choice, exile picker) — `tryAutoCommitPendingCast` re-checks every
         // gate itself.
-        if (castExileChoice?.pickedCardIds) {
+        if (castExileChoice?.pickedCardIds || parkForReplacementOrder) {
             tryAutoCommitPendingCast(state, playerId);
         }
         return;
@@ -7970,12 +7987,23 @@ export const announceCast = mutation({
                 cardInHand,
                 altManaCost
             );
+            // CR 616.1 (ADR 0190) — a settled cost whose replacements may
+            // owe the payer a choice commits through the deferred unit.
+            const parkForReplacementOrder = castCostMayOweReplacementOrder(
+                state,
+                {
+                    sacrificeSelection: castSac,
+                    payLife: altPayLife,
+                    handChoice: altHandChoice,
+                }
+            );
             if (
                 parkPerm ||
                 parkHand ||
                 parkExile ||
                 altAssistChoice ||
-                !altManaCovered
+                !altManaCovered ||
+                parkForReplacementOrder
             ) {
                 // Park with the alt cost's mana leg (zeroed for every existing
                 // zero-mana alt cost, Dash's own amount otherwise): the commit
@@ -8058,6 +8086,15 @@ export const announceCast = mutation({
                         ? { castOffSorceryTiming: true }
                         : {}),
                 };
+                if (
+                    parkForReplacementOrder &&
+                    !parkPerm &&
+                    !parkHand &&
+                    !parkExile &&
+                    !altAssistChoice
+                ) {
+                    tryAutoCommitPendingCast(state, args.playerId);
+                }
                 await saveGameState(
                     ctx,
                     args.gameId,
@@ -8427,7 +8464,13 @@ export const announceCast = mutation({
             // pre-filled, so `tryAutoCommitPendingCast` resumes at once.
             !!kickerHandChoice ||
             (castSac !== undefined && !isSacrificeSelectionComplete(castSac));
-        if (parkForSacrifice) {
+        // CR 616.1 (ADR 0190) — a settled cost whose replacements may owe the
+        // payer a choice commits through the deferred unit.
+        const parkForReplacementOrder = castCostMayOweReplacementOrder(state, {
+            sacrificeSelection: castSac,
+            payLife: phyrexianPayLife,
+        });
+        if (parkForSacrifice || parkForReplacementOrder) {
             // Open pendingCast in cost-picker mode. Commit is gated on the
             // sacrifice choice (and exile pickedId) being complete, regardless
             // of mana coverage.
@@ -8495,7 +8538,8 @@ export const announceCast = mutation({
             // promised this resume all along.
             if (
                 castExileChoice?.pickedCardIds ||
-                kickerHandChoice?.pickedCardIds
+                kickerHandChoice?.pickedCardIds ||
+                parkForReplacementOrder
             ) {
                 tryAutoCommitPendingCast(state, args.playerId);
             }
