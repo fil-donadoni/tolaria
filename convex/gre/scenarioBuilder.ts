@@ -4058,8 +4058,7 @@ function copyExceptRebuildKeys(
     const options = card.copyOptions;
     if (
         options &&
-        options.imagePrintId === undefined &&
-        options.additionalTriggeredAbilityIds === undefined &&
+        Object.keys(options).every((key) => key in copyExcept) &&
         JSON.stringify(copyExceptOf(undefined, options)) ===
             JSON.stringify(copyExcept)
     ) {
