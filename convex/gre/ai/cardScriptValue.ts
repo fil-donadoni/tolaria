@@ -1086,7 +1086,7 @@ export function etbSelfSacrificeWeight(
 
 /** How surely a creature's body is gone at the end of the turn it entered:
  *  1 when an ungated triggered ability fires at the beginning of the end step
- *  (CR 513.1) and sacrifices its own source ("At the beginning of the end step,
+ *  and sacrifices its own source ("At the beginning of the end step,
  *  sacrifice this creature"), 0 when none does. A `mayPay` in the same script
  *  leaves the body's fate to its controller, read exactly as
  *  {@link etbSelfSacrificeWeight} reads it. A trigger with a condition ("if you
@@ -1126,7 +1126,7 @@ export function endStepSelfSacrificeWeight(
 /** What a body {@link endStepSelfSacrificeWeight} takes away still does
  *  before it goes, undiscounted: one attack, its power as life points
  *  (`lifeSwing`, the price a point of face damage earns). Only a creature with
- *  haste attacks the turn it enters (CR 302.6); without haste the body is gone
+ *  haste attacks the turn it enters (summoning sickness); without haste the body is gone
  *  before it could, and this is 0. Weighted by how surely the body goes. */
 export function endStepAttackValue(
     def: CardDefinition,

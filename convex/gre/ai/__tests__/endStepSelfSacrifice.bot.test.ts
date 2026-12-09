@@ -1,4 +1,4 @@
-// CR 513.1 — a creature its own trigger sacrifices at the beginning of the end
+// A creature its own trigger sacrifices at the beginning of the end
 // step is gone by the end of the turn it entered: in hand it is worth the one
 // attack it gets first, never the standing body it never becomes. The Bot-play
 // sweep's `never-chosen › Creature [haste,trample] › sacrifice` Bot Gap was the
@@ -56,7 +56,7 @@ const DOOMED_SLOW: CardDefinition = {
     staticAbilities: ["trample"],
 };
 
-/** The doomed body whose trigger asks a board question first (CR 603.4): an
+/** The doomed body whose trigger asks a board question first: an
  *  intervening "if" the latent reading cannot answer. */
 const DOOMED_GATED: CardDefinition = {
     ...DOOMED_HASTY,
@@ -75,7 +75,7 @@ const DOOMED_GATED: CardDefinition = {
     ],
 };
 
-describe("end-step self-sacrifice in the hand term (CR 513.1)", () => {
+describe("end-step self-sacrifice in the hand term", () => {
     it("weighs the body as gone, and prices the hasty one at one attack", () => {
         withTemporaryDefinition(DOOMED_HASTY, () => {
             expect(endStepSelfSacrificeWeight(DOOMED_HASTY)).toBe(1);
