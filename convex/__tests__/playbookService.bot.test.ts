@@ -54,11 +54,12 @@ const LEAKY = {
     // match, 1 − 1 / 2.
     confidence: (1 / 3) * (1 - 1 / 2),
     uncovered: null,
+    curve: null,
     entries: [{ position: "SECRET-POSITION", rightIndexes: [0] }],
 };
 
-/** The kinds `REQUEST` asked about. */
-const KINDS = REQUEST.kinds;
+/** What an answer is read against: `REQUEST`'s kinds and `k`. */
+const KINDS = { kinds: REQUEST.kinds, k: REQUEST.k };
 
 afterEach(() => vi.useRealTimers());
 
@@ -155,6 +156,7 @@ describe("what reaches the browser (issue #11341)", () => {
             proposal: 0,
             confidence: (1 / 3) * (1 - 1 / 2),
             uncovered: null,
+            curve: null,
         });
         const wire = JSON.stringify(answer);
         expect(wire).not.toMatch(/SECRET|position|rightIndexes|email/);
@@ -168,7 +170,12 @@ describe("what reaches the browser (issue #11341)", () => {
                 KINDS
             )
         ).toBeNull();
-        expect(clientAnswerOf(LEAKY, [...KINDS, "pass"])).toBeNull();
+        expect(
+            clientAnswerOf(LEAKY, {
+                ...KINDS,
+                kinds: [...KINDS.kinds, "pass"],
+            })
+        ).toBeNull();
         expect(clientAnswerOf({ ...LEAKY, proposal: 2 }, KINDS)).toBeNull();
         const badKind = structuredClone(LEAKY);
         badKind.candidates[0].support[0].source.kind = "stranger";
@@ -216,6 +223,7 @@ describe("an uncovered answer", () => {
         proposal: null,
         confidence: null,
         uncovered: ["cast-spell", "pass"],
+        curve: null,
     };
 
     it("reaches the browser as it is", () => {
@@ -240,6 +248,43 @@ describe("an uncovered answer", () => {
         ).toBeNull();
         const noField: Record<string, unknown> = { ...UNCOVERED };
         delete noField.uncovered;
+        expect(clientAnswerOf(noField, KINDS)).toBeNull();
+    });
+});
+
+// Issue #12062 — the store's curve (contract 5) is rebuilt field by field,
+// and only one fitted at the request's k answers it.
+describe("the answer's curve", () => {
+    const CURVE = { k: 5, intercept: 1.5, slope: 0.25, candidatesSlope: -0.5 };
+
+    it("reaches the browser as four numbers, nothing else", () => {
+        const answer = clientAnswerOf(
+            {
+                ...LEAKY,
+                curve: { ...CURVE, entriesSha256: "SECRET", fit: [1] },
+            },
+            KINDS
+        );
+        expect(answer?.curve).toEqual(CURVE);
+        expect(JSON.stringify(answer)).not.toMatch(/SECRET|entriesSha256|fit/);
+    });
+
+    it("is no answer when fitted at another k, not finite, or missing", () => {
+        expect(
+            clientAnswerOf({ ...LEAKY, curve: { ...CURVE, k: 4 } }, KINDS)
+        ).toBeNull();
+        expect(
+            clientAnswerOf({ ...LEAKY, curve: { ...CURVE, slope: "1" } }, KINDS)
+        ).toBeNull();
+        expect(
+            clientAnswerOf(
+                { ...LEAKY, curve: { ...CURVE, intercept: Number.NaN } },
+                KINDS
+            )
+        ).toBeNull();
+        expect(clientAnswerOf({ ...LEAKY, curve: 1 }, KINDS)).toBeNull();
+        const noField: Record<string, unknown> = { ...LEAKY };
+        delete noField.curve;
         expect(clientAnswerOf(noField, KINDS)).toBeNull();
     });
 });

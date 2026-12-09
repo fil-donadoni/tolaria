@@ -10,7 +10,9 @@
 // (`unconfigured`): the Bot plays as today.
 //
 // WHAT REACHES THE BROWSER. Only, per candidate, the support and the
-// identities the trace names: entry id, source id and kind, the two distances.
+// identities the trace names: entry id, source id and kind, the two distances;
+// and the store's curve (contract 5), four numbers that are an aggregate of
+// the whole store, never of one entry.
 // The answer is REBUILT field by field from the service's JSON
 // (`clientAnswerOf`), never passed through, so a field the service adds — an
 // entry's position, its candidates, its move — can never ride along.
@@ -27,6 +29,7 @@ import {
     PLAYBOOK_REFERENCE_METRIC,
     playbookSupportConfidence,
     type PlaybookAnswer,
+    type PlaybookCurve,
     type PlaybookRequest,
 } from "./gre/ai/playbook/contract";
 import type { PlaybookAbsence } from "./gre/ai/playbook/consult";
@@ -181,6 +184,26 @@ function uncoveredOf(
     return out;
 }
 
+/** The answer's `curve` (contract 5): `null`, or the store's curve fitted at
+ *  the request's `k` — four finite numbers, `k` the request's — or
+ *  `undefined` when it is neither. */
+function curveOf(raw: unknown, k: number): PlaybookCurve | null | undefined {
+    if (raw === null) return null;
+    if (!isRecord(raw) || raw.k !== k) return undefined;
+    const { intercept, slope, candidatesSlope } = raw;
+    if (
+        typeof intercept !== "number" ||
+        !Number.isFinite(intercept) ||
+        typeof slope !== "number" ||
+        !Number.isFinite(slope) ||
+        typeof candidatesSlope !== "number" ||
+        !Number.isFinite(candidatesSlope)
+    ) {
+        return undefined;
+    }
+    return { k, intercept, slope, candidatesSlope };
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -218,12 +241,14 @@ function supportOf(raw: unknown): PlaybookSupport | null {
 }
 
 /** The answer the browser may receive, rebuilt field by field from the
- *  service's JSON for a request of `kinds.length` candidates of those move
- *  kinds — or `null` when the JSON is not an answer to that request. */
+ *  service's JSON for `request` — `request.kinds.length` candidates of those
+ *  move kinds, read at `request.k` — or `null` when the JSON is not an
+ *  answer to it. */
 export function clientAnswerOf(
     raw: unknown,
-    kinds: readonly string[]
+    request: Pick<PlaybookRequest, "kinds" | "k">
 ): PlaybookAnswer | null {
+    const { kinds } = request;
     const candidateCount = kinds.length;
     if (!isRecord(raw) || raw.contract !== PLAYBOOK_CONTRACT_VERSION)
         return null;
@@ -272,12 +297,17 @@ export function clientAnswerOf(
     ) {
         return null;
     }
+    // The curve (contract 5) is rebuilt too, and only one fitted at the
+    // request's `k` is an answer to it.
+    const curve = curveOf(raw.curve, request.k);
+    if (curve === undefined) return null;
     return {
         contract: PLAYBOOK_CONTRACT_VERSION,
         candidates,
         proposal,
         confidence,
         uncovered,
+        curve,
     };
 }
 
@@ -361,7 +391,7 @@ export function askPlaybookService(
         config,
         "/v1/propose",
         request,
-        (raw) => clientAnswerOf(raw, request.kinds),
+        (raw) => clientAnswerOf(raw, request),
         timeoutMs
     );
 }

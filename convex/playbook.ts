@@ -41,7 +41,7 @@ const vSupport = v.object({
 });
 
 /** The only shape that leaves this action: no entry's position, candidates or
- *  move can be in it — Convex refuses a return value with any other field. */
+ *  move can be in it (the curve is four numbers about the whole store) — Convex refuses a return value with any other field. */
 const vAskResult = v.union(
     v.object({
         answered: v.literal(true),
@@ -53,6 +53,15 @@ const vAskResult = v.union(
             proposal: v.union(v.number(), v.null()),
             confidence: v.union(v.number(), v.null()),
             uncovered: v.union(v.array(v.string()), v.null()),
+            curve: v.union(
+                v.object({
+                    k: v.number(),
+                    intercept: v.number(),
+                    slope: v.number(),
+                    candidatesSlope: v.number(),
+                }),
+                v.null()
+            ),
         }),
     }),
     v.object({
