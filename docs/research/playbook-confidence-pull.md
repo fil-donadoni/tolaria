@@ -35,7 +35,9 @@ under the calibrated pull and under the near-tie alternative?
   are large: most proposals sit at a confidence of 0.01–0.03.
 - **The scale is not tared.** The held-out fifth of the `must` tier it must be
   tared on does not exist until issue #12050; issue #12061 tares it.
-  `playbookRootWeight` and `playbookNearTie` stay 0.
+  `playbookRootWeight` and `playbookNearTie` stay 0. **§ 8: with the `must`
+  source in the store the curve no longer rises with the confidence, the
+  pull is 0 at every scale, and there is no scale to tare** (issue #12169).
 
 ## 1. What was built
 
@@ -283,3 +285,66 @@ outcome-worse. The pull still buys the proposal its rollouts (the Grizzly
 Bears go from about 70 root visits to about 120). A proposal now changes the
 pick only where its own rollouts lift it: a move the search alone
 under-explores. `playbookRootWeight` stays 0 in the shipped vector.
+
+## 8. The tare on the held-out fifth: nothing to tare (issue #12061)
+
+> **Measured at** `930baa949` on 2026-12-09, Rome, on the MacBook (Apple M1
+> Pro, shared with other sessions, load average 12–100). The store is the one
+> the service would load: `bun run playbook:export -- --store
+~/playbook-runs/synthetic-1-v6/entries.jsonl` (no `--rulings`: no
+> designated player's record is read, and none enters the curve), catalogue
+> `ea111402759e5bb5`. The export took 3 h 1 min. Curve digest
+> `entriesSha256` `1298463f…6331`.
+
+**The store.** 3,378 entries: the 77 owner Verdicts of the Playbook side, the
+1,400 Synthetic Verdicts of § 2 (catalogue `2bf496947409a536`), and the
+`must` tier as a source (issue #12050). Of its 715 positions, 146 are held
+out and 569 on the store side; 491 store-side positions lowered to an entry
+(78 refused by the registry: unconstraining, forced, not deciding) and 1,410
+of 1,473 variants were admitted (59 the Brain does not answer, 4 that do not
+lower).
+
+**The curve.** 686 units left out whole (a game, or a `must` position with
+its variants); 3,370 of 3,378 answered, 1,626 right.
+
+`p = σ(0.539 − 0.009·ln(confidence) − 0.592·ln(candidates))`
+
+| confidence band (equal counts) | proposals | right | fitted mean | mean pull |
+| ------------------------------ | --------: | ----: | ----------: | --------: |
+| 0 – 0.0150                     |       674 |   299 |       43.7% |      0.0% |
+| 0.0150 – 0.0365                |       674 |   303 |       47.2% |      0.0% |
+| 0.0366 – 0.0910                |       674 |   359 |       48.0% |      0.0% |
+| 0.0913 – 0.200                 |       674 |   375 |       49.6% |      0.0% |
+| 0.201 – 2.53                   |       674 |   290 |       48.8% |      0.0% |
+
+The slope on `ln(confidence)` went from +0.258 (§ 2) to −0.009, and the
+nearest fifth is the least right (43.0%). A curve whose slope is not positive
+pulls nothing (§ 1), so **the pull is 0 for every proposal at every scale**.
+`playbookRootWeight` multiplies that 0: every rung of the ladder (1, 2, 4, 8)
+is the Brain alone, and the largest scale with no held-out red is undefined
+rather than large. The ladder was not run past one rung.
+
+**The one rung run.** The `must` tier restricted to the held-out fifth
+(`BLADE_MUST_SIDE=held-out`), with the store and the fresh curve handed in
+(`BLADE_PLAYBOOK=<export>,<synthetic>`,
+`BLADE_PLAYBOOK_CALIBRATION=<export>.calibration.json`) under
+`playbook-calibrated-scale-1`: **0 red** (184 tests passed, 21 skipped, 14
+files, 613 s). It reads the measurement path end to end, not the scale: with
+a pull of 0 it is the Brain alone on those positions.
+
+**Why the curve went flat: not measured.** The leave-one-out was not broken
+down by source. The hypothesis is that `must` entries come in discriminating
+and minimal pairs, near-identical positions with opposite answers, so one
+half's nearest supporter proposes the other half's move at high confidence;
+the catalogue mix (Synthetic entries under `2bf496947409a536`, `must` entries
+under `ea111402759e5bb5`) is the other suspect. Issue #12169 measures it
+before any scale is tared again.
+
+**No exam Verdict was read**: the curve is the store's leave-one-out, the
+rung is the held-out fifth.
+
+### The owner's ruling (2026-12-09)
+
+Record the result and move on: the scale is not tared on this store,
+`playbookRootWeight` stays 0, and issue #12169 finds why the `must` source
+flattens the curve.
