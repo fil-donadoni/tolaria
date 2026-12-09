@@ -1,7 +1,7 @@
 # Where the field Bot spends its time cap (issue #11983)
 
 > **Dated:** 2026-12-09, engine at `c1b9db9bf` (base tip), bench at
-> `⟨HEAD⟩` (`feat/issue-11983`), on the Huawei runner machine (Intel Core
+> `4f6ee769a` (`feat/issue-11983`), on the Huawei runner machine (Intel Core
 > i7-8550U, 8 threads, 16 GB, Linux 7.2.5, on mains, 2.1 GHz read) while it
 > also ran other pipeline passes (load average 8–14). Node 24.21.0. Census
 > arms on the hosted `blade-census.yml` matrix, same sha. **Every number below
@@ -30,7 +30,38 @@ gates (§ 7).
 
 **Verdict up front.**
 
-⟨VERDICT⟩
+1. **The field: the early stop fired once in 1160 searches** (the two field
+   readings at 3300 ms, 2026-11-16 and 2026-11-21; § 1). No reading exists
+   at today's 8300 ms cap: Sentry is owner-only, issue #12149.
+2. **Nine iterations in ten are spent after the pick is fixed.** On the
+   `must` tier at field budgets, 88–93% of a search's iterations come after
+   the final pick became, for good, the most-visited root child; in 41–47%
+   of decisions that is the first child the priors open, from iteration 1
+   (§ 3).
+3. **The clock-aware stop is safe and small.** Counting the iterations the
+   clock allows instead of the 1320 the budget declares, the settle rule
+   fires on 35–40% of decisions, returns **7–9% of the time** and changes
+   **no pick** (0 of 877 run live). It cannot return more than half a
+   decision: a visit lead beats the iterations left only past half the cap
+   (§ 4).
+4. **At Chromium's rate today's rule already fires**: 56 of 225 decisions
+   (25%) at 971, since the 8300 ms cap let Chromium past half of 1320.
+5. **A looser stop returns a quarter.** The same rule with the visit lead
+   against a tenth of the clock's remaining iterations returns **26%** of
+   the time, changing no pick, live at 232 and at 971 (a third of the tier each; § 4).
+6. **The rate estimate is conservative as it is.** A search's cumulative
+   rate underestimates the iterations left by 12–27% at the median, because
+   iterations get cheaper as the search goes on: the stop it drives fires
+   late, never early (§ 5).
+7. **The bank, funded by the proven stop, buys a contested decision about a
+   second**: 12–13% of what contested decisions would draw, 28 iterations at
+   Gecko's rate and 53 at WebKit's, at no change to the game's total wait.
+   The 16.6 s ceiling, where it is reached, keeps 3 of 5 genuine field
+   losses at Gecko's rate and 3 of 3 at WebKit's; on Chromium the
+   1320-iteration budget stops the search first (§ 6).
+8. **The 16.6 s ceiling breaks today's timeout chain**: the consult timeout
+   (10 300 ms) and the ladder's hand-off (117 600 ms against an 80 000 ms
+   server deadline) must be re-derived in issue #11994 (§ 8).
 
 ## 1. The field, as it is
 
@@ -63,9 +94,11 @@ was played in either window: every vs-Bot game is `expert` since issue
 production since the deployment of 2026-11-22 17:27 UTC (`b1e76567e`, the
 first to carry PR #10444). The reports are in Sentry only, and the runners
 cannot read Sentry: a reading at 8300 ms is owner work, filed as issue
-⟨FOLLOWUP⟩. § 3 and § 4 predict what it should show: at the 8300 ms field
-rates the settle rule could not fire on any lab decision either (0 of 652 at
-each budget), because it counts the 1320 iterations the clock never allows.
+issue #12149. § 3 and § 4 predict what it should show: at the Gecko and WebKit rates today's rule
+fires on no lab decision (0 of 652 at 232 and at 403), because it counts the
+1320 iterations the clock never allows; at the Chromium rate it now fires on
+a quarter of them (56 of 225 at 971), since 8300 ms lets Chromium past half
+of 1320.
 
 **What the report lacks** to say how far the root pick was from settled when
 the clock fired. The report is one aggregate per game: `stopped.iterations`,
@@ -124,15 +157,16 @@ read off the `full` tree matches the live `aware` arm within 2 iterations on
 647 of 652 decisions; that is what stands in for the `aware` arm at 971.
 
 **Coverage.** `full` at 232 and 403 and `aware` at 232 ran the whole tier.
-The other arms ran a uniform third of it (every entry whose index is 0–5
-mod 18), ⟨COVERAGE⟩: the machine was shared with other passes and the whole
+The other arms, and the looser stop of § 4 run live at 232 and 971, ran a
+uniform third of it (every entry whose index is 0–5
+mod 18), 225 decisions searched per third: the machine was shared with other passes and the whole
 tier would not fit in the session.
 
 ## 3. Iterations spent after the pick was fixed
 
 "Fixed at" = the first iteration from which the final pick is the strictly
 most-visited root child at every later iteration. A pick the root rules made
-against the visit counts (87 of 652 at 403) has no fixed point and is left
+against the visit counts (87 of 652 at 403, 37 and 24 of 225 at 232 and 971) has no fixed point and is left
 out of the table.
 
 At 403 iterations (WebKit's field budget), `full` arm:
@@ -151,22 +185,43 @@ At 403 iterations (WebKit's field budget), `full` arm:
 | pass              |       106 |               1 |                      402 |     402 |                                         91% |
 | **all**           |   **565** |               — |                  **396** | **402** |                                     **89%** |
 
-⟨FIX-232-971⟩
+At the other two budgets (a uniform third of the tier each, `full` arm):
+
+| Decision Class    | 232: decisions | fixed at, median | after, median | share after | 971: decisions | fixed at, median | after, median | share after |
+| ----------------- | -------------: | ---------------: | ------------: | ----------: | -------------: | ---------------: | ------------: | ----------: |
+| land-drop         |              3 |                1 |           231 |         96% |              3 |                1 |           970 |         99% |
+| cast              |             76 |                1 |           231 |         88% |             78 |                1 |           952 |         96% |
+| activate          |             31 |                1 |           231 |         93% |             31 |                1 |           952 |         98% |
+| declare-attackers |             12 |                7 |           225 |         72% |             13 |                7 |           796 |         87% |
+| declare-blockers  |              4 |                1 |           201 |         77% |              4 |                1 |           886 |         94% |
+| targeting         |              9 |                1 |           231 |         93% |             10 |                1 |           878 |         88% |
+| resolution-choice |             12 |               35 |           189 |         81% |             19 |               47 |           910 |         74% |
+| optional-payment  |              1 |                9 |           223 |         96% |              1 |                9 |           885 |         99% |
+| protocol          |              4 |                1 |           206 |         94% |              4 |                1 |           945 |         99% |
+| pass              |             36 |                1 |           231 |         93% |             38 |                1 |           930 |         96% |
+| **all**           |        **188** |                — |       **231** |     **88%** |        **201** |                — |       **938** |     **93%** |
+
+(At 971, "after" counts to the iteration the search stopped at, which is
+earlier than 971 for the 56 decisions today's rule settles.)
 
 **Read:** the first root child the priors send the search to is the final
-pick, and stays the most-visited throughout, in 270 of 652 decisions (41%) at 403. Nine iterations in ten are spent after the answer the search ends with
-is already the one it leads with. The search cannot know that, though: a
+pick, and stays the most-visited throughout, in 270 of 652 decisions (41%) at 403. Nine iterations in ten (88–93%) are spent after the answer the search ends
+with is already the one it leads with. The decisions fixed latest are the
+resolution choices (median iteration 35–47) and the attack declarations
+(7). The search cannot know that, though: a
 lead in visits is not yet a proof (§ 4).
 
 ## 4. The clock-aware stop
 
-| field budget                           | settled (of searched) | time saved | per settled decision, median | picks changed against the full cap |
-| -------------------------------------- | --------------------: | ---------: | ---------------------------: | ---------------------------------: |
-| 232 (Gecko)                            |      231 of 652 (35%) |         7% |                      1610 ms |                                  0 |
-| 403 (WebKit)                           |                ⟨A403⟩ |    ⟨A403s⟩ |                      ⟨A403m⟩ |                            ⟨A403c⟩ |
-| 971 (Chromium), read off the full tree |                ⟨A971⟩ |    ⟨A971s⟩ |                            — |                           not read |
+| field budget                                    | settled (of searched) | time saved | per settled decision, median | picks changed against the full cap |
+| ----------------------------------------------- | --------------------: | ---------: | ---------------------------: | ---------------------------------: |
+| 232 (Gecko)                                     |      231 of 652 (35%) |         7% |                      1610 ms |                                  0 |
+| 403 (WebKit), a third of the tier               |       84 of 225 (37%) |         9% |                      1936 ms |                                  0 |
+| 971 (Chromium), a third, read off the full tree |       90 of 225 (40%) |         8% |                            — |                           not read |
 
-Today's rule, against the same trees: 0 of 652 at every budget.
+Today's rule, on the same trees: 0 of 652 at 232 and at 403, **56 of 225
+(25%) at 971**, where it already saves 3% of the cap (the 971 row's 8% comes
+on top of that).
 
 At 232, by class (settled / searched): cast 96/280, activate 41/95, pass
 42/126, resolution-choice 18/56, declare-attackers 12/25, targeting 8/21,
@@ -188,7 +243,23 @@ the score lead still decisive. "Pick not held" counts decisions whose
 most-visited child at the stop is not the pick the full cap made: a proxy for
 a changed pick, since the root rules may still override visits there.
 
-⟨LOOSE⟩
+| field budget       |    lead > 1 × left |   0.5 × |  0.25 × |   0.1 × |       pick not held |
+| ------------------ | -----------------: | ------: | ------: | ------: | ------------------: |
+| 232, a third (225) | stops 87, saves 8% | 87, 13% | 90, 19% | 91, 26% | 0 at every fraction |
+| 971, a third (225) | stops 90, saves 8% | 90, 14% | 90, 19% | 92, 26% | 0 at every fraction |
+
+**Run live** (`--arm aware --fraction 0.1`, the same third): at 232 the stop
+settles 91 of 225 decisions, saves **26%** of the time and **changes no
+pick** against the full cap; at 971 it settles 91 of 225, saves **26%** of the
+time beyond what today's rule already returns there, and **changes no pick**
+either.
+
+**Read:** the number of decisions that stop hardly moves with the fraction
+(87 → 91 at 232): the score lead's conjunct, not the visit lead, decides WHICH
+decisions can stop. The fraction decides only how early they stop: at 0.1 a
+decision with a decisive score lead stops as soon as its visit lead is a
+tenth of what the clock could still add, about three times the time the
+proof returns, at no changed pick on this third of the tier.
 
 ## 5. The rate estimate
 
@@ -201,7 +272,15 @@ estimate's predicted iterations left over the true ones, median and
 | estimator | at 10% of the search | 25% | 50% | 75% |
 | --------- | -------------------- | --- | --- | --- |
 
-⟨RATE⟩
+| cumulative (from the first iteration) | 0.77 (0.56–0.94) | 0.83 (0.66–0.97) | 0.86 (0.72–1.00) | 0.88 (0.73–1.04) |
+| past the first iteration | 0.79 (0.59–0.98) | 0.84 (0.68–0.99) | 0.87 (0.73–1.00) | 0.88 (0.74–1.04) |
+| over the last quarter run | 0.88 (0.63–1.09) | 0.91 (0.72–1.09) | 0.96 (0.81–1.11) | 0.98 (0.84–1.13) |
+
+(403, whole tier. The 232 arm reads the same within 0.02 at the median.)
+
+These are Node (V8) times, six processes at once on a machine that was also
+running other passes; a browser engine's JIT warms differently, so the shape
+carries over and the percentages are this machine's.
 
 **Read:** iterations get cheaper as a search goes on. The first iteration
 pays the root's priors (`policyValue` over every candidate) and the early
@@ -219,7 +298,30 @@ side that could stop a search the clock would still have let run.
 one (the clock-aware stop did not fire) may draw up to 8300 ms more, so that
 no decision runs longer than 16.6 s.
 
-⟨BANK⟩
+| field budget                      | settled decisions bank | contested decisions | pool per contested decision | = iterations |
+| --------------------------------- | ---------------------: | ------------------: | --------------------------: | -----------: |
+| 232 (Gecko)                       |         398 s over 231 |                 421 |                      945 ms |           26 |
+| 403 (WebKit), a third of the tier |          164 s over 84 |                 141 |                     1166 ms |           57 |
+
+The pool is 7–9% of the decisions' time, and a contested decision wants the
+whole ceiling: at 16.6 s, clock-aware, **4 of 140 contested decisions settle**
+at 232 (a third of the tier); the rest run to the new cap and use the full
+8300 ms extra (median). Every decision given the whole ceiling would cost
+**182%** of today's time (3398 s against 1868 s; 85 of 225 settle).
+
+**Within a game** (`summarize-settle.mjs`: 2000 games of 32 decisions drawn
+from the tier, seeded): a settled decision banks what it saved, a contested
+one draws what the ceiling run used beyond the clock-aware one, up to the
+bank and the ceiling. At 232 the bank meets **12% of the contested demand**:
+a contested decision gets 992 ms more on average, **28 iterations**, and
+the game's total wait stays where it is (264.5 s against 265.6 s). The longest
+single decision reaches the 16.6 s ceiling, when a run of settled decisions
+has filled the bank first.
+
+Of the five `must` decisions the `full` arm loses at 232, the ceiling arm's
+third of the tier holds two and keeps one (counter-ability ETB, at 464); the census above reads the whole
+tier at the ceiling, which is the upper bound: a bank that meets 12% of the
+demand buys a contested decision 28 iterations, not 233.
 
 **The ceiling, on the whole `must` tier** (hosted census, 3466 (entry, seed)
 jobs per arm, iterations alone, as `blade-at-field-budgets.md` reads them):
@@ -232,7 +334,7 @@ with it.
 | -------- | ----: | -------------: | --------------------: | ------------------: | ---------: |
 | Gecko    |   232 |            465 |                 7 (5) |                   3 |          0 |
 | WebKit   |   403 |            805 |                 5 (4) |                   4 |          1 |
-| Chromium |   971 |           1320 |                ⟨C971⟩ |             ⟨C1320⟩ |   ⟨C1320n⟩ |
+| Chromium |   971 |           1320 |                 2 (2) |                   0 |          2 |
 
 Kept at 465: counter-ability ETB (tap and stun), self-tap source (pays a {T}
 ability from the other lands), wide board with one attacker (issue #10631).
@@ -240,24 +342,94 @@ Kept at 805: redirection shield, temporary exile (Flickerwisp onto a vanilla
 board, 5/5 seeds red at 403), prowess (Monastery Swiftspear holds the
 instant), and the starved target fan-out entry, which declares 15 iterations
 and is not meant for a budget override at all. Newly lost at 805: annihilator
-(sacrifices the mana rocks and keeps its untapped blockers), 5/5 seeds.
+(sacrifices the mana rocks and keeps its untapped blockers), 5/5 seeds; it
+is lost at 971 and 1320 too. Lost at 971: the negative control and
+annihilator. Newly lost at 1320: the Splinter Twin combo on granted Grizzly
+Bears (issue #2469, 4/5 seeds) and the comparative each-step trigger under
+Oath of Druids (issue #8734, 3/5).
 
-⟨BANK-READ⟩
+One entry is red at every budget, 5/5 seeds: the flash-permanent NEGATIVE
+CONTROL ("still casts hasty Raging Kavu for lethal this turn"). Like the
+starved fan-out, it pins a behaviour at its declared budget, which a census
+override replaces; neither says anything about a field budget.
+
+**Read:** a bank funded by the proven stop is small. It returns 7–9% of the
+time and a contested decision would use all of a 16.6 s ceiling, so the bank
+pays it about a second, not eight. Funded by the 0.1 stop (26% of the time,
+§ 4), the same arithmetic gives about 3.6 s per contested decision at 232
+(485 s over 134 contested decisions), roughly 100 iterations. The ceiling
+itself pays where depth is the limit: at Gecko's and WebKit's rates it keeps
+three of the five genuine field losses at Gecko's rate and all three at
+WebKit's (the two budget-pinned entries left aside), and costs one at
+WebKit's. At Chromium's rate it buys nothing: the
+1320-iteration budget stops the search first, and 971 → 1320 keeps no loss and
+adds two.
 
 ## 7. The issue's first thresholds, as readings
 
-- **A fifth of the search time saved:** ⟨T1⟩
-- **A quarter of the lost `must` decisions won back:** ⟨T2⟩
+- **A fifth of the search time saved:** **missed by the stop the issue named, met by a looser one.** The
+  clock-aware stop returns 7% (232), 9% (403) and 8% on top of today's 3% (971)
+  — under a fifth at every budget, and it cannot pass a half by construction
+  (§ 4). The 0.1 looser stop returns 26% at 232 and at 971 (live), with no changed
+  pick.
+- **A quarter of the lost `must` decisions won back:** **met at the ceiling where depth is the limit, not with the bank's real
+  funding.** At the full 16.6 s: 3 of 7 field losses kept at Gecko's rate
+  (43%), 4 of 5 at WebKit's (80%, one new loss), 0 of 2 at Chromium's (two new
+  losses). With the funding the proven stop gives (about +1 s per contested
+  decision, 12–13% of the demand), a contested decision gains 28 (232) to 53
+  (403) iterations, not the 233–402 the ceiling arms ran.
 
 ## 8. What the two builds need
 
 **Issue #11993 (a simple decision closes before its cap).**
 
-⟨B11993⟩
+- **The rule.** The clock-aware proven stop is safe — no pick changed on 877
+  decisions (652 at 232, 225 at 403) — but it saves at most half a decision
+  and returns 7–9%. A simple decision that "closes before its cap" in a way
+  the player notices needs the looser stop: the same two conjuncts, the
+  visit lead against a fraction of the clock's remaining iterations. At 0.1
+  it saves 26% with no changed pick on a third of the tier at 232 (live)
+  and at 971 (live). It is not a proof any more; the build owes a whole-tier field-budget
+  census of it as a variant, at each family's budget, with zero flips.
+- **The rate estimate.** The cumulative rate (iterations done over time
+  elapsed, from the search's start) underestimates the iterations left by
+  12–27% at the median, so it stops late, never early: the safe side, and no
+  safety factor is needed. A recent-window rate is closer but overestimates in
+  a tenth of searches by up to 14%: use it only with a margin. Round the
+  remaining iterations UP (the bench uses `⌈⌉`).
+- **The picks that must not change.** None changed under either rule here.
+  The decisions fixed latest are the resolution choices (median iteration
+  35–47) and the attack declarations (7): the build's census should read
+  those classes first. The extra-turn guard (`extraTurnGrantAtRoot`) stays:
+  it is what the visit/score predicate cannot see.
+- **The fixed-iteration path.** The bench patched only the clock path; a
+  search without `timeMs` (the blade suite, every test) keeps counting
+  `iterations − done` and replays bit-identically.
+- **A field baseline**: issue #12149, read before and after the build.
 
 **Issue #11994 (the bank, up to 16.6 s).**
 
-⟨B11994⟩
+- **The funding.** The bank holds what the stop returns: 7–9% of the time
+  with the proven stop, about 26% with the 0.1 stop. A contested decision
+  wants the whole ceiling (4–6 of about 140 settle within 16.6 s), so the
+  bank never runs a surplus; the build decides who draws first.
+- **The wait.** The bank only spends what was saved: the game's total wait
+  stays at today's (264.5 s against 265.6 s for a 32-decision game at 232).
+  One decision can now take 16.6 s instead of 8.3 s; in the simulation the
+  longest decision reached the ceiling.
+- **The timeout chain must move with the ceiling.** `BRAIN_CONSULT_TIMEOUT_MS`
+  is `HARDEST_SEARCH_TIME_MS` + 1500 + 500 = 10 300 ms today; a 16.6 s consult
+  needs it at 18 600 ms or it is cut as a timeout. `BOT_WATCHDOG_MS` follows
+  (19 600 ms), and so does the ladder's hand-off,
+  `BOT_LADDER_HANDOFF_MS` = 6 × `BOT_WATCHDOG_MS`: 67 800 ms today, **117 600 ms
+  at the ceiling, past `BOT_SERVER_DEADLINE_MS` (80 000 ms)**. The chain is
+  asserted by `brain-client-timeout.bot.test.ts` and
+  `useVsAiDriver-liveness.bot.test.ts`; the build must derive it from the
+  ceiling and resize the server deadline or the ladder.
+- **Chromium needs the iteration budget too.** At 117 iterations/s, 16.6 s is
+  1942 iterations and `expert` stops at 1320. The bank buys Chromium at most
+  349 iterations, and on the census those cost two `must` entries and keep
+  none.
 
 ## 9. Reproduce
 
@@ -269,7 +441,8 @@ for s in 1 2 3 4 5 6; do
   node $B/run-settle.mjs run /tmp/settle.js /tmp/out/full-403.s$s.jsonl \
     --field 403 --arm full --slice $s/6 &
 done; wait; cat /tmp/out/full-403.s*.jsonl > /tmp/out/full-403.jsonl
-# arms: --arm full | aware; the bank: --arm aware --bank-ms 8300
+# arms: --arm full | aware; the bank: --arm aware --bank-ms 8300;
+# the looser stop: --arm aware --fraction 0.1 (files loose-<N>.jsonl)
 node $B/summarize-settle.mjs /tmp/out 232 403 971
 # the ceiling on the blade, hosted
 gh workflow run blade-census.yml -f ref=c1b9db9bf -f tier=must -f iterations=232   # and 465, 403, 805, 971, 1320
