@@ -27530,7 +27530,6 @@
         {"key":"never-chosen › Creature › createToken","outcome":"ignored","cards":2},
         {"key":"never-chosen › Enchantment › (no Ops)","outcome":"ignored","cards":2},
         {"key":"never-chosen › Instant target:Creature [rebound] › grantAbility+optionChoice","outcome":"ignored","cards":2},
-        {"key":"never-chosen › Instant target:Creature › dealDamage","outcome":"ignored","cards":2},
         {"key":"never-chosen › Instant target:Creature › grantAbility+optionChoice","outcome":"ignored","cards":2},
         {"key":"never-chosen › Instant › forEach+grantAbility","outcome":"ignored","cards":2},
         {"key":"never-chosen › Instant › forEach+grantAbility+optionChoice","outcome":"ignored","cards":2},
@@ -27573,7 +27572,6 @@
         {"key":"never-chosen › Instant target:Artifact|Battle|Creature|Enchantment|Land|Planeswalker › gainLife+moveZone","outcome":"ignored","cards":1},
         {"key":"never-chosen › Instant target:Artifact|Battle|Creature|Enchantment|Land|Planeswalker › moveZone","outcome":"ignored","cards":1},
         {"key":"never-chosen › Instant target:Creature [convoke] › grantAbility","outcome":"ignored","cards":1},
-        {"key":"never-chosen › Instant target:Creature [storm] › dealDamage","outcome":"ignored","cards":1},
         {"key":"never-chosen › Instant target:Creature › dealDamage+forEach","outcome":"ignored","cards":1},
         {"key":"never-chosen › Instant target:Creature › moveCounters","outcome":"ignored","cards":1},
         {"key":"never-chosen › Instant target:any › draw+if+mayPay+preventDamage","outcome":"ignored","cards":1},
@@ -28577,7 +28575,7 @@
 
         {"oracleId":"032367fd-e869-463e-aa0f-65e3c6567e60","name":"Massive Raid","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["dealDamage"],"definition":{"name":"Massive Raid","types":["Instant"],"manaCost":{"X":1,"R":2},"oracleText":"Massive Raid deals damage to any target equal to the number of creatures you control.","effects":[{"op":"dealDamage","amount":{"count":{"zone":"battlefield","controller":"controller","filter":{"type":["Creature"]}}},"to":{"target":0}}],"targetRequirement":{"type":"any","count":1}},"botReach":"played"},
 
-        {"oracleId":"0324941f-484c-4656-8d1c-66e919c2bc7c","name":"Rending Volley","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["spell","static"],"opsUsed":["dealDamage"],"definition":{"name":"Rending Volley","types":["Instant"],"manaCost":{"R":1},"oracleText":"This spell can't be countered.\nRending Volley deals 4 damage to target white or blue creature.","cantBeCountered":true,"effects":[{"op":"dealDamage","amount":4,"to":{"target":0}}],"targetRequirement":{"type":"Creature","count":1,"colorFilterAny":["W","U"]}},"botReach":"ignored","botGap":"never-chosen › Instant target:Creature › dealDamage"},
+        {"oracleId":"0324941f-484c-4656-8d1c-66e919c2bc7c","name":"Rending Volley","state":"ready","poolIn":["pioneer","modern","legacy","vintage","commander"],"slots":["spell","static"],"opsUsed":["dealDamage"],"definition":{"name":"Rending Volley","types":["Instant"],"manaCost":{"R":1},"oracleText":"This spell can't be countered.\nRending Volley deals 4 damage to target white or blue creature.","cantBeCountered":true,"effects":[{"op":"dealDamage","amount":4,"to":{"target":0}}],"targetRequirement":{"type":"Creature","count":1,"colorFilterAny":["W","U"]}},"botReach":"played"},
 
         {"oracleId":"03253076-9add-4efb-9227-b0a062c86534","name":"Nori, Teller of Tales","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["triggered"],"opsUsed":["grantAbility"],"definition":{"name":"Nori, Teller of Tales","types":["Creature"],"supertypes":["Legendary"],"subtypes":["Dwarf","Bard"],"manaCost":{"X":1,"hybrid":[["R","W"]]},"power":2,"toughness":2,"oracleText":"Whenever Nori attacks, target attacking creature gains first strike until end of turn.","triggerDescriptors":[{"id":"nori-teller-of-tales-trigger","oracleText":"Whenever Nori attacks, target attacking creature gains first strike until end of turn.","head":{"kind":"attacks"},"targetRequirement":{"type":"Creature","count":1,"combatRoleFilter":["attacking"]},"effects":[{"op":"grantAbility","target":{"target":0},"ability":"first strike","duration":{"phase":"end-of-turn"}}]}]},"botReach":"played"},
 
@@ -86071,7 +86069,7 @@
 
         {"oracleId":"d3d61a6a-7870-44df-92e5-513dac2c2c3e","name":"Ravenform","state":"unparsed","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"gaps":["f10bb047867c"]},
 
-        {"oracleId":"d3d67bf0-2e9e-463f-8df8-990ab906fdec","name":"Leaf Arrow","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["dealDamage"],"definition":{"name":"Leaf Arrow","types":["Instant"],"manaCost":{"G":1},"oracleText":"Leaf Arrow deals 3 damage to target creature with flying.","effects":[{"op":"dealDamage","amount":3,"to":{"target":0}}],"targetRequirement":{"type":"Creature","count":1,"requireAbility":"flying"}},"botReach":"ignored","botGap":"never-chosen › Instant target:Creature › dealDamage"},
+        {"oracleId":"d3d67bf0-2e9e-463f-8df8-990ab906fdec","name":"Leaf Arrow","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["dealDamage"],"definition":{"name":"Leaf Arrow","types":["Instant"],"manaCost":{"G":1},"oracleText":"Leaf Arrow deals 3 damage to target creature with flying.","effects":[{"op":"dealDamage","amount":3,"to":{"target":0}}],"targetRequirement":{"type":"Creature","count":1,"requireAbility":"flying"}},"botReach":"played"},
 
         {"oracleId":"d3d8dd6e-a80b-4063-a542-ff67ef8dad4f","name":"Skullwinder","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["d3f6e0aa34a7"]},
 
@@ -93177,7 +93175,7 @@
 
         {"oracleId":"ed347609-15f9-4d57-9523-63a33a9dccbc","name":"Nyx Herald","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["2e4a998458e1"]},
 
-        {"oracleId":"ed3652da-0127-4c9e-9913-f20becdd0ba9","name":"Scattershot","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["dealDamage"],"definition":{"name":"Scattershot","types":["Instant"],"manaCost":{"X":2,"R":1},"oracleText":"Scattershot deals 1 damage to target creature.\nStorm (When you cast this spell, copy it for each spell cast before it this turn. You may choose new targets for the copies.)","staticAbilities":["storm"],"effects":[{"op":"dealDamage","amount":1,"to":{"target":0}}],"targetRequirement":{"type":"Creature","count":1}},"botReach":"ignored","botGap":"never-chosen › Instant target:Creature [storm] › dealDamage"},
+        {"oracleId":"ed3652da-0127-4c9e-9913-f20becdd0ba9","name":"Scattershot","state":"ready","poolIn":["premodern","pauper","legacy","vintage","commander"],"slots":["keyword-line","spell"],"opsUsed":["dealDamage"],"definition":{"name":"Scattershot","types":["Instant"],"manaCost":{"X":2,"R":1},"oracleText":"Scattershot deals 1 damage to target creature.\nStorm (When you cast this spell, copy it for each spell cast before it this turn. You may choose new targets for the copies.)","staticAbilities":["storm"],"effects":[{"op":"dealDamage","amount":1,"to":{"target":0}}],"targetRequirement":{"type":"Creature","count":1}},"botReach":"played"},
 
         {"oracleId":"ed36b1f6-2922-46a9-b48d-b9ebedb9a142","name":"Sifter Wurm","state":"unparsed","poolIn":["pioneer","modern","legacy","vintage","commander"],"gaps":["72af03518413"]},
 
