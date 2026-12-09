@@ -10371,8 +10371,9 @@ function slotMoveAssertion(
     };
 }
 
-/** The library index a battlefield `$source` lands at (CR 401.1), in a
- *  library of `size` cards counting it: the top when no slot is named, the
+/** The library index a battlefield `$source` lands at, in a library of
+ *  `size` cards counting it (CR 401.2 — the pile keeps its order, so the slot
+ *  is observable): the top when no slot is named, the
  *  bottom for "bottom", else the 1-based slot, clamped to the bottom as the
  *  primitive clamps it. */
 function sourceLibraryIndex(op: MoveZoneOp, size: number): number {
@@ -10385,8 +10386,9 @@ function sourceLibraryIndex(op: MoveZoneOp, size: number): number {
 /** CR 400.7 — the ability's own source leaves the zone it was seeded in (the
  *  battlefield, or its owner's graveyard) for the destination the Op names:
  *  its owner's hand, its owner's library at the slot named (the top for
- *  `library-top`), or the battlefield under its owner's control — the
- *  executor's default (CR 110.2) — tapped when it says so (CR 110.5b). The
+ *  `library-top`), or the battlefield under the control of the player who
+ *  puts it there, its owner and the ability's controller (CR 110.2a) —
+ *  tapped when it says so (CR 110.5b). The
  *  executor keeps the instance id across the move. Null for any other form. */
 function sourceMoveAssertion(
     op: MoveZoneOp,

@@ -65111,6 +65111,16 @@
         "source": "compiled"
     },
     {
+        "name": "Mtenda Griffin",
+        "scryfallId": "162dd988-0beb-48e4-9eaa-a08ddb835648",
+        "oracleId": "273f0353-4936-491b-82da-6d4d7f3259a6",
+        "firstSet": "mir",
+        "firstPrintId": "162dd988-0beb-48e4-9eaa-a08ddb835648",
+        "firstPrintSet": "mir",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Mtenda Herder",
         "scryfallId": "51f30a3d-1421-4706-b17f-39a9ec7a0d8b",
         "oracleId": "0edf5bac-36a9-4f35-afd1-73f7e1aab51b",
