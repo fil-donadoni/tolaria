@@ -52,13 +52,20 @@
 // the position, which is the safe direction. Substituting a shared "unknown"
 // marker would make them AGREE on a fact neither established.
 //
-// KNOWN LIMIT, carried over from the describer unchanged: two interchangeable
-// candidates — the same play on two copies of the same card — produce the same
-// key, because card identity is all either side has. No better and no worse
-// than the sentence this replaces (issue #3139 is where structural state
-// equality up to isomorphism would live). ARRAY order is likewise semantic and
-// left alone: `tapPlan` and a `resolution-choice`'s `cardInstanceIds` are
-// ordered payloads, so sorting them would discard a real difference.
+// Two interchangeable candidates — the same play on two copies of the same
+// card — produce the same key, because card identity is all either side has
+// (issue #3139 is where structural state equality up to isomorphism would
+// live). That symmetry is wanted: blocking one Goblin Guide or the other is one
+// move. What it must NOT erase is CO-REFERENCE inside one move: "both blockers
+// on the same Guide" and "one blocker on each Guide" are two plays, and with a
+// bare definition id each they keyed alike and were merged. So
+// when ONE move names two or more distinct handles sharing a token, each of
+// them is written `<token>~<n>`, numbered by a CANONICAL LABELLING — see
+// `coReferenceKey`. A token named by one handle only stays bare, so every key
+// of a move without such a pair is exactly what it was before. ARRAY order is
+// semantic and left alone: `tapPlan` and a `resolution-choice`'s
+// `cardInstanceIds` are ordered payloads, so sorting them would discard a real
+// difference.
 //
 // A Move's `targets` is the one array that is partly a SET: the picks of one
 // symmetric target group ("exile up to X target cards from graveyards") are
@@ -183,8 +190,16 @@ function substitution(
     state: GameState,
     deciderId: string
 ): (value: string) => string {
-    const seats = relativeSeatIndexes(state, deciderId);
-    const handles = handleTokens(state);
+    return substitutionOver(
+        relativeSeatIndexes(state, deciderId),
+        handleTokens(state)
+    );
+}
+
+function substitutionOver(
+    seats: Map<string, number>,
+    handles: Map<string, string>
+): (value: string) => string {
     return (value) => {
         const seat = seats.get(value);
         if (seat !== undefined) return `${SEAT}${seat}`;
@@ -295,11 +310,151 @@ export function canonicalMoveKeyer(
     state: GameState,
     deciderId: string
 ): (move: Move) => string {
-    const subst = substitution(state, deciderId);
+    const handles = handleTokens(state);
+    const subst = substitutionOver(
+        relativeSeatIndexes(state, deciderId),
+        handles
+    );
     return (move) =>
-        JSON.stringify(
-            canonicalise(abstractOptionAnswers(move, state, subst), subst)
+        coReferenceKey(
+            abstractOptionAnswers(move, state, subst),
+            subst,
+            handles
         );
+}
+
+/** Joins a token shared by several handles of one move to its ordinal. */
+const NTH = "~";
+
+/** How many complete labellings {@link coReferenceKey} may compare before it
+ *  settles for the smallest seen. Ties that survive the greedy step below are
+ *  rare (they need two entries of one object whose keys canonicalise alike);
+ *  the bound only stops a pathological move from going factorial. Past it the
+ *  key is still deterministic on each build, and if two builds then disagree
+ *  the lowering refuses the position — the fail-closed direction. */
+const LABELLING_BUDGET = 64;
+
+/**
+ * The canonical key of `move`, keeping CO-REFERENCE (issue #12177).
+ *
+ * Every handle whose token is shared with another DISTINCT handle of the same
+ * move is written `<token>~<n>`. The numbering has to be the same on two
+ * builds that allocated the handles differently, so it is a canonical
+ * labelling, never "in the order the ids happen to sit":
+ *
+ *  1. render the move with every unnumbered shared handle as `<token>~?`;
+ *  2. the class to number next is the one whose `~?` comes FIRST in that
+ *     rendering — a fact of the rendering, which never shows a handle;
+ *  3. try the next ordinal on each unnumbered handle of the class, render
+ *     each, and keep the handles whose rendering is SMALLEST;
+ *  4. one survivor: number it and go on. Several: they tie on everything the
+ *     key can see so far, so each is followed to the end and the smallest
+ *     complete key wins.
+ *
+ * Every decision reads only the rendering, so a build that numbered the copies
+ * the other way round makes the same decisions on the mirrored handles and
+ * reaches the same key. Objects re-sort at every render
+ * ({@link canonicalise}), which is what lets a numbered handle pull its own
+ * entry ahead of a tied twin and break the tie for the next class.
+ */
+function coReferenceKey(
+    move: Move,
+    subst: (value: string) => string,
+    handles: Map<string, string>
+): string {
+    const shared = sharedHandleClasses(move, handles);
+    if (shared.size === 0) return JSON.stringify(canonicalise(move, subst));
+
+    const render = (labels: Map<string, number>): string =>
+        JSON.stringify(
+            canonicalise(move, (value) => {
+                const token = handles.get(value);
+                if (token === undefined || !shared.has(token)) {
+                    return subst(value);
+                }
+                return `${token}${NTH}${labels.get(value) ?? "?"}`;
+            })
+        );
+    const nextClass = (text: string): string | undefined => {
+        let first: string | undefined;
+        let at = Infinity;
+        shared.forEach((_, token) => {
+            const index = text.indexOf(JSON.stringify(`${token}${NTH}?`));
+            if (index !== -1 && index < at) {
+                at = index;
+                first = token;
+            }
+        });
+        return first;
+    };
+
+    let best: string | undefined;
+    let leaves = 0;
+    const search = (labels: Map<string, number>, text: string): void => {
+        const token = nextClass(text);
+        if (token === undefined) {
+            leaves++;
+            if (best === undefined || text < best) best = text;
+            return;
+        }
+        const members = shared.get(token)!;
+        const ordinal = members.filter((h) => labels.has(h)).length;
+        let smallest: string | undefined;
+        let ties: [Map<string, number>, string][] = [];
+        for (let i = 0; i < members.length; i++) {
+            const handle = members[i];
+            if (labels.has(handle)) continue;
+            const next = new Map(labels).set(handle, ordinal);
+            const rendered = render(next);
+            if (smallest === undefined || rendered < smallest) {
+                smallest = rendered;
+                ties = [[next, rendered]];
+            } else if (rendered === smallest) {
+                ties.push([next, rendered]);
+            }
+        }
+        for (let i = 0; i < ties.length; i++) {
+            if (best !== undefined && leaves >= LABELLING_BUDGET) return;
+            search(ties[i][0], ties[i][1]);
+        }
+    };
+    const none = new Map<string, number>();
+    search(none, render(none));
+    return best!;
+}
+
+/** The tokens that `move` names through two or more DISTINCT handles, each
+ *  with those handles. A token named through one handle — however many times
+ *  — is not here: it needs no number to say "the same one". */
+function sharedHandleClasses(
+    move: Move,
+    handles: Map<string, string>
+): Map<string, string[]> {
+    const byToken = new Map<string, Set<string>>();
+    const note = (value: string) => {
+        const token = handles.get(value);
+        if (token === undefined) return;
+        const set = byToken.get(token) ?? new Set<string>();
+        set.add(value);
+        byToken.set(token, set);
+    };
+    const walk = (value: unknown): void => {
+        if (typeof value === "string") note(value);
+        else if (Array.isArray(value)) value.forEach(walk);
+        else if (value !== null && typeof value === "object") {
+            const entries = Object.entries(value);
+            for (let i = 0; i < entries.length; i++) {
+                note(entries[i][0]);
+                walk(entries[i][1]);
+            }
+        }
+    };
+    walk(move);
+    const shared = new Map<string, string[]>();
+    byToken.forEach((set, token) => {
+        if (set.size > 1) shared.set(token, [...set]);
+    });
+    return shared;
 }
 
 /**
