@@ -36,9 +36,10 @@
 //   (CR 514.2); `turn` advances when the anchor names one, and the new turn
 //   holder's `turnsTaken` with it; the per-turn tallies — the spec's own, which
 //   the builder reads as "omitted = nothing yet this turn", and each card's
-//   `activations` / `abilityResolutions` — are cleared; and the seat whose
-//   turn ended carries its qualifying-action flag into
-//   `qualifyingActionLastTurn`.
+//   `activations` / `abilityResolutions` / `loyaltyActivations` — are
+//   cleared, as are the new turn holder's cast-timing flash grants ("until
+//   your next turn", CR 601.3b); and the seat whose turn ended carries its
+//   qualifying-action flag into `qualifyingActionLastTurn`.
 //
 //   What the prefill does NOT imply, and leaves to the tester's touch-up: the
 //   new turn holder's untap step (its permanents may have been tapped since),
@@ -169,12 +170,21 @@ function advanceTurn(spec: ScenarioSpec, next: BladeSeat): void {
         };
     }
     delete spec.combat;
+    // CR 601.3b — an "until your next turn" cast-timing grant ends as its
+    // grantee's next turn begins (the engine's start-of-turn sweep).
+    const grants = spec.castTimingFlashGrants?.filter(
+        (grant) => grant.player !== next
+    );
+    if (grants && grants.length > 0) spec.castTimingFlashGrants = grants;
+    else delete spec.castTimingFlashGrants;
     const cardList = spec.cards;
     for (let i = 0; i < cardList.length; i++) {
         const card = cardList[i];
         delete card.damageMarked;
         delete card.activations;
         delete card.abilityResolutions;
+        // CR 606.3 — the loyalty allowance is per turn too.
+        delete card.loyaltyActivations;
     }
 }
 

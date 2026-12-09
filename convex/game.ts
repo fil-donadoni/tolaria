@@ -22,6 +22,7 @@ import { isExileCostEligible } from "./cards/exileCostEligibility";
 import {
     scenarioAnimationValidator,
     scenarioContinuousEffectValidator,
+    scenarioCastTimingFlashGrantValidator,
     scenarioCopyExceptValidator,
     scenarioManaPoolValidator,
     scenarioRestrictedManaValidator,
@@ -15725,6 +15726,10 @@ export const debugSetupScenario = mutation({
                 abilityResolutions: v.optional(
                     v.record(v.string(), v.number())
                 ),
+                /** CR 606.3 — loyalty abilities this permanent already
+                 *  activated this turn (`loyaltyActivationsThisTurn`), the
+                 *  per-permanent tally `activations` does not carry. */
+                loyaltyActivations: v.optional(v.number()),
                 /** Mark this battlefield creature as having attacked during its
                  *  controller's previous turn (CR 508.1) — sets
                  *  `attackedDuringLastTurn` so self attack-restrictions
@@ -16063,6 +16068,11 @@ export const debugSetupScenario = mutation({
                 me: v.optional(v.array(scenarioRestrictedManaValidator)),
                 opp: v.optional(v.array(scenarioRestrictedManaValidator)),
             })
+        ),
+        /** CR 601.3b — the cast-timing flash grants in force (Teferi, Time
+         *  Raveler's +1), grantee by seat. */
+        castTimingFlashGrants: v.optional(
+            v.array(scenarioCastTimingFlashGrantValidator)
         ),
         /** CR 611.2a / 613 (issue #3488) — the Continuous Effects Registry
          *  entries a RESOLVED spell or ability left behind (a "+3/+3 until end
