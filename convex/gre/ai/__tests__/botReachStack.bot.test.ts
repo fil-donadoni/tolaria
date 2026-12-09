@@ -81,8 +81,9 @@ describe("playBotReach on narrowed counterspells", () => {
         }
     );
 
-    // CR 113.1c — the stacked ability destroys the holder's creature: one a
-    // player counters. Against a 1-damage ping every seat held the counter.
+    // CR 113.1c — an ability on the stack is an object a counter can target.
+    // The posed one destroys the holder's creature, so a player counters it.
+    // Against a 1-damage ping every seat held the counter.
     it.each(["Bind", "Squelch", "Stifle"])(
         "%s counters an ability that destroys the holder's creature",
         (name) => {
