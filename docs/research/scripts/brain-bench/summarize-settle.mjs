@@ -161,6 +161,24 @@ for (const n of budgets) {
             );
         }
     }
+    // --- a looser stop run live (`--fraction`), where one was
+    if (existsSync(path.join(dir, `loose-${n}.jsonl`))) {
+        const loose = load(`loose-${n}`);
+        const pairs = searched
+            .map((r) => [r, loose.get(r.label)])
+            .filter(([, l]) => l && l.searched && !l.error);
+        const fullT = sum(pairs.map(([r]) => r.completed * msPer));
+        const looseT = sum(pairs.map(([, l]) => l.completed * msPer));
+        const moved = pairs.filter(([r, l]) => r.move !== l.move);
+        console.log(
+            `looser stop, live (fraction ${pairs[0]?.[1].fraction}): settled ${stops(pairs.map(([, l]) => l)).settled} of ${pairs.length}; saves ${pct(fullT - looseT, fullT)} of the time; picks changed against the full cap: ${moved.length}`
+        );
+        for (const [r, l] of moved) {
+            console.log(
+                `  - [${classifyChange(r, l)}] ${r.label} (${r.decisionClass}, stopped at ${l.completed}/${r.completed}): ${r.move} → ${l.move}`
+            );
+        }
+    }
     if (!existsSync(path.join(dir, `aware-${n}.jsonl`))) continue;
 
     // --- the clock-aware arm
@@ -311,5 +329,4 @@ for (const n of budgets) {
     console.log(
         `\nwait per decision: full ${fmt(meanFull)} ms, clock-aware ${fmt(meanAware)} ms; per game of ${perGame} searches: ${fmt((meanFull * perGame) / 1000, 1)} s → ${fmt((meanAware * perGame) / 1000, 1)} s`
     );
-
 }

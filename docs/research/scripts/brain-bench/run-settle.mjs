@@ -4,11 +4,13 @@
 //   node docs/research/scripts/brain-bench/run-settle.mjs build <out.js>
 //   node docs/research/scripts/brain-bench/run-settle.mjs run <bundle.js> <out.jsonl> \
 //        --field 403 [--time-ms 8300] [--cap 1320] [--arm full|aware] \
-//        [--bank-ms 0] [--slice i/k] [--match <regex>]
+//        [--bank-ms 0] [--fraction 1] [--slice i/k] [--match <regex>]
 //
 // `--field` is the iterations a field device completes in `--time-ms` (the
 // virtual clock's rate, `entry-settle.mjs`); `--cap` the preset's iteration
-// count; `--bank-ms` extra clock at the same rate. `--slice i/k` takes every
+// count; `--bank-ms` extra clock at the same rate; `--fraction` the share
+// of the remaining iterations the `aware` arm's visit lead must beat (a
+// looser stop below 1). `--slice i/k` takes every
 // k-th entry from the i-th (1-based), so k processes cover the tier between
 // them. The output is read by `summarize-settle.mjs`.
 
@@ -41,6 +43,7 @@ if (cmd === "build") {
         cap: Number(option("cap", "1320")),
         arm: option("arm", "full"),
         bankMs: Number(option("bank-ms", "0")),
+        fraction: Number(option("fraction", "1")),
     };
     const [i, k] = option("slice", "1/1").split("/").map(Number);
     const match = option("match");

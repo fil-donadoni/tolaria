@@ -141,10 +141,11 @@ function estimateRatio(ms, done, from) {
  *
  * @param {number} index
  * @param {{ field: number, timeMs: number, cap: number,
- *           arm: "full" | "aware", bankMs?: number }} options
+ *           arm: "full" | "aware", bankMs?: number, fraction?: number }} options
  *   `field` — the iterations a field device completes in `timeMs`;
  *   `cap` — the budget's iteration count; `bankMs` — extra clock on top of
- *   `timeMs` at the same rate (the time bank's variant).
+ *   `timeMs` at the same rate (the time bank's variant); `fraction` — the
+ *   share of the remaining iterations the `aware` arm's lead must beat.
  */
 function run(index, options) {
     const scenario = POSITIONS[index];
@@ -170,15 +171,19 @@ function run(index, options) {
             now: () => (f.clock * options.timeMs) / field,
         };
     };
+    // `fraction` < 1 is a LOOSER stop: the visit lead must beat only that
+    // share of the remaining iterations.
+    const fraction = options.fraction ?? 1;
     globalThis.__benchRemaining =
         options.arm === "aware"
             ? (left, done, elapsed, timeMs) =>
-                  elapsed > 0
+                  fraction *
+                  (elapsed > 0
                       ? Math.min(
                             left,
                             Math.ceil(((timeMs - elapsed) * done) / elapsed)
                         )
-                      : left
+                      : left)
             : undefined;
     globalThis.__benchLastTrace = null;
     let result;
@@ -230,7 +235,8 @@ function run(index, options) {
                       const at = settleAt(
                           f,
                           (done) =>
-                              fraction * (Math.min(options.cap, fieldEnd) - done)
+                              fraction *
+                              (Math.min(options.cap, fieldEnd) - done)
                       );
                       return at === null
                           ? null
