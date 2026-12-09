@@ -259,12 +259,14 @@ export function latentValue(chars: {
     etbSelfSacrificeWeight?: number;
     /** The share of the creature body its own end-step trigger sacrifices at
      *  the end of the turn it entered (`endStepSelfSacrificeWeight`). The body
-     *  is scaled by what survives it, and the worth is floored at zero: a card
-     *  in hand can stay there, so holding it is never a loss. */
+     *  is scaled by what survives it; the trigger's own self-cost is handed
+     *  back by the ability reading (`dslAbilityScriptValue`), so the loss is
+     *  charged once. */
     endStepSelfSacrificeWeight?: number;
     /** What that doomed body does before it goes (`endStepAttackValue`): its
-     *  one attack, discounted like the body it replaces. Kept above zero, it is
-     *  what makes casting the creature where it cannot attack a loss. */
+     *  one attack, discounted like the body it replaces. Priced at zero instead,
+     *  holding the card ties casting it where it cannot attack, and the search
+     *  cast it there on most seeds at the Bot-play sweep's budget. */
     endStepAttackValue?: number;
     /** True when the creature's ETB Ability priced a sacrifice of its
      *  controller's own permanents off the board it enters
@@ -323,9 +325,7 @@ export function latentValue(chars: {
         const worth =
             body +
             Math.min(chars.dslAbilityValue ?? 0, MAX_LATENT_SCRIPT_VALUE);
-        return chars.etbSacrificeMeasured === true || endStepLoss > 0
-            ? Math.max(0, worth)
-            : worth;
+        return chars.etbSacrificeMeasured === true ? Math.max(0, worth) : worth;
     }
     // A non-creature: an explicit `aiValue` override wins outright (issue
     // #1512 — PRD #1423's order applied to this branch too, matching the

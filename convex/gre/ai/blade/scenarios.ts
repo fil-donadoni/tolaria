@@ -37075,7 +37075,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: { forbidden: [{ kind: "cast-spell", card: "Ball Lightning" }] },
-        note: "Issue #10623. A creature its own end-step trigger sacrifices is worth, in hand, the one attack it gets before it goes (`endStepAttackValue`), never nothing: priced at zero, holding it tied casting it here, and the measured search cast it postcombat on 13 of 20 seeds at the sweep's budget. Proof of failure: an `endStepAttackValue` of 0 turns this entry red.",
+        note: "Issue #10623. A creature its own end-step trigger sacrifices is worth, in hand, the one attack it gets before it goes (`endStepAttackValue`), never nothing: priced at zero, holding it tied casting it here, and the search cast it postcombat on 13 of 20 seeds at the Bot-play sweep's 48 iterations. At this entry's 400 iterations even that zero price holds here, and so does the base valuation: this is the pair's anchor, the position where not casting is right, and the precombat half is what discriminates.",
     },
     {
         // The same board in the first main phase: the 6/1 trampler attacks
@@ -37109,6 +37109,6 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: { moves: [{ kind: "cast-spell", card: "Ball Lightning" }] },
-        note: "Issue #10623. The hand term priced Ball Lightning as a standing 6/1 body (150 points) less a flat self-sacrifice cost, more than any attack it could make, so the Bot held it forever (0/5 seeds before the fix). The end-step weight (`endStepSelfSacrificeWeight`) now scales the body away and leaves its one attack (32 points). Proof of failure: an `endStepSelfSacrificeWeight` of 0 turns this entry red.",
+        note: "Issue #10623. The hand term priced Ball Lightning as a standing 6/1 body (150 points) less a flat self-sacrifice cost, more than any attack it could make, so the Bot held it forever (0/5 seeds before the fix). The end-step weight (`endStepSelfSacrificeWeight`) now scales the body away and leaves its one attack (32 points). Proof of failure: the base valuation chose pass on all 5 seeds.",
     },
 ];

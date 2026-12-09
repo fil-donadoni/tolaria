@@ -99,7 +99,7 @@ describe("end-step self-sacrifice in the hand term", () => {
         );
     });
 
-    it("gives a body with no haste no attack, and floors it at nothing", () => {
+    it("gives a body with no haste no attack, and prices it at nothing", () => {
         withTemporaryDefinition(DOOMED_SLOW, () => {
             expect(endStepSelfSacrificeWeight(DOOMED_SLOW)).toBe(1);
             expect(endStepAttackValue(DOOMED_SLOW)).toBe(0);
