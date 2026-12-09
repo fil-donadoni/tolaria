@@ -1,10 +1,11 @@
 # A flat reading of the Evaluation, measured on the real engine (issue #11980)
 
-> **Dated:** 2026-12-09, engine at `294126341` (base tip), bench at the head
-> of `feat/issue-11980`, on the development MacBook (Apple M1 Pro, 8 cores,
+> **Dated:** 2026-12-09, engine at `294126341` (base tip), bench at `1c41cf8a6`
+> (`feat/issue-11980`), on the development MacBook (Apple M1 Pro, 8 cores,
 > 16 GB, macOS 26.6.2) while it was also the pipeline's runner: load average
-> LOADS throughout. Node 24.21.0, Bun 1.3.9, Playwright 1.62.1 (Chromium
-> 151.0.7922.34, Firefox 153.0, WebKit 26.5). **Every number below is as of
+> 13–85 during the browser rounds (85 in the discarded first one), 14–28
+> during the Node and Bun readings. Node 24.21.0, Bun 1.3.9, Playwright
+> 1.62.1 (Chromium 151.0.7922.34, Firefox 153.0, WebKit 26.5). **Every number below is as of
 > that commit, that machine and that day.** Follow-up to
 > `wasm-probe-kernel.md` § 8 and § 9 question 2; the owner asked for this
 > slice on 2026-12-07 and rules on adoption (§ 8).
@@ -35,24 +36,33 @@ stays and the note says by how much it missed.
    column build included, to run 1.7–2.2× faster.
 2. **No term is a hotspot.** The costliest four — the mana base's two
    aggregates (manaDevelopment, colorCoverage), the Danger Clock, the
-   battlefield body walk and the hand — are each at most a third of it on
-   any position, and the rest is a long tail (§ 2). Each of them is a cascade of the engine's own fail-closed
-   predicates (restriction, replacement, cost-modifier, granted-ability,
-   castability readers), not a loop over integers.
+   battlefield body walk and the hand — are each at most about a third of
+   it on any position, and the rest is a long tail (§ 2). Each of them is a
+   cascade of the engine's own fail-closed predicates (restriction,
+   replacement, cost-modifier, granted-ability, castability readers), not a
+   loop over integers.
 3. **The prototype covers the Danger Clock and the player rows, with exact
    equality on 1,123 evaluated states of 79 positions** (every field
    position and 72 `must` entries, every term; the field states in the three
    browsers too, and every probe of one whole search per field position and
    arm: 6,831 evaluations per arm, none differing) — **21% (3–32%) of
    the Evaluation**, against the 80% clause 2 asks (§ 3).
-4. **Measured: COVERED_EVAL_LINE.** Per iteration: ITER_LINE (§ 4).
+4. **Measured, per evaluation:** the flat arm, column build included, is
+   1.21× faster than the engine in Chromium and 1.13× in WebKit at the
+   median; Firefox's per-evaluation cells are noise (its copy of the engine
+   reads 0.72× the engine). **Per iteration: 1.022× in Chromium, 1.010× in
+   Firefox, 1.029× in WebKit** at the median over the seven positions,
+   against the 1.15× clause 1 asks (§ 4).
 5. **The incremental arm** reuses the parent's Danger Clock whole on 0–38%
-   of probes and keeps 0–100% of the attack cells, by position; INCR_LINE
-   (§ 5).
-6. **Recommendation: the object reading stays.** Clause 1 missed by
-   CLAUSE1_MISS; clause 2 missed by 59 points of coverage (21% against 80%).
-   A flat reading that could meet clause 2 is a rewrite of most of
-   `evaluate.ts` and of the predicates it calls (§ 6, § 7).
+   of probes and keeps 0–100% of the attack cells, by position; per
+   iteration it is SLOWER than the engine (0.89–0.96× at the median): a
+   parent build per probing ply and a reuse test per probe cost more than
+   the reuse saves (§ 5).
+6. **Recommendation: the object reading stays.** Clause 1 missed by a wide
+   margin, 12–14 points (1.01–1.03× at the median against 1.15×); clause 2
+   missed by 59 points of coverage (21% against 80%). A flat reading that
+   could meet clause 2 is a rewrite of most of `evaluate.ts` and of the
+   predicates it calls (§ 6, § 7).
 
 ## The bench
 
@@ -103,11 +113,15 @@ With no hook installed the bundle evaluates as the source does.
   terms read the columns; every other term is the engine's. The build is
   inside the arm's time.
 - **incremental** — the flat arm, with the parent's columns kept: a row
-  whose permanent kept its keyword line and the fields the attack test reads
-  keeps its attack cell, and when every Danger Clock input (rows, cells,
-  life, poison, active player) is the parent's, the parent's Danger Clock is
-  reused whole. The parent's own build is charged to the first probe of each
-  ply, never to later ones.
+  whose permanent kept its keyword line (the same array) and the one flag
+  the attack test reads keeps its attack cell, and when every Danger Clock
+  input is the parent's — rows, cells, life, poison, active player, and by
+  identity every row's keyword line, type line, colours and text changes,
+  which the blocker test reads — the parent's Danger Clock is reused whole.
+  In the whole search the parent's reading is paid by the first probe of
+  each ply (a rollout plays its plies on one state object, so it is
+  forgotten at every ply); in the per-evaluation samples it is paid once,
+  the parent being read before its probes.
 
 **Equality before timing.** On every captured state the copy and each arm
 are compared with the engine's `evaluateBreakdown` (both seats, all 17
@@ -125,7 +139,7 @@ round discarded. Per evaluation, a sample is as many sweeps of the 40 states
 as take 250 ms, calibrated once per browser, position and arm; per
 iteration, one search at 10 iterations, its probes' evaluations read by the
 arm (the evaluations outside probes stay the engine's). A cell is the median
-of ROUNDS measured rounds, a ratio the median of the per-round ratios, a
+of 6 measured rounds, a ratio the median of the per-round ratios, a
 range is over the seven positions; medians are nearest-rank (`stats.mjs`).
 
 ## Results
@@ -163,14 +177,31 @@ writes it); `aggregates` is `manaDevelopment` and `colorCoverage` (one call);
 `census` is the mana census both seats' mana terms share; `danger` the Danger
 Clock.
 
-TERMS_TABLE
+| term            | Node (V8)        | Bun (JSC)        | flat arm |
+| --------------- | ---------------- | ---------------- | -------- |
+| aggregates      | 22.8 (19.2–25.6) | 17.3 (15.7–18.9) | objects  |
+| danger          | 21.0 (2.5–32.2)  | 21.1 (4.5–32.2)  | columns  |
+| body            | 15.7 (14.9–23.0) | 19.3 (15.0–23.7) | objects  |
+| hand            | 15.6 (13.7–20.1) | 16.5 (12.1–34.5) | objects  |
+| graveyardReach  | 6.9 (5.8–9.4)    | 5.2 (4.2–11.0)   | objects  |
+| census          | 4.3 (2.7–14.4)   | 4.5 (3.0–13.8)   | objects  |
+| flexibility     | 2.1 (1.6–3.7)    | 2.3 (1.8–4.5)    | objects  |
+| mana            | 1.4 (1.0–4.1)    | 1.4 (1.1–5.0)    | objects  |
+| combatReserve   | 1.3 (0.1–1.7)    | 1.5 (0.1–1.9)    | objects  |
+| declaredCombat  | 1.3 (0.3–4.3)    | 1.5 (0.5–5.8)    | objects  |
+| lethalUnblocked | 0.9 (0.4–2.0)    | 1.0 (0.6–1.2)    | objects  |
+| graveyard       | 0.6 (0.5–3.6)    | 0.4 (0.3–0.7)    | objects  |
+| finiteManaUses  | 0.5 (0.4–0.6)    | 0.4 (0.3–0.7)    | objects  |
+| landTempo       | 0.3 (0.2–0.6)    | 0.4 (0.3–0.4)    | objects  |
+| inFlight        | 0.2 (0.1–0.8)    | 0.3 (0.2–1.3)    | objects  |
+| loyalty         | 0.1 (0.1–0.3)    | 0.2 (0.2–0.7)    | objects  |
 
 The order differs by position: on the six anchors the Danger Clock is 13–32%
 (their boards are mostly creatures), on the wide board 3–5% (its permanents
 are mostly lands and non-creatures, and its census and body walk are the
 costlier). One evaluation is 411–951 µs in Node and 388–726 µs in Bun with
-the term clock running (load 14–28 during that reading). The evaluation's layer-7 pass is
-lazy: its walk of the board's P/T sources is charged to the first term that
+the term clock running (load 14–28 during that reading). The evaluation's
+layer-7 pass is lazy: its walk of the board's P/T sources is charged to the first term that
 reads a power or a toughness (the hand or the body walk), never to the Danger
 Clock, which reads after them — so the Danger Clock's object cost is, if
 anything, understated here.
@@ -235,18 +266,52 @@ terms, each at most 6% on any position.
 µs per evaluation, median of the measured rounds; `engine` is the engine's
 own `evaluate`, `objects` the bench's copy of it.
 
-EVAL_TABLE
+| position | chromium engine | chromium objects | chromium flat | chromium incremental | firefox engine | firefox objects | firefox flat | firefox incremental | webkit engine | webkit objects | webkit flat | webkit incremental |
+| -------- | --------------- | ---------------- | ------------- | -------------------- | -------------- | --------------- | ------------ | ------------------- | ------------- | -------------- | ----------- | ------------------ |
+| field:0  | 606             | 571              | 501           | 464                  | 875            | 783             | 800          | 550                 | 298           | 288            | 252         | 257                |
+| field:1  | 468             | 329              | 384           | 375                  | 525            | 775             | 400          | 725                 | 258           | 257            | 240         | 241                |
+| field:2  | 624             | 508              | 533           | 503                  | 588            | 1.07 ms         | 775          | 650                 | 318           | 320            | 280         | 276                |
+| field:3  | 604             | 574              | 520           | 570                  | 906            | 975             | 963          | 950                 | 334           | 333            | 296         | 293                |
+| field:4  | 956             | 795              | 687           | 873                  | 750            | 1.04 ms         | 1.11 ms      | 475                 | 392           | 393            | 334         | 335                |
+| field:5  | 1.00 ms         | 1.22 ms          | 616           | 696                  | 1.18 ms        | 833             | 875          | 938                 | 485           | 480            | 385         | 382                |
+| field:6  | 703             | 669              | 544           | 719                  | 1.00 ms        | 1.07 ms         | 1.24 ms      | 1.35 ms             | 328           | 334            | 335         | 342                |
 
-µs per iteration (one search at 10 iterations, ms ÷ iterations completed):
+ms per iteration (one search at 10 iterations, its time ÷ iterations
+completed):
 
-ITER_TABLE
+| position | chromium engine | chromium flat | chromium incremental | firefox engine | firefox flat | firefox incremental | webkit engine | webkit flat | webkit incremental |
+| -------- | --------------- | ------------- | -------------------- | -------------- | ------------ | ------------------- | ------------- | ----------- | ------------------ |
+| field:0  | 135.65          | 113.43        | 115.88               | 195.70         | 160.90       | 151.60              | 64.60         | 61.70       | 66.20              |
+| field:1  | 153.32          | 164.23        | 136.42               | 229.90         | 238.10       | 246.10              | 67.30         | 65.80       | 71.10              |
+| field:2  | 175.83          | 158.93        | 176.47               | 259.60         | 248.20       | 200.70              | 76.00         | 72.70       | 79.70              |
+| field:3  | 152.95          | 146.24        | 149.02               | 179.50         | 188.10       | 185.80              | 63.60         | 60.60       | 65.60              |
+| field:4  | 201.24          | 197.70        | 214.28               | 301.20         | 271.00       | 325.50              | 89.30         | 86.90       | 90.90              |
+| field:5  | 283.74          | 278.37        | 269.62               | 295.30         | 298.40       | 333.80              | 116.20        | 111.70      | 119.00             |
+| field:6  | 180.15          | 192.86        | 214.62               | 247.70         | 236.30       | 296.30              | 72.90         | 72.50       | 79.00              |
 
 Ratios, median over the seven positions and range (above 1: the second arm
 is faster):
 
-RATIO_TABLE
+| engine   | evaluation: engine ÷ flat | evaluation: engine ÷ incremental | evaluation: engine ÷ objects copy | iteration: engine ÷ flat | iteration: engine ÷ incremental |
+| -------- | ------------------------- | -------------------------------- | --------------------------------- | ------------------------ | ------------------------------- |
+| chromium | 1.212 (0.894–1.411)       | 1.025 (0.899–1.179)              | 0.829 (0.754–1.029)               | 1.022 (0.978–1.099)      | 0.959 (0.906–1.031)             |
+| firefox  | 0.822 (0.396–1.313)       | 0.810 (0.553–1.202)              | 0.716 (0.363–1.106)               | 1.010 (0.827–1.077)      | 0.889 (0.840–0.951)             |
+| webkit   | 1.133 (0.995–1.243)       | 1.130 (0.964–1.233)              | 0.993 (0.980–1.001)               | 1.029 (0.996–1.045)      | 0.954 (0.898–0.981)             |
 
-READ_RATIOS
+**Read the iteration column**: it is the decision figure, and it is
+1.01–1.03× at the median in the three engines, inside the rounds' spread
+(per-position ranges 0.83–1.10). Per evaluation, WebKit reads cleanly — its
+copy of the engine is within 2% of the engine (0.98–1.00) — and the flat arm
+is 1.13× (1.00–1.24) faster there, column build included; Chromium reads
+1.21× (0.89–1.41). Firefox's per-evaluation cells are not readable: its copy
+of the engine, the same code, reads 0.72× (0.36–1.11) the engine, a spread no
+code difference explains; the machine's load ran 13–39 over the measured
+rounds. The arithmetic agrees with what is readable: the Danger Clock is 21%
+of an evaluation at the median, so a flat reading that made it free would
+make an evaluation 1.27× faster; the measured 1.13–1.21× is that less the
+column build and the blocker tests the columns keep. At 24–32% of an
+iteration, 1.2× on the Evaluation is **1.04–1.06× on the iteration**, as a
+ceiling — and the measured 1.01–1.03× sits under it.
 
 ### 5. The incremental arm
 
@@ -254,21 +319,29 @@ A probe evaluates the position one candidate move from its parent. Over the
 40 states of each position (Node; the counters are the same in every
 engine, the arithmetic is deterministic):
 
-INCR_TABLE
+| position | probes read | Danger Clock reused whole | attack cells kept  | non-zero Danger Clock |
+| -------- | ----------- | ------------------------- | ------------------ | --------------------- |
+| field:0  | 40          | 12 (30 %)                 | 339 of 340 (100 %) | 27                    |
+| field:1  | 40          | 15 (38 %)                 | 248 of 251 (99 %)  | 19                    |
+| field:2  | 40          | 4 (10 %)                  | 72 of 361 (20 %)   | 32                    |
+| field:3  | 40          | 15 (38 %)                 | 359 of 361 (99 %)  | 38                    |
+| field:4  | 40          | 0 (0 %)                   | 18 of 451 (4 %)    | 38                    |
+| field:5  | 40          | 13 (33 %)                 | 452 of 452 (100 %) | 30                    |
+| field:6  | 40          | 0 (0 %)                   | 0 of 247 (0 %)     | 32                    |
 
 - **The Danger Clock is untouched by 30–38% of probes on four anchors and
   0–10% on the other three**: a land, a non-creature spell, a pass leaves
-  every input as the parent had it, and the parent's value is reused whole —
-  but the reuse test also asks every body's keyword line to be the parent's
-  very array — keyword line, type line, colours, text changes, the inputs
-  of the blocker test the columns do not hold — and on a board with a lord
-  or an anthem it rarely is (next point).
-- **The attack cells survive on the anchors with no static and are rebuilt
-  on the others** (0–20% kept on `field:2`, `field:4`, `field:6`, 99–100% on the others): every
-  settle pass writes the granted keywords back onto each instance as a fresh
-  array (`syncLayer6`), so on a board with a lord or an anthem the keyword
-  line a row was built from is a different array in the probe even when its
-  contents are the same. Comparing contents instead of identity would cost
+  every input as the parent had it, and the parent's value is reused whole.
+  The reuse test also asks every row's blocker-test inputs (keyword line,
+  type line, colours, text changes) to be the parent's very arrays, and on
+  a board where a static grants keywords they rarely are (next point).
+- **The attack cells survive on four anchors (99–100% kept) and are
+  rebuilt on the other three** (0–20% kept on `field:2`, `field:4`,
+  `field:6`; the first two are the anchors with a keyword-granting lord,
+  Elvish Champion): every settle pass writes the granted keywords back onto
+  each instance as a fresh array (`syncLayer6`), so where a static grants a
+  keyword the line a row was built from is a different array in the probe
+  even when its contents are the same. Comparing contents instead of identity would cost
   the walk the cell saves.
 - **Power is recomputed whole in every probe**: layer 7 reads the whole
   board, so a row's power is the parent's only if no source of P/T moved,
@@ -279,14 +352,26 @@ INCR_TABLE
   pays one parent build per ply, charged to its first probe, and the
   iteration figure includes it.
 
-INCR_TIME
+**Time.** Per evaluation the incremental arm reads 1.03× the engine in
+Chromium, 1.13× in WebKit and 0.81× in Firefox (the same noise as its flat
+cell), against the flat arm's 1.21×, 1.13× and 0.82×: the reuse buys nothing
+per evaluation. Per iteration it is 0.96×, 0.89× and 0.95× the engine —
+slower — because a probing ply pays one more column build and Danger Clock
+(its parent's) for three probes, every probe pays the reuse test, and the
+reuse fires on a third of the probes at best and on none where a static
+rewrites the keyword lines.
 
 The incremental arm is a reading; it is outside the decision rule.
 
 ### 6. The rule, clause by clause
 
 1. **A whole iteration at least 1.15× faster with the flat reading, at the
-   median, in each engine.** CLAUSE1_TEXT
+   median, in each engine.** Missed in every engine: the flat iteration
+   runs 1.022× (0.978–1.099) the engine's speed in Chromium, 1.010× (0.827–1.077) in Firefox and 1.029×
+   (0.996–1.045) in WebKit, at the median over the seven positions — 12–14
+   points short of 1.15×. § 4's arithmetic caps a reading that covers a fifth
+   of the Evaluation near 1.06×, so more rounds on a quieter machine would not
+   turn it.
 2. **The flat reading covers, with exact equality, terms making up at least
    four fifths of the Evaluation's time.** Missed: the covered terms are
    21% (3–32%) of it in V8 and 21% (5–32%) in JavaScriptCore, 59 points
@@ -328,8 +413,9 @@ Counts at `294126341`, tests excluded.
   fail-closed readers the body walk and the hand call — the engine's data
   model again, which § 8 of the WebAssembly note already counted.
 - **An incremental update across a probe** is within reach for the Danger
-  Clock (§ 5: a reuse test over the columns, a parent build per ply), and
-  not for power: a row's power is the parent's only when no P/T source
+  Clock (§ 5: a reuse test over the columns, a parent build per ply) and
+  measured not to pay (0.89–0.96× per iteration); it is not within reach for
+  power: a row's power is the parent's only when no P/T source
   moved, and only the layer-7 walk knows. For the body walk, the hand and
   the aggregates it would need each reader to declare what it read.
 
