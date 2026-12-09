@@ -46,15 +46,14 @@ export function costReplacementChoicePossible(state: GameState): boolean {
     );
 }
 
-/** True while a `replacement-order` choice is queued: a unit of work is
- *  suspended on it, and the picks already committed must survive until it
- *  resumes — a live session closing here would clear them. */
-function awaitsReplacementOrder(state: GameState): boolean {
-    const queue = state.pendingChoices ?? [];
-    for (let i = 0; i < queue.length; i++) {
-        if (queue[i].kind === "replacement-order") return true;
-    }
-    return false;
+/** True while any pending choice is queued: another unit of work is
+ *  suspended on it (a resolution on a may-pay window a mana ability is paid
+ *  inside, a unit waiting on its replacement-order answers). A cost unit
+ *  suspending here would queue its choices behind that head, and the head's
+ *  answer would resume the other unit without this payment, or a live session
+ *  closing here would clear the picks the other unit committed. */
+function awaitsPendingChoice(state: GameState): boolean {
+    return (state.pendingChoices?.length ?? 0) > 0;
 }
 
 /** Runs the cost-paying commit `pay` as a unit of work. Returns `pay`'s
@@ -63,8 +62,8 @@ function awaitsReplacementOrder(state: GameState): boolean {
  *
  *  Inside another unit (a resolution, a combat damage step, an activation
  *  whose deferred commit runs inside it) the payment belongs to that unit and
- *  is not probed again. While another unit waits on its answers, or when no
- *  choice is possible, `pay` runs without a session and keeps the
+ *  is not probed again. While another unit waits on a pending choice, or
+ *  when no choice is possible, `pay` runs without a session and keeps the
  *  conservative order (`orderReplacementCandidates`). */
 export function runCostPaymentUnit<T>(
     state: GameState,
@@ -72,7 +71,7 @@ export function runCostPaymentUnit<T>(
     pay: (s: GameState) => T
 ): T | undefined {
     if (isReplacementChoiceSessionOpen(state)) return pay(state);
-    if (awaitsReplacementOrder(state) || !costReplacementChoicePossible(state))
+    if (awaitsPendingChoice(state) || !costReplacementChoicePossible(state))
         return pay(state);
     const requests = probeReplacementOrderChoices(state, (probe) => {
         pay(probe);

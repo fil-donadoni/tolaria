@@ -400,6 +400,25 @@ describe("CR 601.2h / 616.1 — the deferred cast commit pays its additional sac
         expect(state.pendingCast).toBeUndefined();
     });
 
+    it("while another unit waits on a pending choice, the commit pays in the conservative order and queues nothing behind it", () => {
+        const state = castBoard(["rip"], "bs");
+        state.pendingChoices = [
+            {
+                stackItemId: "suspended",
+                step: 0,
+                choiceId: "may-pay-1",
+                playerId: "p1",
+                kind: "may-pay",
+                count: 1,
+            },
+        ];
+        tryAutoCommitPendingCast(state, "p1");
+        expect(state.pendingChoices.map((c) => c.kind)).toEqual(["may-pay"]);
+        expect(state.suspendedCostPayment).toBeUndefined();
+        expect(zoneIds(state, "battlefield")).not.toContain("bs");
+        expect(state.stack.map((s) => s.id)).toContain("spell");
+    });
+
     it("two Rest in Peace: cast at once, nobody asked", () => {
         const state = castBoard(["rip1", "rip2"], "bears");
         tryAutoCommitPendingCast(state, "p1");

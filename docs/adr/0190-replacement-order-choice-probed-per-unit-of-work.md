@@ -321,9 +321,15 @@ suspends before anything is paid (`runCostPaymentUnit`,
   would have settled itself. A loyalty ability never parks: its cost is
   loyalty counters (CR 606.4), which the engine moves without an event.
 - **Inside a unit, no probe.** A commit run inside a resolution (a cast made
-  during resolution) belongs to that unit. While another unit waits on its
-  answers, a commit runs without a session and keeps the conservative order,
-  so the picks already committed are not cleared.
+  during resolution) belongs to that unit. While any pending choice is queued
+  (a mana ability paid inside a may-pay window, a unit waiting on its
+  answers), a commit runs without a session and keeps the conservative order:
+  its choices would queue behind another unit's head, and a live session
+  would clear that unit's picks.
+- **The commit's tail is in the unit.** The probe runs the whole commit,
+  including the auto-passes it drains, so a stack item that auto-resolves
+  inside it asks its own CR 616.1 questions before the cost is paid. Event
+  keys span the whole session, so the probe and the re-run agree.
 - **The Bot's search cannot owe one.** `applyMove`, the search's cast
   sandbox (`applyCastSacrificeVictims`) and `applyMoveInSearch` never open a
   session (Decision 4): their payments keep the conservative order.

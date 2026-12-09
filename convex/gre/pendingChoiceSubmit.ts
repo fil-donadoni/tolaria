@@ -68,7 +68,9 @@ const COST_PAYMENT_COMMITS: CostPaymentCommits = {
     cast: (state, playerId, order) => {
         tryAutoCommitPendingCast(state, playerId, order);
     },
-    attackTax: resumeAttackSacrificeTax,
+    attackTax: (state) => {
+        resumeAttackSacrificeTax(state);
+    },
 };
 import {
     resumeCleanupDiscard,
