@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 555;
+export const UNGUARDED_SMOKE_SITES_CEILING = 554;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -308,7 +308,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Lion Sash (3e1766e9-2fa7-4446-a255-7beea1467ece) ability "lion-sash-graveyard-hate"',
     'Lion Sash (3e1766e9-2fa7-4446-a255-7beea1467ece) ability "lion-sash-reconfigure-attach"',
     'Lion Sash (3e1766e9-2fa7-4446-a255-7beea1467ece) ability "lion-sash-reconfigure-unattach"',
-    "Living End (3be0ff69-d9f3-4b81-b02f-1360e4064aff)",
     'Living End (3be0ff69-d9f3-4b81-b02f-1360e4064aff) ability "suspend-upkeep"',
     'Loafing Giant (fab5f738-04d0-44c9-88ec-28469b668040) ability "loafing-giant-mill"',
     "Lobotomy (ee7ba92d-d327-4b1c-be40-708c5abb27df)",

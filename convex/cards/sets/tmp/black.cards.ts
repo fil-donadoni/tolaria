@@ -133,3 +133,58 @@ export const recklessSpite = defineCard(() => ({
         { op: "loseLife", player: "controller", amount: 5 },
     ],
 }));
+
+// Living Death — {3}{B}{B} Sorcery. Living End's line on a payable cost.
+// CR 608.2c — the three steps run in the order written, each for every player:
+// the creature cards in every graveyard are exiled, stamped as exiled by this
+// spell, then every creature is sacrificed (CR 701.21a) — those reach the
+// graveyard after the exile, so they stay there — then the stamped pile enters
+// as ONE batch (`simultaneous`), each card under its owner's control
+// (CR 110.2a), so every returned creature's entry trigger sees the others.
+// hand-tail: Each player exiles all creature cards from their graveyard, then sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield. (#12017)
+export const livingDeath = defineCard(() => ({
+    id: "6c820476-fbda-4073-baf6-51e71f45ed58", // TMP 142
+    name: "Living Death",
+    rarity: "rare",
+    oracleText:
+        "Each player exiles all creature cards from their graveyard, then sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield.",
+    manaCost: { X: 3, B: 2 },
+    types: ["Sorcery"],
+    effects: [
+        {
+            op: "forEach",
+            select: { set: "graveyard", filter: { type: "Creature" } },
+            effects: [
+                {
+                    op: "moveZone",
+                    target: { ref: "$each" },
+                    from: "graveyard",
+                    to: "exile",
+                    linkToSource: true,
+                },
+            ],
+        },
+        {
+            op: "forEach",
+            select: {
+                set: "permanents",
+                zone: "battlefield",
+                filter: { type: "Creature" },
+            },
+            effects: [{ op: "sacrifice", target: { ref: "$each" } }],
+        },
+        {
+            op: "forEach",
+            select: { set: "exiledWithSource" },
+            simultaneous: true,
+            effects: [
+                {
+                    op: "moveZone",
+                    target: { ref: "$each" },
+                    from: "exile",
+                    to: "battlefield",
+                },
+            ],
+        },
+    ],
+}));
