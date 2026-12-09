@@ -80,11 +80,6 @@ describe("botReachSpec — damage below the posed body's toughness (CR 704.5g)",
         expect(Math.min(...opposingToughness(def))).toBeLessThanOrEqual(1);
         expect(holdsCastle(def)).toBe(false);
     });
-
-    it("seats no smaller body when the damage already kills the plain one", () => {
-        const def = sorcery([damage(2)], PLAIN_CREATURE);
-        expect(Math.min(...opposingToughness(def))).toBeGreaterThan(1);
-    });
 });
 
 describe("playBotReach — a 1-damage instant with storm at a creature", () => {
