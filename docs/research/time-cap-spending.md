@@ -1,7 +1,7 @@
 # Where the field Bot spends its time cap (issue #11983)
 
 > **Dated:** 2026-12-09, engine at `c1b9db9bf` (base tip), bench at
-> `4f6ee769a` (`feat/issue-11983`), on the Huawei runner machine (Intel Core
+> `3a5b303e5` (`feat/issue-11983`), on the Huawei runner machine (Intel Core
 > i7-8550U, 8 threads, 16 GB, Linux 7.2.5, on mains, 2.1 GHz read) while it
 > also ran other pipeline passes (load average 8–14). Node 24.21.0. Census
 > arms on the hosted `blade-census.yml` matrix, same sha. **Every number below
