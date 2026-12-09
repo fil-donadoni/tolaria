@@ -94,6 +94,13 @@ async function local(bundlePath, out) {
             `${diffs.length} with a difference`
     );
     writeFileSync(out, JSON.stringify(result, null, 1));
+    const searchDiffs = result.searchEquality.filter((e) => e.differ > 0);
+    if (diffs.length || searchDiffs.length) {
+        console.error(
+            `REFUSED: ${diffs.length} positions and ${searchDiffs.length} searches differ from the engine`
+        );
+        process.exit(1);
+    }
     console.log(`wrote ${out}`);
 }
 
@@ -172,6 +179,14 @@ async function browsers(bundlePath, out) {
             await e.ask("capture", id, 20, 40);
             const check = await e.ask("check", id);
             equality[e.name].push(check);
+            if (
+                check.copy.length ||
+                Object.values(check.arms).some((d) => d.length)
+            ) {
+                throw new Error(
+                    `REFUSED: ${e.name} ${id} differs from the engine: ${JSON.stringify(check)}`
+                );
+            }
             reps[e.name][id] = {};
             for (const arm of EVAL_ARMS) {
                 let r = 1;

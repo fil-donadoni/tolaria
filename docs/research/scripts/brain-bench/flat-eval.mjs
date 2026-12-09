@@ -10,6 +10,9 @@
 //                the other two are read against inside one bundle
 //   flat         the columns built from `state`, the covered terms read from
 //                them; the build is inside the arm's time
+// `memo` is the caller's mana-census memo when it has one (the policy hands
+// `evaluate` its own and reads it again after), as `evaluate` takes it.
+//
 //   incremental  the columns of `parent` (the position the probe's candidate
 //                was applied to, already read) kept, and only what the move
 //                touched recomputed; a covered term whose inputs the move left
@@ -121,25 +124,31 @@ function buildColumns(state, pass, prior = null) {
 }
 
 /** What `evaluateAttackerKeywords` reads of a permanent beyond its keyword
- *  line, compared field by field: the incremental arm keeps a row's cell only
- *  when every one is unchanged. */
-const ATTACK_INPUT_FIELDS = [
+ *  line (`combatRegistry.ts`: the defender rule's despite-defender flag),
+ *  compared by value: the incremental arm keeps a row's cell only when it and
+ *  the keyword line are unchanged. */
+function sameAttackInputs(a, b) {
+    return (
+        a.canAttackDespiteDefenderThisTurn ===
+        b.canAttackDespiteDefenderThisTurn
+    );
+}
+
+/** What the blocker test (`evaluateBlockerKeywords`) reads of every
+ *  permanent beyond the columns — its keyword line, type line, colours and
+ *  text changes (landwalk reads the defender's lands' subtypes through
+ *  them) — compared by identity, for every row, before the incremental arm
+ *  reuses a Danger Clock whole. Identity is conservative: an equal list in a
+ *  fresh array reads as changed. */
+const BLOCK_INPUT_FIELDS = [
+    "staticAbilities",
     "types",
     "subtypes",
-    "summoningSick",
-    "isTapped",
-    "attachedTo",
-    "controllerId",
-    "cantAttack",
-    "phasedOut",
+    "supertypes",
+    "colorOverride",
+    "textChanges",
+    "card",
 ];
-function sameAttackInputs(a, b) {
-    for (let i = 0; i < ATTACK_INPUT_FIELDS.length; i++) {
-        const k = ATTACK_INPUT_FIELDS[i];
-        if (a[k] !== b[k]) return false;
-    }
-    return a.card === b.card || a.card?.id === b.card?.id;
-}
 
 /** `predictUnblockedThreat(state, attackerId, defenderId, pass)` read from
  *  the columns. */
@@ -239,8 +248,8 @@ const FLAT_READ = {
 };
 
 /** Whether every input of the Danger Clock is the parent's: same rows, same
- *  cells, the same keyword line (by identity) on every body, same life and
- *  poison. The incremental arm then reuses its value. */
+ *  cells, the same blocker-test inputs (`BLOCK_INPUT_FIELDS`, by identity)
+ *  on every row, same life and poison. The incremental arm then reuses its value. */
 function sameDangerInputs(a, b, activeA, activeB) {
     if (a.n !== b.n || activeA !== activeB) return false;
     for (let r = 0; r < a.n; r++) {
@@ -251,10 +260,16 @@ function sameDangerInputs(a, b, activeA, activeB) {
             a.power[r] !== b.power[r] ||
             a.attacks[r] !== b.attacks[r] ||
             a.infect[r] !== b.infect[r] ||
-            a.tapped[r] !== b.tapped[r] ||
-            a.keyRef[r] !== b.keyRef[r]
+            a.tapped[r] !== b.tapped[r]
         ) {
             return false;
+        }
+        const x = a.objs[r];
+        const y = b.objs[r];
+        for (let k = 0; k < BLOCK_INPUT_FIELDS.length; k++) {
+            if (x[BLOCK_INPUT_FIELDS[k]] !== y[BLOCK_INPUT_FIELDS[k]]) {
+                return false;
+            }
         }
     }
     for (let s = 0; s < a.life.length; s++) {
@@ -309,13 +324,22 @@ function parentReading(parent, playerId) {
     return row;
 }
 
-export function armReading(arm, state, playerId, parent) {
-    if (arm === "objects") return evaluateRead(state, playerId);
+export function armReading(arm, state, playerId, parent, memo) {
+    if (arm === "objects") {
+        return evaluateRead(state, playerId, {}, undefined, undefined, memo);
+    }
     if (arm === "flat") {
-        return evaluateRead(state, playerId, FLAT_READ, undefined, (ctx) => {
-            ctx.columns = buildColumns(state, ctx.pass);
-            ctx.columns.pass = ctx.pass;
-        });
+        return evaluateRead(
+            state,
+            playerId,
+            FLAT_READ,
+            undefined,
+            (ctx) => {
+                ctx.columns = buildColumns(state, ctx.pass);
+                ctx.columns.pass = ctx.pass;
+            },
+            memo
+        );
     }
     if (arm === "incremental") {
         const prior = parent ? parentReading(parent, playerId) : null;
@@ -350,7 +374,8 @@ export function armReading(arm, state, playerId, parent) {
                     prior ? prior.cols : null
                 );
                 ctx.columns.pass = ctx.pass;
-            }
+            },
+            memo
         );
     }
     throw new Error(`unknown arm ${arm}`);

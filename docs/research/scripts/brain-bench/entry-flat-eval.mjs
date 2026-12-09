@@ -187,18 +187,26 @@ const captured = new Map();
 function capture(id, iterations, n, stride = 7) {
     const states = [];
     let seen = 0;
+    let depth = 0;
     let parent = null;
     let parentClone = null;
     searchWith(id, iterations, {
         __benchPolicy(inner, args) {
             // `selectRolloutMove(state, …)`: the position every candidate of
-            // this ply is probed from.
+            // this ply is probed from. Only the evaluations made INSIDE the
+            // pick are probes: the rollout's closing leaf and the tree's own
+            // reads are not, and have no parent.
+            depth++;
             parent = args[0];
             parentClone = null;
-            return inner(...args);
+            try {
+                return inner(...args);
+            } finally {
+                depth--;
+            }
         },
         __benchEval(inner, args, kind) {
-            if (kind === "evaluate" && parent && states.length < n) {
+            if (kind === "evaluate" && depth > 0 && states.length < n) {
                 if (seen++ % stride === 0) {
                     parentClone ??= cloneGameState(parent);
                     states.push({
@@ -307,7 +315,7 @@ function iteration(arm, id, iterations) {
             ) {
                 return inner(...args);
             }
-            const r = armReading(arm, args[0], args[1], parent);
+            const r = armReading(arm, args[0], args[1], parent, args[3]);
             return { value: r.value, margin: r.margin };
         },
     });
@@ -343,7 +351,7 @@ function iterationCheck(arm, id, iterations) {
             ) {
                 return ref;
             }
-            const r = armReading(arm, args[0], args[1], parent);
+            const r = armReading(arm, args[0], args[1], parent, args[3]);
             read++;
             if (
                 !Object.is(r.value, ref.value) ||

@@ -9,7 +9,7 @@
 //
 // It is a copy, so before any reading the bench checks it against the
 // engine's own `evaluateBreakdown` and `evaluate` (exact equality, every
-// position): a drifted copy refuses to run.
+// position): `run-flat-eval.mjs` refuses to time anything on a difference.
 //
 // `read` is the per-term override table: `read.<term>(ctx)` returns the term's
 // value from a reading of the bench's choosing; a term with no entry is read
@@ -231,30 +231,31 @@ export function playerTermsRead(ctx, player, seat, generated, read, clock) {
 }
 
 /** A fresh context for one evaluation, as `evaluateWithMargin` opens it. */
-export function openContext(state, weights, columns = null) {
+export function openContext(state, weights, columns = null, memo = null) {
     const A = api();
     return {
         state,
         weights,
         pass: A.beginLayer7Pass(state),
-        memo: A.newManaCensusMemo(),
+        memo: memo ?? A.newManaCensusMemo(),
         columns,
     };
 }
 
 /**
  * `evaluateBreakdown`'s `self` / `opp` / `margin` and `evaluate`'s value, from
- * ONE scoring of both players, through `read`. `prepare(ctx)` (optional) runs
+ * ONE scoring of both players, through `read`. `memo` is the caller's
+ * mana-census memo, as `evaluate` takes one. `prepare(ctx)` (optional) runs
  * after the context opens — the flat arm builds its columns there — and is
  * charged to `setup` with the context itself.
  */
-export function evaluateRead(state, playerId, read = {}, clock, prepare) {
+export function evaluateRead(state, playerId, read = {}, clock, prepare, memo) {
     const A = api();
     const weights = A.DEFAULT_EVAL_WEIGHTS;
     let t = clock ? clock.now() : 0;
     const me = state.players.find((p) => p.id === playerId);
     const opp = state.players.find((p) => p.id !== playerId);
-    const ctx = openContext(state, weights);
+    const ctx = openContext(state, weights, null, memo);
     if (prepare) prepare(ctx, me, opp);
     const generated = A.generatedCorrectionFor(
         state,
