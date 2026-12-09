@@ -1912,14 +1912,20 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
     // back — the same createToken→attach chain Cori-Steel Cutter already
     // exercises. Built by the `livingWeapon()` factory
     // (`abilities/equipment.ts`). First cards: Batterskull (nph/colorless.cards.ts),
-    // Kaldra Compleat + Nettlecyst (mh2/colorless.cards.ts).
+    // Kaldra Compleat + Nettlecyst (mh2/colorless.cards.ts). A compiled card
+    // declares only the bare string: `expandEquipmentAttachTokens` builds the
+    // trigger from it at the getDefinition seam (issue #12103), as it does for
+    // For Mirrodin! and Job select.
     {
         id: "living-weapon",
         name: "Living Weapon",
         kind: "keyword-ability",
         cr: "702.92",
         status: "implemented",
-        enforcement: requiresFields("triggeredAbilities"),
+        enforcement: expandedBy(
+            "expandEquipmentAttachTokens",
+            "triggeredAbilities"
+        ),
         binding:
             "livingWeapon() self-ETB enteredTrigger — createToken (PHYREXIAN_GERM_TOKEN, bind) + attach Op (ADR 0065)",
     },
@@ -2670,7 +2676,10 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.163",
         status: "implemented",
-        enforcement: requiresFields("triggeredAbilities"),
+        enforcement: expandedBy(
+            "expandEquipmentAttachTokens",
+            "triggeredAbilities"
+        ),
         binding:
             "forMirrodin() self-ETB enteredTrigger — createToken (REBEL_TOKEN, bind) + attach Op (ADR 0065), via the shared equipmentAttachTokenTrigger() factory (abilities/equipment.ts)",
     },
@@ -2871,7 +2880,10 @@ const KEYWORD_ABILITIES: MechanicRow[] = [
         kind: "keyword-ability",
         cr: "702.182",
         status: "implemented",
-        enforcement: requiresFields("triggeredAbilities"),
+        enforcement: expandedBy(
+            "expandEquipmentAttachTokens",
+            "triggeredAbilities"
+        ),
         binding:
             "jobSelect() self-ETB enteredTrigger — createToken (HERO_TOKEN, bind) + attach Op (ADR 0065), via the shared equipmentAttachTokenTrigger() factory (abilities/equipment.ts)",
     },

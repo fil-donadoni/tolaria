@@ -5,6 +5,7 @@
 // printed keyword shells every Equipment carries.
 
 import type {
+    CardDefinition,
     EffectOp,
     EffectTokenSpec,
     ManaCost,
@@ -124,8 +125,12 @@ function equipmentAttachTokenTrigger(args: {
     id: string;
     oracleText: string;
     token: EffectTokenSpec;
+    /** The keyword's `staticAbilities` spelling, stamped on the trigger
+     *  (CR 702.1d) so a "with <keyword>" filter sees it and the expansion
+     *  below recognises a hand-built instance. */
+    keyword: EquipmentAttachTokenKeyword;
 }): TriggeredAbility {
-    return enteredTrigger({
+    const trigger = enteredTrigger({
         id: args.id,
         oracleText: args.oracleText,
         scope: "self",
@@ -142,7 +147,18 @@ function equipmentAttachTokenTrigger(args: {
             { op: "attach", target: { ref: "$token" } },
         ] satisfies EffectOp[],
     });
+    return { ...trigger, keyword: args.keyword };
 }
+
+/** The three keywords' `staticAbilities` spellings, as the Oracle compiler
+ *  emits them from the printed keyword line. */
+const LIVING_WEAPON_KEYWORD = "living weapon";
+const FOR_MIRRODIN_KEYWORD = "for mirrodin!";
+const JOB_SELECT_KEYWORD = "job select";
+type EquipmentAttachTokenKeyword =
+    | typeof LIVING_WEAPON_KEYWORD
+    | typeof FOR_MIRRODIN_KEYWORD
+    | typeof JOB_SELECT_KEYWORD;
 
 /** Builds the Living Weapon triggered ability (CR 702.92a). */
 export function livingWeapon(args: {
@@ -154,6 +170,7 @@ export function livingWeapon(args: {
         oracleText:
             "Living weapon (When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this to it.)",
         token: PHYREXIAN_GERM_TOKEN,
+        keyword: LIVING_WEAPON_KEYWORD,
     });
 }
 
@@ -167,6 +184,7 @@ export function forMirrodin(args: {
         oracleText:
             "For Mirrodin! (When this Equipment enters, create a 2/2 red Rebel creature token, then attach this to it.)",
         token: REBEL_TOKEN,
+        keyword: FOR_MIRRODIN_KEYWORD,
     });
 }
 
@@ -180,5 +198,57 @@ export function jobSelect(args: {
         oracleText:
             "Job select (When this Equipment enters, create a 1/1 colorless Hero creature token, then attach this to it.)",
         token: HERO_TOKEN,
+        keyword: JOB_SELECT_KEYWORD,
     });
+}
+
+/** Keyword string → its trigger factory. The injected trigger's id is the
+ *  keyword's registry id: the factories' per-card id is only a convention, and
+ *  resolution reads the ability back off the definition by id, so one fixed id
+ *  per keyword is enough — two instances sharing it auto-order (ADR 0003). */
+const EQUIPMENT_ATTACH_TOKEN_KEYWORDS: ReadonlyArray<{
+    keyword: EquipmentAttachTokenKeyword;
+    build: () => TriggeredAbility;
+}> = [
+    {
+        keyword: LIVING_WEAPON_KEYWORD,
+        build: () => livingWeapon({ id: "living-weapon" }),
+    },
+    {
+        keyword: FOR_MIRRODIN_KEYWORD,
+        build: () => forMirrodin({ id: "for-mirrodin" }),
+    },
+    {
+        keyword: JOB_SELECT_KEYWORD,
+        build: () => jobSelect({ id: "job-select" }),
+    },
+];
+
+/** ADR 0054 keyword expansion (issue #12103) — Living weapon (CR 702.92a),
+ *  For Mirrodin! (CR 702.163a) and Job select (CR 702.182a) are each a
+ *  triggered ability whose whole text the keyword names, so the bare
+ *  `staticAbilities` string a compiled Equipment carries becomes the
+ *  self-ETB create-and-attach trigger here, one per declared instance (each
+ *  instance of a triggered ability triggers on its own, CR 603.2). Nothing
+ *  else in the engine reads the string: without this the keyword is inert.
+ *
+ *  Idempotent, and a no-op for a hand-written card that already declares the
+ *  trigger through the factory: an existing trigger stamped with the same
+ *  keyword stands for the declared instance. */
+export function expandEquipmentAttachTokens(
+    def: CardDefinition
+): CardDefinition {
+    const declared = (def.staticAbilities ?? []).map((s) =>
+        s.trim().toLowerCase()
+    );
+    const existing = def.triggeredAbilities ?? [];
+    const added: TriggeredAbility[] = [];
+    for (let k = 0; k < EQUIPMENT_ATTACH_TOKEN_KEYWORDS.length; k++) {
+        const { keyword, build } = EQUIPMENT_ATTACH_TOKEN_KEYWORDS[k];
+        const instances = declared.filter((s) => s === keyword).length;
+        const present = existing.filter((t) => t.keyword === keyword).length;
+        for (let i = present; i < instances; i++) added.push(build());
+    }
+    if (added.length === 0) return def;
+    return { ...def, triggeredAbilities: existing.concat(added) };
 }
