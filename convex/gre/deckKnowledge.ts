@@ -116,6 +116,74 @@ function cardIdOf(card: CardInstanceState): string {
     return String(card.card.id ?? "");
 }
 
+/** One PUBLIC object an observer can name, owned by the scanned seat.
+ *  `isCard` is false for a token (CR 111.1: a marker, not a card) and for a
+ *  face-down spell, whose `card.id` is the face-down stand-in and not the
+ *  card's own (CR 708.2) — both carry an id that names no card of a deck. */
+export type SeenPublicCard = { cardId: string; isCard: boolean };
+
+/**
+ * Every object `ownerId` OWNS that `observerId` can point at in a public zone —
+ * the "WHAT COUNTS AS SEEN" rule above, written once: each battlefield,
+ * graveyard and exile by ownership, the phased-out permanents, and the seat's
+ * own spells on the stack (never a copy, CR 707.10). Unreadable identities are
+ * left out (`readableBy`). Hand and library are not scanned.
+ *
+ * Deterministic order: seats in `state.players` order, then battlefield,
+ * graveyard, exile per seat, then phased-out, then the stack.
+ */
+export function seenPublicCards(
+    state: GameState,
+    ownerId: string,
+    observerId: string
+): SeenPublicCard[] {
+    const out: SeenPublicCard[] = [];
+    /** Record one card this seat OWNS and the observer can read. */
+    const account = (c: CardInstanceState): void => {
+        if (c.ownerId !== ownerId) return;
+        if (!readableBy(c, observerId)) return;
+        out.push({ cardId: cardIdOf(c), isCard: c.isToken !== true });
+    };
+
+    // By OWNERSHIP across every battlefield, graveyard and exile — a stolen
+    // permanent, or a card that died under the opponent, is still this seat's
+    // copy and the observer can see it.
+    const seatList = state.players;
+    for (let i = 0; i < seatList.length; i++) {
+        const seat = seatList[i];
+        const cList = seat.battlefield;
+        for (let j = 0; j < cList.length; j++) {
+            account(cList[j]);
+        }
+        const cList2 = seat.graveyard;
+        for (let j = 0; j < cList2.length; j++) {
+            account(cList2[j]);
+        }
+        const cList3 = seat.exile;
+        for (let j = 0; j < cList3.length; j++) {
+            account(cList3[j]);
+        }
+    }
+    // Phased-out permanents are off the battlefield array but still public.
+    const bundleList = state.phasedOut ?? [];
+    for (let i = 0; i < bundleList.length; i++) {
+        const cList4 = bundleList[i].cards;
+        for (let j = 0; j < cList4.length; j++) {
+            account(cList4[j]);
+        }
+    }
+    const itemList = state.stack;
+    for (let i = 0; i < itemList.length; i++) {
+        const item = itemList[i];
+        if (item.ownerId !== ownerId) continue;
+        if (!isSpellStackItem(item)) continue;
+        // A copy is not a card (CR 707.10) — it never left the library.
+        if (item.isCopy) continue;
+        out.push({ cardId: cardIdOf(item), isCard: item.faceDown !== true });
+    }
+    return out;
+}
+
 /**
  * The card ids `player`'s hidden zones may still contain: the decklist multiset
  * minus every copy the observer can already account for in a PUBLIC zone.
@@ -142,66 +210,22 @@ export function unseenRemainder(
         remaining.set(id, (remaining.get(id) ?? 0) + 1);
     }
 
-    /** Subtract one copy for a card this seat OWNS and the observer can read. */
-    const account = (c: CardInstanceState): void => {
-        if (c.ownerId !== player.id) return;
-        if (!readableBy(c, observerId)) return;
-        removeOne(remaining, cardIdOf(c));
-    };
-
-    // By OWNERSHIP across every battlefield, graveyard and exile — a stolen
-    // permanent, or a card that died under the opponent, is still this seat's
-    // copy and the observer can see it.
-    const seatList = state.players;
-    for (let i = 0; i < seatList.length; i++) {
-        const seat = seatList[i];
-        const cList = seat.battlefield;
-        for (let j = 0; j < cList.length; j++) {
-            const c = cList[j];
-            account(c);
-        }
-        const cList2 = seat.graveyard;
-        for (let j = 0; j < cList2.length; j++) {
-            const c = cList2[j];
-            account(c);
-        }
-        const cList3 = seat.exile;
-        for (let j = 0; j < cList3.length; j++) {
-            const c = cList3[j];
-            account(c);
-        }
-    }
-    // Phased-out permanents are off the battlefield array but still public.
-    const bundleList = state.phasedOut ?? [];
-    for (let i = 0; i < bundleList.length; i++) {
-        const bundle = bundleList[i];
-        const cList4 = bundle.cards;
-        for (let j = 0; j < cList4.length; j++) {
-            const c = cList4[j];
-            account(c);
-        }
-    }
-    const itemList = state.stack;
-    for (let i = 0; i < itemList.length; i++) {
-        const item = itemList[i];
-        if (item.ownerId !== player.id) continue;
-        if (!isSpellStackItem(item)) continue;
-        // A copy is not a card (CR 707.10) — it never left the library.
-        if (item.isCopy) continue;
-        removeOne(remaining, cardIdOf(item));
+    const seen = seenPublicCards(state, player.id, observerId);
+    for (let i = 0; i < seen.length; i++) {
+        removeOne(remaining, seen[i].cardId);
     }
 
     // Re-walk the decklist rather than the Map so the output order is the
     // decklist's, not the Map's insertion order — same input, same list, on
     // every engine and every run.
-    const seen = new Map<string, number>();
+    const taken = new Map<string, number>();
     const out: string[] = [];
     for (let i = 0; i < deckCardIds.length; i++) {
         const id = deckCardIds[i];
         const budget = remaining.get(id) ?? 0;
-        const taken = seen.get(id) ?? 0;
-        if (taken >= budget) continue;
-        seen.set(id, taken + 1);
+        const count = taken.get(id) ?? 0;
+        if (count >= budget) continue;
+        taken.set(id, count + 1);
         out.push(id);
     }
     return out;
