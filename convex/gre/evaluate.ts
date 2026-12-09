@@ -3097,7 +3097,7 @@ function pendingLoyaltyActivationsDelta(
 
 /** CR 704.5a / 704.5c — a player at 0 or less life, or with ten or more
  *  poison counters, has lost; the SBA may not have run on a sandbox state. */
-function hasLostByLifeOrPoison(player: PlayerState): boolean {
+export function hasLostByLifeOrPoison(player: PlayerState): boolean {
     return (
         player.life <= 0 || (player.poisonCounters ?? 0) >= POISON_LOSS_COUNTERS
     );
