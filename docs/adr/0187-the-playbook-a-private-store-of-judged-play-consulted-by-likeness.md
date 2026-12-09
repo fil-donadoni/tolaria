@@ -313,3 +313,15 @@ On 2026-12-08 the owner ruled:
 6. **A second reading follows**, under the same no-harm rule. The
    improvement threshold, and the growth of the store to 10–100×, aimed by
    Tolaria's decks, their Primers, combos and synergies, wait for it.
+
+**Point 3, followed up (issue #12061).** On 2026-12-08 the owner kept the
+calibrated pull and dropped the near-tie arm, which issue #12079 retired
+(`docs/research/playbook-confidence-pull.md` § 6). The scale at full
+confidence was then to be tared on the held-out fifth of the `must` tier. It
+was not: refitted over the store the service would load, the `must` source
+included, the curve no longer rises with the confidence (slope −0.009 on
+`ln(confidence)`, against +0.258 without it), so the pull is 0 at every
+scale (§ 8 there, measured 2026-12-09). On 2026-12-09 the owner ruled to
+record this and move on: `playbookRootWeight` stays 0, and issue #12169
+measures why the `must` source flattens the curve before a scale is tared
+again.
