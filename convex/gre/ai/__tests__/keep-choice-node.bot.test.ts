@@ -9,11 +9,16 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { choiceCandidates } from "../choiceCandidates";
+import {
+    CHOICE_TOP_K,
+    choiceCandidates,
+    stableCardIdentity,
+} from "../choiceCandidates";
 import { decidingPlayer } from "../../search";
 import { applyMoveForSearch } from "../../applyMove";
 import { enumerateMoves } from "../../moves";
 import { buildBladeState } from "../blade/runner";
+import { buildPositionFromSpec } from "../blade/build";
 import { findBladeScenario } from "../blade/registry";
 import { getCardByName } from "../../../cards";
 import {
@@ -117,5 +122,96 @@ describe("keep choices as search nodes (issue #5559)", () => {
         const answers = kept(keepChoice("keep-hand", 2), state);
         expect(answers[0]).toEqual(["dragon", "wurm"]);
         for (const a of answers) expect(a).toHaveLength(2);
+    });
+
+    // Issue #12175 — the owner's hole-round position (issue #12086, Vintage
+    // Cube, Bot against Bot): the opponent's Balance, two lands each, the
+    // chooser holds seven and keeps four. The cheapest-first prefix put both
+    // of the two cards ranked lowest (Expressive Iteration, Stock Up) in EVERY
+    // set it gave up, so keeping either was no candidate at all.
+    it("Balance's keep-hand offers a keep holding each of the two cheapest-ranked cards", () => {
+        const state = buildPositionFromSpec({
+            cards: [
+                ...[
+                    "Expressive Iteration",
+                    "Counterspell",
+                    "Steam Vents",
+                    "Remand",
+                    "Island",
+                    "Stock Up",
+                    "Swamp",
+                ].map((name) => ({
+                    name,
+                    owner: "me" as const,
+                    zone: "hand" as const,
+                })),
+                { name: "Island", owner: "me", zone: "battlefield", count: 2 },
+                {
+                    name: "Mountain",
+                    owner: "opp",
+                    zone: "battlefield",
+                    count: 2,
+                },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 4,
+            libraryCount: 20,
+        });
+        const me = state.players[0];
+        const choice = {
+            ...keepChoice("keep-hand", 4),
+            playerId: me.id,
+            choiceId: me.id,
+        } as PendingChoice;
+        const names = new Map(
+            me.hand.map((c) => [c.id, stableCardIdentity(c)])
+        );
+        const keeps = choiceCandidates(state, choice).map((c) =>
+            c.move.kind === "resolution-choice"
+                ? (c.move.cardInstanceIds ?? []).map((id) => names.get(id))
+                : []
+        );
+        expect(keeps.some((k) => k.includes("Expressive Iteration"))).toBe(
+            true
+        );
+        expect(keeps.some((k) => k.includes("Stock Up"))).toBe(true);
+    });
+
+    it("every card of a pool is kept by some candidate, for every pool n <= CHOICE_TOP_K and keep k >= 1", () => {
+        const names = [
+            "Grizzly Bears",
+            "Shivan Dragon",
+            "Craw Wurm",
+            "Counterspell",
+            "Island",
+            "Remand",
+            "Stock Up",
+            "Llanowar Elves",
+        ];
+        for (let n = 2; n <= names.length; n++) {
+            const hand = names.slice(0, n).map((name, i) =>
+                makeInstance(getCardByName(name).id, {
+                    id: `c${i}`,
+                    controllerId: "p1",
+                    ownerId: "p1",
+                    zone: "hand",
+                })
+            );
+            const state = makeState({
+                players: [makePlayer("p1", { hand }), makePlayer("p2")],
+            });
+            for (let k = 1; k < n; k++) {
+                const answers = kept(keepChoice("keep-hand", k), state);
+                expect(answers.length).toBeLessThanOrEqual(CHOICE_TOP_K);
+                for (const a of answers) expect(a).toHaveLength(k);
+                const held = new Set(answers.flat());
+                for (const c of hand) {
+                    expect(
+                        held.has(c.id),
+                        `n=${n} k=${k}: ${stableCardIdentity(c)} never kept`
+                    ).toBe(true);
+                }
+            }
+        }
     });
 });
