@@ -20,8 +20,13 @@
 
 import type { Id } from "@convex/_generated/dataModel";
 import type { PublicGameState } from "@convex/gameProjections";
-import { botActionRealisation, type BotAction } from "./brain";
-import { botActionToMove } from "./bot-view";
+import type { PlaybookReply } from "@convex/gre/ai/playbook/remote";
+import {
+    botActionRealisation,
+    mulliganPlaybookAction,
+    type BotAction,
+} from "./brain";
+import { botActionToMove, buildBotView } from "./bot-view";
 import { owedDamageSplits } from "@convex/gre/ai/damageSplit";
 import { projectedToGameState } from "./state-adapter";
 import { executeMove, type MoveMutations } from "./executor";
@@ -67,6 +72,17 @@ export type RealisationContext = {
     owedPayment: OwedPaymentMutations;
     decline: DeclineMutations;
     direct: DirectMutations;
+    /** The Playbook at the opening hand (issue #12022): `ask` puts the
+     *  window to it — bounded by its own deadline, never throwing past it —
+     *  and `weight` is `EvalWeights.playbookRootWeight`. Absent, or at
+     *  weight 0, nothing is asked and the present rule decides. */
+    mulliganPlaybook?: MulliganPlaybook;
+};
+
+/** What the realisation needs to put the opening hand to the Playbook. */
+export type MulliganPlaybook = {
+    ask: () => Promise<PlaybookReply | null>;
+    weight: number;
 };
 
 /** The mutation sequence that submits `action`, or `null` when there is nothing
@@ -191,6 +207,10 @@ export function realiseBotAction(
         case "executor": {
             const move = botActionToMove(action, ctx.botState, ctx.botId);
             if (!move) return null;
+            const playbook = ctx.mulliganPlaybook;
+            if (playbook && playbook.weight > 0 && isMulliganAction(action)) {
+                return () => realiseMulligan(action, playbook, ctx);
+            }
             return () =>
                 executeMove(move, {
                     gameId: ctx.gameId,
@@ -206,4 +226,41 @@ export function realiseBotAction(
                 ? () => ctx.direct.passPriority(seat)
                 : null;
     }
+}
+
+function isMulliganAction(action: BotAction): boolean {
+    return (
+        action.kind === "keep" ||
+        action.kind === "mull" ||
+        action.kind === "mulligan-bottom"
+    );
+}
+
+/** The opening hand put to the Playbook before it is submitted (issue
+ *  #12022): the proposal's action when it decides, else `present` — the
+ *  present rule's. A Playbook that fails, answers late or names an action
+ *  that does not lower against this window never holds the game. */
+async function realiseMulligan(
+    present: BotAction,
+    playbook: MulliganPlaybook,
+    ctx: RealisationContext
+): Promise<unknown> {
+    let chosen = present;
+    try {
+        const reply = await playbook.ask();
+        const view = buildBotView(ctx.botState, ctx.botId);
+        chosen =
+            mulliganPlaybookAction(view, reply, playbook.weight) ?? present;
+    } catch {
+        chosen = present;
+    }
+    const move =
+        botActionToMove(chosen, ctx.botState, ctx.botId) ??
+        botActionToMove(present, ctx.botState, ctx.botId);
+    if (!move) return undefined;
+    return executeMove(move, {
+        gameId: ctx.gameId,
+        botId: ctx.botId,
+        mutations: ctx.mutations,
+    });
 }

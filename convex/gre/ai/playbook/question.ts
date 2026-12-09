@@ -8,6 +8,10 @@
 // same projection, seat, knowledge and decision history the consult will
 // carry) — so the answer's indexes are the search's, and the keys prove it.
 //
+// THE MULLIGAN (issue #12022) is asked here too, though no search runs on it:
+// the opening hand lowered to a spot, its candidates by name (`./mulligan`).
+// The page reads the answer itself (`mulliganPlaybookAction`, `brain.ts`).
+//
 // NOTHING when there is nothing to ask: a seat the Bot controls this turn (CR
 // 723.5, answered without a search), not the Bot's decision, a forced move.
 //
@@ -26,6 +30,7 @@ import {
     playbookQuestionKinds,
     playbookQuestionVectors,
 } from "./inMemory";
+import { mulliganQuestionOfSpot, mulliganSpotOfState } from "./mulligan";
 
 /** The page asks the Worker for the question of a consult it is about to
  *  post: the same inputs that consult will carry. */
@@ -82,6 +87,10 @@ export function playbookQuestionOf(
     const { state, botId, deckKnowledge, repetition } = message;
     try {
         const root = projectedToGameState(state, deckKnowledge, botId);
+        if (root.phase === "MULLIGAN") {
+            const spot = mulliganSpotOfState(root, botId, deckKnowledge);
+            return spot ? mulliganQuestionOfSpot(spot, k) : null;
+        }
         // As `handleBrainRequest`: a seat the Bot controls is answered
         // without a search, so nothing is asked for it.
         const acted = actedSeatFor(root, botId);
