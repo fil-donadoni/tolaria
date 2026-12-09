@@ -4,7 +4,7 @@
         "grammarVersion": "v0",
         "compilerHash": "sha256:33632ca4963caf689f51ea027993cbdbfabc67ebae7b51ae70995f2c4a7b5852",
         "registryHash": "sha256:46ad60900eecdc6e3d174cb664dd7aa0e7ee6c1458a1442079bad7ce32851b67",
-        "botHash": "sha256:8df9c557eb180c910085f6a5622091d8d54ecc5f916c1f38095b475f4e669610",
+        "botHash": "sha256:98f5025fae07fe608f7a3e7a337319f53254ce033d581d5a877308a31ba12512",
         "poolHash": "sha256:9b678bb0eb4a21628933779f15f04a4bddb0bc39219abef823635a6cef77a368",
         "corpus": {
             "source": "https://api.scryfall.com/bulk-data/oracle-cards",
@@ -27592,6 +27592,7 @@
         {"key":"never-chosen › Sorcery [rebound] › moveZone+selectAtRandom","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:Artifact › addMana+destroy","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:Artifact|Creature › destroy+fight","outcome":"ignored","cards":1},
+        {"key":"never-chosen › Sorcery target:Artifact|Creature|Enchantment › exile","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:Creature › addMana+destroy","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:Creature › choice+counters+exile+forEach","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery target:Creature › counters+scryReorder+tapUntap","outcome":"ignored","cards":1},
@@ -76787,7 +76788,7 @@
 
         {"oracleId":"b260b5b4-048b-4a70-ab3a-b0dd1ceb7aa8","name":"Loxodon Mender","state":"ready","poolIn":["pauper","modern","legacy","vintage","commander"],"slots":["activated"],"opsUsed":["regenerate"],"definition":{"name":"Loxodon Mender","types":["Creature"],"subtypes":["Elephant","Cleric"],"manaCost":{"X":5,"W":1},"power":3,"toughness":3,"oracleText":"{W}, {T}: Regenerate target artifact.","activatedAbilities":[{"id":"loxodon-mender-ability","oracleText":"{W}, {T}: Regenerate target artifact.","cost":{"mana":{"W":1},"tap":true},"useStack":true,"effects":[{"op":"regenerate","target":{"target":0}}],"targetRequirement":{"type":"Artifact","count":1}}]},"botReach":"played"},
 
-        {"oracleId":"b262a057-9ace-48b4-b418-1bb751ccb300","name":"Angelic Purge","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["exile"],"definition":{"name":"Angelic Purge","types":["Sorcery"],"manaCost":{"X":2,"W":1},"oracleText":"As an additional cost to cast this spell, sacrifice a permanent.\nExile target artifact, creature, or enchantment.","effects":[{"op":"exile","target":{"target":0}}],"targetRequirement":{"type":["Artifact","Creature","Enchantment"],"count":1},"additionalCosts":{"sacrificeFilter":{"types":["Artifact","Battle","Creature","Enchantment","Land","Planeswalker"]}}},"botReach":"played"},
+        {"oracleId":"b262a057-9ace-48b4-b418-1bb751ccb300","name":"Angelic Purge","state":"ready","poolIn":["pauper","pioneer","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["exile"],"definition":{"name":"Angelic Purge","types":["Sorcery"],"manaCost":{"X":2,"W":1},"oracleText":"As an additional cost to cast this spell, sacrifice a permanent.\nExile target artifact, creature, or enchantment.","effects":[{"op":"exile","target":{"target":0}}],"targetRequirement":{"type":["Artifact","Creature","Enchantment"],"count":1},"additionalCosts":{"sacrificeFilter":{"types":["Artifact","Battle","Creature","Enchantment","Land","Planeswalker"]}}},"botReach":"ignored","botGap":"never-chosen › Sorcery target:Artifact|Creature|Enchantment › exile"},
 
         {"oracleId":"b265ac18-3923-46ba-b7b6-4190855815e1","name":"Woodvine Elemental","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["8a315c9d19f0"]},
 
