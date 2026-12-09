@@ -37,6 +37,8 @@ import {
     type SelfConsumingOption,
     carriesEachStepEngine,
     etbSelfSacrificeWeight,
+    endStepSelfSacrificeWeight,
+    endStepAttackValue,
     isCompleteScript,
     type LatentCastRoute,
     dslRealizedAbilityScriptValue,
@@ -255,6 +257,15 @@ export function latentValue(chars: {
      *  unless it escaped", the gate's weight for an evoke sacrifice, 0 for
      *  every creature that keeps its body. */
     etbSelfSacrificeWeight?: number;
+    /** The share of the creature body its own end-step trigger sacrifices at
+     *  the end of the turn it entered (`endStepSelfSacrificeWeight`). The body
+     *  is scaled by what survives it, and the worth is floored at zero: a card
+     *  in hand can stay there, so holding it is never a loss. */
+    endStepSelfSacrificeWeight?: number;
+    /** What that doomed body does before it goes (`endStepAttackValue`): its
+     *  one attack, discounted like the body it replaces. Kept above zero, it is
+     *  what makes casting the creature where it cannot attack a loss. */
+    endStepAttackValue?: number;
     /** True when the creature's ETB Ability priced a sacrifice of its
      *  controller's own permanents off the board it enters
      *  (`LatentLens.enteredSacrificeUnits`): the creature's worth in hand is
@@ -287,18 +298,21 @@ export function latentValue(chars: {
         if (chars.aiValue !== undefined) {
             return resolveAiValue(chars.aiValue, discount);
         }
+        const endStepLoss = chars.endStepSelfSacrificeWeight ?? 0;
         const body =
             discount *
-            (1 - (chars.etbSelfSacrificeWeight ?? 0)) *
-            // Issue #11450 — the board body the creature will be, discounted:
-            // P/T and keywords, never its mana value. What it costs is not
-            // what it is worth (a Forge-era proxy for text the evaluator
-            // could not read, which the DSL now prices on both faces).
-            creatureValueRaw(
-                Math.max(0, chars.power),
-                Math.max(0, chars.toughness),
-                chars.staticAbilities
-            );
+            ((1 - Math.max(chars.etbSelfSacrificeWeight ?? 0, endStepLoss)) *
+                // Issue #11450 — the board body the creature will be,
+                // discounted: P/T and keywords, never its mana value. What it
+                // costs is not what it is worth (a Forge-era proxy for text
+                // the evaluator could not read, which the DSL now prices on
+                // both faces).
+                creatureValueRaw(
+                    Math.max(0, chars.power),
+                    Math.max(0, chars.toughness),
+                    chars.staticAbilities
+                ) +
+                (chars.endStepAttackValue ?? 0));
         // Issue #4758 — the same `MAX_LATENT_SCRIPT_VALUE` bound the
         // non-creature branch applies (issue #1508), now that an ETB Ability
         // is latent-only: a creature ETB whose context-free `if` assumes an
@@ -309,7 +323,9 @@ export function latentValue(chars: {
         const worth =
             body +
             Math.min(chars.dslAbilityValue ?? 0, MAX_LATENT_SCRIPT_VALUE);
-        return chars.etbSacrificeMeasured === true ? Math.max(0, worth) : worth;
+        return chars.etbSacrificeMeasured === true || endStepLoss > 0
+            ? Math.max(0, worth)
+            : worth;
     }
     // A non-creature: an explicit `aiValue` override wins outright (issue
     // #1512 — PRD #1423's order applied to this branch too, matching the
@@ -599,6 +615,8 @@ export function dslLatentPieces(
     dslScriptComplete?: boolean;
     standingLockValue?: number;
     etbSelfSacrificeWeight?: number;
+    endStepSelfSacrificeWeight?: number;
+    endStepAttackValue?: number;
     etbSacrificeMeasured?: boolean;
     selfConsumingOption?: SelfConsumingOption;
     dslLoyaltyAbilityValue?: number;
@@ -670,6 +688,8 @@ export function dslLatentPieces(
             contextFreeGrounding(latent)
         ),
         etbSelfSacrificeWeight: selfSacrificeWeight,
+        endStepSelfSacrificeWeight: endStepSelfSacrificeWeight(def, route),
+        endStepAttackValue: endStepAttackValue(def, latent, route),
         etbSacrificeMeasured,
         dslStandingAbilityValue,
         dslSpellValueMeasured,
@@ -746,6 +766,8 @@ export function dslLatentPiecesById(
     dslScriptComplete?: boolean;
     standingLockValue?: number;
     etbSelfSacrificeWeight?: number;
+    endStepSelfSacrificeWeight?: number;
+    endStepAttackValue?: number;
     etbSacrificeMeasured?: boolean;
     selfConsumingOption?: SelfConsumingOption;
     dslLoyaltyAbilityValue?: number;

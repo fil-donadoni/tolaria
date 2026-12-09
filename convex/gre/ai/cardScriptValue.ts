@@ -1084,6 +1084,58 @@ export function etbSelfSacrificeWeight(
     return weight;
 }
 
+/** How surely a creature's body is gone at the end of the turn it entered:
+ *  the largest gate weight of a triggered ability that fires at the beginning
+ *  of the end step (CR 513.1) and sacrifices its own source ("At the beginning
+ *  of the end step, sacrifice this creature"). 0 when none does. A `mayPay` in
+ *  the same script leaves the body's fate to its controller, read exactly as
+ *  {@link etbSelfSacrificeWeight} reads it.
+ *
+ *  Such a body never stands past its first turn, so the latent body is scaled
+ *  by what survives this (`latentValue`) and its whole worth is what it does
+ *  before it goes. Kept whole, a hasty six-power body read as a standing
+ *  creature in hand, worth more than any attack it could make, and the Bot
+ *  held it forever. */
+export function endStepSelfSacrificeWeight(
+    def: CardDefinition,
+    route: LatentCastRoute = "hand"
+): number {
+    let weight = 0;
+    const abilityList = def.triggeredAbilities ?? [];
+    for (let i = 0; i < abilityList.length; i++) {
+        const ability = abilityList[i];
+        if (ability.event !== "PHASE_BEGIN") continue;
+        if (ability.phaseStep !== "END_STEP") continue;
+        if ((ability.zone ?? "battlefield") !== "battlefield") continue;
+        const script = effectiveScript(ability);
+        if (!script || !sacrificesSource(script, route)) continue;
+        let payWeight = 1;
+        if (hasOp(script, "mayPay")) {
+            if (!sacrificesSource(script, route, "unpaid")) continue;
+            payWeight = UNDECIDED_SELF_GATE_WEIGHT;
+        }
+        weight = Math.max(weight, payWeight * gateWeight(ability, undefined));
+    }
+    return weight;
+}
+
+/** What a body {@link endStepSelfSacrificeWeight} takes away still does
+ *  before it goes, undiscounted: one attack, its power as life points
+ *  (`lifeSwing`, the price a point of face damage earns). Only a creature with
+ *  haste attacks the turn it enters (CR 302.6); without haste the body is gone
+ *  before it could, and this is 0. Weighted by how surely the body goes. */
+export function endStepAttackValue(
+    def: CardDefinition,
+    latent?: LatentWeights,
+    route: LatentCastRoute = "hand"
+): number {
+    const weight = endStepSelfSacrificeWeight(def, route);
+    if (weight === 0) return 0;
+    if (!(def.staticAbilities ?? []).includes("haste")) return 0;
+    const price = contextFreeGrounding(latent).latent.weights.lifeSwing;
+    return weight * Math.max(0, def.power ?? 0) * price;
+}
+
 /** Issue #4897 — the route a card's latent worth is read along. A card in
  *  HAND is cast from hand (`escaped` is 0); a card in a GRAVEYARD that can
  *  escape on its own (printed escape, CR 702.138a) is cast by escape
@@ -1204,7 +1256,16 @@ export function dslAbilityScriptValue(
     def: CardDefinition,
     ctx: GroundingContext = contextFreeGrounding()
 ): number {
-    return dslLatentAbilityScriptOpValue(def, ctx)?.points ?? 0;
+    // A body its own end-step trigger sacrifices is priced by the weight on
+    // the body (`endStepSelfSacrificeWeight`): the trigger's flat self-cost
+    // is that same loss, so it is handed back rather than charged twice.
+    const endStepRefund =
+        endStepSelfSacrificeWeight(def) *
+        -SAC_SELF_COST *
+        ABILITY_SCRIPT_DISCOUNT;
+    return (
+        (dslLatentAbilityScriptOpValue(def, ctx)?.points ?? 0) + endStepRefund
+    );
 }
 
 /** Issue #5145 — the latent worth of a NON-CREATURE permanent's own standing
