@@ -244,6 +244,10 @@ describe("Planeshift Lair cycle (CR 117.3a / 701.21 / 400.7, issue #1938)", () =
         const head = projected.pendingChoices![0];
         expect(head.kind).toBe("may-pay");
         expect(head.permanentAction).toBe("return");
+        // The prompt names the Oracle's object, "a non-Lair land".
+        expect(head.prompt).toBe(
+            "Return a non-Lair land you control to its owner's hand, or sacrifice Crosis's Catacombs?"
+        );
         expect(head.candidateIds).toEqual(["forest-land"]);
 
         applyMayPaySubmit(state, {
