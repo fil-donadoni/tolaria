@@ -22,6 +22,7 @@ import { isExileCostEligible } from "./cards/exileCostEligibility";
 import {
     scenarioAnimationValidator,
     scenarioContinuousEffectValidator,
+    scenarioCopyExceptValidator,
     scenarioManaPoolValidator,
     scenarioRestrictedManaValidator,
     scenarioStackItemValidator,
@@ -15764,6 +15765,9 @@ export const debugSetupScenario = mutation({
                  *  card-preview then shows both faces (Current + Original).
                  *  Battlefield only. */
                 copyOf: v.optional(v.string()),
+                /** CR 707.9b — the copy's "except" clause, applied with
+                 *  `copyOf`; see `scenarioCopyExceptValidator`. */
+                copyExcept: v.optional(scenarioCopyExceptValidator),
                 /** CR 208.2 / 611.1 / 611.2a (issue #3459) — stage this
                  *  battlefield permanent as ANIMATED: a manland that has
                  *  already been activated this turn (Mishra's Factory as a 2/2
