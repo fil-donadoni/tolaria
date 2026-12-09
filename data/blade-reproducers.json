@@ -3612,6 +3612,8 @@
     },
     "free put: the caster puts a permanent in off its own Show and Tell": null,
     "free put: the second chooser still puts its creature in after the opponent's bigger one": null,
+    "free tutor may-pay: accepts a cost-free search for a card into hand": null,
+    "free tutor may-pay: accepts the search on the review board's Goblins turn": null,
     "granted flashback: casts Stingcaster Mage to flash back Lightning Bolt for lethal": {
         "cards": [
             {
