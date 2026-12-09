@@ -22,7 +22,7 @@ describe("NumberAmountInput (number-pick UI, issue #1701)", () => {
         // identical, so 0 IS the decline and there is no second prompt to
         // dismiss (Arena parity, issue #2244).
         const onSubmit = vi.fn();
-        const { getByText } = render(
+        const { getByRole } = render(
             <NumberAmountInput
                 min={0}
                 max={4}
@@ -31,7 +31,9 @@ describe("NumberAmountInput (number-pick UI, issue #1701)", () => {
                 onSubmit={onSubmit}
             />
         );
-        const confirm = getByText("Decline") as HTMLButtonElement;
+        const confirm = getByRole("button", {
+            name: "Decline",
+        }) as HTMLButtonElement;
         expect(confirm.disabled).toBe(false);
         fireEvent.click(confirm);
         expect(onSubmit).toHaveBeenCalledWith(0);
@@ -78,7 +80,7 @@ describe("NumberAmountInput (number-pick UI, issue #1701)", () => {
     });
 
     it("disables every control while the mutation is in flight", () => {
-        const { getByLabelText, getByText } = render(
+        const { getByLabelText, getByRole } = render(
             <NumberAmountInput
                 min={0}
                 max={3}
@@ -90,7 +92,10 @@ describe("NumberAmountInput (number-pick UI, issue #1701)", () => {
         expect(
             (getByLabelText("Increase amount") as HTMLButtonElement).disabled
         ).toBe(true);
-        expect((getByText("Decline") as HTMLButtonElement).disabled).toBe(true);
+        expect(
+            (getByRole("button", { name: "Decline" }) as HTMLButtonElement)
+                .disabled
+        ).toBe(true);
     });
 });
 

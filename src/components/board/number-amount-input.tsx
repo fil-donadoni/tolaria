@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
+import { useSkipHotkey } from "~/hooks/useSkipHotkey";
+import { HOTKEYS } from "~/lib/hotkeys";
 
 /** Amount picker for a `number-pick` pending choice (CR 107.1b / 107.3f,
  *  issues #1701 / #1421) — "choose a number", and with a mana cost attached
@@ -65,6 +67,11 @@ export default function NumberAmountInput({
         onSubmit(amount);
     };
 
+    // The confirm button reads "Decline" at 0 on a paying nomination; N is
+    // that same answer (issue #10458).
+    const isDecline = paysMana && amount === 0;
+    useSkipHotkey(isDecline ? submit : null);
+
     return (
         <div className="flex flex-col items-center gap-1.5 mt-1">
             <div className="flex items-center gap-1.5">
@@ -116,6 +123,7 @@ export default function NumberAmountInput({
                 type="button"
                 variant="primary"
                 disabled={disabled}
+                keycap={isDecline ? HOTKEYS.skip : undefined}
                 onClick={submit}
             >
                 {paysMana
