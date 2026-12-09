@@ -57,6 +57,10 @@ describe("Sheet — bottom mode frame", () => {
         ).toContain("modal-scrim");
         expect(panel.className).toContain("border-[var(--hairline)]");
         expect(panel.className).toContain("max-h-[calc(100dvh-2rem)]");
+        // One z layer, never `z-50` beside `z-modal` (the utility would win
+        // the cascade and bury the panel under its scrim).
+        expect(panel.className.split(/\s+/)).toContain("z-modal");
+        expect(panel.className.split(/\s+/)).not.toContain("z-50");
     });
 
     it("names the dialog by its title and closes through the shared close button", () => {
