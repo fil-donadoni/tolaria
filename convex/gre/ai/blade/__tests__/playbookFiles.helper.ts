@@ -54,7 +54,7 @@ export async function playbookOfEnv(
     // measurement refuses it instead.
     if (calibration && playbookCurveOfStore(calibration, entries) === null) {
         throw new Error(
-            `${calibrationPath} was fitted on another store than ${files.join(", ")}: list every entries file the export read (its --out and every --store), from the same export`
+            `${calibrationPath} was fitted on another store than ${files.join(", ")}: name the entries file that export wrote (its --out, which holds the whole store since issue #12172) and nothing else`
         );
     }
     return {

@@ -19,12 +19,16 @@
 // - `ln(n)`: a proposal among two candidates is right by chance half the
 //   time, among ten a tenth; without it the curve would average the two.
 //
-// FITTED ON THE STORE ALONE (`fitPlaybookCalibration`): each entry is asked
-// back at its own position, with its own candidates, against the store with
-// its WHOLE GAME left out — two decisions a turn apart are near-copies, the
-// rule `./split` cuts the exam by. A must-tier entry is left out with every
-// variant of its `must` position; any other entry no game names is its own
-// unit. No
+// FITTED ON THE STORE ALONE (`fitPlaybookCalibration`), ON GAME QUESTIONS
+// (ADR 0187 Amendment V): each game question — an owner's, a
+// designated player's or a Synthetic entry (`playbookIsGameQuestion`) — is
+// asked back at its own position, with its own candidates, against the WHOLE
+// store with its unit left out (`playbookEntryUnit`: its game — two decisions
+// a turn apart are near-copies, the rule `./split` cuts the exam by — or
+// itself). A must-tier entry answers and is never asked: the tier is built
+// of contrasts, one board with the opposite answer for one detail, which no
+// game asks, and the pull acts in play, so it is calibrated on what play
+// asks. No
 // exam Verdict is read: the curve measures agreement with the judges that
 // wrote the store (most entries are a language model's), not with the owner.
 // Fitted again at every export (`playbook-export.spec.ts`): distances shrink
@@ -49,9 +53,9 @@
 // Pure, no engine import: the export's engine half and a script both read it.
 
 import type { PlaybookProposal } from "./consult";
-import { mustTierUnitOf } from "./split";
 import {
     PLAYBOOK_CONTRACT_VERSION,
+    playbookEntryUnit,
     playbookReferenceAnswer,
     playbookRequestOf,
     moveKindOfKey,
@@ -59,12 +63,14 @@ import {
     type PlaybookAnswer,
     type PlaybookCurve,
 } from "./contract";
+import type { PlaybookSourceKind } from "./source";
 import type { PlaybookEntry } from "./types";
 import { sha256Hex } from "../verdicts/sha256";
 
 /** The calibration layout this module writes. A reader refuses any other.
- *  2 = the store's digest (`entriesSha256`, issue #12062). */
-export const PLAYBOOK_CALIBRATION_SCHEMA = 2;
+ *  2 = the store's digest (`entriesSha256`, issue #12062); 3 = fitted on
+ *  game questions, `counts.questions` (issue #12172). */
+export const PLAYBOOK_CALIBRATION_SCHEMA = 3;
 
 /** The ridge on the slopes of the fit (never on the intercept): enough to
  *  keep a small or separable store finite, too small to move a fit on
@@ -73,11 +79,14 @@ export const PLAYBOOK_CALIBRATION_RIDGE = 1e-2;
 
 /** What the leave-one-out read, for the report and the research note. */
 export type PlaybookCalibrationCounts = {
-    /** Entries asked back. */
+    /** Entries of the store the questions were asked against. */
     entries: number;
-    /** Units left out: games, plus one per entry no game names. */
+    /** Units of the store: games, `must` positions with their variants,
+     *  plus one per other entry no game names. */
     units: number;
-    /** Entries the rest of the store proposed a move for. */
+    /** Game questions asked back (`playbookIsGameQuestion`). */
+    questions: number;
+    /** Questions the rest of the store proposed a move for. */
     answered: number;
     /** Of those, proposals among the entry's right moves. */
     right: number;
@@ -156,6 +165,10 @@ export type PlaybookCalibrationSample = {
     right: boolean;
     /** L1 to the nearest entry read. */
     nearestDistance: number;
+    /** The source kind of the entry asked. */
+    askedSource: PlaybookSourceKind;
+    /** The source kind of the proposal's nearest supporter. */
+    supporterSource: PlaybookSourceKind;
 };
 
 function sigmoid(x: number): number {
@@ -217,29 +230,37 @@ export function calibratedProposalOfAnswer(
     };
 }
 
-/** The unit an entry is left out with: its game; a must-tier entry's
- *  `must` position with every variant of it (issue #12050) — near-copies, as
- *  a game's decisions are; or itself. */
+/** The unit an entry is left out with: the contract's (`playbookEntryUnit`)
+ *  — its game, a must-tier entry's `must` position with every variant of it,
+ *  or itself. */
 export function playbookLeaveOutUnit(entry: PlaybookEntry): string {
-    const gameId = entry.game?.gameId;
-    if (gameId !== undefined && gameId.length > 0) return `game:${gameId}`;
-    if (entry.source.kind === "must-tier") {
-        return `must:${mustTierUnitOf(entry.verdictId)}`;
-    }
-    return `entry:${entry.id}`;
+    return playbookEntryUnit(entry);
 }
 
-/** Every entry of `entries` asked back against the store with its unit left
- *  out, by the contract's reference answer at `k` neighbours. An entry the
- *  rest of the store proposes nothing for yields no sample. */
+/** Whether an entry is a question the curve is fitted on: one a game asks —
+ *  every source but the must tier (ADR 0187 Amendment V, owner's ruling of
+ *  2026-12-09). A must-tier entry is an answer of the fit, never a question
+ *  of it. */
+export function playbookIsGameQuestion(
+    entry: Pick<PlaybookEntry, "source">
+): boolean {
+    return entry.source.kind !== "must-tier";
+}
+
+/** Every entry of `entries` that `asked` admits (every one, unless told)
+ *  asked back against the whole store with its unit left out, by the
+ *  contract's reference answer at `k` neighbours. An entry the rest of the
+ *  store proposes nothing for yields no sample. */
 export function playbookLeaveOneOutSamples(
     entries: readonly PlaybookEntry[],
-    k: number
+    k: number,
+    asked: (entry: PlaybookEntry) => boolean = () => true
 ): PlaybookCalibrationSample[] {
     const units = entries.map(playbookLeaveOutUnit);
     const out: PlaybookCalibrationSample[] = [];
     for (let i = 0; i < entries.length; i++) {
         const entry = entries[i];
+        if (!asked(entry)) continue;
         const rest = entries.filter((_, j) => units[j] !== units[i]);
         if (rest.length === 0) continue;
         const answer = playbookReferenceAnswer(
@@ -266,6 +287,10 @@ export function playbookLeaveOneOutSamples(
             candidates: entry.candidates.length,
             right: entry.rightIndexes.includes(answer.proposal),
             nearestDistance: nearest,
+            askedSource: entry.source.kind,
+            // The proposal's support is nearest first and never empty.
+            supporterSource:
+                answer.candidates[answer.proposal].support[0].source.kind,
         });
     }
     return out;
@@ -342,12 +367,17 @@ function solve3(h: number[][], g: number[]): number[] {
     return x;
 }
 
-/** The store's curve: the leave-one-out samples at `k`, fitted. */
+/** The store's curve: its game questions' leave-one-out samples at `k`,
+ *  fitted. */
 export function fitPlaybookCalibration(
     entries: readonly PlaybookEntry[],
     k: number
 ): { calibration: PlaybookCalibration; samples: PlaybookCalibrationSample[] } {
-    const samples = playbookLeaveOneOutSamples(entries, k);
+    const samples = playbookLeaveOneOutSamples(
+        entries,
+        k,
+        playbookIsGameQuestion
+    );
     const curve = fitPlaybookCurve(samples);
     return {
         calibration: {
@@ -358,6 +388,7 @@ export function fitPlaybookCalibration(
             counts: {
                 entries: entries.length,
                 units: new Set(entries.map(playbookLeaveOutUnit)).size,
+                questions: entries.filter(playbookIsGameQuestion).length,
                 answered: samples.length,
                 right: samples.filter((s) => s.right).length,
             },
@@ -461,4 +492,58 @@ export function playbookReliability(
         });
     }
     return rows;
+}
+
+/** The samples of one source kind: how many, how many right, the slope a
+ *  curve fitted on them alone has on `ln(confidence)`, and the right share
+ *  per equal-count confidence band, low to high. */
+export type PlaybookSourceReliabilityRow = {
+    source: PlaybookSourceKind;
+    proposals: number;
+    right: number;
+    slope: number;
+    bands: { proposals: number; right: number }[];
+};
+
+/** The samples split by the source kind of the entry asked (`"asked"`) or of
+ *  the proposal's nearest supporter (`"supporter"`), each read on its own —
+ *  what the export prints beside the fit (issue #12172). Sorted by kind. */
+export function playbookReliabilityBySource(
+    samples: readonly PlaybookCalibrationSample[],
+    by: "asked" | "supporter",
+    bands: number
+): PlaybookSourceReliabilityRow[] {
+    const groups = new Map<PlaybookSourceKind, PlaybookCalibrationSample[]>();
+    for (let i = 0; i < samples.length; i++) {
+        const s = samples[i];
+        const kind = by === "asked" ? s.askedSource : s.supporterSource;
+        const list = groups.get(kind);
+        if (list) list.push(s);
+        else groups.set(kind, [s]);
+    }
+    return [...groups.entries()]
+        .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
+        .map(([source, list]) => {
+            const sorted = list
+                .slice()
+                .sort((a, b) => a.confidence - b.confidence);
+            const rows: { proposals: number; right: number }[] = [];
+            for (let b = 0; b < bands; b++) {
+                const slice = sorted.slice(
+                    Math.floor((b * sorted.length) / bands),
+                    Math.floor(((b + 1) * sorted.length) / bands)
+                );
+                rows.push({
+                    proposals: slice.length,
+                    right: slice.filter((s) => s.right).length,
+                });
+            }
+            return {
+                source,
+                proposals: list.length,
+                right: list.filter((s) => s.right).length,
+                slope: fitPlaybookCurve(list).slope,
+                bands: rows,
+            };
+        });
 }

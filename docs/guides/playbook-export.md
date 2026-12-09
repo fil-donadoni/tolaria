@@ -6,9 +6,10 @@ the [contract fixture](#g-contract-fixture) both repositories test against
 holds. The decision record is ADR 0187. The code: `scripts/playbook-export.ts`
 (the command), `convex/gre/ai/playbook/entry.ts` (a Verdict lowered to an
 [entry](#g-entry)), `split.ts` (the [split](#g-split) and the [must tier's cut](#g-must-cut)),
-`mustTier.ts` (the [must tier](#g-must-tier) as a source), `contract.ts` (the
-request and its [reference answer](#g-reference-answer)), `calibration.ts`
-(the [curve](#g-curve)), and
+`mustTier.ts` (the [must tier](#g-must-tier) as a source), `separability.ts`
+(the [separability gate](#g-separability-gate)), `contract.ts` (the request
+and its [reference answer](#g-reference-answer)), `calibration.ts` (the
+[curve](#g-curve)), and
 `convex/gre/ai/blade/__tests__/playbook-export.spec.ts` (the
 [engine half](#g-engine-half)).
 
@@ -22,19 +23,21 @@ bun run playbook:export -- --out ~/playbook/entries.jsonl --rulings ~/code/mtg/t
   --store ~/playbook/synthetic/entries.jsonl
 ```
 
-| Flag              | Default           | What it does                                                                                                                                                    |
-| ----------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--out <file>`    | the system tmpdir | Where the [entries](#g-entry) go, one per line; refused inside the checkout                                                                                     |
-| `--rulings <dir>` | none              | The [rulings](#g-ruling) directory: also writes every admitted Playbook-side [designated player](#g-designated-player)'s record; absent, none is read           |
-| `--store <files>` | none              | The store's other entries files, comma-separated (the lowered Synthetic Verdicts): read, never written, so the [curve](#g-curve) is fitted over the whole store |
-| `--variants <k>`  | every kind        | The [variants](#g-variant) generated around each `must` entry: `none`, or some of `life,hand,land`                                                              |
+| Flag              | Default           | What it does                                                                                                                                                                                     |
+| ----------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--out <file>`    | the system tmpdir | Where the [entries](#g-entry) go, one per line; refused inside the checkout                                                                                                                      |
+| `--rulings <dir>` | none              | The [rulings](#g-ruling) directory: also writes every admitted Playbook-side [designated player](#g-designated-player)'s record; absent, none is read                                            |
+| `--store <files>` | none              | The store's other entries files, comma-separated (the lowered Synthetic Verdicts): read, never written; their entries pass the [gate](#g-separability-gate) with this export's and go to `--out` |
+| `--variants <k>`  | every kind        | The [variants](#g-variant) generated around each `must` entry: `none`, or some of `life,hand,land`                                                                                               |
 
 It prints how many store Verdicts each side of the [split](#g-split) holds, how
 many [entries](#g-entry) it wrote, and one line per Verdict it refused (an
 Indifferent one, one every candidate agrees with, one whose position no longer
 rebuilds), then the [must tier](#g-must-tier): its positions on each side of
 its [cut](#g-must-cut), the entries it wrote and refused, and the
-[variants](#g-variant) admitted and dropped. Without variants it takes about
+[variants](#g-variant) admitted and dropped, then the
+[separability gate](#the-separability-gate) and the [curve](#the-curve).
+Without variants it takes about
 as long as one blade spec file to start; each variant is one search at its
 entry's budget and seeds, about an hour over the whole tier.
 
@@ -70,7 +73,7 @@ tier on it alone with a Playbook loaded:
 
 ```bash
 BLADE_MUST_SIDE=held-out \
-  BLADE_PLAYBOOK=~/playbook/entries.jsonl,~/playbook/synthetic/entries.jsonl \
+  BLADE_PLAYBOOK=~/playbook/entries.jsonl \
   BLADE_PLAYBOOK_CALIBRATION=~/playbook/entries.calibration.json \
   BLADE_VARIANT=playbook-calibrated-scale-1 bun run test:blade
 ```
@@ -78,31 +81,83 @@ BLADE_MUST_SIDE=held-out \
 The suite's name carries `[must held-out fifth: N entries]`;
 `BLADE_MUST_SIDE=store` runs the other side, reported apart the same way.
 
+## The separability gate
+
+Issue #12172 (ADR 0187 Amendment V rule 1). Before anything is written, the
+export reads its own entries and every `--store` file as one store and
+refuses each entry the Generated Vector does not tell apart from one that
+says the opposite: an [opposing](#g-opposing) entry of another
+[unit](#g-unit) within ε = 14 (unweighted L1 between the positions). Every
+source is held to it. A `must` position is refused with all its
+[variants](#g-variant); a game loses only the decision. The gate is one pass
+over every entry offered, refused ones included, so the order entries are
+read in changes nothing.
+
+`--out` then holds **the whole store**: every entry the gate admitted, the
+`--store` files' included. The service loads that one file
+(`playbook-service load --replace`), and a measurement names it alone.
+
+The report prints ε, how many entries were offered, kept and refused, the
+refusals per source, the census, and one line per refused entry naming the
+entry it cannot be told apart from:
+
+```
+  separability gate at ε = 14 over 3384 entries (1400 from --store files): kept 2851, refused 533 (153 judgements) — must-tier 514, owner 19
+    declared pair, discriminant card: 27 judgements, 102 entries
+    …
+    undeclared: 82 judgements, 316 entries
+    owner × owner: 19 judgements, 19 entries
+```
+
+**The census** counts each refused judgement once, under its nearest
+opponent. A row named by a Discriminant kind holds the `must` judgements
+whose nearest opponent is the other half of their declared Minimal Pair;
+`undeclared` holds those refused by a `must` position no pair links them to;
+any other row names the two sources, the refused one first. A half is refused
+only if the other half opposes it in turn, which is the usual case. Each row
+is something the Generated Vector does not see. When a feature lands and a
+pair separates, the next export admits it with no other step. (The example is
+the export of `docs/research/playbook-confidence-pull.md` § 9.)
+
+**ε is a constant** (`PLAYBOOK_SEPARABILITY_EPSILON`), fixed on the store and
+never on an exam Verdict nor on the held-out fifth: the distance from a `must`
+entry to its own `hand` variant, the largest of the three kinds in the usual
+case (`docs/research/playbook-confidence-pull.md` § 9). To read the gate at
+another ε without the hours of variant searches, set
+`PLAYBOOK_EXPORT_OFFERED=<file>` (outside the checkout): the engine half
+writes there every entry offered to the gate, refused ones included.
+
 ## The curve
 
-Issue #12048 (ADR 0187 Amendment III). Every export fits the store's
+Issue #12048 (ADR 0187 Amendment III; fitted on game questions since issue
+#12172, Amendment V rule 3). Every export fits the store's
 [curve](#g-curve) again and writes it beside the entries, as
 `<out>.calibration.json` (`~/playbook/entries.calibration.json` above). The
-store is this export's entries plus every `--store` file. Each entry is asked
-back at its own position, with its own candidates, against the store with its
-whole game left out; a [must-tier](#g-must-tier) entry with every variant of
-its position; any other entry no game names alone. No exam
-Verdict is read. Distances shrink as the store grows, so a curve fitted on
+store is every entry the [gate](#the-separability-gate) admitted. Each
+[game question](#g-game-question) is asked back at its own position, with its
+own candidates, against the whole store with its [unit](#g-unit) left out. A
+[must-tier](#g-must-tier) entry answers and is never asked. No exam Verdict
+is read. Distances shrink as the store grows, so a curve fitted on
 yesterday's store under-reads today's answers: fit it again with the store
 the service loads.
 
 The report prints the fit, the leave-one-out counts and five equal-count
 confidence bands, each with how many proposals were right, the curve's mean
-probability there and the mean pull:
+probability there and the mean pull. Then, per source of the entry asked and
+per source of the proposal's nearest supporter: how many were right, the
+slope a curve fitted on those questions alone has, and the right share per
+confidence fifth, low to high:
 
 ```
-  curve over 1477 store entries (195 units left out whole: a game, or a must position with its variants): answered 1477, right 698
-    p = σ(1.870 + 0.258·ln(confidence) + -0.848·ln(candidates))
+  curve on 1458 game questions against 2852 store entries (…): answered 1458, right 695
+    p = σ(1.870 + 0.330·ln(confidence) + -0.848·ln(candidates))
     confidence 0.00–0.00946: 126/295 right, fitted 36.3%, pull 6.2%
+    asked of owner: 28/58 right, slope 1.238, by confidence fifth 27% / 33% / 55% / 33% / 92%
+    nearest supporter must-tier: 7/18 right, slope -1.968, by confidence fifth …
 ```
 
 A measurement hands the curve to the search beside the entries:
-`BLADE_PLAYBOOK=<entries>[,…] BLADE_PLAYBOOK_CALIBRATION=<curve>` for the
+`BLADE_PLAYBOOK=<entries> BLADE_PLAYBOOK_CALIBRATION=<curve>` for the
 `must` tier, `BLADE_VERDICT_SEARCH_PLAYBOOK` and
 `BLADE_VERDICT_SEARCH_PLAYBOOK_CALIBRATION` for the verdict search. With no
 curve a proposal is read and pulls nothing. The variants are
@@ -111,16 +166,14 @@ curve a proposal is read and pulls nothing. The variants are
 **The curve names its store** (issue #12062): the file carries the digest of
 its store's entry ids (`entriesSha256`, SHA-256 of every id in ascending
 order, each followed by a newline) and their catalogues. A curve is read only
-over that store — the export's own entries AND every `--store` file: a
-measurement given the curve beside other entries refuses to start, naming the
-files to list, and the service, loaded with a store the curve was not fitted
-on, holds no curve and answers with no pull. Load every file the export read;
-the last calibration loaded is the one stored, so keep only this export's
-beside its entries. `playbook-service load` stores the file beside the entries file
-it loads (`<name>.calibration.json`), and every answer of the service carries
-the curve (contract 5, `docs/guides/playbook-repo.md` § The service's
-question), so a remote proposal pulls what the in-memory Playbook over the
-same entries and curve pulls. The shipped weight is 0 anyway.
+over that store: a measurement given the curve beside other entries refuses
+to start, and the service, loaded with a store the curve was not fitted on,
+holds no curve and answers with no pull. `playbook-service load` stores the
+file beside the entries file it loads (`<name>.calibration.json`), and every
+answer of the service carries the curve (contract 5,
+`docs/guides/playbook-repo.md` § The service's question), so a remote
+proposal pulls what the in-memory Playbook over the same entries and curve
+pulls. The shipped weight is 0 anyway.
 
 ## The contract fixture
 
@@ -128,7 +181,11 @@ same entries and curve pulls. The shipped weight is 0 anyway.
 [contract fixture](#g-contract-fixture): an `entry` line per
 [entry](#g-entry), a `calibration` line (the [curve](#g-curve) file for those
 entries, contract 5), then per question a `request` line and its `answer`
-line, each a canonical JSON encoding. Both answers carry the curve. The second question is at a move kind no
+line, each a canonical JSON encoding. Both answers carry the curve. Its five
+entries are three [units](#g-unit): the asked decision written twice by the
+must tier, a nearby one written twice in one game, and a far one alone, so the
+first answer reads one entry of each of the two nearest units (contract 6,
+issue #12172). The second question is at a move kind no
 entry offered, so its answer is `uncovered` (contract 4, issue #12049). The
 private repository copies it and checks its own answer against each `answer`
 line. Tolaria's side is pinned by
@@ -229,6 +286,8 @@ answer than an entry. The export alone keeps the exam side out.
 - It exports no designated record that a [ruling](#g-ruling) does not admit.
 - It exports no position of the [must tier](#g-must-tier)'s held-out fifth,
   no [variant](#g-variant) of one, and no entry of any source standing on one.
+- It exports no entry the [separability gate](#g-separability-gate) refuses,
+  of any source, and never changes a `--store` file.
 
 ## Glossary
 
@@ -288,12 +347,38 @@ The definition of "alike" the owner chose (ADR 0187 Amendment I, contract 2;
 contract 3 adds the confidence; contract 4 the kinds gate: a request none of
 whose candidates' move kinds any entry offered reads no entry and is
 `uncovered`; contract 5 the store's [curve](#g-curve), carried when the
-answerer holds one fitted on its store at the request's k). The k entries nearest the asked position, by
-unweighted L1 over column names. Each supports the asked candidate whose
+answerer holds one fitted on its store at the request's k; contract 6 one
+vote per [unit](#g-unit)). The k units nearest the asked position, each read
+by its nearest entry, by unweighted L1 over column names. Each supports the asked candidate whose
 change (after − position) points the way its right move's change did, by
 cosine distance. Each supporter votes 1 / (1 + distance), and the proposal is
 the candidate with the highest vote. Its confidence sums, over its
 supporters, each vote times the direction match 1 − moveDistance / 2.
+
+### <a id="g-unit"></a>Unit
+
+The entries that are one neighbour of an answer and are left out together
+when one of them is asked back: the decisions of one game; a `must` position
+with its [variants](#g-variant); or an entry no game names, alone.
+
+### <a id="g-opposing"></a>Opposing entry
+
+Entry B opposes entry A when, asked A's own question (A's position and
+candidates), B supports a candidate and none it supports is one of A's right
+moves. B's move is mapped onto A's candidates as the
+[reference answer](#g-reference-answer) maps it.
+
+### <a id="g-separability-gate"></a>Separability gate
+
+The export's check that the Generated Vector tells an entry apart from the
+entries that say the opposite: an entry with an [opposing](#g-opposing) entry
+of another [unit](#g-unit) within ε is refused (`GLOSSARY.md` § Separability
+Gate).
+
+### <a id="g-game-question"></a>Game question
+
+An entry the curve is fitted on: the owner's, a designated player's or a
+Synthetic one. Never a [must-tier](#g-must-tier) entry, which only answers.
 
 ### <a id="g-curve"></a>Curve
 
@@ -301,7 +386,8 @@ The store's fitted probability that a proposal is right, from the answer's
 confidence and the number of candidates:
 p = σ(a + b·ln(confidence) + c·ln(candidates)). It measures agreement with
 the judges that wrote the store, most of them a language model, not with the
-owner. The pull is how far p exceeds chance, 1 / candidates, as a share of
+owner. It is fitted on [game questions](#g-game-question) asked back against
+the whole store. The pull is how far p exceeds chance, 1 / candidates, as a share of
 the room above it, and 0 at or below chance or when b is not positive. The
 search weighs the proposal by `playbookRootWeight` × pull.
 

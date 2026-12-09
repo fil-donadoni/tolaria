@@ -19,16 +19,26 @@
 // is dropped (`withoutHeldOutMust`). PLAYBOOK_EXPORT_VARIANTS=none|<kind>[,…]
 // narrows the variants; unset, every kind.
 //
+// THE WHOLE STORE, GATED (ADR 0187 Amendment V). The entries
+// lowered here and those of PLAYBOOK_EXPORT_STORE (comma-separated entries
+// files, the lowered Synthetic Verdicts) are one store. The separability
+// gate reads all of it (`playbookSeparabilityGate`): an entry the vector does
+// not tell apart from one that says the opposite is refused, whatever its
+// source, and counted in a census by its declared Minimal Pair's
+// Discriminant. The output file holds every entry the gate admitted — the
+// store files' included, so the service loads that one file.
+//
 // THE CURVE (issue #12048). With PLAYBOOK_EXPORT_CALIBRATION=<path> it fits
-// the store's confidence → probability curve over every entry it wrote plus
-// those of PLAYBOOK_EXPORT_STORE (comma-separated entries files, the lowered
-// Synthetic Verdicts), each asked back with its game left out
+// the admitted store's confidence → probability curve on its game questions,
+// each asked back against the whole store with its unit left out
 // (`fitPlaybookCalibration`), and writes it there.
 //
 // Env: PLAYBOOK_EXPORT_OUT=<path> (required), PLAYBOOK_EXPORT_SUMMARY=<path>
 // (required), PLAYBOOK_CATALOGUE_VERSION=<hash>,
 // PLAYBOOK_EXPORT_DESIGNATED=<path>, PLAYBOOK_EXPORT_CALIBRATION=<path>,
-// PLAYBOOK_EXPORT_STORE=<path>[,…], PLAYBOOK_EXPORT_VARIANTS. Unset — every
+// PLAYBOOK_EXPORT_STORE=<path>[,…], PLAYBOOK_EXPORT_VARIANTS,
+// PLAYBOOK_EXPORT_OFFERED=<path> (a measurement's: every entry offered to the
+// gate, before it; never inside the checkout, as the entries). Unset — every
 // `bun run test:blade` — it skips. Behaviour is asserted in
 // `playbook/__tests__/*.bot.test.ts`.
 import { describe, expect, it } from "vitest";
@@ -38,6 +48,7 @@ import { heldOutVerdicts, testPositionKeysOf } from "../../verdicts";
 import {
     fitPlaybookCalibration,
     playbookReliability,
+    playbookReliabilityBySource,
 } from "../../playbook/calibration";
 import { playbookJsonLines } from "../../playbook/contract";
 import { playbookEntriesOfFiles } from "../../playbook/entriesFile";
@@ -52,6 +63,12 @@ import {
     withoutHeldOutMust,
     type MustVariantKind,
 } from "../../playbook/mustTier";
+import {
+    playbookSeparabilityGate,
+    separabilityCensus,
+    separabilityRefusalReason,
+    type DeclaredPair,
+} from "../../playbook/separability";
 import { playbookSidesOf } from "../../playbook/split";
 import type { PlaybookEntry } from "../../playbook/types";
 
@@ -127,14 +144,30 @@ describe.runIf(Boolean(OUT && SUMMARY))("playbook export — engine half", () =>
         }
         const designatedEntries = entries.length - ownerEntries;
         entries.push(...must.entries);
-        fs.writeFileSync(OUT as string, playbookJsonLines(entries));
+        // The store's other files are read before anything is written: the
+        // gate judges the whole store. An entry both lowered here and held
+        // in a store file (an earlier export passed back) is read once.
+        const held = playbookEntriesOfFiles(
+            (ENV.PLAYBOOK_EXPORT_STORE ?? "")
+                .split(",")
+                .filter(Boolean)
+                .map((name) => ({ name, text: fs.readFileSync(name, "utf8") }))
+        );
+        const ids = new Set(entries.map((e) => e.id));
+        const offered = [...entries, ...held.filter((e) => !ids.has(e.id))];
+        // A measurement's: every entry offered to the gate, refused ones
+        // included, so a probe reads the gate at another ε without the
+        // hours of variant searches.
+        if (ENV.PLAYBOOK_EXPORT_OFFERED) {
+            fs.writeFileSync(
+                ENV.PLAYBOOK_EXPORT_OFFERED,
+                playbookJsonLines(offered)
+            );
+        }
+        const gate = playbookSeparabilityGate(offered);
+        fs.writeFileSync(OUT as string, playbookJsonLines(gate.kept));
         const calibration = ENV.PLAYBOOK_EXPORT_CALIBRATION
-            ? fitStoreCurve(
-                  entries,
-                  (ENV.PLAYBOOK_EXPORT_STORE ?? "").split(",").filter(Boolean),
-                  ENV.PLAYBOOK_EXPORT_CALIBRATION,
-                  fs
-              )
+            ? fitStoreCurve(gate.kept, ENV.PLAYBOOK_EXPORT_CALIBRATION, fs)
             : undefined;
         fs.writeFileSync(
             SUMMARY as string,
@@ -145,6 +178,17 @@ describe.runIf(Boolean(OUT && SUMMARY))("playbook export — engine half", () =>
                 entries: ownerEntries,
                 refusals,
                 must: must.summary,
+                separability: {
+                    epsilon: gate.epsilon,
+                    offered: offered.length,
+                    fromStoreFiles: offered.length - entries.length,
+                    kept: gate.kept.length,
+                    refusals: gate.refused.map((r) => ({
+                        verdictId: r.verdictId,
+                        refused: separabilityRefusalReason(r, gate.epsilon),
+                    })),
+                    census: separabilityCensus(gate, declaredPairs()),
+                },
                 ...(calibration ? { calibration } : {}),
                 ...(designated === null
                     ? {}
@@ -179,26 +223,28 @@ function variantKindsOf(raw: string | undefined): MustVariantKind[] {
     });
 }
 
-/** Fit the curve over `own` plus the entries of `storeFiles`, write it to
- *  `path`, and return what the report prints. An entry both exported here
- *  and held in a store file (an earlier export passed back) is read once. */
-function fitStoreCurve(
-    own: readonly PlaybookEntry[],
-    storeFiles: readonly string[],
-    path: string,
-    fs: {
-        readFileSync: (p: string, e: "utf8") => string;
-        writeFileSync: (p: string, d: string) => void;
+/** The registry's declared Minimal Pairs, by Verdict id, each under its
+ *  Discriminant's kind. */
+function declaredPairs(): DeclaredPair[] {
+    const out: DeclaredPair[] = [];
+    for (const scenario of BLADE_SCENARIOS) {
+        if (scenario.pairOf === undefined) continue;
+        out.push({
+            anchor: `registry:${scenario.pairOf.anchor}`,
+            half: `registry:${scenario.label}`,
+            discriminant: scenario.pairOf.discriminant.kind,
+        });
     }
+    return out;
+}
+
+/** Fit the curve over `store` — the entries the gate admitted — write it to
+ *  `path`, and return what the report prints. */
+function fitStoreCurve(
+    store: readonly PlaybookEntry[],
+    path: string,
+    fs: { writeFileSync: (p: string, d: string) => void }
 ) {
-    const held = playbookEntriesOfFiles(
-        storeFiles.map((name) => ({
-            name,
-            text: fs.readFileSync(name, "utf8"),
-        }))
-    );
-    const ids = new Set(own.map((e) => e.id));
-    const store = [...own, ...held.filter((e) => !ids.has(e.id))];
     const { calibration, samples } = fitPlaybookCalibration(
         store,
         DEFAULT_PLAYBOOK_NEIGHBOURS
@@ -208,11 +254,14 @@ function fitStoreCurve(
         path,
         storeEntries: store.length,
         units: calibration.counts.units,
+        questions: calibration.counts.questions,
         answered: calibration.counts.answered,
         right: calibration.counts.right,
         intercept: calibration.intercept,
         slope: calibration.slope,
         candidatesSlope: calibration.candidatesSlope,
         bands: playbookReliability(calibration, samples, 5),
+        byAskedSource: playbookReliabilityBySource(samples, "asked", 5),
+        bySupporterSource: playbookReliabilityBySource(samples, "supporter", 5),
     };
 }

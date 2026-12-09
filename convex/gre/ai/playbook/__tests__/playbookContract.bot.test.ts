@@ -23,12 +23,20 @@ import {
     changeCosineDistance,
     moveKindOfKey,
     playbookContractText,
+    playbookEntryUnit,
     playbookReferenceAnswer,
     playbookRequestOf,
     type PlaybookContractFixture,
 } from "../contract";
 import { playbookEntryOf } from "../entry";
-import type { NamedVector, PlaybookEntry } from "../types";
+import { MUST_TIER_SOURCE } from "../mustTier";
+import { mustVariantVerdictIdOf } from "../split";
+import type {
+    NamedVector,
+    PlaybookEntry,
+    PlaybookGame,
+    PlaybookSource,
+} from "../types";
 
 const FIXTURE_PATH = fileURLToPath(
     new URL("../playbook-contract.jsonl", import.meta.url)
@@ -37,15 +45,16 @@ const FIXTURE_PATH = fileURLToPath(
 /** The position asked about: a land in hand on an empty board. */
 const QUERY_LABEL = "positive-control: plays its only land on an empty board";
 
-/** The entries the service holds: the same decision, a nearby land drop
- *  where passing is also right, and a far-away attack — so the fixture reads
- *  the k cutoff, a neighbour with two right moves, and the mapping of a
- *  stored move onto today's candidates by after-state. */
-const ENTRY_LABELS = [
-    QUERY_LABEL,
-    "bounce land: Simic Growth Chamber is never played as the only land",
-    "attack: Ragavan attacks an empty board",
-];
+/** The other judged positions the service holds: a nearby land drop where
+ *  passing is also right, and a far-away attack — so the fixture reads the k
+ *  cutoff, a neighbour with two right moves, and the mapping of a stored
+ *  move onto today's candidates by after-state. */
+const NEARBY_LABEL =
+    "bounce land: Simic Growth Chamber is never played as the only land";
+const FAR_LABEL = "attack: Ragavan attacks an empty board";
+
+/** The game the nearby land drop is written in, twice. */
+const FIXTURE_GAME = { gameId: "contract-fixture-game" };
 
 /** A question at a decision kind no fixture entry offered (a may-pay):
  *  answered "uncovered", with no entry read (contract 4, issue #12049). */
@@ -57,18 +66,57 @@ const K = 2;
 /** A constant, so the fixture does not move with every catalogue rebuild. */
 const CATALOGUE_VERSION = "contract-fixture";
 
-function entryOfLabel(label: string): PlaybookEntry {
+function entryOfLabel(
+    label: string,
+    options: {
+        source?: PlaybookSource;
+        game?: PlaybookGame;
+        variant?: string;
+    } = {}
+): PlaybookEntry {
     const scenario = BLADE_SCENARIOS.find((s) => s.label === label);
     if (!scenario) throw new Error(`no blade entry "${label}"`);
     const lowered = verdictFromScenario(scenario);
     if (!("verdict" in lowered))
         throw new Error(`"${label}" yields no Verdict`);
-    const out = playbookEntryOf(lowered.verdict, {
-        source: { id: "owner", kind: "owner" },
+    const verdict =
+        options.variant === undefined
+            ? lowered.verdict
+            : {
+                  ...lowered.verdict,
+                  id: mustVariantVerdictIdOf(
+                      lowered.verdict.id,
+                      options.variant
+                  ),
+              };
+    const out = playbookEntryOf(verdict, {
+        source: options.source ?? { id: "owner", kind: "owner" },
         catalogueVersion: CATALOGUE_VERSION,
+        ...(options.game ? { game: options.game } : {}),
     });
     if (!("entry" in out)) throw new Error(`"${label}": ${out.refused}`);
     return out.entry;
+}
+
+/** The entries the service holds. The asked decision is written twice as
+ *  one `must` position (itself and a variant), and the nearby land drop
+ *  twice in one game: four entries nearer than the attack, in two units
+ *  (contract 6, issue #12172). Read by entry, k = 2 would hold the two
+ *  writings of the asked decision and nothing else. */
+function fixtureEntries(): PlaybookEntry[] {
+    return [
+        entryOfLabel(QUERY_LABEL, { source: MUST_TIER_SOURCE }),
+        entryOfLabel(QUERY_LABEL, {
+            source: MUST_TIER_SOURCE,
+            variant: "life",
+        }),
+        entryOfLabel(NEARBY_LABEL, { game: FIXTURE_GAME }),
+        entryOfLabel(NEARBY_LABEL, {
+            source: { id: "designated", kind: "designated-player" },
+            game: FIXTURE_GAME,
+        }),
+        entryOfLabel(FAR_LABEL),
+    ];
 }
 
 /** The request an entry's own decision asks. */
@@ -100,7 +148,7 @@ function fixtureCalibration(
 function buildFixture(): PlaybookContractFixture & {
     calibration: PlaybookCalibration;
 } {
-    const entries = ENTRY_LABELS.map(entryOfLabel);
+    const entries = fixtureEntries();
     const calibration = fixtureCalibration(entries);
     const curve = playbookCurveOfStore(calibration, entries);
     const questions = [entries[0], entryOfLabel(UNCOVERED_LABEL)].map(
@@ -128,17 +176,33 @@ describe("playbook contract fixture (ADR 0187)", () => {
         expect(text).toBe(readFileSync(FIXTURE_PATH, "utf8"));
     });
 
-    it("the fixture's answer proposes the land drop, out of the two nearest entries", () => {
+    it("the fixture's answer proposes the land drop, out of the two nearest units (contract 6)", () => {
         const {
             questions: [{ answer }],
             entries,
         } = buildFixture();
-        // The query's own decision (distance 0) and Simic Growth Chamber
-        // (whose two right moves both map) are read; Ragavan is cut by k.
+        expect(entries.map(playbookEntryUnit)).toEqual([
+            `must:registry:${QUERY_LABEL}`,
+            `must:registry:${QUERY_LABEL}`,
+            "game:contract-fixture-game",
+            "game:contract-fixture-game",
+            `entry:${entries[4].id}`,
+        ]);
+        // Each unit is read once, by its nearest entry, ties to the lower
+        // id: one writing of the asked decision (distance 0) and one of the
+        // Simic Growth Chamber game (whose two right moves both map).
+        // Ragavan is cut by k.
+        const lower = (a: PlaybookEntry, b: PlaybookEntry) =>
+            a.id < b.id ? a.id : b.id;
         const supporting = new Set(
             answer.candidates.flatMap((c) => c.support.map((s) => s.entryId))
         );
-        expect(supporting).toEqual(new Set([entries[0].id, entries[1].id]));
+        expect(supporting).toEqual(
+            new Set([
+                lower(entries[0], entries[1]),
+                lower(entries[2], entries[3]),
+            ])
+        );
         expect(answer.candidates.map((c) => c.support.length)).toEqual([1, 2]);
         expect(answer.proposal).toBe(1);
         expect(answer.uncovered).toBeNull();

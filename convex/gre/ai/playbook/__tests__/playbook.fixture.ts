@@ -42,7 +42,13 @@ export function fullPullCalibration(
         intercept: 30,
         slope: 1,
         candidatesSlope: 0,
-        counts: { entries: entries.length, units: 0, answered: 0, right: 0 },
+        counts: {
+            entries: entries.length,
+            units: 0,
+            questions: 0,
+            answered: 0,
+            right: 0,
+        },
         catalogueVersions: playbookStoreCatalogues(entries),
         entriesSha256: playbookStoreDigest(entries),
     };
