@@ -115,7 +115,9 @@ const SELF_PUMP_TWO = oracleCard({
     power: "0",
     toughness: "1",
 });
-const SELF_BOUNCE = oracleCard({
+// CR 400.7 — a battlefield self-bounce: the generator seeds the source and
+// asserts it in its owner's hand.
+const BATTLEFIELD_SELF_BOUNCE = oracleCard({
     name: "Flickering Sprite",
     manaCost: "{1}{U}",
     typeLine: "Creature — Faerie",
@@ -123,11 +125,22 @@ const SELF_BOUNCE = oracleCard({
     power: "1",
     toughness: "1",
 });
+// A self-return whose source has already died: the source is in no zone the
+// smoke generator seeds, so the `moveZone` stays card-dependent. (A
+// battlefield self-bounce runs: the generator seeds the source and asserts it.)
+const SELF_BOUNCE = oracleCard({
+    name: "Gravebound Imp",
+    manaCost: "{1}{B}",
+    typeLine: "Creature — Imp",
+    oracleText: "When Gravebound Imp dies, return it to its owner's hand.",
+    power: "1",
+    toughness: "1",
+});
 const SELF_BOUNCE_TWO = oracleCard({
-    name: "Skittish Wisp",
-    manaCost: "{U}",
+    name: "Restless Wisp",
+    manaCost: "{B}",
     typeLine: "Creature — Spirit",
-    oracleText: "{3}{U}: Return Skittish Wisp to its owner's hand.",
+    oracleText: "When Restless Wisp dies, return it to its owner's hand.",
     power: "1",
     toughness: "1",
 });
@@ -185,6 +198,7 @@ describe("an ability acting on its own $source is smoked, not quarantined (issue
         ["pump", SELF_PUMP_TWO],
         ["grantAbility", SELF_HASTE],
         ["regenerate", SELF_REGENERATOR],
+        ["moveZone", BATTLEFIELD_SELF_BOUNCE],
     ])("a $source %s reaches ready with no fixture", (op, card) => {
         const outcome = compileCard(card);
         expect(smokeReasons(outcome)).toEqual([]);
@@ -195,9 +209,9 @@ describe("an ability acting on its own $source is smoked, not quarantined (issue
 
 describe("card-dependent smoke skips quarantine until a fixture exhibits the form", () => {
     it("a $source zone change stays quarantined with no fixture", () => {
-        // Gated with NO fixture: the registry's Archwing Dragon row (issue
-        // #4545) and Rancor row (issue #4546) exhibit this form, and would otherwise clear the card this
-        // test is about.
+        // Gated with NO fixture: the registry's Rancor row (issue #4546)
+        // exhibits this form, and would otherwise clear the card this test is
+        // about.
         const reasons = gate(compiled(SELF_BOUNCE), []);
         expect(reasons.map((r) => r.detail)).toEqual([
             expect.stringContaining(`Op "moveZone"`),
