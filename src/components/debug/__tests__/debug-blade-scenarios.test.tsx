@@ -76,7 +76,7 @@ describe("DebugBladeScenarios — the entry's budget is on the row (issue #3443)
         ]);
         const title = screen
             .getByRole("button", { name: /stifles its own trigger/ })
-            .getAttribute("title");
+            .getAttribute("aria-description");
         expect(title).toContain("one of: cast-spell card=Stifle");
         expect(title).toContain("4000 iterations");
         expect(title).toContain("horizon: the payoff sits behind a loop");
@@ -90,7 +90,7 @@ describe("DebugBladeScenarios — the entry's budget is on the row (issue #3443)
         renderPanel();
         const title = screen
             .getByRole("button", { name: /stifles its own trigger/ })
-            .getAttribute("title");
+            .getAttribute("aria-description");
         expect(title).not.toContain("Beyond budget");
     });
 });

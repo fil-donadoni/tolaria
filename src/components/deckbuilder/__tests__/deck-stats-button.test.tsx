@@ -8,6 +8,7 @@ import { describe, it, expect } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import type { ZoneCard } from "~/types/game";
 import DeckStatsButton from "../deck-stats-button";
+import { getAllByHint, getByHint } from "~/lib/__tests__/hint-queries";
 
 // Real registry ids, reused from `deck-builder-shell.test.tsx`.
 const BOLT_ID = "d573ef03-4730-45aa-93dd-e45ac1dbaf4a"; // Lightning Bolt — {R}, Instant
@@ -43,7 +44,7 @@ describe("DeckStatsButton — Stats dialog (issue #1631)", () => {
 
         // Curve: Lightning Bolt is MV 1, lands excluded — bucket "1" carries
         // count 1 (Mountain contributes nothing to the curve bucket).
-        expect(screen.getByTitle("Mana value 1: 1 card")).toBeTruthy();
+        expect(getByHint(document.body, "Mana value 1: 1 card")).toBeTruthy();
 
         // Pips vs. sources: Lightning Bolt's {R} pip next to Mountain's R
         // source, in one row.
@@ -111,9 +112,10 @@ describe("DeckStatsButton — Stats dialog (issue #1631)", () => {
         const band = screen.getByRole("group", {
             name: "Card types, share of type tags",
         });
-        const segmentTitles = within(band)
-            .getAllByTitle(/^(Creature|Instant|Land): \d+$/)
-            .map((el) => el.getAttribute("title"));
+        const segmentTitles = getAllByHint(
+            band,
+            /^(Creature|Instant|Land): \d+$/
+        ).map((el) => el.getAttribute("aria-description"));
         expect(segmentTitles).toEqual(["Creature: 1", "Instant: 1", "Land: 2"]);
 
         // The title says "colors" — actually assert the colour, not just DOM
@@ -121,13 +123,13 @@ describe("DeckStatsButton — Stats dialog (issue #1631)", () => {
         // test green under the old title-only assertion). Creature/Instant/
         // Land sit at slots 3/5/6 of `TYPE_BAND_ORDER`, independent of Land
         // having the highest count here.
-        expect(within(band).getByTitle("Creature: 1").className).toContain(
+        expect(getByHint(band, "Creature: 1").className).toContain(
             "bg-chart-cat-3"
         );
-        expect(within(band).getByTitle("Instant: 1").className).toContain(
+        expect(getByHint(band, "Instant: 1").className).toContain(
             "bg-chart-cat-5"
         );
-        expect(within(band).getByTitle("Land: 2").className).toContain(
+        expect(getByHint(band, "Land: 2").className).toContain(
             "bg-chart-cat-6"
         );
     });
@@ -185,8 +187,6 @@ describe("DeckStatsButton — Stats dialog (issue #1631)", () => {
         const curveGroup = screen.getByRole("group", {
             name: "Mana curve by mana value, lands excluded",
         });
-        expect(
-            within(curveGroup).getByTitle("Mana value 1: 1 card")
-        ).toBeTruthy();
+        expect(getByHint(curveGroup, "Mana value 1: 1 card")).toBeTruthy();
     });
 });

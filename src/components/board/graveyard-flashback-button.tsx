@@ -6,9 +6,10 @@ import {
 import type { CardInstance } from "~/types/game";
 import { useHandCardCommit } from "~/hooks/useHandCardCommit";
 import { useGameContext } from "~/hooks/useGameContext";
-import { V4_ZONE_CTA } from "~/lib/board-chrome-v4";
+import { V4_ZONE_CTA_HOST, V4_ZONE_CTA_HOSTED } from "~/lib/board-chrome-v4";
 import { harmonizeCreatureOptions } from "~/lib/harmonize-creatures";
 import HarmonizeCreatureDialog from "./harmonize-creature-dialog";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** Flashback cast affordance (CR 702.34 — "You may cast this card from your
  *  graveyard by paying its flashback cost. Then exile it."). Rendered over a
@@ -111,28 +112,33 @@ export default function GraveyardFlashbackButton({
 
     return (
         <>
-            <button
-                type="button"
-                disabled={!enabled}
-                title={enabled ? undefined : disabledTitle}
-                onClick={(e) => {
-                    if (!enabled) return;
-                    // CR 601.2b — do NOT close the reveal here: a flashback cast
-                    // gated behind the X / kicker / alt-cost dialog is deferred,
-                    // and the dialog overlays live in this component. The hook
-                    // fires `onCommitted` at the real dispatch point instead, so
-                    // the dialog survives the choice sequence.
-                    if (isHarmonize && harmonizeCreatures.length > 0) {
-                        setHarmonizeClick(e);
-                        return;
-                    }
-                    harmonizeCreatureRef.current = undefined;
-                    onCastClick(e);
-                }}
-                className={V4_ZONE_CTA}
-            >
-                {label}
-            </button>
+            <ControlTooltip
+                disabledHost={V4_ZONE_CTA_HOST}
+                label={enabled ? undefined : disabledTitle}
+                trigger={
+                    <button
+                        type="button"
+                        disabled={!enabled}
+                        onClick={(e) => {
+                            if (!enabled) return;
+                            // CR 601.2b — do NOT close the reveal here: a flashback cast
+                            // gated behind the X / kicker / alt-cost dialog is deferred,
+                            // and the dialog overlays live in this component. The hook
+                            // fires `onCommitted` at the real dispatch point instead, so
+                            // the dialog survives the choice sequence.
+                            if (isHarmonize && harmonizeCreatures.length > 0) {
+                                setHarmonizeClick(e);
+                                return;
+                            }
+                            harmonizeCreatureRef.current = undefined;
+                            onCastClick(e);
+                        }}
+                        className={V4_ZONE_CTA_HOSTED}
+                    >
+                        {label}
+                    </button>
+                }
+            />
             {harmonizeClick && (
                 <HarmonizeCreatureDialog
                     creatures={harmonizeCreatures}

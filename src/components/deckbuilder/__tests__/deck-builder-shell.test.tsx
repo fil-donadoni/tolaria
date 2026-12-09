@@ -42,6 +42,7 @@ import type {
     DeckBuilderViewSpec,
     DeckZoneActions,
 } from "../deckBuilderVariant";
+import { getByHint } from "~/lib/__tests__/hint-queries";
 
 // Real registry ids — the engine resolves each card's column via the registry.
 const BOLT_ID = "d573ef03-4730-45aa-93dd-e45ac1dbaf4a"; // Lightning Bolt (MV 1)
@@ -149,11 +150,11 @@ describe("DeckBuilderShell — zones (issue #1575, on the shared surface #1622)"
 
     it("clicking a Maindeck card fires onMainCardClick with the card", () => {
         const onMainCardClick = vi.fn();
-        const { getByTitle } = renderShell({
+        renderShell({
             mainCards: [card(BOLT_ID, "Lightning Bolt")],
             actions: { onMainCardClick },
         });
-        fireEvent.click(getByTitle(/Remove Lightning Bolt/));
+        fireEvent.click(getByHint(document.body, /Remove Lightning Bolt/));
         expect(onMainCardClick).toHaveBeenCalledWith(
             card(BOLT_ID, "Lightning Bolt")
         );
@@ -161,11 +162,11 @@ describe("DeckBuilderShell — zones (issue #1575, on the shared surface #1622)"
 
     it("clicking a Sideboard card fires onSideCardClick with the card", () => {
         const onSideCardClick = vi.fn();
-        const { getByTitle } = renderShell({
+        renderShell({
             sideCards: [card(PLAINS_ID, "Plains")],
             actions: { onSideCardClick },
         });
-        fireEvent.click(getByTitle(/Remove Plains/));
+        fireEvent.click(getByHint(document.body, /Remove Plains/));
         expect(onSideCardClick).toHaveBeenCalledWith(card(PLAINS_ID, "Plains"));
     });
 
@@ -321,7 +322,7 @@ describe("DeckBuilderShell — mounted drag (issue #1622)", () => {
     it("dragging a Maindeck card onto another column records that column's Card Pin", async () => {
         const manager = new DragDropManager();
         const onPin = vi.fn();
-        const { getByTitle, container } = renderShell({
+        const { container } = renderShell({
             mainCards: [card(BOLT_ID, "Lightning Bolt")],
             actions: { onPin },
             manager,
@@ -329,7 +330,7 @@ describe("DeckBuilderShell — mounted drag (issue #1622)", () => {
 
         await dragOnto(
             manager,
-            getByTitle(/Remove Lightning Bolt/),
+            getByHint(document.body, /Remove Lightning Bolt/),
             container.querySelector('[data-column="mv:6"]')!
         );
 
@@ -343,7 +344,7 @@ describe("DeckBuilderShell — mounted drag (issue #1622)", () => {
         const manager = new DragDropManager();
         const onPin = vi.fn();
         const onMoveToMaindeck = vi.fn();
-        const { getByTitle, container } = renderShell({
+        const { container } = renderShell({
             // A Maindeck with a card: an EMPTY one renders no columns.
             mainCards: [card(PLAINS_ID, "Plains")],
             sideCards: [card(BOLT_ID, "Lightning Bolt")],
@@ -353,7 +354,7 @@ describe("DeckBuilderShell — mounted drag (issue #1622)", () => {
 
         await dragOnto(
             manager,
-            getByTitle(/Remove Lightning Bolt/),
+            getByHint(document.body, /Remove Lightning Bolt/),
             container.querySelector('[data-column="mv:lands"]')!
         );
 
@@ -384,7 +385,7 @@ describe("DeckBuilderShell — mounted drag (issue #1622)", () => {
 
         await dragOnto(
             manager,
-            rendered.getByTitle(/Remove Lightning Bolt/),
+            getByHint(document.body, /Remove Lightning Bolt/),
             pane
         );
 
@@ -406,7 +407,7 @@ describe("DeckBuilderShell — mounted drag (issue #1622)", () => {
         // The Sideboard PANE is the drop target under the `"pane"` model.
         await dragOnto(
             manager,
-            rendered.getByTitle(/Remove Lightning Bolt/),
+            getByHint(document.body, /Remove Lightning Bolt/),
             sidePaneOf(rendered)
         );
 

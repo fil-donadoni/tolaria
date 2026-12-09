@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 import type {
     CSSProperties,
     KeyboardEvent,
@@ -414,7 +415,6 @@ export default function CardTile({
     );
 
     const shared = {
-        title,
         "aria-label": ariaLabel,
         "aria-pressed": ariaPressed,
         style: (stacked ? { top: pileCardTop(stackIndex) } : undefined) as
@@ -430,41 +430,35 @@ export default function CardTile({
               responds && "hover:shadow-raised"
           );
 
-    if (draggable) {
-        return (
-            <div
-                ref={ref}
-                role="button"
-                tabIndex={pending ? -1 : 0}
-                aria-disabled={pending || undefined}
-                {...(recipe.gridNav ? { [CARD_TILE_ATTR]: "" } : {})}
-                onClick={onClick}
-                onDoubleClick={onDoubleClick}
-                onContextMenu={onContextMenu}
-                onKeyDown={handleKeyDown}
-                className={cn(rootClass, faceBoxClass)}
-                {...shared}
-            >
-                {content}
-            </div>
-        );
-    }
-    if (clickable) {
-        return (
-            <button
-                type="button"
-                disabled={pending || undefined}
-                onClick={onClick}
-                onDoubleClick={onDoubleClick}
-                onContextMenu={onContextMenu}
-                className={cn(rootClass, faceBoxClass)}
-                {...shared}
-            >
-                {content}
-            </button>
-        );
-    }
-    return (
+    const root = draggable ? (
+        <div
+            ref={ref}
+            role="button"
+            tabIndex={pending ? -1 : 0}
+            aria-disabled={pending || undefined}
+            {...(recipe.gridNav ? { [CARD_TILE_ATTR]: "" } : {})}
+            onClick={onClick}
+            onDoubleClick={onDoubleClick}
+            onContextMenu={onContextMenu}
+            onKeyDown={handleKeyDown}
+            className={cn(rootClass, faceBoxClass)}
+            {...shared}
+        >
+            {content}
+        </div>
+    ) : clickable ? (
+        <button
+            type="button"
+            disabled={pending || undefined}
+            onClick={onClick}
+            onDoubleClick={onDoubleClick}
+            onContextMenu={onContextMenu}
+            className={cn(rootClass, faceBoxClass)}
+            {...shared}
+        >
+            {content}
+        </button>
+    ) : (
         <div
             aria-disabled={inert || undefined}
             className={cn(rootClass, faceBoxClass, "cursor-default")}
@@ -472,5 +466,11 @@ export default function CardTile({
         >
             {content}
         </div>
+    );
+    // `iconOnly={false}`: the face is the card, the hint a note about it.
+    return title === undefined ? (
+        root
+    ) : (
+        <ControlTooltip label={title} iconOnly={false} trigger={root} />
     );
 }

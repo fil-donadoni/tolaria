@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { Button } from "~/components/ui/button";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** The debug API's three tones, onto the design system's (ADR 0007). */
 const DEBUG_TONE = {
@@ -51,16 +52,20 @@ export default function DebugButton({
     ariaExpanded?: boolean;
 }) {
     return (
-        <Button
-            variant={DEBUG_TONE[variant]}
-            size={size}
-            title={title}
-            aria-expanded={ariaExpanded}
-            onClick={onClick}
-            disabled={disabled}
-            className={cn("font-sans tracking-normal", className)}
-        >
-            {children}
-        </Button>
+        <ControlTooltip
+            label={title}
+            trigger={
+                <Button
+                    variant={DEBUG_TONE[variant]}
+                    size={size}
+                    aria-expanded={ariaExpanded}
+                    onClick={onClick}
+                    disabled={disabled}
+                    className={cn("font-sans tracking-normal", className)}
+                >
+                    {children}
+                </Button>
+            }
+        />
     );
 }

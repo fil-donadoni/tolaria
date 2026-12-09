@@ -36,11 +36,12 @@ export function columnLabelsIn(pane: HTMLElement): string[] {
 export function cardsIn(root: HTMLElement, columnId: string): string[] {
     const column = root.querySelector(`[data-column="${columnId}"]`);
     expect(column, `no column ${columnId} rendered`).toBeTruthy();
-    return [...column!.querySelectorAll("[role=button][title]")].map((el) =>
-        el
-            .getAttribute("title")!
-            .replace(/^(Remove|Move|Add) /, "")
-            .replace(/ \(.*$/, "")
-            .replace(/ (to (Sideboard|Maindeck)|from the Sideboard)$/, "")
+    return [...column!.querySelectorAll("[role=button][aria-description]")].map(
+        (el) =>
+            el
+                .getAttribute("aria-description")!
+                .replace(/^(Remove|Move|Add) /, "")
+                .replace(/ \(.*$/, "")
+                .replace(/ (to (Sideboard|Maindeck)|from the Sideboard)$/, "")
     );
 }

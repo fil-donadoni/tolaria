@@ -191,7 +191,7 @@ export default function ControllerLandscapeStrip({
                         size="large"
                         className="min-w-0 flex-1"
                     >
-                        <Flag className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                        <Flag className="size-3.5 shrink-0" aria-hidden />
                         <span className="truncate">
                             T{turn} · {phaseGroupLabel(phase)}
                         </span>
@@ -204,7 +204,7 @@ export default function ControllerLandscapeStrip({
                         variant="secondary"
                         size="icon-large"
                     >
-                        <Menu className="h-4 w-4" aria-hidden />
+                        <Menu className="size-4" aria-hidden />
                     </Button>
                 </div>
 
@@ -233,7 +233,7 @@ export default function ControllerLandscapeStrip({
                         size="large"
                         className="w-full"
                     >
-                        <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                        <Layers className="size-3.5 shrink-0" aria-hidden />
                         <span className="truncate">
                             Stack ({stackItems.length})
                         </span>

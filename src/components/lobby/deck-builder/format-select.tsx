@@ -4,6 +4,7 @@ import {
     type FormatId,
 } from "@convex/formats";
 import SelectField from "~/components/ui/select-field";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 interface FormatSelectProps {
     value: FormatId;
@@ -34,15 +35,17 @@ export default function FormatSelect({
         return (
             <div className="flex items-center gap-2 text-sm">
                 <span className="type-label text-text-muted">Format</span>
-                <span
-                    className="rounded-sm border border-border-subtle/40 bg-surface/60 px-2 py-1 text-text"
-                    title={
+                <ControlTooltip
+                    label={
                         lockedReason ??
                         "Format is chosen at creation and cannot be changed"
                     }
-                >
-                    {FORMAT_RULES[value].label}
-                </span>
+                    trigger={
+                        <span className="rounded-sm border border-border-subtle/40 bg-surface/60 px-2 py-1 text-text">
+                            {FORMAT_RULES[value].label}
+                        </span>
+                    }
+                />
             </div>
         );
     }

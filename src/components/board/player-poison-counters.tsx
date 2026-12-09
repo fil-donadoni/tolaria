@@ -1,4 +1,4 @@
-/** Poison counters badge shown under the player name in {@link PlayerNameplate}.
+import { ControlTooltip } from "~/components/ui/control-tooltip"; /** Poison counters badge shown under the player name in {@link PlayerNameplate}.
  *  CR 122 (counters on a player) / CR 704.5c (ten or more loses). Rendered only
  *  when the count is greater than zero. Uses the official poison glyph (the
  *  Phyrexian-style toxic droplet, as on New Phyrexia poison cards) inline as an
@@ -24,14 +24,18 @@ export default function PlayerPoisonCounters({
     if (!count || count <= 0) return null;
 
     return (
-        <div
-            className={`${compact ? "" : "mt-0.5"} inline-flex items-center gap-1 type-secondary font-semibold leading-none text-danger-strong`}
-            title={`${count} poison counter${count === 1 ? "" : "s"} (lose at 10)`}
-            aria-label={`${count} poison counters`}
-        >
-            <PoisonGlyph />
-            <span className="tabular-nums">{count}</span>
-        </div>
+        <ControlTooltip
+            label={`${count} poison counter${count === 1 ? "" : "s"} (lose at 10)`}
+            trigger={
+                <div
+                    className={`${compact ? "" : "mt-0.5"} inline-flex items-center gap-1 type-secondary font-semibold leading-none text-danger-strong`}
+                    aria-label={`${count} poison counters`}
+                >
+                    <PoisonGlyph />
+                    <span className="tabular-nums">{count}</span>
+                </div>
+            }
+        />
     );
 }
 

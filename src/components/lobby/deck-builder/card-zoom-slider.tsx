@@ -1,5 +1,6 @@
 import { ZOOM_STEP } from "./useCardZoom";
 import { Slider } from "~/components/ui/slider";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 interface CardZoomSliderProps {
     value: number;
@@ -20,25 +21,27 @@ export default function CardZoomSlider({
     label,
 }: CardZoomSliderProps) {
     return (
-        <div
-            className="flex items-center gap-1.5 text-text-muted"
-            title={label}
-        >
-            <span className="type-secondary leading-none" aria-hidden>
-                ▪
-            </span>
-            <Slider
-                min={min}
-                max={max}
-                step={ZOOM_STEP}
-                value={value}
-                aria-label={label}
-                onValueChange={(next) => onChange(next as number)}
-                className="w-24"
-            />
-            <span className="text-sm leading-none" aria-hidden>
-                ▪
-            </span>
-        </div>
+        <ControlTooltip
+            label={label}
+            trigger={
+                <div className="flex items-center gap-1.5 text-text-muted">
+                    <span className="type-secondary leading-none" aria-hidden>
+                        ▪
+                    </span>
+                    <Slider
+                        min={min}
+                        max={max}
+                        step={ZOOM_STEP}
+                        value={value}
+                        aria-label={label}
+                        onValueChange={(next) => onChange(next as number)}
+                        className="w-24"
+                    />
+                    <span className="text-sm leading-none" aria-hidden>
+                        ▪
+                    </span>
+                </div>
+            }
+        />
     );
 }

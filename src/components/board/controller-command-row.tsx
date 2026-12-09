@@ -121,7 +121,7 @@ export default function ControllerCommandRow({
                             variant="secondary"
                             size="icon-large"
                         >
-                            <FastForward className="h-4 w-4" aria-hidden />
+                            <FastForward className="size-4" aria-hidden />
                         </Button>
                     }
                 />
@@ -142,7 +142,7 @@ export default function ControllerCommandRow({
                             variant="secondary"
                             size="icon-large"
                         >
-                            <Hand className="h-4 w-4" aria-hidden />
+                            <Hand className="size-4" aria-hidden />
                         </Button>
                     }
                 />

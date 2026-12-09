@@ -1,7 +1,7 @@
 import { Button } from "~/components/ui/button";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation } from "convex/react";
-import { Minus } from "lucide-react";
+import { Minus, ArrowRight } from "lucide-react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import type { PendingChoice, StackItem } from "~/types/game";
@@ -17,6 +17,7 @@ import { fitTileWidth, modalChromePaddingX } from "~/lib/reorder-strip-width";
 import { SLOT_SPRING } from "~/lib/board-motion";
 import StackAbilityTile from "./stack-ability-tile";
 import { withSymbols } from "~/lib/oracle-text";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** CR 603.3b (ADR 0058) — the simultaneous-trigger ordering picker. The chooser
  *  controls two or more triggered abilities that triggered from the same event
@@ -408,16 +409,20 @@ export default function TriggerOrderPrompt({
                     audit): was `h-8 w-8` (32px). This row is the button's own
                     — nothing else shares it — so growing it costs no layout. */}
                 <div className="flex items-center justify-end">
-                    <Button
-                        type="button"
-                        onClick={minimize}
-                        aria-label="Minimize choice dialog"
-                        title="Minimize — inspect the battlefield"
-                        variant="ghost"
-                        size="icon-large"
-                    >
-                        <Minus className="h-4 w-4" />
-                    </Button>
+                    <ControlTooltip
+                        label="Minimize — inspect the battlefield"
+                        trigger={
+                            <Button
+                                type="button"
+                                onClick={minimize}
+                                aria-label="Minimize choice dialog"
+                                variant="ghost"
+                                size="icon-large"
+                            >
+                                <Minus className="size-4" />
+                            </Button>
+                        }
+                    />
                 </div>
                 <p className="text-center text-sm text-muted-foreground">
                     {withSymbols(choice.prompt)}
@@ -502,24 +507,31 @@ export default function TriggerOrderPrompt({
                 </div>
 
                 <div className="flex items-center justify-end px-2 text-display text-lg tracking-widest text-accent">
-                    TOP OF STACK →
+                    TOP OF STACK
+                    <ArrowRight aria-hidden className="ml-2 size-4" />
                 </div>
 
                 <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
                     {/* The label is the hit area: `--control-h` tall, so the
                         16px box still meets the touch-target floor. */}
-                    <label
-                        data-auto-order-toggle
-                        title="Remember this order for these abilities and apply it automatically next time. Clear all yields resets it."
-                        className="flex min-h-[var(--control-h)] cursor-pointer items-center gap-2 px-2 text-sm text-text-muted"
-                    >
-                        <Checkbox
-                            checked={autoOrder}
-                            disabled={submitting}
-                            onCheckedChange={(checked) => setAutoOrder(checked)}
-                        />
-                        Auto-order
-                    </label>
+                    <ControlTooltip
+                        label="Remember this order for these abilities and apply it automatically next time. Clear all yields resets it."
+                        trigger={
+                            <label
+                                data-auto-order-toggle
+                                className="flex min-h-[var(--control-h)] cursor-pointer items-center gap-2 px-2 text-sm text-text-muted"
+                            >
+                                <Checkbox
+                                    checked={autoOrder}
+                                    disabled={submitting}
+                                    onCheckedChange={(checked) =>
+                                        setAutoOrder(checked)
+                                    }
+                                />
+                                Auto-order
+                            </label>
+                        }
+                    />
                     <Button
                         type="button"
                         disabled={submitting}

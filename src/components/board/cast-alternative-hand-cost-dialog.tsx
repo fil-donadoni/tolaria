@@ -11,6 +11,7 @@ import { Button } from "~/components/ui/button";
 import CardImage from "~/components/cards/card-image";
 import { PILE_GRID_TILE_W } from "~/lib/card-layout";
 import { pickerRingClass } from "~/lib/picker-ring";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 type HandChoice = {
     action: "exile" | "discard";
@@ -108,16 +109,20 @@ export default function CastAlternativeHandCostDialog({
                 {eligible.map((card) => {
                     const isSel = selected.includes(card.id);
                     return (
-                        <button
+                        <ControlTooltip
                             key={card.id}
-                            type="button"
-                            disabled={isPending}
-                            onClick={() => toggle(card.id)}
-                            title={getDefinition(card.card.id).name}
-                            className={`relative ${PILE_GRID_TILE_W} aspect-5/7 overflow-hidden transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${pickerRingClass(isSel)}`}
-                        >
-                            <CardImage card={card} />
-                        </button>
+                            label={getDefinition(card.card.id).name}
+                            trigger={
+                                <button
+                                    type="button"
+                                    disabled={isPending}
+                                    onClick={() => toggle(card.id)}
+                                    className={`relative ${PILE_GRID_TILE_W} aspect-5/7 overflow-hidden transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${pickerRingClass(isSel)}`}
+                                >
+                                    <CardImage card={card} />
+                                </button>
+                            }
+                        />
                     );
                 })}
             </div>

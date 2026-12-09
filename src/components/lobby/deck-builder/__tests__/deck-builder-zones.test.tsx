@@ -11,7 +11,7 @@
 // `DeckBuilder` needs, and everything the assertions traverse is the real
 // component, the real Column Layout engine and the real drag resolution.
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
-import { render, fireEvent, within, act, screen } from "@testing-library/react";
+import { render, fireEvent, act, screen } from "@testing-library/react";
 import { DragDropManager } from "@dnd-kit/dom";
 import {
     dragOnto,
@@ -68,6 +68,7 @@ import {
     chooseOption,
     cleanUpSelectLeftovers,
 } from "@/components/ui/__tests__/select-field.helper";
+import { getByHint } from "~/lib/__tests__/hint-queries";
 
 cleanUpSelectLeftovers();
 
@@ -231,9 +232,10 @@ describe("DeckBuilder — Constructed zones on the shared surface (issue #1622)"
         // …and no TILE carries a button any more (the Column's own
         // rename/delete control is a column affordance, not a card one).
         expect(
-            within(bolt as HTMLElement)
-                .getByTitle(/Remove Lightning Bolt/)
-                .querySelectorAll("button")
+            getByHint(
+                bolt as HTMLElement,
+                /Remove Lightning Bolt/
+            ).querySelectorAll("button")
         ).toHaveLength(0);
     });
 });
@@ -241,15 +243,12 @@ describe("DeckBuilder — Constructed zones on the shared surface (issue #1622)"
 describe("DeckBuilder — Constructed mounted drag (issue #1622)", () => {
     it("dragging a Maindeck card onto another column pins it there, and the pin survives a re-render", async () => {
         const manager = new DragDropManager();
-        const { container, getByTitle } = renderBuilder(
-            deck([BOLT], []),
-            manager
-        );
+        const { container } = renderBuilder(deck([BOLT], []), manager);
         expect(cardsIn(container, "mv:1")).toEqual(["Lightning Bolt"]);
 
         await dragOnto(
             manager,
-            getByTitle(/Remove Lightning Bolt/),
+            getByHint(document.body, /Remove Lightning Bolt/),
             container.querySelector('[data-column="mv:6"]')!
         );
 
@@ -259,7 +258,10 @@ describe("DeckBuilder — Constructed mounted drag (issue #1622)", () => {
         // The pin lives in the working deck (unpersisted in this slice), so it
         // must survive any unrelated re-render — here, editing the deck name.
         fireEvent.change(
-            getByTitle(/Remove Lightning Bolt/).ownerDocument.querySelector(
+            getByHint(
+                document.body,
+                /Remove Lightning Bolt/
+            ).ownerDocument.querySelector(
                 "input[type=text]"
             ) as HTMLInputElement,
             {
@@ -271,7 +273,7 @@ describe("DeckBuilder — Constructed mounted drag (issue #1622)", () => {
 
     it("dragging a Sideboard card onto a Maindeck column moves it in AND pins it, in one gesture", async () => {
         const manager = new DragDropManager();
-        const { container, getByTitle } = renderBuilder(
+        const { container } = renderBuilder(
             // A Maindeck with a card: an EMPTY one draws no Column to drop on
             // (issue #11656).
             deck([PLAINS], [BOLT]),
@@ -282,7 +284,7 @@ describe("DeckBuilder — Constructed mounted drag (issue #1622)", () => {
 
         await dragOnto(
             manager,
-            getByTitle(/Remove Lightning Bolt/),
+            getByHint(document.body, /Remove Lightning Bolt/),
             container.querySelector('[data-column="mv:lands"]')!
         );
 
@@ -298,15 +300,12 @@ describe("DeckBuilder — Constructed mounted drag (issue #1622)", () => {
 
     it("dragging a Sideboard card onto an EMPTY Maindeck adds it (issue #11656)", async () => {
         const manager = new DragDropManager();
-        const { container, getByTitle } = renderBuilder(
-            deck([], [BOLT]),
-            manager
-        );
+        const { container } = renderBuilder(deck([], [BOLT]), manager);
         expect(columnLabelsIn(paneOf(container, /^Maindeck /))).toEqual([]);
 
         await dragOnto(
             manager,
-            getByTitle(/Remove Lightning Bolt/),
+            getByHint(document.body, /Remove Lightning Bolt/),
             paneOf(container, /^Maindeck /)
         );
 
@@ -318,22 +317,17 @@ describe("DeckBuilder — Constructed mounted drag (issue #1622)", () => {
 
     it("dragging a Maindeck card onto the Sideboard moves it out of the deck", async () => {
         const manager = new DragDropManager();
-        const { container, getByTitle } = renderBuilder(
-            deck([BOLT], []),
-            manager
-        );
+        const { container } = renderBuilder(deck([BOLT], []), manager);
 
         await dragOnto(
             manager,
-            getByTitle(/Remove Lightning Bolt/),
+            getByHint(document.body, /Remove Lightning Bolt/),
             paneOf(container, /^Sideboard /)
         );
 
         expect(columnLabelsIn(paneOf(container, /^Maindeck /))).toEqual([]);
         expect(
-            within(paneOf(container, /^Sideboard /)).getByTitle(
-                /Remove Lightning Bolt/
-            )
+            getByHint(paneOf(container, /^Sideboard /), /Remove Lightning Bolt/)
         ).toBeTruthy();
     });
 });
@@ -532,7 +526,7 @@ describe("DeckBuilder — per-zone Grouping/Ordering controls (issue #1624)", ()
 describe("DeckBuilder — Grouping round-trip preserves Card Pins, through the real controls (issue #1624)", () => {
     it("flipping Grouping to Colour and back to Mana Value restores a drag-recorded Pin exactly", async () => {
         const manager = new DragDropManager();
-        const { container, getByTitle, getByLabelText } = renderBuilder(
+        const { container, getByLabelText } = renderBuilder(
             deck([BOLT], []),
             manager
         );
@@ -540,7 +534,7 @@ describe("DeckBuilder — Grouping round-trip preserves Card Pins, through the r
         // Pin Lightning Bolt into MV 6 via a real drag — NOT its auto MV 1.
         await dragOnto(
             manager,
-            getByTitle(/Remove Lightning Bolt/),
+            getByHint(document.body, /Remove Lightning Bolt/),
             container.querySelector('[data-column="mv:6"]')!
         );
         expect(cardsIn(container, "mv:6")).toEqual(["Lightning Bolt"]);

@@ -2,6 +2,7 @@ import { CAPABILITY_REGISTRY } from "@convex/limited/capabilityRegistry";
 import { Button } from "~/components/ui/button";
 import type { ScopeCardProfile } from "~/hooks/useCardProfiles";
 import { capabilityCounts, type SweepKind } from "./card-profiles-sweep-model";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 interface CardProfilesCapabilityRailProps {
     cards: ScopeCardProfile[] | undefined;
@@ -26,33 +27,35 @@ export default function CardProfilesCapabilityRail({
         <div className="flex flex-col gap-1">
             <span className="text-label">Capability rows</span>
             {rows.map(({ id, provides, requires }) => (
-                <div
+                <ControlTooltip
                     key={id}
-                    title={DESCRIPTION.get(id)}
-                    className="flex flex-col gap-1 rounded-sm border border-border-subtle/30 px-2 py-1.5 text-xs text-text"
-                >
-                    <span className="font-mono">{id}</span>
-                    <span className="flex flex-wrap items-center gap-1">
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="small"
-                            aria-label={`Sweep Provides ${id}`}
-                            onClick={() => onSweep("provides", id)}
-                        >
-                            {provides} provide
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="small"
-                            aria-label={`Sweep Requires ${id}`}
-                            onClick={() => onSweep("requires", id)}
-                        >
-                            {requires} require
-                        </Button>
-                    </span>
-                </div>
+                    label={DESCRIPTION.get(id)}
+                    trigger={
+                        <div className="flex flex-col gap-1 rounded-sm border border-border-subtle/30 px-2 py-1.5 text-xs text-text">
+                            <span className="font-mono">{id}</span>
+                            <span className="flex flex-wrap items-center gap-1">
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="small"
+                                    aria-label={`Sweep Provides ${id}`}
+                                    onClick={() => onSweep("provides", id)}
+                                >
+                                    {provides} provide
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="small"
+                                    aria-label={`Sweep Requires ${id}`}
+                                    onClick={() => onSweep("requires", id)}
+                                >
+                                    {requires} require
+                                </Button>
+                            </span>
+                        </div>
+                    }
+                />
             ))}
         </div>
     );

@@ -1,6 +1,7 @@
 import SegmentedControl from "~/components/ui/segmented-control";
 import type { ScopeCardRating } from "~/hooks/useCardRatings";
 import { topOfPackChance } from "./pick-ratings-ladder-model";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 export type DialogTab = "ladder" | "pack";
 
@@ -33,15 +34,20 @@ export default function PickRatingsDialogTabs({
                 onChange={onTab}
             />
             <span className="text-xs text-text-muted">p switches</span>
-            <span
-                className="ml-auto text-xs text-text-muted"
-                title="Share of random 15-card packs of this scope with no higher-rated card, ties counted as top."
-            >
-                Top of a random pack{" "}
-                <span className="font-mono text-text" data-pick-rating-top>
-                    {Math.round(topOfPackChance(all, card) * 100)}%
-                </span>
-            </span>
+            <ControlTooltip
+                label="Share of random 15-card packs of this scope with no higher-rated card, ties counted as top."
+                trigger={
+                    <span className="ml-auto text-xs text-text-muted">
+                        Top of a random pack{" "}
+                        <span
+                            className="font-mono text-text"
+                            data-pick-rating-top
+                        >
+                            {Math.round(topOfPackChance(all, card) * 100)}%
+                        </span>
+                    </span>
+                }
+            />
         </div>
     );
 }

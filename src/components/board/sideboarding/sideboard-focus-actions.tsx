@@ -30,7 +30,11 @@ export default function SideboardFocusActions({
             <div className="grid grid-cols-2 gap-2">
                 <div className="flex flex-col gap-1">
                     <span className="type-label text-text-muted">
-                        ← To Maindeck
+                        <ArrowLeft
+                            aria-hidden
+                            className="inline size-3.5 align-text-bottom"
+                        />{" "}
+                        To Maindeck
                     </span>
                     <div className="flex gap-1">
                         <Button
@@ -58,7 +62,11 @@ export default function SideboardFocusActions({
                 </div>
                 <div className="flex flex-col gap-1">
                     <span className="text-right type-label text-text-muted">
-                        To Sideboard →
+                        To Sideboard{" "}
+                        <ArrowRight
+                            aria-hidden
+                            className="inline size-3.5 align-text-bottom"
+                        />
                     </span>
                     <div className="flex gap-1">
                         <Button

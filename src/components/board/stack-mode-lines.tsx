@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import { formatOracleText } from "~/lib/oracle-text";
 import type { StackModeLine } from "~/lib/card-utils";
 
@@ -30,7 +31,14 @@ export default function StackModeLines({ lines }: StackModeLinesProps) {
                     }
                 >
                     <span aria-hidden className="shrink-0">
-                        {line.chosen ? "▸" : "•"}
+                        {line.chosen ? (
+                            <ChevronRight
+                                aria-hidden
+                                className="mt-0.5 size-3"
+                            />
+                        ) : (
+                            "•"
+                        )}
                     </span>
                     <span className="min-w-0">
                         {formatOracleText(line.oracleText)}

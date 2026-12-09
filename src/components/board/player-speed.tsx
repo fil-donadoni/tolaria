@@ -1,4 +1,5 @@
 import { hasMaxSpeed } from "@convex/gre/speed";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 type PlayerSpeedProps = {
     /** The player's speed (CR 702.179b). Absent hides the badge: having no
@@ -19,13 +20,17 @@ export default function PlayerSpeed({
     const label = hasMaxSpeed({ speed }) ? "Max speed" : `Speed ${speed}`;
 
     return (
-        <div
-            className={`${compact ? "" : "mt-0.5"} inline-flex items-center type-secondary font-semibold leading-none text-accent-strong`}
-            title={`${label} (raised once on each of your turns when an opponent loses life)`}
-            aria-label={label}
-            data-testid="player-speed"
-        >
-            <span className="tabular-nums">{label}</span>
-        </div>
+        <ControlTooltip
+            label={`${label} (raised once on each of your turns when an opponent loses life)`}
+            trigger={
+                <div
+                    className={`${compact ? "" : "mt-0.5"} inline-flex items-center type-secondary font-semibold leading-none text-accent-strong`}
+                    aria-label={label}
+                    data-testid="player-speed"
+                >
+                    <span className="tabular-nums">{label}</span>
+                </div>
+            }
+        />
     );
 }

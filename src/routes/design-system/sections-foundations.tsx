@@ -1,4 +1,5 @@
 // Foundations: palette + contrast, signal hues, typography, radius/scrim/z.
+import { ArrowRight } from "lucide-react";
 import { RatioBadge, Section, Specimen, Sub, NextScope } from "./lib";
 import { contrastRatio } from "./contrast";
 import { CatalogueScaleSection } from "./catalogue-scale-section";
@@ -8,6 +9,7 @@ import {
     SIGNAL_TOKENS,
     FRAME_V4_TOKENS,
 } from "@/lib/design-tokens";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 const CARD_RADIUS = FRAME_V4_TOKENS.find(
     (t) => t.name === "--card-radius"
@@ -47,10 +49,14 @@ const NEW_TOKENS = SIGNAL_TOKENS;
 
 function Swatch({ hex, name }: { hex: string; name: string }) {
     return (
-        <span
-            className="inline-block h-6 w-10 rounded-sm border border-black/60"
-            style={{ background: hex }}
-            title={name}
+        <ControlTooltip
+            label={name}
+            trigger={
+                <span
+                    className="inline-block h-6 w-10 rounded-sm border border-black/60"
+                    style={{ background: hex }}
+                />
+            }
         />
     );
 }
@@ -210,7 +216,10 @@ export function FoundationsSections() {
                                         )
                                     </span>
                                     <span className="mx-2 text-text-disabled">
-                                        →
+                                        <ArrowRight
+                                            aria-hidden
+                                            className="inline size-3.5"
+                                        />
                                     </span>
                                     <span className="text-text-disabled">
                                         v4 disabled label (
@@ -234,7 +243,10 @@ export function FoundationsSections() {
                                         )
                                     </span>
                                     <span className="mx-2 text-text-disabled">
-                                        →
+                                        <ArrowRight
+                                            aria-hidden
+                                            className="inline size-3.5"
+                                        />
                                     </span>
                                     <span className="text-danger-strong">
                                         danger-strong (
@@ -326,7 +338,10 @@ export function FoundationsSections() {
                                         {from}
                                     </span>
                                     <span className="text-text-disabled">
-                                        →
+                                        <ArrowRight
+                                            aria-hidden
+                                            className="inline size-3.5"
+                                        />
                                     </span>
                                     <span className="font-mono text-[11px] text-accent-strong">
                                         {to}

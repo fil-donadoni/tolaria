@@ -43,6 +43,11 @@ import {
     optionLabels,
     cleanUpSelectLeftovers,
 } from "@/components/ui/__tests__/select-field.helper";
+import {
+    getAllByHint,
+    getByHint,
+    queryByHint,
+} from "~/lib/__tests__/hint-queries";
 
 cleanUpSelectLeftovers();
 
@@ -301,7 +306,7 @@ describe("DeckBuilderShell — the phone pane strip (issue #2584)", () => {
     it("dropping a Maindeck card on the SIDEBOARD TAB moves it out of the deck", async () => {
         const manager = new DragDropManager();
         const onMoveToSideboard = vi.fn();
-        const { getByTitle, container } = renderShell({
+        const { container } = renderShell({
             mainCards: [card(BOLT_ID, "Lightning Bolt")],
             actions: { onMoveToSideboard },
             manager,
@@ -309,7 +314,7 @@ describe("DeckBuilderShell — the phone pane strip (issue #2584)", () => {
 
         await dragOnto(
             manager,
-            getByTitle(/Remove Lightning Bolt/),
+            getByHint(document.body, /Remove Lightning Bolt/),
             container.querySelector('[data-deck-pane-tab="sideboard"]')!
         );
 
@@ -320,7 +325,7 @@ describe("DeckBuilderShell — the phone pane strip (issue #2584)", () => {
         const manager = new DragDropManager();
         const onMoveToMaindeck = vi.fn();
         const onPin = vi.fn();
-        const { getByTitle, container } = renderShell({
+        const { container } = renderShell({
             sideCards: [card(BOLT_ID, "Lightning Bolt")],
             actions: { onMoveToMaindeck, onPin },
             manager,
@@ -328,7 +333,7 @@ describe("DeckBuilderShell — the phone pane strip (issue #2584)", () => {
 
         await dragOnto(
             manager,
-            getByTitle(/Remove Lightning Bolt/),
+            getByHint(document.body, /Remove Lightning Bolt/),
             container.querySelector('[data-deck-pane-tab="maindeck"]')!
         );
 
@@ -339,7 +344,7 @@ describe("DeckBuilderShell — the phone pane strip (issue #2584)", () => {
     it("dropping a Maindeck card on the SOURCE TAB removes it from the deck altogether", async () => {
         const manager = new DragDropManager();
         const onRemoveFromDeck = vi.fn();
-        const { getByTitle, container } = renderShell({
+        const { container } = renderShell({
             sourcePanel: SOURCE_PANE,
             mainCards: [card(BOLT_ID, "Lightning Bolt")],
             actions: { onRemoveFromDeck },
@@ -348,7 +353,7 @@ describe("DeckBuilderShell — the phone pane strip (issue #2584)", () => {
 
         await dragOnto(
             manager,
-            getByTitle(/Remove Lightning Bolt/),
+            getByHint(document.body, /Remove Lightning Bolt/),
             container.querySelector('[data-deck-pane-tab="source"]')!
         );
 
@@ -375,7 +380,9 @@ describe("DeckBuilderShell — MV rows in portrait (issue #2584)", () => {
             '[data-deck-row][data-column="mv:1"]'
         )!;
         expect(row).toBeTruthy();
-        expect(row.querySelectorAll("[role=button][title]")).toHaveLength(1);
+        expect(
+            row.querySelectorAll("[role=button][aria-description]")
+        ).toHaveLength(1);
         expect(row.querySelector("[data-slot=card-count]")!.textContent).toBe(
             "×4"
         );
@@ -415,7 +422,7 @@ describe("DeckBuilderShell — the Peek Panel as the move path (issue #2584)", (
     it("tapping a Maindeck card opens the panel with `→ Side` primary, and the CTA moves exactly that copy", () => {
         const onMoveToSideboard = vi.fn();
         const onMainCardClick = vi.fn();
-        const { getAllByTitle } = renderShell({
+        renderShell({
             mainCards: [
                 card(BOLT_ID, "Lightning Bolt"),
                 card(BOLT_ID, "Lightning Bolt"),
@@ -425,7 +432,9 @@ describe("DeckBuilderShell — the Peek Panel as the move path (issue #2584)", (
 
         // Duplicates are collapsed, so the row shows ONE tile standing for two
         // copies — tapping it must act on one copy, not both.
-        fireEvent.click(getAllByTitle(/Remove Lightning Bolt/)[0]);
+        fireEvent.click(
+            getAllByHint(document.body, /Remove Lightning Bolt/)[0]
+        );
         // The tap SELECTS; it never fires the old move-on-click handler.
         expect(onMainCardClick).not.toHaveBeenCalled();
 
@@ -445,7 +454,7 @@ describe("DeckBuilderShell — the Peek Panel as the move path (issue #2584)", (
                 sideEmptyMessage: "s",
             },
         });
-        fireEvent.click(screen.getByTitle(/Remove Lightning Bolt/));
+        fireEvent.click(getByHint(document.body, /Remove Lightning Bolt/));
         expect(screen.getByRole("button", { name: "→ Pool" })).toBeTruthy();
     });
 
@@ -455,7 +464,7 @@ describe("DeckBuilderShell — the Peek Panel as the move path (issue #2584)", (
             sideCards: [card(BOLT_ID, "Lightning Bolt")],
             actions: { onMoveToMaindeck },
         });
-        fireEvent.click(screen.getByTitle(/Remove Lightning Bolt/));
+        fireEvent.click(getByHint(document.body, /Remove Lightning Bolt/));
         fireEvent.click(screen.getByRole("button", { name: "→ Main" }));
         expect(onMoveToMaindeck).toHaveBeenCalledWith(BOLT_ID, BOLT_ID);
     });
@@ -466,7 +475,7 @@ describe("DeckBuilderShell — the Peek Panel as the move path (issue #2584)", (
             mainCards: [card(BOLT_ID, "Lightning Bolt")],
             actions: { onPin },
         });
-        fireEvent.click(screen.getByTitle(/Remove Lightning Bolt/));
+        fireEvent.click(getByHint(document.body, /Remove Lightning Bolt/));
         fireEvent.click(screen.getByRole("button", { name: "Move to…" }));
         // Scope to the sheet: "MV 6" is also the label of the row behind it.
         const sheet = document.querySelector("[data-action-sheet]")!;
@@ -478,20 +487,22 @@ describe("DeckBuilderShell — the Peek Panel as the move path (issue #2584)", (
         expect(onPin).toHaveBeenCalledWith(BOLT_ID, "mv:6", BOLT_ID);
     });
 
-    it("offers `★ Featured` only where the variant declares the affordance", () => {
+    it("offers `Set featured` only where the variant declares the affordance", () => {
         const onSet = vi.fn();
         renderShell({
             mainCards: [card(BOLT_ID, "Lightning Bolt")],
             featured: { cardId: null, onSet },
         });
-        fireEvent.click(screen.getByTitle(/Remove Lightning Bolt/));
-        fireEvent.click(screen.getByRole("button", { name: "★ Featured" }));
+        fireEvent.click(getByHint(document.body, /Remove Lightning Bolt/));
+        fireEvent.click(screen.getByRole("button", { name: "Set featured" }));
         expect(onSet).toHaveBeenCalledWith(BOLT_ID);
 
         cleanup();
         renderShell({ mainCards: [card(BOLT_ID, "Lightning Bolt")] });
-        fireEvent.click(screen.getByTitle(/Remove Lightning Bolt/));
-        expect(screen.queryByRole("button", { name: "★ Featured" })).toBeNull();
+        fireEvent.click(getByHint(document.body, /Remove Lightning Bolt/));
+        expect(
+            screen.queryByRole("button", { name: "Set featured" })
+        ).toBeNull();
     });
 
     it("keeps click-to-move on a desktop viewport — the panel is the TOUCH path, not a replacement", () => {
@@ -501,7 +512,7 @@ describe("DeckBuilderShell — the Peek Panel as the move path (issue #2584)", (
             mainCards: [card(BOLT_ID, "Lightning Bolt")],
             actions: { onMainCardClick },
         });
-        fireEvent.click(screen.getByTitle(/Remove Lightning Bolt/));
+        fireEvent.click(getByHint(document.body, /Remove Lightning Bolt/));
         expect(onMainCardClick).toHaveBeenCalledTimes(1);
         expect(screen.queryByRole("button", { name: "→ Side" })).toBeNull();
     });
@@ -528,7 +539,7 @@ describe("DeckBuilderShell — the Peek Panel as the move path (issue #2584)", (
             actions: { onMainCardClick },
         });
 
-        rightClickTheCardArt(screen.getByTitle(/Remove Lightning Bolt/));
+        rightClickTheCardArt(getByHint(document.body, /Remove Lightning Bolt/));
 
         expect(
             document.querySelectorAll("[data-card-preview-anchored]")
@@ -548,7 +559,7 @@ describe("DeckBuilderShell — the Peek Panel as the move path (issue #2584)", (
         mode = "desktop";
         renderShell({ mainCards: [card(BOLT_ID, "Lightning Bolt")] });
 
-        longPressTheCardArt(screen.getByTitle(/Remove Lightning Bolt/));
+        longPressTheCardArt(getByHint(document.body, /Remove Lightning Bolt/));
 
         expect(document.querySelector("[data-inspect-overlay]")).toBeNull();
         expect(
@@ -556,13 +567,13 @@ describe("DeckBuilderShell — the Peek Panel as the move path (issue #2584)", (
         ).toBeNull();
     });
 
-    it("a TOUCH tap opens the overlay through the panel's `Inspect` CTA, carrying the surface's own actions — `★ Featured` included", () => {
+    it("a TOUCH tap opens the overlay through the panel's `Inspect` CTA, carrying the surface's own actions — `Set featured` included", () => {
         // Round 3 removed the desktop right-click gesture (correctly — the
         // secondary button is `CardPreview`'s pin), but the tests it deleted
         // were the Inspect Overlay's ONLY coverage: `inspectActions=[]` left
         // 312/312 green, and nothing else in the repo clicks `Inspect` at
         // all. That is exactly the shape review round 1 already found once
-        // — `★ Featured` unreachable because the overlay opened with
+        // — `Set featured` unreachable because the overlay opened with
         // `actions=[]` behind a green suite — regressing silently through a
         // different door. This goes through the real tap -> Peek Panel ->
         // `Inspect` path, not a hand-mounted overlay.
@@ -572,7 +583,7 @@ describe("DeckBuilderShell — the Peek Panel as the move path (issue #2584)", (
             featured: { cardId: null, onSet },
         });
 
-        fireEvent.click(screen.getByTitle(/Remove Lightning Bolt/));
+        fireEvent.click(getByHint(document.body, /Remove Lightning Bolt/));
         fireEvent.click(screen.getByRole("button", { name: "Inspect" }));
 
         const overlay = document.querySelector("[data-inspect-overlay]");
@@ -580,14 +591,14 @@ describe("DeckBuilderShell — the Peek Panel as the move path (issue #2584)", (
         const overlayLabels = [...overlay!.querySelectorAll("button")].map(
             (el) => el.textContent
         );
-        expect(overlayLabels).toContain("★ Featured");
+        expect(overlayLabels).toContain("Set featured");
         expect(overlayLabels).toContain("→ Side");
 
-        // The overlay's OWN `★ Featured` reaches the same handler as the
+        // The overlay's OWN `Set featured` reaches the same handler as the
         // panel's, and firing it closes the overlay (PR #2641 round 1).
         fireEvent.click(
             [...overlay!.querySelectorAll("button")].find(
-                (el) => el.textContent === "★ Featured"
+                (el) => el.textContent === "Set featured"
             )!
         );
         expect(onSet).toHaveBeenCalledWith(BOLT_ID);
@@ -611,14 +622,18 @@ describe("DeckBuilderShell — the Peek Panel as the move path (issue #2584)", (
         ]);
 
         vi.useFakeTimers();
-        fireEvent.click(screen.getByTitle(/Remove Mountain/), { detail: 1 });
+        fireEvent.click(getByHint(document.body, /Remove Mountain/), {
+            detail: 1,
+        });
         letTimePass(120);
-        fireEvent.click(screen.getByTitle(/Remove Plains/), { detail: 1 });
+        fireEvent.click(getByHint(document.body, /Remove Plains/), {
+            detail: 1,
+        });
         letTimePass(2000);
 
         expect(removed).toEqual(["Mountain", "Plains"]);
-        expect(screen.queryByTitle(/Remove Mountain/)).toBeNull();
-        expect(screen.queryByTitle(/Remove Plains/)).toBeNull();
+        expect(queryByHint(document.body, /Remove Mountain/)).toBeNull();
+        expect(queryByHint(document.body, /Remove Plains/)).toBeNull();
     });
 
     it("...and so do two SLOW ones, 400ms apart", () => {
@@ -632,9 +647,13 @@ describe("DeckBuilderShell — the Peek Panel as the move path (issue #2584)", (
         ]);
 
         vi.useFakeTimers();
-        fireEvent.click(screen.getByTitle(/Remove Mountain/), { detail: 1 });
+        fireEvent.click(getByHint(document.body, /Remove Mountain/), {
+            detail: 1,
+        });
         letTimePass(400);
-        fireEvent.click(screen.getByTitle(/Remove Plains/), { detail: 1 });
+        fireEvent.click(getByHint(document.body, /Remove Plains/), {
+            detail: 1,
+        });
         letTimePass(2000);
 
         expect(removed).toEqual(["Mountain", "Plains"]);
@@ -653,11 +672,14 @@ describe("DeckBuilderShell — the Peek Panel as the move path (issue #2584)", (
         ]);
 
         doubleClickLikeABrowser(
-            screen.getAllByTitle(/Remove Lightning Bolt/)[0]
+            getAllByHint(document.body, /Remove Lightning Bolt/)[0]
         );
-        fireEvent.click(screen.getAllByTitle(/Remove Lightning Bolt/)[0], {
-            detail: 3,
-        });
+        fireEvent.click(
+            getAllByHint(document.body, /Remove Lightning Bolt/)[0],
+            {
+                detail: 3,
+            }
+        );
 
         expect(removed).toEqual([
             "Lightning Bolt",
@@ -667,7 +689,7 @@ describe("DeckBuilderShell — the Peek Panel as the move path (issue #2584)", (
         expect(document.querySelector("[data-inspect-overlay]")).toBeNull();
     });
 
-    it("reaches `★ Featured` from the DECK-DETAIL row at a pointer viewport — a mouse never opens the Peek Panel", async () => {
+    it("reaches `Set featured` from the DECK-DETAIL row at a pointer viewport — a mouse never opens the Peek Panel", async () => {
         // PR #2641 review, blockers 2 and 3. `featured-card-button.tsx` is
         // deleted (it was one of the per-card overlay buttons this issue
         // removes), and the replacement CTA lives in the Peek Panel — which
@@ -688,8 +710,12 @@ describe("DeckBuilderShell — the Peek Panel as the move path (issue #2584)", (
         });
 
         // The touch CTA is genuinely out of reach here — the click moved on.
-        fireEvent.click(screen.getAllByTitle(/Remove Lightning Bolt/)[0]);
-        expect(screen.queryByRole("button", { name: "★ Featured" })).toBeNull();
+        fireEvent.click(
+            getAllByHint(document.body, /Remove Lightning Bolt/)[0]
+        );
+        expect(
+            screen.queryByRole("button", { name: "Set featured" })
+        ).toBeNull();
 
         const select = screen.getByLabelText("Featured card");
         // One entry per DISTINCT card, in deck order, plus `Auto`.
@@ -816,7 +842,9 @@ describe("DeckBuilderShell — the phone bottom bar (issue #2584)", () => {
         });
         const bar = container.querySelector("[data-deck-bottom-bar]")!;
         expect(bar.textContent).toContain("Illegal (1)");
-        expect(bar.querySelector('[title*="Premodern illegal"]')).toBeTruthy();
+        expect(
+            bar.querySelector('[aria-description*="Premodern illegal"]')
+        ).toBeTruthy();
     });
 
     it("says so when the deck IS legal, rather than falling silent", () => {

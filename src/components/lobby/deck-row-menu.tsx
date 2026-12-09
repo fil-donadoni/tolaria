@@ -1,3 +1,4 @@
+import { Ellipsis } from "lucide-react";
 import { useState } from "react";
 import {
     Popover,
@@ -5,6 +6,7 @@ import {
     PopoverTrigger,
 } from "~/components/ui/popover";
 import { Button } from "~/components/ui/button";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 interface DeckRowMenuProps {
     /** For the trigger's accessible name only. */
@@ -70,20 +72,24 @@ export default function DeckRowMenu({
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger
-                render={
-                    <Button
-                        variant="ghost"
-                        size="icon-regular"
-                        className="min-h-[var(--control-h)] min-w-[var(--control-h)]"
-                    />
+            <ControlTooltip
+                label="More actions"
+                trigger={
+                    <PopoverTrigger
+                        render={
+                            <Button
+                                variant="ghost"
+                                size="icon-regular"
+                                className="min-h-[var(--control-h)] min-w-[var(--control-h)]"
+                            />
+                        }
+                        onClick={(e) => e.stopPropagation()}
+                        aria-label={`More actions for ${deckName}`}
+                    >
+                        <Ellipsis aria-hidden />
+                    </PopoverTrigger>
                 }
-                onClick={(e) => e.stopPropagation()}
-                aria-label={`More actions for ${deckName}`}
-                title="More actions"
-            >
-                <span aria-hidden>⋯</span>
-            </PopoverTrigger>
+            />
             <PopoverContent
                 className="w-36 p-1"
                 align="end"

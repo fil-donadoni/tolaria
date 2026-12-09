@@ -3,10 +3,11 @@
 // survives the cell unmounting (windowed scroll), a new search and a reload
 // (the server row), for a Search Index and a Full Catalogue entry alike.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, fireEvent, screen } from "@testing-library/react";
+import { render, fireEvent } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
 import type { CardIndexEntry } from "../useCardSearch";
 import ResultsGrid from "../results-grid";
+import { getAllByHint, getByHint } from "~/lib/__tests__/hint-queries";
 
 type Pref = { cardKey: string; printId: string; setCode: string };
 
@@ -119,7 +120,7 @@ describe("ResultsGrid preferred printing (issue #8755)", () => {
         ];
         const onAdd = vi.fn();
         render(grid([indexEntry(), catalogueEntry()], onAdd));
-        const [queen, efreet] = screen.getAllByTitle(ADD_TILE);
+        const [queen, efreet] = getAllByHint(document.body, ADD_TILE);
         expect(imageOf(queen)).toBe("sq-plst");
         expect(imageOf(efreet)).toBe("efreet-print-9");
         fireEvent.click(queen);
@@ -172,12 +173,12 @@ describe("ResultsGrid preferred printing (issue #8755)", () => {
             printId: "sq-plst",
             setCode: "plst",
         });
-        expect(imageOf(screen.getByTitle(ADD_TILE))).toBe("sq-plst");
+        expect(imageOf(getByHint(document.body, ADD_TILE))).toBe("sq-plst");
 
         // A new search unmounts the cell; coming back remounts it.
         rerender(grid([catalogueEntry()]));
         rerender(grid([indexEntry()]));
-        expect(imageOf(screen.getByTitle(ADD_TILE))).toBe("sq-plst");
+        expect(imageOf(getByHint(document.body, ADD_TILE))).toBe("sq-plst");
         warn.mockRestore();
     });
 });

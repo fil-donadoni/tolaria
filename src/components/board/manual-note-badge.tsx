@@ -1,4 +1,5 @@
 import type { CardInstance } from "~/types/game";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /**
  * The pinned free-text note a Manual Game player can attach to a card
@@ -24,16 +25,19 @@ export default function ManualNoteBadge({ card }: { card: CardInstance }) {
     if (!note) return null;
     return (
         <div className="absolute inset-x-1 top-1 z-20 flex justify-center pointer-events-none">
-            <span
-                // The full text on hover, because the badge itself truncates:
-                // a note is free text and can be a sentence, but the card is
-                // ~120px wide.
-                title={note}
-                data-manual-note
-                className="max-w-full truncate rounded-xs bg-black/80 px-1 py-0.5 type-secondary font-medium leading-none text-white drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]"
-            >
-                {note}
-            </span>
+            {/* The full text in the tooltip, because the badge itself
+                truncates: a note is free text and the card is ~120px wide. */}
+            <ControlTooltip
+                label={note}
+                trigger={
+                    <span
+                        data-manual-note
+                        className="pointer-events-auto max-w-full truncate rounded-xs bg-black/80 px-1 py-0.5 type-secondary font-medium leading-none text-white drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]"
+                    >
+                        {note}
+                    </span>
+                }
+            />
         </div>
     );
 }

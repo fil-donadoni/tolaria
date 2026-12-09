@@ -192,15 +192,15 @@ export function BannersSection() {
                     >
                         <div className="flex flex-col gap-2">
                             <div className="flex items-center gap-2 rounded-sm border border-danger/60 bg-danger-soft/40 px-3 py-2 text-sm text-danger-strong">
-                                <TriangleAlert className="h-4 w-4 shrink-0" />
+                                <TriangleAlert className="size-4 shrink-0" />
                                 Something went wrong. Please try again.
                             </div>
                             <div className="flex items-center gap-2 rounded-sm border border-accent/40 bg-accent-soft/30 px-3 py-2 text-sm text-text">
-                                <Info className="h-4 w-4 shrink-0 text-accent-strong" />
+                                <Info className="size-4 shrink-0 text-accent-strong" />
                                 This set is missing 23 cards.
                             </div>
                             <div className="flex items-center gap-2 rounded-sm border-2 border-accent bg-accent/15 px-3 py-2 text-sm font-medium text-text">
-                                <Swords className="h-4 w-4 shrink-0 text-accent-strong" />
+                                <Swords className="size-4 shrink-0 text-accent-strong" />
                                 You have an active game — Resume or Leave.
                             </div>
                             <div className="flex items-center gap-2 rounded-sm border border-success/50 bg-success-soft/40 px-3 py-2 text-sm text-success-strong">

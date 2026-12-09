@@ -1,6 +1,8 @@
+import { Star } from "lucide-react";
 import { useMemo } from "react";
 import type { ZoneCard } from "~/types/game";
 import SelectField from "~/components/ui/select-field";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 export interface DeckFeaturedSelectProps {
     /** The Maindeck — the pool a Featured Card is chosen from (PRD #589
@@ -59,23 +61,29 @@ export default function DeckFeaturedSelect({
 
     return (
         <label className="flex items-center gap-2 text-sm">
-            <span className="type-label text-text-muted">★</span>
+            <Star aria-hidden className="size-3.5 text-text-muted" />
             {/* `short-viewport:h-7`: on the phone-landscape band the 44px
                 coarse-pointer rung re-opened a `ctrlsOcc` regression against
                 `SaveDeckBar`'s compact row (issue #2670). */}
-            <SelectField
-                value={explicitCardId ?? ""}
-                onValueChange={(next) => onSet(next === "" ? null : next)}
-                options={[
-                    { value: "", label: "Featured: Auto" },
-                    ...options.map((option) => ({
-                        value: option.cardId,
-                        label: option.cardName,
-                    })),
-                ]}
-                className="w-auto max-w-36 short-viewport:h-7 short-viewport:text-xs"
-                aria-label="Featured card"
-                title="The card that supplies this deck's art"
+            <ControlTooltip
+                label="The card that supplies this deck's art"
+                trigger={
+                    <SelectField
+                        value={explicitCardId ?? ""}
+                        onValueChange={(next) =>
+                            onSet(next === "" ? null : next)
+                        }
+                        options={[
+                            { value: "", label: "Featured: Auto" },
+                            ...options.map((option) => ({
+                                value: option.cardId,
+                                label: option.cardName,
+                            })),
+                        ]}
+                        className="w-auto max-w-36 short-viewport:h-7 short-viewport:text-xs"
+                        aria-label="Featured card"
+                    />
+                }
             />
         </label>
     );

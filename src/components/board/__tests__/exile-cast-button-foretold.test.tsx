@@ -128,7 +128,7 @@ describe("ExileCastButton on a FORETOLD card (CR 702.143a, issue #2096)", () => 
         renderButton(card, 3);
         const button = screen.getByRole("button", { name: "Cast" });
         expect(button.hasAttribute("disabled")).toBe(true);
-        expect(button.getAttribute("title")).toBe(
+        expect(button.getAttribute("aria-description")).toBe(
             "Can't cast yet — not available from exile until turn 4."
         );
     });
@@ -146,7 +146,9 @@ describe("ExileCastButton on a FORETOLD card (CR 702.143a, issue #2096)", () => 
         expect(card.legalActions ?? []).not.toContain("cast");
         renderButton(card, 5);
         expect(
-            screen.getByRole("button", { name: "Cast" }).getAttribute("title")
+            screen
+                .getByRole("button", { name: "Cast" })
+                .getAttribute("aria-description")
         ).toBe(
             "Can't cast now — its foretell cost isn't covered, or it's not a time you could cast it."
         );

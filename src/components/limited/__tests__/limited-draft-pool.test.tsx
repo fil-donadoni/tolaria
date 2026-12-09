@@ -23,6 +23,11 @@ import {
     chooseOption,
     cleanUpSelectLeftovers,
 } from "@/components/ui/__tests__/select-field.helper";
+import {
+    getAllByHint,
+    getByHint,
+    queryAllByHint,
+} from "~/lib/__tests__/hint-queries";
 
 cleanUpSelectLeftovers();
 
@@ -191,7 +196,7 @@ describe("LimitedDraftPool through projectLimitedEvent (ADR 0060, issue #1247)",
         );
         const own = view.seats.find((s) => s.seatIndex === 0)!;
 
-        const { getAllByTitle } = render(
+        render(
             <LimitedDraftPool
                 eventId={"event-1" as never}
                 pool={own.pool!}
@@ -203,7 +208,8 @@ describe("LimitedDraftPool through projectLimitedEvent (ADR 0060, issue #1247)",
         // (poolIndex 1, still main-side) and one in the Sideboard column
         // (poolIndex 0, already moved). The surface renders the Pool/Main
         // zone FIRST (left column), so index 0 is the movable one.
-        const bolts = getAllByTitle(
+        const bolts = getAllByHint(
+            document.body,
             /Move Lightning Bolt to Sideboard|Add Lightning Bolt to Maindeck/
         );
         expect(bolts).toHaveLength(2);
@@ -221,7 +227,7 @@ describe("LimitedDraftPool through projectLimitedEvent (ADR 0060, issue #1247)",
         const view = projectLimitedEvent(eventRow(undefined), "user1");
         const own = view.seats.find((s) => s.seatIndex === 0)!;
 
-        const { getAllByTitle } = render(
+        render(
             <LimitedDraftPool
                 eventId={"event-1" as never}
                 pool={own.pool!}
@@ -229,7 +235,8 @@ describe("LimitedDraftPool through projectLimitedEvent (ADR 0060, issue #1247)",
             />
         );
 
-        const bolts = getAllByTitle(
+        const bolts = getAllByHint(
+            document.body,
             /Move Lightning Bolt to Sideboard/
         ) as HTMLElement[];
         expect(bolts).toHaveLength(2);
@@ -253,7 +260,7 @@ describe("LimitedDraftPool through projectLimitedEvent (ADR 0060, issue #1247)",
         );
         const own = view.seats.find((s) => s.seatIndex === 0)!;
 
-        const { getAllByTitle } = render(
+        render(
             <LimitedDraftPool
                 eventId={"event-1" as never}
                 pool={own.pool!}
@@ -261,7 +268,8 @@ describe("LimitedDraftPool through projectLimitedEvent (ADR 0060, issue #1247)",
             />
         );
 
-        const bolts = getAllByTitle(
+        const bolts = getAllByHint(
+            document.body,
             /Add Lightning Bolt to Maindeck/
         ) as HTMLElement[];
         expect(bolts).toHaveLength(2);
@@ -278,7 +286,7 @@ describe("LimitedDraftPool through projectLimitedEvent (ADR 0060, issue #1247)",
         );
         const own = view.seats.find((s) => s.seatIndex === 0)!;
 
-        const { getByTitle } = render(
+        render(
             <LimitedDraftPool
                 eventId={"event-1" as never}
                 pool={own.pool!}
@@ -286,7 +294,7 @@ describe("LimitedDraftPool through projectLimitedEvent (ADR 0060, issue #1247)",
             />
         );
 
-        fireEvent.click(getByTitle(/Add Plains to Maindeck/));
+        fireEvent.click(getByHint(document.body, /Add Plains to Maindeck/));
         expect(setPoolArrangementEntryMock).toHaveBeenCalledWith({
             eventId: "event-1",
             poolIndex: 2,
@@ -401,7 +409,8 @@ describe("LimitedDraftPool — no per-card overlay buttons (issue #2584)", () =>
         expect(
             rendered.queryAllByLabelText("Move Lightning Bolt to…")
         ).toHaveLength(0);
-        for (const tile of rendered.getAllByTitle(
+        for (const tile of getAllByHint(
+            document.body,
             /Move Lightning Bolt to Sideboard/
         )) {
             expect(tile.querySelectorAll("button")).toHaveLength(0);
@@ -422,7 +431,7 @@ describe("LimitedDraftPool — selection wiring (issue #2667)", () => {
         const onCardSelect = vi.fn();
         const onPin = vi.fn();
 
-        const { getAllByTitle } = render(
+        render(
             <LimitedDraftPool
                 eventId={"event-1" as never}
                 pool={own.pool!}
@@ -432,7 +441,9 @@ describe("LimitedDraftPool — selection wiring (issue #2667)", () => {
             />
         );
 
-        fireEvent.click(getAllByTitle(/^Move Lightning Bolt to Sideboard/)[0]);
+        fireEvent.click(
+            getAllByHint(document.body, /^Move Lightning Bolt to Sideboard/)[0]
+        );
         expect(onCardSelect).toHaveBeenCalledTimes(1);
         expect(setPoolArrangementEntryMock).not.toHaveBeenCalled();
         const selection = onCardSelect.mock.calls[0][0];
@@ -453,7 +464,7 @@ describe("LimitedDraftPool — selection wiring (issue #2667)", () => {
         const onCardSelect = vi.fn();
         const onPin = vi.fn();
 
-        const { getByTitle } = render(
+        render(
             <LimitedDraftPool
                 eventId={"event-1" as never}
                 pool={own.pool!}
@@ -463,7 +474,7 @@ describe("LimitedDraftPool — selection wiring (issue #2667)", () => {
             />
         );
 
-        fireEvent.click(getByTitle(/to Maindeck/));
+        fireEvent.click(getByHint(document.body, /to Maindeck/));
         expect(onCardSelect).toHaveBeenCalledTimes(1);
         const selection = onCardSelect.mock.calls[0][0];
         expect(selection.zone).toBe("sideboard");
@@ -475,7 +486,7 @@ describe("LimitedDraftPool — selection wiring (issue #2667)", () => {
         const own = view.seats.find((s) => s.seatIndex === 0)!;
         const onCardSelect = vi.fn();
 
-        const { getAllByTitle, rerender } = render(
+        const { rerender } = render(
             <LimitedDraftPool
                 eventId={"event-1" as never}
                 pool={own.pool!}
@@ -483,7 +494,10 @@ describe("LimitedDraftPool — selection wiring (issue #2667)", () => {
                 onCardSelect={onCardSelect}
             />
         );
-        const bolts = getAllByTitle(/^Move Lightning Bolt to Sideboard/);
+        const bolts = getAllByHint(
+            document.body,
+            /^Move Lightning Bolt to Sideboard/
+        );
         fireEvent.click(bolts[0]);
         const selection = onCardSelect.mock.calls[0][0];
 
@@ -504,7 +518,8 @@ describe("LimitedDraftPool — selection wiring (issue #2667)", () => {
         // the surviving `accent-soft` substring, which is unique to the
         // selection cue (the hover cue uses `danger-strong`; the `featured`
         // cue uses the `card-ring-selected` role class with no inline var).
-        const ringed = getAllByTitle(
+        const ringed = getAllByHint(
+            document.body,
             /^Move Lightning Bolt to Sideboard/
         ).filter((el) => el.querySelector("[class*=accent-soft]"));
         expect(ringed).toHaveLength(1);
@@ -607,7 +622,8 @@ describe("LimitedDraftPool — the reduced draft bar (ADR 0075 §6, issue #1632)
         const catchAll = container.querySelector('[data-column="catch-all"]')!;
         expect(catchAll).toBeTruthy();
         expect(
-            within(catchAll as HTMLElement).getByTitle(
+            getByHint(
+                catchAll as HTMLElement,
                 /Move Unresolvable Card to Sideboard/
             )
         ).toBeTruthy();
@@ -671,9 +687,12 @@ describe("LimitedDraftPool — view preferences are the draft's own (issue #1632
             />
         );
         const boltsIn = (columnId: string) =>
-            within(
-                container.querySelector(`[data-column="${columnId}"]`)!
-            ).queryAllByTitle(/Move Lightning Bolt to Sideboard/).length;
+            queryAllByHint(
+                container.querySelector(
+                    `[data-column="${columnId}"]`
+                )! as HTMLElement,
+                /Move Lightning Bolt to Sideboard/
+            ).length;
 
         expect(boltsIn("mv:6")).toBe(1);
         await chooseOption(getByLabelText("Pool grouping"), "Colour");
@@ -723,7 +742,7 @@ describe("LimitedDraftPool — Unattended Pick ring through projectLimitedEvent 
         const view = projectLimitedEvent(eventRow(undefined), "user1");
         const own = view.seats.find((s) => s.seatIndex === 0)!;
 
-        const { getByTitle, getAllByTitle } = render(
+        render(
             <LimitedDraftPool
                 eventId={"event-1" as never}
                 pool={own.pool!}
@@ -731,11 +750,17 @@ describe("LimitedDraftPool — Unattended Pick ring through projectLimitedEvent 
                 unattendedPickIndices={[2]} // the Plains, poolIndex 2
             />
         );
-        const plains = getByTitle(/^Auto-picked while you were away.*Plains/);
+        const plains = getByHint(
+            document.body,
+            /^Auto-picked while you were away.*Plains/
+        );
         expect(
             plains.querySelector('[data-testid="unattended-pick-ring"]')
         ).not.toBeNull();
-        for (const bolt of getAllByTitle(/^Move Lightning Bolt to Sideboard/)) {
+        for (const bolt of getAllByHint(
+            document.body,
+            /^Move Lightning Bolt to Sideboard/
+        )) {
             expect(
                 bolt.querySelector('[data-testid="unattended-pick-ring"]')
             ).toBeNull();
@@ -763,7 +788,7 @@ describe("LimitedDraftPool — Unattended Pick ring through projectLimitedEvent 
         );
         const own = view.seats.find((s) => s.seatIndex === 0)!;
 
-        const { getByTitle } = render(
+        render(
             <LimitedDraftPool
                 eventId={"event-1" as never}
                 pool={own.pool!}
@@ -771,7 +796,8 @@ describe("LimitedDraftPool — Unattended Pick ring through projectLimitedEvent 
                 unattendedPickIndices={[2]}
             />
         );
-        const plains = getByTitle(
+        const plains = getByHint(
+            document.body,
             /^Auto-picked while you were away.*Plains.*Maindeck/
         );
         expect(

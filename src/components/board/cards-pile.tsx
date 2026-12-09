@@ -1,3 +1,4 @@
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import {
     useContext,
     useEffect,
@@ -387,8 +388,20 @@ function FanLayout({
         <>
             {ordered && cards.length > 1 && (
                 <div className="flex justify-between px-2 pt-3 type-label text-text-muted">
-                    <span>← Bottom</span>
-                    <span>Top →</span>
+                    <span>
+                        <ArrowLeft
+                            aria-hidden
+                            className="inline size-3.5 align-text-bottom"
+                        />{" "}
+                        Bottom
+                    </span>
+                    <span>
+                        Top{" "}
+                        <ArrowRight
+                            aria-hidden
+                            className="inline size-3.5 align-text-bottom"
+                        />
+                    </span>
                 </div>
             )}
             {slots && hiddenCount > 0 && (

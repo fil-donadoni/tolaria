@@ -5,6 +5,7 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useCurrentUser } from "~/hooks/useCurrentUser";
 import DebugButton from "./debug-button";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /**
  * READ-ONLY browser loader for the code-side blade-scenario registry (issue
@@ -113,20 +114,24 @@ export default function DebugBladeScenarios({
                             key={s.label}
                             className="flex min-w-0 items-center gap-1 rounded-sm px-1 py-0.5 hover:bg-surface-elevated/60"
                         >
-                            <span
-                                className={
-                                    s.tier === "must"
-                                        ? "w-12 shrink-0 text-xs font-medium uppercase text-danger-strong"
-                                        : "w-12 shrink-0 text-xs uppercase text-text-muted"
-                                }
-                                title={
+                            <ControlTooltip
+                                label={
                                     s.tier === "must"
                                         ? "Blocking CI check"
                                         : "Report-only, not blocking"
                                 }
-                            >
-                                {s.tier}
-                            </span>
+                                trigger={
+                                    <span
+                                        className={
+                                            s.tier === "must"
+                                                ? "w-12 shrink-0 text-xs font-medium uppercase text-danger-strong"
+                                                : "w-12 shrink-0 text-xs uppercase text-text-muted"
+                                        }
+                                    >
+                                        {s.tier}
+                                    </span>
+                                }
+                            />
                             <DebugButton
                                 variant="primary"
                                 size="regular"
@@ -149,12 +154,14 @@ export default function DebugBladeScenarios({
                                 at fewer iterations than the entry demands —
                                 identical on the board, so the number the entry
                                 asks for is on the row. */}
-                            <span
-                                className="ml-auto shrink-0 text-xs tabular-nums text-text-muted"
-                                title={`Entry budget: ${s.budget} search iterations`}
-                            >
-                                {s.budget}
-                            </span>
+                            <ControlTooltip
+                                label={`Entry budget: ${s.budget} search iterations`}
+                                trigger={
+                                    <span className="ml-auto shrink-0 text-xs tabular-nums text-text-muted">
+                                        {s.budget}
+                                    </span>
+                                }
+                            />
                         </div>
                     ))
                 )}

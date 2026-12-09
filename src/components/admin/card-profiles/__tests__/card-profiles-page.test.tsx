@@ -542,9 +542,9 @@ describe("CardProfilesPage — review findings (issue #3597)", () => {
         expect(control().getAttribute("aria-checked")).toBe("true");
 
         // Step away and back: the edit was never saved.
-        fireEvent.click(screen.getByRole("button", { name: "Skip →" }));
+        fireEvent.click(screen.getByRole("button", { name: "Skip" }));
         expect(editor("Lightning Bolt")).toBeTruthy();
-        fireEvent.click(screen.getByRole("button", { name: "← Prev" }));
+        fireEvent.click(screen.getByRole("button", { name: "Prev" }));
         expect(control().getAttribute("aria-checked")).toBe("false");
     });
 
@@ -630,7 +630,7 @@ describe("CardProfilesPage — review findings (issue #3597)", () => {
         );
         expect(editor("Lightning Bolt")).toBeTruthy();
         // …and the walk still steps to the card AFTER it, not one further.
-        fireEvent.click(screen.getByRole("button", { name: "Skip →" }));
+        fireEvent.click(screen.getByRole("button", { name: "Skip" }));
         expect(editor("Reanimate")).toBeTruthy();
     });
 });
@@ -648,17 +648,17 @@ describe("CardProfilesPage — the focus dialog (issue #8904)", () => {
         ).toBeGreaterThan(0);
         expect(
             screen
-                .getByRole("button", { name: "← Prev" })
+                .getByRole("button", { name: "Prev" })
                 .hasAttribute("disabled")
         ).toBe(true);
         for (const next of ["Reanimate", "Lightning Bolt", "Griselbrand"]) {
-            fireEvent.click(screen.getByRole("button", { name: "Skip →" }));
+            fireEvent.click(screen.getByRole("button", { name: "Skip" }));
             expect(editor(next), next).toBeTruthy();
         }
         expect(
             screen.getAllByText(/4 of 4 in the current list/).length
         ).toBeGreaterThan(0);
-        fireEvent.click(screen.getByRole("button", { name: "Skip →" }));
+        fireEvent.click(screen.getByRole("button", { name: "Skip" }));
         expect(
             screen.queryByRole("group", { name: /^Profile for/ })
         ).toBeNull();

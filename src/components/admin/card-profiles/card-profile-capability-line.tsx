@@ -4,6 +4,7 @@ import type { CapabilityRow } from "@convex/limited/capabilityRegistry";
 import CardProfileHelpTip from "./card-profile-help-tip";
 import CardProfileRelatedCards from "./card-profile-related-cards";
 import { descriptionHalves } from "./card-profiles-model";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 interface CardProfileCapabilityLineProps {
     row: CapabilityRow;
@@ -53,13 +54,20 @@ export default function CardProfileCapabilityLine({
             }
         >
             {derived ? (
-                <span
-                    data-derived-capability={row.id}
-                    title={`Derived: a card providing ${row.bound?.capability} with mana value ≤ ${row.bound?.maxManaValue} satisfies it — never set by hand`}
-                    className="inline-flex size-5 items-center justify-center font-mono text-xs text-text-muted"
-                >
-                    ∂<span className="sr-only">derived, never set by hand</span>
-                </span>
+                <ControlTooltip
+                    label={`Derived: a card providing ${row.bound?.capability} with mana value ≤ ${row.bound?.maxManaValue} satisfies it — never set by hand`}
+                    trigger={
+                        <span
+                            data-derived-capability={row.id}
+                            className="inline-flex size-5 items-center justify-center font-mono text-xs text-text-muted"
+                        >
+                            ∂
+                            <span className="sr-only">
+                                derived, never set by hand
+                            </span>
+                        </span>
+                    }
+                />
             ) : (
                 <Checkbox
                     checked={provides}

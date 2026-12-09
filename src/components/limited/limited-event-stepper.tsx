@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import {
     LIMITED_EVENT_PHASES,
     LIMITED_EVENT_PHASE_LABEL,
@@ -36,7 +37,7 @@ export default function LimitedEventStepper({
                 >
                     {LIMITED_EVENT_PHASE_LABEL[step]}
                     {index < LIMITED_EVENT_PHASES.length - 1 && (
-                        <span aria-hidden="true">▸</span>
+                        <ChevronRight aria-hidden className="size-3" />
                     )}
                 </li>
             ))}

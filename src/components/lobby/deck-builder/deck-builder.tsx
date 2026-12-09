@@ -101,6 +101,7 @@ import {
 } from "~/lib/fullCatalogue";
 import { cardBase } from "~/lib/cardSizing";
 import { Checkbox } from "~/components/ui/checkbox";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 // Responsive base card width; per-zone zoom multiplies it. Floored at
 // CARD_MIN_W (issue #2056) so a short-and-wide viewport can't collapse it.
@@ -1148,12 +1149,14 @@ export default function DeckBuilder({
             headerActions={
                 <>
                     {isPreset && initialIdentity && (
-                        <span
-                            className="rounded-sm border border-border-subtle/40 bg-surface/60 px-2 py-1 font-mono text-xs text-text-muted"
-                            title="Slug is read-only and never changes on rename"
-                        >
-                            slug: {initialIdentity}
-                        </span>
+                        <ControlTooltip
+                            label="Slug is read-only and never changes on rename"
+                            trigger={
+                                <span className="rounded-sm border border-border-subtle/40 bg-surface/60 px-2 py-1 font-mono text-xs text-text-muted">
+                                    slug: {initialIdentity}
+                                </span>
+                            }
+                        />
                     )}
                     <Button
                         type="button"

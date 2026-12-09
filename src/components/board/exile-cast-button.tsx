@@ -5,6 +5,7 @@ import { exileCastOpensOnTurn } from "@convex/gre/castCost";
 import { useGameContext } from "~/hooks/useGameContext";
 import { useHandCardCommit } from "~/hooks/useHandCardCommit";
 import { V4_ZONE_CTA_DISABLED, V4_ZONE_CTA_PLATE } from "~/lib/board-chrome-v4";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** Play-from-exile affordance (CR 601.3 / 305.1-analog — Ice Cauldron: "You may cast that
  *  card for as long as it remains exiled"; Headliner Scarlett / Expressive
@@ -114,24 +115,29 @@ export default function ExileCastButton({
 
     return (
         <>
-            <button
-                type="button"
-                disabled={!enabled}
-                title={enabled ? undefined : disabledTitle}
-                onClick={(e) => {
-                    if (!enabled) return;
-                    // CR 601.2b — do NOT close the reveal here: a cast gated
-                    // behind the X / kicker / alt-cost dialog is deferred and
-                    // its overlays live in this component. The hook fires
-                    // `onCommitted` at the real dispatch point (a land play is
-                    // immediate) so the dialog survives the choice sequence.
-                    if (isLand) onPlayClick();
-                    else onCastClick(e);
-                }}
-                className={`absolute inset-x-1 bottom-1 z-30 rounded px-2 py-1 ${V4_ZONE_CTA_PLATE} ${V4_ZONE_CTA_DISABLED}`}
-            >
-                {label}
-            </button>
+            <ControlTooltip
+                label={enabled ? undefined : disabledTitle}
+                disabledHost="absolute inset-x-1 bottom-1 z-30 flex"
+                trigger={
+                    <button
+                        type="button"
+                        disabled={!enabled}
+                        onClick={(e) => {
+                            if (!enabled) return;
+                            // CR 601.2b — do NOT close the reveal here: a cast gated
+                            // behind the X / kicker / alt-cost dialog is deferred and
+                            // its overlays live in this component. The hook fires
+                            // `onCommitted` at the real dispatch point (a land play is
+                            // immediate) so the dialog survives the choice sequence.
+                            if (isLand) onPlayClick();
+                            else onCastClick(e);
+                        }}
+                        className={`w-full rounded px-2 py-1 ${V4_ZONE_CTA_PLATE} ${V4_ZONE_CTA_DISABLED}`}
+                    >
+                        {label}
+                    </button>
+                }
+            />
             {modePickerOverlay}
             {altCostPickerOverlay}
             {phyrexianPickerOverlay}

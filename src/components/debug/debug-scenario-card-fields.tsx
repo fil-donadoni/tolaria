@@ -1,3 +1,4 @@
+import { X, ArrowRight } from "lucide-react";
 import { useId, useState } from "react";
 import type { CardDraft, CounterDraft } from "./scenario-draft";
 import {
@@ -88,7 +89,7 @@ export default function DebugScenarioCardFields({
                     aria-label={`Remove card ${index + 1}`}
                     className="rounded-sm px-1.5 py-1 text-xs text-danger-strong/80 hover:bg-danger-soft/40 hover:text-danger-strong"
                 >
-                    ✕
+                    <X aria-hidden className="size-3" />
                 </button>
             </div>
 
@@ -200,9 +201,10 @@ export default function DebugScenarioCardFields({
                                 <button
                                     type="button"
                                     onClick={() => removeCounter(i)}
+                                    aria-label={`Remove counter ${i + 1}`}
                                     className="px-1.5 py-1 text-xs text-danger-strong/80 hover:text-danger-strong"
                                 >
-                                    ✕
+                                    <X aria-hidden className="size-3" />
                                 </button>
                             </div>
                         ))}
@@ -241,7 +243,8 @@ export default function DebugScenarioCardFields({
                     </div>
 
                     <label className={CHECK_LABEL_CLASS}>
-                        attach→
+                        attach
+                        <ArrowRight aria-hidden className="size-3" />
                         <DebugCardNameField
                             value={draft.attachedTo}
                             onChange={(attachedTo) => onPatch({ attachedTo })}

@@ -385,6 +385,7 @@ export const CATALOGUE_ENTITIES = [
     "arbitraryRadius",
     "arbitraryShadow",
     "glyphIcon",
+    "iconSize",
     "handRolledFrame",
     "surfaceWithoutForm",
     "pageOutsideModel",
@@ -406,6 +407,8 @@ export const CATALOGUE_FIX: Readonly<Record<CatalogueEntity, string>> = {
     arbitraryShadow: "use a shadow level, never `shadow-[…]`",
     glyphIcon:
         "draw the icon from the icon library (lucide-react), never a text glyph",
+    iconSize:
+        "size a library icon with `size-3`, `size-3.5` or `size-4` (`size-5` for a service icon), never `h-*`/`w-*`, `size={…}` or an arbitrary size",
     handRolledFrame:
         "use the shared `Panel` (`src/components/ui/panel.tsx`) instead of a bordered, rounded, filled container",
     surfaceWithoutForm:
@@ -625,7 +628,7 @@ const ARBITRARY_SHADOW_RE = /(?<![\w-])shadow-\[/g;
 
 /** Glyphs that stand in for an icon (PRD #11621 §I: → ✕ ▾ ✓ ⋯ and kin).
  *  `…` is typography ("Loading…"), not an icon, and is never counted. */
-export const ICON_GLYPHS = "→←↑↓✕×✓✔✗▾▸▴▲▼►◀◂⋯☰⚙✎✏ⓘ↻⟳";
+export const ICON_GLYPHS = "→←↑↓✕×✓✔✗▾▸▴▲▼►◀◂⋯☰⚙✎✏ⓘ↻⟳⚠★☆";
 const G = `[${ICON_GLYPHS}]`;
 /** A glyph standing alone in a JSX text node or a string literal, or one
  *  set apart by whitespace at the edge of either ("Next →", `"✓ "`). */
@@ -635,6 +638,39 @@ const GLYPH_ICON_RES = [
     new RegExp(`[^\\s>}]\\s+${G}\\s*<`, "g"),
     new RegExp(`(["'\`])\\s*${G}\\s*\\1`, "g"),
 ];
+
+/** The one icon size syntax: three sizes plus the service-icon size. */
+const ICON_SIZES = new Set(["size-3", "size-3.5", "size-4", "size-5"]);
+const LUCIDE_IMPORT_RE = /import\s*\{([^}]*)\}\s*from\s*["']lucide-react["']/g;
+
+/** The local names a file draws library icons under. */
+function lucideNames(code: string): Set<string> {
+    return new Set(
+        [...code.matchAll(LUCIDE_IMPORT_RE)].flatMap((m) =>
+            m[1]
+                .split(",")
+                .map(
+                    (n) =>
+                        n
+                            .trim()
+                            .split(/\s+as\s+/)
+                            .pop() ?? ""
+                )
+                .filter(Boolean)
+        )
+    );
+}
+
+/** A library icon sized off the scale, read from the tag's own attributes: a
+ *  class string built in a helper, or an unsized icon, is not counted. */
+function isOffScaleIcon(attrs: string): boolean {
+    return (
+        /\ssize=/.test(attrs) ||
+        utilityTokens(attrs).some(
+            (t) => /^(?:h|w|size)-/.test(t) && !ICON_SIZES.has(t)
+        )
+    );
+}
 
 function countMatches(text: string, re: RegExp): number {
     return text.match(re)?.length ?? 0;
@@ -651,7 +687,9 @@ export function countCatalogueOffenders(
     const add = (entity: CatalogueEntity, n: number) => {
         if (n > 0) counts[entity] = (counts[entity] ?? 0) + n;
     };
+    const icons = lucideNames(code);
     for (const { tag, attrs } of scanOpeningTags(code)) {
+        if (icons.has(tag) && isOffScaleIcon(attrs)) add("iconSize", 1);
         if (tag === "button") add("rawButton", 1);
         if (FORM_CONTROL_TAGS.has(tag)) add("rawFormControl", 1);
         if (CHOICE_ROLE_RE.test(attrs)) add("handRolledChoice", 1);

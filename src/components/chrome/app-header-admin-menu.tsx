@@ -25,7 +25,7 @@ export default function AppHeaderAdminMenu() {
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger className="flex min-h-[var(--control-h)] items-center gap-1 rounded-sm px-2 text-xs tracking-caps uppercase text-text-muted transition-colors hover:text-parchment short-viewport:min-h-[var(--control-h-xs)]">
                 Admin
-                <ChevronDown className="h-3 w-3" />
+                <ChevronDown className="size-3" />
             </PopoverTrigger>
             <PopoverContent side="bottom" align="end" className="p-1">
                 <nav className="flex min-w-44 flex-col gap-[var(--menu-row-gap)]">

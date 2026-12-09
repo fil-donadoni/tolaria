@@ -140,7 +140,7 @@ export function ForgotPasswordForm({ onCancel }: { onCancel: () => void }) {
                             ? "We'll email you a code to set a new password."
                             : "Enter the code we emailed you, then pick a new password."
                     }
-                    icon={<KeyRound className="h-6 w-6 text-accent" />}
+                    icon={<KeyRound className="size-5 text-accent" />}
                 />
                 <PanelBody>
                     {step === "request" ? (

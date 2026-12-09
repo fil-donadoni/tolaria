@@ -1,3 +1,4 @@
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
     CAPABILITY_CLUSTERS,
@@ -311,7 +312,8 @@ export default function CardProfileFocusEditor({
                     onClick={() => onPrev?.()}
                     disabled={pending || onPrev === null}
                 >
-                    ← Prev
+                    <ArrowLeft aria-hidden />
+                    Prev
                 </Button>
                 <Button
                     type="button"
@@ -338,7 +340,8 @@ export default function CardProfileFocusEditor({
                     onClick={onNext}
                     disabled={pending}
                 >
-                    Skip →
+                    Skip
+                    <ArrowRight aria-hidden />
                 </Button>
                 <Button
                     type="button"

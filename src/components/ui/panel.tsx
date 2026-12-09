@@ -211,9 +211,9 @@ function PanelHeader({
                         className="flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border border-border-strong text-text-muted transition-colors hover:text-parchment"
                     >
                         {collapsed ? (
-                            <ChevronDown className="h-3 w-3" />
+                            <ChevronDown className="size-3" />
                         ) : (
-                            <ChevronUp className="h-3 w-3" />
+                            <ChevronUp className="size-3" />
                         )}
                     </button>
                 )}

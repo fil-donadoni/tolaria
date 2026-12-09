@@ -1,3 +1,4 @@
+import { Star, Pencil, RotateCw, X } from "lucide-react";
 import type { Doc } from "@convex/_generated/dataModel";
 import DebugButton from "./debug-button";
 
@@ -56,7 +57,12 @@ export default function DebugScenarioRow({
                         row.golden ? "text-accent-strong" : "text-text-disabled"
                     }
                 >
-                    {row.golden ? "★" : "☆"}
+                    <Star
+                        aria-hidden
+                        className={
+                            row.golden ? "size-3.5 fill-current" : "size-3.5"
+                        }
+                    />
                 </span>
             </DebugButton>
             {onLoad ? (
@@ -93,7 +99,7 @@ export default function DebugScenarioRow({
                 </DebugButton>
             )}
             <DebugButton onClick={onEdit} disabled={disabled} title="Edit">
-                {"✎"}
+                <Pencil aria-hidden />
             </DebugButton>
             {hasPrompt && (
                 <>
@@ -102,7 +108,7 @@ export default function DebugScenarioRow({
                         disabled={disabled}
                         title="Regenerate from the stored prompt"
                     >
-                        {"↻"}
+                        <RotateCw aria-hidden />
                     </DebugButton>
                     <DebugButton
                         onClick={onVary}
@@ -119,7 +125,7 @@ export default function DebugScenarioRow({
                 disabled={disabled}
                 title="Delete"
             >
-                {"×"}
+                <X aria-hidden />
             </DebugButton>
         </div>
     );

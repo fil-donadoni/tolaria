@@ -112,7 +112,7 @@ export default function ControllerStripCommandStack({
                 size="large"
                 className="w-full"
             >
-                <FastForward className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                <FastForward className="size-3.5 shrink-0" aria-hidden />
                 Pass Turn
             </Button>
 
@@ -127,7 +127,7 @@ export default function ControllerStripCommandStack({
                 size="large"
                 className="w-full"
             >
-                <Hand className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                <Hand className="size-3.5 shrink-0" aria-hidden />
                 Until Action
             </Button>
         </div>

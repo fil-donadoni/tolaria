@@ -3,6 +3,7 @@ import { colors } from "~/types/cards";
 import type { Player, RestrictedMana } from "~/types/game";
 import { useGameContext } from "~/hooks/useGameContext";
 import { cardDefName, restrictedManaLabel } from "~/lib/restricted-mana";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** Resolves the printed name of the card a `castableCardId` (instance id) refers
  *  to by locating that instance in the player's exile and mapping it to its def
@@ -71,27 +72,31 @@ export default function PlayerManaPool({ player }: { player: Player }) {
                 </div>
             )}
             {restricted.map((unit, key) => (
-                <div
+                <ControlTooltip
                     key={`restricted-${key}`}
-                    className="flex items-center gap-1 shrink-0 rounded border border-accent/70 bg-accent/10 px-1"
-                    data-restricted-mana
-                    title={restrictedManaLabel(unit, (id) =>
+                    label={restrictedManaLabel(unit, (id) =>
                         resolveExiledCardName(player, id)
                     )}
-                >
-                    <img
-                        src={`/img/symbols/${unit.color}.svg`}
-                        className="size-4 shrink-0"
-                    />
-                    <p className="font-bold text-xs text-accent-strong">
-                        {unit.amount}
-                    </p>
-                    <span className="type-secondary text-accent-strong/90">
-                        {restrictedManaLabel(unit, (id) =>
-                            resolveExiledCardName(player, id)
-                        )}
-                    </span>
-                </div>
+                    trigger={
+                        <div
+                            className="pointer-events-auto flex items-center gap-1 shrink-0 rounded border border-accent/70 bg-accent/10 px-1"
+                            data-restricted-mana
+                        >
+                            <img
+                                src={`/img/symbols/${unit.color}.svg`}
+                                className="size-4 shrink-0"
+                            />
+                            <p className="font-bold text-xs text-accent-strong">
+                                {unit.amount}
+                            </p>
+                            <span className="type-secondary text-accent-strong/90">
+                                {restrictedManaLabel(unit, (id) =>
+                                    resolveExiledCardName(player, id)
+                                )}
+                            </span>
+                        </div>
+                    }
+                />
             ))}
         </div>
     );

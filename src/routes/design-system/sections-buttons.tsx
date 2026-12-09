@@ -1,6 +1,6 @@
 // Buttons: the one definitive form (issue #11624), then the hand-made
 // stragglers still waiting for the shared button.
-import { FastForward, Settings, Trash2 } from "lucide-react";
+import { FastForward, Settings, Trash2, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CloseButton } from "@/components/ui/close-button";
 import { Keycap } from "@/components/ui/keycap";
@@ -118,7 +118,11 @@ export function ButtonsSection() {
                 <Specimen label="A link navigates; a button acts" tone="next">
                     <Row>
                         <a href="#buttons" className="text-link text-sm">
-                            ← Back to Limited Events
+                            <ArrowLeft
+                                aria-hidden
+                                className="inline size-3.5 align-text-bottom"
+                            />{" "}
+                            Back to Limited Events
                         </a>
                     </Row>
                 </Specimen>

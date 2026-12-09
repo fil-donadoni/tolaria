@@ -8,6 +8,7 @@ import {
     SIGNAL_TOKENS,
     type TokenGroup,
 } from "@/lib/design-tokens";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 export function RatioBadge({
     fg,
@@ -23,18 +24,22 @@ export function RatioBadge({
     const r = contrastRatio(fg, bg);
     const pass = r >= threshold;
     return (
-        <span
-            className={cn(
-                "inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 font-mono text-[10px] tabular-nums",
-                pass
-                    ? "bg-success/20 text-success-strong"
-                    : "bg-danger/20 text-danger-strong"
-            )}
-            title={`${r.toFixed(2)}:1 vs ${bg} (needs ≥ ${threshold}:1)`}
-        >
-            {label && <span className="opacity-70">{label}</span>}
-            {r.toFixed(2)}
-        </span>
+        <ControlTooltip
+            label={`${r.toFixed(2)}:1 vs ${bg} (needs ≥ ${threshold}:1)`}
+            trigger={
+                <span
+                    className={cn(
+                        "inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 font-mono text-[10px] tabular-nums",
+                        pass
+                            ? "bg-success/20 text-success-strong"
+                            : "bg-danger/20 text-danger-strong"
+                    )}
+                >
+                    {label && <span className="opacity-70">{label}</span>}
+                    {r.toFixed(2)}
+                </span>
+            }
+        />
     );
 }
 

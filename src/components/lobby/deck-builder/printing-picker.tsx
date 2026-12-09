@@ -20,6 +20,7 @@ import { useScryfallSetNames } from "~/lib/useScryfallSetNames";
 import PrintingKindChips from "./printing-kind-chips";
 import PrintingTile from "./printing-tile";
 import { Button } from "~/components/ui/button";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 const SET_QUERY_DEBOUNCE_MS = 250;
 
@@ -120,23 +121,27 @@ export default function PrintingPicker({
             {renderTrigger ? (
                 renderTrigger(() => handleOpenChange(true))
             ) : (
-                <Button
-                    variant="secondary"
-                    size="small"
-                    type="button"
-                    onClick={(e) => {
-                        // The cell's own click adds the card; this one must not.
-                        e.stopPropagation();
-                        handleOpenChange(true);
-                    }}
-                    aria-label={`Choose printing of ${cardName}`}
-                    aria-haspopup="dialog"
-                    title={`Printing: ${nameOf(selected.setCode)}`}
-                    className="w-full gap-1"
-                >
-                    <span className="truncate">{selected.setCode}</span>
-                    <ImagesIcon className="size-3 shrink-0 opacity-60" />
-                </Button>
+                <ControlTooltip
+                    label={`Printing: ${nameOf(selected.setCode)}`}
+                    trigger={
+                        <Button
+                            variant="secondary"
+                            size="small"
+                            type="button"
+                            onClick={(e) => {
+                                // The cell's own click adds the card; this one must not.
+                                e.stopPropagation();
+                                handleOpenChange(true);
+                            }}
+                            aria-label={`Choose printing of ${cardName}`}
+                            aria-haspopup="dialog"
+                            className="w-full gap-1"
+                        >
+                            <span className="truncate">{selected.setCode}</span>
+                            <ImagesIcon className="size-3 shrink-0 opacity-60" />
+                        </Button>
+                    }
+                />
             )}
             <GameDialog
                 open={open}

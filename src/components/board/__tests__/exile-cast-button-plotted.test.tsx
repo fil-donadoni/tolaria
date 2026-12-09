@@ -117,7 +117,7 @@ describe("ExileCastButton on a plotted card (CR 702.170d)", () => {
 
     it("names the window on the turn the card became plotted", () => {
         renderButton(projectedPlottedBolt(3), 3);
-        expect(castButton().getAttribute("title")).toBe(
+        expect(castButton().getAttribute("aria-description")).toBe(
             "Can't cast yet — not available from exile until turn 4."
         );
     });
@@ -129,7 +129,7 @@ describe("ExileCastButton on a plotted card (CR 702.170d)", () => {
 
     it("names the timing, not the mana, outside the owner's window", () => {
         renderButton(projectedPlottedBolt(4, "p1", "p2"), 4);
-        expect(castButton().getAttribute("title")).toBe(
+        expect(castButton().getAttribute("aria-description")).toBe(
             "Can't cast now — only in your main phase while the stack is empty."
         );
     });

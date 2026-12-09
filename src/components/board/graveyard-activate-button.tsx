@@ -4,7 +4,7 @@ import { useGameContext } from "~/hooks/useGameContext";
 import { extractMutationErrorMessage } from "~/lib/mutation-error";
 import { trackGameIntent } from "~/lib/pending-intent-store";
 import { V4_ZONE_CTA_PLATE } from "~/lib/board-chrome-v4";
-import { symbolsToSpokenText } from "~/lib/symbol-names";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** CR 113.6 / 602.5b — activation affordance for an activated ability whose
  *  source is a card in the viewer's OWN graveyard (Ashen Ghoul's "{B}: Return
@@ -35,31 +35,37 @@ export default function GraveyardActivateButton({
     return (
         <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col gap-px">
             {abilities.map((a) => (
-                <button
+                <ControlTooltip
                     key={a.id}
-                    type="button"
-                    title={symbolsToSpokenText(a.oracleText)}
-                    onClick={() => {
-                        trackGameIntent(
-                            activateAbility({
-                                gameId,
-                                playerId,
-                                cardInstanceId,
-                                abilityId: a.id,
-                            })
-                        ).catch((err) => {
-                            // The button is only shown when
-                            // `getGraveyardStackAbilities` judged the activation
-                            // legal, so a rejection is an unexpected race
-                            // (server is authoritative); log rather than crash.
-                            console.error(extractMutationErrorMessage(err));
-                        });
-                        onCommitted?.();
-                    }}
-                    className={`rounded-b px-1 py-1 ${V4_ZONE_CTA_PLATE}`}
-                >
-                    Activate
-                </button>
+                    label={a.oracleText}
+                    trigger={
+                        <button
+                            type="button"
+                            onClick={() => {
+                                trackGameIntent(
+                                    activateAbility({
+                                        gameId,
+                                        playerId,
+                                        cardInstanceId,
+                                        abilityId: a.id,
+                                    })
+                                ).catch((err) => {
+                                    // The button is only shown when
+                                    // `getGraveyardStackAbilities` judged the activation
+                                    // legal, so a rejection is an unexpected race
+                                    // (server is authoritative); log rather than crash.
+                                    console.error(
+                                        extractMutationErrorMessage(err)
+                                    );
+                                });
+                                onCommitted?.();
+                            }}
+                            className={`rounded-b px-1 py-1 ${V4_ZONE_CTA_PLATE}`}
+                        >
+                            Activate
+                        </button>
+                    }
+                />
             ))}
         </div>
     );

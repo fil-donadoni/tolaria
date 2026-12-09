@@ -1,5 +1,6 @@
 import CardTile from "~/components/cards/card-tile";
 import type { ReviewCard } from "~/lib/limited/limitedReviewGroups";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** A wrapped grid of card faces at `zoom` px wide (issue #5392), each the
  *  one `CardTile` in its `preview` context (issue #11638). A face with
@@ -22,23 +23,25 @@ export default function LimitedReviewCardGrid({
             style={{ "--card-w": `${zoom}px` } as React.CSSProperties}
         >
             {cards.map((card) => (
-                <li
+                <ControlTooltip
                     key={card.key}
-                    data-card-name={card.cardName}
-                    title={
+                    label={
                         card.caption
                             ? `${card.caption} — ${card.cardName}`
                             : card.cardName
                     }
-                >
-                    <CardTile
-                        cardId={card.cardId}
-                        size="medium"
-                        context="preview"
-                        count={card.count}
-                        caption={card.caption}
-                    />
-                </li>
+                    trigger={
+                        <li data-card-name={card.cardName}>
+                            <CardTile
+                                cardId={card.cardId}
+                                size="medium"
+                                context="preview"
+                                count={card.count}
+                                caption={card.caption}
+                            />
+                        </li>
+                    }
+                />
             ))}
         </Tag>
     );

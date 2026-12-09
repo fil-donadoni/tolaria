@@ -1,5 +1,6 @@
 import type { Color } from "@convex/cards/types";
 import ManaSymbol from "~/components/cards/mana-symbol";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 export interface DeckStatsColorRowProps {
     color: Color;
@@ -57,17 +58,31 @@ export default function DeckStatsColorRow({
                     style={{ width: `${totalWidthPct}%` }}
                 >
                     {landCount > 0 && (
-                        <div
-                            className="h-full bg-accent"
-                            style={{ flexGrow: landCount, flexBasis: 0 }}
-                            title={`${landCount} land source${landCount === 1 ? "" : "s"}`}
+                        <ControlTooltip
+                            label={`${landCount} land source${landCount === 1 ? "" : "s"}`}
+                            trigger={
+                                <div
+                                    className="h-full bg-accent"
+                                    style={{
+                                        flexGrow: landCount,
+                                        flexBasis: 0,
+                                    }}
+                                />
+                            }
                         />
                     )}
                     {nonlandCount > 0 && (
-                        <div
-                            className="h-full bg-secondary-accent"
-                            style={{ flexGrow: nonlandCount, flexBasis: 0 }}
-                            title={`${nonlandCount} other source${nonlandCount === 1 ? "" : "s"}`}
+                        <ControlTooltip
+                            label={`${nonlandCount} other source${nonlandCount === 1 ? "" : "s"}`}
+                            trigger={
+                                <div
+                                    className="h-full bg-secondary-accent"
+                                    style={{
+                                        flexGrow: nonlandCount,
+                                        flexBasis: 0,
+                                    }}
+                                />
+                            }
                         />
                     )}
                 </div>

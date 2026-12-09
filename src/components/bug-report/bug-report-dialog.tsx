@@ -205,7 +205,7 @@ export default function BugReportDialog({
         >
             {issueUrl ? (
                 <div className="flex flex-col items-center gap-3 py-4 text-center">
-                    <CheckCircle2 className="size-8 text-primary" />
+                    <CheckCircle2 className="size-5 text-primary" />
                     <p className="text-sm">Thanks — your report was filed.</p>
                     <a
                         href={issueUrl}

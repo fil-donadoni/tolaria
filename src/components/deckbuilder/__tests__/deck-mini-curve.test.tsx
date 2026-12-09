@@ -38,7 +38,7 @@ describe("DeckMiniCurve (issue #2671)", () => {
             // axe's `aria-prohibited-attr` rule reds on exactly this shape.
             expect(bar.hasAttribute("aria-label")).toBe(false);
             // The sighted-hover detail stays on `title`.
-            expect(bar.hasAttribute("title")).toBe(true);
+            expect(bar.hasAttribute("aria-description")).toBe(true);
         }
     });
 });

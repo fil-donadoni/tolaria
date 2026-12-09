@@ -1,3 +1,4 @@
+import { X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 const STORAGE_PREFIX = "orientation-hint-seen:";
@@ -86,7 +87,7 @@ export default function OrientationHint({
                 // `text-xs`, measured ~19x16, under the minimum.
                 className="inline-flex min-h-6 min-w-6 shrink-0 cursor-pointer items-center justify-center rounded px-1 text-text-muted hover:text-text"
             >
-                ✕
+                <X aria-hidden className="size-3.5" />
             </button>
         </div>
     );

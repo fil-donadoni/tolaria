@@ -71,7 +71,7 @@ export default function AttackDirectionBanner({
     return (
         <Banner
             tone="info"
-            icon={<Swords className="h-4 w-4 text-accent-strong" />}
+            icon={<Swords className="size-4 text-accent-strong" />}
             // v4 (ADR 0103 §5, issue #2730): floats over the battlefield, so
             // it keeps SOME elevation — but the shared `.panel-physical`
             // material (same soft shadow every v4 panel uses) instead of a

@@ -274,12 +274,13 @@ describe("CardPreviewBody renders the back face of a double-faced card (CR 712)"
         delete today.otherFaceHalf;
         for (const mode of ["computed", "printed"] as const) {
             setPreviewPreferenceDefault(mode);
-            const withField = render(<CardPreviewBody {...body} size="sm" />)
-                .container.innerHTML;
+            const withField = render(
+                <CardPreviewBody {...body} size="sm" />
+            ).container.innerHTML.replace(/ id="base-ui-[^"]*"/g, "");
             cleanup();
             const withoutField = render(
                 <CardPreviewBody {...today} size="sm" />
-            ).container.innerHTML;
+            ).container.innerHTML.replace(/ id="base-ui-[^"]*"/g, "");
             cleanup();
             expect(withField).toBe(withoutField);
             expect(withField).not.toContain("data-card-preview-back-face");
