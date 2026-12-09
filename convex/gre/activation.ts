@@ -67,6 +67,10 @@ import { findFlashbackCastable } from "./flashback";
 import { spliceAugmentedDefinition } from "./splice";
 import { STATIC_EFFECT_CTX, getEffectivePower } from "./layers";
 import {
+    costReplacementChoicePossible,
+    runCostPaymentUnit,
+} from "./costPaymentUnit";
+import {
     LOYALTY_VIOLATION_MESSAGE,
     loyaltyActivationViolation,
     payLoyaltyCost,
@@ -925,6 +929,57 @@ export function buildPendingActivation(opts: {
     };
 }
 
+/** CR 616.1 / 602.2b (ADR 0190) — must an activation whose payments are all
+ *  settled still park on `pendingActivation`, so that its commit runs as a
+ *  cost-payment unit (`tryAutoCommitPendingActivation`)? True when the cost
+ *  has a leg that raises a replacement event — a sacrifice (graveyard-bound),
+ *  a discard, a life payment (CR 119.4), a counter put on (CR 122.1) — and a
+ *  replacement-order choice is possible on the board. The immediate commit
+ *  keeps nothing a suspension could re-run it from; the deferred one keeps
+ *  `pendingActivation`. A loyalty ability never parks: its cost is loyalty
+ *  counters only (CR 606.4), which `payLoyaltyCost` moves without an event,
+ *  and the deferred commit does not pay it. */
+export function activationCostMayOweReplacementOrder(
+    state: GameState,
+    ability: ActivatedAbility,
+    sacrificeSelection: SacrificeSelection | undefined,
+    phyrexianLife: number
+): boolean {
+    const cost = ability.cost;
+    if (cost.loyalty !== undefined) return false;
+    const raisesEvent =
+        !!cost.sacrifice ||
+        !!cost.discardThis ||
+        !!cost.discardAtRandom ||
+        !!cost.discardLastDrawn ||
+        cost.life !== undefined ||
+        phyrexianLife > 0 ||
+        !!cost.addCounter ||
+        sacrificeSelection !== undefined;
+    return raisesEvent && costReplacementChoicePossible(state);
+}
+
+/** CR 616.1 / 601.2h (ADR 0190) — the cast twin of
+ *  {@link activationCostMayOweReplacementOrder}: must a cast whose payments
+ *  are all settled still park on `pendingCast`, so that its commit runs as a
+ *  cost-payment unit (`tryAutoCommitPendingCast`)? True when the cast pays a
+ *  sacrifice, a hand card (an alternative or additional cost's discard) or
+ *  life, and a replacement-order choice is possible on the board. */
+export function castCostMayOweReplacementOrder(
+    state: GameState,
+    legs: {
+        sacrificeSelection: SacrificeSelection | undefined;
+        payLife: number;
+        handChoice?: unknown;
+    }
+): boolean {
+    const raisesEvent =
+        legs.sacrificeSelection !== undefined ||
+        legs.payLife > 0 ||
+        legs.handChoice !== undefined;
+    return raisesEvent && costReplacementChoicePossible(state);
+}
+
 /** Effective card types of an activated ability's SOURCE object, used to key
  *  restricted-mana eligibility at the ACTIVATION payment path (CR 106.6, issue
  *  #728 — Soldevi Machinist's "spend this mana only to activate abilities of
@@ -1058,6 +1113,35 @@ export function offerGenericSubstitution(
  *  and swap priority. Mirrors tryAutoCommitPendingCast for abilities. Returns
  *  the source card name on commit, or null if nothing was committed. */
 export function tryAutoCommitPendingActivation(
+    state: GameState,
+    playerId: string,
+    genericSpendOrder?: readonly string[]
+): { cardInstanceId: string; abilityId: string; cardName?: string } | null {
+    const pa = state.pendingActivation;
+    if (!pa || pa.playerId !== playerId) return null;
+    // CR 616.1 / 602.2b (ADR 0190) — the commit pays every cost leg at once,
+    // so it is a unit of work: a sacrificed source, a discarded card or a paid
+    // life total whose replacements owe the payer a choice suspends the commit
+    // before anything is paid, and the answer re-runs it from
+    // `pendingActivation` (`resumeSuspendedCostPayment`).
+    return (
+        runCostPaymentUnit(
+            state,
+            {
+                commit: "activation",
+                playerId,
+                ...(genericSpendOrder
+                    ? { genericSpendOrder: [...genericSpendOrder] }
+                    : {}),
+            },
+            (s) => commitPendingActivationNow(s, playerId, genericSpendOrder)
+        ) ?? null
+    );
+}
+
+/** The deferred activation commit itself: {@link tryAutoCommitPendingActivation}
+ *  runs it as a cost-payment unit. */
+function commitPendingActivationNow(
     state: GameState,
     playerId: string,
     genericSpendOrder?: readonly string[]
@@ -1770,6 +1854,35 @@ export function payCastManaCost(
 }
 
 export function tryAutoCommitPendingCast(
+    state: GameState,
+    playerId: string,
+    genericSpendOrder?: readonly string[]
+): { cardInstanceId: string; cardName: string | undefined } | null {
+    if (!state.pendingCast || state.pendingCast.playerId !== playerId) {
+        return null;
+    }
+    // CR 616.1 / 601.2h (ADR 0190) — the commit pays every cost leg at once
+    // (an additional sacrifice, a discard, Phyrexian life), so it is a unit of
+    // work: an owed replacement-order choice suspends it before anything is
+    // paid, and the answer re-runs it from `pendingCast`.
+    return (
+        runCostPaymentUnit(
+            state,
+            {
+                commit: "cast",
+                playerId,
+                ...(genericSpendOrder
+                    ? { genericSpendOrder: [...genericSpendOrder] }
+                    : {}),
+            },
+            (s) => commitPendingCastNow(s, playerId, genericSpendOrder)
+        ) ?? null
+    );
+}
+
+/** The deferred cast commit itself: {@link tryAutoCommitPendingCast} runs it
+ *  as a cost-payment unit. */
+function commitPendingCastNow(
     state: GameState,
     playerId: string,
     genericSpendOrder?: readonly string[]
@@ -3011,7 +3124,13 @@ export function activateAbilityOnState(
         needsSacrificeChoice ||
         needsExileChoice ||
         needsTapOtherChoice ||
-        needsDiscardChoice
+        needsDiscardChoice ||
+        activationCostMayOweReplacementOrder(
+            state,
+            ability,
+            activationSac,
+            phyrexianLife
+        )
     ) {
         const pending = buildPendingActivation({
             playerId: args.playerId,

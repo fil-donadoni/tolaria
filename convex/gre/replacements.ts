@@ -58,9 +58,11 @@
 // each choice on a clone and compares what it leaves).
 // The session is open inside a unit of work: a stack resolution, a combat
 // damage step, the draw step's draw, a state-based-action check, the cleanup
-// hand-size discard and an as-enters answer (ADR 0190, issue #11884). An
-// event outside one (a cost) takes the order above as the engine's fixed
-// stand-in for the affected player's choice (CR 616.1e). tracked-by: #11935
+// hand-size discard, an as-enters answer and a cost commit (ADR 0190,
+// `gre/costPaymentUnit.ts`). An event outside one (a mana ability's own
+// sacrifice paid inline, a cost paid in a choice answer) takes the order
+// above as the engine's fixed stand-in for the affected player's choice
+// (CR 616.1e). tracked-by: #12137
 //
 // CR 616.1a–d ladder: before the order above is consulted,
 // `narrowByPrecedenceLadder` forces the pick onto the highest rung any
