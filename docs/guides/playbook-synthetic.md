@@ -105,8 +105,19 @@ bun run playbook:holes --store <the store's files>,$RUN/entries.jsonl
   the spell's stack-departure records (its exile on leaving the stack). It is
   still refused when another fact on the stack has no spec field (an evoked
   spell, issue #12014). A name lock never lowers: its node has one candidate,
-  by design. A kind with no supply stays a hole for this route: the `must`
-  tier is what covers it.
+  by design.
+  `sample` counts every decision under the kind of the move the Bot played
+  (issue #12173): how many the games asked, how many became positions, why
+  the rest were refused and, for `stack-not-lowerable`, which stack field
+  blocked the lowering. It prints that census at the end and writes it to
+  `sample-kinds.txt`. `sample --kind <kinds>` then plays more games of the
+  decks whose games asked a kind with fewer than `--kind-supply` (default 20)
+  kept positions: `--kind-games` (default 4) games per deck and round, the
+  asking decks paired with each other first, at most `--top-up-rounds`
+  rounds. A kind that no game asked has no deck to play more of, and the
+  census says so. A kind with no supply stays a hole for this route, and the
+  `must` tier is what covers it. The census names the cause: decks that never
+  ask the kind, or a lowering that refuses it.
 
 ## A vertical round
 
