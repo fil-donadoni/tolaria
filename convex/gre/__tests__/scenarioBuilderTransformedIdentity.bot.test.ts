@@ -136,7 +136,7 @@ function presented(state: GameState): string[] {
                 toughness: c.toughness,
                 staticAbilities: c.staticAbilities,
                 activatedAbilities: getEffectiveActivatedAbilities(c).map(
-                    (a) => a.id
+                    (a) => a.ability.id
                 ),
                 transformed: c.transformed === true,
                 transformedFrom: c.transformedFrom,
