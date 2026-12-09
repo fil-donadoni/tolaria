@@ -133,6 +133,7 @@ import {
     type ScenarioRestrictedMana,
     type ScenarioResolutionCheckpoint,
     type ScenarioSpec,
+    type ScenarioCastTimingFlashGrant,
     type ScenarioStackItem,
     type ScenarioStackTarget,
     type ScenarioObjectRef,
@@ -261,6 +262,33 @@ function resolveScenarioActivations(
         if (count > 0) out[abilityId] = count;
     }
     return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** CR 606.3 — stamp the entry's loyalty-activation tally onto the instance.
+ *  A count at or below zero is "none this turn", the engine's own unset
+ *  default, so it leaves the field absent (the `activations` rule above). */
+function applyLoyaltyActivations(
+    card: CardInstanceState,
+    entry: ScenarioCard
+): void {
+    const n = entry.loyaltyActivations;
+    if (n !== undefined && n > 0) card.loyaltyActivationsThisTurn = n;
+}
+
+/** CR 601.3b — seed `spec.castTimingFlashGrants` onto the game, grantee seat
+ *  resolved to the rebuilt player id. Each grant gets its own `cardTypes`
+ *  copy, so a later edit of the live state never writes back into the spec. */
+function seedCastTimingFlashGrants(
+    state: GameState,
+    meId: string,
+    oppId: string,
+    grants: ScenarioSpec["castTimingFlashGrants"]
+): void {
+    if (!grants || grants.length === 0) return;
+    state.castTimingFlashGrants = grants.map((grant) => ({
+        playerId: grant.player === "me" ? meId : oppId,
+        ...(grant.cardTypes ? { cardTypes: [...grant.cardTypes] } : {}),
+    }));
 }
 
 /** CR 608.2 / 514.2 (issue #3453) — re-key one card entry's per-turn
@@ -421,6 +449,7 @@ function placeScenarioTokens(
         applyTapState(token, entry);
         const tokenActivations = resolveScenarioActivations(entry.activations);
         if (tokenActivations) token.activationsThisTurn = tokenActivations;
+        applyLoyaltyActivations(token, entry);
         // CR 608.2 (issue #3453) — a token can be a trigger source with an
         // escalating per-turn tally of its own (a copy of Scythecat Cub), so
         // the token branch re-keys it exactly as the card branch does.
@@ -727,6 +756,11 @@ export function buildStateFromScenario(
     // has by construction not run: cleared here, re-stamped by
     // `finalizeCleanup` when the turn actually ends.
     state.cleanupBookkeepingTurn = undefined;
+    // CR 601.3b — the cast-timing flash grants ("until your next turn") are
+    // re-seeded from `spec.castTimingFlashGrants` below; a grant inherited
+    // from the loaded game would make a sorcery castable at instant speed on a
+    // board whose spec names no grant.
+    state.castTimingFlashGrants = undefined;
 
     // CR 508.1c (issue #3450) — Arboria's turn history joins the per-turn
     // family above, and the frozen LAST-turn flag with it: a scenario places
@@ -986,6 +1020,10 @@ export function buildStateFromScenario(
                 (instance as CardInstanceState).activationsThisTurn =
                     activations;
             }
+            // CR 606.3 — the per-permanent loyalty tally, in every zone for
+            // the same reason as `activations`: lowering writes it wherever
+            // the live card carries one.
+            applyLoyaltyActivations(instance as CardInstanceState, entry);
             // CR 608.2 / 514.2 (issue #3453) — before the zone dispatch too,
             // and for a sharper reason than `activations` above: the tally
             // belongs to the ability's SOURCE, and a trigger whose source has
@@ -1790,6 +1828,7 @@ export function buildStateFromScenario(
     };
     seedRestricted(p1, "me", spec.restrictedMana?.me);
     seedRestricted(p2, "opp", spec.restrictedMana?.opp);
+    seedCastTimingFlashGrants(state, p1.id, p2.id, spec.castTimingFlashGrants);
 
     // Seed what has already been CAST (issue #3449, PRD #3397). Three tallies
     // a rebuilt position otherwise opens at zero:
@@ -3518,6 +3557,8 @@ export const CARD_STATE_ALLOWLIST = new Set<string>([
     // play (it is cleared on re-entry, CR 400.7), so a fetchland in the
     // graveyard legitimately carries the count it spent.
     "activationsThisTurn",
+    // CR 606.3 — lowered by `lowerCard` into `loyaltyActivations`, every zone.
+    "loyaltyActivationsThisTurn",
     "damageMarked",
     "attachedTo",
     "attackedDuringLastTurn",
@@ -3846,6 +3887,13 @@ function lowerCard(
     // mismatch the verdict quiz refuses on (PRD #3397).
     const activations = resolveScenarioActivations(card.activationsThisTurn);
     if (activations) entry.activations = activations;
+    // CR 606.3 — the per-permanent loyalty tally, a separate count from the
+    // per-ability one above. Without it a planeswalker that already activated
+    // this turn rebuilds with its allowance unspent: an extra candidate, the
+    // mismatch the verdict quiz refuses on.
+    if (card.loyaltyActivationsThisTurn) {
+        entry.loyaltyActivations = card.loyaltyActivationsThisTurn;
+    }
 
     // CR 608.2 / 514.2 (issue #3453) — this card's slice of the game-level
     // per-turn resolution tally, lowered in EVERY zone for the same reason:
@@ -4983,6 +5031,10 @@ function wireOnlyDerivedKeys(): Record<
  */
 const STACK_CLONE_DIVERGENCE_IGNORED = new Set<string>([
     "activationsThisTurn",
+    // CR 606.3 — the loyalty twin of the tally above, inert on a clone for the
+    // same reason: `loyaltyActivationsExhausted` reads the permanent being
+    // activated, never a stack item's snapshot of it.
+    "loyaltyActivationsThisTurn",
     ...Object.keys(wireOnlyDerivedKeys()),
     ...LAYER_DERIVED_INSTANCE_KEYS,
 ]);
@@ -5822,6 +5874,10 @@ export const GAME_STATE_ALLOWLIST = new Set<string>([
     // replaced named the whole field and fired identically for a board
     // carrying nothing that matters and for one whose decisive pump was gone.
     "continuousEffects",
+    // CR 601.3b — lowered into `spec.castTimingFlashGrants` by
+    // `lowerCastTimingFlashGrants`, which reports the one shape it cannot
+    // name (a grant to an unseated player) on its own line.
+    "castTimingFlashGrants",
     // Wire-projection-only addition — see this Set's doc comment.
     "seq",
 ]);
@@ -6432,6 +6488,42 @@ function lowerContinuousEffects(
     if (lowered.length > 0) spec.continuousEffects = lowered;
 }
 
+/** CR 601.3b — lower `state.castTimingFlashGrants` into the spec, grantee by
+ *  seat. A grant naming neither seated player has no seat to name, so it is
+ *  reported rather than lowered; the "until your next turn" expiry needs no
+ *  field, since the rebuild's own start-of-turn sweep ends it. */
+function lowerCastTimingFlashGrants(
+    state: GameState,
+    spec: ScenarioSpec,
+    dropped: string[],
+    me: PlayerState,
+    opp: PlayerState
+): void {
+    const grants = state.castTimingFlashGrants ?? [];
+    const lowered: ScenarioCastTimingFlashGrant[] = [];
+    for (let i = 0; i < grants.length; i++) {
+        const grant = grants[i];
+        const player =
+            grant.playerId === me.id
+                ? "me"
+                : grant.playerId === opp.id
+                  ? "opp"
+                  : undefined;
+        if (!player) {
+            dropped.push(
+                `castTimingFlashGrants: a grant to unseated player ${grant.playerId} cannot be expressed`
+            );
+            continue;
+        }
+        lowered.push(
+            grant.cardTypes
+                ? { player, cardTypes: [...grant.cardTypes] }
+                : { player }
+        );
+    }
+    if (lowered.length > 0) spec.castTimingFlashGrants = lowered;
+}
+
 /** Generic "top-level state residue" detector for `GameState`, the same
  *  shape as `reportCardResidue` one level up: any key present on `state`
  *  that isn't in `GAME_STATE_ALLOWLIST` is live state the spec has no field
@@ -6911,6 +7003,7 @@ export function specFromState(
     // registry and the two battlefields, neither of which the combat lowering
     // touches.
     lowerContinuousEffects(state, spec, dropped, me, opp);
+    lowerCastTimingFlashGrants(state, spec, dropped, me, opp);
     if (state.pendingCast) {
         dropped.push(
             `pendingCast: a spell payment is mid-flight — not lowered`
