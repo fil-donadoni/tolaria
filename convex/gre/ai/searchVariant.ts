@@ -705,10 +705,4 @@ export const LADDER_VARIANTS: Record<string, SearchVariant> = {
         name: "playbook-calibrated-scale-4",
         evalWeights: { playbookRootWeight: 4 },
     },
-    // The alternative measured beside it (issue #12048): the proposal
-    // decides only among root moves the search holds outcome-equal.
-    "playbook-near-tie": {
-        name: "playbook-near-tie",
-        evalWeights: { playbookNearTie: 1 },
-    },
 };

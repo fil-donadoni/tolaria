@@ -106,9 +106,7 @@ A measurement hands the curve to the search beside the entries:
 `must` tier, `BLADE_VERDICT_SEARCH_PLAYBOOK` and
 `BLADE_VERDICT_SEARCH_PLAYBOOK_CALIBRATION` for the verdict search. With no
 curve a proposal is read and pulls nothing. The variants are
-`playbook-calibrated-scale-<1|2|4>` (the pull at full confidence) and
-`playbook-near-tie` (the proposal decides only among moves the search holds
-equal).
+`playbook-calibrated-scale-<1|2|4>` (the pull at full confidence).
 
 **The curve names its store** (issue #12062): the file carries the digest of
 its store's entry ids (`entriesSha256`, SHA-256 of every id in ascending
