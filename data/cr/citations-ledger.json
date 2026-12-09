@@ -30630,6 +30630,7 @@
         {"id":"702.179f","line":"/** CR 702.179f — \"{X} less, where X is your speed\": `reduction` is","sites":1,"status":"confirmed","ruleHash":"218211e3ca7d2dbd"},
         {"id":"707.2","line":"// 707.2). A token born as a copy never had a true self — its","sites":1,"status":"baseline"},
         {"id":"605.1a","line":"* contribute, in canonical WUBRG order (CR 605.1a).","sites":1,"status":"baseline"},
+        {"id":"118.12a","line":"// CR 118.12a — a Lair's enter trigger: \"sacrifice it unless you return","sites":1,"status":"confirmed","ruleHash":"e1f1edde0930af02"},
         {"id":"120.3","line":"it(\"another creature's combat damage makes no Blood (CR 120.3 — source scope)\", () => {","sites":1,"status":"baseline"},
         {"id":"207.2c","line":"// CR 207.2c — an ability word is italic decoration at the head of an","sites":1,"status":"confirmed","ruleHash":"dff7fca2804dd90a"},
         {"id":"118.5","line":"* caster's back (CR 118.9 / 118.5): \"without paying its mana cost\" is an","sites":1,"status":"baseline"},
