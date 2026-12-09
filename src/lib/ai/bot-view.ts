@@ -334,17 +334,22 @@ function buildCastExileChoiceView(
     // rather than the whole graveyard. The bot's own graveyard is public and
     // carries real card ids, so the mana values are read off the registry.
     if (ec.minTotalManaValue !== undefined) {
-        // Cheapest first, ties on id — the order the server-side view
-        // (`castExileViewFor`'s `cheapestFirst`) hands the same chooser, so the
-        // live answer exiles the cards the search would have exiled.
-        const mvOf = new Map(
-            source
-                .filter((c): c is NonNullable<typeof c> => c !== null)
-                .map((c) => [c.id, graveyardCardManaValue(c)])
+        // Cheapest first, ties on definition id, then instance id — the order
+        // the server-side view (`castExileViewFor`'s `cheapestFirst`) hands
+        // the same chooser, so the live answer exiles the cards the search
+        // would have exiled.
+        const present = source.filter(
+            (c): c is NonNullable<typeof c> => c !== null
         );
+        const mvOf = new Map(
+            present.map((c) => [c.id, graveyardCardManaValue(c)])
+        );
+        const defIdOf = new Map(present.map((c) => [c.id, c.card.id ?? ""]));
         const ordered = [...candidateIds].sort(
             (a, b) =>
-                (mvOf.get(a) ?? 0) - (mvOf.get(b) ?? 0) || a.localeCompare(b)
+                (mvOf.get(a) ?? 0) - (mvOf.get(b) ?? 0) ||
+                (defIdOf.get(a) ?? "").localeCompare(defIdOf.get(b) ?? "") ||
+                a.localeCompare(b)
         );
         return {
             candidateIds: ordered,

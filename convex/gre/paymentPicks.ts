@@ -79,9 +79,22 @@ export function instanceManaValue(card: CardInstanceState): number {
     return manaValue(def?.manaCost);
 }
 
-/** Ascending mana value, ties broken on instance id — the conservative default
- *  ordering for every "which of my own cards pays this?" pick, and stable
- *  across runs (determinism is a hard requirement for the search). */
+/** The definition id an instance presents — the coordinate
+ *  `canonicalMoveKey` substitutes for its instance id. */
+function presentedDefinitionId(card: CardInstanceState): string {
+    return (card.card as { id?: string }).id ?? "";
+}
+
+/** Ascending mana value — the conservative default ordering for every "which
+ *  of my own cards pays this?" pick. Ties break on the DEFINITION id, then on
+ *  the instance id: an instance id is a per-world handle, so two builds of one
+ *  position (the live board and its scenario rebuild) number the same cards
+ *  differently, and an instance-id tie-break would order — and, when more
+ *  equal-mana-value cards are eligible than the cost takes, choose — different
+ *  cards in each (issue #11728). The instance id only separates copies of one
+ *  definition, which the canonical key already treats as interchangeable.
+ *  Total and stable within one build (determinism is a hard requirement for
+ *  the search). */
 export function cheapestFirst(
     cards: readonly CardInstanceState[]
 ): CardInstanceState[] {
@@ -90,6 +103,9 @@ export function cheapestFirst(
         .sort(
             (a, b) =>
                 instanceManaValue(a) - instanceManaValue(b) ||
+                presentedDefinitionId(a).localeCompare(
+                    presentedDefinitionId(b)
+                ) ||
                 a.id.localeCompare(b.id)
         );
 }
@@ -460,8 +476,8 @@ export function castExileViewFor(
     // card the grant can never make castable, so pure fodder — sits untouched
     // behind it. Mana value is the available proxy for that: lands and cheap
     // spells go first, the expensive cards the graveyard is being kept for go
-    // last. Ties break on instance id, so the order is still stable across runs
-    // (determinism is a hard requirement for the search).
+    // last. Ties break as `cheapestFirst` documents (definition id, then
+    // instance id), so the order is stable within a build and across builds.
     const candidateIds = cheapestFirst(
         source.filter((c) =>
             isExileCostEligible(c, ec.excludeInstanceId, ec.color)
