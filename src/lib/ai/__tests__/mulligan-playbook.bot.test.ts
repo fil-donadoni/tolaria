@@ -96,7 +96,7 @@ function liveWindow(hand: string[], bottomCount?: number): GameState {
 /** An entry judging `state`'s own spot: the candidate keyed `rightKey` is
  *  right. */
 function entryAt(state: GameState, rightKey: string): PlaybookEntry {
-    const hand = state.players[1].hand.map((c) => c.card.id);
+    const hand = state.players[1].hand.map((c) => c.card.id as string);
     const spot = mulliganSpotOfState(state, BOT, [
         { playerId: BOT, cardIds: hand },
     ]);
@@ -123,7 +123,7 @@ function entryAt(state: GameState, rightKey: string): PlaybookEntry {
 /** The reply the page hands the decision for `state`, from a store holding
  *  `entries` read at full pull. */
 function replyFor(state: GameState, entries: PlaybookEntry[]): PlaybookReply {
-    const hand = state.players[1].hand.map((c) => c.card.id);
+    const hand = state.players[1].hand.map((c) => c.card.id as string);
     const question = playbookQuestionOf({
         state: projectPublicState(state, 1, BOT),
         botId: BOT,

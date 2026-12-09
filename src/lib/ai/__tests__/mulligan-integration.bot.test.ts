@@ -25,6 +25,10 @@ import type { Phase } from "@convex/gre";
 import { decideBotAction } from "../brain";
 import { buildBotView, botActionToMove } from "../bot-view";
 import { executeMove, type MoveMutations } from "../executor";
+import {
+    PLAYBOOK_CONTRACT_VERSION,
+    PLAYBOOK_REFERENCE_METRIC,
+} from "@convex/gre/ai/playbook/contract";
 import { askPlaybook } from "../playbook-ask";
 import { realiseBotAction, type MulliganPlaybook } from "../realise";
 
@@ -292,6 +296,8 @@ describe("regression guard: bot never stalls in a mulligan window with the Playb
                 askPlaybook(
                     async () => ({
                         request: {
+                            contract: PLAYBOOK_CONTRACT_VERSION,
+                            metric: PLAYBOOK_REFERENCE_METRIC,
                             position: [],
                             candidates: [],
                             k: 5,
