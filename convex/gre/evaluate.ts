@@ -3095,6 +3095,21 @@ function pendingLoyaltyActivationsDelta(
     return sum;
 }
 
+/** Whether `playerId` has lost the game in `state` and the opponent has not:
+ *  `valueFromMargin`'s terminal reading, without its scale. A recorded
+ *  `gameOver` is authoritative (a draw is no loss, CR 104.4a); otherwise
+ *  CR 704.5a / 704.5c on the players, since the state-based actions may not
+ *  have run on a sandbox state yet. */
+export function hasLostGame(state: GameState, playerId: string): boolean {
+    if (state.gameOver) {
+        return !state.gameOver.isDraw && state.gameOver.loserId === playerId;
+    }
+    const me = state.players.find((p) => p.id === playerId);
+    const opp = state.players.find((p) => p.id !== playerId);
+    if (!me || !opp) return false;
+    return hasLostByLifeOrPoison(me) && !hasLostByLifeOrPoison(opp);
+}
+
 /** CR 704.5a / 704.5c — a player at 0 or less life, or with ten or more
  *  poison counters, has lost; the SBA may not have run on a sandbox state. */
 function hasLostByLifeOrPoison(player: PlayerState): boolean {

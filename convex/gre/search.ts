@@ -170,6 +170,7 @@ import {
     hasCastableInstant,
     hasCastableFlashPermanent,
     materialMargin,
+    hasLostGame,
     type PositionBreakdown,
 } from "./evaluate";
 import { describeMove } from "./describeMove";
@@ -6589,6 +6590,24 @@ function resolvedMarginDelta(
     botId: string,
     weights: EvalWeights
 ): number {
+    return resolvedMoveReading(state, move, botId, weights).delta;
+}
+
+/** `resolvedMarginDelta`'s probe, read twice: the margin change, and whether
+ *  the position it settles to has `botId` LOSING the game. The margin is
+ *  blind to the second — a sweep that kills three creatures reads as a gain
+ *  whatever it cost — so a caller ranking announcement variants reads both.
+ *
+ *  The loss is read the way the leaf does (`hasLostGame`). A cost is part of
+ *  the probe: CR 119.4 subtracts a life payment from the life total as the
+ *  move is applied, before anything resolves. A throw reads as no change and
+ *  no loss, as `resolvedMarginDelta` always has. */
+function resolvedMoveReading(
+    state: GameState,
+    move: Move,
+    botId: string,
+    weights: EvalWeights
+): { delta: number; moverLoses: boolean } {
     const before = materialMargin(state, botId, weights);
     const probe = cloneGameState(state);
     let settled: GameState;
@@ -6596,9 +6615,12 @@ function resolvedMarginDelta(
         applyMoveInSearch(probe, botId, move);
         settled = settleStackForBreakdown(probe, botId, weights);
     } catch {
-        return 0;
+        return { delta: 0, moverLoses: false };
     }
-    return materialMargin(settled, botId, weights) - before;
+    return {
+        delta: materialMargin(settled, botId, weights) - before,
+        moverLoses: hasLostGame(settled, botId),
+    };
 }
 
 /** What one answer to the head choice settles to, and WHERE the settle
@@ -7139,14 +7161,20 @@ function announcementCanSuspend(
  *  minus a dominating penalty per misdirected target slot. Compared only
  *  against other variants of the SAME announcement, so the absolute scale is
  *  irrelevant. Both terms are move-kind-agnostic, so this ranks an activated
- *  ability's target tuples exactly as it ranks a cast's. */
+ *  ability's target tuples exactly as it ranks a cast's.
+ *
+ *  `moverLoses` rides beside the score, never inside it: a variant whose cost
+ *  or resolution loses the mover the game (`resolvedMoveReading`) is ranked
+ *  below every sibling that does not, whatever its score — no material
+ *  payoff buys back the game (`variantOutranks`). */
 function castVariantScore(
     state: GameState,
     move: Move,
     botId: string,
     weights: EvalWeights
-): number {
-    const payoff = resolvedMarginDelta(state, move, botId, weights);
+): { score: number; moverLoses: boolean } {
+    const reading = resolvedMoveReading(state, move, botId, weights);
+    const payoff = reading.delta;
     // Issue #3194 — the third term, and the one the resolved payoff cannot
     // carry on its own. A variant whose whole reach is the MOVER's own side
     // (`reachesOnlyOwnSideThroughChoice`) and which cannot improve the mover's
@@ -7164,12 +7192,27 @@ function castVariantScore(
     // aimed at an opponent's lands stays a live candidate.
     const selfConfined =
         payoff <= 0 && reachesOnlyOwnSideThroughChoice(state, move, botId);
-    return (
-        payoff -
-        weights.misdirectionWeight *
-            (misdirectedTargetCount(state, move, botId) +
-                (selfConfined ? 1 : 0))
-    );
+    return {
+        score:
+            payoff -
+            weights.misdirectionWeight *
+                (misdirectedTargetCount(state, move, botId) +
+                    (selfConfined ? 1 : 0)),
+        moverLoses: reading.moverLoses,
+    };
+}
+
+/** Whether announcement variant `a` ranks above `b`: a variant that keeps the
+ *  mover in the game outranks one that loses it (CR 704.5a — a life payment
+ *  to 0 ends the game at the next state-based check, whatever the spell would
+ *  have killed), and only between two variants on the same side of that line
+ *  does the score decide. */
+function variantOutranks(
+    a: { score: number; moverLoses: boolean },
+    b: { score: number; moverLoses: boolean }
+): boolean {
+    if (a.moverLoses !== b.moverLoses) return !a.moverLoses;
+    return a.score > b.score;
 }
 
 /** Stand-in edges for `ref`'s sibling variants the root never opened (issue
@@ -7874,6 +7917,13 @@ export function selectRootMove(
     // lower-variance, lower-visit line. Because it fires ONLY among
     // outcome-equal siblings, a variant with REAL value out-rewards the field
     // and never reaches here.
+    //
+    // Outcome-equality is an ABSOLUTE band, so at a root whose best mean is
+    // already inside `outcomeEps` of zero a sibling that loses every rollout
+    // still qualifies — and the resolved margin, which counts what a pay-life
+    // sweep kills and not the life it cost, ranks it first. `variantOutranks`
+    // closes that: a sibling whose cost or resolution loses the mover the game
+    // never displaces one that does not.
     if (
         rootState &&
         botId &&
@@ -7909,7 +7959,10 @@ export function selectRootMove(
             ruleOn("self-harm-removal") &&
             selfHarmOf(best)?.rewardBlind === true;
         if (ruleOn("announcement-variant")) {
-            const scoreCache = new Map<Edge, number>();
+            const scoreCache = new Map<
+                Edge,
+                ReturnType<typeof castVariantScore>
+            >();
             const scoreOf = (e: Edge) => {
                 let s = scoreCache.get(e);
                 if (s === undefined) {
@@ -7958,7 +8011,7 @@ export function selectRootMove(
             }
             for (let i = 0; i < variants.length; i++) {
                 const edge = variants[i];
-                if (scoreOf(edge) > scoreOf(best)) {
+                if (variantOutranks(scoreOf(edge), scoreOf(best))) {
                     best = edge;
                     mechanism = "announcement-variant";
                     flipped = true;

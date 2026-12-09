@@ -26581,6 +26581,64 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #8271 — at 2 life, the sweep would kill the Bot.",
     },
     {
+        label: "life X: Toxic Deluge at a lost root sweeps the Elves, never pays to lethal for the Bears",
+        classification: {
+            kind: "conditional",
+            discriminant: { kind: "life", detail: "the Bot's life total" },
+        },
+        spec: {
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            life: {
+                me: 2,
+                opp: 20,
+            },
+            cards: [
+                {
+                    name: "Toxic Deluge",
+                    owner: "me",
+                    zone: "hand",
+                },
+                {
+                    name: "Swamp",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 3,
+                },
+                {
+                    name: "Grizzly Bears",
+                    owner: "opp",
+                    zone: "battlefield",
+                    count: 4,
+                },
+                {
+                    name: "Llanowar Elves",
+                    owner: "opp",
+                    zone: "battlefield",
+                    count: 2,
+                },
+            ],
+        },
+        bot: "me",
+        budget: {
+            iterations: 400,
+        },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            forbidden: [
+                {
+                    kind: "cast-spell",
+                    card: "Toxic Deluge",
+                    x: 2,
+                },
+            ],
+        },
+        note: "Issue #12078 — every line loses here, so the root's best mean sits inside `outcomeEps` of zero and `X = 2`, whose every rollout lost, counts as outcome-equal with the `X = 1` argmax. `announcement-variant` used to rank it first for the Bears it kills; a variant that loses the mover the game now never displaces one that does not.",
+    },
+    {
         label: "counterspell: Force of Will pitches against a lethal Lightning Bolt",
         classification: {
             kind: "absolute",
