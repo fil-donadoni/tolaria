@@ -164,6 +164,11 @@ export interface SmokeSourceSpec {
      *  permanent" reads the counters it left with, which the firing event
      *  carries. Present only with `onBattlefieldAtResolution: false`. */
     readonly departedTo?: PermanentLeftEvent["toZone"];
+    /** CR 113.6b — the ability functions from its card's OWN graveyard (an
+     *  ability activated from there, a trigger scanned there), so the card
+     *  sits in its owner's graveyard when the ability resolves. Present only
+     *  with `onBattlefieldAtResolution: false` and no `departedTo`. */
+    readonly resolvesFromGraveyard?: true;
 }
 
 /** Where a script is hosted, and — at an ability site — what its source is and
@@ -221,6 +226,28 @@ export function activatedAbilitySourceOnBattlefield(
         ability.activateFromGraveyard !== true &&
         ability.activateFromHand !== true
     );
+}
+
+/** CR 113.6b — an activated ability whose card is in its owner's graveyard
+ *  when it resolves: one activated from there (and not from a hand). */
+export function activatedAbilitySourceInGraveyard(
+    ability: Pick<
+        ActivatedAbility,
+        "activateFromGraveyard" | "activateFromHand"
+    >
+): boolean {
+    return (
+        ability.activateFromGraveyard === true &&
+        ability.activateFromHand !== true
+    );
+}
+
+/** CR 113.6b — a hand-authored triggered ability scanned in its card's own
+ *  graveyard (`zone: "graveyard"`), so that card sits there as it resolves. */
+export function triggeredAbilitySourceInGraveyard(
+    ability: Pick<TriggeredAbility, "zone">
+): boolean {
+    return ability.zone === "graveyard";
 }
 
 /** CR 603.10 / 608.2h — a HAND-AUTHORED triggered ability whose source
@@ -462,8 +489,15 @@ export function abilityHost(
      *  the ability (`triggeredAbilitySourceDeparture`). Implies the source
      *  is not on the battlefield at resolution, whatever the second
      *  argument says. */
-    departedTo?: PermanentLeftEvent["toZone"]
+    departedTo?: PermanentLeftEvent["toZone"],
+    /** The source's card resolves from its owner's graveyard
+     *  (`activatedAbilitySourceInGraveyard` /
+     *  `triggeredAbilitySourceInGraveyard`). Ignored for a source on the
+     *  battlefield or one whose departure fired the ability. Defaults to the
+     *  fail-closed `false`: the source's zone stays unmodelled. */
+    resolvesFromGraveyard = false
 ): SmokeHost {
+    const onBattlefield = onBattlefieldAtResolution && departedTo === undefined;
     return {
         site: "ability",
         xAnnounced,
@@ -487,9 +521,13 @@ export function abilityHost(
                 ? {}
                 : { toughness: definition.toughness }),
             ...hostColors(definition),
-            onBattlefieldAtResolution:
-                onBattlefieldAtResolution && departedTo === undefined,
+            onBattlefieldAtResolution: onBattlefield,
             ...(departedTo === undefined ? {} : { departedTo }),
+            ...(resolvesFromGraveyard &&
+            !onBattlefield &&
+            departedTo === undefined
+                ? { resolvesFromGraveyard: true as const }
+                : {}),
         },
     };
 }
@@ -1050,6 +1088,12 @@ interface Requirements {
     host: SmokeHost;
     /** An Op acts on `$source`: seed the source permanent. */
     sourceSubject: boolean;
+    /** The `moveZone` that moves `$source` itself (`analyseSourceMove`),
+     *  modelled only when nothing else reads the source (`settleSourceMove`). */
+    movedSource?: MoveZoneOp;
+    /** How many places in the whole script name `$source` (a ref or a
+     *  `$source.<field>` read), counted once before the Ops are analysed. */
+    sourceRefCount: number;
     /** The tap state an Op drives `$source` to. An untap seeds the source
      *  tapped, so the untap has an outcome to observe. */
     sourceTapAction?: "tap" | "untap";
@@ -1862,6 +1906,16 @@ function isSourceRef(selector: EffectObjectSelector): boolean {
 function seedableSource(req: Requirements): SmokeSourceSpec | undefined {
     if (req.host.site !== "ability") return undefined;
     return req.host.source.onBattlefieldAtResolution
+        ? req.host.source
+        : undefined;
+}
+
+/** The source spec of a host whose source's card resolves from its owner's
+ *  graveyard (`SmokeSourceSpec.resolvesFromGraveyard`); undefined for any
+ *  other host. */
+function graveyardSource(req: Requirements): SmokeSourceSpec | undefined {
+    if (req.host.site !== "ability") return undefined;
+    return req.host.source.resolvesFromGraveyard === true
         ? req.host.source
         : undefined;
 }
@@ -3603,6 +3657,7 @@ function analyseMoveZone(op: MoveZoneOp, req: Requirements): void {
         req.movedSlots.set(slot, op);
         return;
     }
+    if (analyseSourceMove(op, req)) return;
     if (analyseGraveyardExile(op, req)) return;
     const sweep = graveyardSweepPlan(op);
     if (sweep !== null) {
@@ -3616,6 +3671,114 @@ function analyseMoveZone(op: MoveZoneOp, req: Requirements): void {
         return;
     }
     skipBecause(req, MOVE_ZONE_SKIP.code, MOVE_ZONE_SKIP.reason);
+}
+
+/** The `$source` moves the canned run models, by the zone the source is in
+ *  at resolution: the fields each may carry and where it may go. A
+ *  battlefield source goes to its owner's hand or library through the
+ *  LTB-aware primitives (exile and the graveyard are `exile` / `sacrifice`);
+ *  a graveyard source returns to the battlefield or its owner's hand. `bind`
+ *  is left out: it names the moved object for a later Op, which would read a
+ *  new object (CR 400.7). Anything else (`entersAs`, `attachTo`,
+ *  `controller`, `attacking`) keeps the Op's skip. */
+const SOURCE_MOVE_SHAPES: Record<
+    "battlefield" | "graveyard",
+    {
+        readonly keys: readonly string[];
+        readonly to: ReadonlySet<MoveZoneOp["to"]>;
+    }
+> = {
+    battlefield: {
+        keys: ["target", "to", "position"],
+        to: new Set(["hand", "library", "library-top"]),
+    },
+    graveyard: {
+        keys: ["target", "to", "from", "tapped"],
+        to: new Set(["hand", "battlefield"]),
+    },
+};
+
+/** CR 400.7 — "return this card to its owner's hand", "put this artifact on
+ *  top of its owner's library", "return this card from your graveyard to the
+ *  battlefield": a `moveZone` of `$source` itself, at a host whose source
+ *  the canned run seeds — on the battlefield (`seedableSource`) or in its
+ *  owner's graveyard (`graveyardSource`). The assertion reads the card in
+ *  its destination. Whether anything else reads the moved source is settled
+ *  once the whole script is read (`settleSourceMove`). False for any other
+ *  form, which keeps `analyseMoveZone`'s own walk. */
+function analyseSourceMove(op: MoveZoneOp, req: Requirements): boolean {
+    if (!("target" in op) || typeof op.target !== "object") return false;
+    if (!("ref" in op.target) || !isSourceRef(op.target)) return false;
+    if (!holdsOnlyKeys(op.target, ["ref"])) return false;
+    const onBattlefield = seedableSource(req) !== undefined;
+    if (!onBattlefield && graveyardSource(req) === undefined) return false;
+    const shape =
+        SOURCE_MOVE_SHAPES[onBattlefield ? "battlefield" : "graveyard"];
+    if (!holdsOnlyKeys(op, shape.keys) || !shape.to.has(op.to)) return false;
+    const fields = op as {
+        position?: unknown;
+        from?: unknown;
+        tapped?: unknown;
+    };
+    // A literal slot or the bottom: the slot the assertion reads it at.
+    if (
+        fields.position !== undefined &&
+        (op.to !== "library" ||
+            (fields.position !== "bottom" &&
+                typeof fields.position !== "number"))
+    )
+        return false;
+    if (fields.from !== undefined && fields.from !== "graveyard") return false;
+    if (
+        fields.tapped !== undefined &&
+        (op.to !== "battlefield" || typeof fields.tapped !== "boolean")
+    )
+        return false;
+    // One stack item moves its source once; a second move of it follows a
+    // new object (CR 400.7).
+    if (req.movedSource !== undefined) return false;
+    req.movedSource = op;
+    if (onBattlefield) req.sourceSubject = true;
+    return true;
+}
+
+/**
+ * A `$source` move is modelled only where its prediction is a fact about the
+ * move alone: nothing else in the script names `$source` (an Op acting on it
+ * after the move would act on a new object, CR 400.7, which the canned
+ * prediction does not follow — and one before it is not this form's to
+ * prove), and no count set, sweep or hand count is sized on boards the moved
+ * card enters or leaves. Either case keeps the Op's own skip.
+ */
+function settleSourceMove(req: Requirements): void {
+    const op = req.movedSource;
+    if (op === undefined) return;
+    if (
+        req.sourceRefCount <= 1 &&
+        req.sweeps.length === 0 &&
+        req.countSets.length === 0 &&
+        req.handCounts.length === 0
+    )
+        return;
+    req.skips.push({
+        code: MOVE_ZONE_SKIP.code,
+        reason: MOVE_ZONE_SKIP.reason,
+        op,
+    });
+}
+
+/** How many places in `node` name the ability's source: a `$source` ref or a
+ *  `$source.<field>` read, at any depth. */
+function countSourceRefs(node: unknown): number {
+    if (typeof node === "string")
+        return node === "$source" || node.startsWith("$source.") ? 1 : 0;
+    if (Array.isArray(node))
+        return node.reduce<number>((n, child) => n + countSourceRefs(child), 0);
+    if (typeof node !== "object" || node === null) return 0;
+    return Object.values(node).reduce<number>(
+        (n, child) => n + countSourceRefs(child),
+        0
+    );
 }
 
 /** CR 400.7 — "exile all cards that are black or red from <a player's>
@@ -5845,6 +6008,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
     settleRandomPicks(req);
     settleHandCounts(req);
     settleSlotMoves(req);
+    settleSourceMove(req);
     if (req.skips.length > 0) return { skip: req.skips };
 
     // A permanent target lives on the OPPONENT's battlefield (so destroy/exile
@@ -6235,6 +6399,23 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
             })
         );
     }
+    // CR 113.6b — a source that resolves from its owner's graveyard and
+    // moves itself out of it is seeded there, the host card's own kind, under
+    // the id the stack item is pushed with. Only its move reads it
+    // (`settleSourceMove`), so nothing else sees the seeded card.
+    const graveyardSeed =
+        req.movedSource === undefined ? undefined : graveyardSource(req);
+    if (graveyardSeed !== undefined) {
+        sourcePermanentId = SOURCE_PERMANENT_ID;
+        p1Gy.push(
+            makeInstance(sourceCardId(graveyardSeed), {
+                id: SOURCE_PERMANENT_ID,
+                controllerId: CASTER_ID,
+                ownerId: CASTER_ID,
+                zone: "graveyard",
+            })
+        );
+    }
 
     // ADR 0049 — the object a trigger's firing event names: a filler creature
     // the caster controls, untapped (combat state is not what the run proves).
@@ -6392,7 +6573,7 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
             ? {}
             : {
                   sourcePermanentId,
-                  sourceSpec: source ?? departedSource(req)!,
+                  sourceSpec: source ?? graveyardSeed ?? departedSource(req)!,
               }),
         ...(departure === undefined ? {} : { triggerEvent: departure.event }),
         ...(req.readsChosenX ? { chosenX: SMOKE_CHOSEN_X } : {}),
@@ -9572,6 +9753,8 @@ const OP_ASSERTORS: AssertorTable = {
         if (exiled !== null) return exiled;
         const slotMove = slotMoveAssertion(op, scenario);
         if (slotMove !== null) return slotMove;
+        const sourceMove = sourceMoveAssertion(op, scenario);
+        if (sourceMove !== null) return sourceMove;
         const zoneMove = zonePickMoveAssertion(op, scenario);
         if (zoneMove !== null) return zoneMove;
         if (!("cards" in op) || !("ref" in op.cards)) return null;
@@ -10188,6 +10371,66 @@ function slotMoveAssertion(
     };
 }
 
+/** The library index a battlefield `$source` lands at (CR 401.1), in a
+ *  library of `size` cards counting it: the top when no slot is named, the
+ *  bottom for "bottom", else the 1-based slot, clamped to the bottom as the
+ *  primitive clamps it. */
+function sourceLibraryIndex(op: MoveZoneOp, size: number): number {
+    const position = (op as { position?: unknown }).position;
+    if (op.to === "library-top" || position === undefined) return 0;
+    if (position === "bottom") return size - 1;
+    return Math.min(Math.max(1, position as number), size) - 1;
+}
+
+/** CR 400.7 — the ability's own source leaves the zone it was seeded in (the
+ *  battlefield, or its owner's graveyard) for the destination the Op names:
+ *  its owner's hand, its owner's library at the slot named (the top for
+ *  `library-top`), or the battlefield under its owner's control — the
+ *  executor's default (CR 110.2) — tapped when it says so (CR 110.5b). The
+ *  executor keeps the instance id across the move. Null for any other form. */
+function sourceMoveAssertion(
+    op: MoveZoneOp,
+    scenario: Scenario
+): Assertion | null {
+    if (!("target" in op) || typeof op.target !== "object") return null;
+    if (!("ref" in op.target) || !isSourceRef(op.target)) return null;
+    const id = scenario.sourcePermanentId;
+    if (id === undefined) return null;
+    const from =
+        scenario.sourceSpec?.resolvesFromGraveyard === true
+            ? "graveyard"
+            : "battlefield";
+    const to = op.to;
+    const destination =
+        to === "library-top" ? "library" : (to as EffectMoveZone);
+    const tapped = (op as { tapped?: boolean }).tapped === true;
+    return {
+        label: `moveZone moves its source ${id} from the ${from} to ${to}`,
+        check: (post) => {
+            const stillThere = post.players.some((p) =>
+                p[from].some((c) => c.id === id)
+            );
+            const zone: readonly CardInstanceState[] = findPlayer(
+                post,
+                CASTER_ID
+            )[destination];
+            const index = zone.findIndex((c) => c.id === id);
+            const expected =
+                destination === "library"
+                    ? sourceLibraryIndex(op, zone.length)
+                    : index;
+            const arrived =
+                index >= 0 &&
+                index === expected &&
+                (!tapped || zone[index]!.isTapped === true);
+            return {
+                ok: arrived && !stillThere,
+                detail: `in ${from}=${stillThere} in ${CASTER_ID}'s ${destination} at ${index}${destination === "library" ? ` (expected ${expected})` : ""}${tapped ? ` tapped=${zone[index]?.isTapped}` : ""}`,
+            };
+        },
+    };
+}
+
 /** Op kinds the generator has an assertor for. With `SKIPPED_OP_KINDS` it
  *  partitions `EFFECT_OP_REGISTRY` — the coverage guard test keeps the two
  *  disjoint and their union equal to the registry. */
@@ -10342,6 +10585,7 @@ function planWith(
         announcedController
     );
     req.sourceSacrificeAdmitted = sacrificed !== null;
+    req.sourceRefCount = countSourceRefs(effects);
     for (let i = 0; i < effects.length; i++) {
         const op = effects[i];
         analyseOpFully(op, req);
@@ -10525,6 +10769,7 @@ function emptyRequirements(
         skips: [],
         host,
         sourceSubject: false,
+        sourceRefCount: 0,
         sourceCounterReads: new Set(),
         sourceCounterWrites: new Set(),
         mayPayAccepts: new Set(),

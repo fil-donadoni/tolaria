@@ -8,10 +8,12 @@
 import type { CardDefinition, EffectOp, TargetRequirement } from "../types";
 import {
     abilityHost,
+    activatedAbilitySourceInGraveyard,
     activatedAbilitySourceOnBattlefield,
     GRANTED_ABILITY_HOST,
     SPELL_HOST,
     triggeredAbilitySourceDeparture,
+    triggeredAbilitySourceInGraveyard,
     triggeredAbilitySourceOnBattlefield,
     type SmokeHost,
 } from "../../gre/effects/scenarioGenerator";
@@ -112,7 +114,10 @@ export function collectDslSites(cards: readonly CardDefinition[]): DslSite[] {
                 host: abilityHost(
                     card,
                     activatedAbilitySourceOnBattlefield(ability),
-                    true
+                    true,
+                    undefined,
+                    undefined,
+                    activatedAbilitySourceInGraveyard(ability)
                 ),
             })),
             ...(card.triggeredAbilities ?? []).map((ability) => ({
@@ -122,7 +127,8 @@ export function collectDslSites(cards: readonly CardDefinition[]): DslSite[] {
                     triggeredAbilitySourceOnBattlefield(ability),
                     false,
                     ability.event,
-                    triggeredAbilitySourceDeparture(ability, card)
+                    triggeredAbilitySourceDeparture(ability, card),
+                    triggeredAbilitySourceInGraveyard(ability)
                 ),
             })),
             // A GRANT template's source is whatever permanent received the
