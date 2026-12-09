@@ -32399,11 +32399,12 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             libraryCount: 20,
             cards: [
                 { name: "Plains", owner: "me", zone: "battlefield" },
-                // Listed before Ephemerate on purpose: the evoke pitch takes
-                // the cheapest white card, ties broken by instance id
-                // (`pickAlternativeHandCost`), so the Lions is the card
-                // exiled and Ephemerate stays in hand.
-                { name: "Savannah Lions", owner: "me", zone: "hand" },
+                // The evoke pitch takes the cheapest white card, mana-value
+                // ties broken by definition id (`pickAlternativeHandCost` →
+                // `cheapestFirst`): Mother of Runes' id sorts before
+                // Ephemerate's, so the Mother is the card exiled and
+                // Ephemerate stays in hand, whatever order the ids allocate.
+                { name: "Mother of Runes", owner: "me", zone: "hand" },
                 { name: "Solitude", owner: "me", zone: "hand" },
                 { name: "Ephemerate", owner: "me", zone: "hand" },
                 {
