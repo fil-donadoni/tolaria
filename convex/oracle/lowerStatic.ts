@@ -50,6 +50,7 @@ import { expandCipher } from "../cards/abilities/cipher";
 import { expandUndaunted } from "../cards/abilities/undaunted";
 import { expandMobilize } from "../cards/abilities/mobilize";
 import { expandModular } from "../cards/abilities/modular";
+import { expandSunburst } from "../cards/abilities/sunburst";
 import { expandUnleash } from "../cards/abilities/unleash";
 import { expandRiot } from "../cards/abilities/riot";
 import { expandExtort } from "../cards/abilities/extort";
@@ -348,21 +349,25 @@ const GRANT_PROBE: CardDefinition = {
  * which is what makes identity the honest test.
  */
 function expandKeywords(def: CardDefinition): CardDefinition {
-    return expandModular(
-        expandCipher(
-            expandDemonstrate(
-                expandChangeling(
-                    expandUndaunted(
-                        expandIngest(
-                            expandMobilize(
-                                expandAnnihilator(
-                                    expandHideaway(
-                                        expandFadingVanishing(
-                                            expandKeywordTriggers(
-                                                expandExtort(
-                                                    expandMentor(
-                                                        expandRiot(
-                                                            expandUnleash(def)
+    return expandSunburst(
+        expandModular(
+            expandCipher(
+                expandDemonstrate(
+                    expandChangeling(
+                        expandUndaunted(
+                            expandIngest(
+                                expandMobilize(
+                                    expandAnnihilator(
+                                        expandHideaway(
+                                            expandFadingVanishing(
+                                                expandKeywordTriggers(
+                                                    expandExtort(
+                                                        expandMentor(
+                                                            expandRiot(
+                                                                expandUnleash(
+                                                                    def
+                                                                )
+                                                            )
                                                         )
                                                     )
                                                 )
