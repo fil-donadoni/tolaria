@@ -745,6 +745,15 @@ export type CardSupertype =
     | "Snow"
     | "World";
 
+/** CR 205.4a — every supertype, the `CardSupertype` union as a value. */
+export const CARD_SUPERTYPES = [
+    "Basic",
+    "Legendary",
+    "Ongoing",
+    "Snow",
+    "World",
+] as const satisfies readonly CardSupertype[];
+
 /** Printed rarity of a card (CR 206). Rarity is a property of a *printing*,
  *  not of the underlying card — a card reprinted at a different rarity carries
  *  a different `rarity` on each `cardPrints` row. Restricted to the three classic

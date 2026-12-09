@@ -3,11 +3,18 @@ import type { ManaRestriction } from "./gre/types";
 import type {
     AnimateSpec,
     AnimateSpecWithPT,
+    CardSupertype,
     CardType,
     Color,
+    CopyExcept,
     ManaPersistence,
 } from "./cards/types";
-import { colors as ALL_COLORS, PERMANENT_TYPES } from "./cards/types";
+import {
+    colors as ALL_COLORS,
+    CARD_SUPERTYPES,
+    CARD_TYPES,
+    PERMANENT_TYPES,
+} from "./cards/types";
 import type { Duration } from "./gre/state";
 import type { CastModeMarkers } from "./gre/castCommit";
 import type {
@@ -103,6 +110,63 @@ export const scenarioAnimationValidator = v.object({
             ),
         })
     ),
+});
+
+/** CR 707.9b — the "except" clause a copy effect left on a copy: the engine's
+ *  own `CopyExcept` stamp, member for member, the FINAL copiable values the
+ *  clause produced (Reflection of Kiki-Jiki's "except it has haste",
+ *  Eternalize's "4/4 black Zombie with no mana cost"). Unions are spelled out
+ *  for the reason `scenarioAnimationValidator` gives: the inferred type must
+ *  assign to `CopyExcept` both ways, so a member added to the engine reds
+ *  `tsc` here. Battlefield only, and only beside `copyOf`. */
+export const scenarioCopyExceptValidator = v.object({
+    name: v.optional(v.string()),
+    basePower: v.optional(v.number()),
+    baseToughness: v.optional(v.number()),
+    colorOverride: v.optional(
+        v.array(
+            v.union(
+                v.literal("W"),
+                v.literal("U"),
+                v.literal("B"),
+                v.literal("R"),
+                v.literal("G"),
+                v.literal("C")
+            )
+        )
+    ),
+    additionalTypes: v.optional(
+        v.array(
+            v.union(
+                v.literal("Creature"),
+                v.literal("Planeswalker"),
+                v.literal("Instant"),
+                v.literal("Sorcery"),
+                v.literal("Artifact"),
+                v.literal("Enchantment"),
+                v.literal("Land"),
+                v.literal("Battle"),
+                v.literal("Kindred")
+            )
+        )
+    ),
+    additionalSubtypes: v.optional(v.array(v.string())),
+    additionalSupertypes: v.optional(
+        v.array(
+            v.union(
+                v.literal("Basic"),
+                v.literal("Legendary"),
+                v.literal("Ongoing"),
+                v.literal("Snow"),
+                v.literal("World")
+            )
+        )
+    ),
+    additionalStaticAbilities: v.optional(v.array(v.string())),
+    additionalActivatedAbilities: v.optional(
+        v.array(v.object({ sourceCardId: v.string(), abilityId: v.string() }))
+    ),
+    noManaCost: v.optional(v.boolean()),
 });
 
 /** A single card placement — mirrors the `cards[]` entry of
@@ -222,7 +286,13 @@ export const scenarioCardValidator = v.object({
     // of the step and untapped since is untapped with the flag FALSE, and one
     // untapped then tapped since is tapped with it TRUE. Battlefield only.
     startedTurnUntapped: v.optional(v.boolean()),
+    // CR 707.2 / 111.1 — with `token`, the token is CREATED AS a copy of
+    // `copyOf` (a token born a copy of a printed card has no token shape of
+    // its own to name); `name` then repeats the copied name and is not read.
     copyOf: v.optional(v.string()),
+    // CR 707.9b — the copy's "except" clause, applied with `copyOf`: see
+    // `scenarioCopyExceptValidator`.
+    copyExcept: v.optional(scenarioCopyExceptValidator),
     // CR 208.2 / 611.1 (issue #3459) — this permanent is ANIMATED: see
     // `scenarioAnimationValidator` above. Battlefield only.
     animated: v.optional(scenarioAnimationValidator),
@@ -1303,7 +1373,12 @@ export type ScenarioCard = {
      *  controller's untap step began? Read by "if ~ started the turn untapped"
      *  upkeep triggers. Battlefield only; not derivable from `tapped`. */
     startedTurnUntapped?: boolean;
+    /** CR 707.2 — the copied object this permanent presents. With `token`,
+     *  the token is created AS that copy (CR 111.1) and `name` is not read. */
     copyOf?: string;
+    /** CR 707.9b — the copy's "except" clause, applied with `copyOf`. See
+     *  the validator's own note. */
+    copyExcept?: CopyExcept;
     /** CR 208.2 / 611.1 (issue #3459) — the animate CALL this battlefield
      *  permanent is animated by, in the engine's OWN vocabulary: the field is
      *  typed `AnimateSpec` rather than a parallel shape, because a second
@@ -2264,6 +2339,51 @@ const ANIMATION_PHASES: readonly string[] = [
     "untap",
 ];
 
+/** CR 707.9b — the tolerant read of a `copyExcept` stamp: every member kept
+ *  only when well-typed, union members filtered against the engine's own
+ *  lists, and a stamp with nothing left is an absence (ADR 0044). */
+function normalizeCopyExcept(raw: unknown): CopyExcept | undefined {
+    if (!isRecord(raw)) return undefined;
+    const except: CopyExcept = {};
+    set(except, "name", pickString(raw.name));
+    set(except, "basePower", pickNumber(raw.basePower));
+    set(except, "baseToughness", pickNumber(raw.baseToughness));
+    const colorOverride = (pickStringArray(raw.colorOverride) ?? []).filter(
+        (color): color is Color =>
+            (ALL_COLORS as readonly string[]).includes(color)
+    );
+    if (colorOverride.length > 0) except.colorOverride = colorOverride;
+    const types = (pickStringArray(raw.additionalTypes) ?? []).filter(
+        (type): type is CardType =>
+            (CARD_TYPES as readonly string[]).includes(type)
+    );
+    if (types.length > 0) except.additionalTypes = types;
+    set(except, "additionalSubtypes", pickStringArray(raw.additionalSubtypes));
+    const supertypes = (pickStringArray(raw.additionalSupertypes) ?? []).filter(
+        (type): type is CardSupertype =>
+            (CARD_SUPERTYPES as readonly string[]).includes(type)
+    );
+    if (supertypes.length > 0) except.additionalSupertypes = supertypes;
+    set(
+        except,
+        "additionalStaticAbilities",
+        pickStringArray(raw.additionalStaticAbilities)
+    );
+    if (Array.isArray(raw.additionalActivatedAbilities)) {
+        const gained = raw.additionalActivatedAbilities.flatMap((entry) => {
+            if (!isRecord(entry)) return [];
+            const sourceCardId = pickString(entry.sourceCardId);
+            const abilityId = pickString(entry.abilityId);
+            return sourceCardId === undefined || abilityId === undefined
+                ? []
+                : [{ sourceCardId, abilityId }];
+        });
+        if (gained.length > 0) except.additionalActivatedAbilities = gained;
+    }
+    if (pickBoolean(raw.noManaCost) === true) except.noManaCost = true;
+    return Object.keys(except).length > 0 ? except : undefined;
+}
+
 const ZONES = ["hand", "battlefield", "library", "graveyard", "exile"] as const;
 
 function normalizeCard(raw: unknown): ScenarioCard | null {
@@ -2308,6 +2428,8 @@ function normalizeCard(raw: unknown): ScenarioCard | null {
     set(card, "tapTriggerCommitted", pickBoolean(raw.tapTriggerCommitted));
     set(card, "startedTurnUntapped", pickBoolean(raw.startedTurnUntapped));
     set(card, "copyOf", pickString(raw.copyOf));
+    const copyExcept = normalizeCopyExcept(raw.copyExcept);
+    if (copyExcept) card.copyExcept = copyExcept;
     // CR 208.2 / 611.1 (issue #3459) — the animate call, dropped whole when
     // malformed (see `normalizeAnimation`).
     const animated = normalizeAnimation(raw.animated);
@@ -3183,7 +3305,11 @@ export function collectUnresolvedCardNames(
     const unresolved = new Set<string>();
     for (const card of spec.cards) {
         if (card.token) {
-            if (!resolvesToken(card.name)) unresolved.add(card.name);
+            // CR 707.2 / 111.1 — a token created AS a copy is placed from
+            // `copyOf` (vouched for below); its `name` is not read.
+            if (!card.copyOf && !resolvesToken(card.name)) {
+                unresolved.add(card.name);
+            }
         } else if (!resolves(card.name)) {
             unresolved.add(card.name);
         }
