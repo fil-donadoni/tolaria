@@ -1,0 +1,368 @@
+# A flat reading of the Evaluation, measured on the real engine (issue #11980)
+
+> **Dated:** 2026-12-09, engine at `294126341` (base tip), bench at the head
+> of `feat/issue-11980`, on the development MacBook (Apple M1 Pro, 8 cores,
+> 16 GB, macOS 26.6.2) while it was also the pipeline's runner: load average
+> LOADS throughout. Node 24.21.0, Bun 1.3.9, Playwright 1.62.1 (Chromium
+> 151.0.7922.34, Firefox 153.0, WebKit 26.5). **Every number below is as of
+> that commit, that machine and that day.** Follow-up to
+> `wasm-probe-kernel.md` § 8 and § 9 question 2; the owner asked for this
+> slice on 2026-12-07 and rules on adoption (§ 8).
+
+**Question.** The WebAssembly note (issue #10471) measured on a reduced
+kernel that the evaluation step runs 3.2–5.2× faster over flat integer
+columns than over objects, in plain JavaScript, and named a flat reading of
+`evaluate` as the one in-place lever ADR 0183 allows. The engine's Evaluation
+is not the kernel's: sixteen terms and the open-position terms, several over
+the hand and the mana. What does a flat reading buy the real one, per
+evaluation and per whole iteration?
+
+**The decision rule, stated in the issue before the numbers.** The note
+recommends an adoption slice only if both hold; otherwise the object reading
+stays and the note says by how much it missed.
+
+1. A whole iteration on the field positions is at least **1.15×** faster
+   with the flat reading, at the median, in each of the three engines.
+2. The flat reading covers, with exact equality, the terms that make up at
+   least **four fifths** of the Evaluation's measured time.
+
+**Verdict up front.**
+
+1. **The Evaluation is 24–32% of an iteration** under today's rollout policy
+   (ADR 0184) on the field positions, and **29–51% of a probe**; the probes
+   are 56–74% of an iteration (§ 1). A FREE Evaluation would buy at most
+   1.32–1.47× per iteration. Clause 1's 1.15× asks the whole Evaluation,
+   column build included, to run 1.7–2.2× faster.
+2. **No term is a hotspot.** The costliest four — the mana base's two
+   aggregates (manaDevelopment, colorCoverage), the Danger Clock, the
+   battlefield body walk and the hand — are each at most a third of it on
+   any position, and the rest is a long tail (§ 2). Each of them is a cascade of the engine's own fail-closed
+   predicates (restriction, replacement, cost-modifier, granted-ability,
+   castability readers), not a loop over integers.
+3. **The prototype covers the Danger Clock and the player rows, with exact
+   equality on 1,477 evaluated states of 79 positions** (every field
+   position and 72 `must` entries, every term; the field states in the three
+   browsers too) — **22%
+   (3–31%) of the Evaluation**, against the 80% clause 2 asks (§ 3).
+4. **Measured: COVERED_EVAL_LINE.** Per iteration: ITER_LINE (§ 4).
+5. **The incremental arm** reuses the parent's Danger Clock whole on 28–40%
+   of probes and keeps 2–95% of the attack cells, by position; INCR_LINE
+   (§ 5).
+6. **Recommendation: the object reading stays.** Clause 1 missed by
+   CLAUSE1_MISS; clause 2 missed by 58 points of coverage (22% against 80%).
+   A flat reading that could meet clause 2 is a rewrite of most of
+   `evaluate.ts` and of the predicates it calls (§ 6, § 7).
+
+## The bench
+
+**Positions.** The issue asks for the bench's field positions. The four
+production rows of `rollout-policy-cost.md` § 1 are not in the repository
+(they hold real games, `field-position.mjs` pulls them read-only), and
+pulling them again reads the whole `gameStates` table in production. The
+field set here is the seven field-shaped positions the repository carries:
+the six anchor boards of `wasm-probe-kernel.md` (21, 26 and 30 permanents,
+two seeds each, the shape of the four production boards, lowered to real
+cards and built by the engine's scenario builder) and the wide board of issue
+#10755 (`positions/wide-board-issue-10755.json`, a Verdict's turn-21 board,
+30 permanents). `field:0`–`field:5` are the anchors in `boards.mjs`'s order,
+`field:6` the wide board. The `must` sample is every tenth entry of the tier
+(72 entries; 65 of them reach a probe).
+
+**What is evaluated.** One search per position at 20 iterations under today's
+rollout policy (the probe cut of ADR 0184 in place: three candidates per
+probing ply), seeded, so every engine searches the same tree. Every
+evaluation a probe makes is a candidate state; every seventh is kept, a
+clone, up to 40 per position, with the position its probe started from (its
+parent). Every per-evaluation reading below is made on those 40 states.
+
+**Three seams, none in the source tree** (`bundle.mjs`, patched at bundle
+time like the earlier prototypes):
+
+- the rollout seam of issue #10134 (`selectRolloutMove` wrapped);
+- an eval seam: `evaluateWithMargin` and `materialMargin` wrapped, so every
+  evaluation a search makes is timed, inside a probe or outside one; the
+  module's term functions left on a global;
+- the Danger Clock's functions left on a global.
+
+With no hook installed the bundle evaluates as the source does.
+
+**The arms** (`flat-eval.mjs`, `flat-eval-terms.mjs`):
+
+- **engine** — the engine's own `evaluate`.
+- **objects** — `playerTerms` and `valueFromMargin` written out once over the
+  module's own functions, term by term, so a term can be timed and swapped.
+  A copy, so it is checked first: it equals the engine on every state.
+- **flat** — integer columns filled from the object state once per
+  evaluation: per permanent (both seats) its seat, whether it is a creature
+  body (`isCreature` and not an expiring animated body), its power from the
+  evaluation's layer-7 pass, whether `evaluateAttackerKeywords` lets it
+  attack, infect, tapped; per player life, poison and energy. The covered
+  terms read the columns; every other term is the engine's. The build is
+  inside the arm's time.
+- **incremental** — the flat arm, with the parent's columns kept: a row
+  whose permanent kept its keyword line and the fields the attack test reads
+  keeps its attack cell, and when every Danger Clock input (rows, cells,
+  life, poison, active player) is the parent's, the parent's Danger Clock is
+  reused whole. The parent's own build is charged to the first probe of each
+  ply, never to later ones.
+
+**Equality before timing.** On every captured state the copy and each arm
+are compared with the engine's `evaluateBreakdown` (both seats, all 17
+terms, the margin) and `evaluate` (the value) with `Object.is`: exact, no
+tolerance. Any difference refuses the reading.
+
+**Reading.** Shares and the term profile need a fine clock, and a browser
+gives a Worker a coarse one (1 ms in Firefox and WebKit): they are read in
+Node (V8) and Bun (JavaScriptCore), each timer around one probe, one
+evaluation or one term. Times are read in the three browsers by the bench's
+method (`wasm-probe-kernel.md` § Method): each browser with the payload in a
+dedicated Worker, the three open together, every round visiting each
+browser, each position and each arm with the arm order rotating; the first
+round discarded. Per evaluation, a sample is as many sweeps of the 40 states
+as take 250 ms, calibrated once per browser, position and arm; per
+iteration, one search at 10 iterations, its probes' evaluations read by the
+arm (the evaluations outside probes stay the engine's). A cell is the median
+of ROUNDS measured rounds, a ratio the median of the per-round ratios, a
+range is over the seven positions; medians are nearest-rank (`stats.mjs`).
+
+## Results
+
+### 1. The probe's share and the Evaluation's, re-read first
+
+Median over the seven field positions, range in brackets; 20 iterations per
+search.
+
+| runtime   | probes, % of an iteration | Evaluation, % of a probe | Evaluation, % of an iteration | of it outside the probes, % of an iteration |
+| --------- | ------------------------- | ------------------------ | ----------------------------- | ------------------------------------------- |
+| Node (V8) | 66 (59–74)                | 39 (29–48)               | 30 (24–31)                    | 4 (2–5)                                     |
+| Bun (JSC) | 66 (56–74)                | 37 (29–51)               | 29 (24–32)                    | 4 (3–6)                                     |
+
+A probe makes one evaluation (1.00–1.03 per probe; a probe that reads at the
+pass horizon makes a second), and a probing ply probes three candidates
+(ADR 0184). The note of issue #10471 derived the probes at 62–73% of an
+iteration from a V8 profile of the four production boards under the policy
+before ADR 0184; measured here on the seven bench positions under ADR 0184,
+they are 56–74%. The cut reduced the candidates per ply, not the share: what
+it bought went to more probing plies per second, each still mostly probe.
+
+**The ceiling this sets.** The Evaluation is 24–32% of an iteration, so an
+Evaluation that cost nothing would buy 1 ÷ (1 − share) = **1.32–1.47×** per
+iteration. To buy clause 1's 1.15× the Evaluation must shed 13% of the
+iteration (1 − 1 ÷ 1.15): 41–54% of its own time, a factor of **1.7–2.2×**
+on the whole Evaluation, the column build paid out of it.
+
+### 2. The Evaluation term by term
+
+Share of the Evaluation's time, %, object reading, median over the seven
+positions and range. `body` is the battlefield walk that fills `permanents`
+and `creatures` together (one loop, the two terms interleaved, as the engine
+writes it); `aggregates` is `manaDevelopment` and `colorCoverage` (one call);
+`census` is the mana census both seats' mana terms share; `danger` the Danger
+Clock.
+
+TERMS_TABLE
+
+The order differs by position: on the six anchors the Danger Clock is 13–34%
+(their boards are mostly creatures), on the wide board 3–5% (its permanents
+are mostly lands and non-creatures, and its census and body walk are the
+costlier). One evaluation is 418–863 µs in Node and 383–681 µs in Bun with
+the term clock running.
+
+**Why no term is a loop.** The kernel's evaluation was arithmetic over a
+board of integers. The engine's four costliest terms are not:
+
+- `aggregates` asks, per hand and graveyard card, whether the mana base
+  covers its colours (`coversCostColors` with a cast probe) and, per
+  graveyard card, by which mechanism it is castable from there;
+- `body` asks of every permanent, before its body is priced, four standing
+  worths (a restriction source, a replacement, a cost modifier, a land's
+  non-mana abilities), each a fail-closed reader of the card's statics, and
+  prices a creature through `evaluateCreature`: layer-7 P/T without
+  temporary effects, `creatureValueRaw`, the restriction discount, the
+  quiet-grant and inert-keyword discounts, and the card's realised script
+  value;
+- `hand` prices each held card by the turns its owner's mana base needs to
+  cast it, through the census and the castability gates;
+- `danger` is the one quadratic term the kernel also has: every eligible
+  attacker against every eligible blocker, through the combat registry's
+  evasion rules.
+
+### 3. What the flat reading covers
+
+The flat arm reads `life`, `poison`, `energy` and the Danger Clock from its
+columns. The Danger Clock is the term the columns fit: its attackers are
+filtered and sorted on the power column instead of a layer-7 lookup per
+comparison, its blockers filtered on the body and tapped columns, its tally
+read from the power and infect columns. Its blocker test stays the engine's
+own `evaluateBlockerKeywords`, handed a `powerOf` that reads the column: the
+evasion rules (flying, reach, menace, landwalk, protection, shadow, …) are
+the combat registry's, and a bitmask copy of them would be a second rules
+engine to keep in step. A position whose pending returns restore a board
+reads the Danger Clock on the restored board, and there the term falls back
+to the engine's path; no captured state needed it.
+
+**Equality.** Exact on every state read:
+
+| where                     | positions                    | states | differing terms |
+| ------------------------- | ---------------------------- | ------ | --------------- |
+| Node, Bun                 | 7 field                      | 280    | 0               |
+| Node, Bun                 | 72 `must` (65 reach a probe) | 1,197  | 0               |
+| Chromium, Firefox, WebKit | 7 field                      | 280    | 0               |
+
+The Danger Clock is not zero on 209 of the 280 field states, so the check
+reads it.
+
+**Coverage, clause 2.** The covered terms are **22% (3–31%)** of the
+Evaluation's time in Node and 22% (5–34%) in Bun, per position. Every other
+term stays on the object path, with its share in § 2's table: the two
+aggregates (15–26%), the body walk (14–24%), the hand (10–23%), graveyard
+reach (4–10%), the census (3–16%), flexibility (2–5%), and a tail of small
+terms, each at most 5% on any position.
+
+### 4. Time per evaluation and per iteration, three engines
+
+µs per evaluation, median of the measured rounds; `engine` is the engine's
+own `evaluate`, `objects` the bench's copy of it.
+
+EVAL_TABLE
+
+µs per iteration (one search at 10 iterations, ms ÷ iterations completed):
+
+ITER_TABLE
+
+Ratios, median over the seven positions and range (above 1: the second arm
+is faster):
+
+RATIO_TABLE
+
+READ_RATIOS
+
+### 5. The incremental arm
+
+A probe evaluates the position one candidate move from its parent. Over the
+40 states of each position (Node; the counters are the same in every
+engine, the arithmetic is deterministic):
+
+INCR_TABLE
+
+- **The Danger Clock is untouched by 28–40% of probes**: a land, a
+  non-creature spell, a pass leaves every input as the parent had it, and
+  the parent's value is reused whole.
+- **The attack cells survive on the anchors with no static and are rebuilt
+  on the others** (2–11% kept on `field:2`, `field:4`, `field:6`): every
+  settle pass writes the granted keywords back onto each instance as a fresh
+  array (`syncLayer6`), so on a board with a lord or an anthem the keyword
+  line a row was built from is a different array in the probe even when its
+  contents are the same. Comparing contents instead of identity would cost
+  the walk the cell saves.
+- **Power is recomputed whole in every probe**: layer 7 reads the whole
+  board, so a row's power is the parent's only if no source of P/T moved,
+  which is the question the layer-7 pass answers by walking them.
+- The parent's columns are at hand in the bench because the parent is read
+  first. In the search the parent of a probing ply is the state the ply
+  plays from, which the policy does not evaluate before probing: the arm
+  pays one parent build per ply, charged to its first probe, and the
+  iteration figure includes it.
+
+INCR_TIME
+
+The incremental arm is a reading; it is outside the decision rule.
+
+### 6. The rule, clause by clause
+
+1. **A whole iteration at least 1.15× faster with the flat reading, at the
+   median, in each engine.** CLAUSE1_TEXT
+2. **The flat reading covers, with exact equality, terms making up at least
+   four fifths of the Evaluation's time.** Missed: the covered terms are
+   22% (3–31%) of it in V8 and 22% (5–34%) in JavaScriptCore, 58 points
+   short at the median, and short on every position. Equality is exact on
+   every term it covers.
+
+**Recommendation: no adoption slice; the object reading stays.** Both
+clauses miss, and § 1 bounds what any flat reading of the Evaluation alone
+can buy: 1.32–1.47× per iteration if it cost nothing. To clear clause 1 a
+flat Evaluation needs 1.7–2.2× on the whole of it, which means the body walk,
+the hand and the aggregates (together half of it) running several times
+faster, exact to the bit — and each of them is the engine's readers of the
+card's statics and scripts, not a loop over a board.
+
+## 7. What adoption would touch
+
+Counts at `294126341`, tests excluded.
+
+- **The terms that move with the prototype's columns**: 4 of 22 (the 17
+  per-seat `EvalTerms` and the five open-position terms of
+  `valueFromMargin`): `life`, `poison`, `energy` (whose object reading is
+  already a field read) and the Danger Clock. **18 stay**, among them three
+  of the four costliest.
+- **The Danger Clock's code**: `dangerClock` (3 call sites, 2 files) and
+  `predictUnblockedThreat` (3 call sites, 1 file) would read columns; the
+  blocker test `evaluateBlockerKeywords` (3 call sites, 3 files) and the
+  attack test `evaluateAttackerKeywords` (5 call sites, 5 files) would stay
+  the combat registry's.
+- **Where the columns would be built**: once per evaluation, beside the
+  layer-7 pass `evaluateWithMargin` opens (`beginLayer7Pass`, 11 calls in
+  `evaluate.ts`), so on the three entries that open one —
+  `evaluateWithMargin` (which `evaluate` calls), `materialMargin`,
+  `evaluateBreakdown` — and invalidated with the evaluation: nothing outlives
+  it, so nothing has to be invalidated. `evaluate.ts` itself is 4,228 lines,
+  80 functions, 56 import lines from 54 modules (27 under `ai/`).
+- **A flat reading of the rest** would put the same columns under
+  `getEffectivePT` (58 call sites in 21 files) and the keyword reads
+  (`staticAbilities.includes`, 78 sites under `convex/gre/`), and rewrite the
+  fail-closed readers the body walk and the hand call — the engine's data
+  model again, which § 8 of the WebAssembly note already counted.
+- **An incremental update across a probe** is within reach for the Danger
+  Clock (§ 5: a reuse test over the columns, a parent build per ply), and
+  not for power: a row's power is the parent's only when no P/T source
+  moved, and only the layer-7 walk knows. For the body walk, the hand and
+  the aggregates it would need each reader to declare what it read.
+
+## 8. For the owner
+
+By the rule, **no adoption slice**: the object reading stays. Questions:
+
+1. **Close the flat-evaluation question as measured**, with this note as its
+   record? Recommended: yes. The lever left inside the Evaluation is not its
+   data layout but its cost structure — the fail-closed readers each term
+   pays per permanent — and that is a profile-guided, term-by-term
+   optimisation of the engine (exact by construction, no second copy), a
+   different question from this one.
+2. **The WebAssembly note's § 9, questions 1 and 3**, never ruled (it closed
+   with its PR, § 9 still reading "Pending"): close the WebAssembly question
+   as measured, ADR 0183 unchanged, with a pointer from its "Engine rewrite"
+   section to that note? And nothing more for that bench to read (a Rust or
+   AssemblyScript arm, release Chrome and Safari, a phone)? Recommended: yes
+   to both; this note adds that on the real engine the Evaluation is under a
+   third of an iteration, so even a free one buys under 1.5×.
+
+## Not measured
+
+- **The four production field boards.** Not in the repository, and a fresh
+  pull reads the whole production `gameStates` table. The seven positions
+  here are field-SHAPED (the anchors match those boards' permanents, hands
+  and libraries; the wide board is a real Verdict's), not field-played.
+- **A flat reading of the body walk, the hand, the aggregates.** Not
+  attempted: each is a cascade of the engine's readers of statics and
+  scripts, and a column copy of them is the second engine this project has
+  ruled out (ADR 0000, ADR 0183).
+- **The shares in a browser.** A Worker's clock is too coarse to time one
+  evaluation (1 ms in Firefox and WebKit); the shares are V8's and
+  JavaScriptCore's in Node and Bun, Gecko has none.
+- **Devices.** One Apple-silicon laptop, under load. No phone, no x86.
+- **The field.** Every sample repeats the same 40 states, the best case for
+  every arm's compiler and cache.
+
+## Reproduce
+
+```bash
+B=docs/research/scripts/brain-bench
+node $B/run-flat-eval.mjs build /tmp/flat.js
+# shares, term profile, equality (field + must sample), incremental counters
+node $B/run-flat-eval.mjs local /tmp/flat.js /tmp/local-node.json
+bun  $B/run-flat-eval.mjs local /tmp/flat.js /tmp/local-bun.json
+# the arms in Chromium, Firefox and WebKit
+node $B/run-flat-eval.mjs browsers /tmp/flat.js /tmp/browsers.json --rounds 6 --sample-ms 250 --iterations 10
+# the tables above
+node $B/summarize-flat-eval.mjs /tmp/local-node.json /tmp/local-bun.json /tmp/browsers.json
+```
