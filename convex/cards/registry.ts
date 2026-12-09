@@ -53,6 +53,7 @@ import { expandMentor } from "./abilities/mentor";
 import { expandUnleash } from "./abilities/unleash";
 import { expandModular } from "./abilities/modular";
 import { expandSunburst } from "./abilities/sunburst";
+import { expandEquipmentAttachTokens } from "./abilities/equipment";
 import { expandRiot } from "./abilities/riot";
 import { expandExtort } from "./abilities/extort";
 import { expandChapterAbilities } from "./abilities/sagas";
@@ -808,15 +809,23 @@ export const expandDefinition = (base: CardDefinition): CardDefinition => {
     // counters and its dies trigger, reading only `staticAbilities`. Sunburst
     // (CR 702.44) expands from its bare string into its entry counters and the
     // mana-spent capture they count, reading `staticAbilities` and `types`.
-    const withKeywords = expandSunburst(
-        expandModular(
-            expandSuspend(
-                expandDemonstrate(
-                    expandUndaunted(
-                        expandIngest(
-                            expandExtort(
-                                expandMentor(
-                                    expandRiot(expandUnleash(expanded))
+    // Three Equipment keywords expand from their bare strings into the
+    // self-ETB create-and-attach trigger, reading `staticAbilities` and the
+    // existing triggers (issue #12103).
+    // Living weapon is CR 702.92a.
+    // For Mirrodin! is CR 702.163a.
+    // Job select is CR 702.182a.
+    const withKeywords = expandEquipmentAttachTokens(
+        expandSunburst(
+            expandModular(
+                expandSuspend(
+                    expandDemonstrate(
+                        expandUndaunted(
+                            expandIngest(
+                                expandExtort(
+                                    expandMentor(
+                                        expandRiot(expandUnleash(expanded))
+                                    )
                                 )
                             )
                         )
