@@ -239,7 +239,8 @@ const FLAT_READ = {
 };
 
 /** Whether every input of the Danger Clock is the parent's: same rows, same
- *  cells, same life and poison. The incremental arm then reuses its value. */
+ *  cells, the same keyword line (by identity) on every body, same life and
+ *  poison. The incremental arm then reuses its value. */
 function sameDangerInputs(a, b, activeA, activeB) {
     if (a.n !== b.n || activeA !== activeB) return false;
     for (let r = 0; r < a.n; r++) {
@@ -250,7 +251,8 @@ function sameDangerInputs(a, b, activeA, activeB) {
             a.power[r] !== b.power[r] ||
             a.attacks[r] !== b.attacks[r] ||
             a.infect[r] !== b.infect[r] ||
-            a.tapped[r] !== b.tapped[r]
+            a.tapped[r] !== b.tapped[r] ||
+            a.keyRef[r] !== b.keyRef[r]
         ) {
             return false;
         }
@@ -267,6 +269,13 @@ function sameDangerInputs(a, b, activeA, activeB) {
  *  probes every candidate from one parent, so the first probe pays for it. */
 const parentCache = new WeakMap();
 
+/** Drop `parent`'s cached reading. A rollout plays its plies on ONE state
+ *  object, mutated in place: the search's driver forgets it at every probing
+ *  ply, so a later ply never reads an earlier ply's columns. */
+export function forgetParent(parent) {
+    parentCache.delete(parent);
+}
+
 function parentReading(parent, playerId) {
     let bySeat = parentCache.get(parent);
     if (!bySeat) {
@@ -280,13 +289,19 @@ function parentReading(parent, playerId) {
         const saved = { ...counters };
         let cols = null;
         let danger = 0;
-        evaluateRead(parent, playerId, {
-            ...FLAT_READ,
-            danger: (c) => (danger = dangerFlat(c)),
-        }, undefined, (ctx) => {
-            ctx.columns = cols = buildColumns(parent, ctx.pass);
-            ctx.columns.pass = ctx.pass;
-        });
+        evaluateRead(
+            parent,
+            playerId,
+            {
+                ...FLAT_READ,
+                danger: (c) => (danger = dangerFlat(c)),
+            },
+            undefined,
+            (ctx) => {
+                ctx.columns = cols = buildColumns(parent, ctx.pass);
+                ctx.columns.pass = ctx.pass;
+            }
+        );
         Object.assign(counters, saved);
         row = { cols, danger, active: parent.activePlayerId };
         bySeat.set(playerId, row);

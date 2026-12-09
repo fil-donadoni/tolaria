@@ -17,7 +17,9 @@
 //   - equality: the copy and every arm against the engine's own breakdown,
 //     term by term, on every field position and every position of the `must`
 //     sample;
-//   - touched: the incremental arm's counters.
+//   - touched: the incremental arm's counters;
+//   - search equality: one whole search per field position and arm, every
+//     probe's evaluation read by the engine and the arm, differences counted.
 //
 // `browsers` opens Chromium, Firefox and WebKit (Playwright's builds,
 // headless), each with the payload in a dedicated Worker, and reads in
@@ -63,6 +65,7 @@ async function local(bundlePath, out) {
         terms: [],
         equality: [],
         touched: [],
+        searchEquality: [],
     };
     for (const id of field) {
         result.shares.push(F.shares(id, iterations));
@@ -75,6 +78,11 @@ async function local(bundlePath, out) {
         if (id.startsWith("field")) {
             result.terms.push(F.terms(id, 3));
             result.touched.push(F.touched(id));
+            for (const arm of ["flat", "incremental"]) {
+                result.searchEquality.push(
+                    F.iterationCheck(arm, id, iterations)
+                );
+            }
         }
     }
     const diffs = result.equality.filter(
@@ -125,7 +133,12 @@ async function open(name, type, bundle) {
     }, bundle + glue);
     const ask = (method, ...args) =>
         page.evaluate(([m, a]) => window.__ask(m, a), [method, args]);
-    return { name, ask, version: browser.version(), close: () => browser.close() };
+    return {
+        name,
+        ask,
+        version: browser.version(),
+        close: () => browser.close(),
+    };
 }
 
 async function browsers(bundlePath, out) {

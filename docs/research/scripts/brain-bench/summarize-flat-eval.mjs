@@ -19,7 +19,9 @@ const range = (xs, f = (x) => x) => {
 /** The terms the flat arm reads from its columns. */
 const COVERED = ["life", "poison", "energy", "danger"];
 
-console.log("## Shares (per runtime: median over the field positions, range)\n");
+console.log(
+    "## Shares (per runtime: median over the field positions, range)\n"
+);
 console.log(
     "| runtime | probes, % of an iteration | Evaluation, % of a probe | Evaluation, % of an iteration | of it outside probes, % of an iteration | evaluations per probe |"
 );
@@ -27,20 +29,28 @@ console.log("| --- | --- | --- | --- | --- | --- |");
 for (const L of locals) {
     const s = L.shares;
     console.log(
-        `| ${L.runtime} | ${range(s.map((x) => x.probeMs / x.ms), pct)} | ${range(
+        `| ${L.runtime} | ${range(
+            s.map((x) => x.probeMs / x.ms),
+            pct
+        )} | ${range(
             s.map((x) => x.evalInProbeMs / x.probeMs),
             pct
         )} | ${range(
             s.map((x) => (x.evalInProbeMs + x.evalOutMs) / x.ms),
             pct
-        )} | ${range(s.map((x) => x.evalOutMs / x.ms), pct)} | ${range(
+        )} | ${range(
+            s.map((x) => x.evalOutMs / x.ms),
+            pct
+        )} | ${range(
             s.map((x) => x.evalInProbe / x.probes),
             (v) => v.toFixed(2)
         )} |`
     );
 }
 
-console.log("\n## Terms (% of the Evaluation, median over the field positions)\n");
+console.log(
+    "\n## Terms (% of the Evaluation, median over the field positions)\n"
+);
 const names = Object.keys(locals[0].terms[0].share);
 const rows = names
     .map((k) => ({
@@ -49,7 +59,9 @@ const rows = names
         r: locals.map((L) => L.terms.map((t) => t.share[k])),
     }))
     .sort((a, b) => b.v[0] - a.v[0]);
-console.log(`| term | ${locals.map((L) => L.runtime).join(" | ")} | flat arm |`);
+console.log(
+    `| term | ${locals.map((L) => L.runtime).join(" | ")} | flat arm |`
+);
 console.log(`| --- | ${locals.map(() => "---").join(" | ")} | --- |`);
 for (const { k, r } of rows) {
     if (Math.max(...r.flat()) < 0.005) continue;
@@ -166,20 +178,26 @@ for (const kind of ["eval", "iteration"]) {
         kind === "eval"
             ? ["engine", "objects", "flat", "incremental"]
             : ["engine", "flat", "incremental"];
-    console.log(`\n### µs per ${kind === "eval" ? "evaluation" : "iteration"}\n`);
+    console.log(
+        `\n### µs per ${kind === "eval" ? "evaluation" : "iteration"}\n`
+    );
     console.log(
         `| position | ${engines
             .flatMap((e) => arms.map((a) => `${e} ${a}`))
             .join(" | ")} |`
     );
-    console.log(`| --- | ${engines.flatMap(() => arms.map(() => "---")).join(" | ")} |`);
+    console.log(
+        `| --- | ${engines.flatMap(() => arms.map(() => "---")).join(" | ")} |`
+    );
     for (const id of ids) {
         console.log(
             `| ${id} | ${engines
                 .flatMap((e) =>
                     arms.map((a) => {
                         const v = cell(e, id, kind, a);
-                        return v >= 1000 ? (v / 1000).toFixed(2) + " ms" : v.toFixed(0);
+                        return v >= 1000
+                            ? (v / 1000).toFixed(2) + " ms"
+                            : v.toFixed(0);
                     })
                 )
                 .join(" | ")} |`

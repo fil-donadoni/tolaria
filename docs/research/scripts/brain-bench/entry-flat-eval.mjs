@@ -20,6 +20,9 @@
 //                               (the copy), `flat`, `incremental`
 //   iteration(arm, id, iters)   one whole search with the probe's evaluation
 //                               read by `arm`, timed
+//   iterationCheck(arm, id, n)  the search of `iteration`, every probe's
+//                               evaluation read by the engine AND the arm,
+//                               the differences counted
 //   touched(id)                 the incremental arm's reading: what share of
 //                               the columns and terms a probe leaves as its
 //                               parent had them
@@ -35,10 +38,7 @@ import {
 } from "../../../../convex/gre/ai/blade/runner";
 import { seatPlayerId } from "../../../../convex/gre/ai/blade/matcher";
 import { cloneGameState } from "../../../../convex/gre/clone";
-import {
-    decidingPlayer,
-    searchWithTrace,
-} from "../../../../convex/gre/search";
+import { decidingPlayer, searchWithTrace } from "../../../../convex/gre/search";
 import { anchorSpec, buildBoards } from "./wasm-probe/boards.mjs";
 import wideBoard from "./positions/wide-board-issue-10755.json";
 import {
@@ -47,7 +47,7 @@ import {
     engineReading,
     evaluateRead,
 } from "./flat-eval-terms.mjs";
-import { ARMS, armReading, counters } from "./flat-eval.mjs";
+import { ARMS, armReading, counters, forgetParent } from "./flat-eval.mjs";
 
 const MUST = bladeScenariosForTier("must");
 /** Every tenth `must` entry: the sample the equality check reads. */
@@ -68,7 +68,10 @@ function fieldPositions() {
             botId: decidingPlayer(state) ?? state.activePlayerId,
         };
     });
-    const wide = buildBladeState({ label: wideBoard.label, spec: wideBoard.spec });
+    const wide = buildBladeState({
+        label: wideBoard.label,
+        spec: wideBoard.spec,
+    });
     fieldCache = [
         ...anchors,
         {
@@ -103,7 +106,10 @@ function positions() {
             ),
             hand: p.state.players.map((pl) => pl.hand.length),
         })),
-        must: MUST_SAMPLE.map((i) => ({ id: `must:${i}`, label: MUST[i].label })),
+        must: MUST_SAMPLE.map((i) => ({
+            id: `must:${i}`,
+            label: MUST[i].label,
+        })),
     };
 }
 
@@ -285,6 +291,7 @@ function iteration(arm, id, iterations) {
         __benchPolicy(inner, args) {
             depth++;
             parent = args[0];
+            forgetParent(parent);
             try {
                 return inner(...args);
             } finally {
@@ -292,13 +299,62 @@ function iteration(arm, id, iterations) {
             }
         },
         __benchEval(inner, args, kind) {
-            if (depth === 0 || kind !== "evaluate" || args[2] !== undefined && args[2] !== globalThis.__evalApi.DEFAULT_EVAL_WEIGHTS) {
+            if (
+                depth === 0 ||
+                kind !== "evaluate" ||
+                (args[2] !== undefined &&
+                    args[2] !== globalThis.__evalApi.DEFAULT_EVAL_WEIGHTS)
+            ) {
                 return inner(...args);
             }
             const r = armReading(arm, args[0], args[1], parent);
             return { value: r.value, margin: r.margin };
         },
     });
+}
+
+/** The same search as `iteration`, with every probe's evaluation read by
+ *  BOTH the engine and `arm`: the search plays on the engine's values, and
+ *  every evaluation where the arm's value or margin differs is counted. The
+ *  whole-search equality check of the arm `iteration` times. */
+function iterationCheck(arm, id, iterations) {
+    let depth = 0;
+    let parent = null;
+    let read = 0;
+    let differ = 0;
+    searchWith(id, iterations, {
+        __benchPolicy(inner, args) {
+            depth++;
+            parent = args[0];
+            forgetParent(parent);
+            try {
+                return inner(...args);
+            } finally {
+                depth--;
+            }
+        },
+        __benchEval(inner, args, kind) {
+            const ref = inner(...args);
+            if (
+                depth === 0 ||
+                kind !== "evaluate" ||
+                (args[2] !== undefined &&
+                    args[2] !== globalThis.__evalApi.DEFAULT_EVAL_WEIGHTS)
+            ) {
+                return ref;
+            }
+            const r = armReading(arm, args[0], args[1], parent);
+            read++;
+            if (
+                !Object.is(r.value, ref.value) ||
+                !Object.is(r.margin, ref.margin)
+            ) {
+                differ++;
+            }
+            return ref;
+        },
+    });
+    return { id, arm, read, differ };
 }
 
 /** The incremental arm's reading over the captured states: the share of
@@ -321,6 +377,7 @@ function touched(id) {
 
 globalThis.__flatEval = {
     touched,
+    iterationCheck,
     positions,
     shares,
     capture,
