@@ -225,8 +225,8 @@ meant to cover whatever a game can ask, so these cases must grow rare.
 bun run playbook:holes --store <entries.jsonl>[,…] [--records <records.jsonl>[,…]]
 ```
 
-- `--store`: the entries files the service loads (`playbook:export`, the
-  lowered Synthetic Verdicts).
+- `--store`: the entries file the service loads (`playbook:export`'s `--out`,
+  which holds the whole store).
 - `--records`: root decision records, one JSON object per line
   (`RootDecisionRecord`, `convex/gre/ai/decisionTelemetry.ts`); a record
   whose `playbook.uncovered` is set was refused.

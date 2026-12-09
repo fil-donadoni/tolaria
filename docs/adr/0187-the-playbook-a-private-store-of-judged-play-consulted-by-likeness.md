@@ -353,8 +353,8 @@ and the floor pass by construction.
    when the Generated Vector tells it apart from the entries that say the
    opposite. An entry with an opposing entry of another unit within ε is
    refused, whatever its source (`convex/gre/ai/playbook/separability.ts`).
-   Entry B opposes entry A when, asked A's own question, B supports none of
-   A's right moves. The gate is one pass over every entry offered to the
+   Entry B opposes entry A when, asked A's own question, B supports a
+   candidate and none it supports is one of A's right moves. The gate is one pass over every entry offered to the
    export, refused ones included, so its outcome does not depend on order. A
    `must` position is refused with all its variants; a game loses only the
    decision. The refusals are counted in a census, by the declared Minimal

@@ -233,7 +233,8 @@ export type SeparabilityCensus = {
 
 /** The census of what the gate refused: each refused judgement counted
  *  once, under its declared pair's Discriminant when its opponent is the
- *  pair's other half. */
+ *  pair's other half — by the judgement's nearest opponent, with every
+ *  writing of it. */
 export function separabilityCensus(
     separability: Pick<PlaybookSeparability, "epsilon" | "refused">,
     pairs: readonly DeclaredPair[]
@@ -244,12 +245,24 @@ export function separabilityCensus(
         discriminantOf.set(`${anchor}\n${half}`, discriminant);
         discriminantOf.set(`${half}\n${anchor}`, discriminant);
     }
-    const rows = new Map<string, SeparabilityCensusRow>();
-    const judgements = new Set<string>();
-    const sources = new Map<string, number>();
+    // A judgement is filed once, under its NEAREST opponent — the one the
+    // gate refused it by — whichever of its writings met it, so the census
+    // does not depend on the order entries were read in.
+    type Refused = PlaybookInseparable;
+    const nearestOf = new Map<string, Refused>();
     for (let i = 0; i < separability.refused.length; i++) {
         const r = separability.refused[i];
-        sources.set(r.source.kind, (sources.get(r.source.kind) ?? 0) + 1);
+        const seen = nearestOf.get(r.judgement);
+        if (
+            seen === undefined ||
+            r.opponent.distance < seen.opponent.distance ||
+            (r.opponent.distance === seen.opponent.distance &&
+                r.opponent.entryId < seen.opponent.entryId)
+        ) {
+            nearestOf.set(r.judgement, r);
+        }
+    }
+    const keyOf = (r: Refused): { key: string; declared: boolean } => {
         const bothMust =
             r.source.kind === "must-tier" &&
             r.opponent.source.kind === "must-tier";
@@ -258,19 +271,25 @@ export function separabilityCensus(
                   `${mustTierUnitOf(r.verdictId)}\n${mustTierUnitOf(r.opponent.verdictId)}`
               )
             : undefined;
-        const key =
-            discriminant ??
-            (bothMust
-                ? "undeclared"
-                : `${r.source.kind} × ${r.opponent.source.kind}`);
+        return {
+            key:
+                discriminant ??
+                (bothMust
+                    ? "undeclared"
+                    : `${r.source.kind} × ${r.opponent.source.kind}`),
+            declared: discriminant !== undefined,
+        };
+    };
+    const rows = new Map<string, SeparabilityCensusRow>();
+    const judgements = new Set<string>();
+    const sources = new Map<string, number>();
+    for (let i = 0; i < separability.refused.length; i++) {
+        const r = separability.refused[i];
+        sources.set(r.source.kind, (sources.get(r.source.kind) ?? 0) + 1);
+        const { key, declared } = keyOf(nearestOf.get(r.judgement) ?? r);
         let row = rows.get(key);
         if (!row) {
-            row = {
-                key,
-                declared: discriminant !== undefined,
-                judgements: 0,
-                entries: 0,
-            };
+            row = { key, declared, judgements: 0, entries: 0 };
             rows.set(key, row);
         }
         row.entries++;

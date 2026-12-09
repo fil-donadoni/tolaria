@@ -16,10 +16,16 @@
 // engine half re-checks each before lowering it. Without `--rulings` no
 // record is read: none reaches an export unmoderated.
 //
+// THE WHOLE STORE, GATED (issue #12172, ADR 0187 Amendment V). This export's
+// entries and the `--store` files (the lowered Synthetic Verdicts) are one
+// store. The separability gate refuses every entry the Generated Vector does
+// not tell apart from one that says the opposite, whatever its source, and
+// the output file holds every entry it admitted, the store files' included.
+//
 // THE CURVE (issue #12048, ADR 0187 Amendment III). Every export fits the
-// store's confidence → probability curve again, over its own entries plus the
-// `--store` files (the lowered Synthetic Verdicts), each entry asked back with
-// its game left out, and writes it beside the entries
+// admitted store's confidence → probability curve again, on its game
+// questions — each asked back against the whole store with its unit left out;
+// a must-tier entry is never asked — and writes it beside the entries
 // (`<out>.calibration.json`). No exam Verdict is read.
 //
 // THE MUST TIER (ADR 0187 Amendment III point 5). Every `must` blade

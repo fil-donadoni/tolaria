@@ -107,10 +107,12 @@ entry it cannot be told apart from:
     undeclared: 120 judgements, 430 entries
 ```
 
-**The census** counts each refused judgement once. A row named by a
-Discriminant kind holds the declared Minimal Pairs whose two halves refused
-each other; `undeclared` holds two `must` positions no pair links; any other
-row names the two sources, the refused one first. Each row is something the
+**The census** counts each refused judgement once, under its nearest
+opponent. A row named by a Discriminant kind holds the `must` judgements
+whose nearest opponent is the other half of their declared Minimal Pair;
+`undeclared` holds those refused by a `must` position no pair links them to;
+any other row names the two sources, the refused one first. A half is refused
+only if the other half opposes it in turn, which is the usual case. Each row is something the
 Generated Vector does not see. When a feature lands and a pair separates, the
 next export admits it with no other step.
 

@@ -209,4 +209,32 @@ describe("the census of what the vector does not see (issue #12172)", () => {
             },
         ]);
     });
+
+    it("files a judgement under its nearest opponent, whichever writing met it and in any order", () => {
+        // The anchor's own nearest opponent is an unlinked `must` position
+        // five away; its variant stands two from the declared half. The
+        // judgement is refused by the half, and filed under the pair.
+        const store = [
+            entry("anchor", 10, 0, MUST, "registry:anchor"),
+            entry("anchor-l", 18, 0, MUST, "registry:anchor ~variant:life"),
+            entry("half", 20, 1, MUST, "registry:half"),
+            entry("other", 5, 1, MUST, "registry:other"),
+        ];
+        const pairs = [
+            {
+                anchor: "registry:anchor",
+                half: "registry:half",
+                discriminant: "mana",
+            },
+        ];
+        const rowsOf = (entries: PlaybookEntry[]) =>
+            separabilityCensus(playbookSeparabilityGate(entries, 5), pairs)
+                .rows;
+        const expected = [
+            { key: "mana", declared: true, judgements: 2, entries: 3 },
+            { key: "undeclared", declared: false, judgements: 1, entries: 1 },
+        ];
+        expect(rowsOf(store)).toEqual(expected);
+        expect(rowsOf(store.slice().reverse())).toEqual(expected);
+    });
 });
