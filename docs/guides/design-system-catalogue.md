@@ -210,7 +210,7 @@ lowered, so paid debt cannot silently grow back.
 
 A component that asks the player something in a layer of its own: a census
 overlay (`GameDialog`, `DialogContent`, `SheetContent`, `ActionSheet`,
-`BottomSheet`, `AnchoredPicker`, `CommandDialog`), a `PopoverContent`, a
+`AnchoredPicker`, `CommandDialog`), a `PopoverContent`, a
 `ContextMenuContent`, or a literal `role="dialog"` / `role="menu"`.
 
 ### <a id="g-surface-form"></a>Surface form

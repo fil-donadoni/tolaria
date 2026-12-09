@@ -2,6 +2,7 @@ import { Hourglass } from "lucide-react";
 import type { CardInstance } from "~/types/game";
 import { isCreature } from "~/lib/card-utils";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
+import { Badge } from "@/components/ui/badge";
 
 /** CR 302.6 — persistent "this creature is summoning sick" marker.
  *
@@ -32,13 +33,14 @@ export default function SummoningSicknessBadge({
         <ControlTooltip
             label="Summoning sick — can't attack or use tap abilities this turn"
             trigger={
-                <div
+                <Badge
+                    variant="icon"
                     data-summoning-sick="true"
-                    className="absolute top-1 left-1 z-20 rounded-full bg-black/70 p-1 ring-1 ring-white/30 drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]"
+                    className="absolute top-1 left-1 z-20"
                     aria-label="Summoning sick"
                 >
-                    <Hourglass className="size-3 text-text-muted" />
-                </div>
+                    <Hourglass className="text-text-muted" />
+                </Badge>
             }
         />
     );

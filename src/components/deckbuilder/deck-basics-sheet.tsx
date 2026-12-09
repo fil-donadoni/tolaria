@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import BottomSheet from "~/components/ui/bottom-sheet";
+import { Sheet, SheetContent } from "~/components/ui/sheet";
 
 /**
  * The basic-lands BOTTOM SHEET (issue #2584, PRD #2405 slice 5).
@@ -14,9 +14,8 @@ import BottomSheet from "~/components/ui/bottom-sheet";
  * "tap the next card" flow the panel has to stay out of the way of. A tap on
  * the scrim closes it.
  *
- * The sheet MACHINERY (portal, scrim, title row, 70dvh cap, Escape) moved to
- * `ui/bottom-sheet.tsx` in issue #2585, when the filters needed the same shape
- * — one sheet primitive, two callers, rather than a third bespoke copy.
+ * The sheet MACHINERY (portal, scrim, grip, title row, height cap, Escape) is
+ * the shared sheet's bottom mode (`ui/sheet.tsx`, issue #11633).
  */
 export default function DeckBasicsSheet({
     open,
@@ -28,13 +27,14 @@ export default function DeckBasicsSheet({
     children: ReactNode;
 }) {
     return (
-        <BottomSheet
-            open={open}
-            onClose={onClose}
-            title="Basic lands"
-            marker="data-basics-sheet"
-        >
-            {children}
-        </BottomSheet>
+        <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
+            <SheetContent
+                side="bottom"
+                title="Basic lands"
+                data-basics-sheet=""
+            >
+                {children}
+            </SheetContent>
+        </Sheet>
     );
 }

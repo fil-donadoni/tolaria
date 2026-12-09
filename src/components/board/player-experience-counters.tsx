@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { ControlTooltip } from "~/components/ui/control-tooltip"; /** Experience counters badge shown under the player name in
  *  {@link PlayerNameplate}. CR 122.1 — "A counter is a marker placed on an
  *  object or player"; experience counters sit on the PLAYER, are never removed
@@ -28,13 +29,14 @@ export default function PlayerExperienceCounters({
         <ControlTooltip
             label={`${count} experience counter${count === 1 ? "" : "s"}`}
             trigger={
-                <div
-                    className={`${compact ? "" : "mt-0.5"} inline-flex items-center gap-1 type-secondary font-semibold leading-none text-accent`}
+                <Badge
+                    variant="count"
+                    className={`${compact ? "" : "mt-0.5"} text-accent`}
                     aria-label={`${count} experience counters`}
                 >
                     <ExperienceGlyph />
                     <span className="tabular-nums">{count}</span>
-                </div>
+                </Badge>
             }
         />
     );

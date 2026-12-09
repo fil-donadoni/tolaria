@@ -2,6 +2,7 @@ import type { LimitedEventView } from "~/hooks/useLimitedEvent";
 import { packSourceName } from "~/lib/limitedEventName";
 import { limitedDraftPackProgress } from "~/lib/limited/limitedEventHero";
 import { cn } from "~/lib/utils";
+import { Panel } from "@/components/ui/panel";
 
 const STATE_LABEL = {
     done: "Done",
@@ -20,9 +21,10 @@ export default function LimitedEventDraftProgress({
     pickCount: number | null;
 }) {
     return (
-        <section
+        <Panel
+            density="compact"
             data-testid="draft-progress"
-            className="flex flex-col gap-2 rounded-sm border border-border-subtle/40 bg-surface-elevated px-4 py-3"
+            className="flex flex-col gap-2"
         >
             <h3 className="text-xs font-semibold uppercase tracking-caps text-text-muted">
                 Draft progress
@@ -55,6 +57,6 @@ export default function LimitedEventDraftProgress({
                     </span>
                 </p>
             )}
-        </section>
+        </Panel>
     );
 }

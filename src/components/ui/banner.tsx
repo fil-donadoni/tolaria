@@ -2,12 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import { withSymbols } from "~/lib/oracle-text";
 
-export type BannerTone =
-    | "danger"
-    | "info"
-    | "prominent"
-    | "success"
-    | "neutral";
+export type BannerTone = "danger" | "info" | "prominent" | "success";
 
 /** v4 strips (ADR 0103 §5 / PRD #2721, issue #2723): every tone is the SAME
  *  quiet strip — surface fill, one hairline edge, body text at the normal
@@ -27,7 +22,6 @@ const TONE_EDGE: Record<BannerTone, string> = {
     info: "border-[var(--hairline)] border-l-[3px] border-l-info text-text",
     prominent: "border-[var(--hairline-strong)] font-medium text-text",
     success: "border-success/50 text-text",
-    neutral: "border-[var(--hairline)] text-text-muted",
 };
 
 /** The status dot's fill — the one place a banner is allowed to be loud. */
@@ -36,7 +30,6 @@ const TONE_DOT: Record<BannerTone, string> = {
     info: "bg-info-strong",
     prominent: "bg-accent",
     success: "bg-success-strong",
-    neutral: "bg-text-disabled",
 };
 
 /**
@@ -48,7 +41,7 @@ const TONE_DOT: Record<BannerTone, string> = {
  *   (e.g. "Incompleteness Notice").
  * - `tone="prominent"` — the heavier strip (active-game notice): a stronger
  *   hairline and a medium weight, not a thicker border and a wash.
- * - `tone="success"` / `"neutral"` — confirmations, quiet notes.
+ * - `tone="success"` — confirmations.
  *
  * A caller may still pass an `icon`; it replaces the dot rather than sitting
  * beside it, so a banner never shows two leading marks.

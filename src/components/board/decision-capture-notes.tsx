@@ -20,6 +20,7 @@ import {
 } from "~/lib/ai/human-decision-capture";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
+import { Panel } from "@/components/ui/panel";
 
 export default function DecisionCaptureNotes({
     gameId,
@@ -76,7 +77,7 @@ export default function DecisionCaptureNotes({
                 {open ? "Hide notes" : "Notes"}
             </Button>
             {open && (
-                <div className="flex flex-col gap-1.5 rounded-sm border border-border-strong bg-surface p-2">
+                <Panel density="compact" className="flex flex-col gap-1.5">
                     <p className="break-words text-text-muted">
                         {plan ? `Plan: ${plan.text}` : "No plan stated."}
                     </p>
@@ -130,7 +131,7 @@ export default function DecisionCaptureNotes({
                     ) : (
                         <p className="text-text-disabled">No decision open.</p>
                     )}
-                </div>
+                </Panel>
             )}
         </div>
     );

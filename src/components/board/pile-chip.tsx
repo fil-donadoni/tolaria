@@ -1,6 +1,6 @@
-import { V4_COUNT_BADGE } from "~/lib/board-chrome-v4";
 import { useArrowNodeHover } from "~/hooks/useArrowNodeHover";
 import { zonePileNodeId } from "~/lib/target-arrow-geometry";
+import { Badge } from "@/components/ui/badge";
 
 type PileChipProps = {
     /** Short zone label, e.g. "GY", "LIB", "EXL", "STACK". */
@@ -96,7 +96,7 @@ export default function PileChip({
             }
         >
             <span className="max-w-full truncate">{label}</span>
-            <span className={V4_COUNT_BADGE}>{count}</span>
+            <Badge variant="count">{count}</Badge>
         </button>
     );
 }

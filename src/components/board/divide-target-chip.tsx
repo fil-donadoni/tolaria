@@ -2,6 +2,7 @@ import CardImage from "../cards/card-image";
 import DivideTargetStepper from "./divide-target-stepper";
 import { useDivideBuffer } from "~/hooks/useDivideBuffer";
 import type { DivideTargetItem } from "~/hooks/useDivideTargets";
+import { Badge } from "@/components/ui/badge";
 
 /** One divide target inside the dialog (CR 601.2d): a mini card image for a
  *  permanent or a labelled face chip for a player, its assigned-share pip, and
@@ -43,9 +44,12 @@ export default function DivideTargetChip({ item }: { item: DivideTargetItem }) {
                     // that hue (ADR 0103 §3 — a signal token keeps its
                     // meaning, and this is the targeting signal, not a
                     // danger one).
-                    <div className="absolute -top-2 -left-2 z-10 min-w-6 h-6 px-1 rounded-full bg-signal-target-strong ring-2 ring-text text-surface-base text-sm font-bold flex items-center justify-center shadow-resting tabular-nums">
+                    <Badge
+                        variant="count"
+                        className="absolute -top-2 -left-2 z-10 border-signal-target-strong bg-signal-target-strong text-surface-base"
+                    >
                         {assigned}
-                    </div>
+                    </Badge>
                 )}
             </div>
             <DivideTargetStepper

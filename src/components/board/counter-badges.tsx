@@ -1,5 +1,6 @@
 import type { CardInstance } from "~/types/game";
 import { COUNTER_TONE_CLASS, getCounterDisplays } from "~/lib/counters";
+import { Badge } from "@/components/ui/badge";
 
 /** Counter icons (CR 122) stacked at the top-left of a battlefield card.
  *  Each badge shows the counter token and, when more than one, its count
@@ -12,15 +13,16 @@ export default function CounterBadges({ card }: { card: CardInstance }) {
     return (
         <div className="absolute top-1/2 left-1/2 -translate-1/2 flex flex-col items-start gap-0.5 pointer-events-none z-20">
             {counters.map((c) => (
-                <div
+                <Badge
                     key={c.type}
-                    className={`${COUNTER_TONE_CLASS[c.tone]} px-2 py-1 rounded-full text-sm font-bold leading-none flex flex-col items-center gap-0.5 drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]`}
+                    variant="count"
+                    className={`${COUNTER_TONE_CLASS[c.tone]} h-auto flex-col gap-0.5 py-1`}
                 >
                     <span>{c.short}</span>
                     {c.count > 1 && (
                         <span className="opacity-80">×{c.count}</span>
                     )}
-                </div>
+                </Badge>
             ))}
         </div>
     );

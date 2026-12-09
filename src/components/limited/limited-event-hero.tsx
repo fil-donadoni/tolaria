@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import type { LimitedEventView } from "~/hooks/useLimitedEvent";
 import type { LimitedEventHero } from "~/lib/limited/limitedEventHero";
 import LimitedRoundAction from "./limited-round-action";
+import { Panel } from "@/components/ui/panel";
 
 /** The next-action hero (PRD #5383, issue #5389): ONE large call to action for
  *  the phase and viewer, chosen by the pure `limitedEventHero` mapping. This
@@ -67,11 +68,13 @@ export default function LimitedEventHeroCard({
     const pairing = event.viewerPairing ?? null;
 
     return (
-        <section
+        <Panel
+            tone="accent"
+            density="compact"
             data-testid="event-hero"
             data-hero-phase={hero.phase}
             data-hero-role={hero.role}
-            className="flex flex-col items-start gap-3 rounded-panel border border-accent/40 bg-surface-elevated p-4"
+            className="flex flex-col items-start gap-3"
         >
             {cta.kind === "play" && pairing !== null ? (
                 <>
@@ -122,6 +125,6 @@ export default function LimitedEventHeroCard({
                 </Button>
             )}
             {hint && <p className="text-sm italic text-text-muted">{hint}</p>}
-        </section>
+        </Panel>
     );
 }

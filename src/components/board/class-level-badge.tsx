@@ -1,6 +1,7 @@
 import ManaSymbol from "~/components/cards/mana-symbol";
 import { getClassLevelDisplay } from "~/lib/class-levels";
 import type { CardInstance } from "~/types/game";
+import { Badge } from "@/components/ui/badge";
 
 /** Class level indicator (CR 716) for a Class enchantment on the battlefield:
  *  the level it is at now and, while there is one left, the cost printed on the
@@ -25,8 +26,9 @@ export default function ClassLevelBadge({ card }: { card: CardInstance }) {
     if (!display) return null;
 
     return (
-        <div
-            className="pointer-events-none absolute bottom-1 left-1 z-20 flex items-center gap-1 rounded-full bg-black/70 px-1.5 py-0.5 drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]"
+        <Badge
+            variant="count"
+            className="pointer-events-none absolute bottom-1 left-1 z-20"
             aria-label={
                 display.nextLevel === null
                     ? `Class level ${display.level}, maximum level`
@@ -34,12 +36,10 @@ export default function ClassLevelBadge({ card }: { card: CardInstance }) {
             }
             data-class-level={display.level}
         >
-            <span className="text-xs leading-none font-bold text-white">
-                Lv {display.level}
-            </span>
+            <span className="leading-none">Lv {display.level}</span>
             {display.nextLevel !== null && (
-                <span className="flex items-center gap-0.5 border-l border-white/30 pl-1 leading-none">
-                    <span className="type-secondary leading-none text-white/70">
+                <span className="flex items-center gap-0.5 border-l border-[var(--hairline-strong)] pl-1 leading-none">
+                    <span className="leading-none text-text-muted">
                         →{display.nextLevel}
                     </span>
                     {display.nextCostSymbols.map((symbol, index) => (
@@ -51,6 +51,6 @@ export default function ClassLevelBadge({ card }: { card: CardInstance }) {
                     ))}
                 </span>
             )}
-        </div>
+        </Badge>
     );
 }

@@ -469,7 +469,7 @@ no browser, no deployment, no network.
 **Two censused kinds.** A `route` is a `src/routes/**/*.route.tsx` module: a
 screen a user can stand on. An `overlay` is a component that paints a layer of
 its own — `GameDialog`, a shadcn `DialogContent`/`SheetContent`, `ActionSheet`,
-`BottomSheet`, `AnchoredPicker`, `CommandDialog`, or a literal `role="dialog"`.
+`AnchoredPicker`, `CommandDialog`, or a literal `role="dialog"`.
 Overlays are censused because their layout is a function of the VIEWPORT rather
 than of the page that opened them.
 

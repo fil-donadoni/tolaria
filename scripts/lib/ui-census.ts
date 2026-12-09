@@ -31,7 +31,7 @@ import { isRouteModulePath, isStaffOnlyRouteEntry } from "./ui-scope";
  *
  * `overlay` — a component that paints a layer of its OWN over the page:
  *   `GameDialog`, a shadcn `DialogContent`/`SheetContent`, `ActionSheet`,
- *   `BottomSheet`, `AnchoredPicker`, `CommandDialog`, or a literal
+ *   `AnchoredPicker`, `CommandDialog`, or a literal
  *   `role="dialog"`. These are censused because their layout is a function of
  *   the VIEWPORT rather than of the page that opened them — the failure shape
  *   is a body that outgrows a phone screen, a footer plate pushed off the
@@ -83,7 +83,6 @@ export const OVERLAY_PRIMITIVES = [
     "DialogContent",
     "SheetContent",
     "ActionSheet",
-    "BottomSheet",
     "AnchoredPicker",
     "CommandDialog",
 ] as const;
@@ -102,7 +101,6 @@ export const OVERLAY_PRIMITIVE_MODULES = new Set([
     "src/components/ui/dialog.tsx",
     "src/components/ui/sheet.tsx",
     "src/components/ui/action-sheet.tsx",
-    "src/components/ui/bottom-sheet.tsx",
     "src/components/ui/anchored-picker.tsx",
     "src/components/ui/command.tsx",
 ]);

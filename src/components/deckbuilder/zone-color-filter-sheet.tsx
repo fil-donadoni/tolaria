@@ -1,6 +1,6 @@
 import type { Color } from "@convex/cards/types";
 import { MANA_COLORS } from "@convex/gre/constants";
-import BottomSheet from "~/components/ui/bottom-sheet";
+import { Sheet, SheetContent } from "~/components/ui/sheet";
 import ManaSymbol from "~/components/cards/mana-symbol";
 import { cn } from "~/lib/utils";
 import { Button } from "~/components/ui/button";
@@ -28,36 +28,37 @@ export default function ZoneColorFilterSheet({
     zoneLabel,
 }: ZoneColorFilterSheetProps) {
     return (
-        <BottomSheet
-            open={open}
-            onClose={onClose}
-            title={`${zoneLabel} colour filter`}
-            marker="data-color-filter-sheet"
-        >
-            <div className="flex items-center justify-center gap-2 px-3 py-3">
-                {MANA_COLORS.map((color) => {
-                    const active = value.has(color);
-                    return (
-                        <Button
-                            variant="ghost"
-                            size="icon-large"
-                            key={color}
-                            type="button"
-                            onClick={() => onToggle(color)}
-                            className={cn(
-                                "text-text",
-                                active
-                                    ? "filter-chip-active"
-                                    : "filter-chip-inactive"
-                            )}
-                            aria-pressed={active}
-                            aria-label={`${zoneLabel} colour ${color}`}
-                        >
-                            <ManaSymbol symbol={color} className="size-6" />
-                        </Button>
-                    );
-                })}
-            </div>
-        </BottomSheet>
+        <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
+            <SheetContent
+                side="bottom"
+                title={`${zoneLabel} colour filter`}
+                data-color-filter-sheet=""
+            >
+                <div className="flex items-center justify-center gap-2 px-3 py-3">
+                    {MANA_COLORS.map((color) => {
+                        const active = value.has(color);
+                        return (
+                            <Button
+                                variant="ghost"
+                                size="icon-large"
+                                key={color}
+                                type="button"
+                                onClick={() => onToggle(color)}
+                                className={cn(
+                                    "text-text",
+                                    active
+                                        ? "filter-chip-active"
+                                        : "filter-chip-inactive"
+                                )}
+                                aria-pressed={active}
+                                aria-label={`${zoneLabel} colour ${color}`}
+                            >
+                                <ManaSymbol symbol={color} className="size-6" />
+                            </Button>
+                        );
+                    })}
+                </div>
+            </SheetContent>
+        </Sheet>
     );
 }

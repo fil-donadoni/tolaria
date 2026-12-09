@@ -2123,6 +2123,22 @@ const BOARD_DIALOG_SPECIMENS: readonly DialogSpecimen[] = [
         },
     },
     {
+        slug: "controller-phase-sheet",
+        module: "board/controller-phase-sheet.tsx",
+        label: "Turn phases (sheet)",
+        layer: "[data-phase-sheet]",
+        layerAssert: {
+            label: "sheet layer",
+            locator: { selector: "[data-phase-sheet]" },
+            check: "visible",
+        },
+        entry: {
+            label: "close phase list",
+            locator: { role: "button", name: "Close phase list" },
+            check: "reachable",
+        },
+    },
+    {
         slug: "convoke",
         cards: true,
         module: "board/convoke-creature-dialog.tsx",
@@ -3039,7 +3055,7 @@ async function pressBarAction(
 /** Wait for the layer a press opened, park the pointer off it, settle on it.
  *
  *  `name` is the layer's accessible name (a GameDialog's title, a
- *  BottomSheet's `aria-label`): given, the wait is on THAT dialog, so a
+ *  the bottom sheet's `aria-label`): given, the wait is on THAT dialog, so a
  *  different layer opening in its place is Unreachable rather than measured.
  *  The pointer moves for the reason `boardDialogSurface` gives: a dialog
  *  mounts centred, under the cursor the click left behind, and a card tile
@@ -3655,7 +3671,7 @@ export const SURFACES: readonly Surface[] = [
         id: "deck-builder-filters",
         // The card filters, open at measurement (issue #4421). VIEWPORT-SPLIT
         // by design (issue #2585), like `draft-pool-peek`: on a phone
-        // `DeckFiltersButton` opens its BottomSheet — the censused layer this
+        // `DeckFiltersButton` opens its bottom sheet — the censused layer this
         // row claims — and on anything roomier the same controls in an
         // anchored popover, which the census does not count. The claim is
         // therefore "measured where it exists", the granularity `mounts`

@@ -5,7 +5,8 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from "~/components/ui/popover";
-import BottomSheet from "~/components/ui/bottom-sheet";
+import { Badge } from "~/components/ui/badge";
+import { Sheet, SheetContent } from "~/components/ui/sheet";
 import { Button } from "~/components/ui/button";
 import { useSurfaceClass } from "~/hooks/useSurfaceClass";
 
@@ -69,12 +70,9 @@ export default function DeckFiltersButton({
                 Filters
             </span>
             {activeCount > 0 && (
-                <span
-                    data-filter-count=""
-                    className="ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 type-secondary font-semibold text-surface-base"
-                >
+                <Badge variant="count" data-filter-count="" className="ml-0.5">
                     {activeCount}
-                </span>
+                </Badge>
             )}
         </>
     );
@@ -98,31 +96,34 @@ export default function DeckFiltersButton({
                 >
                     {label}
                 </Button>
-                <BottomSheet
-                    open={sheetOpen}
-                    onClose={() => setSheetOpen(false)}
-                    title="Filters"
-                    marker="data-filters-sheet"
-                    footer={
-                        <div className="border-t border-[var(--hairline)] px-3 pt-2 pb-2">
-                            <Button
-                                size="large"
-                                type="button"
-                                variant="primary"
-                                onClick={() => setSheetOpen(false)}
-                                className="w-full"
-                            >
-                                {resultCount === null
-                                    ? "Pick a filter to see cards"
-                                    : `Show ${resultCount} ${
-                                          resultCount === 1 ? "card" : "cards"
-                                      }`}
-                            </Button>
-                        </div>
-                    }
-                >
-                    <div className="px-3 py-2">{panel}</div>
-                </BottomSheet>
+                <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+                    <SheetContent
+                        side="bottom"
+                        title="Filters"
+                        data-filters-sheet=""
+                        footer={
+                            <div className="border-t border-[var(--hairline)] px-3 pt-2 pb-2">
+                                <Button
+                                    size="large"
+                                    type="button"
+                                    variant="primary"
+                                    onClick={() => setSheetOpen(false)}
+                                    className="w-full"
+                                >
+                                    {resultCount === null
+                                        ? "Pick a filter to see cards"
+                                        : `Show ${resultCount} ${
+                                              resultCount === 1
+                                                  ? "card"
+                                                  : "cards"
+                                          }`}
+                                </Button>
+                            </div>
+                        }
+                    >
+                        <div className="px-3 py-2">{panel}</div>
+                    </SheetContent>
+                </Sheet>
             </>
         );
     }

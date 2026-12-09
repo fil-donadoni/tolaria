@@ -36,7 +36,7 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 }
 
 /** A modal is on screen. Used as a "someone else owns the keyboard" test: the
- *  Inspect Overlay, `ui/dialog.tsx` and `ui/bottom-sheet.tsx` all render
+ *  Inspect Overlay, `ui/dialog.tsx` and `ui/sheet.tsx` all render
  *  `role="dialog"`. */
 export function isDialogOpen(doc: Document = document): boolean {
     return doc.querySelector("[role=dialog]") !== null;

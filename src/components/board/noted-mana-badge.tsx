@@ -1,5 +1,6 @@
 import type { CardInstance } from "~/types/game";
 import ManaSymbol from "~/components/cards/mana-symbol";
+import { Badge } from "@/components/ui/badge";
 
 /** Noted-mana indicator (CR 106.10) for a mana-battery permanent — Jeweled
  *  Amulet / Ice Cauldron. Surfaces which mana type(s) and amount the artifact
@@ -15,17 +16,16 @@ export default function NotedManaBadge({ card }: { card: CardInstance }) {
     if (entries.length === 0) return null;
 
     return (
-        <div className="absolute bottom-1 left-1 flex items-center gap-0.5 rounded-full bg-black/70 px-1 py-0.5 pointer-events-none z-20 drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]">
+        <Badge
+            variant="count"
+            className="pointer-events-none absolute bottom-1 left-1 z-20 gap-0.5"
+        >
             {entries.map(([color, amount]) => (
                 <span key={color} className="flex items-center leading-none">
                     <ManaSymbol symbol={color} className="size-4" />
-                    {amount > 1 && (
-                        <span className="ml-0.5 text-xs font-bold text-white">
-                            {amount}
-                        </span>
-                    )}
+                    {amount > 1 && <span className="ml-0.5">{amount}</span>}
                 </span>
             ))}
-        </div>
+        </Badge>
     );
 }
