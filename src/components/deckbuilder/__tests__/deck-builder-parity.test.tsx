@@ -16,13 +16,7 @@
 // two Convex entry points — exactly as the pre-existing per-builder mount
 // tests mock them.
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
-import {
-    render,
-    cleanup,
-    fireEvent,
-    within,
-    screen,
-} from "@testing-library/react";
+import { render, cleanup, fireEvent, screen } from "@testing-library/react";
 import { DragDropManager } from "@dnd-kit/dom";
 import { dragOnto, installDndJsdomShims } from "./dragHarness";
 
@@ -81,6 +75,7 @@ vi.mock("@convex/_generated/api", () => {
 import DeckBuilder from "~/components/lobby/deck-builder/deck-builder";
 import PoolDeckBuilderForm from "../pool-deck-builder-form";
 import type { LobbyDeck } from "~/lib/deckTypes";
+import { getByHint } from "~/lib/__tests__/hint-queries";
 
 // Real registry ids — every column below is the Column Layout engine's real
 // answer for the real card, not a fixture's.
@@ -193,12 +188,13 @@ function maindeckColumnCount(container: HTMLElement): number {
 function cardsIn(container: HTMLElement, columnId: string): string[] {
     const column = container.querySelector(`[data-column="${columnId}"]`);
     if (!column) return [];
-    return [...column.querySelectorAll("[role=button][title]")].map((el) =>
-        el
-            .getAttribute("title")!
-            .replace(/^(Remove|Move|Add) /, "")
-            .replace(/ \(.*$/, "")
-            .replace(/ (to (Sideboard|Maindeck)|from the Sideboard)$/, "")
+    return [...column.querySelectorAll("[role=button][aria-description]")].map(
+        (el) =>
+            el
+                .getAttribute("aria-description")!
+                .replace(/^(Remove|Move|Add) /, "")
+                .replace(/ \(.*$/, "")
+                .replace(/ (to (Sideboard|Maindeck)|from the Sideboard)$/, "")
     );
 }
 
@@ -284,28 +280,26 @@ describe.each([constructed, limited])(
         });
 
         it("clicking a Maindeck card takes it out of the Maindeck", () => {
-            const { container, getByTitle } = wrapper.render();
+            const { container } = wrapper.render();
             expect(cardsIn(container, "mv:1")).toEqual(["Lightning Bolt"]);
-            fireEvent.click(getByTitle(wrapper.mainTile));
+            fireEvent.click(getByHint(document.body, wrapper.mainTile));
             // The Maindeck is now empty: no column left to read (issue #11656).
             expect(maindeckColumnCount(container)).toBe(0);
         });
 
         it("dragging a Maindeck card onto the Sideboard moves it out of the Maindeck and into the Sideboard", async () => {
             const manager = new DragDropManager();
-            const { container, getByTitle } = wrapper.render(manager);
+            const { container } = wrapper.render(manager);
 
             await dragOnto(
                 manager,
-                getByTitle(wrapper.mainTile),
+                getByHint(document.body, wrapper.mainTile),
                 paneOf(container, wrapper.sidePane)
             );
 
             expect(maindeckColumnCount(container)).toBe(0);
             expect(
-                within(paneOf(container, wrapper.sidePane)).getByTitle(
-                    wrapper.sideTile
-                )
+                getByHint(paneOf(container, wrapper.sidePane), wrapper.sideTile)
             ).toBeTruthy();
         });
 

@@ -42,7 +42,7 @@ export default function ManageYieldsRow({
                         aria-label={removeLabel}
                         onClick={onRemove}
                     >
-                        <XIcon aria-hidden className="h-4 w-4" />
+                        <XIcon aria-hidden className="size-4" />
                     </Button>
                 }
             />

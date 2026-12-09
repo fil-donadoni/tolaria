@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import { tryGetDefinition, FACE_DOWN_CARD_ID } from "@convex/cards";
 import { isFaceDownCard } from "~/lib/face-down";
 import { useTokenPrints } from "~/hooks/useTokenPrints";
@@ -301,7 +302,16 @@ export default function StackRow({
                                     : "flex gap-1 type-secondary leading-tight text-text-muted/60"
                             }
                         >
-                            <span aria-hidden>{line.chosen ? "▸" : "•"}</span>
+                            <span aria-hidden>
+                                {line.chosen ? (
+                                    <ChevronRight
+                                        aria-hidden
+                                        className="mt-0.5 size-3"
+                                    />
+                                ) : (
+                                    "•"
+                                )}
+                            </span>
                             <span className="min-w-0">
                                 {formatOracleText(line.oracleText)}
                             </span>

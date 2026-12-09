@@ -213,7 +213,7 @@ describe("rating dialog: reposition stack (issue #8909)", () => {
 
         fireEvent.click(
             within(dialog).getByRole("button", {
-                name: "← Back to Lightning Bolt",
+                name: "Back to Lightning Bolt",
             })
         );
         expect(
@@ -248,11 +248,11 @@ describe("rating dialog: reposition stack (issue #8909)", () => {
         );
         dialog = screen.getByRole("dialog");
         fireEvent.click(
-            within(dialog).getByRole("button", { name: "← Back to Sol Ring" })
+            within(dialog).getByRole("button", { name: "Back to Sol Ring" })
         );
         expect(
             within(screen.getByRole("dialog")).getByRole("button", {
-                name: "← Back to Lightning Bolt",
+                name: "Back to Lightning Bolt",
             })
         ).toBeTruthy();
     });
@@ -293,7 +293,7 @@ describe("rating dialog: frozen walk (issue #8909)", () => {
         }).then(() => {
             fireEvent.click(
                 within(screen.getByRole("dialog")).getByRole("button", {
-                    name: "Next →",
+                    name: "Next",
                 })
             );
             expect(
@@ -406,7 +406,7 @@ describe("rating dialog: keyboard and focus (issue #8909)", () => {
     it("Next hands no focus to a row behind the dialog", () => {
         render(<PickRatingsPage />);
         const dialog = openRow(tableOrder()[0]);
-        fireEvent.click(within(dialog).getByRole("button", { name: "Next →" }));
+        fireEvent.click(within(dialog).getByRole("button", { name: "Next" }));
         expect(document.activeElement?.id.startsWith("pick-rating-open-")).toBe(
             false
         );

@@ -6,9 +6,10 @@
 // gating on `entry.available` alone made the whole manual pool (~26k cards)
 // pointer-events-none, i.e. a manual deck could not be built at all.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, fireEvent, screen } from "@testing-library/react";
+import { render, fireEvent } from "@testing-library/react";
 import type { CardIndexEntry } from "../useCardSearch";
 import ResultCard from "../result-card";
+import { getByHint, queryByHint } from "~/lib/__tests__/hint-queries";
 
 // The printing picker's Card Prints query (issues #4117, #4122) is irrelevant
 // to the branches this file tests — never opened here, so it always skips,
@@ -71,7 +72,7 @@ describe("ResultCard availability gating", () => {
             />
         );
         expect(getByText("Unavailable")).toBeDefined();
-        expect(screen.queryByTitle(ADD_TILE)).toBeNull();
+        expect(queryByHint(document.body, ADD_TILE)).toBeNull();
     });
 
     it("keeps an Unavailable Card selectable when availability is not enforced (manual mode)", () => {
@@ -87,7 +88,7 @@ describe("ResultCard availability gating", () => {
             />
         );
         expect(queryByText("Not yet available")).toBeNull();
-        fireEvent.click(screen.getByTitle(ADD_TILE));
+        fireEvent.click(getByHint(document.body, ADD_TILE));
         expect(onAdd).toHaveBeenCalledWith(
             "print-1",
             "Sliver Queen",
@@ -108,7 +109,7 @@ describe("ResultCard availability gating", () => {
                     onPrefer={() => {}}
                 />
             );
-            fireEvent.click(screen.getByTitle(ADD_TILE));
+            fireEvent.click(getByHint(document.body, ADD_TILE));
             expect(onAdd).toHaveBeenCalledWith(
                 "print-1",
                 "Sliver Queen",
@@ -144,7 +145,7 @@ describe("ResultCard definitionId hand-off", () => {
                 onPrefer={() => {}}
             />
         );
-        fireEvent.click(screen.getByTitle(ADD_TILE));
+        fireEvent.click(getByHint(document.body, ADD_TILE));
         expect(onAdd).toHaveBeenCalledWith(
             "print-1",
             "Sliver Queen",
@@ -164,7 +165,7 @@ describe("ResultCard definitionId hand-off", () => {
                 onPrefer={() => {}}
             />
         );
-        fireEvent.click(screen.getByTitle(ADD_TILE));
+        fireEvent.click(getByHint(document.body, ADD_TILE));
         expect(onAdd).toHaveBeenCalledWith(
             "print-1",
             "Sliver Queen",
@@ -229,7 +230,7 @@ describe("ResultCard printing picker and preferred printing", () => {
             />
         );
         expect(getByTestId("card-image").dataset.printId).toBe("print-2");
-        fireEvent.click(screen.getByTitle(ADD_TILE));
+        fireEvent.click(getByHint(document.body, ADD_TILE));
         expect(onAdd).toHaveBeenCalledWith(
             "print-2",
             "Sliver Queen",
@@ -255,7 +256,7 @@ describe("ResultCard printing picker and preferred printing", () => {
                 />
             );
             expect(getByTestId("card-image").dataset.printId).toBe("print-1");
-            fireEvent.click(screen.getByTitle(ADD_TILE));
+            fireEvent.click(getByHint(document.body, ADD_TILE));
             expect(onAdd).toHaveBeenCalledWith(
                 "print-1",
                 "Sliver Queen",

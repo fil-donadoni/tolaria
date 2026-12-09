@@ -41,7 +41,7 @@ export default function ExertBadge({ card }: { card: CardInstance }) {
                     aria-label={pending ? "Exert pending" : "Exerted"}
                 >
                     <ChevronsDown
-                        className={`w-3 h-3 ${pending ? "text-text-muted" : "text-danger-strong"}`}
+                        className={`size-3 ${pending ? "text-text-muted" : "text-danger-strong"}`}
                     />
                 </div>
             }

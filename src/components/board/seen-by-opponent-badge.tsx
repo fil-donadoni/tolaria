@@ -17,7 +17,7 @@ export default function SeenByOpponentBadge() {
                     className="absolute top-1 left-1 z-30 rounded-full bg-black/70 p-1 ring-1 ring-white/30 drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]"
                     aria-label="An opponent knows this card"
                 >
-                    <Eye className="w-3.5 h-3.5 text-text" />
+                    <Eye className="size-3.5 text-text" />
                 </div>
             }
         />

@@ -123,7 +123,7 @@ export default function ControllerPod({
                     </span>
                 </div>
                 <ChevronRight
-                    className={`h-3.5 w-3.5 shrink-0 text-text-disabled transition-transform ${
+                    className={`size-3.5 shrink-0 text-text-disabled transition-transform ${
                         expanded ? "rotate-90" : ""
                     }`}
                     aria-hidden

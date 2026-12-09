@@ -41,7 +41,7 @@ export default function MinimizeChoiceButton({
                     aria-label="Minimize choice dialog"
                     className={className}
                 >
-                    <Minus className="h-4 w-4" />
+                    <Minus className="size-4" />
                 </Button>
             }
         />

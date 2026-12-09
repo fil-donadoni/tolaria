@@ -9,6 +9,7 @@ vi.mock("../card-preview", () => ({
 }));
 
 import CardTile, { type CardTileProps } from "../card-tile";
+import { getByHint } from "~/lib/__tests__/hint-queries";
 
 const BOLT_ID = "d573ef03-4730-45aa-93dd-e45ac1dbaf4a";
 
@@ -28,7 +29,7 @@ function renderTile(props: Partial<CardTileProps> = {}) {
     );
 }
 
-const tile = () => screen.getByTitle("Lightning Bolt");
+const tile = () => getByHint(document.body, "Lightning Bolt");
 
 describe("CardTile — the element follows the behaviour the caller supplies", () => {
     it("a draggable is a focusable role=button div; a click reaches the caller", () => {

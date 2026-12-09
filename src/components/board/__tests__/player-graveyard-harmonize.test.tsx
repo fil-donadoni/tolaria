@@ -102,7 +102,9 @@ describe("PlayerGraveyard harmonize cast affordance (CR 702.180)", () => {
     it("explains the reduction in the disabled tooltip", () => {
         renderHarmonize(makeHarmonizeCard([]), []);
         const btn = screen.getByRole("button", { name: "Harmonize" });
-        expect(btn.getAttribute("title")).toContain("harmonize cost");
+        expect(btn.getAttribute("aria-description")).toContain(
+            "harmonize cost"
+        );
     });
 
     it("with no untapped creature, announces at once with none", () => {

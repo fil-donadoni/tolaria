@@ -1,3 +1,4 @@
+import { ChevronUp, ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import DeckColumnPile, { type DeckPileTile } from "./deck-column-pile";
 import { splitBelowDropId } from "./deckZoneDrag";
@@ -73,9 +74,15 @@ export default function DeckSplitGrid<C extends DeckSplitGridColumn>({
             >
                 <span className="absolute inset-x-0 top-1/2 h-px bg-border-strong" />
                 <span className="relative z-10 flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-border-strong bg-surface-base px-2 py-0.5 type-label font-semibold text-text-muted">
-                    <span>▲ Creatures {creatureCount}</span>
+                    <span>
+                        <ChevronUp aria-hidden className="inline size-3" />{" "}
+                        Creatures {creatureCount}
+                    </span>
                     <span className="text-text-disabled">·</span>
-                    <span>▼ Non-creatures {otherCount}</span>
+                    <span>
+                        <ChevronDown aria-hidden className="inline size-3" />{" "}
+                        Non-creatures {otherCount}
+                    </span>
                 </span>
             </div>
             {columns.map(({ column, others }) => (

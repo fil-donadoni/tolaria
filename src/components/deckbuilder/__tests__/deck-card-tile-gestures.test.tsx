@@ -12,6 +12,7 @@ import { render, cleanup, fireEvent } from "@testing-library/react";
 import { DragDropProvider } from "@dnd-kit/react";
 import DeckCardTile from "../deck-card-tile";
 import type { CardDragData } from "~/components/lobby/deck-builder/dnd-types";
+import { getByHint } from "~/lib/__tests__/hint-queries";
 
 const BOLT_ID = "d573ef03-4730-45aa-93dd-e45ac1dbaf4a"; // Lightning Bolt
 
@@ -24,7 +25,7 @@ afterEach(cleanup);
 describe("DeckCardTile onDoubleClick (issue #2861)", () => {
     it("fires onDoubleClick when supplied", () => {
         const onDoubleClick = vi.fn();
-        const { getByTitle } = render(
+        render(
             <DragDropProvider>
                 <DeckCardTile
                     cardId={BOLT_ID}
@@ -36,12 +37,12 @@ describe("DeckCardTile onDoubleClick (issue #2861)", () => {
                 />
             </DragDropProvider>
         );
-        fireEvent.doubleClick(getByTitle("tile"));
+        fireEvent.doubleClick(getByHint(document.body, "tile"));
         expect(onDoubleClick).toHaveBeenCalledTimes(1);
     });
 
     it("binds no dblclick listener at all when onDoubleClick is absent — firing one is a no-op, never an error", () => {
-        const { getByTitle } = render(
+        render(
             <DragDropProvider>
                 <DeckCardTile
                     cardId={BOLT_ID}
@@ -52,6 +53,8 @@ describe("DeckCardTile onDoubleClick (issue #2861)", () => {
                 />
             </DragDropProvider>
         );
-        expect(() => fireEvent.doubleClick(getByTitle("tile"))).not.toThrow();
+        expect(() =>
+            fireEvent.doubleClick(getByHint(document.body, "tile"))
+        ).not.toThrow();
     });
 });

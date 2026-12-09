@@ -1,5 +1,5 @@
 import { useEffect, useState, type SyntheticEvent } from "react";
-import { Crosshair } from "lucide-react";
+import { Crosshair, ChevronRight } from "lucide-react";
 import type { Player, StackItem } from "~/types/game";
 import { stackTargetLines } from "~/lib/stack-target-line";
 import {
@@ -67,13 +67,11 @@ export default function StackRowTargets({
                 onClick={toggle}
                 className="flex cursor-pointer items-center gap-1 type-label font-semibold text-text-muted hover:text-text"
             >
-                <span
+                <ChevronRight
                     aria-hidden
-                    className="inline-block transition-transform"
+                    className="inline size-3 align-middle transition-transform"
                     style={{ transform: open ? "rotate(90deg)" : "none" }}
-                >
-                    ▸
-                </span>
+                />
                 Targets · {lines.length}
             </span>
             {open &&
@@ -104,7 +102,7 @@ export default function StackRowTargets({
                             <span className="flex items-center gap-1 type-secondary font-medium text-text">
                                 <Crosshair
                                     aria-hidden
-                                    className="size-[11px] shrink-0 text-accent-strong"
+                                    className="size-3 shrink-0 text-accent-strong"
                                 />
                                 <span className="truncate">{line.title}</span>
                             </span>

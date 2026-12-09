@@ -352,7 +352,7 @@ export default function GameDialog({
                                             : "right-3"
                                     )}
                                 >
-                                    <Minus className="h-4 w-4" />
+                                    <Minus className="size-4" />
                                 </button>
                             }
                         />

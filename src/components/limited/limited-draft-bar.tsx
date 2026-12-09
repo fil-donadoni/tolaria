@@ -110,12 +110,12 @@ export default function LimitedDraftBar({
                             >
                                 {pack.direction === 1 ? (
                                     <ArrowLeft
-                                        className="h-3 w-3"
+                                        className="size-3"
                                         aria-hidden="true"
                                     />
                                 ) : (
                                     <ArrowRight
-                                        className="h-3 w-3"
+                                        className="size-3"
                                         aria-hidden="true"
                                     />
                                 )}
@@ -186,7 +186,7 @@ export default function LimitedDraftBar({
                     aria-label="More"
                     className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] shrink-0 items-center justify-center rounded-sm transition duration-(--motion-fast) ease-(--motion-ease-standard) not-disabled:active:translate-y-px hover:text-parchment data-[state=open]:text-accent-strong short-viewport:min-h-[var(--control-h-xs)] short-viewport:min-w-[var(--control-h-xs)]"
                 >
-                    <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                    <MoreHorizontal className="size-4" aria-hidden="true" />
                 </PopoverTrigger>
                 <PopoverContent side="bottom" align="end" className="p-1">
                     <nav

@@ -36,7 +36,7 @@ export default function AppBottomNavMe() {
                 data-profile-entry
                 className="flex min-h-[var(--control-h-coarse)] flex-1 flex-col items-center justify-center gap-0.5 rounded-sm text-text-muted transition-colors hover:text-parchment data-[state=open]:text-accent-strong"
             >
-                <UserRound className="h-5 w-5" aria-hidden="true" />
+                <UserRound className="size-5" aria-hidden="true" />
                 <span className="type-label">Me</span>
             </PopoverTrigger>
             <PopoverContent

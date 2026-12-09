@@ -133,7 +133,7 @@ export function AuthForm() {
                                     ? "Welcome back to Tolaria."
                                     : "Pick a nickname — you can change it later."
                             }
-                            icon={<Swords className="h-6 w-6 text-accent" />}
+                            icon={<Swords className="size-5 text-accent" />}
                         />
                         <PanelBody>
                             <label className="flex flex-col gap-1.5">

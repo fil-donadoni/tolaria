@@ -29,6 +29,7 @@ import {
     chooseOption,
     cleanUpSelectLeftovers,
 } from "@/components/ui/__tests__/select-field.helper";
+import { getByHint, queryByHint } from "~/lib/__tests__/hint-queries";
 
 cleanUpSelectLeftovers();
 
@@ -291,13 +292,9 @@ describe("PoolDeckBuilderForm — draft column arrangement carry-over (issue #15
             '[data-column="mv:1"]'
         ) as HTMLElement;
         expect(mv6).toBeTruthy();
-        expect(
-            within(mv6).getByTitle(/Move Lightning Bolt to Sideboard/)
-        ).toBeTruthy();
+        expect(getByHint(mv6, /Move Lightning Bolt to Sideboard/)).toBeTruthy();
         // ...and it is NOT in its auto MV 1 column.
-        expect(
-            within(mv1).queryByTitle(/Move Lightning Bolt to Sideboard/)
-        ).toBeNull();
+        expect(queryByHint(mv1, /Move Lightning Bolt to Sideboard/)).toBeNull();
     });
 });
 
@@ -325,7 +322,7 @@ const THREE_BOLTS = [
 function tilesIn(pane: HTMLElement, columnId: string): HTMLElement[] {
     const column = pane.querySelector(`[data-column="${columnId}"]`);
     expect(column, `no column ${columnId} rendered`).toBeTruthy();
-    return [...column!.querySelectorAll("[role=button][title]")].map(
+    return [...column!.querySelectorAll("[role=button][aria-description]")].map(
         (el) => el as HTMLElement
     );
 }
@@ -620,10 +617,10 @@ describe("PoolDeckBuilderForm — a column drag persists under EVERY Grouping (i
     }
 
     it("under the default Mana-Value Grouping (the pre-#1624 path, unchanged)", async () => {
-        const { manager, container, getByTitle } = renderDraftSeat();
+        const { manager, container } = renderDraftSeat();
         await dragOnto(
             manager,
-            getByTitle(/Move Lightning Bolt to Sideboard/),
+            getByHint(document.body, /Move Lightning Bolt to Sideboard/),
             container.querySelector('[data-column="mv:6"]')!
         );
         expect(setColumnMock).toHaveBeenCalledWith({
@@ -634,12 +631,11 @@ describe("PoolDeckBuilderForm — a column drag persists under EVERY Grouping (i
     });
 
     it("under Grouping Colour — the drop target the control newly made reachable", async () => {
-        const { manager, container, getByTitle, getByLabelText } =
-            renderDraftSeat();
+        const { manager, container, getByLabelText } = renderDraftSeat();
         await chooseOption(getByLabelText("Maindeck grouping"), "Colour");
         await dragOnto(
             manager,
-            getByTitle(/Move Lightning Bolt to Sideboard/),
+            getByHint(document.body, /Move Lightning Bolt to Sideboard/),
             container.querySelector('[data-column="color:W"]')!
         );
         expect(setColumnMock).toHaveBeenCalledWith({
@@ -654,12 +650,11 @@ describe("PoolDeckBuilderForm — a column drag persists under EVERY Grouping (i
     // Column is the cross-column move available here (column placement is
     // player organisation, not a rules statement — issue #1573).
     it("under Grouping Type", async () => {
-        const { manager, container, getByTitle, getByLabelText } =
-            renderDraftSeat();
+        const { manager, container, getByLabelText } = renderDraftSeat();
         await chooseOption(getByLabelText("Maindeck grouping"), "Type");
         await dragOnto(
             manager,
-            getByTitle(/Move Lightning Bolt to Sideboard/),
+            getByHint(document.body, /Move Lightning Bolt to Sideboard/),
             container.querySelector('[data-column="type:lands"]')!
         );
         expect(setColumnMock).toHaveBeenCalledWith({
@@ -689,16 +684,18 @@ describe("PoolDeckBuilderForm — Grouping round-trip preserves the Pool Arrange
             />
         );
         expect(
-            within(container.querySelector('[data-column="mv:6"]')!).getByTitle(
+            getByHint(
+                container.querySelector('[data-column="mv:6"]')!,
                 /Move Lightning Bolt to Sideboard/
             )
         ).toBeTruthy();
 
         await chooseOption(getByLabelText("Maindeck grouping"), "Colour");
         expect(
-            within(
-                container.querySelector('[data-column="color:R"]')!
-            ).getByTitle(/Move Lightning Bolt to Sideboard/)
+            getByHint(
+                container.querySelector('[data-column="color:R"]')!,
+                /Move Lightning Bolt to Sideboard/
+            )
         ).toBeTruthy();
 
         await chooseOption(getByLabelText("Maindeck grouping"), "Mana Value");
@@ -708,12 +705,8 @@ describe("PoolDeckBuilderForm — Grouping round-trip preserves the Pool Arrange
         const mv1 = container.querySelector(
             '[data-column="mv:1"]'
         ) as HTMLElement;
-        expect(
-            within(mv6).getByTitle(/Move Lightning Bolt to Sideboard/)
-        ).toBeTruthy();
-        expect(
-            within(mv1).queryByTitle(/Move Lightning Bolt to Sideboard/)
-        ).toBeNull();
+        expect(getByHint(mv6, /Move Lightning Bolt to Sideboard/)).toBeTruthy();
+        expect(queryByHint(mv1, /Move Lightning Bolt to Sideboard/)).toBeNull();
     });
 });
 

@@ -85,7 +85,7 @@ export default function MinimizedChoiceIndicator({
                     <Keycap hotkey={HOTKEYS.collapsePrompt} />
                     to expand
                 </span>
-                <Maximize2 className="h-3.5 w-3.5 opacity-80" />
+                <Maximize2 className="size-3.5 opacity-80" />
             </Button>
         </div>
     );

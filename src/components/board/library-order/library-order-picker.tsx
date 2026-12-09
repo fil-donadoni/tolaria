@@ -796,7 +796,7 @@ export default function LibraryOrderPicker({
                                 variant="ghost"
                                 size="icon-large"
                             >
-                                <Minus className="h-4 w-4" />
+                                <Minus className="size-4" />
                             </Button>
                         }
                     />

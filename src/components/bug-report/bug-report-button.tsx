@@ -20,7 +20,7 @@ export default function BugReportButton({ className }: { className: string }) {
                     onClick={() => requestBugReport()}
                     className={className}
                 >
-                    <Bug className="h-4 w-4" aria-hidden />
+                    <Bug className="size-4" aria-hidden />
                 </button>
             }
         />

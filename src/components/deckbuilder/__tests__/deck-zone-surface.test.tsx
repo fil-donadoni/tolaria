@@ -20,6 +20,7 @@ import { resolveDeckZoneDragAction, zonePaneDropId } from "../deckZoneDrag";
 import DeckZoneSurface, {
     type DeckZoneSurfaceProps,
 } from "../deck-zone-surface";
+import { getAllByHint, getByHint } from "~/lib/__tests__/hint-queries";
 
 // Real registry ids — the engine resolves each card through the card registry.
 const BOLT = {
@@ -70,11 +71,12 @@ function columnLabels(container: HTMLElement): string[] {
 /** The card names in the column whose Column id is `columnId`. */
 function cardsIn(container: HTMLElement, columnId: string): string[] {
     const column = container.querySelector(`[data-column="${columnId}"]`)!;
-    return [...column.querySelectorAll("[role=button][title]")].map((el) =>
-        el
-            .getAttribute("title")!
-            .replace(/^Remove /, "")
-            .replace(/ \(.*$/, "")
+    return [...column.querySelectorAll("[role=button][aria-description]")].map(
+        (el) =>
+            el
+                .getAttribute("aria-description")!
+                .replace(/^Remove /, "")
+                .replace(/ \(.*$/, "")
     );
 }
 
@@ -210,8 +212,8 @@ describe("DeckZoneSurface — the Maindeck drop model (issue #1622)", () => {
 
     it("fires onCardClick with the clicked card", () => {
         const onCardClick = vi.fn();
-        const { getByTitle } = renderZone({ cards: [BOLT], onCardClick });
-        fireEvent.click(getByTitle(/Remove Lightning Bolt/));
+        renderZone({ cards: [BOLT], onCardClick });
+        fireEvent.click(getByHint(document.body, /Remove Lightning Bolt/));
         expect(onCardClick).toHaveBeenCalledWith(BOLT);
     });
 });
@@ -274,35 +276,38 @@ describe("DeckZoneSurface — the Sideboard drop model (issue #1622)", () => {
 // INDICATOR, which is a ring, not a button.
 describe("DeckZoneSurface — no per-card overlay buttons (issue #2584)", () => {
     it("renders no button inside a card tile — not the Featured picker, not `move to…`", () => {
-        const { getAllByTitle } = renderZone({
+        renderZone({
             cards: [BOLT, BOLT],
             featuredCardId: BOLT.cardId,
             onPin: () => {},
         });
-        for (const tile of getAllByTitle(/Remove Lightning Bolt/)) {
+        for (const tile of getAllByHint(
+            document.body,
+            /Remove Lightning Bolt/
+        )) {
             expect(tile.querySelectorAll("button")).toHaveLength(0);
             expect(tile.querySelectorAll("[role=button]")).toHaveLength(0);
         }
     });
 
     it("still marks the currently-featured card with its indicator ring", () => {
-        const { getByTitle } = renderZone({
+        renderZone({
             cards: [BOLT, PLAINS],
             featuredCardId: BOLT.cardId,
         });
-        const bolt = getByTitle(/Remove Lightning Bolt/);
-        const plains = getByTitle(/Remove Plains/);
+        const bolt = getByHint(document.body, /Remove Lightning Bolt/);
+        const plains = getByHint(document.body, /Remove Plains/);
         expect(bolt.querySelectorAll(".card-ring-selected")).toHaveLength(1);
         expect(plains.querySelectorAll(".card-ring-selected")).toHaveLength(0);
     });
 
     it("marks a tile with its Unattended Pick ring when isUnattended(card, pinKey) returns true (ADR 0095, issue #2271)", () => {
-        const { getByTitle } = renderZone({
+        renderZone({
             cards: [BOLT, PLAINS],
             isUnattended: (card) => card.cardId === BOLT.cardId,
         });
-        const bolt = getByTitle(/Remove Lightning Bolt/);
-        const plains = getByTitle(/Remove Plains/);
+        const bolt = getByHint(document.body, /Remove Lightning Bolt/);
+        const plains = getByHint(document.body, /Remove Plains/);
         expect(
             bolt.querySelector('[data-testid="unattended-pick-ring"]')
         ).not.toBeNull();
@@ -312,8 +317,8 @@ describe("DeckZoneSurface — no per-card overlay buttons (issue #2584)", () => 
     });
 
     it("marks no tile at all when isUnattended is absent (every non-draft-Pool caller)", () => {
-        const { getByTitle } = renderZone({ cards: [BOLT] });
-        const bolt = getByTitle(/Remove Lightning Bolt/);
+        renderZone({ cards: [BOLT] });
+        const bolt = getByHint(document.body, /Remove Lightning Bolt/);
         expect(
             bolt.querySelector('[data-testid="unattended-pick-ring"]')
         ).toBeNull();
@@ -322,13 +327,13 @@ describe("DeckZoneSurface — no per-card overlay buttons (issue #2584)", () => 
     it("a click SELECTS instead of moving once the host supplies onCardSelect (the touch path)", () => {
         const onCardClick = vi.fn();
         const onCardSelect = vi.fn();
-        const { getByTitle } = renderZone({
+        renderZone({
             cards: [BOLT],
             onCardClick,
             onCardSelect,
             onPin: () => {},
         });
-        fireEvent.click(getByTitle(/Remove Lightning Bolt/));
+        fireEvent.click(getByHint(document.body, /Remove Lightning Bolt/));
         expect(onCardClick).not.toHaveBeenCalled();
         expect(onCardSelect).toHaveBeenCalledTimes(1);
         const selection = onCardSelect.mock.calls[0][0];
@@ -351,13 +356,13 @@ describe("DeckZoneSurface — no per-card overlay buttons (issue #2584)", () => 
             id: "custom:removal",
             label: "Removal",
         });
-        const { getByTitle } = renderZone({
+        renderZone({
             cards: [BOLT],
             layout,
             onCardSelect,
             onPin: () => {},
         });
-        fireEvent.click(getByTitle(/Remove Lightning Bolt/));
+        fireEvent.click(getByHint(document.body, /Remove Lightning Bolt/));
 
         const labels = onCardSelect.mock.calls[0][0].columns.map(
             (c: { label: string }) => c.label
@@ -390,13 +395,13 @@ describe("DeckZoneSurface — no per-card overlay buttons (issue #2584)", () => 
         // B1 fixup this was the shape where the ENTIRE menu was dead: two
         // entries, both no-ops.
         const onCardSelect = vi.fn();
-        const { getByTitle } = renderZone({
+        renderZone({
             cards: [BOLT],
             layout: setGrouping(createColumnLayout(), "none"),
             onCardSelect,
             onPin: () => {},
         });
-        fireEvent.click(getByTitle(/Remove Lightning Bolt/));
+        fireEvent.click(getByHint(document.body, /Remove Lightning Bolt/));
         expect(onCardSelect.mock.calls[0][0].columns).toEqual([]);
     });
 
@@ -410,13 +415,13 @@ describe("DeckZoneSurface — no per-card overlay buttons (issue #2584)", () => 
             id: "custom:removal",
             label: "Removal",
         });
-        const { getByTitle } = renderZone({
+        renderZone({
             cards: [BOLT],
             layout,
             onCardSelect,
             onPin: () => {},
         });
-        fireEvent.click(getByTitle(/Remove Lightning Bolt/));
+        fireEvent.click(getByHint(document.body, /Remove Lightning Bolt/));
 
         const selection = onCardSelect.mock.calls[0][0];
         expect(selection.columns.length).toBeGreaterThan(0);
@@ -429,13 +434,13 @@ describe("DeckZoneSurface — no per-card overlay buttons (issue #2584)", () => 
 
     it("offers NO Columns on the `pane` drop model — the Sideboard has none to pin into", () => {
         const onCardSelect = vi.fn();
-        const { getByTitle } = renderZone({
+        renderZone({
             cards: [BOLT],
             dropModel: "pane",
             onCardSelect,
             onPin: () => {},
         });
-        fireEvent.click(getByTitle(/Remove Lightning Bolt/));
+        fireEvent.click(getByHint(document.body, /Remove Lightning Bolt/));
         expect(onCardSelect.mock.calls[0][0].columns).toEqual([]);
     });
 });
@@ -982,8 +987,8 @@ describe("DeckZoneSurface — narrow-screen refinements (issue #1633)", () => {
         // the drag sensor's own 250ms Delay constraint (PR #2333 review,
         // bundled finding 1) — the same class of bug `board-hand-card.tsx`'s
         // `allowHorizontalPan` fixes for the portrait hand (issue #1994).
-        const { getByTitle } = renderZone({ cards: [BOLT] });
-        const tile = getByTitle(/Remove Lightning Bolt/);
+        renderZone({ cards: [BOLT] });
+        const tile = getByHint(document.body, /Remove Lightning Bolt/);
         const classes = tile.className.split(/\s+/);
         expect(classes).toContain("touch-pan-x");
         expect(classes).not.toContain("touch-none");

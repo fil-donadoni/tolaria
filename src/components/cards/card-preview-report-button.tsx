@@ -29,7 +29,7 @@ export default function CardPreviewReportButton({
                     onClick={() => requestBugReport({ cardName, cardId })}
                     className="gap-1"
                 >
-                    <Bug className="h-3.5 w-3.5" aria-hidden />
+                    <Bug className="size-3.5" aria-hidden />
                     Report a problem
                 </Button>
             }

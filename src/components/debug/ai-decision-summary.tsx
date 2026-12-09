@@ -5,6 +5,7 @@
 // numbers. The box used to open on the numbers, which meant a tester could see
 // everything about a decision except what it was.
 
+import { Star } from "lucide-react";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
 import { useMemo, useState } from "react";
 import type { AiTraceRecord } from "~/lib/ai/trace-store";
@@ -47,7 +48,10 @@ export default function AiDecisionSummary({
                     400px phone sheet cuts exactly the half that says which
                     move was taken. */}
                 <span className="min-w-0 break-words font-medium text-text">
-                    <span className="text-signal-self">★ </span>
+                    <Star
+                        aria-label="Chosen"
+                        className="mr-1 inline size-3 fill-current text-signal-self"
+                    />
                     {trace.chosen}
                 </span>
                 {via !== "worker" && (

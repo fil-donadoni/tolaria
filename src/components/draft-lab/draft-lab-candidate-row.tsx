@@ -2,6 +2,7 @@
 // unreviewed-profile badge, and an expandable full term breakdown with
 // provenance. The chosen candidate starts expanded — the one decision the
 // seat actually made is the one worth reading first.
+import { Star } from "lucide-react";
 import { useState } from "react";
 import type { PickCandidateTrace } from "@convex/limited/botDrafter";
 import type { CardProfile } from "@convex/limited/cardProfilesCore";
@@ -35,7 +36,12 @@ export default function DraftLabCandidateRow({
                 className="flex w-full items-baseline justify-between gap-2 text-left"
             >
                 <span className="flex items-center gap-1.5 truncate text-text">
-                    {chosen && <span className="text-signal-self">★ </span>}
+                    {chosen && (
+                        <Star
+                            aria-label="Chosen"
+                            className="mr-1 inline size-3 fill-current text-signal-self"
+                        />
+                    )}
                     {cardName}
                     <DraftLabProfileBadge profile={profile} />
                 </span>

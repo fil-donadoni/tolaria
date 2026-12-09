@@ -27,7 +27,7 @@ export default function ZoneTargetCaption({
             <span className="font-semibold">#{position}</span>
             <Crosshair
                 aria-hidden
-                className="size-[10px] shrink-0 text-accent-strong"
+                className="size-3 shrink-0 text-accent-strong"
             />
             {sources.map(({ item, stackNumber }) => (
                 <ControlTooltip

@@ -51,8 +51,9 @@ function renderGrid(onClick = vi.fn()) {
 }
 
 const focusedTitle = () =>
-    (document.activeElement as HTMLElement | null)?.getAttribute("title") ??
-    null;
+    (document.activeElement as HTMLElement | null)?.getAttribute(
+        "aria-description"
+    ) ?? null;
 
 afterEach(cleanup);
 

@@ -1,7 +1,7 @@
 import { Button } from "~/components/ui/button";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation } from "convex/react";
-import { Minus } from "lucide-react";
+import { Minus, ArrowRight } from "lucide-react";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import type { PendingChoice, StackItem } from "~/types/game";
@@ -419,7 +419,7 @@ export default function TriggerOrderPrompt({
                                 variant="ghost"
                                 size="icon-large"
                             >
-                                <Minus className="h-4 w-4" />
+                                <Minus className="size-4" />
                             </Button>
                         }
                     />
@@ -507,7 +507,8 @@ export default function TriggerOrderPrompt({
                 </div>
 
                 <div className="flex items-center justify-end px-2 text-display text-lg tracking-widest text-accent">
-                    TOP OF STACK →
+                    TOP OF STACK
+                    <ArrowRight aria-hidden className="ml-2 size-4" />
                 </div>
 
                 <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">

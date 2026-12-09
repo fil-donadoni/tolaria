@@ -37,7 +37,7 @@ export default function SummoningSicknessBadge({
                     className="absolute top-1 left-1 z-20 rounded-full bg-black/70 p-1 ring-1 ring-white/30 drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]"
                     aria-label="Summoning sick"
                 >
-                    <Hourglass className="w-3 h-3 text-text-muted" />
+                    <Hourglass className="size-3 text-text-muted" />
                 </div>
             }
         />

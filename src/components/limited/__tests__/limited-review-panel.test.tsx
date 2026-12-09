@@ -163,7 +163,7 @@ describe("LimitedReviewPanel — a seat's Deck / Pick order tabs and zoom", () =
         const order = seatEl(0).querySelector("[data-slot=review-pick-order]")!;
         expect(
             [...order.querySelectorAll("li")].map((li) =>
-                li.getAttribute("title")
+                li.getAttribute("aria-description")
             )
         ).toEqual([
             "P1p1 — Lightning Bolt",

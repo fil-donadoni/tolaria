@@ -1,3 +1,4 @@
+import { Star } from "lucide-react";
 import { useMemo } from "react";
 import type { ZoneCard } from "~/types/game";
 import SelectField from "~/components/ui/select-field";
@@ -60,7 +61,7 @@ export default function DeckFeaturedSelect({
 
     return (
         <label className="flex items-center gap-2 text-sm">
-            <span className="type-label text-text-muted">★</span>
+            <Star aria-hidden className="size-3.5 text-text-muted" />
             {/* `short-viewport:h-7`: on the phone-landscape band the 44px
                 coarse-pointer rung re-opened a `ctrlsOcc` regression against
                 `SaveDeckBar`'s compact row (issue #2670). */}

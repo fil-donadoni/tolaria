@@ -17,7 +17,7 @@ export default function PauseMenuButton({ onOpen }: { onOpen: () => void }) {
                     onClick={onOpen}
                     aria-label="Open game menu"
                 >
-                    <Menu className="w-4 h-4" />
+                    <Menu className="size-4" />
                 </Button>
             }
         />

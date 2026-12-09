@@ -4,10 +4,15 @@
 // never a hand-built `{ Creature: 3, ... }` fixture: a fixture only proves
 // the component renders numbers you already typed twice.
 import { describe, it, expect } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { computeDeckStats } from "~/lib/deckStats";
 import type { DeckCard } from "~/types/game";
 import DeckStatsTypeBand from "../deck-stats-type-band";
+import {
+    getAllByHint,
+    getByHint,
+    queryByHint,
+} from "~/lib/__tests__/hint-queries";
 
 // Real registry ids.
 const GRIZZLY_BEARS = "ce2d603a-3231-4a8c-bf39-1617586ea870"; // {1}{G}, Creature
@@ -30,14 +35,12 @@ describe("DeckStatsTypeBand (issue #2586)", () => {
             name: "Card types, share of type tags",
         });
         expect(
-            within(band).getByTitle(`Artifact: ${stats.types.Artifact}`)
+            getByHint(band, `Artifact: ${stats.types.Artifact}`)
         ).toBeTruthy();
         expect(
-            within(band).getByTitle(`Creature: ${stats.types.Creature}`)
+            getByHint(band, `Creature: ${stats.types.Creature}`)
         ).toBeTruthy();
-        expect(
-            within(band).getByTitle(`Land: ${stats.types.Land}`)
-        ).toBeTruthy();
+        expect(getByHint(band, `Land: ${stats.types.Land}`)).toBeTruthy();
 
         // Legend mirrors the same three types + counts (dataviz skill: a
         // legend is mandatory once there are 2+ series, identity is never
@@ -64,15 +67,13 @@ describe("DeckStatsTypeBand (issue #2586)", () => {
         const band = screen.getByRole("group", {
             name: "Card types, share of type tags",
         });
-        expect(within(band).getByTitle(/^Artifact:/).className).toContain(
+        expect(getByHint(band, /^Artifact:/).className).toContain(
             "bg-chart-cat-1"
         );
-        expect(within(band).getByTitle(/^Creature:/).className).toContain(
+        expect(getByHint(band, /^Creature:/).className).toContain(
             "bg-chart-cat-3"
         );
-        expect(within(band).getByTitle(/^Land:/).className).toContain(
-            "bg-chart-cat-6"
-        );
+        expect(getByHint(band, /^Land:/).className).toContain("bg-chart-cat-6");
 
         // Legend swatches (the `<span>` dots) carry the SAME class as their
         // segment — colour identity travels with the entity, not just the
@@ -95,9 +96,9 @@ describe("DeckStatsTypeBand (issue #2586)", () => {
         const band = screen.getByRole("group", {
             name: "Card types, share of type tags",
         });
-        const titles = within(band)
-            .getAllByTitle(/^(Creature|Land): \d+$/)
-            .map((el) => el.getAttribute("title"));
+        const titles = getAllByHint(band, /^(Creature|Land): \d+$/).map((el) =>
+            el.getAttribute("aria-description")
+        );
         expect(titles).toEqual(["Creature: 1", "Land: 2"]);
     });
 
@@ -113,10 +114,10 @@ describe("DeckStatsTypeBand (issue #2586)", () => {
         const band = screen.getByRole("group", {
             name: "Card types, share of type tags",
         });
-        expect(within(band).getByTitle("Instant: 1")).toBeTruthy();
-        expect(within(band).getByTitle("Other: 1")).toBeTruthy();
+        expect(getByHint(band, "Instant: 1")).toBeTruthy();
+        expect(getByHint(band, "Other: 1")).toBeTruthy();
         // "Kindred" itself is never rendered as its own segment/legend label.
-        expect(screen.queryByTitle(/^Kindred:/)).toBeNull();
+        expect(queryByHint(document.body, /^Kindred:/)).toBeNull();
     });
 
     it("renders the empty-Maindeck message when there are no counted types", () => {

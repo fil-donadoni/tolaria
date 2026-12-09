@@ -22,7 +22,7 @@ import { symbolsToSpokenText } from "~/lib/symbol-names";
  *
  *  It is also what a native `title=` was (issue #11632): the `label` reaches
  *  assistive tech as the trigger's `aria-description`, or as its name when
- *  the trigger is an icon-only button with no `aria-label` of its own. No
+ *  the trigger is a button or component with no text or `aria-label`. No
  *  `label` renders the trigger with no popup, keeping the tree stable.
  *
  *  `disabledHost` is for a control whose tooltip says WHY it is disabled: a
@@ -52,8 +52,12 @@ export function ControlTooltip({
         className?: string;
     };
     const spoken = label ? symbolsToSpokenText(label) : undefined;
+    // A name only where ARIA allows one: never on a generic `<div>`/`<span>`.
     const names =
-        iconOnly && !own["aria-label"] && !hasVisibleText(own.children);
+        iconOnly &&
+        (typeof trigger.type !== "string" || trigger.type === "button") &&
+        !own["aria-label"] &&
+        !hasVisibleText(own.children);
     const described: Record<string, string> = !spoken
         ? {}
         : names

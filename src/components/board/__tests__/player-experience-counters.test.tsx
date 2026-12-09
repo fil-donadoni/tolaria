@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render } from "@testing-library/react";
 import PlayerExperienceCounters from "../player-experience-counters";
+import { getByHint } from "~/lib/__tests__/hint-queries";
 
 // Experience counters badge (CR 122.1 — a counter on a PLAYER) — renders only
 // when count > 0, shows the count, and uses the semantic accent token (ADR
@@ -30,8 +31,8 @@ describe("PlayerExperienceCounters (CR 122.1)", () => {
     });
 
     it("labels a single counter in the singular", () => {
-        const { getByTitle } = render(<PlayerExperienceCounters count={1} />);
-        expect(getByTitle("1 experience counter")).toBeTruthy();
+        render(<PlayerExperienceCounters count={1} />);
+        expect(getByHint(document.body, "1 experience counter")).toBeTruthy();
     });
 
     it("uses the semantic accent token, not a chromatic class", () => {

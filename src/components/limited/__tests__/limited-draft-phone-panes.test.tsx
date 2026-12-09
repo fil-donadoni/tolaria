@@ -35,6 +35,7 @@ import { installDndJsdomShims } from "~/components/deckbuilder/__tests__/dragHar
 import { draftStripDropId } from "../limitedDraftDrag";
 import { zonePaneDropId } from "~/components/deckbuilder/deckZoneDrag";
 import LimitedDraftTable from "../limited-draft-table";
+import { getByHint } from "~/lib/__tests__/hint-queries";
 
 const reduceMotionMock = vi.fn(() => false);
 vi.mock("motion/react", () => ({
@@ -289,7 +290,7 @@ describe("phone portrait — two snap stops, Pack 85 / Pool 15 (issue #2588 AC 1
     // in this directory — so this pins it directly on the CTA row itself
     // rather than on `poolSelection`'s internal state.
     it("an open Pool selection gates the strip's CTA row off, the same way it gates the Booster's own Peek Panel", () => {
-        const { getByTitle } = renderTable("phone-portrait", {
+        renderTable("phone-portrait", {
             selectedPickId: "r0-p0-c1",
             poolLength: 1,
         });
@@ -302,7 +303,9 @@ describe("phone portrait — two snap stops, Pack 85 / Pool 15 (issue #2588 AC 1
             )
         ).toEqual(["Pick", "→ Side", "Inspect"]);
 
-        fireEvent.click(getByTitle(/^Move Lightning Bolt to Sideboard/));
+        fireEvent.click(
+            getByHint(document.body, /^Move Lightning Bolt to Sideboard/)
+        );
 
         // The strip's CTA row — "Pick" included — is gone: a Pool selection
         // is now open, and the two must never both offer actions at once.

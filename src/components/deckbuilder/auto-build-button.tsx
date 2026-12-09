@@ -1,3 +1,4 @@
+import { TriangleAlert } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
 
@@ -32,11 +33,8 @@ export default function AutoBuildButton({
                     disabled={pending}
                     onClick={onAutoBuild}
                 >
-                    {pending
-                        ? "Building…"
-                        : error
-                          ? "Auto-Build ⚠"
-                          : "Auto-Build"}
+                    {pending ? "Building…" : "Auto-Build"}
+                    {!pending && error && <TriangleAlert aria-hidden />}
                 </Button>
             }
         />

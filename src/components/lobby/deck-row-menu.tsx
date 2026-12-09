@@ -1,3 +1,4 @@
+import { Ellipsis } from "lucide-react";
 import { useState } from "react";
 import {
     Popover,
@@ -85,7 +86,7 @@ export default function DeckRowMenu({
                         onClick={(e) => e.stopPropagation()}
                         aria-label={`More actions for ${deckName}`}
                     >
-                        <span aria-hidden>⋯</span>
+                        <Ellipsis aria-hidden />
                     </PopoverTrigger>
                 }
             />

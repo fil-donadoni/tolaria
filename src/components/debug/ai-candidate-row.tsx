@@ -8,6 +8,7 @@
 // casting Braingeyser on the human, or Giant Growth on the player's creature).
 // The words above it cannot show that — only the per-term numbers can.
 
+import { Star } from "lucide-react";
 import type { CandidateTrace, EvalTerms } from "@convex/gre";
 import { EVAL_TERM_LABELS, EVAL_TERM_ORDER } from "~/lib/ai/eval-term-labels";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
@@ -49,7 +50,12 @@ export default function AiCandidateRow({
         >
             <div className="flex items-baseline justify-between gap-2">
                 <span className="truncate text-text">
-                    {chosen && <span className="text-signal-self">★ </span>}
+                    {chosen && (
+                        <Star
+                            aria-label="Chosen"
+                            className="mr-1 inline size-3 fill-current text-signal-self"
+                        />
+                    )}
                     {cand.label}
                 </span>
                 <span className="shrink-0 text-text-muted tabular-nums">

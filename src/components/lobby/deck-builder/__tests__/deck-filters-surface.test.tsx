@@ -380,7 +380,9 @@ describe("the applied-filter tag row (#2585)", () => {
         // selected the Format select is replaced by a locked label.
         expect(within(container).queryByLabelText("Deck format")).toBeNull();
         expect(
-            within(container).getByText("Freeform").getAttribute("title")
+            within(container)
+                .getByText("Freeform")
+                .getAttribute("aria-description")
         ).toMatch(/forced to Freeform while a cube is selected/);
 
         fireEvent.click(within(row).getByLabelText("Remove cube Vintage Cube"));

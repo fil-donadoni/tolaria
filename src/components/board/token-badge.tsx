@@ -45,7 +45,7 @@ export default function TokenBadge({ card }: { card: CardInstance }) {
                     className={`absolute ${stacked ? "bottom-8" : "bottom-1"} left-1 z-20 rounded-full bg-black/70 p-1 ring-1 ring-white/30 drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]`}
                     aria-label="Token"
                 >
-                    <Sparkles className="w-3 h-3 text-secondary-accent-strong" />
+                    <Sparkles className="size-3 text-secondary-accent-strong" />
                 </div>
             }
         />

@@ -5,6 +5,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, fireEvent, screen } from "@testing-library/react";
 import type { LobbyDeck } from "~/lib/deckTypes";
 import DeckDetail from "../deck-detail";
+import { getByHint } from "~/lib/__tests__/hint-queries";
 
 // `ManaPileView` (already-shipped list view, unchanged by this slice) reads
 // the full catalogue via `useFullCatalogue`/`useQuery` for a manual deck's
@@ -81,7 +82,7 @@ describe("DeckDetail mana curve (issue #2591)", () => {
                 name: "Mana curve by mana value, lands excluded",
             })
         ).toBeTruthy();
-        expect(screen.getByTitle("Mana value 1: 2 cards")).toBeTruthy();
+        expect(getByHint(document.body, "Mana value 1: 2 cards")).toBeTruthy();
     });
 });
 

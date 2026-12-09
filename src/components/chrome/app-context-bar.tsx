@@ -65,7 +65,7 @@ export default function AppContextBar({
                     to={exitTo}
                     className="flex min-h-[var(--control-h)] items-center gap-1 rounded-sm px-2 text-xs tracking-caps uppercase text-text-muted transition-colors hover:text-parchment short-viewport:min-h-[var(--control-h-xs)]"
                 >
-                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                    <ChevronLeft className="size-4" aria-hidden="true" />
                     Exit
                 </Link>
             ) : (
@@ -80,7 +80,7 @@ export default function AppContextBar({
                     aria-label="More"
                     className="flex min-h-[var(--control-h)] min-w-[var(--control-h)] items-center justify-center rounded-sm text-text-muted transition-colors hover:text-parchment data-[state=open]:text-accent-strong short-viewport:min-h-[var(--control-h-xs)] short-viewport:min-w-[var(--control-h-xs)]"
                 >
-                    <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                    <MoreHorizontal className="size-4" aria-hidden="true" />
                 </PopoverTrigger>
                 <PopoverContent
                     side="bottom"

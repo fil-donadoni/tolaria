@@ -169,7 +169,7 @@ export default function AppHeaderProfile() {
                         className="min-h-[var(--control-h)] short-viewport:px-1.5 short-viewport:py-0.5"
                         onClick={() => void navigate({ to: "/settings" })}
                     >
-                        <Settings className="h-3.5 w-3.5" />
+                        <Settings className="size-3.5" />
                         <span className="hidden sm:inline">Settings</span>
                     </Button>
                 }
@@ -184,7 +184,7 @@ export default function AppHeaderProfile() {
                         onClick={() => void handleSignOut()}
                         disabled={signingOut}
                     >
-                        <LogOut className="h-3.5 w-3.5" />
+                        <LogOut className="size-3.5" />
                         <span className="hidden sm:inline">
                             {signingOut ? "Signing out…" : "Sign out"}
                         </span>

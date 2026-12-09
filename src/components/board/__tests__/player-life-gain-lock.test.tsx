@@ -59,7 +59,9 @@ describe("PlayerLifeGainLock (CR 119.7 can't-gain-life badge)", () => {
     it("names the game-long boundary in the tooltip (CR 611.2a)", () => {
         renderBadges(["opp"]);
         expect(
-            screen.getByTestId("life-gain-lock-opp").getAttribute("title")
+            screen
+                .getByTestId("life-gain-lock-opp")
+                .getAttribute("aria-description")
         ).toBe("Can't gain life for the rest of the game");
     });
 
@@ -70,7 +72,9 @@ describe("PlayerLifeGainLock (CR 119.7 can't-gain-life badge)", () => {
         renderBadges(["opp"], "turn");
         const badge = screen.getByTestId("life-gain-lock-opp");
         expect(badge.getAttribute("aria-label")).toBe("Can't gain life");
-        expect(badge.getAttribute("title")).toBe("Can't gain life this turn");
+        expect(badge.getAttribute("aria-description")).toBe(
+            "Can't gain life this turn"
+        );
         expect(screen.queryByTestId("life-gain-lock-me")).toBeNull();
     });
 

@@ -6,6 +6,7 @@
 // It also owns the admin pages' `document.title`: the frame already receives
 // the page's name, so a new admin page gets a correct tab title by using the
 // frame, with nothing extra to remember.
+import { ArrowLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import AmbientPageGround from "@/components/ui/ambient-page-ground";
@@ -47,7 +48,11 @@ export default function AdminPageFrame({
                         to="/admin"
                         className="text-label text-text-muted transition-colors hover:text-parchment"
                     >
-                        ← Admin
+                        <ArrowLeft
+                            aria-hidden
+                            className="inline size-3.5 align-text-bottom"
+                        />{" "}
+                        Admin
                     </Link>
                     <h1 className="heading-panel mt-2 text-left text-3xl">
                         {title}

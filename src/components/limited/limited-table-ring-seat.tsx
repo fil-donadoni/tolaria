@@ -58,7 +58,7 @@ export default function LimitedTableRingSeat({
                 {isWinner && (
                     <Crown
                         data-slot="winner-mark"
-                        className="absolute -top-3 h-4 w-4 text-accent-strong"
+                        className="absolute -top-3 size-4 text-accent-strong"
                     />
                 )}
             </span>
