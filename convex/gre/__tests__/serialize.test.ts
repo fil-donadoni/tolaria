@@ -2713,6 +2713,22 @@ describe("optional field round-trip smoke tests", () => {
         });
     });
 
+    it("suspendedCostPayment (CR 616.1, ADR 0190)", () => {
+        const state = freshState();
+        state.suspendedCostPayment = {
+            commit: "activation",
+            playerId: "p1",
+            priorityPlayerId: "p1",
+            genericSpendOrder: ["R"],
+        };
+        expect(roundTrip(state).suspendedCostPayment).toEqual({
+            commit: "activation",
+            playerId: "p1",
+            priorityPlayerId: "p1",
+            genericSpendOrder: ["R"],
+        });
+    });
+
     it("pendingCleanupDiscard (CR 514.1)", () => {
         const state = freshState();
         state.pendingCleanupDiscard = { playerId: "p2" };

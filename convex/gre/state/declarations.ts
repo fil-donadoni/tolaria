@@ -3975,6 +3975,24 @@ export type ReplacementOrderDecision = {
     picks: string[];
 };
 
+/** A cost payment suspended on a `replacement-order` choice before any of it
+ *  was paid (CR 616.1, CR 601.2h / 602.2b, ADR 0190) — see
+ *  `GameState.suspendedCostPayment`. `commit` names the commit the answer
+ *  re-runs from the state it kept: the parked activation
+ *  (`pendingActivation`), the parked cast (`pendingCast`) or the attack
+ *  declaration's sacrifice tax (`combat.pendingAttackSacrifice`). */
+export type SuspendedCostPayment = {
+    commit: "activation" | "cast" | "attack-tax";
+    /** The payer: the player the commit pays for. */
+    playerId: string;
+    /** Who held priority when the commit was entered; the suspension hands
+     *  priority to the chooser, the resume gives it back first. */
+    priorityPlayerId: string;
+    /** CR 601.2g — the generic-mana spend order the commit was entered with,
+     *  so the re-run does not ask it again. */
+    genericSpendOrder?: string[];
+};
+
 /** Mid-resolution player choice requested by a spell/ability's resolve step
  *  (CR 608.2, 101.4). Enqueued by `SpellContext.requestChoice`; consumed by
  *  the `selectResolutionChoice` mutation. While one or more entries are
@@ -4168,7 +4186,8 @@ export type PendingChoice = {
      *  queue is empty: the top stack item's resolution, the combat damage
      *  step, the draw step's turn-based draw, a state-based-action check,
      *  the cleanup step's hand-size discard, or an as-enters answer that
-     *  completes an entry (issue #11884). The answer is committed into
+     *  completes an entry, or a cost payment (`"cost"`, its commit named by
+     *  `GameState.suspendedCostPayment`). The answer is committed into
      *  `GameState.replacementOrderDecisions` under `eventKey`. */
     replacementOrder?: {
         eventKey: string;
@@ -4179,7 +4198,8 @@ export type PendingChoice = {
             | "draw-step"
             | "sba"
             | "cleanup-discard"
-            | "as-enters";
+            | "as-enters"
+            | "cost";
     };
     /** For `kind: "may-pay"` only — a spend restriction the mana leg may draw
      *  on in addition to the fungible pool (CR 106.6, ADR 0022 / 0042). Set to
@@ -5927,6 +5947,13 @@ export type GameState = {
      *  damage apply loop and the draw seam when the unit re-runs, and cleared
      *  when the unit has run for real. Absent between units. */
     replacementOrderDecisions?: ReplacementOrderDecision[];
+    /** CR 616.1 / 601.2h / 602.2b (ADR 0190) — the cost payment waiting on
+     *  the `replacement-order` choices it raised (`resume: "cost"`). The
+     *  payment was probed on a clone and nothing of it was paid; the answer
+     *  re-runs the named commit from the state it kept
+     *  (`resumeSuspendedCostPayment`, `gre/costPaymentUnit.ts`). Absent
+     *  otherwise. */
+    suspendedCostPayment?: SuspendedCostPayment;
     /** Combat-scoped block restrictions not sourced from a card definition
      *  (Raging River pile combat — ADR 0012). Each entry restricts one
      *  attacker: it can be blocked only by flying creatures or creatures whose

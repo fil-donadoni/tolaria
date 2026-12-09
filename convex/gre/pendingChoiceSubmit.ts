@@ -52,6 +52,24 @@ import {
 } from "./pendingChoiceResume";
 import { pendingChoiceHandlerFor } from "./pendingChoiceHandlers";
 import { commitReplacementOrderPick } from "./replacementOrder";
+import { resumeSuspendedCostPayment } from "./costPaymentUnit";
+import type { CostPaymentCommits } from "./costPaymentUnit";
+import {
+    tryAutoCommitPendingActivation,
+    tryAutoCommitPendingCast,
+} from "./activation";
+import { resumeAttackSacrificeTax } from "./attackDeclaration";
+
+/** The commits a suspended cost payment re-runs (`resume: "cost"`). */
+const COST_PAYMENT_COMMITS: CostPaymentCommits = {
+    activation: (state, playerId, order) => {
+        tryAutoCommitPendingActivation(state, playerId, order);
+    },
+    cast: (state, playerId, order) => {
+        tryAutoCommitPendingCast(state, playerId, order);
+    },
+    attackTax: resumeAttackSacrificeTax,
+};
 import {
     resumeCleanupDiscard,
     resumeCombatDamageStep,
@@ -389,6 +407,12 @@ export function applyReplacementOrderSubmit(
     }
     if (resume === "as-enters") {
         resumeAwaitingAsEnters(state);
+        return;
+    }
+    // CR 616.1 / 601.2h / 602.2b (ADR 0190) — a cost payment re-runs its
+    // commit from the state it kept.
+    if (resume === "cost") {
+        resumeSuspendedCostPayment(state, COST_PAYMENT_COMMITS);
         return;
     }
     resumeAfterChoice(state, RESUME_WITH_RETARGET);

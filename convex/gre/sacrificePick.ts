@@ -7,11 +7,10 @@ import {
     tryAutoCommitPendingActivation,
     tryAutoCommitPendingCast,
 } from "./activation";
-import { finalizeConfirmAttackers } from "./attackDeclaration";
+import { payAttackSacrificeTax } from "./attackDeclaration";
 import { applyEmergeReduction } from "./emerge";
 import { assertExpectedInput } from "./expectedInput";
 import {
-    applySacrificeSelection,
     isSacrificeCandidateLegal,
     isSacrificeSelectionComplete,
     type SacrificeSelection,
@@ -117,13 +116,10 @@ export function selectSacrificeOnState(
         } else if (container === "activation") {
             tryAutoCommitPendingActivation(state, args.playerId);
         } else {
-            // Attack tax: apply and finalize the declaration (the cast /
+            // Attack tax: pay it and finalize the declaration (the cast /
             // activation resume paths apply internally; this one does not).
-            applySacrificeSelection(state, sel);
-            if (state.combat) {
-                state.combat.pendingAttackSacrifice = undefined;
-            }
-            finalizeConfirmAttackers(state);
+            // A cost payment, so a unit of work (CR 616.1, ADR 0190).
+            payAttackSacrificeTax(state);
         }
     }
 }

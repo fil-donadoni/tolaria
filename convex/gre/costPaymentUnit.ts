@@ -1,0 +1,142 @@
+// CR 616.1 / 601.2h / 602.2b (ADR 0190) — a cost payment is a unit of work
+// for the replacement-order seam.
+//
+// A permanent sacrificed as a cost, a card discarded as a cost, life paid or a
+// counter put on as a cost meet their graveyard-bound, discard, life-change and
+// counter-placed replacements like any other event, and the payer chooses
+// which applies first (CR 616.1: the controller of the sacrificed permanent,
+// the owner of the discarded card). A cost is paid in one go once every
+// payment is chosen (CR 601.2h), so the engine cannot stop in the middle of
+// it: the commit that pays it is probed on a clone first
+// (`probeReplacementOrderChoices`), and an open choice suspends it BEFORE any
+// of it is paid. The payment waits on the state the commit already keeps —
+// the parked activation (`pendingActivation`), the parked cast
+// (`pendingCast`) or the attack declaration's sacrifice tax
+// (`combat.pendingAttackSacrifice`) — and `GameState.suspendedCostPayment`
+// names the commit. The answer re-runs that commit (`resume: "cost"`), which
+// reads the picks back, or suspends again on a CR 616.1f round they opened.
+//
+// A commit that pays an event-raising leg inline, with nothing kept to re-run
+// it from (`activateAbilityOnState`'s immediate branch, the immediate cast
+// branches in `game.ts`), parks instead whenever a choice is possible
+// (`costReplacementChoicePossible`), so its payment reaches one of the commits
+// above.
+
+import type { GameState, SuspendedCostPayment } from "./state";
+import {
+    rewriteReplacementChoicePossible,
+    subjectReplacementChoicePossible,
+} from "./replacements";
+import {
+    enqueueReplacementOrderChoices,
+    isReplacementChoiceSessionOpen,
+    probeReplacementOrderChoices,
+    withReplacementChoiceSession,
+} from "./replacementOrder";
+
+/** CR 616.1e — could a cost payment owe its payer a replacement-order choice
+ *  now? A sacrifice is graveyard-bound (and a destruction is not), a discard
+ *  is a discard and a graveyard-bound event, a life payment a life change, a
+ *  counter cost a counter placement: the rewrite and subject gates together
+ *  over-approximate them all. */
+export function costReplacementChoicePossible(state: GameState): boolean {
+    return (
+        rewriteReplacementChoicePossible(state) ||
+        subjectReplacementChoicePossible(state)
+    );
+}
+
+/** True while a `replacement-order` choice is queued: a unit of work is
+ *  suspended on it, and the picks already committed must survive until it
+ *  resumes — a live session closing here would clear them. */
+function awaitsReplacementOrder(state: GameState): boolean {
+    const queue = state.pendingChoices ?? [];
+    for (let i = 0; i < queue.length; i++) {
+        if (queue[i].kind === "replacement-order") return true;
+    }
+    return false;
+}
+
+/** Runs the cost-paying commit `pay` as a unit of work. Returns `pay`'s
+ *  result, or `undefined` when the commit suspended on the replacement-order
+ *  choices its probe found (nothing paid, `suspendedCostPayment` set).
+ *
+ *  Inside another unit (a resolution, a combat damage step, an activation
+ *  whose deferred commit runs inside it) the payment belongs to that unit and
+ *  is not probed again. While another unit waits on its answers, or when no
+ *  choice is possible, `pay` runs without a session and keeps the
+ *  conservative order (`orderReplacementCandidates`). */
+export function runCostPaymentUnit<T>(
+    state: GameState,
+    suspension: Omit<SuspendedCostPayment, "priorityPlayerId">,
+    pay: (s: GameState) => T
+): T | undefined {
+    if (isReplacementChoiceSessionOpen(state)) return pay(state);
+    if (awaitsReplacementOrder(state) || !costReplacementChoicePossible(state))
+        return pay(state);
+    const requests = probeReplacementOrderChoices(state, (probe) => {
+        pay(probe);
+    });
+    if (requests.length > 0) {
+        state.suspendedCostPayment = {
+            ...suspension,
+            priorityPlayerId: state.priorityPlayerId,
+        };
+        enqueueReplacementOrderChoices(state, requests, "cost");
+        return undefined;
+    }
+    let result: T | undefined;
+    withReplacementChoiceSession(state, false, () => {
+        result = pay(state);
+    });
+    return result;
+}
+
+/** The commits a suspended payment can name, injected by the resume
+ *  dispatcher so this module does not import the commit sites. */
+export type CostPaymentCommits = {
+    activation: (
+        state: GameState,
+        playerId: string,
+        genericSpendOrder?: readonly string[]
+    ) => void;
+    cast: (
+        state: GameState,
+        playerId: string,
+        genericSpendOrder?: readonly string[]
+    ) => void;
+    attackTax: (state: GameState) => void;
+};
+
+/** Resumes the cost payment `GameState.suspendedCostPayment` names once every
+ *  replacement-order choice it raised is answered: priority goes back to the
+ *  player who held it when the commit was entered, and the commit runs again
+ *  from the state it kept, reading every pick back. */
+export function resumeSuspendedCostPayment(
+    state: GameState,
+    commits: CostPaymentCommits
+): void {
+    const suspended = state.suspendedCostPayment;
+    if (suspended === undefined) return;
+    delete state.suspendedCostPayment;
+    state.priorityPlayerId = suspended.priorityPlayerId;
+    switch (suspended.commit) {
+        case "activation":
+            commits.activation(
+                state,
+                suspended.playerId,
+                suspended.genericSpendOrder
+            );
+            return;
+        case "cast":
+            commits.cast(
+                state,
+                suspended.playerId,
+                suspended.genericSpendOrder
+            );
+            return;
+        case "attack-tax":
+            commits.attackTax(state);
+            return;
+    }
+}
