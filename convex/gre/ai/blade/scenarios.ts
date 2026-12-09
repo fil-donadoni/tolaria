@@ -12155,6 +12155,43 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Capability, not preference: before the tap plan `mayPayCandidates` read the empty pool and offered only the decline, so every mana may-pay the Bot faced at a step boundary went unpaid.",
     },
     {
+        // A free "you may search your library for a card, put it into your
+        // hand" answered as a cost-free may-pay: nothing to pay, nothing to
+        // lose, and the library holds cards the filter finds. Accepting adds
+        // a card to hand; declining leaves the library as it was. The
+        // MINIMAL position of the owner's review (issue #12179): no board to
+        // read, no hand to discard into — the answer owes no judgement.
+        label: "free tutor may-pay: accepts a cost-free search for a card into hand",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Goblin Matron", owner: "me", zone: "battlefield" },
+                {
+                    name: "Goblin Piledriver",
+                    owner: "me",
+                    zone: "library",
+                    count: 3,
+                },
+                { name: "Mountain", owner: "me", zone: "library", count: 17 },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 4,
+            landCount: 3,
+            libraryCount: 0,
+            life: { me: 20, opp: 20 },
+        },
+        bot: "me",
+        setup: [
+            { kind: "etb-trigger", card: "Goblin Matron" },
+            { kind: "resolve-top" },
+        ],
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2],
+        tier: "must",
+        expect: { moves: [{ kind: "may-pay", accept: true }] },
+        note: "Issue #12179. Reaches the live may-pay through the real enter trigger. The search costs nothing and the library holds three cards the filter finds, so taking one is never worse than declining.",
+    },
+    {
         // DISCRIMINATING PAIR, HALF 1 of 2 (issue #9869) — the flip-walker
         // template: "you may exile this, then return it to the battlefield
         // transformed" (CR 712.2 / 400.7) answered as a cost-free may-pay
