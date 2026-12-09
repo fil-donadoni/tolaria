@@ -29,8 +29,8 @@ stays and the note says by how much it missed.
 **Verdict up front.**
 
 1. **The Evaluation is 24–32% of an iteration** under today's rollout policy
-   (ADR 0184) on the field positions, and **29–52% of a probe**; the probes
-   are 57–74% of an iteration (§ 1). A FREE Evaluation would buy at most
+   (ADR 0184) on the field positions, and **28–52% of a probe**; the probes
+   are 57–73% of an iteration (§ 1). A FREE Evaluation would buy at most
    1.32–1.47× per iteration. Clause 1's 1.15× asks the whole Evaluation,
    column build included, to run 1.7–2.2× faster.
 2. **No term is a hotspot.** The costliest four — the mana base's two
@@ -40,17 +40,17 @@ stays and the note says by how much it missed.
    predicates (restriction, replacement, cost-modifier, granted-ability,
    castability readers), not a loop over integers.
 3. **The prototype covers the Danger Clock and the player rows, with exact
-   equality on 1,477 evaluated states of 79 positions** (every field
+   equality on 1,123 evaluated states of 79 positions** (every field
    position and 72 `must` entries, every term; the field states in the three
    browsers too, and every probe of one whole search per field position and
-   arm: 6,831 evaluations, none differing) — **25% (3–33%) of the
-   Evaluation**, against the 80% clause 2 asks (§ 3).
+   arm: 6,831 evaluations per arm, none differing) — **21% (3–32%) of
+   the Evaluation**, against the 80% clause 2 asks (§ 3).
 4. **Measured: COVERED_EVAL_LINE.** Per iteration: ITER_LINE (§ 4).
-5. **The incremental arm** reuses the parent's Danger Clock whole on 0–40%
-   of probes and keeps 2–95% of the attack cells, by position; INCR_LINE
+5. **The incremental arm** reuses the parent's Danger Clock whole on 0–38%
+   of probes and keeps 0–100% of the attack cells, by position; INCR_LINE
    (§ 5).
 6. **Recommendation: the object reading stays.** Clause 1 missed by
-   CLAUSE1_MISS; clause 2 missed by 55 points of coverage (25% against 80%).
+   CLAUSE1_MISS; clause 2 missed by 59 points of coverage (21% against 80%).
    A flat reading that could meet clause 2 is a rewrite of most of
    `evaluate.ts` and of the predicates it calls (§ 6, § 7).
 
@@ -67,7 +67,9 @@ cards and built by the engine's scenario builder) and the wide board of issue
 #10755 (`positions/wide-board-issue-10755.json`, a Verdict's turn-21 board,
 30 permanents). `field:0`–`field:5` are the anchors in `boards.mjs`'s order,
 `field:6` the wide board. The `must` sample is every tenth entry of the tier
-(72 entries; 65 of them reach a probe).
+(72 entries; 65 of them reach a probe). Every captured state is one a probe
+evaluated, inside the policy's pick: the rollout's closing leaf and the
+tree's own reads are timed in § 1 but never captured.
 
 **What is evaluated.** One search per position at 20 iterations under today's
 rollout policy (the probe cut of ADR 0184 in place: three candidates per
@@ -135,15 +137,15 @@ search.
 
 | runtime   | probes, % of an iteration | Evaluation, % of a probe | Evaluation, % of an iteration | of it outside the probes, % of an iteration |
 | --------- | ------------------------- | ------------------------ | ----------------------------- | ------------------------------------------- |
-| Node (V8) | 66 (59–72)                | 38 (29–48)               | 29 (24–31)                    | 3 (2–6)                                     |
-| Bun (JSC) | 66 (57–74)                | 38 (29–52)               | 29 (25–32)                    | 4 (2–6)                                     |
+| Node (V8) | 67 (59–73)                | 38 (28–50)               | 29 (24–31)                    | 4 (2–5)                                     |
+| Bun (JSC) | 65 (57–73)                | 37 (29–52)               | 28 (25–32)                    | 4 (2–6)                                     |
 
 A probe makes one evaluation (1.00–1.03 per probe; a probe that reads at the
 pass horizon makes a second), and a probing ply probes three candidates
 (ADR 0184). The note of issue #10471 derived the probes at 62–73% of an
 iteration from a V8 profile of the four production boards under the policy
 before ADR 0184; measured here on the seven bench positions under ADR 0184,
-they are 57–74%. The cut reduced the candidates per ply, not the share: what
+they are 57–73%. The cut reduced the candidates per ply, not the share: what
 it bought went to more probing plies per second, each still mostly probe.
 
 **The ceiling this sets.** The Evaluation is 24–32% of an iteration, so an
@@ -163,11 +165,15 @@ Clock.
 
 TERMS_TABLE
 
-The order differs by position: on the six anchors the Danger Clock is 14–35%
+The order differs by position: on the six anchors the Danger Clock is 13–32%
 (their boards are mostly creatures), on the wide board 3–5% (its permanents
 are mostly lands and non-creatures, and its census and body walk are the
-costlier). One evaluation is 299–596 µs in Node and 272–546 µs in Bun with
-the term clock running.
+costlier). One evaluation is 411–951 µs in Node and 388–726 µs in Bun with
+the term clock running (load 14–28 during that reading). The evaluation's layer-7 pass is
+lazy: its walk of the board's P/T sources is charged to the first term that
+reads a power or a toughness (the hand or the body walk), never to the Danger
+Clock, which reads after them — so the Danger Clock's object cost is, if
+anything, understated here.
 
 **Why no term is a loop.** The kernel's evaluation was arithmetic over a
 board of integers. The engine's four costliest terms are not:
@@ -204,24 +210,25 @@ to the engine's path; no captured state needed it.
 
 **Equality.** Exact on every state read:
 
-| where                     | positions                    | states | differing terms |
-| ------------------------- | ---------------------------- | ------ | --------------- |
-| Node, Bun                 | 7 field                      | 280    | 0               |
-| Node, Bun                 | 72 `must` (65 reach a probe) | 1,197  | 0               |
-| Chromium, Firefox, WebKit | 7 field                      | 280    | 0               |
+| where                                            | positions                    | states        | differing terms      |
+| ------------------------------------------------ | ---------------------------- | ------------- | -------------------- |
+| Node, Bun                                        | 7 field                      | 280           | 0                    |
+| Node, Bun                                        | 72 `must` (65 reach a probe) | 843           | 0                    |
+| Chromium, Firefox, WebKit                        | 7 field                      | 280           | 0                    |
+| Node, Bun, one whole search per position and arm | 7 field, every probe         | 6,831 per arm | 0 (value and margin) |
 
-The Danger Clock is not zero on 209 of the 280 field states, so the check
+The Danger Clock is not zero on 216 of the 280 field states, so the check
 reads it. The last row is the search `iteration` times: one search per field
 position at 20 iterations, every evaluation a probe makes read by the engine
 and by the arm (the search playing on the engine's value), value and margin
 compared.
 
-**Coverage, clause 2.** The covered terms are **25% (3–33%)** of the
-Evaluation's time in Node and 26% (5–35%) in Bun, per position. Every other
+**Coverage, clause 2.** The covered terms are **21% (3–32%)** of the
+Evaluation's time in Node and 21% (5–32%) in Bun, per position. Every other
 term stays on the object path, with its share in § 2's table: the two
-aggregates (15–26%), the body walk (14–22%), the hand (11–23%), graveyard
-reach (4–11%), the census (3–16%), flexibility (2–5%), and a tail of small
-terms, each at most 5.3% on any position.
+aggregates (16–26%), the body walk (15–24%), the hand (12–35%), graveyard
+reach (4–11%), the census (3–14%), flexibility (2–5%), and a tail of small
+terms, each at most 6% on any position.
 
 ### 4. Time per evaluation and per iteration, three engines
 
@@ -249,14 +256,15 @@ engine, the arithmetic is deterministic):
 
 INCR_TABLE
 
-- **The Danger Clock is untouched by 28–40% of probes on four anchors and
-  0–5% on the other three**: a land, a non-creature spell, a pass leaves
+- **The Danger Clock is untouched by 30–38% of probes on four anchors and
+  0–10% on the other three**: a land, a non-creature spell, a pass leaves
   every input as the parent had it, and the parent's value is reused whole —
   but the reuse test also asks every body's keyword line to be the parent's
-  very array (the blocker test reads keywords the columns do not hold), and
-  on a board with a lord or an anthem it never is (next point).
+  very array — keyword line, type line, colours, text changes, the inputs
+  of the blocker test the columns do not hold — and on a board with a lord
+  or an anthem it rarely is (next point).
 - **The attack cells survive on the anchors with no static and are rebuilt
-  on the others** (2–11% kept on `field:2`, `field:4`, `field:6`): every
+  on the others** (0–20% kept on `field:2`, `field:4`, `field:6`, 99–100% on the others): every
   settle pass writes the granted keywords back onto each instance as a fresh
   array (`syncLayer6`), so on a board with a lord or an anthem the keyword
   line a row was built from is a different array in the probe even when its
@@ -281,7 +289,7 @@ The incremental arm is a reading; it is outside the decision rule.
    median, in each engine.** CLAUSE1_TEXT
 2. **The flat reading covers, with exact equality, terms making up at least
    four fifths of the Evaluation's time.** Missed: the covered terms are
-   25% (3–33%) of it in V8 and 26% (5–35%) in JavaScriptCore, 55 points
+   21% (3–32%) of it in V8 and 21% (5–32%) in JavaScriptCore, 59 points
    short at the median, and short on every position. Equality is exact on
    every term it covers.
 
