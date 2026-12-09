@@ -10,9 +10,8 @@
 // a coordinate both builds reproduce.
 //
 // Board: Psychic Frog's "Exile three cards from your graveyard: Psychic Frog
-// gains flying until end of turn" costs no mana (CR 602.1a), over a
-// graveyard of mana-value-0 lands (CR 202.3a), so every candidate cost card ties
-// on mana value.
+// gains flying until end of turn" costs no mana, over a graveyard of
+// mana-value-0 lands, so every candidate cost card ties on mana value.
 
 import { describe, expect, it } from "vitest";
 import { canonicalMoveKey } from "../../canonicalMoveKey";
@@ -84,7 +83,7 @@ function exiledDefinitionIds(state: GameState): string[] {
 const THREE_LANDS = ["Flooded Strand", "Hedge Maze", "Island"];
 const FOUR_LANDS = ["Flooded Strand", "Hedge Maze", "Island", "Swamp"];
 
-describe("cost picks among equal-mana-value cards key alike across builds (CR 602.1a, issue #11728)", () => {
+describe("cost picks among equal-mana-value cards key alike across builds (issue #11728)", () => {
     it("orders an exile-from-graveyard pick the same when the builds allocate ids in opposite order", () => {
         const forward = buildSetupFreeVerdictState(frogOver(THREE_LANDS));
         const reversed = buildSetupFreeVerdictState(
