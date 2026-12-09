@@ -4,6 +4,7 @@ import { Button } from "~/components/ui/button";
 import { CloseButton } from "~/components/ui/close-button";
 import { Plus } from "lucide-react";
 import { Input } from "~/components/ui/input";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 export interface ZoneAddColumnControlProps {
     /** Receives the RAW label — the Column Layout engine normalises it and
@@ -38,18 +39,22 @@ export default function ZoneAddColumnControl({
 
     if (!open) {
         return (
-            <Button
-                variant="ghost"
-                size="small"
-                type="button"
-                onClick={() => setOpen(true)}
-                className="filter-chip-inactive text-text"
-                aria-label={`Add ${zoneLabel} column`}
-                title="Add a column you can drag cards into"
-            >
-                <Plus aria-hidden className="size-3" />
-                Column
-            </Button>
+            <ControlTooltip
+                label="Add a column you can drag cards into"
+                trigger={
+                    <Button
+                        variant="ghost"
+                        size="small"
+                        type="button"
+                        onClick={() => setOpen(true)}
+                        className="filter-chip-inactive text-text"
+                        aria-label={`Add ${zoneLabel} column`}
+                    >
+                        <Plus aria-hidden className="size-3" />
+                        Column
+                    </Button>
+                }
+            />
         );
     }
 

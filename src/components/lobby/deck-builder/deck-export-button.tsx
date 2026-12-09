@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { copyText } from "~/lib/clipboard";
 import { type ExportableDeck, deckToText } from "~/lib/deckImport";
 import { Button } from "~/components/ui/button";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 interface DeckExportButtonProps {
     // The working deck's two flat piles. Serialized to a portable MTGA /
@@ -27,14 +28,18 @@ export default function DeckExportButton({ deck }: DeckExportButtonProps) {
     }, [deck]);
 
     return (
-        <Button
-            type="button"
-            variant="ghost"
-            onClick={handleExport}
-            disabled={isEmpty}
-            title="Copy decklist to clipboard"
-        >
-            {copied ? "Copied" : "Export"}
-        </Button>
+        <ControlTooltip
+            label="Copy decklist to clipboard"
+            trigger={
+                <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={handleExport}
+                    disabled={isEmpty}
+                >
+                    {copied ? "Copied" : "Export"}
+                </Button>
+            }
+        />
     );
 }

@@ -3,6 +3,7 @@ import { actionableRingClass, cardHasLegalAction } from "~/lib/card-actionable";
 import type { Player } from "~/types/game";
 import CardImage from "../cards/card-image";
 import CompanionSummonButton from "./companion-summon-button";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** Companion slot (CR 702.139, ADR 0064) — a single revealed card next to the
  *  library/graveyard/exile piles (`board-piles.tsx`), NOT a pile: unlike
@@ -36,12 +37,16 @@ export default function PlayerCompanion({ player }: { player: Player }) {
             // `object-cover` art would crop.
             className="relative w-(--card-w-sm) shrink-0 aspect-5/7"
         >
-            <div
-                className={`w-full h-full card-corner overflow-hidden ring-1 ring-border-accent/60 ${actionableRingClass(actionable)}`}
-                title="Companion"
-            >
-                <CardImage card={companion.instance} />
-            </div>
+            <ControlTooltip
+                label="Companion"
+                trigger={
+                    <div
+                        className={`w-full h-full card-corner overflow-hidden ring-1 ring-border-accent/60 ${actionableRingClass(actionable)}`}
+                    >
+                        <CardImage card={companion.instance} />
+                    </div>
+                }
+            />
             {companion.canSummon && <CompanionSummonButton />}
         </div>
     );

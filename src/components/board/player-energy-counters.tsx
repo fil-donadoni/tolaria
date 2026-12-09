@@ -1,4 +1,4 @@
-/** Energy counters badge shown under the player name in {@link PlayerNameplate}.
+import { ControlTooltip } from "~/components/ui/control-tooltip"; /** Energy counters badge shown under the player name in {@link PlayerNameplate}.
  *  CR 122.1 — energy is a player-owned resource counter (a player "gets {E}"
  *  and "pays {E}"). Rendered only when the count is greater than zero. Uses the
  *  official energy glyph (the lightning-bolt-in-a-frame {E} symbol) inline as an
@@ -21,14 +21,18 @@ export default function PlayerEnergyCounters({
     if (!count || count <= 0) return null;
 
     return (
-        <div
-            className={`${compact ? "" : "mt-0.5"} inline-flex items-center gap-1 type-secondary font-semibold leading-none text-accent-strong`}
-            title={`${count} energy counter${count === 1 ? "" : "s"}`}
-            aria-label={`${count} energy counters`}
-        >
-            <EnergyGlyph />
-            <span className="tabular-nums">{count}</span>
-        </div>
+        <ControlTooltip
+            label={`${count} energy counter${count === 1 ? "" : "s"}`}
+            trigger={
+                <div
+                    className={`${compact ? "" : "mt-0.5"} inline-flex items-center gap-1 type-secondary font-semibold leading-none text-accent-strong`}
+                    aria-label={`${count} energy counters`}
+                >
+                    <EnergyGlyph />
+                    <span className="tabular-nums">{count}</span>
+                </div>
+            }
+        />
     );
 }
 

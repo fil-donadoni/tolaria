@@ -3,6 +3,7 @@ import CardPreview from "~/components/cards/card-preview";
 import type { ScopeCardRating } from "~/hooks/useCardRatings";
 import { cn } from "~/lib/utils";
 import { effectiveRating } from "./pick-ratings-model";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 interface PickRatingsPackCardProps {
     card: ScopeCardRating;
@@ -33,33 +34,43 @@ export default function PickRatingsPackCard({
             cardName={card.name}
             holdPreview={false}
         >
-            <button
-                type="button"
-                disabled={self || disabled}
-                data-pick-rating-pack-card={card.cardId}
-                data-flippable={flippable || self}
-                onClick={onRateAbove}
-                title={
+            <ControlTooltip
+                label={
                     self
                         ? card.name
                         : `${card.name} · click to rate ${openName} above it`
                 }
-                className={cn(
-                    "relative block aspect-5/7 w-full overflow-hidden rounded-md transition",
-                    self
-                        ? "ring-2 ring-accent-strong"
-                        : "hover:ring-1 hover:ring-border-subtle",
-                    !flippable && !self && "opacity-35 hover:opacity-100"
-                )}
-            >
-                <CardImage card={{ id: card.cardId }} lazy sizes="132px" />
-                <span className="absolute top-1 left-1 rounded-xs bg-surface-base/80 px-1 font-mono text-xs text-text">
-                    #{position}
-                </span>
-                <span className="absolute top-1 right-1 rounded-xs bg-surface-base/80 px-1 font-mono text-xs text-text">
-                    {effectiveRating(card).toFixed(1)}
-                </span>
-            </button>
+                trigger={
+                    <button
+                        type="button"
+                        disabled={self || disabled}
+                        data-pick-rating-pack-card={card.cardId}
+                        data-flippable={flippable || self}
+                        onClick={onRateAbove}
+                        className={cn(
+                            "relative block aspect-5/7 w-full overflow-hidden rounded-md transition",
+                            self
+                                ? "ring-2 ring-accent-strong"
+                                : "hover:ring-1 hover:ring-border-subtle",
+                            !flippable &&
+                                !self &&
+                                "opacity-35 hover:opacity-100"
+                        )}
+                    >
+                        <CardImage
+                            card={{ id: card.cardId }}
+                            lazy
+                            sizes="132px"
+                        />
+                        <span className="absolute top-1 left-1 rounded-xs bg-surface-base/80 px-1 font-mono text-xs text-text">
+                            #{position}
+                        </span>
+                        <span className="absolute top-1 right-1 rounded-xs bg-surface-base/80 px-1 font-mono text-xs text-text">
+                            {effectiveRating(card).toFixed(1)}
+                        </span>
+                    </button>
+                }
+            />
         </CardPreview>
     );
 }

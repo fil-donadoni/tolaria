@@ -2,6 +2,7 @@ import { ChevronsDown } from "lucide-react";
 import type { CardInstance } from "~/types/game";
 import { useGameContext } from "~/hooks/useGameContext";
 import { exertStatus } from "~/lib/exert-status";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** CR 701.43a — persistent "this permanent will not untap" marker.
  *
@@ -13,7 +14,9 @@ import { exertStatus } from "~/lib/exert-status";
  *  Sits bottom-centre: top-left is summoning sickness / prepared, top-centre
  *  the manual note, top-right the combat index, centre the counters,
  *  bottom-left the noted-mana / class / token stack and bottom-right the P/T
- *  stack. Purely presentational — pointer-events are off. */
+ *  stack. Presentational: it takes
+ *  the pointer only for its tooltip, and as a child of the card its clicks
+ *  still reach the card's own gestures. */
 export default function ExertBadge({ card }: { card: CardInstance }) {
     const ctx = useGameContext();
     const status = exertStatus(card, ctx?.combat);
@@ -21,23 +24,27 @@ export default function ExertBadge({ card }: { card: CardInstance }) {
     const pending = status === "pending";
 
     return (
-        <div
-            data-exert={status}
-            className={`absolute bottom-1 left-1/2 -translate-x-1/2 z-20 pointer-events-none rounded-full bg-black/70 p-1 ${
-                pending
-                    ? "border border-dashed border-text-muted"
-                    : "ring-1 ring-danger-strong"
-            } drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]`}
-            title={
+        <ControlTooltip
+            label={
                 pending
                     ? "Exert chosen — won't untap next untap step (revocable until you confirm attackers)"
                     : "Won't untap during its controller's next untap step"
             }
-            aria-label={pending ? "Exert pending" : "Exerted"}
-        >
-            <ChevronsDown
-                className={`w-3 h-3 ${pending ? "text-text-muted" : "text-danger-strong"}`}
-            />
-        </div>
+            trigger={
+                <div
+                    data-exert={status}
+                    className={`absolute bottom-1 left-1/2 -translate-x-1/2 z-20 rounded-full bg-black/70 p-1 ${
+                        pending
+                            ? "border border-dashed border-text-muted"
+                            : "ring-1 ring-danger-strong"
+                    } drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]`}
+                    aria-label={pending ? "Exert pending" : "Exerted"}
+                >
+                    <ChevronsDown
+                        className={`w-3 h-3 ${pending ? "text-text-muted" : "text-danger-strong"}`}
+                    />
+                </div>
+            }
+        />
     );
 }

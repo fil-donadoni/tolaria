@@ -7,6 +7,7 @@ import {
     traceTermLine,
     type BotFindingTrace as Trace,
 } from "@/lib/botFindings";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /**
  * Why the search passed a card over (issue #4179): what happened to the
@@ -58,15 +59,26 @@ export default function BotFindingTrace({ trace }: { trace: Trace }) {
                                                 · {c.label}
                                             </span>
                                             <span className="shrink-0 tabular-nums">
-                                                <span title="Visits — times this move was simulated">
-                                                    v{c.visits}
-                                                </span>{" "}
-                                                <span title="Mean reward — win-rate estimate, 0–1">
-                                                    r{c.meanReward}
-                                                </span>{" "}
-                                                <span title="Evaluation of the position the move leads to">
-                                                    e{c.total}
-                                                </span>
+                                                <ControlTooltip
+                                                    label="Visits — times this move was simulated"
+                                                    trigger={
+                                                        <span>v{c.visits}</span>
+                                                    }
+                                                />{" "}
+                                                <ControlTooltip
+                                                    label="Mean reward — win-rate estimate, 0–1"
+                                                    trigger={
+                                                        <span>
+                                                            r{c.meanReward}
+                                                        </span>
+                                                    }
+                                                />{" "}
+                                                <ControlTooltip
+                                                    label="Evaluation of the position the move leads to"
+                                                    trigger={
+                                                        <span>e{c.total}</span>
+                                                    }
+                                                />
                                             </span>
                                         </div>
                                         {reading.length > 0 && (
@@ -74,12 +86,14 @@ export default function BotFindingTrace({ trace }: { trace: Trace }) {
                                                 vs chosen: {reading.join(", ")}
                                             </p>
                                         )}
-                                        <p
-                                            title="Evaluation terms, self/opponent"
-                                            className="break-words font-mono text-[10px]"
-                                        >
-                                            {traceTermLine(c)}
-                                        </p>
+                                        <ControlTooltip
+                                            label="Evaluation terms, self/opponent"
+                                            trigger={
+                                                <p className="break-words font-mono text-[10px]">
+                                                    {traceTermLine(c)}
+                                                </p>
+                                            }
+                                        />
                                     </li>
                                 );
                             })}

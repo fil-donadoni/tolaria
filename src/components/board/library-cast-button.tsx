@@ -4,7 +4,8 @@ import {
 } from "~/lib/card-actionable";
 import type { CardInstance } from "~/types/game";
 import { useHandCardCommit } from "~/hooks/useHandCardCommit";
-import { V4_ZONE_CTA } from "~/lib/board-chrome-v4";
+import { V4_ZONE_CTA_HOST, V4_ZONE_CTA_HOSTED } from "~/lib/board-chrome-v4";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** Cast-from-top-of-library affordance (CR 601.3 — an unconditional,
  *  player-wide permission granted by a battlefield source while it remains in
@@ -53,22 +54,27 @@ export default function LibraryCastButton({
 
     return (
         <>
-            <button
-                type="button"
-                disabled={!enabled}
-                title={
+            <ControlTooltip
+                disabledHost={V4_ZONE_CTA_HOST}
+                label={
                     enabled
                         ? undefined
                         : "Can't cast yet — not the right timing, or you can't pay this card's cost."
                 }
-                onClick={(e) => {
-                    if (!enabled) return;
-                    onCastClick(e);
-                }}
-                className={V4_ZONE_CTA}
-            >
-                Cast
-            </button>
+                trigger={
+                    <button
+                        type="button"
+                        disabled={!enabled}
+                        onClick={(e) => {
+                            if (!enabled) return;
+                            onCastClick(e);
+                        }}
+                        className={V4_ZONE_CTA_HOSTED}
+                    >
+                        Cast
+                    </button>
+                }
+            />
             {costDialogOverlay}
             {modePickerOverlay}
             {altCostPickerOverlay}

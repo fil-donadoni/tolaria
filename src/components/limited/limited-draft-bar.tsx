@@ -9,6 +9,7 @@ import { cn } from "~/lib/utils";
 import OverflowNavLink from "@/components/chrome/overflow-nav-link";
 import ContextualBarFrame from "@/components/chrome/contextual-bar-frame";
 import { Button } from "~/components/ui/button";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** What the bar counts while a Draft is running. `null` in Sealed reveal
  *  mode, where there is no pack and no pass. */
@@ -100,22 +101,29 @@ export default function LimitedDraftBar({
                     >
                         Pick #{pack.picksMade + 1} · {pack.cardsLeft} left
                     </span>
-                    <span
-                        data-slot="pass-direction"
-                        className="flex shrink-0 items-center gap-1 whitespace-nowrap"
-                        title={`Packs pass ${pack.direction === 1 ? "left" : "right"}`}
-                    >
-                        {pack.direction === 1 ? (
-                            <ArrowLeft className="h-3 w-3" aria-hidden="true" />
-                        ) : (
-                            <ArrowRight
-                                className="h-3 w-3"
-                                aria-hidden="true"
-                            />
-                        )}
-                        <span className="sr-only">Packs pass </span>
-                        {pack.direction === 1 ? "left" : "right"}
-                    </span>
+                    <ControlTooltip
+                        label={`Packs pass ${pack.direction === 1 ? "left" : "right"}`}
+                        trigger={
+                            <span
+                                data-slot="pass-direction"
+                                className="flex shrink-0 items-center gap-1 whitespace-nowrap"
+                            >
+                                {pack.direction === 1 ? (
+                                    <ArrowLeft
+                                        className="h-3 w-3"
+                                        aria-hidden="true"
+                                    />
+                                ) : (
+                                    <ArrowRight
+                                        className="h-3 w-3"
+                                        aria-hidden="true"
+                                    />
+                                )}
+                                <span className="sr-only">Packs pass </span>
+                                {pack.direction === 1 ? "left" : "right"}
+                            </span>
+                        }
+                    />
                     {waiting && (
                         <span
                             data-slot="waiting-pack"

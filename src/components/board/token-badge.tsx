@@ -1,5 +1,6 @@
 import { Sparkles } from "lucide-react";
 import type { CardInstance } from "~/types/game";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** CR 111.1 / 111.7 — persistent "this permanent is a TOKEN" marker.
  *
@@ -21,8 +22,9 @@ import type { CardInstance } from "~/types/game";
  *  other bottom-left tenant is `NotedManaBadge`, which a token CAN also earn as
  *  a copy of Ice Cauldron — this badge steps above it when both are live.
  *
- *  Purely presentational — pointer-events are off so it never intercepts the
- *  card's tap/target/ability gestures. */
+ *  Presentational: it takes
+ *  the pointer only for its tooltip, and as a child of the card its clicks
+ *  still reach the card's own gestures. */
 export default function TokenBadge({ card }: { card: CardInstance }) {
     if (card.isToken !== true) return null;
 
@@ -35,13 +37,17 @@ export default function TokenBadge({ card }: { card: CardInstance }) {
     const stacked = !!noted && Object.values(noted).some((n) => n > 0);
 
     return (
-        <div
-            data-token="true"
-            className={`absolute ${stacked ? "bottom-8" : "bottom-1"} left-1 z-20 pointer-events-none rounded-full bg-black/70 p-1 ring-1 ring-white/30 drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]`}
-            title="Token — ceases to exist if it leaves the battlefield"
-            aria-label="Token"
-        >
-            <Sparkles className="w-3 h-3 text-secondary-accent-strong" />
-        </div>
+        <ControlTooltip
+            label="Token — ceases to exist if it leaves the battlefield"
+            trigger={
+                <div
+                    data-token="true"
+                    className={`absolute ${stacked ? "bottom-8" : "bottom-1"} left-1 z-20 rounded-full bg-black/70 p-1 ring-1 ring-white/30 drop-shadow-[0_0_2px_rgba(0,0,0,0.9)]`}
+                    aria-label="Token"
+                >
+                    <Sparkles className="w-3 h-3 text-secondary-accent-strong" />
+                </div>
+            }
+        />
     );
 }

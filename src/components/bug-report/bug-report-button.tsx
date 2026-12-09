@@ -1,5 +1,6 @@
 import { Bug } from "lucide-react";
 import { requestBugReport } from "~/lib/bug-report-requests";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /**
  * The bug-report trigger (issue #3419). It owns no dialog and no position: it
@@ -10,14 +11,18 @@ import { requestBugReport } from "~/lib/bug-report-requests";
  */
 export default function BugReportButton({ className }: { className: string }) {
     return (
-        <button
-            type="button"
-            aria-label="Report a bug"
-            title="Report a bug"
-            onClick={() => requestBugReport()}
-            className={className}
-        >
-            <Bug className="h-4 w-4" aria-hidden />
-        </button>
+        <ControlTooltip
+            label="Report a bug"
+            trigger={
+                <button
+                    type="button"
+                    aria-label="Report a bug"
+                    onClick={() => requestBugReport()}
+                    className={className}
+                >
+                    <Bug className="h-4 w-4" aria-hidden />
+                </button>
+            }
+        />
     );
 }

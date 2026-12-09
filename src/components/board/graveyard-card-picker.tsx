@@ -3,6 +3,7 @@ import type { CardInstance } from "~/types/game";
 import CardImage from "~/components/cards/card-image";
 import { PILE_GRID_TILE_W } from "~/lib/card-layout";
 import { pickerRingClass } from "~/lib/picker-ring";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** Card-selection step of the graveyard target dialog (issue #314). Lists the
  *  legal cards in one graveyard face-up; clicking a card submits it as the
@@ -29,15 +30,17 @@ export default function GraveyardCardPicker({
     return (
         <div className="flex flex-wrap justify-center gap-2 mt-2">
             {cards.map((card) => (
-                <button
+                <ControlTooltip
                     key={card.id}
-                    type="button"
-                    disabled={isPending}
-                    onClick={() => onPick(card.id)}
-                    title={getDefinition(card.card.id).name}
-                    className={`relative ${PILE_GRID_TILE_W} aspect-5/7 shrink-0 overflow-hidden disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer ${pickerRingClass(!!selectedIds?.includes(card.id))}`}
-                >
-                    {/* PILE_GRID_TILE_W renders 68px below the compact
+                    label={getDefinition(card.card.id).name}
+                    trigger={
+                        <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() => onPick(card.id)}
+                            className={`relative ${PILE_GRID_TILE_W} aspect-5/7 shrink-0 overflow-hidden disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer ${pickerRingClass(!!selectedIds?.includes(card.id))}`}
+                        >
+                            {/* PILE_GRID_TILE_W renders 68px below the compact
                         breakpoint, 96-112px at/above it (card-layout.ts).
                         `sizes`/`includeThumb` stay a static MID-slot hint
                         here (unlike cards-pile.tsx's GridCard, which reads
@@ -45,8 +48,14 @@ export default function GraveyardCardPicker({
                         picker's card count is small (one graveyard's legal
                         targets), so the over-fetch risk that motivated the
                         cards-pile.tsx fix doesn't apply here. */}
-                    <CardImage card={card} sizes="112px" includeThumb={false} />
-                </button>
+                            <CardImage
+                                card={card}
+                                sizes="112px"
+                                includeThumb={false}
+                            />
+                        </button>
+                    }
+                />
             ))}
         </div>
     );

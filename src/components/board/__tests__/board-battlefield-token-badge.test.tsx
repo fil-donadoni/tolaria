@@ -163,7 +163,6 @@ describe("battlefield token marker (issue #2932, CR 111.1 / 111.7)", () => {
         // summoning-sickness badge top-left, so all three coexist.
         expect(badge.className).toContain("bottom-1");
         expect(badge.className).toContain("left-1");
-        expect(badge.className).toContain("pointer-events-none");
         expect(
             container.querySelector('[data-summoning-sick="true"]')
         ).toBeTruthy();

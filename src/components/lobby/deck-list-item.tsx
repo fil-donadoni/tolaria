@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { LobbyDeck } from "~/lib/deckTypes";
 import { Button } from "~/components/ui/button";
 import DeckTile from "./deck-tile";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 interface DeckListItemProps {
     deck: LobbyDeck;
@@ -29,23 +30,32 @@ export default function DeckListItem({
             actions={
                 <>
                     {onSelect && (
-                        <Button
-                            variant="primary"
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                onSelect(deck.presetId);
-                            }}
-                            disabled={isSelected || !deck.isLegal}
-                            title={
+                        <ControlTooltip
+                            disabledHost={
+                                isSelected || !deck.isLegal
+                                    ? "inline-flex"
+                                    : undefined
+                            }
+                            label={
                                 !deck.isLegal
                                     ? "Deck is illegal for its format"
                                     : isSelected
                                       ? "Already selected"
                                       : "Select deck"
                             }
-                        >
-                            {isSelected ? "Selected" : "Select"}
-                        </Button>
+                            trigger={
+                                <Button
+                                    variant="primary"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        onSelect(deck.presetId);
+                                    }}
+                                    disabled={isSelected || !deck.isLegal}
+                                >
+                                    {isSelected ? "Selected" : "Select"}
+                                </Button>
+                            }
+                        />
                     )}
                     {extraActions}
                 </>

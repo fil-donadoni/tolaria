@@ -1,6 +1,7 @@
 import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import SelectField from "~/components/ui/select-field";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 interface CubeFilterProps {
     /** Selected cube slug, or `""` for no cube. */
@@ -31,24 +32,28 @@ export default function CubeFilter({
     return (
         <label className="flex items-center gap-2 text-sm">
             <span className="type-label text-text-muted">Cube</span>
-            <SelectField
-                value={value}
-                onValueChange={onChange}
-                disabled={disabled}
-                title={
+            <ControlTooltip
+                label={
                     disabled
                         ? "Cube is unavailable while the deck's Format is fixed to a non-Freeform format"
                         : undefined
                 }
-                options={[
-                    { value: "", label: "None" },
-                    ...cubes.map((cube) => ({
-                        value: cube.slug as string,
-                        label: `${cube.name} (${cube.count})`,
-                    })),
-                ]}
-                className="w-auto"
-                aria-label="Cube filter"
+                trigger={
+                    <SelectField
+                        value={value}
+                        onValueChange={onChange}
+                        disabled={disabled}
+                        options={[
+                            { value: "", label: "None" },
+                            ...cubes.map((cube) => ({
+                                value: cube.slug as string,
+                                label: `${cube.name} (${cube.count})`,
+                            })),
+                        ]}
+                        className="w-auto"
+                        aria-label="Cube filter"
+                    />
+                }
             />
         </label>
     );

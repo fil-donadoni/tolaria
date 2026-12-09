@@ -1,4 +1,5 @@
 import { CURVE_LABELS } from "~/lib/deckStats";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /**
  * The bottom bar's MINI CURVE (issue #2584): the Stats dialog's mana curve
@@ -34,15 +35,19 @@ export default function DeckMiniCurve({ curve }: { curve: number[] }) {
                 // detail, the same tradeoff `DeckStatsCurveChart` (the full
                 // Stats dialog chart this is a reduced twin of) already
                 // makes for its own bars.
-                <span
+                <ControlTooltip
                     key={CURVE_LABELS[index]}
-                    title={`${CURVE_LABELS[index]}: ${count}`}
-                    className="w-1 rounded-t-[1px] bg-accent/70"
-                    style={{
-                        // A floor of 2px keeps an empty bucket visible as a
-                        // gap in the shape rather than as nothing at all.
-                        height: `${Math.max(2, Math.round((count / max) * 24))}px`,
-                    }}
+                    label={`${CURVE_LABELS[index]}: ${count}`}
+                    trigger={
+                        <span
+                            className="w-1 rounded-t-[1px] bg-accent/70"
+                            style={{
+                                // A floor of 2px keeps an empty bucket visible as a
+                                // gap in the shape rather than as nothing at all.
+                                height: `${Math.max(2, Math.round((count / max) * 24))}px`,
+                            }}
+                        />
+                    }
                 />
             ))}
         </div>

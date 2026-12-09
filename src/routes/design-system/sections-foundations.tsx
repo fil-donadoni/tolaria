@@ -8,6 +8,7 @@ import {
     SIGNAL_TOKENS,
     FRAME_V4_TOKENS,
 } from "@/lib/design-tokens";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 const CARD_RADIUS = FRAME_V4_TOKENS.find(
     (t) => t.name === "--card-radius"
@@ -47,10 +48,14 @@ const NEW_TOKENS = SIGNAL_TOKENS;
 
 function Swatch({ hex, name }: { hex: string; name: string }) {
     return (
-        <span
-            className="inline-block h-6 w-10 rounded-sm border border-black/60"
-            style={{ background: hex }}
-            title={name}
+        <ControlTooltip
+            label={name}
+            trigger={
+                <span
+                    className="inline-block h-6 w-10 rounded-sm border border-black/60"
+                    style={{ background: hex }}
+                />
+            }
         />
     );
 }

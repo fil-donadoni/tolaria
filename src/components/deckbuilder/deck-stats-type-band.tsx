@@ -1,5 +1,6 @@
 import type { CardType } from "@convex/cards/types";
 import { cn } from "~/lib/utils";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** Fixed presence-order for the eight `CardType` members that get a
  *  categorical chart slot (dataviz skill color-formula.md: "assigned in
@@ -118,11 +119,15 @@ export default function DeckStatsTypeBand({ counts }: DeckStatsTypeBandProps) {
                 className="flex h-6 w-full gap-[2px] overflow-hidden rounded-sm bg-surface-elevated short-viewport:h-4"
             >
                 {segments.map((s) => (
-                    <div
+                    <ControlTooltip
                         key={s.label}
-                        className={cn("h-full", s.colorClass)}
-                        style={{ flexGrow: s.count, flexBasis: 0 }}
-                        title={`${s.label}: ${s.count}`}
+                        label={`${s.label}: ${s.count}`}
+                        trigger={
+                            <div
+                                className={cn("h-full", s.colorClass)}
+                                style={{ flexGrow: s.count, flexBasis: 0 }}
+                            />
+                        }
                     />
                 ))}
             </div>

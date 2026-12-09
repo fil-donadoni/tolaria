@@ -13,6 +13,7 @@ import GameDialog from "~/components/ui/game-dialog";
 import { Button } from "~/components/ui/button";
 import CardImage from "~/components/cards/card-image";
 import { pickerRingClass } from "~/lib/picker-ring";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** Exile-from-graveyard activation-cost picker (FEM Night Soil, CR 602.1 /
  *  118.5 / 406). Active when this player's `pendingActivation` is waiting for
@@ -184,16 +185,20 @@ export default function ExileCostDialog({
                         {activeGraveyard.cards.map((card) => {
                             const isSel = selected.includes(card.id);
                             return (
-                                <button
+                                <ControlTooltip
                                     key={card.id}
-                                    type="button"
-                                    disabled={isPending}
-                                    onClick={() => toggle(card.id)}
-                                    title={getDefinition(card.card.id).name}
-                                    className={`relative overflow-hidden transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${pickerRingClass(isSel)}`}
-                                >
-                                    <CardImage card={card} />
-                                </button>
+                                    label={getDefinition(card.card.id).name}
+                                    trigger={
+                                        <button
+                                            type="button"
+                                            disabled={isPending}
+                                            onClick={() => toggle(card.id)}
+                                            className={`relative overflow-hidden transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${pickerRingClass(isSel)}`}
+                                        >
+                                            <CardImage card={card} />
+                                        </button>
+                                    }
+                                />
                             );
                         })}
                     </div>

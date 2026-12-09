@@ -5,6 +5,7 @@
 // numbers. The box used to open on the numbers, which meant a tester could see
 // everything about a decision except what it was.
 
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 import { useMemo, useState } from "react";
 import type { AiTraceRecord } from "~/lib/ai/trace-store";
 import { markAiTraceJudged, traceQuizSubject } from "~/lib/ai/trace-store";
@@ -54,12 +55,14 @@ export default function AiDecisionSummary({
                     // the search ran on the main thread under whatever budget
                     // survived. A decision taken there is not evidence about
                     // the bot's preferences in the way a normal one is.
-                    <span
-                        className="shrink-0 rounded-sm border border-signal-pending px-1 text-[10px] text-signal-pending"
-                        title="This decision did not come from the Brain worker — it ran inline on the main thread, because the worker was unavailable, had exhausted its respawn budget, or does not exist in this environment."
-                    >
-                        fallback
-                    </span>
+                    <ControlTooltip
+                        label="This decision did not come from the Brain worker — it ran inline on the main thread, because the worker was unavailable, had exhausted its respawn budget, or does not exist in this environment."
+                        trigger={
+                            <span className="shrink-0 rounded-sm border border-signal-pending px-1 text-[10px] text-signal-pending">
+                                fallback
+                            </span>
+                        }
+                    />
                 )}
             </div>
 

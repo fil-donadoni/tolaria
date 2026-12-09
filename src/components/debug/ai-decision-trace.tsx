@@ -15,6 +15,7 @@ import { useAiTraces } from "~/hooks/useAiTraces";
 import { clearAiTraces } from "~/lib/ai/trace-store";
 import AiTraceLegend from "./ai-trace-legend";
 import AiDecisionSummary from "./ai-decision-summary";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 export default function AiDecisionTrace() {
     const records = useAiTraces();
@@ -40,17 +41,21 @@ export default function AiDecisionTrace() {
                 </span>
                 {records.length > 0 && (
                     <span className="flex items-baseline gap-2">
-                        <button
-                            onClick={() => setShowLegend((v) => !v)}
-                            title="Show what each symbol means"
-                            className={`rounded-sm border px-1.5 py-0.5 text-[10px] transition-colors hover:border-accent hover:text-parchment ${
-                                showLegend
-                                    ? "border-accent text-accent-strong"
-                                    : "border-border-strong text-text-muted"
-                            }`}
-                        >
-                            ?
-                        </button>
+                        <ControlTooltip
+                            label="Show what each symbol means"
+                            trigger={
+                                <button
+                                    onClick={() => setShowLegend((v) => !v)}
+                                    className={`rounded-sm border px-1.5 py-0.5 text-[10px] transition-colors hover:border-accent hover:text-parchment ${
+                                        showLegend
+                                            ? "border-accent text-accent-strong"
+                                            : "border-border-strong text-text-muted"
+                                    }`}
+                                >
+                                    ?
+                                </button>
+                            }
+                        />
                         <button
                             onClick={copyTraces}
                             className="rounded-sm border border-border-strong px-1.5 py-0.5 text-[10px] text-text-muted transition-colors hover:border-accent hover:text-parchment"

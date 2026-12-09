@@ -1,6 +1,7 @@
 import { Bug } from "lucide-react";
 import { requestBugReport } from "~/lib/bug-report-requests";
 import { Button } from "~/components/ui/button";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /**
  * "Report a problem" in the card preview (issue #9162): visible to EVERY
@@ -16,18 +17,22 @@ export default function CardPreviewReportButton({
     cardId?: string | null;
 }) {
     return (
-        <Button
-            variant="ghost"
-            size="small"
-            type="button"
-            data-preview-report
-            aria-label={`Report a problem with ${cardName}`}
-            title="Report a problem"
-            onClick={() => requestBugReport({ cardName, cardId })}
-            className="gap-1"
-        >
-            <Bug className="h-3.5 w-3.5" aria-hidden />
-            Report a problem
-        </Button>
+        <ControlTooltip
+            label="Report a problem"
+            trigger={
+                <Button
+                    variant="ghost"
+                    size="small"
+                    type="button"
+                    data-preview-report
+                    aria-label={`Report a problem with ${cardName}`}
+                    onClick={() => requestBugReport({ cardName, cardId })}
+                    className="gap-1"
+                >
+                    <Bug className="h-3.5 w-3.5" aria-hidden />
+                    Report a problem
+                </Button>
+            }
+        />
     );
 }

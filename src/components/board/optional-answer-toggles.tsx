@@ -1,6 +1,7 @@
 import { Checkbox } from "~/components/ui/checkbox";
 import type { OptionalAnswerControl } from "~/hooks/useOptionalAnswer";
 import type { OptionalAnswer } from "~/lib/yields";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 const TOGGLES: { answer: OptionalAnswer; label: string; title: string }[] = [
     {
@@ -35,21 +36,25 @@ export default function OptionalAnswerToggles({
             className="flex flex-wrap items-center justify-center gap-x-4"
         >
             {offered.map((t) => (
-                <label
+                <ControlTooltip
                     key={t.answer}
-                    data-optional-answer-toggle={t.answer}
-                    title={t.title}
-                    className="flex min-h-[var(--control-h)] cursor-pointer items-center gap-2 px-2 text-xs text-text-muted"
-                >
-                    <Checkbox
-                        checked={control.answering === t.answer}
-                        disabled={control.answering !== null}
-                        onCheckedChange={(checked) => {
-                            if (checked) control.answerAlways(t.answer);
-                        }}
-                    />
-                    {t.label}
-                </label>
+                    label={t.title}
+                    trigger={
+                        <label
+                            data-optional-answer-toggle={t.answer}
+                            className="flex min-h-[var(--control-h)] cursor-pointer items-center gap-2 px-2 text-xs text-text-muted"
+                        >
+                            <Checkbox
+                                checked={control.answering === t.answer}
+                                disabled={control.answering !== null}
+                                onCheckedChange={(checked) => {
+                                    if (checked) control.answerAlways(t.answer);
+                                }}
+                            />
+                            {t.label}
+                        </label>
+                    }
+                />
             ))}
         </div>
     );

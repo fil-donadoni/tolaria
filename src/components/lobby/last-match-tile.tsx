@@ -6,6 +6,7 @@ import type { LastMatchView } from "~/lib/lobbyHome";
 import HomeArtCard from "./home-art-card";
 import { Button } from "~/components/ui/button";
 import { ArrowRight } from "lucide-react";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 interface LastMatchTileProps {
     view: LastMatchView;
@@ -39,27 +40,32 @@ export default function LastMatchTile({
             seam={{ "data-home-section": "last-match" }}
         >
             <span className="mt-2 flex w-full items-center justify-between gap-3">
-                <Button
-                    variant="primary"
-                    type="button"
-                    data-home-play-again
-                    onClick={onPlayAgain}
-                    disabled={busy || blocked}
-                    title={
+                <ControlTooltip
+                    disabledHost={busy || blocked ? "inline-flex" : undefined}
+                    label={
                         blocked
                             ? "Finish or leave your active game first"
                             : undefined
                     }
-                >
-                    {busy ? (
-                        "Starting…"
-                    ) : (
-                        <>
-                            Play again
-                            <ArrowRight aria-hidden />
-                        </>
-                    )}
-                </Button>
+                    trigger={
+                        <Button
+                            variant="primary"
+                            type="button"
+                            data-home-play-again
+                            onClick={onPlayAgain}
+                            disabled={busy || blocked}
+                        >
+                            {busy ? (
+                                "Starting…"
+                            ) : (
+                                <>
+                                    Play again
+                                    <ArrowRight aria-hidden />
+                                </>
+                            )}
+                        </Button>
+                    }
+                />
                 <Button
                     variant="ghost"
                     size="small"

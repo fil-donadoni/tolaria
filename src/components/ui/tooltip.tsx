@@ -1,6 +1,8 @@
+import { createContext, useContext, useState } from "react";
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
 
 import { cn } from "@/lib/utils";
+import { useLongPress } from "~/hooks/useLongPress";
 import { withSymbols } from "~/lib/oracle-text";
 import { tooltipDelay } from "./tooltip-delay";
 
@@ -17,6 +19,9 @@ function TooltipProvider({
     );
 }
 
+/** Opens the enclosing tooltip: what a touch long press calls. */
+const TooltipTouchOpen = createContext<() => void>(() => {});
+
 /** `iconOnly` picks THIS tooltip's open delay (issues #9835, #11626): 0 ms
  *  for a trigger with no visible text, 300 ms otherwise. A trigger's `delay`
  *  alone cannot: under the app's provider (delay 0) base-ui opens every
@@ -25,17 +30,66 @@ function TooltipProvider({
 function Tooltip({
     iconOnly = false,
     delay,
+    open,
+    defaultOpen = false,
+    onOpenChange,
     ...props
 }: TooltipPrimitive.Root.Props & { iconOnly?: boolean; delay?: number }) {
+    const [ownOpen, setOwnOpen] = useState(defaultOpen);
     return (
-        <TooltipPrimitive.Provider delay={tooltipDelay(iconOnly, delay)}>
-            <TooltipPrimitive.Root data-slot="tooltip" {...props} />
-        </TooltipPrimitive.Provider>
+        <TooltipTouchOpen.Provider value={() => setOwnOpen(true)}>
+            <TooltipPrimitive.Provider delay={tooltipDelay(iconOnly, delay)}>
+                <TooltipPrimitive.Root
+                    data-slot="tooltip"
+                    open={open ?? ownOpen}
+                    onOpenChange={(next, details) => {
+                        setOwnOpen(next);
+                        onOpenChange?.(next, details);
+                    }}
+                    {...props}
+                />
+            </TooltipPrimitive.Provider>
+        </TooltipTouchOpen.Provider>
     );
 }
 
-function TooltipTrigger({ ...props }: TooltipPrimitive.Trigger.Props) {
-    return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />;
+/** Touch has no hover, so a long press opens the tooltip (issue #11632). The
+ *  release is swallowed — reading a control's label never activates it — and
+ *  the popup stays until a press outside it. A short tap is untouched. */
+function TooltipTrigger({
+    onTouchStart,
+    onTouchMove,
+    onTouchEnd,
+    onTouchCancel,
+    ...props
+}: TooltipPrimitive.Trigger.Props) {
+    const openByTouch = useContext(TooltipTouchOpen);
+    const { handlers, dismiss } = useLongPress({ onLongPress: openByTouch });
+    return (
+        <TooltipPrimitive.Trigger
+            data-slot="tooltip-trigger"
+            {...props}
+            onTouchStart={(e) => {
+                onTouchStart?.(e);
+                handlers.onTouchStart(e);
+            }}
+            onTouchMove={(e) => {
+                onTouchMove?.(e);
+                handlers.onTouchMove(e);
+            }}
+            onTouchEnd={(e) => {
+                onTouchEnd?.(e);
+                handlers.onTouchEnd(e);
+                // A long hold "locks" the gesture; nothing here dismisses it
+                // later, so every release returns the machine to idle.
+                dismiss();
+            }}
+            onTouchCancel={(e) => {
+                onTouchCancel?.(e);
+                handlers.onTouchCancel();
+            }}
+        />
+    );
 }
 
 function TooltipContent({

@@ -1,4 +1,5 @@
 import { Button } from "~/components/ui/button";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 export interface AutoBuildButtonProps {
     onAutoBuild: () => void;
@@ -21,15 +22,23 @@ export default function AutoBuildButton({
     className,
 }: AutoBuildButtonProps) {
     return (
-        <Button
-            type="button"
-            variant="ghost"
-            className={className}
-            disabled={pending}
-            title={error ?? undefined}
-            onClick={onAutoBuild}
-        >
-            {pending ? "Building…" : error ? "Auto-Build ⚠" : "Auto-Build"}
-        </Button>
+        <ControlTooltip
+            label={error ?? undefined}
+            trigger={
+                <Button
+                    type="button"
+                    variant="ghost"
+                    className={className}
+                    disabled={pending}
+                    onClick={onAutoBuild}
+                >
+                    {pending
+                        ? "Building…"
+                        : error
+                          ? "Auto-Build ⚠"
+                          : "Auto-Build"}
+                </Button>
+            }
+        />
     );
 }

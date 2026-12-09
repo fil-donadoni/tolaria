@@ -2,6 +2,7 @@ import { Button } from "~/components/ui/button";
 import { X } from "lucide-react";
 import type { SideboardPoolRow } from "~/lib/sideboard-pool";
 import { cn } from "~/lib/utils";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** One changed card (issue #9820): `+3 <card>` / `−1 <card>`, its X undoing
  *  that card back to its Maindeck count at window open. */
@@ -29,17 +30,21 @@ export default function SideboardChangeChip({
                 {row.delta > 0 ? `+${row.delta}` : `−${-row.delta}`}
             </span>
             <span className="max-w-40 truncate">{row.name}</span>
-            <Button
-                variant="ghost"
-                size="icon-small"
-                type="button"
-                onClick={() => onUndo(row)}
-                disabled={disabled}
-                aria-label={label}
-                title={label}
-            >
-                <X className="size-3" strokeWidth={2.5} />
-            </Button>
+            <ControlTooltip
+                label={label}
+                trigger={
+                    <Button
+                        variant="ghost"
+                        size="icon-small"
+                        type="button"
+                        onClick={() => onUndo(row)}
+                        disabled={disabled}
+                        aria-label={label}
+                    >
+                        <X className="size-3" strokeWidth={2.5} />
+                    </Button>
+                }
+            />
         </span>
     );
 }

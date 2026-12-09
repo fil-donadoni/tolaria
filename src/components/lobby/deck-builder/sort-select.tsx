@@ -2,6 +2,7 @@ import { SORT_OPTIONS, type SortDirection, type SortKey } from "./cardSort";
 import { Button } from "~/components/ui/button";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import SelectField from "~/components/ui/select-field";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 interface SortSelectProps {
     /** Current sort key. */
@@ -36,26 +37,32 @@ export default function SortSelect({
                 className="w-auto"
                 aria-label="Sort cards"
             />
-            <Button
-                variant="secondary"
-                size="icon-regular"
-                type="button"
-                onClick={() =>
-                    onDirectionChange(direction === "asc" ? "desc" : "asc")
+            <ControlTooltip
+                label={direction === "asc" ? "Ascending" : "Descending"}
+                trigger={
+                    <Button
+                        variant="secondary"
+                        size="icon-regular"
+                        type="button"
+                        onClick={() =>
+                            onDirectionChange(
+                                direction === "asc" ? "desc" : "asc"
+                            )
+                        }
+                        aria-label={
+                            direction === "asc"
+                                ? "Sort ascending, click to sort descending"
+                                : "Sort descending, click to sort ascending"
+                        }
+                    >
+                        {direction === "asc" ? (
+                            <ArrowUp aria-hidden />
+                        ) : (
+                            <ArrowDown aria-hidden />
+                        )}
+                    </Button>
                 }
-                aria-label={
-                    direction === "asc"
-                        ? "Sort ascending, click to sort descending"
-                        : "Sort descending, click to sort ascending"
-                }
-                title={direction === "asc" ? "Ascending" : "Descending"}
-            >
-                {direction === "asc" ? (
-                    <ArrowUp aria-hidden />
-                ) : (
-                    <ArrowDown aria-hidden />
-                )}
-            </Button>
+            />
         </label>
     );
 }
