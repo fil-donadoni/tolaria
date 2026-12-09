@@ -458,6 +458,11 @@ export const SCENARIO_SCHEMA_EXCLUSIONS = {
     // restricted mana no permanent on the board could have produced.
     restrictedMana:
         "a spend restriction comes from the source that made the mana — captured, never generated",
+    // CR 601.3b — a cast-timing flash grant is left behind by a resolved
+    // effect (Teferi, Time Raveler's +1), so it has to cohere with the
+    // position's history the way `restrictedMana` coheres with its sources.
+    castTimingFlashGrants:
+        "a flash grant is left behind by a resolved effect — captured, never generated",
     // CR 611.2a / 613 (issue #3488) — a registry entry left behind by a
     // RESOLVED spell has to cohere with the board the way `combat` does: its
     // affected permanents must be on the battlefield it names them on, its

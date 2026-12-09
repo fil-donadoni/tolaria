@@ -109,6 +109,7 @@ const NEW_TURN_KEYS: readonly SpecKey[] = [
     "turn",
     "turnsTaken",
     "qualifyingActionLastTurn",
+    "castTimingFlashGrants",
     ...PER_TURN_SPEC_KEYS,
 ];
 
@@ -117,6 +118,7 @@ const NEW_TURN_CARD_KEYS = [
     "damageMarked",
     "activations",
     "abilityResolutions",
+    "loyaltyActivations",
 ] as const;
 
 /** A copy of `position` with `keys` erased from its spec. */

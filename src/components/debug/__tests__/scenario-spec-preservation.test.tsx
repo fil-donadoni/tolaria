@@ -73,6 +73,9 @@ const STORED: Required<ScenarioSpec> = {
             // triggered-ability resolution tally: no input renders it either,
             // and the card-level draft round trip is what carries it.
             abilityResolutions: { "psychatog-dies": 1 },
+            // CR 606.3 — the per-permanent loyalty tally, carried opaquely by
+            // the card-level draft round trip like the two tallies above.
+            loyaltyActivations: 1,
             // CR 106.4 / 603.3 / 502.1 (issue #3451) — the tap-state trio.
             // Unlike the two tallies above these DO render an input (three
             // checkboxes under "More"), so what this row proves is the other
@@ -167,6 +170,9 @@ const STORED: Required<ScenarioSpec> = {
     restrictedMana: {
         me: [{ color: "R", amount: 2, restriction: "creature-spell" }],
     },
+    // CR 601.3b — a curated row captured after Teferi, Time Raveler's +1
+    // resolved. `preserved`, so this exercises the carry-through path.
+    castTimingFlashGrants: [{ player: "me", cardTypes: ["Sorcery"] }],
     // CR 611.2a / 613.4c (issue #3488) — a curated row captured after a pump
     // resolved: the spell has left, so nothing on the board could re-derive
     // this. `preserved`, and its affected names resolve against the assembled
@@ -528,6 +534,7 @@ describe("editing a scenario through the real form", () => {
                 startedTurnUntapped: true,
                 activations: { "psychatog-pump": 2 },
                 abilityResolutions: { "psychatog-dies": 1 },
+                loyaltyActivations: 1,
                 animated: {
                     power: 2,
                     toughness: 2,
@@ -555,6 +562,8 @@ describe("editing a scenario through the real form", () => {
         expect(editAndSave().cards[0]?.abilityResolutions).toEqual({
             "psychatog-dies": 1,
         });
+        // CR 606.3 — the loyalty tally, carried the same way.
+        expect(editAndSave().cards[0]?.loyaltyActivations).toBe(1);
         // CR 208.2 / 611.1 (issue #3459) — the third: an edit that dropped it
         // would rebuild the staged manland as a non-creature.
         expect(editAndSave().cards[0]?.animated).toEqual({

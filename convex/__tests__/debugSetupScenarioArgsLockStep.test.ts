@@ -170,6 +170,7 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
             combat: { attackers: ["Plains"], confirmed: true },
             manaPool: { me: { R: 1 } },
             restrictedMana: { me: [{ amount: 1, color: "R" }] },
+            castTimingFlashGrants: [{ player: "me", cardTypes: ["Sorcery"] }],
             continuousEffects: [
                 {
                     layer: 7,

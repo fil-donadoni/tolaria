@@ -264,6 +264,13 @@ export const scenarioCardValidator = v.object({
     // Cub) takes its second-resolution branch. Any zone, like `activations`
     // above: the trigger's source may have left the battlefield since.
     abilityResolutions: v.optional(v.record(v.string(), v.number())),
+    // CR 606.3 — the per-PERMANENT loyalty-activation tally, kept apart from
+    // `activations` (CR 602.5, per ability) because the engine keeps the two
+    // as separate tallies: `loyaltyActivationsThisTurn` gates every loyalty
+    // ability of the permanent at once, whichever one was activated. `1` makes
+    // a planeswalker that already activated this turn rebuild with its
+    // allowance spent. Omitted means 0.
+    loyaltyActivations: v.optional(v.number()),
     attackedLastTurn: v.optional(v.boolean()),
     summoningSick: v.optional(v.boolean()),
     // CR 106.4 / 603.3 (issue #3451) — the two TAP-IRREVERSIBILITY markers.
@@ -396,6 +403,31 @@ export const scenarioRestrictedManaValidator = v.object({
      *  a spec must not be able to name a duration the engine never honours. */
     persistsUntil: v.optional(
         v.union(v.literal("end-of-combat"), v.literal("end-of-turn"))
+    ),
+});
+
+/** CR 601.3b — one "you may cast <spells> as though they had flash" grant,
+ *  `GameState.castTimingFlashGrants`' own entry with the grantee named by seat
+ *  rather than by player id (a rebuild reassigns the ids). `cardTypes` narrows
+ *  the grant to those card types (Teferi, Time Raveler's +1: `["Sorcery"]`);
+ *  omitted grants it for every spell. The "until your next turn" expiry is the
+ *  engine's start-of-turn sweep, so the entry carries no duration. */
+export const scenarioCastTimingFlashGrantValidator = v.object({
+    player: v.union(v.literal("me"), v.literal("opp")),
+    cardTypes: v.optional(
+        v.array(
+            v.union(
+                v.literal("Creature"),
+                v.literal("Planeswalker"),
+                v.literal("Instant"),
+                v.literal("Sorcery"),
+                v.literal("Artifact"),
+                v.literal("Enchantment"),
+                v.literal("Land"),
+                v.literal("Battle"),
+                v.literal("Kindred")
+            )
+        )
     ),
 });
 
@@ -1254,6 +1286,12 @@ export const scenarioSpecValidator = v.object({
             opp: v.optional(v.array(scenarioRestrictedManaValidator)),
         })
     ),
+    // CR 601.3b — the cast-timing flash grants in force (Teferi, Time
+    // Raveler's +1), one entry per grant, the shape
+    // `scenarioCastTimingFlashGrantValidator` documents. Omitted means none.
+    castTimingFlashGrants: v.optional(
+        v.array(scenarioCastTimingFlashGrantValidator)
+    ),
     // CR 611.2a / 613 (issue #3488, PRD #3397) — the Continuous Effects
     // Registry entries left behind by a spell or ability that has already
     // RESOLVED: a "+3/+3 until end of turn", a "gains flying until end of
@@ -1359,6 +1397,10 @@ export type ScenarioCard = {
      *  TRIGGERED abilities sourced by this card, keyed by triggered-ability
      *  id. See the validator's note for why it is per-card. */
     abilityResolutions?: Record<string, number>;
+    /** CR 606.3 — loyalty abilities this permanent has already activated this
+     *  turn (the per-permanent tally, not `activations`' per-ability one).
+     *  See the validator's own note. */
+    loyaltyActivations?: number;
     attackedLastTurn?: boolean;
     summoningSick?: boolean;
     /** CR 106.4 / 603.3 (issue #3451) — this source's mana is already spent,
@@ -1405,6 +1447,14 @@ export type ScenarioRestrictedMana = {
     /** CR 702.189a (issue #3235) — the engine's own union, not a restated
      *  string, so a second lifetime added there reds `tsc` here. */
     persistsUntil?: ManaPersistence;
+};
+
+/** CR 601.3b — the read-path twin of
+ *  {@link scenarioCastTimingFlashGrantValidator}. `cardTypes` is the engine's
+ *  own `CardType`, so the builder writes it onto the live grant uncast. */
+export type ScenarioCastTimingFlashGrant = {
+    player: "me" | "opp";
+    cardTypes?: CardType[];
 };
 
 /** CR 702 — the read-path twin of {@link scenarioKeywordParameterValidator}.
@@ -1816,6 +1866,9 @@ export type ScenarioSpec = {
         me?: ScenarioRestrictedMana[];
         opp?: ScenarioRestrictedMana[];
     };
+    /** CR 601.3b — the cast-timing flash grants in force, grantee by seat.
+     *  Omitted means none, and the builder seeds nothing. */
+    castTimingFlashGrants?: ScenarioCastTimingFlashGrant[];
     /** CR 611.2a / 613 (issue #3488) — the Continuous Effects Registry entries
      *  a RESOLVED spell or ability left behind, the only provenance no rebuild
      *  can re-derive: a `source` entry comes back from
@@ -2339,6 +2392,27 @@ const ANIMATION_PHASES: readonly string[] = [
     "untap",
 ];
 
+/** CR 601.3b — the tolerant read of one cast-timing flash grant: no valid
+ *  seat is no grant; unknown card types are filtered, and a filter that
+ *  filters to nothing is DROPPED with the entry rather than widened to "every
+ *  spell" (an empty filter would be a different grant). */
+function normalizeCastTimingFlashGrant(
+    raw: unknown
+): ScenarioCastTimingFlashGrant | undefined {
+    if (!isRecord(raw)) return undefined;
+    if (raw.player !== "me" && raw.player !== "opp") return undefined;
+    const grant: ScenarioCastTimingFlashGrant = { player: raw.player };
+    if (raw.cardTypes !== undefined) {
+        const types = (pickStringArray(raw.cardTypes) ?? []).filter(
+            (type): type is CardType =>
+                (CARD_TYPES as readonly string[]).includes(type)
+        );
+        if (types.length === 0) return undefined;
+        grant.cardTypes = types;
+    }
+    return grant;
+}
+
 /** CR 707.9b — the tolerant read of a `copyExcept` stamp: every member kept
  *  only when well-typed, union members filtered against the engine's own
  *  lists, and a stamp with nothing left is an absence (ADR 0044). */
@@ -2464,6 +2538,8 @@ function normalizeCard(raw: unknown): ScenarioCard | null {
         }
         card.abilityResolutions = resolutions;
     }
+    // CR 606.3 — a plain count; a non-number is dropped (ADR 0044).
+    set(card, "loyaltyActivations", pickNumber(raw.loyaltyActivations));
     return card;
 }
 
@@ -3227,6 +3303,14 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
         set(pair, "me", pickRestrictedMana(raw.restrictedMana.me));
         set(pair, "opp", pickRestrictedMana(raw.restrictedMana.opp));
         if (pair.me || pair.opp) spec.restrictedMana = pair;
+    }
+    // CR 601.3b — the cast-timing flash grants. An entry with no valid seat is
+    // dropped, and card types the engine does not know are filtered out.
+    if (Array.isArray(raw.castTimingFlashGrants)) {
+        const grants = raw.castTimingFlashGrants
+            .map((entry) => normalizeCastTimingFlashGrant(entry))
+            .filter((entry): entry is ScenarioCastTimingFlashGrant => !!entry);
+        if (grants.length > 0) spec.castTimingFlashGrants = grants;
     }
     // CR 611.2a / 613 (issue #3488) — the registry entries a resolved spell
     // left behind. Tolerant like every branch above: a malformed entry is

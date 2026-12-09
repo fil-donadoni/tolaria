@@ -120,6 +120,11 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     // untouched by any edit of the row.
     manaPool: "preserved",
     restrictedMana: "preserved",
+    // CR 601.3b — the cast-timing flash grants, a list of records (seat plus
+    // an optional card-type filter) left behind by a resolved effect (Teferi,
+    // Time Raveler's +1). No input kind in this form has that shape; captured
+    // (`specFromState`) or hand-written, and carried through untouched.
+    castTimingFlashGrants: "preserved",
     // CR 611.2a / 613 (issue #3488) — the registry entries a resolved spell
     // left behind, `preserved` for the same reason `combat` is: a list of
     // records that CROSS-REFERENCES the card list by presented name, carrying
