@@ -240,6 +240,68 @@ function searchPatchPlugin(name, patches, append = "") {
 }
 
 /**
+ * The time-cap study's seam (issue #11983), patched into `convex/gre/search.ts`
+ * AT BUNDLE TIME like the seams above — the settle rule is read here, never
+ * changed in the source tree:
+ *
+ *   - `searchWithTrace` hands its budget to `globalThis.__benchBudget(budget)`
+ *     when one is installed — the study runs the blade's own path
+ *     (`runBladeScenario`) under a field budget and a virtual clock;
+ *   - after every iteration `globalThis.__benchIterate(root, done, maxIter,
+ *     weights)` sees the grown root — the pick's history, iteration by
+ *     iteration;
+ *   - the early stop reads its REMAINING iterations from
+ *     `globalThis.__benchRemaining(iterationsLeft, done, elapsedMs, timeMs)`
+ *     (`done` = THIS consult's iterations, never a kept tree's visits)
+ *     when one is installed — the clock-aware variant;
+ *   - once the root pick is made, `globalThis.__benchPicked(root, move)`.
+ *
+ * `rootDecisionSettled` and `makeRootScorer` are left on
+ * `globalThis.__settleApi`. With no global installed the patched bundle
+ * searches byte-identically to an unpatched one. Each replacement must match
+ * exactly once.
+ */
+const SETTLE_HOOK_PATCHES = [
+    [
+        "export function searchWithTrace(",
+        "export function searchWithTrace(...__args) {\n" +
+            "    if (globalThis.__benchBudget) {\n" +
+            "        __args[2] = globalThis.__benchBudget(__args[2]);\n" +
+            "    }\n" +
+            "    const __result = __searchWithTraceInner(...__args);\n" +
+            "    globalThis.__benchLastTrace = __result.trace;\n" +
+            "    return __result;\n" +
+            "}\n" +
+            "function __searchWithTraceInner(",
+    ],
+    [
+        "        i++;\n        if (timeMs !== undefined && now() - start >= timeMs) {\n",
+        "        i++;\n" +
+            "        globalThis.__benchIterate?.(root, kept + i, maxIter, weights);\n" +
+            "        if (timeMs !== undefined && now() - start >= timeMs) {\n",
+    ],
+    [
+        "rootDecisionSettled(root, maxIter - kept - i, weights)",
+        "rootDecisionSettled(\n" +
+            "                root,\n" +
+            "                globalThis.__benchRemaining\n" +
+            "                    ? globalThis.__benchRemaining(maxIter - kept - i, i, now() - start, timeMs)\n" +
+            "                    : maxIter - kept - i,\n" +
+            "                weights\n" +
+            "            )",
+    ],
+    [
+        "        consulted ? playbookReadingOf(consulted) : undefined\n    );\n",
+        "        consulted ? playbookReadingOf(consulted) : undefined\n    );\n" +
+            "    globalThis.__benchPicked?.(root, move);\n",
+    ],
+];
+
+/** Appended to `search.ts` under the settle seam. */
+const SETTLE_API =
+    "\nglobalThis.__settleApi = { rootDecisionSettled, makeRootScorer };\n";
+
+/**
  * The flat-evaluation prototype's seam (issue #11980), patched into
  * `convex/gre/evaluate.ts` AT BUNDLE TIME like the search seams above. It may
  * ride with one of them: it touches another file.
@@ -325,8 +387,9 @@ function filePatchPlugin(name, filter, patches, append = "") {
 /** Bundle `entry` (an `entry.mjs`) into the single script `outfile`.
  *  `rootHook` adds the root-parallel seam above (issue #10135),
  *  `rolloutHook` the rollout-policy seam (issue #10134), `leafHook` the
- *  leaf-parallel seam (issue #10450); one of them at most. `evalHook` adds
- *  the flat-evaluation seam (issue #11980) beside any of them. */
+ *  leaf-parallel seam (issue #10450), `settleHook` the time-cap seam (issue
+ *  #11983); one of them at most. `evalHook` adds the flat-evaluation seam
+ *  (issue #11980) beside any of them. */
 export async function bundleBench(
     entry,
     outfile,
@@ -334,10 +397,13 @@ export async function bundleBench(
         rootHook = false,
         rolloutHook = false,
         leafHook = false,
+        settleHook = false,
         evalHook = false,
     } = {}
 ) {
-    if ([rootHook, rolloutHook, leafHook].filter(Boolean).length > 1) {
+    if (
+        [rootHook, rolloutHook, leafHook, settleHook].filter(Boolean).length > 1
+    ) {
         throw new Error("bundleBench: one search.ts seam per bundle");
     }
     await build({
@@ -365,7 +431,15 @@ export async function bundleBench(
                               LEAF_API
                           ),
                       ]
-                    : []),
+                    : settleHook
+                      ? [
+                            searchPatchPlugin(
+                                "settle hook",
+                                SETTLE_HOOK_PATCHES,
+                                SETTLE_API
+                            ),
+                        ]
+                      : []),
             ...(evalHook
                 ? [
                       filePatchPlugin(
