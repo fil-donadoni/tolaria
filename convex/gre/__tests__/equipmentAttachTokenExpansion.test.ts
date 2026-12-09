@@ -1,6 +1,8 @@
-// Living weapon (CR 702.92a), For Mirrodin! (CR 702.163a) and Job select
-// (CR 702.182a) on a compiled Equipment that declares only the bare keyword
-// string (issue #12103).
+// Three Equipment keywords on a compiled Equipment that declares only the
+// bare keyword string (issue #12103).
+// Living weapon is CR 702.92a.
+// For Mirrodin! is CR 702.163a.
+// Job select is CR 702.182a.
 //
 // CR 702.92a — "Living weapon" means "When this Equipment enters, create a
 // 0/0 black Phyrexian Germ creature token, then attach this Equipment to it."

@@ -224,12 +224,15 @@ const EQUIPMENT_ATTACH_TOKEN_KEYWORDS: ReadonlyArray<{
     },
 ];
 
-/** ADR 0054 keyword expansion (issue #12103) — Living weapon (CR 702.92a),
- *  For Mirrodin! (CR 702.163a) and Job select (CR 702.182a) are each a
- *  triggered ability whose whole text the keyword names, so the bare
+/** ADR 0054 keyword expansion (issue #12103). Each of the three keywords is
+ *  a triggered ability whose whole text the keyword names.
+ *  Living weapon is CR 702.92a.
+ *  For Mirrodin! is CR 702.163a.
+ *  Job select is CR 702.182a.
+ *  So the bare
  *  `staticAbilities` string a compiled Equipment carries becomes the
  *  self-ETB create-and-attach trigger here, one per declared instance (each
- *  instance of a triggered ability triggers on its own, CR 603.2). Nothing
+ *  instance of the same ability functions independently, CR 113.2c). Nothing
  *  else in the engine reads the string: without this the keyword is inert.
  *
  *  Idempotent, and a no-op for a hand-written card that already declares the
