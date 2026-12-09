@@ -1,5 +1,5 @@
 // The effective priority band of one issue — what `issue:inherit-band` copies
-// onto an issue a session files while working it (ADR 0143 Amendment IV).
+// onto an issue a session files while working it (ADR 0143 Amendment V).
 // Born as the origin band `gaps:sync --band` was told (issue #4158); that
 // use is retired (issue #5871): a gap's band is its Target's, and no
 // post-merge step reads this any more.

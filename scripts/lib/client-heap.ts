@@ -1,6 +1,6 @@
 /**
  * Heap of the CLIENT catalogue for one game load, in the page and in the Bot
- * worker separately (issue #4861, PRD #4849, ADR 0113 Amendment IV) — the
+ * worker separately (issue #4861, PRD #4849, ADR 0113 Amendment V) — the
  * client half of the invariant `scripts/lib/convex-heap.ts` measures for the
  * server: what a game costs grows with the cards of the game, never with the
  * catalogue.

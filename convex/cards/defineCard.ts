@@ -1,5 +1,5 @@
 // `defineCard` — a hand-written Card Definition as a memoised FACTORY (issue
-// #4857, PRD #4849, ADR 0113 Amendment IV).
+// #4857, PRD #4849, ADR 0113 Amendment V).
 //
 // A Set module that declares `export const fooBar = defineCard(() => ({ … }))`
 // evaluates no object literal when it is imported: the definition is built the

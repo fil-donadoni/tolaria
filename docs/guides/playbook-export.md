@@ -83,7 +83,7 @@ The suite's name carries `[must held-out fifth: N entries]`;
 
 ## The separability gate
 
-Issue #12172 (ADR 0187 Amendment IV rule 1). Before anything is written, the
+Issue #12172 (ADR 0187 Amendment V rule 1). Before anything is written, the
 export reads its own entries and every `--store` file as one store and
 refuses each entry the Generated Vector does not tell apart from one that
 says the opposite: an [opposing](#g-opposing) entry of another
@@ -125,7 +125,7 @@ writes there every entry offered to the gate, refused ones included.
 ## The curve
 
 Issue #12048 (ADR 0187 Amendment III; fitted on game questions since issue
-#12172, Amendment IV rule 3). Every export fits the store's
+#12172, Amendment V rule 3). Every export fits the store's
 [curve](#g-curve) again and writes it beside the entries, as
 `<out>.calibration.json` (`~/playbook/entries.calibration.json` above). The
 store is every entry the [gate](#the-separability-gate) admitted. Each

@@ -13,7 +13,7 @@ PRD's "loaded lazily by id" contract line and the interim shape of ADR 0108 /
 issue #2702). Amended by ADR 0140: Card Prints are not part of the resident
 corpus — they live in a Convex table. Amendment III (2026-09-20): the 32 MiB
 ceiling is documented but not enforced, and the server corpus stays resident,
-packed. Amendment IV (2026-09-29): the binding bound is the heap of one
+packed. Amendment V (2026-09-29): the binding bound is the heap of one
 call (64 MiB); every definition is built on demand from resident data, on the
 server and in the client, behind a generated Definition Index.
 
@@ -645,7 +645,7 @@ Starter plan's pay-as-you-go overage once operations are counted.
 - Block size was not tuned; 16 rows beat 64 (24 ms against 67 ms locally) for
   +0.2 MB.
 
-## Amendment IV (2026-09-29) — the bound is the heap of one call; every definition is built on demand
+## Amendment V (2026-09-29) — the bound is the heap of one call; every definition is built on demand
 
 Measurements, method and caveats: `docs/research/convex-server-scale-2026-09-29.md`.
 PRD: issue #4849.
@@ -814,7 +814,7 @@ retained from `game.ts` measured 48.5 MiB and failed it.
 
 § 2's client half said "one content-addressed, `immutable` static asset,
 fetched at the loading gate", and § 3 that "the client loads the WHOLE corpus,
-not a per-game slice". Amendment IV kept the download whole by design while
+not a per-game slice". Amendment V kept the download whole by design while
 making the heap grow with the game. PRD #5602 re-opens the download: measured
 on 2026-10-14, a game against the Bot fetched ≈ 2.85 MB, ≈ 1.7 MB of it card
 data, for 60–120 distinct cards — and every release re-pointed the whole of
@@ -830,7 +830,7 @@ it. This amendment ships the first slice, the hand-written half.
   `src/lib/catalogue/set-chunk-loader.ts`. The server keeps its static imports
   (`convex/cards/setModules.ts`); the browser build aliases the specifier
   `./setModules` to a seam that installs a Set on demand — the same technique
-  as `./compiledPool` (Amendment IV) — so the Convex bundle and the per-call
+  as `./compiledPool` (Amendment V) — so the Convex bundle and the per-call
   heap are untouched.
 - **One loader, two modes** (`src/lib/catalogue/definitionShards.ts`). The
   game route awaits the packed corpus and then the Sets of its **Definition

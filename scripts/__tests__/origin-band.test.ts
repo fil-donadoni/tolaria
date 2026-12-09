@@ -3,7 +3,7 @@ import { originBandOfIssue } from "../lib/origin-band";
 
 /**
  * `originBandOfIssue` — the effective band `issue:inherit-band` copies
- * (ADR 0143 Amendment IV). Once also `gaps:sync --band`'s input, retired by
+ * (ADR 0143 Amendment V). Once also `gaps:sync --band`'s input, retired by
  * issue #5871; these tests moved here from `housekeeping.test.ts` with it.
  */
 describe("originBandOfIssue — the band of one issue, by queue:plan's own rule", () => {

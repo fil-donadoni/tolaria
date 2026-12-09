@@ -73,7 +73,7 @@ P2 — <one-line reason>
 `P1`-`P3` or `none — <reason>` (ruled off the road); never `P0`, which is
 hand-set on the board and never written by a filer — with ONE exception: an
 issue a `/next-ticket` session files while working another inherits that issue's band, `P0` included,
-copied by `bun run issue:inherit-band <worked> <new>` (ADR 0143 Amendment IV,
+copied by `bun run issue:inherit-band <worked> <new>` (ADR 0143 Amendment V,
 issue #4928). A filer who may not rule the band applies `needs-triage`
 instead. With neither, `backlog:triage`
 computes the coarse label default (ADR 0143 § The write rule and the default)

@@ -326,7 +326,7 @@ record this and move on: `playbookRootWeight` stays 0, and issue #12169
 measures why the `must` source flattens the curve before a scale is tared
 again.
 
-## Amendment IV (2026-12-09, issue #12172): three rules so the `must` tier teaches without flattening the pull
+## Amendment V (2026-12-09, issue #12172): three rules so the `must` tier teaches without flattening the pull
 
 Amendment III point 5 made the `must` tier a source. With it in the store the
 curve stopped rising with the confidence and every proposal pulled nothing

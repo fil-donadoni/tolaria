@@ -43,7 +43,7 @@ const MIB = 1024 * 1024;
 /** Rows of the compiled pool at the scale target (PRD #4849). */
 export const TARGET_POOL_ROWS = 35_000;
 
-/** Heap budgets a module is held to, in ISOLATE bytes (ADR 0113 Amendment IV,
+/** Heap budgets a module is held to, in ISOLATE bytes (ADR 0113 Amendment V,
  *  armed by issue #4862). The catalogue budget is 34, not the PRD's 32: the
  *  tree measured 32.1 MiB (49.4 MiB in Node x 0.65) at 35k rows, and the
  *  isolate's real room is ~83 MiB (research file § Cloud calibration). */

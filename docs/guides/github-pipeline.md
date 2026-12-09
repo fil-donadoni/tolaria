@@ -196,7 +196,7 @@ Check one: `systemctl --user status tolaria-gh-runner@<name>.service`,
 **GitHub's `schedule` is best-effort** (issue #7445): measured, `afk-dispatch`'s
 `*/30` fired 3–6 times a day with gaps of 3–6 h (one of 44 h), `health`'s
 two-hourly 3–5 times. The schedules stay, but the clock is the heartbeat (ADR
-0156 Amendment IV): every ten minutes `bun run heartbeat`
+0156 Amendment V): every ten minutes `bun run heartbeat`
 (`scripts/heartbeat.ts`, decisions in `scripts/lib/heartbeat.ts`) dispatches
 
 - `afk-dispatch.yml` when its newest run, of any event, is older than 30 min

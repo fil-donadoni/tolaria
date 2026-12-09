@@ -13,7 +13,7 @@
  * `queue:plan` orders by: the parent
  * umbrella's `Priority` when it carries one, else `<from>`'s own. This COPIES
  * a band a human set; it never derives one. That is the only way a script
- * writes `P0` (ADR 0143, Amendment IV).
+ * writes `P0` (ADR 0143, Amendment V).
  *
  * Refuses (exit 1, nothing written) when `<from>` has no readable band, or
  * when `<to>` already carries a `Priority`: a hand-set band is never

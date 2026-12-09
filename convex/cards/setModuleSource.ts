@@ -5,7 +5,7 @@
 // side's shape.
 //
 // The server imports every Set statically: a Convex mutation cannot load
-// code, and the per-call heap is bounded elsewhere (ADR 0113 Amendment IV).
+// code, and the per-call heap is bounded elsewhere (ADR 0113 Amendment V).
 // The client installs a Set on demand, as ONE lazily imported chunk per Set,
 // so a game downloads the Sets of its Definition Manifest and nothing else.
 // `getDefinition` stays synchronous (ADR 0113 §1): a definition is asked for

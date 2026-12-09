@@ -14,7 +14,7 @@ projecting DSL-only cards, to be built "when draft/sealed work starts or bundle
 size hurts". Both triggers fired. The answer was not a table. ADR 0113 made the
 compiled-card store the **whole corpus, resident**: bundled server-side, one
 content-addressed immutable asset client-side, definitions built on demand
-behind a generated Definition Index (Amendment IV). ADR 0113 cites 0046 for the
+behind a generated Definition Index (Amendment V). ADR 0113 cites 0046 for the
 seam but never says the projection plan is dead.
 
 ## Decision

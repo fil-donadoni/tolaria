@@ -1,4 +1,4 @@
-// The separability gate (ADR 0187 Amendment IV rule 1, issue #12172): an
+// The separability gate (ADR 0187 Amendment V rule 1, issue #12172): an
 // entry enters the store only when the Generated Vector tells it apart from
 // the entries that say the opposite.
 //

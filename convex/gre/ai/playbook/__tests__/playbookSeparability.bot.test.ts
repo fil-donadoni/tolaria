@@ -1,4 +1,4 @@
-// The separability gate (ADR 0187 Amendment IV rule 1, issue #12172): an
+// The separability gate (ADR 0187 Amendment V rule 1, issue #12172): an
 // entry the Generated Vector does not tell apart from one that says the
 // opposite is refused, whatever its source, and counted by its declared
 // Minimal Pair's Discriminant.

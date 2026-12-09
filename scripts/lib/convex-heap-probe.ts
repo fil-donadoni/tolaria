@@ -1,6 +1,6 @@
 /**
  * The pure half of `scripts/convex-heap-probe.ts` (issue #4852, PRD issue
- * #4849, ADR 0113 Amendment IV): the harness sources it pushes, the search
+ * #4849, ADR 0113 Amendment V): the harness sources it pushes, the search
  * for the largest padding a call survives, and the arithmetic that turns
  * those paddings into the isolate's heap and the Node→isolate ratio.
  * Everything here is a function of its arguments — no network, no child
@@ -23,7 +23,7 @@
  * instead; the two readings differ by 2x, so the probe measures it.)
  */
 
-/** The wall ADR 0113 Amendment IV is drawn against: RAM of one Convex query or
+/** The wall ADR 0113 Amendment V is drawn against: RAM of one Convex query or
  *  mutation (docs.convex.dev/production/state/limits). */
 export const CONVEX_CALL_RAM_BYTES = 64 * 1024 * 1024;
 

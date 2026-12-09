@@ -17,7 +17,7 @@
 //   1. distance of an entry = L1 between the request's position vector and
 //      the entry's, column by name, a missing column counting zero,
 //      unweighted;
-//   2. the `k` nearest UNITS (contract 6, ADR 0187 Amendment IV, issue
+//   2. the `k` nearest UNITS (contract 6, ADR 0187 Amendment V, issue
 //      #12172). An entry's unit is `playbookEntryUnit`: its game, a must-tier
 //      entry's `must` position with every variant of it, or itself. A unit
 //      is read once, by its nearest entry (ties by entry id ascending), and
@@ -88,7 +88,7 @@ import type { NamedVector, PlaybookEntry } from "./types";
  *  inverse-distance vote (ADR 0187 Amendment I); 3 = the proposal's
  *  confidence (ADR 0187 Amendment III, issue #12048); 4 = the kinds gate
  *  (Amendment III point 4, issue #12049); 5 = the store's curve
- *  (point 6); 6 = one vote per unit (point 2, ADR 0187 Amendment IV, issue
+ *  (point 6); 6 = one vote per unit (point 2, ADR 0187 Amendment V, issue
  *  #12172). */
 export const PLAYBOOK_CONTRACT_VERSION = 6;
 

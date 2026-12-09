@@ -97,7 +97,7 @@ otherwise `uncovered` is `null`. The gate reads the whole store, whatever a
 candidate points the same way: 25 of the first reading's 84 `must` reds were
 proposals at a kind no entry held.
 
-**One vote per unit** (contract 6, issue #12172, ADR 0187 Amendment IV rule
+**One vote per unit** (contract 6, issue #12172, ADR 0187 Amendment V rule
 2). The `k` neighbours of an answer are the `k` nearest units, each read once
 by its nearest entry (ties by entry id). An entry's unit is its game
 (`game.gameId`); for an entry of the `must-tier` source kind with no game,

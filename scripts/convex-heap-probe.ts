@@ -3,7 +3,7 @@
  * `bun scripts/convex-heap-probe.ts --deployment dev:<name>` — the per-call heap wall
  * of the compiled pool as an object literal, observed on a real Convex CLOUD
  * isolate instead of projected from Node (issue #4852, PRD issue #4849, ADR
- * 0113 Amendment IV). It calibrates `check:convex-heap`'s Node figures: the
+ * 0113 Amendment V). It calibrates `check:convex-heap`'s Node figures: the
  * ratio it prints is what the health heap budget applies.
  *
  * Per pool size (default 4k, 9k, 12k, 35k rows, synthesized from the committed

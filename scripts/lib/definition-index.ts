@@ -1,6 +1,6 @@
 /**
  * The HAND-WRITTEN section of the Definition Index (issue #4856, PRD #4849,
- * ADR 0113 Amendment IV) — its generator, its serialization and its guard.
+ * ADR 0113 Amendment V) — its generator, its serialization and its guard.
  * The shape and the derivations are `convex/cards/definitionIndex.ts`; the
  * compiled section rides the packed corpus (`./packed-corpus.ts`).
  *

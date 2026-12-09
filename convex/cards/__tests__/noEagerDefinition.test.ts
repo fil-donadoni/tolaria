@@ -1,5 +1,5 @@
 /**
- * Issue #4860 (PRD #4849, ADR 0113 Amendment IV) — the contract step: a
+ * Issue #4860 (PRD #4849, ADR 0113 Amendment V) — the contract step: a
  * hand-written Card Definition has ONE shape, `export const x = defineCard(…)`.
  * The eager `export const x: CardDefinition = { … }` is refused: the catalogue
  * reads only factories, so an eager one would silently vanish from the

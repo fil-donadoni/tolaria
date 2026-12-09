@@ -20,7 +20,7 @@
 //   time, among ten a tenth; without it the curve would average the two.
 //
 // FITTED ON THE STORE ALONE (`fitPlaybookCalibration`), ON GAME QUESTIONS
-// (ADR 0187 Amendment IV, issue #12172): each game question — an owner's, a
+// (ADR 0187 Amendment V, issue #12172): each game question — an owner's, a
 // designated player's or a Synthetic entry (`playbookIsGameQuestion`) — is
 // asked back at its own position, with its own candidates, against the WHOLE
 // store with its unit left out (`playbookEntryUnit`: its game — two decisions
@@ -238,7 +238,7 @@ export function playbookLeaveOutUnit(entry: PlaybookEntry): string {
 }
 
 /** Whether an entry is a question the curve is fitted on: one a game asks —
- *  every source but the must tier (ADR 0187 Amendment IV, owner's ruling of
+ *  every source but the must tier (ADR 0187 Amendment V, owner's ruling of
  *  2026-12-09). A must-tier entry is an answer of the fit, never a question
  *  of it. */
 export function playbookIsGameQuestion(

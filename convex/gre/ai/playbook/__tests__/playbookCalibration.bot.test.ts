@@ -295,7 +295,7 @@ function must(
     };
 }
 
-describe("one vote per unit (contract 6, ADR 0187 Amendment IV, issue #12172)", () => {
+describe("one vote per unit (contract 6, ADR 0187 Amendment V, issue #12172)", () => {
     it("a must position and its variants are one neighbour, by their nearest entry", () => {
         // A `must` position and three variants at distances 1–4, right on
         // candidate 0; two other judgements at 5 and 6, right on candidate
@@ -363,7 +363,7 @@ describe("one vote per unit (contract 6, ADR 0187 Amendment IV, issue #12172)", 
     });
 });
 
-describe("the curve is fitted on game questions (ADR 0187 Amendment IV, issue #12172)", () => {
+describe("the curve is fitted on game questions (ADR 0187 Amendment V, issue #12172)", () => {
     const a = twoWay(10);
     const b = twoWay(30);
     const m = twoWay(11);

@@ -1102,7 +1102,7 @@ The `ready` slice of the **Oracle Lockfile**, in the shape the runtime consumes,
 _Avoid_: Compiled cards, the JSON, ready set
 
 **Definition Index**:
-The small, generated, eagerly loaded table of every **Card Definition** the runtime can serve — its Card ID, name, **Set** and where the definition itself lives (a block of the packed **Compiled Pool**, or a hand-written export). It is the only part of the catalogue built at load; a definition is decoded or built from it on first request, so what a call costs grows with the cards of the game, never with the catalogue (ADR 0113 Amendment IV) — on the server, in the page and in the Bot worker alike. Whole-catalogue features (name lists, availability, Draftability) read the index, never the definitions; deck-builder search reads the **Search Index**.
+The small, generated, eagerly loaded table of every **Card Definition** the runtime can serve — its Card ID, name, **Set** and where the definition itself lives (a block of the packed **Compiled Pool**, or a hand-written export). It is the only part of the catalogue built at load; a definition is decoded or built from it on first request, so what a call costs grows with the cards of the game, never with the catalogue (ADR 0113 Amendment V) — on the server, in the page and in the Bot worker alike. Whole-catalogue features (name lists, availability, Draftability) read the index, never the definitions; deck-builder search reads the **Search Index**.
 _Avoid_: Registry (the lookup API over it), manifest, card list
 
 **Definition Manifest**:
