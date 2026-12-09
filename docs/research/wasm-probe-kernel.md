@@ -468,7 +468,16 @@ model, and the kernel's gain from A to B comes from all of it at once
 
 ## 9. The owner's ruling
 
-**Pending.** The rule above was read as follows: arm C beats arm B by 2.60×
+**Question 2 ruled; questions 1 and 3 put to the owner again.** The issue
+closed with its PR while this section still read "Pending", and none of the
+three questions had been answered. On 2026-12-07 the owner asked for
+question 2's slice: issue #11980 measured a flat reading of `evaluate` on the
+real engine (`flat-evaluation-reading.md`) and recommends against adopting
+it — the Evaluation is 24–32% of an iteration under ADR 0184's policy, and
+the flat reading covered a quarter of it. Questions 1 and 3 are asked again in
+that note's § 8. What follows is the reading as it stood.
+
+The rule above was read as follows: arm C beats arm B by 2.60×
 in Chromium, 2.38× in Firefox and **1.73× in WebKit**. The rule asks for 2×
 in every engine, so **by the rule ADR 0183 is not reopened**, and the note's
 recommendation agrees for a second reason the rule does not carry: on a
