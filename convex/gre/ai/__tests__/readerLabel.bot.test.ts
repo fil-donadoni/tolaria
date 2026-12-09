@@ -316,8 +316,17 @@ describe("readerMoveLabel — a resolution choice names what it picks (issue #11
             keepTo: "hand",
             destination: "library-bottom",
         });
-        expect(readerMoveLabel(split([a], [b]), impulse)).toBe(
+        // The rest of the look goes to the bottom whether or not the answer
+        // orders it.
+        expect(readerMoveLabel(split([a], []), impulse)).toBe(
             `into your hand: Wastes [${a}]; on the bottom of your library: Wastes [${b}]`
+        );
+        // Hideaway names no keepTo: its pick is exiled face down, not drawn.
+        const hideaway = lookAt("look-distribute", {
+            destination: "library-bottom",
+        });
+        expect(readerMoveLabel(split([b], []), hideaway)).toBe(
+            `pick: Wastes [${b}]; on the bottom of your library: Wastes [${a}]`
         );
     });
 

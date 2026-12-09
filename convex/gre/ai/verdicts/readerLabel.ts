@@ -211,10 +211,14 @@ const SECOND_ZONE_WORDS: Record<string, string> = {
 
 /**
  * A choice that splits looked-at cards between two zones (scry, surveil,
- * Ponder: `order-top`; Impulse-style looks: `look-distribute`), named by the
- * zones each list goes to — "on top of your library: A; into your graveyard:
- * B" — never by "2nd zone", which leaves a reader guessing which pile is
- * which. `undefined` for any other choice.
+ * Ponder: `order-top`; Impulse-style looks and hideaway: `look-distribute`),
+ * named by the zone each pile goes to — "on top of your library: A; into
+ * your graveyard: B" — never by "2nd zone", which leaves a reader guessing
+ * which pile is which. A `look-distribute` sends every looked-at card it did
+ * not take to `destination` whether or not the answer orders them, so its
+ * second pile is the rest of the look; one with no `keepTo` (hideaway exiles
+ * its pick face down) names the pick as "pick", the prompt saying where it
+ * goes. `undefined` for any other choice.
  */
 function splitChoiceLabel(
     state: GameState,
@@ -225,23 +229,29 @@ function splitChoiceLabel(
         state.pendingChoices?.find((c) => c.choiceId === move.choiceId) ??
         state.pendingChoices?.[0];
     if (!choice) return undefined;
-    const keptZone =
-        choice.kind === "order-top"
-            ? "library-top"
-            : choice.kind === "look-distribute"
-              ? (choice.keepTo ?? "hand")
-              : undefined;
-    if (keptZone === undefined) return undefined;
-    const secondWords = SECOND_ZONE_WORDS[choice.destination ?? ""];
     const pile = (words: string, ids: readonly string[]) =>
         `${words}: ${ids.length > 0 ? cardsNamed(state, nameOf, ids) : "nothing"}`;
+    const secondWords = SECOND_ZONE_WORDS[choice.destination ?? ""];
+    if (choice.kind === "order-top") {
+        const kept = pile(KEPT_ZONE_WORDS["library-top"], move.cardInstanceIds);
+        return secondWords
+            ? `${kept}; ${pile(secondWords, move.secondZoneIds ?? [])}`
+            : kept;
+    }
+    if (choice.kind !== "look-distribute") return undefined;
+    const taken = new Set(move.cardInstanceIds);
+    const ordered = move.secondZoneIds ?? [];
+    const rest = [
+        ...ordered,
+        ...(choice.candidateIds ?? []).filter(
+            (id) => !taken.has(id) && !ordered.includes(id)
+        ),
+    ];
     const kept = pile(
-        KEPT_ZONE_WORDS[keptZone] ?? keptZone,
+        choice.keepTo ? KEPT_ZONE_WORDS[choice.keepTo] : "pick",
         move.cardInstanceIds
     );
-    return secondWords
-        ? `${kept}; ${pile(secondWords, move.secondZoneIds ?? [])}`
-        : kept;
+    return secondWords ? `${kept}; ${pile(secondWords, rest)}` : kept;
 }
 
 /** One chosen mode in words: its text with X filled in, then its targets. */
