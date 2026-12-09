@@ -19,7 +19,7 @@
 // is dropped (`withoutHeldOutMust`). PLAYBOOK_EXPORT_VARIANTS=none|<kind>[,…]
 // narrows the variants; unset, every kind.
 //
-// THE WHOLE STORE, GATED (ADR 0187 Amendment V, issue #12172). The entries
+// THE WHOLE STORE, GATED (ADR 0187 Amendment V). The entries
 // lowered here and those of PLAYBOOK_EXPORT_STORE (comma-separated entries
 // files, the lowered Synthetic Verdicts) are one store. The separability
 // gate reads all of it (`playbookSeparabilityGate`): an entry the vector does

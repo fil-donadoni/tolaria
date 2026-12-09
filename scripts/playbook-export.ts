@@ -16,7 +16,7 @@
 // engine half re-checks each before lowering it. Without `--rulings` no
 // record is read: none reaches an export unmoderated.
 //
-// THE WHOLE STORE, GATED (issue #12172, ADR 0187 Amendment V). This export's
+// THE WHOLE STORE, GATED (ADR 0187 Amendment V). This export's
 // entries and the `--store` files (the lowered Synthetic Verdicts) are one
 // store. The separability gate refuses every entry the Generated Vector does
 // not tell apart from one that says the opposite, whatever its source, and

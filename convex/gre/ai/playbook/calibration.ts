@@ -20,7 +20,7 @@
 //   time, among ten a tenth; without it the curve would average the two.
 //
 // FITTED ON THE STORE ALONE (`fitPlaybookCalibration`), ON GAME QUESTIONS
-// (ADR 0187 Amendment V, issue #12172): each game question — an owner's, a
+// (ADR 0187 Amendment V): each game question — an owner's, a
 // designated player's or a Synthetic entry (`playbookIsGameQuestion`) — is
 // asked back at its own position, with its own candidates, against the WHOLE
 // store with its unit left out (`playbookEntryUnit`: its game — two decisions
