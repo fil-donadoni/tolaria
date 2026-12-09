@@ -4,6 +4,7 @@ import { api } from "@convex/_generated/api";
 import { useGameContext } from "~/hooks/useGameContext";
 import { usePendingChoiceBuffer } from "~/hooks/usePendingChoiceBuffer";
 import { usePendingChoicePrimaryAction } from "~/hooks/usePendingChoicePrimaryAction";
+import { useSkipHotkey } from "~/hooks/useSkipHotkey";
 import { Button } from "~/components/ui/button";
 import { Keycap } from "~/components/ui/keycap";
 import { HOTKEYS, ariaKeyShortcuts } from "~/lib/hotkeys";
@@ -27,20 +28,26 @@ export default function MayPayGraveyardConfirm({
     const [isDeclining, setIsDeclining] = useState(false);
     const busy = isDeclining || (primary?.isPending ?? false);
 
+    async function decline() {
+        if (busy) return;
+        setIsDeclining(true);
+        try {
+            await submitMayPay({ gameId, playerId, accept: false });
+        } finally {
+            setIsDeclining(false);
+        }
+    }
+    // N is Decline (issue #10458).
+    useSkipHotkey(decline);
+
     return (
         <div className="flex gap-2">
             <Button
                 type="button"
                 variant="ghost"
                 disabled={busy}
-                onClick={async () => {
-                    setIsDeclining(true);
-                    try {
-                        await submitMayPay({ gameId, playerId, accept: false });
-                    } finally {
-                        setIsDeclining(false);
-                    }
-                }}
+                keycap={HOTKEYS.skip}
+                onClick={() => void decline()}
             >
                 Decline
             </Button>

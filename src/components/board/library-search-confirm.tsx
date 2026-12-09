@@ -1,5 +1,7 @@
 import { usePendingChoiceBuffer } from "~/hooks/usePendingChoiceBuffer";
+import { useSkipHotkey } from "~/hooks/useSkipHotkey";
 import { Button } from "~/components/ui/button";
+import { HOTKEYS } from "~/lib/hotkeys";
 
 /** Confirm control for the `search-library` picker, rendered inside the
  *  library dialog. The dialog opens as a modal (`forceOpen`) and covers the
@@ -28,11 +30,17 @@ export default function LibrarySearchConfirm({
               ? "Skip"
               : `Done (${selected}/${max})`;
 
+    // Where the button reads "Skip", N submits the same empty answer
+    // (issue #10458).
+    const isSkip = label === "Skip";
+    useSkipHotkey(isSkip && canSubmit && !isPending ? () => submit() : null);
+
     return (
         <Button
             type="button"
             variant="primary"
             disabled={!canSubmit || isPending}
+            keycap={isSkip ? HOTKEYS.skip : undefined}
             onClick={() => submit()}
         >
             {label}

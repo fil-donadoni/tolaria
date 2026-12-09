@@ -29,6 +29,7 @@ export type HotkeyKey =
     | "`"
     | "A"
     | "C"
+    | "N"
     | "P"
     | "S"
     | "U";
@@ -52,7 +53,7 @@ export interface Hotkey {
 /** Every declared binding. Order is the legend's order within a scope. */
 export const HOTKEYS = {
     // GRE board — `useControllerActions`, `usePromptCollapseHotkey`,
-    // `usePauseMenuHotkey`, `useTargetingCancelGestures`.
+    // `usePauseMenuHotkey`, `useTargetingCancelGestures`, `useSkipHotkey`.
     passPriority: {
         keys: ["Space"],
         label: "Pass priority / confirm",
@@ -73,6 +74,11 @@ export const HOTKEYS = {
     collapsePrompt: {
         keys: ["C"],
         label: "Collapse / expand the open prompt",
+        scopes: ["board"],
+    },
+    skip: {
+        keys: ["N"],
+        label: "Skip / decline the open prompt",
         scopes: ["board"],
     },
     keepPriority: {

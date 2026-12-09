@@ -7,6 +7,7 @@ import { useGameContext } from "~/hooks/useGameContext";
 import { usePromptBannerPosition } from "~/hooks/usePromptBannerPosition";
 import { usePendingChoiceBuffer } from "~/hooks/usePendingChoiceBuffer";
 import { usePendingChoicePrimaryAction } from "~/hooks/usePendingChoicePrimaryAction";
+import { useSkipHotkey } from "~/hooks/useSkipHotkey";
 import {
     mayPayCostLabel,
     mayPayIsBeholdOnly,
@@ -46,6 +47,7 @@ import MinimizeChoiceButton, {
 import TriggerOrderPrompt from "~/components/board/trigger-order-prompt";
 import OptionalAnswerToggles from "~/components/board/optional-answer-toggles";
 import { useOptionalAnswer } from "~/hooks/useOptionalAnswer";
+import PendingChoiceDoneButton from "~/components/board/pending-choice-done-button";
 import TriggerModeMultiPick from "~/components/board/trigger-mode-multi-pick";
 
 /** Banner shown at the top-center of the board while a mid-resolution
@@ -242,6 +244,64 @@ export default function PendingChoicePrompt({
     // Done/Skip label (ADR 0007): switches to "Skip" only when min === 0 and
     // the buffer is empty.
     const submitLabel = min === 0 && selected === 0 ? "Skip" : "Done";
+
+    // The decline-type answers, as functions the button and the N hotkey
+    // (issue #10458) both run: one code path each.
+    async function declineReflexiveCast() {
+        if (isBusy) return;
+        setIsBusy(true);
+        try {
+            if (isReboundCast) {
+                // CR 702.88c — decline: the card remains exiled (no zone
+                // change).
+                await submitReboundDecline({ gameId, playerId });
+            } else {
+                // CR 702.35a — decline: send the card to the graveyard.
+                await submitMadnessDecline({ gameId, playerId });
+            }
+        } finally {
+            setIsBusy(false);
+        }
+    }
+
+    async function declineYesNoPay() {
+        if (isBusy || optionalAnswer.answering !== null) return;
+        setIsBusy(true);
+        try {
+            // CR 614.12 / ADR 0051 / #735 — decline routes to the kind's own
+            // mutation.
+            if (isLandEntry) {
+                await submitLandEntryChoice({
+                    gameId,
+                    playerId,
+                    accept: false,
+                });
+            } else if (isDrawReplacement) {
+                await submitDrawReplacementPay({
+                    gameId,
+                    playerId,
+                    accept: false,
+                });
+            } else {
+                await submitMayPay({ gameId, playerId, accept: false });
+            }
+        } finally {
+            setIsBusy(false);
+        }
+    }
+
+    // N answers the Skip / No / Decline button this chooser is looking at
+    // (issue #10458); no such button → nothing registers. The zero-minimum
+    // pick's Skip is registered by its own button (`PendingChoiceDoneButton`).
+    useSkipHotkey(
+        !isChooser || optionalAnswer.autoAnswering
+            ? null
+            : isReflexiveCastChoice
+              ? declineReflexiveCast
+              : isYesNoPay
+                ? declineYesNoPay
+                : null
+    );
 
     // The remembered answer is on its way to the server: nothing to ask.
     if (optionalAnswer.autoAnswering) return null;
@@ -477,31 +537,10 @@ export default function PendingChoicePrompt({
                                         type="button"
                                         variant="ghost"
                                         disabled={isBusy}
-                                        onClick={async () => {
-                                            if (isBusy) return;
-                                            setIsBusy(true);
-                                            try {
-                                                if (isReboundCast) {
-                                                    // CR 702.88c — decline:
-                                                    // the card remains exiled
-                                                    // (no zone change).
-                                                    await submitReboundDecline({
-                                                        gameId,
-                                                        playerId,
-                                                    });
-                                                } else {
-                                                    // CR 702.35a — decline:
-                                                    // send the card to the
-                                                    // graveyard.
-                                                    await submitMadnessDecline({
-                                                        gameId,
-                                                        playerId,
-                                                    });
-                                                }
-                                            } finally {
-                                                setIsBusy(false);
-                                            }
-                                        }}
+                                        keycap={HOTKEYS.skip}
+                                        onClick={() =>
+                                            void declineReflexiveCast()
+                                        }
                                     >
                                         Decline
                                     </Button>
@@ -716,42 +755,10 @@ export default function PendingChoicePrompt({
                                                 optionalAnswer.answering !==
                                                     null
                                             }
-                                            onClick={async () => {
-                                                if (isBusy) return;
-                                                setIsBusy(true);
-                                                try {
-                                                    // CR 614.12 / ADR 0051 / #735 —
-                                                    // decline routes to the kind's own
-                                                    // mutation.
-                                                    if (isLandEntry) {
-                                                        await submitLandEntryChoice(
-                                                            {
-                                                                gameId,
-                                                                playerId,
-                                                                accept: false,
-                                                            }
-                                                        );
-                                                    } else if (
-                                                        isDrawReplacement
-                                                    ) {
-                                                        await submitDrawReplacementPay(
-                                                            {
-                                                                gameId,
-                                                                playerId,
-                                                                accept: false,
-                                                            }
-                                                        );
-                                                    } else {
-                                                        await submitMayPay({
-                                                            gameId,
-                                                            playerId,
-                                                            accept: false,
-                                                        });
-                                                    }
-                                                } finally {
-                                                    setIsBusy(false);
-                                                }
-                                            }}
+                                            keycap={HOTKEYS.skip}
+                                            onClick={() =>
+                                                void declineYesNoPay()
+                                            }
                                         >
                                             {choice.cost ? "Skip" : "No"}
                                         </Button>
@@ -763,30 +770,14 @@ export default function PendingChoicePrompt({
                                     )}
                                 </>
                             ) : (
-                                <>
-                                    <p className="text-text-disabled text-xs">
-                                        {selected} / {max} selected
-                                        {min < max && remaining > 0
-                                            ? ` — click ${remaining === 1 ? "one more" : `up to ${remaining} more`}`
-                                            : ""}
-                                    </p>
-                                    <Button
-                                        type="button"
-                                        variant="primary"
-                                        disabled={!canConfirm}
-                                        className="mt-1"
-                                        onClick={() => primary?.confirm()}
-                                        aria-keyshortcuts={ariaKeyShortcuts(
-                                            HOTKEYS.passPriority
-                                        )}
-                                    >
-                                        {submitLabel}
-                                        <Keycap
-                                            hotkey={HOTKEYS.passPriority}
-                                            className="hidden md:inline-flex"
-                                        />
-                                    </Button>
-                                </>
+                                <PendingChoiceDoneButton
+                                    selected={selected}
+                                    min={min}
+                                    max={max}
+                                    remaining={remaining}
+                                    label={submitLabel}
+                                    primary={primary}
+                                />
                             )}
                         </>
                     ) : (
