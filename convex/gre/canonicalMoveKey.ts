@@ -58,7 +58,7 @@
 // live). That symmetry is wanted: blocking one Goblin Guide or the other is one
 // move. What it must NOT erase is CO-REFERENCE inside one move: "both blockers
 // on the same Guide" and "one blocker on each Guide" are two plays, and with a
-// bare definition id each they keyed alike and were merged (issue #12177). So
+// bare definition id each they keyed alike and were merged. So
 // when ONE move names two or more distinct handles sharing a token, each of
 // them is written `<token>~<n>`, numbered by a CANONICAL LABELLING — see
 // `coReferenceKey`. A token named by one handle only stays bare, so every key

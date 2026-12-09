@@ -83,7 +83,7 @@ describe("canonicalMoveKey — co-reference inside one move (issue #12177)", () 
         const byShape = (shape: ReturnType<typeof shapeOf>) =>
             new Set(blocks.filter((m) => shapeOf(m) === shape).map(keyOf));
 
-        // CR 509.1a — the two double blocks (both on Guide A, both on Guide
+        // The two double blocks (both on Guide A, both on Guide
         // B) are one play, and so are the two split blocks.
         expect(byShape("double").size).toBe(1);
         expect(byShape("split").size).toBe(1);
@@ -98,7 +98,7 @@ describe("canonicalMoveKey — co-reference inside one move (issue #12177)", () 
     });
 
     it("keys the same play identically on two builds that number the copies the other way round", () => {
-        // CR 508.1a — two identical attackers at two identical planeswalkers:
+        // CR 508.1b — two identical attackers at two identical planeswalkers:
         // "one at each" and "both at the same one" differ, and neither may
         // depend on which build numbered which copy first.
         const bears = getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870").id;
