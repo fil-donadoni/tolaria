@@ -55,6 +55,8 @@ function readRoot(root, weights) {
     if (!top) return { key: null, lead: 0, decisive: false };
     if (!second) return { key: top.key, lead: 0, decisive: false };
     const lead = top.visits - second.visits;
+    // A tied top is no pick yet: the history keeps `null` for it.
+    if (lead === 0) return { key: null, lead, decisive: false };
     // The blended-score conjunct, only where a visit lead could ever count
     // (remaining ≥ 1 needs a lead of 2): `rootDecisionSettled` with
     // remaining = lead − 1 holds exactly when the score lead is decisive.
@@ -105,6 +107,10 @@ function settleAt(f, remaining) {
     }
     return null;
 }
+
+/** The fractions of the remaining iterations a looser stop's visit lead
+ *  must beat (1 = the clock-aware rule itself). */
+const LOOSE_FRACTIONS = [1, 0.5, 0.25, 0.1];
 
 /** The rate estimate's error at iteration `done`: iterations it predicts are
  *  left before a cap reached at the search's own last iteration, over the
@@ -215,6 +221,21 @@ function run(index, options) {
                       f,
                       (done) => Math.min(options.cap, fieldEnd) - done
                   ),
+                  // Looser stops, read off this tree: the visit lead asked
+                  // to beat only a FRACTION of the clock's remaining
+                  // iterations. `pickHeld`: the most-visited child at that
+                  // iteration is the final pick (a proxy — the root rules
+                  // may still override it there).
+                  loose: LOOSE_FRACTIONS.map((fraction) => {
+                      const at = settleAt(
+                          f,
+                          (done) =>
+                              fraction * (Math.min(options.cap, fieldEnd) - done)
+                      );
+                      return at === null
+                          ? null
+                          : { at, pickHeld: f.keys[at - 1] === f.pickKey };
+                  }),
                   wallMs: f.ms[n - 1],
                   rate: Object.fromEntries(
                       Object.entries(ESTIMATORS).map(([name, from]) => [
