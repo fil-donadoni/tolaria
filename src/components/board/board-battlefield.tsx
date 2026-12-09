@@ -37,6 +37,7 @@ import AttachedCardsCluster from "./attached-cards-cluster";
  *  the VIEWER orientation (creatures nearest the top/midline); `SpatialZone`'s
  *  `mirror` flips it for the opponent so both players' creatures sit nearest the
  *  midline. */
+const NO_ATTACHMENTS: CardInstance[] = [];
 const CREATURES_CENTER_Y_FRAC = 0.28;
 const BACK_CENTER_Y_FRAC = 0.74;
 export type BandKey = "creatures" | "back";
@@ -399,7 +400,7 @@ export default function BoardBattlefield({
         // the second-level Aura is both visible and visibly attached to the
         // right object. Depth is bounded defensively: a cyclic `attachedTo`
         // chain must never recurse forever.
-        if (!auras?.length || depth >= 4) return renderCard(card);
+        if (depth >= 4) return renderCard(card);
         // Issue #1735 review round 2 finding 5 — this used to be its own
         // `tryGetDefinition(displayCardId(card))?.name ?? "permanent"` read
         // (a face-down host stays the CR 708.2 sentinel on `card.card.id` for
@@ -409,12 +410,18 @@ export default function BoardBattlefield({
         // host's name, so it is called on one of the auras (every member of
         // `auras` shares this same host by construction) rather than on
         // `card` itself — same result, one fewer copy of the expression.
-        const hostName =
-            attachmentHostName(auras[0], allPlayers) ?? "permanent";
+        const hostName = auras?.length
+            ? (attachmentHostName(auras[0], allPlayers) ?? "permanent")
+            : "permanent";
+        // The tree shape is the SAME with zero and with one attachment (issue
+        // #10466): a bare `renderCard(card)` for an unattached host and a
+        // wrapper + cluster for an attached one made React remount the host's
+        // card — image included — on every attach / detach, which reads as a
+        // flicker. An empty cluster renders nothing.
         return (
             <div className="relative w-full h-full">
                 <AttachedCardsCluster
-                    cards={auras}
+                    cards={auras ?? NO_ATTACHMENTS}
                     renderMember={(member) =>
                         renderHostWithAuras(member, depth + 1)
                     }
