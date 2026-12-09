@@ -167,8 +167,8 @@ function Board({
 const $ = (s: string) => document.querySelector(s) as HTMLElement | null;
 const flush = () => act(async () => {});
 const promptShown = () =>
-    Array.from(document.querySelectorAll("button")).some(
-        (b) => b.textContent === "No" || b.textContent?.startsWith("Skip")
+    Array.from(document.querySelectorAll("button")).some((b) =>
+        /^(No|Skip)/.test(b.textContent ?? "")
     );
 const toggleOf = (answer: "yes" | "skip") =>
     $(`[data-optional-answer-toggle="${answer}"] [role="checkbox"]`);
