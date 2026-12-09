@@ -105,8 +105,7 @@ export function searchVerdict(
     // ADR 0187 — a Playbook to read the position with. It is asked once,
     // before any seed, and its proposal is read against the verdict and each
     // seed's pick. The SEARCH is handed it only when the run's weights give
-    // it a say (`playbookRootWeight` or `playbookNearTie` above 0, a search
-    // variant): at 0 both, the
+    // it a say (`playbookRootWeight` above 0, a search variant): at 0 the
     // searches are today's, byte for byte, and the reading is beside them.
     playbook?: Playbook
 ): VerdictSearchRow {
@@ -128,9 +127,7 @@ export function searchVerdict(
     }
 
     const resolved = resolveEvalWeights(getSearchVariant());
-    const steer =
-        playbook !== undefined &&
-        (resolved.playbookRootWeight > 0 || resolved.playbookNearTie > 0);
+    const steer = playbook !== undefined && resolved.playbookRootWeight > 0;
     let reading: VerdictPlaybookReading | undefined;
     let proposedMove: Move | null = null;
     let agreed = 0;
