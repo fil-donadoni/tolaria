@@ -9,6 +9,7 @@ import {
     isCardProfileReviewed,
     type CardProfile,
 } from "@convex/limited/cardProfilesCore";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 export default function DraftLabProfileBadge({
     profile,
@@ -17,11 +18,13 @@ export default function DraftLabProfileBadge({
 }) {
     if (!profile || isCardProfileReviewed(profile)) return null;
     return (
-        <span
-            title="Card Profile is LLM-seeded and has not been human-reviewed"
-            className="rounded-sm bg-signal-opponent/20 px-1 py-0.5 text-[9px] font-bold tracking-wide text-signal-opponent uppercase"
-        >
-            unreviewed
-        </span>
+        <ControlTooltip
+            label="Card Profile is LLM-seeded and has not been human-reviewed"
+            trigger={
+                <span className="rounded-sm bg-signal-opponent/20 px-1 py-0.5 text-[9px] font-bold tracking-wide text-signal-opponent uppercase">
+                    unreviewed
+                </span>
+            }
+        />
     );
 }

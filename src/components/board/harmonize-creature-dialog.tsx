@@ -6,6 +6,7 @@ import CardImage from "~/components/cards/card-image";
 import { PILE_GRID_TILE_W } from "~/lib/card-layout";
 import { pickerRingClass } from "~/lib/picker-ring";
 import { displayCardId } from "~/lib/card-utils";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** CR 702.180a/b — the Harmonize creature picker, asked BEFORE the cast is
  *  announced: "tapping up to one untapped creature you control", whose power
@@ -36,16 +37,20 @@ export default function HarmonizeCreatureDialog({
         >
             <div className="flex flex-wrap justify-center gap-2 mt-2 p-1">
                 {creatures.map(({ card, power }) => (
-                    <button
+                    <ControlTooltip
                         key={card.id}
-                        type="button"
-                        onClick={() => onPick(card.id)}
-                        title={`${getDefinition(displayCardId(card)).name} — reduces the cost by ${Math.max(0, power)}`}
-                        aria-label={`Tap ${getDefinition(displayCardId(card)).name} (power ${power})`}
-                        className={`relative ${PILE_GRID_TILE_W} aspect-5/7 overflow-hidden transition-all cursor-pointer ${pickerRingClass(false)}`}
-                    >
-                        <CardImage card={card} />
-                    </button>
+                        label={`${getDefinition(displayCardId(card)).name} — reduces the cost by ${Math.max(0, power)}`}
+                        trigger={
+                            <button
+                                type="button"
+                                onClick={() => onPick(card.id)}
+                                aria-label={`Tap ${getDefinition(displayCardId(card)).name} (power ${power})`}
+                                className={`relative ${PILE_GRID_TILE_W} aspect-5/7 overflow-hidden transition-all cursor-pointer ${pickerRingClass(false)}`}
+                            >
+                                <CardImage card={card} />
+                            </button>
+                        }
+                    />
                 ))}
             </div>
             <div className="mt-3 flex justify-end">

@@ -11,6 +11,7 @@ import {
     type BasicLandSubtype,
 } from "./basicLands";
 import { TILE_RESPONSE } from "~/lib/surface-response";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 interface BasicLandTileProps {
     subtype: BasicLandSubtype;
@@ -71,17 +72,23 @@ export default function BasicLandTile({
                 selected={selected}
                 onSelect={(p) => onPickArt(subtype, p)}
                 renderTrigger={(open) => (
-                    <button
-                        type="button"
-                        onClick={open}
-                        disabled={disabled || cardId === null}
-                        aria-label={`Choose ${subtype} art`}
-                        aria-haspopup="dialog"
-                        title={`Choose ${subtype} art`}
-                        className={`aspect-5/7 w-14 overflow-hidden md:w-20 short-viewport:w-14 rounded-sm border border-border-subtle/40 bg-surface-elevated/40 hover:border-accent/60 disabled:opacity-40 ${TILE_RESPONSE}`}
-                    >
-                        {cardId !== null && <CardImage card={{ id: cardId }} />}
-                    </button>
+                    <ControlTooltip
+                        label={`Choose ${subtype} art`}
+                        trigger={
+                            <button
+                                type="button"
+                                onClick={open}
+                                disabled={disabled || cardId === null}
+                                aria-label={`Choose ${subtype} art`}
+                                aria-haspopup="dialog"
+                                className={`aspect-5/7 w-14 overflow-hidden md:w-20 short-viewport:w-14 rounded-sm border border-border-subtle/40 bg-surface-elevated/40 hover:border-accent/60 disabled:opacity-40 ${TILE_RESPONSE}`}
+                            >
+                                {cardId !== null && (
+                                    <CardImage card={{ id: cardId }} />
+                                )}
+                            </button>
+                        }
+                    />
                 )}
             />
             <div className="flex items-center gap-1">
@@ -97,32 +104,40 @@ export default function BasicLandTile({
                 </span>
             </div>
             <div className="flex items-center gap-1">
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-small"
-                    aria-label={`Remove one ${subtype}`}
-                    title={`Remove one ${subtype}`}
-                    disabled={removeDisabled}
-                    onClick={() => {
-                        if (count > 0) onRemove(subtype);
-                    }}
-                >
-                    −
-                </Button>
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-small"
-                    aria-label={`Add one ${subtype}`}
-                    title={`Add one ${subtype}`}
-                    disabled={addDisabled}
-                    onClick={() => {
-                        if (cardId !== null) onAdd(cardId, subtype, 1);
-                    }}
-                >
-                    +
-                </Button>
+                <ControlTooltip
+                    label={`Remove one ${subtype}`}
+                    trigger={
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-small"
+                            aria-label={`Remove one ${subtype}`}
+                            disabled={removeDisabled}
+                            onClick={() => {
+                                if (count > 0) onRemove(subtype);
+                            }}
+                        >
+                            −
+                        </Button>
+                    }
+                />
+                <ControlTooltip
+                    label={`Add one ${subtype}`}
+                    trigger={
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-small"
+                            aria-label={`Add one ${subtype}`}
+                            disabled={addDisabled}
+                            onClick={() => {
+                                if (cardId !== null) onAdd(cardId, subtype, 1);
+                            }}
+                        >
+                            +
+                        </Button>
+                    }
+                />
             </div>
         </div>
     );

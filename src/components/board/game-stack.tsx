@@ -434,9 +434,9 @@ export default function GameStack({
                                     size="icon-small"
                                 >
                                     {folded ? (
-                                        <ChevronDown className="h-3 w-3" />
+                                        <ChevronDown className="size-3" />
                                     ) : (
-                                        <ChevronUp className="h-3 w-3" />
+                                        <ChevronUp className="size-3" />
                                     )}
                                 </Button>
                             )

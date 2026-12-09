@@ -40,7 +40,7 @@ export default function ControllerLifeTab({
                 className="flex items-baseline gap-1 font-display text-lg font-semibold leading-none tracking-[-0.025em] tabular-nums text-text"
             >
                 <Heart
-                    className={`h-3 w-3 self-center ${
+                    className={`size-3 self-center ${
                         isMyTurn
                             ? "text-signal-self-strong"
                             : "text-text-disabled"

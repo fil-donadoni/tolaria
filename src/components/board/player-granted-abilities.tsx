@@ -6,7 +6,7 @@ import type { Player, GrantedAbility } from "~/types/game";
 import { splitSecondSpellOnStack } from "@convex/cards/abilities/splitSecond";
 import { useGameContext } from "~/hooks/useGameContext";
 import { formatOracleText } from "~/lib/oracle-text";
-import { symbolsToSpokenText } from "~/lib/symbol-names";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** Whether the viewer may activate `grant` right now, mirroring the gates
  *  `activatePlayerAbility` (convex/game.ts) enforces server-side.
@@ -169,21 +169,30 @@ export default function PlayerGrantedAbilities({ player }: { player: Player }) {
                     !canActivateGrant(grant, timing) ||
                     !affordable(grant);
                 return (
-                    <Button
+                    <ControlTooltip
+                        disabledHost={
+                            disabled
+                                ? "pointer-events-auto inline-flex max-w-full"
+                                : undefined
+                        }
                         key={grant.id}
-                        type="button"
-                        data-granted-ability={grant.id}
-                        onClick={() => void handleClick(grant)}
-                        disabled={disabled}
-                        title={symbolsToSpokenText(grant.oracleText)}
-                        variant="secondary"
-                        size="small"
-                        className="pointer-events-auto max-w-full"
-                    >
-                        <span className="min-w-0 truncate">
-                            {formatOracleText(grant.oracleText)}
-                        </span>
-                    </Button>
+                        label={grant.oracleText}
+                        trigger={
+                            <Button
+                                type="button"
+                                data-granted-ability={grant.id}
+                                onClick={() => void handleClick(grant)}
+                                disabled={disabled}
+                                variant="secondary"
+                                size="small"
+                                className="pointer-events-auto max-w-full"
+                            >
+                                <span className="min-w-0 truncate">
+                                    {formatOracleText(grant.oracleText)}
+                                </span>
+                            </Button>
+                        }
+                    />
                 );
             })}
         </div>

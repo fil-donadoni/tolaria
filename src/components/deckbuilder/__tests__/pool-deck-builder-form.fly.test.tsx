@@ -125,7 +125,7 @@ function renderSealed() {
 
 function clickBoltIn(container: HTMLElement, title: RegExp) {
     const tile = paneOf(container, title).querySelector(
-        "[role=button][title]"
+        "[role=button][aria-description]"
     ) as HTMLElement;
     expect(tile, `no tile in ${title}`).toBeTruthy();
     fireEvent.click(tile);

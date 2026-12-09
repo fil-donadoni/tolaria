@@ -5,7 +5,7 @@ import CastCostKickerField from "~/components/cards/cast-cost-kicker-field";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import { formatOracleText } from "~/lib/oracle-text";
-import { symbolsToSpokenText } from "~/lib/symbol-names";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 type CastCostDialogProps = {
     open: boolean;
@@ -255,24 +255,28 @@ export default function CastCostDialog({
                 {DISTINCT_X_COLORS.map((color) => {
                     const picked = xColors.includes(color);
                     return (
-                        <button
+                        <ControlTooltip
                             key={color}
-                            type="button"
-                            aria-pressed={picked}
-                            onClick={() => toggleXColor(color)}
-                            title={symbolsToSpokenText(`Spend {${color}} on X`)}
-                            className={`flex items-center justify-center gap-0.5 rounded-full p-2 cursor-pointer ring-1 transition-colors ${
-                                picked
-                                    ? "bg-white/25 ring-white/60"
-                                    : "bg-white/5 ring-white/15 hover:bg-white/15"
-                            }`}
-                        >
-                            <img
-                                src={`/img/symbols/${color}.svg`}
-                                alt={color}
-                                className="size-8 shrink-0"
-                            />
-                        </button>
+                            label={`Spend {${color}} on X`}
+                            trigger={
+                                <button
+                                    type="button"
+                                    aria-pressed={picked}
+                                    onClick={() => toggleXColor(color)}
+                                    className={`flex items-center justify-center gap-0.5 rounded-full p-2 cursor-pointer ring-1 transition-colors ${
+                                        picked
+                                            ? "bg-white/25 ring-white/60"
+                                            : "bg-white/5 ring-white/15 hover:bg-white/15"
+                                    }`}
+                                >
+                                    <img
+                                        src={`/img/symbols/${color}.svg`}
+                                        alt={color}
+                                        className="size-8 shrink-0"
+                                    />
+                                </button>
+                            }
+                        />
                     );
                 })}
             </div>

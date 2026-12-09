@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { liveRemainingMs } from "@convex/matchClock";
 import { useGameContext } from "~/hooks/useGameContext";
 import { formatClock, MATCH_CLOCK_URGENT_MS } from "~/lib/matchClockFormat";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** How often a RUNNING clock re-renders: the display has one-second
  *  resolution, so a faster tick would only repaint the same digits. */
@@ -44,21 +45,25 @@ export default function PlayerMatchClock({
     }`;
 
     return (
-        <div
-            className={`${compact ? "" : "mt-0.5"} inline-flex items-center rounded-sm border px-1 type-secondary font-semibold leading-none tabular-nums ${
-                urgent
-                    ? "border-danger/50 bg-danger/10 text-danger-strong"
-                    : running
-                      ? "border-accent/60 bg-accent/15 text-accent-strong"
-                      : "border-transparent text-text-muted"
-            }`}
-            role="timer"
-            aria-label={label}
-            title={label}
-            data-running={running || undefined}
-            data-testid={`match-clock-${playerId}`}
-        >
-            {formatClock(remainingMs)}
-        </div>
+        <ControlTooltip
+            label={label}
+            trigger={
+                <div
+                    className={`${compact ? "" : "mt-0.5"} inline-flex items-center rounded-sm border px-1 type-secondary font-semibold leading-none tabular-nums ${
+                        urgent
+                            ? "border-danger/50 bg-danger/10 text-danger-strong"
+                            : running
+                              ? "border-accent/60 bg-accent/15 text-accent-strong"
+                              : "border-transparent text-text-muted"
+                    }`}
+                    role="timer"
+                    aria-label={label}
+                    data-running={running || undefined}
+                    data-testid={`match-clock-${playerId}`}
+                >
+                    {formatClock(remainingMs)}
+                </div>
+            }
+        />
     );
 }

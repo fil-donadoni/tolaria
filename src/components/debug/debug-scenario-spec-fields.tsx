@@ -1,3 +1,4 @@
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import DebugScenarioSpecSection from "./debug-scenario-spec-section";
 import type { SpecDraft } from "./scenario-draft";
@@ -60,9 +61,11 @@ export default function DebugScenarioSpecFields({
                 aria-expanded={showOther}
                 className="flex items-center gap-1.5 self-start rounded-sm py-1 text-xs text-text-muted hover:text-parchment"
             >
-                <span aria-hidden className="font-mono">
-                    {showOther ? "▾" : "▸"}
-                </span>
+                {showOther ? (
+                    <ChevronDown aria-hidden className="size-3" />
+                ) : (
+                    <ChevronRight aria-hidden className="size-3" />
+                )}
                 Other options
                 <span className="tabular-nums text-text-disabled">
                     ({OTHER_COUNT})

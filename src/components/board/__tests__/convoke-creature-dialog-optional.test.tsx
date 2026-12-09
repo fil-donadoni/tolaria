@@ -33,6 +33,7 @@ vi.mock("../../cards/card-image", () => ({
 }));
 
 import ConvokeCreatureDialog from "../convoke-creature-dialog";
+import { getByLabelText } from "@testing-library/react";
 
 /** Chord of Calling parked at X=4 (`{4}{G}{G}{G}`) with Young Wolf (green),
  *  Viscera Seer and Cauldron Familiar (black) untapped, projected. */
@@ -103,7 +104,7 @@ describe("ConvokeCreatureDialog — optional convoke on {4}{G}{G}{G} (CR 702.51a
     it("enables confirm with all three creatures selected", () => {
         renderDialog();
         for (const name of ["Viscera Seer", "Cauldron Familiar"]) {
-            fireEvent.click(screen.getByTitle(name));
+            fireEvent.click(getByLabelText(document.body, name));
         }
         expect(confirmButton().textContent).toBe("Tap 3/3");
         expect(confirmButton().disabled).toBe(false);
@@ -120,7 +121,7 @@ describe("ConvokeCreatureDialog — optional convoke on {4}{G}{G}{G} (CR 702.51a
     it("enables confirm with no creature selected", () => {
         renderDialog();
         // The pre-seed taps the green creature for a {G}; untap it.
-        fireEvent.click(screen.getByTitle("Young Wolf"));
+        fireEvent.click(getByLabelText(document.body, "Young Wolf"));
         expect(confirmButton().textContent).toBe("Tap 0/3");
         expect(confirmButton().disabled).toBe(false);
         fireEvent.click(confirmButton());

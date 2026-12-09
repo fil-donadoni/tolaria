@@ -498,7 +498,7 @@ describe("ControllerPod bug-report trigger (issue #3419)", () => {
         );
         expect(trigger.className).not.toMatch(/\bfixed\b/);
         expect(trigger.querySelector("svg")?.getAttribute("class")).toContain(
-            "h-4 w-4"
+            "size-4"
         );
     });
 });

@@ -15,6 +15,7 @@ import type { DraftLabPickRecord } from "@/lib/limited/draftLabEngine";
 import type { GetCardProfile } from "@convex/limited/cardProfilesCore";
 import DraftLabProfileBadge from "./draft-lab-profile-badge";
 import { TILE_RESPONSE } from "~/lib/surface-response";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 export default function DraftLabSeatCard({
     seat,
@@ -52,12 +53,14 @@ export default function DraftLabSeatCard({
                 {seat.currentPack?.length ?? 0}
             </span>
             {seat.currentPack && seat.currentPack.length > 0 && (
-                <span
-                    className="text-[10px] leading-tight text-text-disabled"
-                    title={seat.currentPack.map((c) => c.cardName).join(", ")}
-                >
-                    {seat.currentPack.map((c) => c.cardName).join(", ")}
-                </span>
+                <ControlTooltip
+                    label={seat.currentPack.map((c) => c.cardName).join(", ")}
+                    trigger={
+                        <span className="text-[10px] leading-tight text-text-disabled">
+                            {seat.currentPack.map((c) => c.cardName).join(", ")}
+                        </span>
+                    }
+                />
             )}
             {lastPickCard ? (
                 <span className="flex items-center gap-1 text-[10px] text-text-disabled">

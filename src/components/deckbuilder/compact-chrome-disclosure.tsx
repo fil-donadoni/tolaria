@@ -1,3 +1,4 @@
+import { ChevronUp, ChevronDown } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Button } from "~/components/ui/button";
 import { useCompactChromeFold } from "./useCompactChromeFold";
@@ -78,7 +79,8 @@ export default function CompactChromeDisclosure({
                 aria-expanded={open}
                 onClick={() => setOpen((o) => !o)}
             >
-                {label} {open ? "▴" : "▾"}
+                {label}
+                {open ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
             </Button>
             {open && children}
         </>

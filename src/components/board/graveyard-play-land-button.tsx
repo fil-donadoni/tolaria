@@ -4,7 +4,8 @@ import {
 } from "~/lib/card-actionable";
 import type { CardInstance } from "~/types/game";
 import { useHandCardCommit } from "~/hooks/useHandCardCommit";
-import { V4_ZONE_CTA } from "~/lib/board-chrome-v4";
+import { V4_ZONE_CTA_HOST, V4_ZONE_CTA_HOSTED } from "~/lib/board-chrome-v4";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** Play-lands-from-graveyard affordance (CR 305.1-analog — an unconditional,
  *  player-wide permission granted by a battlefield source while it remains in
@@ -34,22 +35,27 @@ export default function GraveyardPlayLandButton({
     const enabled = cardHasLegalAction(true, graveyardActionSources(card, 0));
 
     return (
-        <button
-            type="button"
-            disabled={!enabled}
-            title={
+        <ControlTooltip
+            disabledHost={V4_ZONE_CTA_HOST}
+            label={
                 enabled
                     ? undefined
                     : "Can't play yet — no land drop remaining, or not your main phase."
             }
-            onClick={() => {
-                if (!enabled) return;
-                onPlayClick();
-                onCommitted?.();
-            }}
-            className={V4_ZONE_CTA}
-        >
-            Play
-        </button>
+            trigger={
+                <button
+                    type="button"
+                    disabled={!enabled}
+                    onClick={() => {
+                        if (!enabled) return;
+                        onPlayClick();
+                        onCommitted?.();
+                    }}
+                    className={V4_ZONE_CTA_HOSTED}
+                >
+                    Play
+                </button>
+            }
+        />
     );
 }

@@ -6,6 +6,7 @@ import {
 } from "~/lib/skip-phase-prefs";
 import { phaseLabel } from "~/lib/phase-labels";
 import PhaseStopDot from "./phase-stop-dot";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 type ControllerPhaseRowProps = {
     phase: Phase;
@@ -84,31 +85,35 @@ export default function ControllerPhaseRow({
                     />
                 )}
             </span>
-            <span
-                className={`flex flex-1 items-baseline justify-center gap-1 text-center text-xs ${
-                    isCurrent
-                        ? "text-display text-text"
-                        : isPast
-                          ? "text-text-disabled"
-                          : "text-text"
-                }`}
-                title={phase}
-            >
-                <span>{label}</span>
-                {/* The tab's compact step word, alongside the long label —
-                 *  auto-decodes the tab's abbreviated value row from here
-                 *  (#1818 review fixup, finding 4). A leaf span of its own so
-                 *  it never merges into the `label` text node above. Sheet-only
-                 *  (#1860 review round 3, finding 2): the desktop panel's
-                 *  `w-[248px]` list has no width budget for it, and its own
-                 *  tab already shows the unabridged label, so the decoder
-                 *  would just wrap the row without decoding anything new. */}
-                {showCompactDecoder && (
-                    <span className="type-label text-text-disabled">
-                        ({compact})
+            <ControlTooltip
+                label={phase}
+                trigger={
+                    <span
+                        className={`flex flex-1 items-baseline justify-center gap-1 text-center text-xs ${
+                            isCurrent
+                                ? "text-display text-text"
+                                : isPast
+                                  ? "text-text-disabled"
+                                  : "text-text"
+                        }`}
+                    >
+                        <span>{label}</span>
+                        {/* The tab's compact step word, alongside the long label —
+                         *  auto-decodes the tab's abbreviated value row from here
+                         *  (#1818 review fixup, finding 4). A leaf span of its own so
+                         *  it never merges into the `label` text node above. Sheet-only
+                         *  (#1860 review round 3, finding 2): the desktop panel's
+                         *  `w-[248px]` list has no width budget for it, and its own
+                         *  tab already shows the unabridged label, so the decoder
+                         *  would just wrap the row without decoding anything new. */}
+                        {showCompactDecoder && (
+                            <span className="type-label text-text-disabled">
+                                ({compact})
+                            </span>
+                        )}
                     </span>
-                )}
-            </span>
+                }
+            />
             <span className="grid h-6 w-6 place-items-center shrink-0">
                 {skippable && (
                     <PhaseStopDot

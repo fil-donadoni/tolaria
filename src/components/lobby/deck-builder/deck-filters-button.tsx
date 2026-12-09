@@ -64,7 +64,7 @@ export default function DeckFiltersButton({
 
     const label = (
         <>
-            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            <SlidersHorizontal className="size-4" aria-hidden="true" />
             <span className="hidden sm:inline short-viewport:hidden">
                 Filters
             </span>

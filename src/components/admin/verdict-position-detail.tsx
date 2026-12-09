@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import type { ReviewPosition } from "@convex/verdictReview";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,8 @@ export default function VerdictPositionDetail({
         >
             <div>
                 <Button type="button" variant="ghost" onClick={onBack}>
-                    ← All positions
+                    <ArrowLeft aria-hidden />
+                    All positions
                 </Button>
             </div>
             <VerdictPositionBoard verdicts={position.verdicts} />

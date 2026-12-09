@@ -3,6 +3,7 @@ import SegmentedControl from "~/components/ui/segmented-control";
 import ManaSymbol from "../../cards/mana-symbol";
 import type { ColorMode } from "./useCardSearch";
 import { Button } from "~/components/ui/button";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 const COLORS = ["W", "U", "B", "R", "G"] as const;
 
@@ -54,23 +55,27 @@ export default function ColorFilter({
                         </Button>
                     );
                 })}
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-large"
-                    onClick={onToggleColorless}
-                    className={cn(
-                        "text-lg text-text",
-                        includeColorless
-                            ? "filter-chip-active"
-                            : "filter-chip-inactive"
-                    )}
-                    aria-pressed={includeColorless}
-                    aria-label="Colorless"
-                    title="Colorless"
-                >
-                    <ManaSymbol symbol="C" />
-                </Button>
+                <ControlTooltip
+                    label="Colorless"
+                    trigger={
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-large"
+                            onClick={onToggleColorless}
+                            className={cn(
+                                "text-lg text-text",
+                                includeColorless
+                                    ? "filter-chip-active"
+                                    : "filter-chip-inactive"
+                            )}
+                            aria-pressed={includeColorless}
+                            aria-label="Colorless"
+                        >
+                            <ManaSymbol symbol="C" />
+                        </Button>
+                    }
+                />
             </div>
 
             <SegmentedControl

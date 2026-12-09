@@ -3,6 +3,7 @@ import {
     playerRestrictionIsGameLong,
 } from "@convex/gre/playerRestrictions";
 import { useGameContext } from "~/hooks/useGameContext";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** "Can't gain life" badge shown beside the life total in
  *  {@link PlayerNameplate} — CR 119.7 / 611.2a: the player is under a
@@ -35,41 +36,45 @@ export default function PlayerLifeGainLock({
     );
 
     return (
-        <div
-            className={`${compact ? "" : "mt-0.5"} inline-flex items-center leading-none text-danger-strong`}
-            title={
+        <ControlTooltip
+            label={
                 gameLong
                     ? "Can't gain life for the rest of the game"
                     : "Can't gain life this turn"
             }
-            aria-label="Can't gain life"
-            data-testid={`life-gain-lock-${playerId}`}
-        >
-            <svg
-                viewBox="0 0 16 16"
-                width="11"
-                height="11"
-                role="img"
-                aria-hidden="true"
-                fill="none"
-            >
-                {/* Heart outline (life). */}
-                <path
-                    d="M8 13.5 2.6 8.3a3.2 3.2 0 0 1 4.6-4.5L8 4.6l.8-.8a3.2 3.2 0 0 1 4.6 4.5Z"
-                    fill="currentColor"
-                    opacity="0.22"
-                    stroke="currentColor"
-                    strokeWidth="1.2"
-                    strokeLinejoin="round"
-                />
-                {/* The strike-through: no gain. */}
-                <path
-                    d="M2.5 13.5 13.5 2.5"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                />
-            </svg>
-        </div>
+            trigger={
+                <div
+                    className={`${compact ? "" : "mt-0.5"} inline-flex items-center leading-none text-danger-strong`}
+                    aria-label="Can't gain life"
+                    data-testid={`life-gain-lock-${playerId}`}
+                >
+                    <svg
+                        viewBox="0 0 16 16"
+                        width="11"
+                        height="11"
+                        role="img"
+                        aria-hidden="true"
+                        fill="none"
+                    >
+                        {/* Heart outline (life). */}
+                        <path
+                            d="M8 13.5 2.6 8.3a3.2 3.2 0 0 1 4.6-4.5L8 4.6l.8-.8a3.2 3.2 0 0 1 4.6 4.5Z"
+                            fill="currentColor"
+                            opacity="0.22"
+                            stroke="currentColor"
+                            strokeWidth="1.2"
+                            strokeLinejoin="round"
+                        />
+                        {/* The strike-through: no gain. */}
+                        <path
+                            d="M2.5 13.5 13.5 2.5"
+                            stroke="currentColor"
+                            strokeWidth="1.4"
+                            strokeLinecap="round"
+                        />
+                    </svg>
+                </div>
+            }
+        />
     );
 }

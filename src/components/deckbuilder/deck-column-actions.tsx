@@ -3,6 +3,7 @@ import { MANUAL_COLUMN_LABEL_MAX } from "@convex/deckLayout";
 import { Button } from "~/components/ui/button";
 import { Check, Pencil, X } from "lucide-react";
 import { Input } from "~/components/ui/input";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** The one reason a Column can refuse to be deleted (ADR 0075 §2: "deletable
  *  only while empty"), shown to the player rather than left as a dead control.
@@ -85,41 +86,50 @@ export default function DeckColumnActions({
     return (
         <span className="flex shrink-0 items-center gap-0.5">
             {onRename && (
-                <Button
-                    variant="ghost"
-                    size="icon-small"
-                    type="button"
-                    onClick={() => {
-                        setDraft(label);
-                        setRenaming(true);
-                    }}
-                    aria-label={`Rename column ${label}`}
-                    title={`Rename column ${label}`}
-                >
-                    <Pencil aria-hidden />
-                </Button>
+                <ControlTooltip
+                    label={`Rename column ${label}`}
+                    trigger={
+                        <Button
+                            variant="ghost"
+                            size="icon-small"
+                            type="button"
+                            onClick={() => {
+                                setDraft(label);
+                                setRenaming(true);
+                            }}
+                            aria-label={`Rename column ${label}`}
+                        >
+                            <Pencil aria-hidden />
+                        </Button>
+                    }
+                />
             )}
             {onDelete && (
-                <Button
-                    variant="ghost"
-                    size="icon-small"
-                    type="button"
-                    disabled={!deletable}
-                    onClick={() => onDelete(columnId)}
-                    className="enabled:hover:text-danger-strong"
-                    aria-label={
-                        deletable
-                            ? `Delete column ${label}`
-                            : `Cannot delete column ${label}. ${COLUMN_DELETE_BLOCKED_REASON}`
-                    }
-                    title={
+                <ControlTooltip
+                    disabledHost={deletable ? undefined : "inline-flex"}
+                    label={
                         deletable
                             ? `Delete column ${label}`
                             : COLUMN_DELETE_BLOCKED_REASON
                     }
-                >
-                    <X aria-hidden />
-                </Button>
+                    trigger={
+                        <Button
+                            variant="ghost"
+                            size="icon-small"
+                            type="button"
+                            disabled={!deletable}
+                            onClick={() => onDelete(columnId)}
+                            className="enabled:hover:text-danger-strong"
+                            aria-label={
+                                deletable
+                                    ? `Delete column ${label}`
+                                    : `Cannot delete column ${label}. ${COLUMN_DELETE_BLOCKED_REASON}`
+                            }
+                        >
+                            <X aria-hidden />
+                        </Button>
+                    }
+                />
             )}
         </span>
     );

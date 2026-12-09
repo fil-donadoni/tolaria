@@ -22,7 +22,7 @@
 // tests while disagreeing across the seam is exactly the shipped bug this
 // slice removes.
 import { describe, it, expect, vi, beforeAll, afterEach } from "vitest";
-import { render, cleanup, within } from "@testing-library/react";
+import { render, cleanup } from "@testing-library/react";
 import { DragDropManager } from "@dnd-kit/dom";
 import {
     projectLimitedEvent,
@@ -40,6 +40,7 @@ import {
 } from "~/components/deckbuilder/__tests__/zoneQueries";
 import PoolDeckBuilderForm from "~/components/deckbuilder/pool-deck-builder-form";
 import LimitedDraftTable from "../limited-draft-table";
+import { getByHint } from "~/lib/__tests__/hint-queries";
 
 const navigate = vi.fn();
 const useMutationMock = vi.fn();
@@ -213,7 +214,7 @@ describe("draft → build Card Pin carry-over (issue #1632, ADR 0075 §6)", () =
 
         await dragOnto(
             manager,
-            within(pool).getByTitle(/Move Lightning Bolt to Sideboard/),
+            getByHint(pool, /Move Lightning Bolt to Sideboard/),
             pool.querySelector('[data-column="mv:6"]')!
         );
 
@@ -256,7 +257,7 @@ describe("draft → build Card Pin carry-over (issue #1632, ADR 0075 §6)", () =
 
         await dragOnto(
             manager,
-            within(pool).getByTitle(/Move Lightning Bolt to Sideboard/),
+            getByHint(pool, /Move Lightning Bolt to Sideboard/),
             sideboardPane
         );
 

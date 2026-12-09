@@ -13,6 +13,7 @@ import { useCurrentUser } from "~/hooks/useCurrentUser";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import ProfileMedallion from "./profile-medallion";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 const NICKNAME_MIN = 1;
 const NICKNAME_MAX = 32;
@@ -103,23 +104,27 @@ export default function AppHeaderProfile() {
                 </form>
             ) : (
                 <div className="flex flex-col leading-tight">
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="small"
-                        // The profile entry point's stable seam, carried here
-                        // AND on the bottom nav's `Me` trigger
-                        // (`app-bottom-nav-me.tsx`): the shell renders exactly
-                        // one of the two bands per viewport, so one locator
-                        // names the profile affordance at every viewport the
-                        // ui-gate walks (`scripts/ui-gate/surfaces.ts`, lobby).
-                        data-profile-entry
-                        onClick={startEdit}
-                        className="text-left text-sm short-viewport:text-xs font-semibold text-parchment"
-                        title="Edit nickname"
-                    >
-                        {user.nickname}
-                    </Button>
+                    <ControlTooltip
+                        label="Edit nickname"
+                        trigger={
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="small"
+                                // The profile entry point's stable seam, carried here
+                                // AND on the bottom nav's `Me` trigger
+                                // (`app-bottom-nav-me.tsx`): the shell renders exactly
+                                // one of the two bands per viewport, so one locator
+                                // names the profile affordance at every viewport the
+                                // ui-gate walks (`scripts/ui-gate/surfaces.ts`, lobby).
+                                data-profile-entry
+                                onClick={startEdit}
+                                className="text-left text-sm short-viewport:text-xs font-semibold text-parchment"
+                            >
+                                {user.nickname}
+                            </Button>
+                        }
+                    />
                     {/* short-viewport:hidden (issue #2056 defect 3
                         amplification): the "two-line identity block" the
                         browser measurement called out — with the avatar
@@ -155,29 +160,37 @@ export default function AppHeaderProfile() {
                 Written without the bracket literal on purpose: Tailwind scans
                 comments too, and spelling the utility here emitted a junk rule
                 into the shipped CSS. */}
-            <Button
-                type="button"
-                variant="secondary"
-                className="min-h-[var(--control-h)] short-viewport:px-1.5 short-viewport:py-0.5"
-                onClick={() => void navigate({ to: "/settings" })}
-                title="Settings"
-            >
-                <Settings className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Settings</span>
-            </Button>
-            <Button
-                type="button"
-                variant="secondary"
-                className="min-h-[var(--control-h)] short-viewport:px-1.5 short-viewport:py-0.5"
-                onClick={() => void handleSignOut()}
-                disabled={signingOut}
-                title="Sign out"
-            >
-                <LogOut className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">
-                    {signingOut ? "Signing out…" : "Sign out"}
-                </span>
-            </Button>
+            <ControlTooltip
+                label="Settings"
+                trigger={
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        className="min-h-[var(--control-h)] short-viewport:px-1.5 short-viewport:py-0.5"
+                        onClick={() => void navigate({ to: "/settings" })}
+                    >
+                        <Settings className="size-3.5" />
+                        <span className="hidden sm:inline">Settings</span>
+                    </Button>
+                }
+            />
+            <ControlTooltip
+                label="Sign out"
+                trigger={
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        className="min-h-[var(--control-h)] short-viewport:px-1.5 short-viewport:py-0.5"
+                        onClick={() => void handleSignOut()}
+                        disabled={signingOut}
+                    >
+                        <LogOut className="size-3.5" />
+                        <span className="hidden sm:inline">
+                            {signingOut ? "Signing out…" : "Sign out"}
+                        </span>
+                    </Button>
+                }
+            />
         </div>
     );
 }

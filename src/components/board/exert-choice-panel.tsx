@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { useState } from "react";
 import { useMutation } from "convex/react";
@@ -78,7 +79,7 @@ export default function ExertChoicePanel({
                                 aria-pressed={on}
                                 onClick={() => void handleToggle(c.id)}
                             >
-                                {on ? "✓ " : ""}
+                                {on && <Check aria-hidden />}
                                 {getDefinition(displayCardId(c)).name}
                             </Button>
                         );

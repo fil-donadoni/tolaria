@@ -3,6 +3,7 @@ import { Button } from "~/components/ui/button";
 import type { CatalogueCount } from "./card-profiles-model";
 import CardProfilesColourBar from "./card-profiles-colour-bar";
 import CardProfilesInfoTip from "./card-profiles-info-tip";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 interface CardProfilesCatalogueRowProps {
     entry: CatalogueCount;
@@ -31,21 +32,25 @@ export default function CardProfilesCatalogueRow({
                     : "border-border-subtle/30 text-text"
             }`}
         >
-            <button
-                type="button"
-                aria-pressed={active}
-                title={row.description}
-                onClick={onToggle}
-                className="flex min-w-0 flex-1 flex-col gap-1 text-left"
-            >
-                <span className="flex items-baseline justify-between gap-2">
-                    <span>{row.id}</span>
-                    <span className="text-text-muted">
-                        {tagged} · {proposed}?
-                    </span>
-                </span>
-                <CardProfilesColourBar signature={signature} />
-            </button>
+            <ControlTooltip
+                label={row.description}
+                trigger={
+                    <button
+                        type="button"
+                        aria-pressed={active}
+                        onClick={onToggle}
+                        className="flex min-w-0 flex-1 flex-col gap-1 text-left"
+                    >
+                        <span className="flex items-baseline justify-between gap-2">
+                            <span>{row.id}</span>
+                            <span className="text-text-muted">
+                                {tagged} · {proposed}?
+                            </span>
+                        </span>
+                        <CardProfilesColourBar signature={signature} />
+                    </button>
+                }
+            />
             <CardProfilesInfoTip label={`About ${row.id} counts`}>
                 {`${tagged} cards a human reviewed as ${row.id}; ${proposed}? cards the census proposed it for and nobody reviewed yet. ${row.gloss.when}`}
             </CardProfilesInfoTip>
@@ -57,16 +62,20 @@ export default function CardProfilesCatalogueRow({
             >
                 Edit
             </button>
-            <Button
-                type="button"
-                variant="ghost"
-                size="icon-regular"
-                aria-label={`Sweep ${row.id}`}
-                title={`Sweep ${row.id}`}
-                onClick={onSweep}
-            >
-                <Layers aria-hidden="true" />
-            </Button>
+            <ControlTooltip
+                label={`Sweep ${row.id}`}
+                trigger={
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-regular"
+                        aria-label={`Sweep ${row.id}`}
+                        onClick={onSweep}
+                    >
+                        <Layers aria-hidden="true" />
+                    </Button>
+                }
+            />
         </div>
     );
 }

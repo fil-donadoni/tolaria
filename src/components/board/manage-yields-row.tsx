@@ -1,6 +1,7 @@
 import { Button } from "~/components/ui/button";
 import type { ReactNode } from "react";
 import { XIcon } from "lucide-react";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** One removable entry in the "Manage yields" box (issue #3629) — a **Yield**,
  *  a remembered **Auto-order** or an **Auto-answer** (issue #9863). The remove control is a real `<button>`
@@ -30,17 +31,21 @@ export default function ManageYieldsRow({
                     </div>
                 )}
             </div>
-            <Button
-                variant="ghost"
-                size="icon-large"
-                type="button"
-                data-manage-yields-remove
-                aria-label={removeLabel}
-                title={removeLabel}
-                onClick={onRemove}
-            >
-                <XIcon aria-hidden className="h-4 w-4" />
-            </Button>
+            <ControlTooltip
+                label={removeLabel}
+                trigger={
+                    <Button
+                        variant="ghost"
+                        size="icon-large"
+                        type="button"
+                        data-manage-yields-remove
+                        aria-label={removeLabel}
+                        onClick={onRemove}
+                    >
+                        <XIcon aria-hidden className="size-4" />
+                    </Button>
+                }
+            />
         </li>
     );
 }

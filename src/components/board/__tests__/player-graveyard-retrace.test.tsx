@@ -85,7 +85,9 @@ describe("PlayerGraveyard retrace cast affordance (issue #2358, CR 702.81a)", ()
     it("explains the retrace cost in the disabled tooltip, not the flashback cost", () => {
         renderGraveyardCard(makeRetraceGraveyardCard([]), "me");
         const btn = screen.getByRole("button", { name: "Retrace" });
-        expect(btn.getAttribute("title")).toContain("discarding a land card");
+        expect(btn.getAttribute("aria-description")).toContain(
+            "discarding a land card"
+        );
     });
 
     it("retracing the card dispatches announceCast via the public mutation", () => {

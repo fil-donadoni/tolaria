@@ -48,7 +48,7 @@ export default function LimitedTableRingView({
                     data-from={arrow.fromSeatIndex}
                     data-to={arrow.toSeatIndex}
                     aria-hidden="true"
-                    className="absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 text-text-disabled"
+                    className="absolute size-4 -translate-x-1/2 -translate-y-1/2 text-text-disabled"
                     style={{
                         left: `${arrow.x}%`,
                         top: `${arrow.y}%`,

@@ -9,7 +9,7 @@
 // mocks (router + the two Convex `useQuery` call sites) are all `DeckBuilder`
 // needs; everything the assertions traverse is real.
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
-import { render, fireEvent, waitFor, within } from "@testing-library/react";
+import { render, fireEvent, waitFor } from "@testing-library/react";
 import { DragDropManager } from "@dnd-kit/dom";
 import {
     dragOnto,
@@ -59,6 +59,7 @@ vi.mock("convex/react", () => ({
 
 import DeckBuilder from "../deck-builder";
 import type { LobbyDeck } from "~/lib/deckTypes";
+import { getByHint, getAllByHint } from "~/lib/__tests__/hint-queries";
 
 // Real registry ids — every column these land in is the engine's real answer.
 const BOLT = {
@@ -265,7 +266,7 @@ describe("DeckBuilder — manual Columns (ADR 0075 §2, issue #1626)", () => {
 
         await dragOnto(
             manager,
-            rendered.getByTitle(/Remove Lightning Bolt/),
+            getByHint(document.body, /Remove Lightning Bolt/),
             rendered.container.querySelector('[data-column="custom:removal"]')!
         );
 
@@ -281,7 +282,7 @@ describe("DeckBuilder — manual Columns (ADR 0075 §2, issue #1626)", () => {
         addColumn(rendered, "Removal");
         await dragOnto(
             manager,
-            rendered.getByTitle(/Remove Lightning Bolt/),
+            getByHint(document.body, /Remove Lightning Bolt/),
             rendered.container.querySelector('[data-column="custom:removal"]')!
         );
 
@@ -307,7 +308,7 @@ describe("DeckBuilder — manual Columns (ADR 0075 §2, issue #1626)", () => {
         addColumn(rendered, "Removal");
         await dragOnto(
             manager,
-            rendered.getByTitle(/Remove Lightning Bolt/),
+            getByHint(document.body, /Remove Lightning Bolt/),
             rendered.container.querySelector('[data-column="custom:removal"]')!
         );
 
@@ -344,7 +345,9 @@ describe("DeckBuilder — deleting a column (ADR 0075 §2, issue #1626)", () => 
         expect((button as HTMLButtonElement).disabled).toBe(true);
         // The reason is on the control the player reaches for, not buried in
         // a console message or a silent no-op.
-        expect(button.getAttribute("title")).toBe(COLUMN_DELETE_BLOCKED_REASON);
+        expect(button.getAttribute("aria-description")).toBe(
+            COLUMN_DELETE_BLOCKED_REASON
+        );
         // An EMPTY column, by contrast, offers a live delete.
         expect(
             (rendered.getByLabelText("Delete column MV 3") as HTMLButtonElement)
@@ -410,7 +413,7 @@ describe("DeckBuilder — the layout persists on the deck (ADR 0075 §4, issue #
         addColumn(rendered, "Removal");
         await dragOnto(
             manager,
-            rendered.getByTitle(/Remove Lightning Bolt/),
+            getByHint(document.body, /Remove Lightning Bolt/),
             rendered.container.querySelector('[data-column="custom:removal"]')!
         );
         // Leaving the screen flushes the debounced save.
@@ -435,9 +438,12 @@ describe("DeckBuilder — the layout persists on the deck (ADR 0075 §4, issue #
         addColumn(rendered, "Removal");
         await dragOnto(
             manager,
-            within(
-                rendered.container.querySelector('[data-column="mv:1"]')!
-            ).getAllByTitle(/Remove Lightning Bolt/)[0],
+            getAllByHint(
+                rendered.container.querySelector(
+                    '[data-column="mv:1"]'
+                )! as HTMLElement,
+                /Remove Lightning Bolt/
+            )[0],
             rendered.container.querySelector('[data-column="custom:removal"]')!
         );
         // All three copies move together — the Constructed Pin is keyed by
@@ -463,7 +469,7 @@ describe("DeckBuilder — the layout persists on the deck (ADR 0075 §4, issue #
         // …and the drag now is too: the card stays in its auto Column.
         await dragOnto(
             manager,
-            rendered.getByTitle(/Remove Lightning Bolt/),
+            getByHint(document.body, /Remove Lightning Bolt/),
             rendered.container.querySelector('[data-column="mv:6"]')!
         );
         expect(cardsIn(rendered.container, "mv:6")).toEqual([]);
@@ -511,7 +517,7 @@ describe("DeckBuilder — the layout persists on the deck (ADR 0075 §4, issue #
             "Catch-All",
         ]);
         // Remove the card — a plain contents edit.
-        fireEvent.click(rendered.getByTitle(/Remove Lightning Bolt/));
+        fireEvent.click(getByHint(document.body, /Remove Lightning Bolt/));
         rendered.unmount();
 
         await waitFor(() => expect(sinks.user.update).toHaveBeenCalled());

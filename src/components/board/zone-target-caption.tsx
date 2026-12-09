@@ -2,6 +2,7 @@ import { Crosshair } from "lucide-react";
 import type { StackItem } from "~/types/game";
 import { stackObjectName } from "~/lib/stack-target-line";
 import TargetThumb from "./target-thumb";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** Width of a targeting source's thumbnail under a zone card (px) — large
  *  enough to recognise the card (issue #9326). */
@@ -26,20 +27,24 @@ export default function ZoneTargetCaption({
             <span className="font-semibold">#{position}</span>
             <Crosshair
                 aria-hidden
-                className="size-[10px] shrink-0 text-accent-strong"
+                className="size-3 shrink-0 text-accent-strong"
             />
             {sources.map(({ item, stackNumber }) => (
-                <span
+                <ControlTooltip
                     key={item.id}
-                    data-zone-target-source={item.id}
-                    title={`Targeted by ${stackObjectName(item) ?? "?"} (#${stackNumber} on the stack)`}
-                    className="inline-flex flex-col items-center gap-0.5"
-                >
-                    <TargetThumb card={item} width={SOURCE_THUMB_W} />
-                    <span className="type-secondary text-text-muted">
-                        #{stackNumber}
-                    </span>
-                </span>
+                    label={`Targeted by ${stackObjectName(item) ?? "?"} (#${stackNumber} on the stack)`}
+                    trigger={
+                        <span
+                            data-zone-target-source={item.id}
+                            className="inline-flex flex-col items-center gap-0.5"
+                        >
+                            <TargetThumb card={item} width={SOURCE_THUMB_W} />
+                            <span className="type-secondary text-text-muted">
+                                #{stackNumber}
+                            </span>
+                        </span>
+                    }
+                />
             ))}
         </span>
     );

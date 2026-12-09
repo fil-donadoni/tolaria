@@ -1,5 +1,6 @@
 import { playerHasRestriction } from "@convex/gre/playerRestrictions";
 import { useGameContext } from "~/hooks/useGameContext";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** "Can't cast spells" badge shown beside the life total in
  *  {@link PlayerNameplate} — CR 702.50b: the player resolved an epic spell, a
@@ -26,40 +27,44 @@ export default function PlayerCastLock({
         return null;
 
     return (
-        <div
-            className={`${compact ? "" : "mt-0.5"} inline-flex items-center leading-none text-danger-strong`}
-            title="Can't cast spells for the rest of the game"
-            aria-label="Can't cast spells"
-            data-testid={`cast-lock-${playerId}`}
-        >
-            <svg
-                viewBox="0 0 16 16"
-                width="11"
-                height="11"
-                role="img"
-                aria-hidden="true"
-                fill="none"
-            >
-                {/* Card outline (a spell). */}
-                <rect
-                    x="3.5"
-                    y="2"
-                    width="9"
-                    height="12"
-                    rx="1.2"
-                    fill="currentColor"
-                    opacity="0.22"
-                    stroke="currentColor"
-                    strokeWidth="1.2"
-                />
-                {/* The strike-through: no cast. */}
-                <path
-                    d="M2.5 13.5 13.5 2.5"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinecap="round"
-                />
-            </svg>
-        </div>
+        <ControlTooltip
+            label="Can't cast spells for the rest of the game"
+            trigger={
+                <div
+                    className={`${compact ? "" : "mt-0.5"} inline-flex items-center leading-none text-danger-strong`}
+                    aria-label="Can't cast spells"
+                    data-testid={`cast-lock-${playerId}`}
+                >
+                    <svg
+                        viewBox="0 0 16 16"
+                        width="11"
+                        height="11"
+                        role="img"
+                        aria-hidden="true"
+                        fill="none"
+                    >
+                        {/* Card outline (a spell). */}
+                        <rect
+                            x="3.5"
+                            y="2"
+                            width="9"
+                            height="12"
+                            rx="1.2"
+                            fill="currentColor"
+                            opacity="0.22"
+                            stroke="currentColor"
+                            strokeWidth="1.2"
+                        />
+                        {/* The strike-through: no cast. */}
+                        <path
+                            d="M2.5 13.5 13.5 2.5"
+                            stroke="currentColor"
+                            strokeWidth="1.4"
+                            strokeLinecap="round"
+                        />
+                    </svg>
+                </div>
+            }
+        />
     );
 }

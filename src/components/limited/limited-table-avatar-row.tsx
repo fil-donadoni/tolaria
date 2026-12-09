@@ -1,5 +1,6 @@
 import type { LimitedEventSeatView } from "~/hooks/useLimitedEvent";
 import { cn } from "~/lib/utils";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** The table at a glance, as a row of small avatar chips (issue #2590) — the
  *  phone-sized tile's seat summary (issue #5390). The full ring (who is
@@ -27,20 +28,24 @@ export default function LimitedTableAvatarRow({
                     : "–";
 
                 return (
-                    <span
+                    <ControlTooltip
                         key={seat.seatIndex}
-                        title={`Seat ${seat.seatIndex + 1} — ${label}`}
-                        className={cn(
-                            "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border type-label font-semibold",
-                            seat.isViewer
-                                ? "border-accent/50 bg-accent/10 text-accent-strong"
-                                : isOccupied
-                                  ? "border-border-subtle/50 bg-surface-raised text-text-muted"
-                                  : "border-dashed border-border-subtle/40 text-text-disabled"
-                        )}
-                    >
-                        {initials}
-                    </span>
+                        label={`Seat ${seat.seatIndex + 1} — ${label}`}
+                        trigger={
+                            <span
+                                className={cn(
+                                    "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border type-label font-semibold",
+                                    seat.isViewer
+                                        ? "border-accent/50 bg-accent/10 text-accent-strong"
+                                        : isOccupied
+                                          ? "border-border-subtle/50 bg-surface-raised text-text-muted"
+                                          : "border-dashed border-border-subtle/40 text-text-disabled"
+                                )}
+                            >
+                                {initials}
+                            </span>
+                        }
+                    />
                 );
             })}
         </div>

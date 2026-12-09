@@ -198,7 +198,7 @@ export default function InspectOverlay({
                             }}
                             className="flex shrink-0 items-center justify-center rounded-full text-text-muted disabled:opacity-30"
                         >
-                            <ChevronLeft className="h-4 w-4" />
+                            <ChevronLeft className="size-4" />
                         </button>
                     )}
                     {/* v4 (ADR 0103 §4): Beleren stays confined to the card
@@ -232,7 +232,7 @@ export default function InspectOverlay({
                             }}
                             className="flex shrink-0 items-center justify-center rounded-full text-text-muted disabled:opacity-30"
                         >
-                            <ChevronRight className="h-4 w-4" />
+                            <ChevronRight className="size-4" />
                         </button>
                     )}
                     <button
@@ -245,7 +245,7 @@ export default function InspectOverlay({
                         }}
                         className="flex shrink-0 items-center justify-center rounded-full text-text-muted"
                     >
-                        <X className="h-4 w-4" />
+                        <X className="size-4" />
                     </button>
                 </div>
 

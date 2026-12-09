@@ -134,7 +134,7 @@ describe("ExileCastButton during a CLOSED warp window (CR 702.185a, issue #3294)
         renderButton(projectedWarpExile(3, 5), 3);
         const title = screen
             .getByRole("button", { name: "Cast" })
-            .getAttribute("title");
+            .getAttribute("aria-description");
         expect(title).toBe(
             "Can't cast yet — not available from exile until turn 4."
         );
@@ -161,7 +161,7 @@ describe("ExileCastButton once the warp window is OPEN (CR 702.185a, issue #3294
         renderButton(card, 4);
         const button = screen.getByRole("button", { name: "Cast" });
         expect(button.hasAttribute("disabled")).toBe(false);
-        expect(button.getAttribute("title")).toBeNull();
+        expect(button.getAttribute("aria-description")).toBeNull();
     });
 
     it("an UNAFFORDABLE cast in the open window blames the mana, as it should", () => {
@@ -169,7 +169,9 @@ describe("ExileCastButton once the warp window is OPEN (CR 702.185a, issue #3294
         expect(card.legalActions).not.toContain("cast");
         renderButton(card, 4);
         expect(
-            screen.getByRole("button", { name: "Cast" }).getAttribute("title")
+            screen
+                .getByRole("button", { name: "Cast" })
+                .getAttribute("aria-description")
         ).toBe(
             "Can't cast yet — not enough usable mana (the noted mana must match this card's cost)."
         );

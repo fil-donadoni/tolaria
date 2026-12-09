@@ -56,6 +56,7 @@ import {
 import { computeLayout, insertionIndex, type Zone } from "./layout";
 import { useEdgeAutoScroll } from "./useEdgeAutoScroll";
 import { withSymbols } from "~/lib/oracle-text";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** Zone label chrome (phase 2, winner A): every picker zone declares its name
  *  + ordering hint + icon up front — the fused text labels under the strip are
@@ -785,16 +786,20 @@ export default function LibraryOrderPicker({
                     audit): was `h-8 w-8` (32px). This row is the button's own
                     — nothing else shares it — so growing it costs no layout. */}
                 <div className="flex items-center justify-end">
-                    <Button
-                        type="button"
-                        onClick={minimize}
-                        aria-label="Minimize choice dialog"
-                        title="Minimize — inspect the battlefield"
-                        variant="ghost"
-                        size="icon-large"
-                    >
-                        <Minus className="h-4 w-4" />
-                    </Button>
+                    <ControlTooltip
+                        label="Minimize — inspect the battlefield"
+                        trigger={
+                            <Button
+                                type="button"
+                                onClick={minimize}
+                                aria-label="Minimize choice dialog"
+                                variant="ghost"
+                                size="icon-large"
+                            >
+                                <Minus className="size-4" />
+                            </Button>
+                        }
+                    />
                 </div>
                 <p className="text-center text-sm text-muted-foreground">
                     {withSymbols(prompt)}

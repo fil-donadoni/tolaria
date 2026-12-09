@@ -12,6 +12,7 @@ import useNestedBackdropDismiss from "@/hooks/useNestedBackdropDismiss";
 import { Panel, SunburstIcon, type PanelDensity } from "@/components/ui/panel";
 import { CloseButton } from "@/components/ui/close-button";
 import { withSymbols } from "~/lib/oracle-text";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** `sheet` (issue #9820): the play area minus a margin, at a FIXED size — for
  *  a body that lays out its own scrolling regions and its own action dock
@@ -335,22 +336,26 @@ export default function GameDialog({
                     )}
 
                     {onMinimize && (
-                        <button
-                            type="button"
-                            onClick={onMinimize}
-                            aria-label="Minimize choice dialog"
-                            title="Minimize"
-                            className={cn(
-                                "absolute top-3 flex h-6 w-6 cursor-pointer items-center justify-center text-text-disabled transition-colors hover:text-text-muted",
-                                // beside the close button, which grows to
-                                // its touch floor on a coarse pointer
-                                showCloseButton
-                                    ? "right-[calc(1rem+max(1.5rem,var(--touch-min)))]"
-                                    : "right-3"
-                            )}
-                        >
-                            <Minus className="h-4 w-4" />
-                        </button>
+                        <ControlTooltip
+                            label="Minimize"
+                            trigger={
+                                <button
+                                    type="button"
+                                    onClick={onMinimize}
+                                    aria-label="Minimize choice dialog"
+                                    className={cn(
+                                        "absolute top-3 flex h-6 w-6 cursor-pointer items-center justify-center text-text-disabled transition-colors hover:text-text-muted",
+                                        // beside the close button, which grows to
+                                        // its touch floor on a coarse pointer
+                                        showCloseButton
+                                            ? "right-[calc(1rem+max(1.5rem,var(--touch-min)))]"
+                                            : "right-3"
+                                    )}
+                                >
+                                    <Minus className="size-4" />
+                                </button>
+                            }
+                        />
                     )}
 
                     {showCloseButton && (

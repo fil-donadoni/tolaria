@@ -3,6 +3,7 @@ import ManaSymbol from "~/components/cards/mana-symbol";
 import type { LimitedEventSeatView } from "~/hooks/useLimitedEvent";
 import type { RingPhaseFacts } from "~/lib/limitedTableRing";
 import { cn } from "~/lib/utils";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 /** One seat on the table ring. Humans (solid frame), bots (⌁ glyph, muted)
  *  and open seats (dashed frame, "open seat") read distinctly; the badges
@@ -57,7 +58,7 @@ export default function LimitedTableRingSeat({
                 {isWinner && (
                     <Crown
                         data-slot="winner-mark"
-                        className="absolute -top-3 h-4 w-4 text-accent-strong"
+                        className="absolute -top-3 size-4 text-accent-strong"
                     />
                 )}
             </span>
@@ -71,9 +72,14 @@ export default function LimitedTableRingSeat({
             >
                 {name}
                 {kind === "bot" && (
-                    <span className="ml-1 text-text-disabled" title="Bot">
-                        ⌁<span className="sr-only"> (bot)</span>
-                    </span>
+                    <ControlTooltip
+                        label="Bot"
+                        trigger={
+                            <span className="ml-1 text-text-disabled">
+                                ⌁<span className="sr-only"> (bot)</span>
+                            </span>
+                        }
+                    />
                 )}
                 {seat.isViewer && (
                     <span className="ml-1 text-accent-strong">(you)</span>

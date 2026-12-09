@@ -5,6 +5,7 @@ import {
     PopoverTrigger,
     PopoverContent,
 } from "@/components/ui/popover";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 export interface DeckLegalityChipProps {
     /** The Format's human-readable label, shown in the disclosure heading. */
@@ -32,23 +33,27 @@ export default function DeckLegalityChip({
 
     if (isLegal) {
         return (
-            <span
-                title={`${formatLabel} legal`}
-                className="rounded-sm bg-success/20 px-1.5 py-0.5 type-label font-semibold text-success-strong"
-            >
-                Legal
-            </span>
+            <ControlTooltip
+                label={`${formatLabel} legal`}
+                trigger={
+                    <span className="rounded-sm bg-success/20 px-1.5 py-0.5 type-label font-semibold text-success-strong">
+                        Legal
+                    </span>
+                }
+            />
         );
     }
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger
-                className="rounded-sm bg-danger/20 px-1.5 py-0.5 type-label font-semibold text-danger-strong"
-                title={`${formatLabel} illegal — ${reasons.length} reason(s), tap for detail`}
-            >
-                Illegal ({reasons.length})
-            </PopoverTrigger>
+            <ControlTooltip
+                label={`${formatLabel} illegal — ${reasons.length} reason(s), tap for detail`}
+                trigger={
+                    <PopoverTrigger className="rounded-sm bg-danger/20 px-1.5 py-0.5 type-label font-semibold text-danger-strong">
+                        Illegal ({reasons.length})
+                    </PopoverTrigger>
+                }
+            />
             <PopoverContent side="top" align="start" className="max-w-64">
                 <p className="mb-1 type-label font-semibold text-text-muted">
                     {formatLabel} legality

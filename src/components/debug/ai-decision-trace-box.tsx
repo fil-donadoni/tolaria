@@ -17,6 +17,7 @@
 // Mounted only for a vs-AI game (see `debug-sheet.tsx`). Reads the client-only
 // trace store via the inner `AiDecisionTrace`.
 
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Panel } from "~/components/ui/panel";
 import { installAiTraceSeam } from "~/lib/ai/dev-trace-seam";
@@ -48,7 +49,13 @@ export default function AiDecisionTraceBox() {
                 className="flex w-full items-center justify-between gap-6 text-text-muted hover:text-parchment"
             >
                 <span className="font-semibold">Bot trace</span>
-                <span className="text-text-disabled">{open ? "▾" : "▸"}</span>
+                <span className="text-text-disabled">
+                    {open ? (
+                        <ChevronDown aria-hidden className="size-3" />
+                    ) : (
+                        <ChevronRight aria-hidden className="size-3" />
+                    )}
+                </span>
             </button>
             {open && (
                 <div

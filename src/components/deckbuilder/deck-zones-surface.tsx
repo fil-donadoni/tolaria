@@ -96,7 +96,7 @@ export interface DeckZonesSurfaceProps {
     mainCardTitle: (card: ZoneCard) => string;
     sideCardTitle: (card: ZoneCard) => string;
     featuredCardId?: string | null;
-    /** Presence offers the "★ Featured" CTA on a Maindeck card's Peek Panel /
+    /** Presence offers the "Set featured" CTA on a Maindeck card's Peek Panel /
      *  Inspect Overlay (issue #2584 — it was a per-tile overlay button until
      *  this slice removed those). */
     onSetFeatured?: (cardId: string) => void;
@@ -236,7 +236,7 @@ export default function DeckZonesSurface({
     // consumers call it: the Peek Panel (the touch path's selection) and the
     // Inspect Overlay it opens. One builder, so the two rows cannot drift.
     //
-    // Both are TOUCH paths. A mouse reaches "★ Featured" through the
+    // Both are TOUCH paths. A mouse reaches "Set featured" through the
     // deck-detail picker instead (`deck-featured-select.tsx`, in
     // `SaveDeckBar`'s row): Featured is deck metadata, so a deck-level home is
     // the one issue #2584 names, and it costs this surface no new gesture —
@@ -261,7 +261,7 @@ export default function DeckZonesSurface({
                   ...(onSetFeatured
                       ? [
                             {
-                                label: "★ Featured",
+                                label: "Set featured",
                                 onSelect: () => onSetFeatured(target.cardId),
                             },
                         ]

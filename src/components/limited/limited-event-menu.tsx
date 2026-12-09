@@ -1,3 +1,4 @@
+import { Ellipsis } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { copyText } from "~/lib/clipboard";
@@ -65,7 +66,7 @@ export default function LimitedEventMenu({
                 aria-expanded={open}
                 onClick={() => setOpen((o) => !o)}
             >
-                ⋯
+                <Ellipsis aria-hidden />
             </Button>
             {open && (
                 <div

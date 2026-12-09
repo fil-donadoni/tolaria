@@ -42,7 +42,7 @@ export function PanelsDialogsSections() {
                             title="Panel v4 — neutral, default density"
                             subtitle="hairline + material · composition API"
                             icon={
-                                <Sparkles className="h-8 w-8 text-accent-strong" />
+                                <Sparkles className="size-5 text-accent-strong" />
                             }
                             collapsible
                         />
@@ -89,7 +89,7 @@ export function PanelsDialogsSections() {
                         <Specimen label="Chrome atoms" tone="plain">
                             <div className="flex flex-wrap items-center gap-6">
                                 <SunburstIcon size={48}>
-                                    <Sparkles className="h-6 w-6 text-accent-strong" />
+                                    <Sparkles className="size-5 text-accent-strong" />
                                 </SunburstIcon>
                                 <span className="flex items-center gap-2 text-sm text-text-muted">
                                     <SubtitleFlourish side="left" />
@@ -190,7 +190,7 @@ export function PanelsDialogsSections() {
                     onOpenChange={setGameOpen}
                     title="GameDialog"
                     subtitle="the canonical modal language"
-                    icon={<Sparkles className="h-8 w-8 text-accent-strong" />}
+                    icon={<Sparkles className="size-5 text-accent-strong" />}
                     showCloseButton
                     footer={
                         <button

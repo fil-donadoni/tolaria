@@ -1,3 +1,4 @@
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useState } from "react";
 import CardImage from "~/components/cards/card-image";
 import { Button } from "~/components/ui/button";
@@ -95,10 +96,21 @@ export default function PickRatingsDialog({
                             disabled={onPrev === null}
                             onClick={() => onPrev?.()}
                         >
-                            ← Prev
+                            <ArrowLeft aria-hidden />
+                            Prev
                         </Button>
                         <Button size="large" variant="primary" onClick={onNext}>
-                            {backToName ? `← Back to ${backToName}` : "Next →"}
+                            {backToName ? (
+                                <>
+                                    <ArrowLeft aria-hidden />
+                                    Back to {backToName}
+                                </>
+                            ) : (
+                                <>
+                                    Next
+                                    <ArrowRight aria-hidden />
+                                </>
+                            )}
                         </Button>
                         {ratingSource(card) === "override" && (
                             <Button

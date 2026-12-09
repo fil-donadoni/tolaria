@@ -1,3 +1,4 @@
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { Id } from "@convex/_generated/dataModel";
@@ -126,7 +127,11 @@ export default function LimitedDraftRoom({
                                 to="/limited"
                                 className="text-link self-start text-xs"
                             >
-                                ← Back to Limited Events
+                                <ArrowLeft
+                                    aria-hidden
+                                    className="inline size-3.5 align-text-bottom"
+                                />{" "}
+                                Back to Limited Events
                             </Link>
                         }
                     />
@@ -260,7 +265,11 @@ export default function LimitedDraftRoom({
                                 params={{ eventId }}
                                 className={`rounded-sm px-2 py-1 text-xs tracking-caps text-accent-strong uppercase hover:text-parchment ${RESPONSE_MOTION} ${PRESS_RESPONSE}`}
                             >
-                                Build your deck →
+                                Build your deck{" "}
+                                <ArrowRight
+                                    aria-hidden
+                                    className="inline size-3.5 align-text-bottom"
+                                />
                             </Link>
                         </div>
                         {poolVisible && (

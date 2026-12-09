@@ -2,6 +2,7 @@ import CardImage from "~/components/cards/card-image";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import type { ScopeCardProfile } from "~/hooks/useCardProfiles";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 interface CardProfilesSweepTileProps {
     card: ScopeCardProfile;
@@ -30,9 +31,14 @@ export default function CardProfilesSweepTile({
             <div className="relative aspect-5/7 w-full overflow-hidden rounded-md">
                 <CardImage card={{ id: card.cardId }} lazy sizes="120px" />
             </div>
-            <span className="truncate text-xs text-text" title={card.name}>
-                {card.name}
-            </span>
+            <ControlTooltip
+                label={card.name}
+                trigger={
+                    <span className="truncate text-xs text-text">
+                        {card.name}
+                    </span>
+                }
+            />
             <div className="flex items-center justify-between gap-1">
                 <Checkbox
                     checked={tagged}

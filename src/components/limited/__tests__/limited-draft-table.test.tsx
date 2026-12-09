@@ -26,7 +26,6 @@ import {
     fireEvent,
     waitFor,
     cleanup,
-    within,
     act,
 } from "@testing-library/react";
 import { DragDropManager } from "@dnd-kit/dom";
@@ -44,6 +43,7 @@ import {
 } from "~/components/deckbuilder/__tests__/dragHarness";
 import { paneOf } from "~/components/deckbuilder/__tests__/zoneQueries";
 import LimitedDraftTable from "../limited-draft-table";
+import { getByHint } from "~/lib/__tests__/hint-queries";
 
 const flyDraftPickMock = vi.hoisted(() => vi.fn());
 vi.mock("../draft-room/draftPickFly", () => ({
@@ -652,8 +652,10 @@ describe("LimitedDraftTable Pool/Sideboard desktop menu (issue #2861)", () => {
     beforeEach(() => vi.useFakeTimers());
 
     it("a click opens the menu after the double-click window, with → Side / Move to… / Inspect for a Pool card", () => {
-        const { getByTitle } = renderTable({ pool: boltInPool });
-        fireEvent.click(getByTitle(/^Move Lightning Bolt to Sideboard/));
+        renderTable({ pool: boltInPool });
+        fireEvent.click(
+            getByHint(document.body, /^Move Lightning Bolt to Sideboard/)
+        );
         expect(menu()).toBeNull(); // not yet — still inside the delay window
         act(() => {
             vi.advanceTimersByTime(200);
@@ -668,11 +670,11 @@ describe("LimitedDraftTable Pool/Sideboard desktop menu (issue #2861)", () => {
     });
 
     it('the same holds for a Sideboard card, minus "Move to…" (the Sideboard has no Columns to pin into)', () => {
-        const { getByTitle } = renderTable({
+        renderTable({
             pool: boltInPool,
             poolArrangement: [{ poolIndex: 0, sideboard: true }],
         });
-        fireEvent.click(getByTitle(/to Maindeck/));
+        fireEvent.click(getByHint(document.body, /to Maindeck/));
         act(() => {
             vi.advanceTimersByTime(200);
         });
@@ -686,8 +688,10 @@ describe("LimitedDraftTable Pool/Sideboard desktop menu (issue #2861)", () => {
     });
 
     it('the menu\'s "→ Side" moves the card to the Sideboard', () => {
-        const { getByTitle } = renderTable({ pool: boltInPool });
-        fireEvent.click(getByTitle(/^Move Lightning Bolt to Sideboard/));
+        renderTable({ pool: boltInPool });
+        fireEvent.click(
+            getByHint(document.body, /^Move Lightning Bolt to Sideboard/)
+        );
         act(() => {
             vi.advanceTimersByTime(200);
         });
@@ -701,13 +705,15 @@ describe("LimitedDraftTable Pool/Sideboard desktop menu (issue #2861)", () => {
     });
 
     it('the menu\'s "Move to…" opens an ActionSheet of Column destinations, and choosing one pins the card', () => {
-        const { getByTitle, getByRole } = renderTable({
+        const { getByRole } = renderTable({
             pool: [
                 ...boltInPool,
                 { scryfallId: "s2", cardId: PLAINS_ID, cardName: "Plains" },
             ],
         });
-        fireEvent.click(getByTitle(/^Move Lightning Bolt to Sideboard/));
+        fireEvent.click(
+            getByHint(document.body, /^Move Lightning Bolt to Sideboard/)
+        );
         act(() => {
             vi.advanceTimersByTime(200);
         });
@@ -727,8 +733,10 @@ describe("LimitedDraftTable Pool/Sideboard desktop menu (issue #2861)", () => {
     });
 
     it('the menu\'s "Inspect" opens the Inspect Overlay with the zone-move CTA', () => {
-        const { getByTitle } = renderTable({ pool: boltInPool });
-        fireEvent.click(getByTitle(/^Move Lightning Bolt to Sideboard/));
+        renderTable({ pool: boltInPool });
+        fireEvent.click(
+            getByHint(document.body, /^Move Lightning Bolt to Sideboard/)
+        );
         act(() => {
             vi.advanceTimersByTime(200);
         });
@@ -752,8 +760,10 @@ describe("LimitedDraftTable Pool/Sideboard desktop menu (issue #2861)", () => {
     // by this surface — it falls through to the ordinary `CardPreview` pin,
     // same as everywhere else in the app.
     it("a real right click opens neither the menu nor the Inspect Overlay", () => {
-        const { getByTitle } = renderTable({ pool: boltInPool });
-        fireEvent.contextMenu(getByTitle(/^Move Lightning Bolt to Sideboard/));
+        renderTable({ pool: boltInPool });
+        fireEvent.contextMenu(
+            getByHint(document.body, /^Move Lightning Bolt to Sideboard/)
+        );
         expect(menu()).toBeNull();
         expect(document.querySelector("[data-inspect-panel]")).toBeNull();
     });
@@ -763,8 +773,11 @@ describe("LimitedDraftTable Pool/Sideboard desktop menu (issue #2861)", () => {
     // menu open before the move ever lands. A double click must cancel the
     // pending open outright.
     it("a double click moves the card immediately and never leaves the menu open", () => {
-        const { getByTitle } = renderTable({ pool: boltInPool });
-        const tile = getByTitle(/^Move Lightning Bolt to Sideboard/);
+        renderTable({ pool: boltInPool });
+        const tile = getByHint(
+            document.body,
+            /^Move Lightning Bolt to Sideboard/
+        );
         fireEvent.click(tile);
         fireEvent.doubleClick(tile);
         act(() => {
@@ -780,11 +793,11 @@ describe("LimitedDraftTable Pool/Sideboard desktop menu (issue #2861)", () => {
     });
 
     it("a double click on a Sideboard card moves it back to the Pool with no Card Pin", () => {
-        const { getByTitle } = renderTable({
+        renderTable({
             pool: boltInPool,
             poolArrangement: [{ poolIndex: 0, sideboard: true }],
         });
-        const tile = getByTitle(/to Maindeck/);
+        const tile = getByHint(document.body, /to Maindeck/);
         fireEvent.click(tile);
         fireEvent.doubleClick(tile);
         act(() => {
@@ -805,8 +818,10 @@ describe("LimitedDraftTable Pool/Sideboard desktop menu (issue #2861)", () => {
     // warns about (PR #2641): a pending action owned by a component that
     // unmounts must not throw or leak a `setState` after unmount.
     it("unmounting with a pending menu-open timer does not throw", () => {
-        const { getByTitle, unmount } = renderTable({ pool: boltInPool });
-        fireEvent.click(getByTitle(/^Move Lightning Bolt to Sideboard/));
+        const { unmount } = renderTable({ pool: boltInPool });
+        fireEvent.click(
+            getByHint(document.body, /^Move Lightning Bolt to Sideboard/)
+        );
         expect(() => unmount()).not.toThrow();
         expect(() => act(() => vi.advanceTimersByTime(1000))).not.toThrow();
     });
@@ -817,10 +832,12 @@ describe("LimitedDraftTable Pool/Sideboard desktop menu (issue #2861)", () => {
     // fired afterwards and silently replaced whatever the player had already
     // moved on to.
     it("clicking a Booster card while a Pool menu-open is still pending cancels the stale Pool timer — the Pool menu does not open over the selection", () => {
-        const { getByTitle, getAllByRole } = renderTable({
+        const { getAllByRole } = renderTable({
             pool: boltInPool,
         });
-        fireEvent.click(getByTitle(/^Move Lightning Bolt to Sideboard/));
+        fireEvent.click(
+            getByHint(document.body, /^Move Lightning Bolt to Sideboard/)
+        );
 
         const boosterCards = getAllByRole("button", { name: /Draft pick/ });
         fireEvent.click(boosterCards[0]);
@@ -846,12 +863,10 @@ describe("LimitedDraftTable Pool/Sideboard phone Peek Panel (issue #2667)", () =
     ];
 
     it("tapping a Pool card opens the Peek Panel targeted at that card, with Inspect in its CTA row", () => {
-        const { getByTitle } = renderTable(
-            { pool: boltInPool },
-            undefined,
-            "phone-portrait"
+        renderTable({ pool: boltInPool }, undefined, "phone-portrait");
+        fireEvent.click(
+            getByHint(document.body, /^Move Lightning Bolt to Sideboard/)
         );
-        fireEvent.click(getByTitle(/^Move Lightning Bolt to Sideboard/));
         expect(panels()).toHaveLength(1);
         expect(panels()[0].getAttribute("aria-label")).toBe(
             "Selected card: Lightning Bolt"
@@ -862,7 +877,7 @@ describe("LimitedDraftTable Pool/Sideboard phone Peek Panel (issue #2667)", () =
     });
 
     it("the same holds for a card in the Sideboard", () => {
-        const { getByTitle } = renderTable(
+        renderTable(
             {
                 pool: boltInPool,
                 poolArrangement: [{ poolIndex: 0, sideboard: true }],
@@ -870,7 +885,7 @@ describe("LimitedDraftTable Pool/Sideboard phone Peek Panel (issue #2667)", () =
             undefined,
             "phone-portrait"
         );
-        fireEvent.click(getByTitle(/to Maindeck/));
+        fireEvent.click(getByHint(document.body, /to Maindeck/));
         expect(panels()).toHaveLength(1);
         expect(panels()[0].getAttribute("aria-label")).toBe(
             "Selected card: Lightning Bolt"
@@ -882,12 +897,10 @@ describe("LimitedDraftTable Pool/Sideboard phone Peek Panel (issue #2667)", () =
     });
 
     it("Inspect from a Pool selection opens the full card read; closing it returns to the Draft Room with the selection intact", () => {
-        const { getByTitle } = renderTable(
-            { pool: boltInPool },
-            undefined,
-            "phone-portrait"
+        renderTable({ pool: boltInPool }, undefined, "phone-portrait");
+        fireEvent.click(
+            getByHint(document.body, /^Move Lightning Bolt to Sideboard/)
         );
-        fireEvent.click(getByTitle(/^Move Lightning Bolt to Sideboard/));
         fireEvent.click(
             actionEls().find((el) => el.dataset.editingAction === "Inspect")!
         );
@@ -912,7 +925,7 @@ describe("LimitedDraftTable Pool/Sideboard phone Peek Panel (issue #2667)", () =
     // Booster's SERVER-side selection, and picking a Booster card clears the
     // Pool's own local one.
     it("selecting a Pool card while a pack card is selected clears the pack's server-side selection, and picking a Booster card closes the Pool panel", () => {
-        const { getByTitle, getAllByRole } = renderTable(
+        const { getAllByRole } = renderTable(
             {
                 selectedPickId: "r0-p0-c0", // pack: "Lightning Bolt"
                 pool: [
@@ -924,7 +937,7 @@ describe("LimitedDraftTable Pool/Sideboard phone Peek Panel (issue #2667)", () =
         );
         expect(panels()).toHaveLength(0);
 
-        fireEvent.click(getByTitle(/^Move Plains to Sideboard/));
+        fireEvent.click(getByHint(document.body, /^Move Plains to Sideboard/));
         expect(panels()).toHaveLength(1);
         expect(panels()[0].getAttribute("aria-label")).toBe(
             "Selected card: Plains"
@@ -943,7 +956,7 @@ describe("LimitedDraftTable Pool/Sideboard phone Peek Panel (issue #2667)", () =
     });
 
     it("moving a Pool card to a specific Column from the panel persists the same Pool Arrangement entry a long-press drag onto that Column persists, without asserting the Zone", () => {
-        const { getByTitle, getByRole } = renderTable(
+        const { getByRole } = renderTable(
             {
                 pool: [
                     ...boltInPool,
@@ -953,7 +966,9 @@ describe("LimitedDraftTable Pool/Sideboard phone Peek Panel (issue #2667)", () =
             undefined,
             "phone-portrait"
         );
-        fireEvent.click(getByTitle(/^Move Lightning Bolt to Sideboard/));
+        fireEvent.click(
+            getByHint(document.body, /^Move Lightning Bolt to Sideboard/)
+        );
         fireEvent.click(
             actionEls().find((el) => el.dataset.editingAction === "Move to…")!
         );
@@ -966,12 +981,10 @@ describe("LimitedDraftTable Pool/Sideboard phone Peek Panel (issue #2667)", () =
     });
 
     it("zone moves (Pool <-> Sideboard) from the panel persist and are reflected in the Main / Sideboard counts", () => {
-        const { getByTitle } = renderTable(
-            { pool: boltInPool },
-            undefined,
-            "phone-portrait"
+        renderTable({ pool: boltInPool }, undefined, "phone-portrait");
+        fireEvent.click(
+            getByHint(document.body, /^Move Lightning Bolt to Sideboard/)
         );
-        fireEvent.click(getByTitle(/^Move Lightning Bolt to Sideboard/));
         fireEvent.click(
             actionEls().find((el) => el.dataset.editingAction === "→ Side")!
         );
@@ -983,7 +996,7 @@ describe("LimitedDraftTable Pool/Sideboard phone Peek Panel (issue #2667)", () =
     });
 
     it("→ Side clears the Pool selection so the panel cannot be walked into the stale-selection trap", () => {
-        const { getByTitle } = renderTable(
+        renderTable(
             {
                 pool: [
                     ...boltInPool,
@@ -993,7 +1006,9 @@ describe("LimitedDraftTable Pool/Sideboard phone Peek Panel (issue #2667)", () =
             undefined,
             "phone-portrait"
         );
-        fireEvent.click(getByTitle(/^Move Lightning Bolt to Sideboard/));
+        fireEvent.click(
+            getByHint(document.body, /^Move Lightning Bolt to Sideboard/)
+        );
         expect(panels()).toHaveLength(1);
 
         fireEvent.click(
@@ -1014,7 +1029,7 @@ describe("LimitedDraftTable Pool/Sideboard phone Peek Panel (issue #2667)", () =
 
     it("a DRAG to the Sideboard, with the panel still open, does not let a follow-up 'Move to…' pin pull the card back out of the Sideboard", async () => {
         const manager = new DragDropManager();
-        const { container, getByTitle, getByRole } = renderTable(
+        const { container, getByRole } = renderTable(
             {
                 pool: [
                     ...boltInPool,
@@ -1025,14 +1040,16 @@ describe("LimitedDraftTable Pool/Sideboard phone Peek Panel (issue #2667)", () =
             "phone-portrait"
         );
 
-        fireEvent.click(getByTitle(/^Move Lightning Bolt to Sideboard/));
+        fireEvent.click(
+            getByHint(document.body, /^Move Lightning Bolt to Sideboard/)
+        );
         expect(panels()).toHaveLength(1);
 
         const pool = paneOf(container, /^Pool 2/);
         const sideboardPane = paneOf(container, /^Sideboard 0/);
         await dragOnto(
             manager,
-            within(pool).getByTitle(/^Move Lightning Bolt to Sideboard/),
+            getByHint(pool, /^Move Lightning Bolt to Sideboard/),
             sideboardPane
         );
         expect(setPoolArrangementEntryMock).toHaveBeenLastCalledWith({
@@ -1068,7 +1085,7 @@ describe("LimitedDraftTable Pool/Sideboard phone Peek Panel (issue #2667)", () =
         // decides the reserve AXIS below) is a media query wholly independent
         // of this `layout` prop, so this combination still exercises the
         // rail axis honestly.
-        const { container, getByTitle } = renderTable(
+        const { container } = renderTable(
             { pool: boltInPool },
             undefined,
             "phone-portrait"
@@ -1076,13 +1093,15 @@ describe("LimitedDraftTable Pool/Sideboard phone Peek Panel (issue #2667)", () =
         const surface = () =>
             container.querySelector("[data-slot=draft-surface]") as HTMLElement;
         expect(surface().style.paddingRight).toBe("");
-        fireEvent.click(getByTitle(/^Move Lightning Bolt to Sideboard/));
+        fireEvent.click(
+            getByHint(document.body, /^Move Lightning Bolt to Sideboard/)
+        );
         expect(surface().style.paddingRight).toBe(PEEK_PANEL_RAIL_WIDTH);
     });
 
     it("reserves the sheet's HEIGHT for the Pool's panel in portrait", () => {
         stubViewport("portrait");
-        const { container, getByTitle } = renderTable(
+        const { container } = renderTable(
             { pool: boltInPool },
             undefined,
             "phone-portrait"
@@ -1090,7 +1109,9 @@ describe("LimitedDraftTable Pool/Sideboard phone Peek Panel (issue #2667)", () =
         const surface = () =>
             container.querySelector("[data-slot=draft-surface]") as HTMLElement;
         expect(surface().style.paddingBottom).toBe("");
-        fireEvent.click(getByTitle(/^Move Lightning Bolt to Sideboard/));
+        fireEvent.click(
+            getByHint(document.body, /^Move Lightning Bolt to Sideboard/)
+        );
         expect(surface().style.paddingBottom).toBe(PEEK_PANEL_SHEET_RESERVE);
         expect(surface().style.paddingRight).toBe("");
     });

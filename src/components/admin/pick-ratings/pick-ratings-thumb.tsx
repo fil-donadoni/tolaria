@@ -1,5 +1,6 @@
 import CardImage from "~/components/cards/card-image";
 import CardPreview from "~/components/cards/card-preview";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 interface PickRatingsThumbProps {
     cardId: string;
@@ -26,19 +27,27 @@ export default function PickRatingsThumb({
     return (
         <span className={`block ${width} shrink-0`}>
             <CardPreview cardId={cardId} cardName={name} holdPreview={false}>
-                <button
-                    type="button"
-                    data-pick-rating-thumb={cardId}
-                    aria-label={name}
-                    title={title ?? name}
-                    onClick={(event) => {
-                        event.stopPropagation();
-                        onSelect?.();
-                    }}
-                    className="relative block aspect-5/7 w-full overflow-hidden rounded-xs ring-border-subtle hover:ring-1"
-                >
-                    <CardImage card={{ id: cardId }} lazy sizes={sizes} />
-                </button>
+                <ControlTooltip
+                    label={title ?? name}
+                    trigger={
+                        <button
+                            type="button"
+                            data-pick-rating-thumb={cardId}
+                            aria-label={name}
+                            onClick={(event) => {
+                                event.stopPropagation();
+                                onSelect?.();
+                            }}
+                            className="relative block aspect-5/7 w-full overflow-hidden rounded-xs ring-border-subtle hover:ring-1"
+                        >
+                            <CardImage
+                                card={{ id: cardId }}
+                                lazy
+                                sizes={sizes}
+                            />
+                        </button>
+                    }
+                />
             </CardPreview>
         </span>
     );

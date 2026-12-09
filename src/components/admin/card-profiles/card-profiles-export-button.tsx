@@ -6,6 +6,7 @@ import {
     type CardProfileExportLayer,
 } from "~/hooks/useCardProfiles";
 import { downloadTextFile } from "~/lib/downloadTextFile";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 interface CardProfilesExportButtonProps {
     layer: CardProfileExportLayer;
@@ -41,18 +42,22 @@ export default function CardProfilesExportButton({
 
     return (
         <div className="flex flex-col gap-1">
-            <Button
-                type="button"
-                variant="secondary"
-                size="small"
-                disabled={pending || (layer === "archetypes" && !scope)}
-                onClick={() => void run()}
-                title="Download this layer in seed-file format for bun run profiles:promote"
-                className="self-start"
-            >
-                <Download aria-hidden="true" />
-                {pending ? "Exporting…" : "Export seed file"}
-            </Button>
+            <ControlTooltip
+                label="Download this layer in seed-file format for bun run profiles:promote"
+                trigger={
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        size="small"
+                        disabled={pending || (layer === "archetypes" && !scope)}
+                        onClick={() => void run()}
+                        className="self-start"
+                    >
+                        <Download aria-hidden="true" />
+                        {pending ? "Exporting…" : "Export seed file"}
+                    </Button>
+                }
+            />
             {error !== null && (
                 <p role="alert" className="text-xs text-danger-strong">
                     {error}

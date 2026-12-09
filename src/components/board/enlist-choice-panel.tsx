@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { useState } from "react";
 import { useMutation } from "convex/react";
@@ -86,7 +87,7 @@ export default function EnlistChoicePanel({
                                             )
                                         }
                                     >
-                                        {on ? "✓ " : ""}
+                                        {on && <Check aria-hidden />}
                                         {
                                             getDefinition(
                                                 displayCardId(partner)

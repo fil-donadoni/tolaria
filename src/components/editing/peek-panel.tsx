@@ -91,7 +91,7 @@ export default function PeekPanel({
             }}
             className="flex shrink-0 items-center justify-center rounded-full text-text-muted hover:text-parchment"
         >
-            <X className="h-4 w-4" />
+            <X className="size-4" />
         </button>
     );
 

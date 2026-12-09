@@ -90,6 +90,11 @@ export const V4_ZONE_CTA_DISABLED =
  *  this; the two that differ (exile's inset pill, the graveyard activate menu
  *  row) compose the two halves above with their own box instead. */
 export const V4_ZONE_CTA = `absolute inset-x-0 bottom-0 z-30 rounded-b px-1 py-1 ${V4_ZONE_CTA_PLATE} ${V4_ZONE_CTA_DISABLED}`;
+/** {@link V4_ZONE_CTA} split for a CTA whose tooltip explains why it is
+ *  disabled (`ControlTooltip.disabledHost`): the host takes the overlay box,
+ *  the button fills it. */
+export const V4_ZONE_CTA_HOST = "absolute inset-x-0 bottom-0 z-30 flex";
+export const V4_ZONE_CTA_HOSTED = `w-full rounded-b px-1 py-1 ${V4_ZONE_CTA_PLATE} ${V4_ZONE_CTA_DISABLED}`;
 
 /** Life at or below this reads as a LOW-LIFE plaque state (ADR 0103 §8 — the
  *  signal hues carry meaning, and "you are nearly dead" is the one life-total

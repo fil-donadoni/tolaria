@@ -65,7 +65,9 @@ describe("PlayerGraveyard jump-start cast affordance (CR 702.133a)", () => {
     it("explains the discard in the disabled tooltip", () => {
         renderGraveyardCard(makeJumpStartCard([]), "me");
         const btn = screen.getByRole("button", { name: "Jump-start" });
-        expect(btn.getAttribute("title")).toContain("discarding a card");
+        expect(btn.getAttribute("aria-description")).toContain(
+            "discarding a card"
+        );
     });
 
     it("dispatches announceCast through the public mutation", () => {

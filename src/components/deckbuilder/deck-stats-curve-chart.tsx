@@ -1,4 +1,5 @@
 import { CURVE_LABELS } from "~/lib/deckStats";
+import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 export interface DeckStatsCurveChartProps {
     /** `DeckStats.curve` as-is — lands already excluded, `{X}` already 0
@@ -40,22 +41,26 @@ export default function DeckStatsCurveChart({
             className="flex items-end gap-1.5 [--curve-h:72px] short-viewport:[--curve-h:36px]"
         >
             {curve.map((count, i) => (
-                <div
+                <ControlTooltip
                     key={CURVE_LABELS[i]}
-                    className="flex flex-1 flex-col items-center gap-1"
-                    title={`Mana value ${CURVE_LABELS[i]}: ${count} card${count === 1 ? "" : "s"}`}
-                >
-                    <span className="text-xs text-text-muted">{count}</span>
-                    <div
-                        className="w-full rounded-t-sm bg-accent"
-                        style={{
-                            height: `calc(${count} / ${max} * var(--curve-h))`,
-                        }}
-                    />
-                    <span className="type-secondary tracking-wide text-text-muted">
-                        {CURVE_LABELS[i]}
-                    </span>
-                </div>
+                    label={`Mana value ${CURVE_LABELS[i]}: ${count} card${count === 1 ? "" : "s"}`}
+                    trigger={
+                        <div className="flex flex-1 flex-col items-center gap-1">
+                            <span className="text-xs text-text-muted">
+                                {count}
+                            </span>
+                            <div
+                                className="w-full rounded-t-sm bg-accent"
+                                style={{
+                                    height: `calc(${count} / ${max} * var(--curve-h))`,
+                                }}
+                            />
+                            <span className="type-secondary tracking-wide text-text-muted">
+                                {CURVE_LABELS[i]}
+                            </span>
+                        </div>
+                    }
+                />
             ))}
         </div>
     );

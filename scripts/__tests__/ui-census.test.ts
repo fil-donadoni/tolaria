@@ -600,6 +600,21 @@ describe("engagement guard — the entity predicates themselves", () => {
         expect(c.arbitraryShadow).toBe(1);
     });
 
+    it("counts a library icon sized off the one syntax (issue #11632)", () => {
+        const icon = (attrs: string) =>
+            count(
+                `import { X } from "lucide-react";\nconst A = () => <X ${attrs} />;`
+            ).iconSize ?? 0;
+        expect(icon(`className="h-4 w-4"`)).toBe(1);
+        expect(icon(`size={14}`)).toBe(1);
+        expect(icon(`className="size-[11px]"`)).toBe(1);
+        expect(icon(`className="size-8"`)).toBe(1);
+        expect(icon(`aria-hidden className="size-3.5 sm:size-4"`)).toBe(0);
+        expect(
+            count(`const A = () => <X className="h-4 w-4" />;`).iconSize
+        ).toBeUndefined();
+    });
+
     it("a glyph standing in for an icon counts; prose and typography do not", () => {
         expect(
             count(`const A = () => <span aria-hidden>✕</span>;`).glyphIcon

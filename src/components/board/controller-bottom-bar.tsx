@@ -204,7 +204,7 @@ export default function ControllerBottomBar({
                         ariaLabel="Open game menu"
                         onClick={onOpenMenu}
                     >
-                        <Menu className="h-[1.1rem] w-[1.1rem]" aria-hidden />
+                        <Menu className="size-5" aria-hidden />
                     </ControllerTabButton>
                 </div>
             </div>
