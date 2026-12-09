@@ -312,6 +312,14 @@ describe("readerMoveLabel — a resolution choice names what it picks (issue #11
         expect(readerMoveLabel(split([b], [a]), scry)).toBe(
             `on top of your library: Wastes [${b}]; on the bottom of your library: Wastes [${a}]`
         );
+        // CR 701.29a fateseal: the library looked into is the opponent's.
+        const fateseal = lookAt("order-top", {
+            destination: "library-bottom",
+            zoneOwnerId: "someone-else",
+        });
+        expect(readerMoveLabel(split([a], [b]), fateseal)).toBe(
+            `on top of their library: Wastes [${a}]; on the bottom of their library: Wastes [${b}]`
+        );
         const impulse = lookAt("look-distribute", {
             keepTo: "hand",
             destination: "library-bottom",

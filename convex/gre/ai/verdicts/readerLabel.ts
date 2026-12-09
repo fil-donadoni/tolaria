@@ -216,9 +216,11 @@ const SECOND_ZONE_WORDS: Record<string, string> = {
  * your graveyard: B" — never by "2nd zone", which leaves a reader guessing
  * which pile is which. A `look-distribute` sends every looked-at card it did
  * not take to `destination` whether or not the answer orders them, so its
- * second pile is the rest of the look; one with no `keepTo` (hideaway exiles
- * its pick face down) names the pick as "pick", the prompt saying where it
- * goes. `undefined` for any other choice.
+ * second pile is the rest of the look; one with no `keepTo` (hideaway,
+ * manifest dread, reveal-and-categorize) names the pick as "pick", the prompt
+ * saying where it goes. A look into an opponent's library (CR 701.29a
+ * fateseal, `zoneOwnerId`) says "their library". `undefined` for any other
+ * choice.
  */
 function splitChoiceLabel(
     state: GameState,
@@ -231,9 +233,17 @@ function splitChoiceLabel(
     if (!choice) return undefined;
     const pile = (words: string, ids: readonly string[]) =>
         `${words}: ${ids.length > 0 ? cardsNamed(state, nameOf, ids) : "nothing"}`;
-    const secondWords = SECOND_ZONE_WORDS[choice.destination ?? ""];
+    const theirs =
+        choice.zoneOwnerId !== undefined &&
+        choice.zoneOwnerId !== choice.playerId;
+    const whose = (words: string | undefined) =>
+        theirs ? words?.replace("your library", "their library") : words;
+    const secondWords = whose(SECOND_ZONE_WORDS[choice.destination ?? ""]);
     if (choice.kind === "order-top") {
-        const kept = pile(KEPT_ZONE_WORDS["library-top"], move.cardInstanceIds);
+        const kept = pile(
+            whose(KEPT_ZONE_WORDS["library-top"]) as string,
+            move.cardInstanceIds
+        );
         return secondWords
             ? `${kept}; ${pile(secondWords, move.secondZoneIds ?? [])}`
             : kept;
