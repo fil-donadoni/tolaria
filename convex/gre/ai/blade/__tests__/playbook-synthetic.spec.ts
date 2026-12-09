@@ -12,7 +12,7 @@
 //           is written to the errors line, never judged.
 //   lower   PLAYBOOK_SYNTH_JUDGED=<judged.jsonl> PLAYBOOK_SYNTH_OUT=<entries.jsonl>
 //           PLAYBOOK_SYNTH_SUMMARY=<summary.json> PLAYBOOK_SYNTH_ADMITTED=<a,b>
-//           PLAYBOOK_CATALOGUE_VERSION=<hash>
+//           PLAYBOOK_SYNTH_HOLE_KINDS=<k,l> PLAYBOOK_CATALOGUE_VERSION=<hash>
 //           lowers every judged position to a Synthetic Verdict entry
 //           (`syntheticEntryOf`), or records why not.
 //
@@ -136,12 +136,19 @@ describe.runIf(PHASE === "lower" && Boolean(OUT))(
                     .map((c) => c.trim())
                     .filter(Boolean)
             );
+            const holeKinds = new Set(
+                (ENV.PLAYBOOK_SYNTH_HOLE_KINDS ?? "")
+                    .split(",")
+                    .map((k) => k.trim())
+                    .filter(Boolean)
+            );
             const createdAt = new Date().toISOString();
             const entries: SyntheticPlaybookEntry[] = [];
             const refusals: (PlaybookRefusal & { positionId: string })[] = [];
             for (const row of rows) {
                 const out = syntheticEntryOf(row.position, row.answer, {
                     admittedClasses,
+                    holeKinds,
                     catalogueVersion:
                         ENV.PLAYBOOK_CATALOGUE_VERSION ?? "unknown",
                     createdAt,
@@ -167,6 +174,9 @@ describe.runIf(PHASE === "lower" && Boolean(OUT))(
                         pool: e.synthetic.pool,
                         plan: e.synthetic.plan,
                         botAgrees: e.synthetic.botAgrees,
+                        ...(e.synthetic.holeKind
+                            ? { holeKind: e.synthetic.holeKind }
+                            : {}),
                     })),
                     refusals,
                 })

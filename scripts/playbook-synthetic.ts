@@ -41,6 +41,8 @@ import {
     classWeights,
     estimateSpendUsd,
     formatSyntheticReport,
+    holeKindOfPosition,
+    holeKindWeights,
     judgeRows,
     ownerSample,
     planGames,
@@ -70,6 +72,7 @@ import {
 import { claudeCliModel } from "./lib/verdict-judge-model";
 import { syntheticGameIdOf } from "../src/lib/ai/selfplay/syntheticPositions";
 import { playbookSideOfGame } from "../convex/gre/ai/playbook/split";
+import { CLASS_OF_MOVE_KIND } from "../convex/gre/ai/verdicts/coverage";
 
 const ENGINE_SPEC = "convex/gre/ai/blade/__tests__/playbook-synthetic.spec.ts";
 const CATALOGUE_VERSION_FILE = "data/catalogue/source-hash.json";
@@ -228,6 +231,17 @@ function nextGameIndex(dir: string): number {
         if (m) max = Math.max(max, Number(m[1]));
     }
     return max + 1;
+}
+
+/** The file `plan --kind` writes: the hole round's move kinds. */
+const HOLE_KINDS_FILE = "hole-kinds.json";
+
+/** The move kinds a hole round's plan aimed at; empty for a class round. */
+function readHoleKinds(run: string): string[] {
+    const path = join(run, HOLE_KINDS_FILE);
+    if (!existsSync(path)) return [];
+    return (JSON.parse(readFileSync(path, "utf8")) as { kinds: string[] })
+        .kinds;
 }
 
 function readSample(run: string): {
@@ -407,22 +421,49 @@ async function main(): Promise<void> {
 
     if (args.command === "plan") {
         const { rows } = readSample(run);
-        const weights = classWeights(ADMISSION_READING);
+        const unknown = args.kinds.filter((k) => !(k in CLASS_OF_MOVE_KIND));
+        if (unknown.length > 0) {
+            throw new Error(
+                `--kind: ${unknown.join(", ")} is not a move kind (one of ${Object.keys(CLASS_OF_MOVE_KIND).sort().join(", ")})`
+            );
+        }
+        const hole = args.kinds.length > 0;
+        const weights = hole
+            ? holeKindWeights(args.kinds)
+            : classWeights(ADMISSION_READING);
         const plan = selectPositions(rows, {
             total: args.total,
             weights,
             perGameCap: args.perGameCap,
             seed: args.seed,
+            ...(hole
+                ? {
+                      stratumOf: (p: SampledRow["position"]) =>
+                          holeKindOfPosition(p, args.kinds),
+                  }
+                : {}),
         });
         writeFileSync(
             join(run, "selection.jsonl"),
             plan.selected.map((r) => JSON.stringify(r)).join("\n") + "\n"
         );
+        // `lower` admits a hole round's answers by kind: the plan says which.
+        const holeFile = join(run, HOLE_KINDS_FILE);
+        if (hole) {
+            writeFileSync(
+                holeFile,
+                JSON.stringify({ kinds: args.kinds }, null, 2) + "\n"
+            );
+        } else if (existsSync(holeFile)) {
+            rmSync(holeFile);
+        }
         const lines = [
-            `playbook:synthetic plan — admitted ${admitted.join(", ")} (reading: ${ADMISSION_READING.source})`,
+            hole
+                ? `playbook:synthetic plan — hole round at ${args.kinds.join(", ")} (ADR 0187 Amendment IV: admitted by kind, outside the Judge gate's classes)`
+                : `playbook:synthetic plan — admitted ${admitted.join(", ")} (reading: ${ADMISSION_READING.source})`,
             `  ${rows.length} positions sampled; ${plan.selected.length} chosen of ${args.total} asked`,
             "",
-            "  class                weight  planned  supply   per plan",
+            `  ${(hole ? "kind" : "class").padEnd(20)} weight  planned  supply   per plan`,
         ];
         for (const cls of Object.keys(plan.byClass).sort()) {
             const planned = Object.values(plan.byClass[cls]).reduce(
@@ -552,6 +593,7 @@ async function main(): Promise<void> {
                 PLAYBOOK_SYNTH_OUT: join(run, "entries.jsonl"),
                 PLAYBOOK_SYNTH_SUMMARY: join(run, "lower-summary.json"),
                 PLAYBOOK_SYNTH_ADMITTED: admitted.join(","),
+                PLAYBOOK_SYNTH_HOLE_KINDS: readHoleKinds(run).join(","),
                 PLAYBOOK_CATALOGUE_VERSION: version,
             },
             join(run, "lower.log")
@@ -603,7 +645,10 @@ async function main(): Promise<void> {
             decisionClass: classOf.get(r.position.positionId) as string,
         }));
     const samplePath = join(run, "owner-sample.md");
-    writeFileSync(samplePath, ownerSample(readable, args.sample, args.seed));
+    writeFileSync(
+        samplePath,
+        ownerSample(readable, args.sample, args.seed, readHoleKinds(run))
+    );
     console.log(`\nowner's sample (private, never committed): ${samplePath}`);
 }
 

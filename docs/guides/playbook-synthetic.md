@@ -10,7 +10,9 @@ is weakest. The decision record is ADR 0187 Decision 5; the ticket is issue
 
 ## Before a batch
 
-**The owner approves the volume and the usage first, on the ticket.** The
+**The owner approves the volume and the usage first, on the ticket**, for a
+class round; a hole round needs no approval (ADR 0187 Amendment IV) and is
+read through its sample instead. The
 `plan` step prints both; post them as a comment and wait for the approval
 there. Sampling the games costs nothing; the `judge` step is the usage. It
 goes through the `claude` CLI, so it draws on the subscription's limits and
@@ -66,6 +68,40 @@ Then load the entries from the private repository:
 | `judge`  | Asks the model once per position (`--model`, `--effort`, `--concurrency`), each reading its own texts; answers are appended as they come, and a re-run asks only the positions not yet answered                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `lower`  | Turns each answer into an entry, or records why not                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `report` | Entries per Decision Class, plan, pool and source kind; refusals; the Bot's own move against the model's; usage (list-price equivalent); writes `owner-sample.md` (`--sample` entries, private): disagreements with the Bot, half from the commonest shape and the rest dealt across the others, plus a few agreements as a spot check (4 in 30, at most 5) that never stand in for missing disagreements                                                                                                                                                                                                |
+
+## A hole round
+
+A hole is a move kind the store holds no entry of, and `bun run
+playbook:holes` names them (`docs/guides/playbook-repo.md` § The census of
+holes). A hole round aims at those kinds instead of the admitted classes (ADR
+0187 Amendment IV, issue #12086):
+
+```bash
+RUN=~/playbook-runs/holes-1
+mkdir -p $RUN && ln -s ~/playbook-runs/synthetic-1/sample $RUN/sample   # reuse a sample
+bun run playbook:synthetic plan --run $RUN --kind resolution-choice,declare-blockers,may-pay,number-choice --total 400
+# render, judge, lower, report as above
+bun run playbook:holes --store <the store's files>,$RUN/entries.jsonl
+```
+
+- **`plan --kind`** takes the positions where one of the candidates is of an
+  aimed kind. Each kind weighs the same, and a kind short of positions passes
+  its share to the others. The plan's table counts positions per kind. The
+  plan also writes `hole-kinds.json` in the run directory, and `lower` reads
+  it. A plan without `--kind` removes that file.
+- **`lower` admits by kind.** An answer whose right moves are all of one
+  aimed kind becomes an entry even when its class is not admitted, and the
+  entry records the kind in `synthetic.holeKind`. The report counts entries
+  per hole kind.
+- **The owner's sample covers every kind.** `owner-sample.md` splits
+  `--sample` evenly over the aimed kinds. The owner's hand review stands in
+  for the Judge gate here, so the round's entries are used for a reading
+  only after the owner has ruled on the sample.
+- **Supply.** A kind enters a round only where the sampled games ask it.
+  Bot-against-Bot games rarely ask `name-card` or `replacement-order`, and a
+  `submit-target` raised by a trigger is refused at lowering (the trigger on
+  the stack is not lowerable). A kind with no supply stays a hole for this
+  route: the `must` tier is what covers it.
 
 ## Revising a guidance text from the owner's rulings
 

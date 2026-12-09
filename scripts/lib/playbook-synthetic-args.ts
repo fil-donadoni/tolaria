@@ -37,6 +37,9 @@ export type PlaybookSyntheticArgs = {
     total: number;
     /** plan: most positions of one Decision Class taken from one game. */
     perGameCap: number;
+    /** plan: a hole round (ADR 0187 Amendment IV) — the move kinds it aims
+     *  at, instead of the admitted classes. Empty: a class round. */
+    kinds: string[];
     /** judge: the Playbook checkout holding `guidelines/` and `primers/`. */
     guidance?: string;
     model: string;
@@ -57,6 +60,7 @@ export const PLAYBOOK_SYNTHETIC_USAGE = `usage: bun run playbook:synthetic -- <s
   sample  [--games 400] [--workers N] [--iterations ${SYNTHETIC_ITERATIONS}] [--game-timeout 1200] [--seed ${SYNTHETIC_SEED}]
           [--top-up K] [--top-up-rounds 4]   then play more games until every deck has K decided games
   plan    [--total 1400] [--per-game-cap 2] [--seed ${SYNTHETIC_SEED}]
+          [--kind <move kind>[,…]]   a hole round: aim at those move kinds, not the admitted classes
   render
   judge   --guidance <tolaria-playbook checkout> [--model claude-opus-5-5] [--effort high] [--concurrency 4]
   lower
@@ -86,6 +90,7 @@ export function parsePlaybookSyntheticArgs(
         seed: SYNTHETIC_SEED,
         total: 1400,
         perGameCap: 2,
+        kinds: [],
         model: "claude-opus-5-5",
         effort: "high",
         concurrency: 4,
@@ -131,6 +136,17 @@ export function parsePlaybookSyntheticArgs(
             args.run = value(i++, flag);
         } else if (flag === "--guidance") {
             args.guidance = value(i++, flag);
+        } else if (flag === "--kind") {
+            const kinds = value(i++, flag)
+                .split(",")
+                .map((k) => k.trim())
+                .filter(Boolean);
+            for (const k of kinds) {
+                if (!/^[a-z]+(-[a-z]+)*$/.test(k)) {
+                    throw new Error(`--kind: ${k} is not a move kind`);
+                }
+            }
+            args.kinds = [...new Set([...args.kinds, ...kinds])];
         } else if (flag === "--model") {
             args.model = value(i++, flag);
         } else if (flag === "--effort") {
