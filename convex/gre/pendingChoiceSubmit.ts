@@ -52,7 +52,10 @@ import {
 } from "./pendingChoiceResume";
 import { pendingChoiceHandlerFor } from "./pendingChoiceHandlers";
 import { commitReplacementOrderPick } from "./replacementOrder";
-import { resumeSuspendedCostPayment } from "./costPaymentUnit";
+import {
+    resumeSuspendedCostPayment,
+    runChoiceAnswerCostUnit,
+} from "./costPaymentUnit";
 import type { CostPaymentCommits } from "./costPaymentUnit";
 import {
     tryAutoCommitPendingActivation,
@@ -71,10 +74,49 @@ const COST_PAYMENT_COMMITS: CostPaymentCommits = {
     attackTax: (state) => {
         resumeAttackSacrificeTax(state);
     },
+    choiceAnswer: (state, playerId, answer) => {
+        switch (answer.kind) {
+            case "may-pay":
+                applyMayPaySubmit(state, {
+                    playerId,
+                    accept: answer.accept,
+                    ...idsField("sacrificeIds", answer.sacrificeIds),
+                    ...idsField("discardIds", answer.discardIds),
+                    ...idsField("graveyardIds", answer.graveyardIds),
+                    ...idsField("beholdIds", answer.beholdIds),
+                });
+                return;
+            case "land-entry":
+                applyLandEntrySubmit(state, {
+                    playerId,
+                    accept: answer.accept,
+                    ...idsField("beholdIds", answer.beholdIds),
+                });
+                return;
+            case "draw-replacement-pay":
+                // The `submitDrawReplacementPay` mutation's own tail.
+                finalizeDrawReplacementPay(state, answer.accept);
+                checkStateBasedActions(state);
+                return;
+        }
+    },
 };
+
+/** An optional id list as a spreadable field: absent when undefined, so the
+ *  answer a suspension keeps is a plain persisted value, and a copy, so it
+ *  never aliases the submitted args. */
+function idsField<K extends string>(
+    key: K,
+    ids: readonly string[] | undefined
+): { [P in K]?: string[] } {
+    return (ids === undefined ? {} : { [key]: [...ids] }) as {
+        [P in K]?: string[];
+    };
+}
 import {
     resumeCleanupDiscard,
     resumeCombatDamageStep,
+    finalizeDrawReplacementPay,
     resumeDrawStepDraw,
 } from "./phases";
 
@@ -145,6 +187,32 @@ export function applyMayPaySubmit(
     state: GameState,
     args: SubmitMayPayArgs
 ): void {
+    // CR 118.12 / 616.1 (ADR 0190) — an accepted answer pays the cost, so the
+    // answer, its payment and the resolution it resumes are one unit: a
+    // sacrifice, discard or life payment whose replacements owe the payer a
+    // choice suspends the answer before anything is paid.
+    if (!args.accept) {
+        submitMayPayNow(state, args);
+        return;
+    }
+    runChoiceAnswerCostUnit(
+        state,
+        args.playerId,
+        {
+            kind: "may-pay",
+            accept: true,
+            ...idsField("sacrificeIds", args.sacrificeIds),
+            ...idsField("discardIds", args.discardIds),
+            ...idsField("graveyardIds", args.graveyardIds),
+            ...idsField("beholdIds", args.beholdIds),
+        },
+        (s) => submitMayPayNow(s, args)
+    );
+}
+
+/** The may-pay answer itself: {@link applyMayPaySubmit} runs an accepted one
+ *  as a cost-payment unit. */
+function submitMayPayNow(state: GameState, args: SubmitMayPayArgs): void {
     const queue = state.pendingChoices ?? [];
     if (queue.length === 0) throw new Error("No pending choice");
     const head = queue[0];
@@ -445,6 +513,28 @@ export function applyLandEntrySubmit(
     state: GameState,
     args: SubmitLandEntryArgs
 ): void {
+    // CR 614.12 / 616.1 (ADR 0190) — an accepted answer pays the cost (a
+    // shock land's life), so the answer, its payment and the entry it
+    // completes are one unit.
+    if (!args.accept) {
+        submitLandEntryNow(state, args);
+        return;
+    }
+    runChoiceAnswerCostUnit(
+        state,
+        args.playerId,
+        {
+            kind: "land-entry",
+            accept: true,
+            ...idsField("beholdIds", args.beholdIds),
+        },
+        (s) => submitLandEntryNow(s, args)
+    );
+}
+
+/** The land-entry answer itself: {@link applyLandEntrySubmit} runs an
+ *  accepted one as a cost-payment unit. */
+function submitLandEntryNow(state: GameState, args: SubmitLandEntryArgs): void {
     const queue = state.pendingChoices ?? [];
     if (queue.length === 0) throw new Error("No pending choice");
     const head = queue[0];
@@ -776,7 +866,11 @@ export type SubmitNumberChoiceArgs = {
  *  Mutates `state` in place. Throws on identity mismatch, a non-`number-pick`
  *  head, or an out-of-range / unpayable amount. Mirrors `applyMayPaySubmit` so
  *  the mutation and the bot's headless resolution path drive the SAME
- *  primitive. */
+ *  primitive.
+ *
+ *  Unlike an accepted may-pay answer it is not run as a cost-payment unit
+ *  (`runChoiceAnswerCostUnit`): it pays only mana, and spending mana raises
+ *  no event a replacement could modify, so it cannot owe a CR 616.1 choice. */
 export function applyNumberChoiceSubmit(
     state: GameState,
     args: SubmitNumberChoiceArgs

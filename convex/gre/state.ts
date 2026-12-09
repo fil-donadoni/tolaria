@@ -577,6 +577,7 @@ export type {
     PendingChoice,
     ReplacementOrderDecision,
     SuspendedCostPayment,
+    SuspendedChoiceAnswer,
     PendingTarget,
     MulliganState,
     OpeningHandWindow,

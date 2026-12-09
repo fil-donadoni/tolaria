@@ -3979,10 +3979,11 @@ export type ReplacementOrderDecision = {
  *  was paid (CR 616.1, CR 601.2h / 602.2b, ADR 0190) — see
  *  `GameState.suspendedCostPayment`. `commit` names the commit the answer
  *  re-runs from the state it kept: the parked activation
- *  (`pendingActivation`), the parked cast (`pendingCast`) or the attack
- *  declaration's sacrifice tax (`combat.pendingAttackSacrifice`). */
+ *  (`pendingActivation`), the parked cast (`pendingCast`), the attack
+ *  declaration's sacrifice tax (`combat.pendingAttackSacrifice`), or a choice
+ *  answer that pays a cost (`answer`, re-submitted against `answeredChoice`). */
 export type SuspendedCostPayment = {
-    commit: "activation" | "cast" | "attack-tax";
+    commit: "activation" | "cast" | "attack-tax" | "choice-answer";
     /** The payer: the player the commit pays for. */
     playerId: string;
     /** Who held priority when the commit was entered; the suspension hands
@@ -3991,7 +3992,29 @@ export type SuspendedCostPayment = {
     /** CR 601.2g — the generic-mana spend order the commit was entered with,
      *  so the re-run does not ask it again. */
     genericSpendOrder?: string[];
+    /** `commit: "choice-answer"` — the answer to re-submit. */
+    answer?: SuspendedChoiceAnswer;
+    /** `commit: "choice-answer"` — the pending choice the answer answers,
+     *  taken off the queue while the replacement-order choices are asked and
+     *  put back at its head before the answer is re-submitted. */
+    answeredChoice?: PendingChoice;
 };
+
+/** A cost-paying choice answer, kept as data so a suspended payment
+ *  (`SuspendedCostPayment.commit: "choice-answer"`) can re-submit it: a
+ *  may-pay answer (CR 118.12), a land's entry pay choice (CR 614.12) or Zur's
+ *  Weirding's life payment at the draw step (CR 614). */
+export type SuspendedChoiceAnswer =
+    | {
+          kind: "may-pay";
+          accept: boolean;
+          sacrificeIds?: string[];
+          discardIds?: string[];
+          graveyardIds?: string[];
+          beholdIds?: string[];
+      }
+    | { kind: "land-entry"; accept: boolean; beholdIds?: string[] }
+    | { kind: "draw-replacement-pay"; accept: boolean };
 
 /** Mid-resolution player choice requested by a spell/ability's resolve step
  *  (CR 608.2, 101.4). Enqueued by `SpellContext.requestChoice`; consumed by
