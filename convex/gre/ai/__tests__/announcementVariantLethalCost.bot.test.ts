@@ -12,8 +12,11 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { findBladeScenario, runBladeScenario } from "../blade";
+import { buildBladeState, findBladeScenario, runBladeScenario } from "../blade";
+import { seatPlayerId } from "../blade/matcher";
 import type { BladeScenario } from "../blade/types";
+import { hasLostGame } from "../../evaluate";
+import { getPlayer } from "../../state";
 
 const LOST_ROOT =
     "life X: Toxic Deluge at a lost root sweeps the Elves, never pays to lethal for the Bears";
@@ -29,4 +32,47 @@ describe("announcement-variant: a lethal cost never outranks a survivable one (C
         const result = runBladeScenario(entry(LOST_ROOT));
         expect(result.ok, result.failureMessage).toBe(true);
     }, 120_000);
+});
+
+describe("hasLostGame: the loss the variant ranking reads (CR 704.5a, 104.4a)", () => {
+    function seats() {
+        const state = buildBladeState(entry(LOST_ROOT));
+        return {
+            state,
+            me: seatPlayerId(state, "me"),
+            opp: seatPlayerId(state, "opp"),
+        };
+    }
+
+    it("reads a player at 0 life as lost before the state-based actions run", () => {
+        const { state, me, opp } = seats();
+        expect(hasLostGame(state, me)).toBe(false);
+        getPlayer(state, me).life = 0;
+        expect(state.gameOver).toBeUndefined();
+        expect(hasLostGame(state, me)).toBe(true);
+        expect(hasLostGame(state, opp)).toBe(false);
+    });
+
+    it("reads both players at 0 life as no loss for either: the game is a draw", () => {
+        const { state, me, opp } = seats();
+        getPlayer(state, me).life = 0;
+        getPlayer(state, opp).life = 0;
+        expect(hasLostGame(state, me)).toBe(false);
+        expect(hasLostGame(state, opp)).toBe(false);
+    });
+
+    it("takes a recorded outcome over the life totals", () => {
+        const { state, me, opp } = seats();
+        state.gameOver = { winnerId: opp, loserId: me, reason: "life" };
+        expect(hasLostGame(state, me)).toBe(true);
+        expect(hasLostGame(state, opp)).toBe(false);
+        state.gameOver = {
+            winnerId: "",
+            loserId: "",
+            reason: "draw",
+            isDraw: true,
+        };
+        getPlayer(state, me).life = 0;
+        expect(hasLostGame(state, me)).toBe(false);
+    });
 });

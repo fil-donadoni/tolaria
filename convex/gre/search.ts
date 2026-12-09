@@ -170,7 +170,7 @@ import {
     hasCastableInstant,
     hasCastableFlashPermanent,
     materialMargin,
-    hasLostByLifeOrPoison,
+    hasLostGame,
     type PositionBreakdown,
 } from "./evaluate";
 import { describeMove } from "./describeMove";
@@ -6598,13 +6598,10 @@ function resolvedMarginDelta(
  *  blind to the second — a sweep that kills three creatures reads as a gain
  *  whatever it cost — so a caller ranking announcement variants reads both.
  *
- *  The loss is read the way the leaf does: a recorded `gameOver` naming
- *  `botId` the loser, else CR 704.5a / 704.5c on the settled players (a player
- *  at 0 or less life, or with ten or more poison counters, loses the game),
- *  since the sandbox may not have run the state-based actions yet. A cost is
- *  part of the probe: CR 119.4 subtracts a life payment from the life total
- *  as the move is applied, before anything resolves. A throw reads as no
- *  change and no loss, as `resolvedMarginDelta` always has. */
+ *  The loss is read the way the leaf does (`hasLostGame`). A cost is part of
+ *  the probe: CR 119.4 subtracts a life payment from the life total as the
+ *  move is applied, before anything resolves. A throw reads as no change and
+ *  no loss, as `resolvedMarginDelta` always has. */
 function resolvedMoveReading(
     state: GameState,
     move: Move,
@@ -6622,21 +6619,8 @@ function resolvedMoveReading(
     }
     return {
         delta: materialMargin(settled, botId, weights) - before,
-        moverLoses: moverHasLost(settled, botId),
+        moverLoses: hasLostGame(settled, botId),
     };
-}
-
-/** Whether `moverId` has lost the game in `state` and the opponent has not —
- *  the leaf's terminal reading (`evaluate`), without its scale. A draw is no
- *  loss (CR 104.4a). */
-function moverHasLost(state: GameState, moverId: string): boolean {
-    if (state.gameOver) {
-        return !state.gameOver.isDraw && state.gameOver.loserId === moverId;
-    }
-    const me = state.players.find((p) => p.id === moverId);
-    const opp = state.players.find((p) => p.id !== moverId);
-    if (!me || !opp) return false;
-    return hasLostByLifeOrPoison(me) && !hasLostByLifeOrPoison(opp);
 }
 
 /** What one answer to the head choice settles to, and WHERE the settle
