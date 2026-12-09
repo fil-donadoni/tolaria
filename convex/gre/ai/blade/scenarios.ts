@@ -12173,6 +12173,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                     count: 3,
                 },
                 { name: "Mountain", owner: "me", zone: "library", count: 17 },
+                { name: "Island", owner: "opp", zone: "library", count: 20 },
             ],
             phase: "PRECOMBAT_MAIN",
             turn: 4,
@@ -12190,6 +12191,126 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         tier: "must",
         expect: { moves: [{ kind: "may-pay", accept: true }] },
         note: "Issue #12179. Reaches the live may-pay through the real enter trigger. The search costs nothing and the library holds three cards the filter finds, so taking one is never worse than declining.",
+    },
+    {
+        // The review position of issue #12179 (owner sample case 12, a
+        // Goblins mirror of Stiflenought at turn 7), rebuilt from the
+        // issue's description: three tapped Mountains, a summoning-sick
+        // Goblin Matron whose enter trigger asks for its search, five
+        // Goblins in hand, the opponent on three Islands holding six unknown
+        // cards. The library is the Goblins list less what is in play and in
+        // hand. The game was played at 100 iterations, so the entry is too.
+        label: "free tutor may-pay: accepts the search on the review board's Goblins turn",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Goblin Matron",
+                    owner: "me",
+                    zone: "battlefield",
+                    summoningSick: true,
+                },
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 3,
+                    tapped: true,
+                },
+                { name: "Siege-Gang Commander", owner: "me", zone: "hand" },
+                {
+                    name: "Goblin Warchief",
+                    owner: "me",
+                    zone: "hand",
+                    count: 2,
+                },
+                { name: "Goblin Piledriver", owner: "me", zone: "hand" },
+                { name: "Goblin Ringleader", owner: "me", zone: "hand" },
+                {
+                    name: "Goblin Lackey",
+                    owner: "me",
+                    zone: "library",
+                    count: 4,
+                },
+                { name: "Goblin Sharpshooter", owner: "me", zone: "library" },
+                { name: "Skirk Prospector", owner: "me", zone: "library" },
+                {
+                    name: "Mogg Fanatic",
+                    owner: "me",
+                    zone: "library",
+                    count: 4,
+                },
+                {
+                    name: "Gempalm Incinerator",
+                    owner: "me",
+                    zone: "library",
+                    count: 3,
+                },
+                {
+                    name: "Goblin Tinkerer",
+                    owner: "me",
+                    zone: "library",
+                    count: 2,
+                },
+                { name: "Goblin Pyromancer", owner: "me", zone: "library" },
+                {
+                    name: "Goblin Ringleader",
+                    owner: "me",
+                    zone: "library",
+                    count: 3,
+                },
+                {
+                    name: "Goblin Warchief",
+                    owner: "me",
+                    zone: "library",
+                    count: 2,
+                },
+                {
+                    name: "Siege-Gang Commander",
+                    owner: "me",
+                    zone: "library",
+                    count: 2,
+                },
+                {
+                    name: "Goblin Piledriver",
+                    owner: "me",
+                    zone: "library",
+                    count: 2,
+                },
+                {
+                    name: "Goblin Matron",
+                    owner: "me",
+                    zone: "library",
+                    count: 3,
+                },
+                { name: "Terminate", owner: "me", zone: "library", count: 2 },
+                { name: "Mountain", owner: "me", zone: "library", count: 5 },
+                {
+                    name: "Rishadan Port",
+                    owner: "me",
+                    zone: "library",
+                    count: 3,
+                },
+                { name: "Island", owner: "opp", zone: "battlefield", count: 3 },
+                { name: "Island", owner: "opp", zone: "library", count: 40 },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 7,
+            landCount: 0,
+            libraryCount: 0,
+            hiddenHand: { opp: 6 },
+            life: { me: 20, opp: 20 },
+        },
+        bot: "me",
+        setup: [
+            { kind: "etb-trigger", card: "Goblin Matron" },
+            { kind: "resolve-top" },
+        ],
+        budget: { iterations: 100 },
+        seeds: [0xb1ade, 1, 2],
+        tier: "must",
+        expect: { moves: [{ kind: "may-pay", accept: true }] },
+        note: "Issue #12179, the review position. The search costs nothing and the library holds two dozen Goblins, so taking one is never worse than declining.",
     },
     {
         // DISCRIMINATING PAIR, HALF 1 of 2 (issue #9869) — the flip-walker
