@@ -105,6 +105,15 @@ for (const L of locals) {
         } with a probe) / ${must.reduce((n, x) => n + x.captured, 0)} states; differences: ${bad.length}`
     );
 }
+for (const L of locals) {
+    const se = L.searchEquality ?? [];
+    console.log(
+        `${L.runtime}, inside one search: ${se.length} searches, ${se.reduce(
+            (n, x) => n + x.read,
+            0
+        )} probe evaluations, ${se.reduce((n, x) => n + x.differ, 0)} differing`
+    );
+}
 for (const [engine, checks] of Object.entries(B.equality)) {
     const bad = checks.filter(
         (x) => x.copy.length || Object.values(x.arms).some((d) => d.length)

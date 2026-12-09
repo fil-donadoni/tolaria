@@ -474,7 +474,7 @@ three questions had been answered. On 2026-12-07 the owner asked for
 question 2's slice: issue #11980 measured a flat reading of `evaluate` on the
 real engine (`flat-evaluation-reading.md`) and recommends against adopting
 it — the Evaluation is 24–32% of an iteration under ADR 0184's policy, and
-the flat reading covered 22% of it. Questions 1 and 3 are asked again in
+the flat reading covered a quarter of it. Questions 1 and 3 are asked again in
 that note's § 8. What follows is the reading as it stood.
 
 The rule above was read as follows: arm C beats arm B by 2.60×
