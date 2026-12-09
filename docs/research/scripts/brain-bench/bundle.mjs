@@ -239,14 +239,103 @@ function searchPatchPlugin(name, patches, append = "") {
     };
 }
 
+/**
+ * The flat-evaluation prototype's seam (issue #11980), patched into
+ * `convex/gre/evaluate.ts` AT BUNDLE TIME like the search seams above. It may
+ * ride with one of them: it touches another file.
+ *
+ *   - `evaluateWithMargin` (which `evaluate` calls) and `materialMargin`
+ *     become wrappers that hand the call to `globalThis.__benchEval(inner,
+ *     args, kind)` when one is installed — the bench times every evaluation
+ *     a search makes, inside a probe and outside it;
+ *   - the module's own term functions are left on `globalThis.__evalApi`, for
+ *     the bench's term-by-term reading and its flat arm (`flat-eval.mjs`).
+ *
+ * With no global installed the patched bundle evaluates byte-identically to
+ * an unpatched one. Each replacement must match exactly once.
+ */
+const EVAL_HOOK_PATCHES = [
+    [
+        "export function evaluateWithMargin(",
+        "export function evaluateWithMargin(...__args) {\n" +
+            "    return globalThis.__benchEval\n" +
+            '        ? globalThis.__benchEval(__evaluateWithMarginInner, __args, "evaluate")\n' +
+            "        : __evaluateWithMarginInner(...__args);\n" +
+            "}\n" +
+            "function __evaluateWithMarginInner(",
+    ],
+    [
+        "export function materialMargin(",
+        "export function materialMargin(...__args) {\n" +
+            "    return globalThis.__benchEval\n" +
+            '        ? globalThis.__benchEval(__materialMarginInner, __args, "margin")\n' +
+            "        : __materialMarginInner(...__args);\n" +
+            "}\n" +
+            "function __materialMarginInner(",
+    ],
+];
+
+/** Appended to `evaluate.ts` under the eval seam: every function
+ *  `playerTerms` and `valueFromMargin` call, by name. */
+const EVAL_API =
+    "\nglobalThis.__evalApi = { playerTerms, sumTerms, valueFromMargin, " +
+    "evaluateWithMargin: __evaluateWithMarginInner, evaluateBreakdown, " +
+    "heldCardsWorth, libraryTerm, poisonTerm, energyTerm, graveyardEngineTerm, " +
+    "graveyardReachTerm, restrictionSourceWorth, replacementStandingWorth, " +
+    "costModifierStandingWorth, fightsAsCreatureBody, boardCreatureWorth, " +
+    "nonCreatureBodyValue, revertedShape, landStandingAbilityValue, isLand, " +
+    "etbAbilitiesInFlight, pendingReturnsWorth, exileWaitingReturnsWorth, " +
+    "availableManaUnitsFor, faceDownTurnUpFloor, manaSourceTermFor, restoredSeat, " +
+    "returningManaSourcesTerm, finiteManaUsesTermFor, baseAggregateTerms, " +
+    "flexibilityTerm, combatReserveTerm, landTempoTerm, generatedCorrectionFor, " +
+    "hasLostByLifeOrPoison, holdsUnpayableLossObligation, stateWithPendingReturns, " +
+    "dangerClock, declaredCombatDelta, lethalUnblockedDelta, deckOutDelta, " +
+    "pendingLoyaltyActivationsDelta, beginLayer7Pass, newManaCensusMemo, " +
+    "getEffectivePT, DEFAULT_EVAL_WEIGHTS };\n";
+
+/** Appended to `dangerClock.ts` under the eval seam: what the flat arm's
+ *  Danger Clock calls of it and of its imports. */
+const DANGER_API =
+    "\nglobalThis.__dangerApi = { clockReward, evaluateBlockerKeywords, " +
+    "evaluateAttackerKeywords, isCreature, isExpiringAnimatedBody, hasInfect };\n";
+
+/** A plugin applying `patches` to the one file `filter` matches, each exactly
+ *  as many times as its third element says (once when it has none). */
+function filePatchPlugin(name, filter, patches, append = "") {
+    return {
+        name,
+        setup(b) {
+            b.onLoad({ filter }, async (args) => {
+                let source = await readFile(args.path, "utf8");
+                for (const [from, to, expected = 1] of patches) {
+                    const count = source.split(from).length - 1;
+                    if (count !== expected) {
+                        throw new Error(
+                            `${name}: expected ${expected} ${JSON.stringify(from)} in ${args.path}, found ${count}`
+                        );
+                    }
+                    source = source.split(from).join(to);
+                }
+                return { contents: source + append, loader: "ts" };
+            });
+        },
+    };
+}
+
 /** Bundle `entry` (an `entry.mjs`) into the single script `outfile`.
  *  `rootHook` adds the root-parallel seam above (issue #10135),
  *  `rolloutHook` the rollout-policy seam (issue #10134), `leafHook` the
- *  leaf-parallel seam (issue #10450); one of them at most. */
+ *  leaf-parallel seam (issue #10450); one of them at most. `evalHook` adds
+ *  the flat-evaluation seam (issue #11980) beside any of them. */
 export async function bundleBench(
     entry,
     outfile,
-    { rootHook = false, rolloutHook = false, leafHook = false } = {}
+    {
+        rootHook = false,
+        rolloutHook = false,
+        leafHook = false,
+        evalHook = false,
+    } = {}
 ) {
     if ([rootHook, rolloutHook, leafHook].filter(Boolean).length > 1) {
         throw new Error("bundleBench: one search.ts seam per bundle");
@@ -263,12 +352,36 @@ export async function bundleBench(
         // has no such helper either.
         outfile,
         logLevel: "warning",
-        plugins: rootHook
-            ? [searchPatchPlugin("root hook", ROOT_HOOK_PATCHES)]
-            : rolloutHook
-              ? [searchPatchPlugin("rollout hook", ROLLOUT_HOOK_PATCHES)]
-              : leafHook
-                ? [searchPatchPlugin("leaf hook", LEAF_HOOK_PATCHES, LEAF_API)]
-                : [],
+        plugins: [
+            ...(rootHook
+                ? [searchPatchPlugin("root hook", ROOT_HOOK_PATCHES)]
+                : rolloutHook
+                  ? [searchPatchPlugin("rollout hook", ROLLOUT_HOOK_PATCHES)]
+                  : leafHook
+                    ? [
+                          searchPatchPlugin(
+                              "leaf hook",
+                              LEAF_HOOK_PATCHES,
+                              LEAF_API
+                          ),
+                      ]
+                    : []),
+            ...(evalHook
+                ? [
+                      filePatchPlugin(
+                          "eval hook",
+                          /convex[\\/]gre[\\/]evaluate\.ts$/,
+                          EVAL_HOOK_PATCHES,
+                          EVAL_API
+                      ),
+                      filePatchPlugin(
+                          "danger hook",
+                          /convex[\\/]gre[\\/]dangerClock\.ts$/,
+                          [],
+                          DANGER_API
+                      ),
+                  ]
+                : []),
+        ],
     });
 }
