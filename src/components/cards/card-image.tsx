@@ -41,7 +41,7 @@ import { resolveArtPrintId } from "~/lib/tokenArt";
 // Over-promotion also costs memory (issue #6940): at ~240 cards Chrome
 // exhausts its tile budget and EVICTS layers, which paints as blank slots.
 // `unbounded-card-surfaces-contained-layer.test.tsx` holds the mode.
-// Faces whose real art has loaded once in this page (issue #10466). A remount
+// Faces whose real art has loaded once in this page. A remount
 // of the image — an Equipment moving into its host's cluster — starts with
 // `loaded` unset and would flash the spinner over an already-cached source.
 const loadedFaces = new Set<string>();
