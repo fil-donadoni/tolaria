@@ -176,6 +176,50 @@ describe("opponent deck recognition", () => {
         });
     });
 
+    it("answers unknown when a list's cards sit among many no list holds", () => {
+        const goblins = deckFile("premodern-metagame-decks.json").decks.find(
+            (d) => d.slug === "goblin"
+        );
+        if (!goblins) throw new Error("no Premodern goblin list");
+        const offList = goblins.main
+            .map((e) => idOf(e.name))
+            .filter((id): id is string => id !== undefined)
+            .filter((id) => !HOLDERS.has(id));
+        const own = ownCards(LIVING_END).slice(0, 2);
+        expect(recogniseDeck(own, LISTS).kind).toBe("recognised");
+        expect(recogniseDeck([...own, ...offList], LISTS).kind).toBe("unknown");
+    });
+
+    it("reads the revealed companion (CR 702.139a)", () => {
+        // No registered list runs a companion, so one of the list's own cards
+        // stands in the slot: what is under test is that the slot is read.
+        const [a, b] = ownCards(LIVING_END);
+        const companion = theirs([b], "hand")[0];
+        const board = (withCompanion: boolean): GameState =>
+            makeState({
+                players: [
+                    makePlayer("p1"),
+                    makePlayer("p2", {
+                        battlefield: theirs([a], "battlefield"),
+                        ...(withCompanion
+                            ? {
+                                  companion: {
+                                      instance: companion,
+                                      used: false,
+                                  },
+                              }
+                            : {}),
+                    }),
+                ],
+            });
+        expect(
+            recogniseOpponentDeck(board(false), "p2", "p1", LISTS).kind
+        ).toBe("unknown");
+        expect(
+            recogniseOpponentDeck(board(true), "p2", "p1", LISTS)
+        ).toMatchObject({ kind: "recognised", slug: LIVING_END });
+    });
+
     it("never reads a hidden zone: the projected state gives the full state's answer", () => {
         // The opponent's hand and library are full of Living End's own cards;
         // only cards many lists hold are on its battlefield.
