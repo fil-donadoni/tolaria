@@ -7619,29 +7619,11 @@ export function selectRootMove(
     // The search's pick the `last-window-deferral` hold replaced, if it did —
     // the hold does not return, so a later rule may take it back.
     let heldFrom: Edge | undefined;
-    // The Playbook's near-tie arm (issue #12048, `playbookNearTie`): the
-    // proposal decides only among the contenders — the root moves the search
-    // holds outcome-equal — and only where a rule above did not already pick
-    // it. It overrides whatever settled the pick last, so it is read at the
-    // single exit. A proposal outside the contenders is ignored: a search
-    // that is sure is never overruled.
-    const nearTieEdge =
-        weights.playbookNearTie > 0 &&
-        playbook?.proposalKey != null &&
-        ruleOn("playbook-near-tie")
-            ? contenders.find((e) => e.key === playbook.proposalKey)
-            : undefined;
     const finish = (
-        picked: Edge,
-        pickedBy: RootDecisionMechanism,
-        pickedFlipped: boolean
+        edge: Edge,
+        mech: RootDecisionMechanism,
+        flippedByRule: boolean
     ): Move => {
-        const nearTie = nearTieEdge !== undefined && nearTieEdge !== picked;
-        const edge = nearTie ? nearTieEdge : picked;
-        const mech: RootDecisionMechanism = nearTie
-            ? "playbook-near-tie"
-            : pickedBy;
-        const flippedByRule = nearTie ? true : pickedFlipped;
         const didFlip =
             heldFrom !== undefined && edge === heldFrom ? false : flippedByRule;
         if (out) out.mechanism = mech;

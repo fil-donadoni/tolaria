@@ -528,7 +528,6 @@
         "convex/gre/ai/playbook/__tests__/playbookDesignated.bot.test.ts": 36,
         "convex/gre/ai/playbook/__tests__/playbookEntry.bot.test.ts": 75,
         "convex/gre/ai/playbook/__tests__/playbookModeration.bot.test.ts": 64,
-        "convex/gre/ai/playbook/__tests__/playbookNearTie.bot.test.ts": 10742,
         "convex/gre/ai/playbook/__tests__/playbookOverride.bot.test.ts": 2451,
         "convex/gre/ai/playbook/__tests__/playbookRootOnly.bot.test.ts": 1269,
         "convex/gre/ai/playbook/__tests__/playbookRootPreference.bot.test.ts": 73539,
