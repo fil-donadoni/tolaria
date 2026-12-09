@@ -39,6 +39,7 @@ for (const spec of games) {
                 decisions: outcome.decisions,
                 positions: outcome.positions.length,
                 skipped: outcome.skipped,
+                byKind: outcome.byKind,
             },
         }),
         ...outcome.positions.map((position) => JSON.stringify({ position })),

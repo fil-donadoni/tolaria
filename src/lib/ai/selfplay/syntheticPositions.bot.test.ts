@@ -85,4 +85,32 @@ describe("Synthetic Verdict positions (issue #11346)", () => {
             )
         ).toBe(true);
     });
+
+    it("counts every decision under the kind of the move played (issue #12173)", () => {
+        const outcome = playSyntheticGame(gameOnSide("playbook"));
+        const tallies = Object.values(outcome.byKind);
+        // Every decision is counted once, under one kind.
+        expect(tallies.reduce((n, t) => n + t.decisions, 0)).toBe(
+            outcome.decisions
+        );
+        // A decision is either a position or a skip — never both, never
+        // neither — and the per-kind skips sum to the game's.
+        for (const t of tallies) {
+            const skips = Object.values(t.skipped).reduce((n, k) => n + k, 0);
+            expect(t.positions + skips).toBe(t.decisions);
+        }
+        const skipped: Record<string, number> = {};
+        for (const t of tallies) {
+            for (const [why, n] of Object.entries(t.skipped)) {
+                skipped[why] = (skipped[why] ?? 0) + n;
+            }
+        }
+        expect(skipped).toEqual(outcome.skipped);
+        if (outcome.decided) {
+            expect(tallies.reduce((n, t) => n + t.positions, 0)).toBe(
+                outcome.positions.length
+            );
+        }
+        expect(outcome.decisions).toBeGreaterThan(0);
+    });
 });

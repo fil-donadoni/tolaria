@@ -54,6 +54,10 @@ import {
     planGames,
     planTopUp,
     decidedByDeck,
+    decksAskingKind,
+    formatKindCensus,
+    kindCensus,
+    planKindTopUp,
     type PlannedGame,
     selectPositions,
     type JudgedRow,
@@ -82,7 +86,10 @@ import {
     mulliganGuidanceMap,
     planMulliganRound,
 } from "./lib/playbook-synthetic-mulligan";
-import { syntheticGameIdOf } from "../src/lib/ai/selfplay/syntheticPositions";
+import {
+    syntheticGameIdOf,
+    type SyntheticKindTally,
+} from "../src/lib/ai/selfplay/syntheticPositions";
 import { playbookSideOfGame } from "../convex/gre/ai/playbook/split";
 import { CLASS_OF_MOVE_KIND } from "../convex/gre/ai/verdicts/coverage";
 
@@ -232,8 +239,21 @@ type GameLine = {
         decided: boolean;
         reason: string;
         positions: number;
+        /** Every decision by move kind (issue #12173); absent on a game
+         *  written before the census, or killed at its time limit. */
+        byKind?: Record<string, SyntheticKindTally>;
     };
 };
+
+/** `--kind`'s kinds, refused unless each is a move kind. */
+function assertMoveKinds(kinds: readonly string[]): void {
+    const unknown = kinds.filter((k) => !(k in CLASS_OF_MOVE_KIND));
+    if (unknown.length > 0) {
+        throw new Error(
+            `--kind: ${unknown.join(", ")} is not a move kind (one of ${Object.keys(CLASS_OF_MOVE_KIND).sort().join(", ")})`
+        );
+    }
+}
 
 /** The index after every game file in `dir` (planned or written). */
 function nextGameIndex(dir: string): number {
@@ -403,6 +423,7 @@ async function main(): Promise<void> {
     const admitted = admittedClasses(ADMISSION_READING);
 
     if (args.command === "sample") {
+        assertMoveKinds(args.kinds);
         const { decks, left } = population(root);
         const focus = focusDeck(decks, left, args.focus);
         const planFor = (games: number) =>
@@ -557,6 +578,39 @@ async function main(): Promise<void> {
             if (extra.length === 0) break;
             await play(extra, nextGameIndex(dir), false);
         }
+        // Kind rounds (issue #12173): a kind the sample keeps fewer than
+        // `--kind-supply` positions of is chased by playing more games of
+        // the decks whose games asked it. A kind no game asked has no deck
+        // to chase it with: the census says so, and the round leaves it.
+        for (
+            let round = 1;
+            args.kinds.length > 0 && round <= args.topUpRounds;
+            round++
+        ) {
+            const { games: written } = readSample(run);
+            const census = kindCensus(written);
+            const askers = new Set<string>();
+            const short: string[] = [];
+            for (const kind of args.kinds) {
+                if ((census.get(kind)?.positions ?? 0) >= args.kindSupply) {
+                    continue;
+                }
+                const asking = decksAskingKind(written, kind);
+                short.push(`${kind} (${asking.size} deck(s) asked it)`);
+                for (const id of asking) askers.add(id);
+            }
+            const extra = planKindTopUp(decks, askers, {
+                perDeck: args.kindGames,
+                seed: args.seed * 1000 + 500 + round,
+                iterations: args.iterations,
+                takenIds: new Set(written.map((g) => g.gameId)),
+            });
+            console.log(
+                `  kind round ${round}: under ${args.kindSupply} kept positions — ${short.join(", ") || "none"} — ${extra.length} game(s)`
+            );
+            if (extra.length === 0) break;
+            await play(extra, nextGameIndex(dir), false);
+        }
         const { games: played, rows } = readSample(run);
         if (focus) {
             console.log(
@@ -575,6 +629,9 @@ async function main(): Promise<void> {
                 `  decks under ${args.topUp} decided games: ${under.length === 0 ? "none" : under.join(", ")}`
             );
         }
+        const census = formatKindCensus(played, args.kinds);
+        writeFileSync(join(run, "sample-kinds.txt"), census.join("\n") + "\n");
+        console.log(census.map((l) => `  ${l}`).join("\n"));
         if (failed > 0) {
             throw new Error(
                 `${failed} game process(es) failed — logs ${join(dir, "*.log")}; re-run to retry them`
@@ -607,12 +664,7 @@ async function main(): Promise<void> {
                 `--focus ${args.focus}: the sample holds no position that deck decides — sample with the same --focus first`
             );
         }
-        const unknown = args.kinds.filter((k) => !(k in CLASS_OF_MOVE_KIND));
-        if (unknown.length > 0) {
-            throw new Error(
-                `--kind: ${unknown.join(", ")} is not a move kind (one of ${Object.keys(CLASS_OF_MOVE_KIND).sort().join(", ")})`
-            );
-        }
+        assertMoveKinds(args.kinds);
         const hole = args.kinds.length > 0;
         const weights = hole
             ? holeKindWeights(args.kinds)

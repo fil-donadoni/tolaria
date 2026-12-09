@@ -38,7 +38,8 @@ export type PlaybookSyntheticArgs = {
     /** plan: most positions of one Decision Class taken from one game. */
     perGameCap: number;
     /** plan: a hole round (ADR 0187 Amendment IV) — the move kinds it aims
-     *  at, instead of the admitted classes. Empty: a class round. */
+     *  at, instead of the admitted classes. Empty: a class round.
+     *  sample: the move kinds to chase supply of (issue #12173). */
     kinds: string[];
     /** plan: an opening-hand round (issue #12023) — the deck its hands are
      *  dealt from, by id. Unset: positions come from the sampled games. */
@@ -59,6 +60,10 @@ export type PlaybookSyntheticArgs = {
     /** plan: the hand sizes dealt — 7 is the keep-or-mulligan declaration, a
      *  smaller size the bottoming after `7 − size` mulligans. */
     handSizes: number[];
+    /** sample --kind: kept positions every aimed kind is brought up to. */
+    kindSupply: number;
+    /** sample --kind: games per deck that asked a short kind, per round. */
+    kindGames: number;
     /** judge: the Playbook checkout holding `guidelines/` and `primers/`. */
     guidance?: string;
     model: string;
@@ -79,6 +84,8 @@ export const PLAYBOOK_SYNTHETIC_USAGE = `usage: bun run playbook:synthetic -- <s
   sample  [--focus <deck id> [--target-positions N]]   a vertical round: that deck against its whole pool, mirror included
           [--games 400] [--workers N] [--iterations ${SYNTHETIC_ITERATIONS}] [--game-timeout 1200] [--seed ${SYNTHETIC_SEED}]
           [--top-up K] [--top-up-rounds 4]   then play more games until every deck has K decided games
+          [--kind <move kind>[,…] [--kind-supply 20] [--kind-games 4]]   then, in rounds, more games of the decks
+              that asked a kind short of --kind-supply kept positions
   plan    [--total 1400] [--per-game-cap 2] [--seed ${SYNTHETIC_SEED}]
           [--kind <move kind>[,…]]   a hole round: aim at those move kinds, not the admitted classes
           [--focus <deck id> --primer <Deck Primer file>]   a vertical round: only that deck's positions, read with its Deck Primer
@@ -117,6 +124,8 @@ export function parsePlaybookSyntheticArgs(
         hands: 20,
         targetPositions: 0,
         handSizes: [7, 6, 5],
+        kindSupply: 20,
+        kindGames: 4,
         model: "claude-opus-5-5",
         effort: "high",
         concurrency: 4,
@@ -152,6 +161,8 @@ export function parsePlaybookSyntheticArgs(
         "--sample": "sample",
         "--hands": "hands",
         "--target-positions": "targetPositions",
+        "--kind-supply": "kindSupply",
+        "--kind-games": "kindGames",
     };
     for (let i = 0; i < rest.length; i++) {
         const flag = rest[i];
