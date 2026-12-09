@@ -195,6 +195,55 @@ function optionChoiceLabel(
     return picked.length > 0 ? `choose: ${picked.join("; ")}` : "choose none";
 }
 
+/** Where the kept cards of a split choice go, in words. */
+const KEPT_ZONE_WORDS: Record<string, string> = {
+    "library-top": "on top of your library",
+    hand: "into your hand",
+    battlefield: "onto the battlefield",
+};
+
+/** Where the other cards of a split choice go, in words. */
+const SECOND_ZONE_WORDS: Record<string, string> = {
+    "library-bottom": "on the bottom of your library",
+    graveyard: "into your graveyard",
+    exile: "into exile",
+};
+
+/**
+ * A choice that splits looked-at cards between two zones (scry, surveil,
+ * Ponder: `order-top`; Impulse-style looks: `look-distribute`), named by the
+ * zones each list goes to — "on top of your library: A; into your graveyard:
+ * B" — never by "2nd zone", which leaves a reader guessing which pile is
+ * which. `undefined` for any other choice.
+ */
+function splitChoiceLabel(
+    state: GameState,
+    nameOf: InstanceNamer,
+    move: Extract<Move, { kind: "resolution-choice" }>
+): string | undefined {
+    const choice =
+        state.pendingChoices?.find((c) => c.choiceId === move.choiceId) ??
+        state.pendingChoices?.[0];
+    if (!choice) return undefined;
+    const keptZone =
+        choice.kind === "order-top"
+            ? "library-top"
+            : choice.kind === "look-distribute"
+              ? (choice.keepTo ?? "hand")
+              : undefined;
+    if (keptZone === undefined) return undefined;
+    const secondWords = SECOND_ZONE_WORDS[choice.destination ?? ""];
+    const pile = (words: string, ids: readonly string[]) =>
+        `${words}: ${ids.length > 0 ? cardsNamed(state, nameOf, ids) : "nothing"}`;
+    const kept = pile(
+        KEPT_ZONE_WORDS[keptZone] ?? keptZone,
+        move.cardInstanceIds
+    );
+    return secondWords
+        ? `${kept}; ${pile(secondWords, move.secondZoneIds ?? [])}`
+        : kept;
+}
+
 /** One chosen mode in words: its text with X filled in, then its targets. */
 function modeClause(
     state: GameState,
@@ -318,6 +367,11 @@ function labelWith(
             ? optionChoiceLabel(state, move)
             : undefined;
     if (option !== undefined) return option;
+    const split =
+        move.kind === "resolution-choice"
+            ? splitChoiceLabel(state, nameOf, move)
+            : undefined;
+    if (split !== undefined) return split;
     // The cards a choice keeps or bottoms are the choice: name them.
     if (move.kind === "resolution-choice" || move.kind === "mulligan-bottom") {
         const head = describeMove(move, state, nameOf);
