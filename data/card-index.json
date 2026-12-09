@@ -57451,6 +57451,14 @@
         "firstPrintSet": "lea"
     },
     {
+        "name": "Living Death",
+        "scryfallId": "6c820476-fbda-4073-baf6-51e71f45ed58",
+        "oracleId": "9e6a3df4-67a3-452e-a6ef-f04dbadb21ef",
+        "firstSet": "tmp",
+        "firstPrintId": "6c820476-fbda-4073-baf6-51e71f45ed58",
+        "firstPrintSet": "tmp"
+    },
+    {
         "name": "Living End",
         "scryfallId": "3be0ff69-d9f3-4b81-b02f-1360e4064aff",
         "oracleId": "3939fbe0-3be4-41ef-828d-c93f2cb33b4f",

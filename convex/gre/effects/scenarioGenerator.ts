@@ -6741,7 +6741,9 @@ const FOR_EACH_UNMODELLED: ScenarioSkipRow = {
 
 /** What the body does to each member, as the assertor observes it. */
 type SweepOutcome =
-    | { readonly kind: "destroy" | "bounce" | "tap" | "untap" }
+    | {
+          readonly kind: "destroy" | "sacrifice" | "bounce" | "tap" | "untap";
+      }
     | {
           readonly kind: "pump";
           readonly power: number;
@@ -6763,8 +6765,9 @@ type SweepOutcome =
     | { readonly kind: "grant"; readonly ability: string }
     /** CR 400.7 — a graveyard card the sweep moves to exile. */
     | { readonly kind: "exile" }
-    /** CR 608.2c — the cards an earlier sweep's reveals exiled, put onto the
-     *  battlefield as one instruction under their owners' control. */
+    /** CR 608.2c — the cards an earlier sweep exiled (by a reveal, or into
+     *  the source's linked pile), put onto the battlefield as one instruction
+     *  under their owners' control. */
     | { readonly kind: "returnFromExile" }
     /** CR 701.3a — each member ends attached to the seeded `$event` subject
      *  creature (`EVENT_SUBJECT_PERMANENT_ID`, `planEventSubjectAttach`). */
@@ -6824,7 +6827,7 @@ interface SweepPlan {
     /** What each member the body destroyed pays for; absent for a body with
      *  no "destroyed this way" payoff. */
     readonly payoff?: SweepPayoff;
-    /** The earlier sweep whose reveals' bound cards this one returns
+    /** The earlier sweep whose exiled cards this one returns
      *  (`returnFromExile`). */
     readonly returns?: SweepPlan;
 }
@@ -6871,6 +6874,12 @@ export interface SeededTokens {
     }[];
 }
 
+/** The `count` cards of `playerId`'s, among `matchIds`, a sweep puts back. */
+type ReturnedPile = Pick<
+    SeededRevealLibrary,
+    "playerId" | "walks" | "matchIds"
+>;
+
 /** A sweep as the built scenario holds it, by seeded instance id. */
 export interface SeededSweep {
     readonly op: ForEachOp | MoveZoneOp;
@@ -6883,8 +6892,13 @@ export interface SeededSweep {
     readonly reveal?: SeededReveal;
     /** The tokens each destroyed member's controller creates. */
     readonly tokens?: SeededTokens;
+    /** A later sweep puts this one's exiled cards back, so its members only
+     *  have to have left the graveyard (`planLinkedExile`). */
+    readonly returned?: boolean;
     /** The reveal whose exiled cards this sweep returns. */
     readonly returns?: SeededReveal;
+    /** The linked-exile sweep's cards this sweep returns, per owner. */
+    readonly returnsLinked?: readonly ReturnedPile[];
 }
 
 /** Above the mana value of any announced X and any printed "X or less". */
@@ -6969,6 +6983,14 @@ function permanentBodyOutcome(body: EffectOp): SweepOutcome | null {
             return isEachRef(body.target) &&
                 holdsOnlyKeys(body, ["target", "cantBeRegenerated"])
                 ? { kind: "destroy" }
+                : null;
+        case "sacrifice":
+            // CR 701.21a — each member's controller moves it to its owner's
+            // graveyard.
+            return "target" in body &&
+                isEachRef(body.target) &&
+                holdsOnlyKeys(body, ["target"])
+                ? { kind: "sacrifice" }
                 : null;
         case "tapUntap":
             return isEachRef(body.target) &&
@@ -7659,6 +7681,68 @@ function planBoundReturn(
     };
 }
 
+/**
+ * CR 608.2c — "each player exiles all <kind> cards from their graveyard, … then
+ * puts all cards they exiled this way onto the battlefield": a graveyard sweep
+ * whose one body exiles `$each` into the source's linked pile, and the later
+ * `exiledWithSource` sweep that returns it. Both graveyards seat a
+ * member per filter alternative and a bystander per clause, which stays put.
+ *
+ * Read ahead of `sweepSelector`, so every other graveyard or linked-pile sweep
+ * keeps its fail-closed skip. False leaves the construct to that walk.
+ */
+function planLinkedExile(op: ForEachOp, req: Requirements): boolean {
+    const { select } = op;
+    if (!req.sweepsRun || op.effects.length !== 1) return false;
+    const body = op.effects[0]!;
+    if (body.op !== "moveZone" || !("target" in body)) return false;
+    if (!isEachRef(body.target) || !("from" in body)) return false;
+    if (select.set === "exiledWithSource") {
+        // Only this planner makes a `forEach` plan whose outcome is `exile`.
+        const exiled = req.sweeps.find(
+            (plan) => plan.op.op === "forEach" && plan.outcome.kind === "exile"
+        );
+        if (exiled === undefined || op.simultaneous !== true) return false;
+        if (body.from !== "exile" || body.to !== "battlefield") return false;
+        if (!holdsOnlyKeys(body, ["target", "from", "to"])) return false;
+        req.sweeps.push({
+            op,
+            outcome: { kind: "returnFromExile" },
+            seats: [],
+            excludesSource: false,
+            returns: exiled,
+        });
+        return true;
+    }
+    if (select.set !== "graveyard" || op.simultaneous === true) return false;
+    if (!holdsOnlyKeys(select, ["set", "filter"])) return false;
+    if (body.from !== "graveyard" || body.to !== "exile") return false;
+    if (!("linkToSource" in body) || body.linkToSource !== true) return false;
+    if (!holdsOnlyKeys(body, ["target", "from", "to", "linkToSource"]))
+        return false;
+    const specs = sweepFilterSpecs(select.filter);
+    if (specs === null) return false;
+    const seats = [CASTER_ID, OPPONENT_ID].flatMap((owner) => [
+        ...specs.members.map((spec) => ({
+            spec,
+            owner,
+            role: "member" as const,
+        })),
+        ...specs.bystanders.map((spec) => ({
+            spec,
+            owner,
+            role: "bystander" as const,
+        })),
+    ]);
+    req.sweeps.push({
+        op,
+        outcome: { kind: "exile" },
+        seats,
+        excludesSource: false,
+    });
+    return true;
+}
+
 /** Whether a body the seeded board cannot predict names its own card-dependent
  *  reason. If it does, the nested walk reports that reason and the selector adds
  *  nothing; if it does not, nothing would ever speak for the body, and the sweep
@@ -7682,6 +7766,7 @@ function bodySpeaksForItself(op: ForEachOp, host: SmokeHost): boolean {
 
 function analyseForEach(op: ForEachOp, req: Requirements): void {
     if (analysePickAction(op, req)) return;
+    if (planLinkedExile(op, req)) return;
     const selector = sweepSelector(op.select);
     if (selector === null) {
         skipBecause(req, FOR_EACH_UNMODELLED.code, FOR_EACH_UNMODELLED.reason);
@@ -7952,10 +8037,15 @@ function seedSweep(
                   count: payoff.count,
                   perPlayer: destroyedPerPlayer(plan),
               };
-    const returns =
+    const source =
         plan.returns === undefined
             ? undefined
-            : seeded[plans.indexOf(plan.returns)]?.reveal;
+            : seeded[plans.indexOf(plan.returns)];
+    const returns = source?.reveal;
+    const returnsLinked =
+        source === undefined || source.reveal !== undefined
+            ? undefined
+            : returnedPiles(source.memberIds);
     return {
         op: plan.op,
         outcome: plan.outcome,
@@ -7966,7 +8056,23 @@ function seedSweep(
         ...(reveal === undefined ? {} : { reveal }),
         ...(tokens === undefined ? {} : { tokens }),
         ...(returns === undefined ? {} : { returns }),
+        ...(returnsLinked === undefined ? {} : { returnsLinked }),
+        ...(payoff === undefined &&
+        plans.some((other) => other.returns === plan)
+            ? { returned: true }
+            : {}),
     };
+}
+
+/** Each owner's share of a linked exile sweep's members, by the owner its
+ *  seeded id names (`seedSweep`). */
+function returnedPiles(memberIds: readonly string[]): ReturnedPile[] {
+    return [CASTER_ID, OPPONENT_ID].map((playerId) => {
+        const matchIds = memberIds.filter((id) =>
+            id.includes(`-member-${playerId}-`)
+        );
+        return { playerId, walks: matchIds.length, matchIds };
+    });
 }
 
 function sweepPermanent(
@@ -7982,12 +8088,14 @@ function sweepCheckFor(
     outcome: SweepOutcome,
     id: string,
     pre: GameState,
-    amount: number | null
+    amount: number | null,
+    returned: boolean
 ): (post: GameState, hit: boolean) => boolean {
     switch (outcome.kind) {
         case "destroy":
+        case "sacrifice":
         case "bounce": {
-            const zone = outcome.kind === "destroy" ? "graveyard" : "hand";
+            const zone = outcome.kind === "bounce" ? "hand" : "graveyard";
             return (post, hit) => {
                 const moved = post.players
                     .flatMap((p) => p[zone])
@@ -8067,7 +8175,9 @@ function sweepCheckFor(
                 const stayed = post.players
                     .flatMap((p) => p.graveyard)
                     .some((c) => c.id === id);
-                return hit ? exiled && !stayed : stayed && !exiled;
+                // A pile put back later has left exile again.
+                if (hit) return (returned || exiled) && !stayed;
+                return stayed && !exiled;
             };
         case "life":
         case "draw":
@@ -8157,14 +8267,14 @@ function tokenMisses(
         );
 }
 
-/** CR 608.2c — every card the reveals exiled is on its owner's battlefield,
+/** CR 608.2c — every card the earlier sweep exiled is on its owner's battlefield,
  *  under that owner's control, and none is left in exile. */
-function returnAssertion(reveal: SeededReveal): Assertion {
-    const total = reveal.libraries.reduce((n, l) => n + l.walks, 0);
+function returnAssertion(piles: readonly ReturnedPile[]): Assertion {
+    const total = piles.reduce((n, l) => n + l.walks, 0);
     return {
         label: `forEach returns ${total} bound card(s) from exile to their owners' battlefields`,
         check: (post) => {
-            const bad = reveal.libraries
+            const bad = piles
                 .filter(
                     ({ playerId, walks, matchIds }) =>
                         countIn(post, "battlefield", matchIds, playerId) !==
@@ -8253,10 +8363,10 @@ function sweepAssertion(
     const sweep = scenario.sweeps?.find((s) => s.op === rawOp);
     if (sweep === undefined) return null;
     const { outcome } = sweep;
-    if (outcome.kind === "returnFromExile")
-        return sweep.returns === undefined
-            ? null
-            : returnAssertion(sweep.returns);
+    if (outcome.kind === "returnFromExile") {
+        const piles = sweep.returns?.libraries ?? sweep.returnsLinked;
+        return piles === undefined ? null : returnAssertion(piles);
+    }
     const amount =
         outcome.kind === "damage" ||
         outcome.kind === "life" ||
@@ -8367,11 +8477,12 @@ function sweepAssertion(
             ? 0
             : reveal.libraries.reduce((n, l) => n + l.walks, 0);
     const wrongTokens = tokens === undefined ? null : tokenMisses(tokens, pre);
+    const returned = sweep.returned === true;
     const hits = sweep.memberIds.map(
-        (id) => [id, sweepCheckFor(outcome, id, pre, amount)] as const
+        (id) => [id, sweepCheckFor(outcome, id, pre, amount, returned)] as const
     );
     const misses = untouched.map(
-        (id) => [id, sweepCheckFor(outcome, id, pre, amount)] as const
+        (id) => [id, sweepCheckFor(outcome, id, pre, amount, returned)] as const
     );
     return {
         label:
