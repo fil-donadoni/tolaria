@@ -30,9 +30,10 @@ describe("stackPose", () => {
         expect(pose?.stack[0]).toMatchObject({
             kind: "ability",
             controller: "opp",
+            targets: [{ kind: "permanent", name: "Grizzly Bears", seat: "me" }],
         });
         expect(pose?.cards).toEqual([
-            { name: "Prodigal Sorcerer", owner: "opp", zone: "battlefield" },
+            { name: "Visara the Dreadful", owner: "opp", zone: "battlefield" },
         ]);
     });
 
@@ -73,6 +74,18 @@ describe("stackPose", () => {
 describe("playBotReach on narrowed counterspells", () => {
     it.each(["Annul", "Force of Negation", "Spell Pierce"])(
         "%s is posed and played",
+        (name) => {
+            expect(playBotReach(getCardByName(name)!)).toEqual({
+                outcome: "played",
+            });
+        }
+    );
+
+    // CR 113.1c — an ability on the stack is an object a counter can target.
+    // The posed one destroys the holder's creature, so a player counters it.
+    // Against a 1-damage ping every seat held the counter.
+    it.each(["Bind", "Squelch", "Stifle"])(
+        "%s counters an ability that destroys the holder's creature",
         (name) => {
             expect(playBotReach(getCardByName(name)!)).toEqual({
                 outcome: "played",
