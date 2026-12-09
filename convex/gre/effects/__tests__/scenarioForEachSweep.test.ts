@@ -1085,3 +1085,80 @@ describe("the Oracle gate no longer holds a plain mass effect", () => {
         expect(outcome.state).toBe("ready");
     });
 });
+
+describe("a linked graveyard exile put back after the board is sacrificed (CR 608.2c, CR 701.21a)", () => {
+    function exileLinked(filter: EffectCardFilter | undefined): EffectOp {
+        return {
+            op: "forEach",
+            select: {
+                set: "graveyard",
+                ...(filter === undefined ? {} : { filter }),
+            },
+            effects: [
+                {
+                    op: "moveZone",
+                    target: { ref: "$each" },
+                    from: "graveyard",
+                    to: "exile",
+                    linkToSource: true,
+                },
+            ],
+        } as EffectOp;
+    }
+    const SACRIFICE = { op: "sacrifice", target: { ref: "$each" } };
+    const RETURN = {
+        op: "forEach",
+        select: { set: "exiledWithSource" },
+        simultaneous: true,
+        effects: [
+            {
+                op: "moveZone",
+                target: { ref: "$each" },
+                from: "exile",
+                to: "battlefield",
+            },
+        ],
+    } as EffectOp;
+    const creatures: EffectCardFilter = { type: "Creature" };
+    const exile = exileLinked(creatures);
+    const wipe = sweep(SACRIFICE, creatures);
+
+    it("every seat's creature cards come back and its creatures stay dead", () => {
+        const script = [exile, wipe, RETURN];
+        const plan = runPlan(script);
+        expect(plan.assertions).toHaveLength(3);
+        resolveSpell(plan, script);
+        expect(failures(plan)).toEqual([]);
+    });
+
+    it.each<[string, EffectOp[]]>([
+        [
+            "exiles every card",
+            [exileLinked(undefined), wipe, RETURN] as EffectOp[],
+        ],
+        ["returns before it sacrifices", [exile, RETURN, wipe]],
+        [
+            "sacrifices one seat only",
+            [
+                exile,
+                sweep(SACRIFICE, creatures, { controller: "controller" }),
+                RETURN,
+            ],
+        ],
+        ["never returns the pile", [exile, wipe]],
+    ])("breaks on a script that %s", (_name, mutant) => {
+        const plan = runPlan([exile, wipe, RETURN]);
+        resolveSpell(plan, mutant);
+        expect(failures(plan)).not.toEqual([]);
+    });
+
+    it("a linked exile with nothing putting it back leaves the cards exiled", () => {
+        const plan = runPlan([exile]);
+        resolveSpell(plan, [exile, RETURN]);
+        expect(failures(plan)).not.toEqual([]);
+    });
+
+    it("a return with no linked exile before it stays unplanned", () => {
+        expect(skipReasons([RETURN])).toContain(UNMODELLED);
+    });
+});
