@@ -2729,6 +2729,32 @@ describe("optional field round-trip smoke tests", () => {
         });
     });
 
+    it("suspendedCostPayment of a choice answer (CR 616.1, ADR 0190)", () => {
+        const state = freshState();
+        const suspended = {
+            commit: "choice-answer" as const,
+            playerId: "p1",
+            priorityPlayerId: "p1",
+            answer: {
+                kind: "may-pay" as const,
+                accept: true,
+                sacrificeIds: ["bs"],
+            },
+            answeredChoice: {
+                stackItemId: "s1",
+                step: 0,
+                choiceId: "p1",
+                playerId: "p1",
+                kind: "may-pay" as const,
+                count: 1,
+                cost: { life: 2 },
+                prompt: "Pay 2 life?",
+            },
+        };
+        state.suspendedCostPayment = suspended;
+        expect(roundTrip(state).suspendedCostPayment).toEqual(suspended);
+    });
+
     it("pendingCleanupDiscard (CR 514.1)", () => {
         const state = freshState();
         state.pendingCleanupDiscard = { playerId: "p2" };

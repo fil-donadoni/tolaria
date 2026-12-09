@@ -339,3 +339,36 @@ suspends before anything is paid (`runCostPaymentUnit`,
   Zur's Weirding's life, a land's entry pay choice) keep the conservative
   order. That work is issue #12137, which the `tracked-by` marker in
   `gre/replacements.ts` now names.
+
+## Amendment VIII — a cost-paying choice answer is a unit of work (2026-12-10, issue #12137)
+
+Amendment VII left two kinds of payment outside a unit: a mana ability's own
+cost paid inline and a cost paid in a choice answer. The choice answers now
+ask the affected player: a may-pay answer (CR 118.12: the sacrifice, discard
+or life of an "unless" or "you may … if you do" cost), a land's entry pay
+choice (CR 614.12, a shock land's life) and Zur's Weirding's life at the draw
+step.
+
+- **The answer is the unit** (`runChoiceAnswerCostUnit`,
+  `gre/costPaymentUnit.ts`). An accepted answer, its payment and what it
+  resumes (the resolution, the land's entry, the rest of the draw) are probed
+  together on a clone. An open choice suspends the answer before anything is
+  paid. A declined answer pays nothing and is not wrapped.
+- **One more commit.** `SuspendedCostPayment.commit: "choice-answer"` keeps the
+  answer as data (`SuspendedChoiceAnswer`) and the answered choice, taken off
+  the queue so the replacement-order choices are asked first. The last
+  replacement-order answer puts the answered choice back at the head and
+  submits the answer again, which reads every pick back. The public
+  projection drops the kept choice: a pending choice reaches a viewer only
+  through `pendingChoices`' own redaction.
+- **Same limits as a cost commit.** Inside another unit the answer belongs to
+  it. While any other choice is queued behind the answered one, the answer
+  keeps the conservative order.
+- **A number-pick answer is not wrapped.** It pays only mana (CR 107.3f), and
+  spending mana raises no replacement event.
+- **Still outside.** A mana ability's own cost paid inline
+  (`activateFixedSacrificeManaAbility`, `tapSourceIntoPayment`, `tapUntap` in
+  `game.ts`) keeps the conservative order. A resume needs a commit to re-run,
+  and these bodies live in `game.ts` mutation handlers, which the resume
+  dispatcher cannot import. That work is issue #12203, which the `tracked-by`
+  marker in `gre/replacements.ts` now names.

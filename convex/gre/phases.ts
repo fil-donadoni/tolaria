@@ -1,3 +1,4 @@
+import { runChoiceAnswerCostUnit } from "./costPaymentUnit";
 import { phaseStopSkips } from "./autoPass";
 import { beginTurnScopedControl, endTurnScopedControl } from "./turnControl";
 import { findPermanent } from "./lookup";
@@ -1086,6 +1087,26 @@ export function finalizeDrawReplacementPay(
     state: GameState,
     paid: boolean
 ): void {
+    // CR 119.4 / 616.1 (ADR 0190) — a paid answer pays life, so the answer,
+    // its payment and the draw it settles are one unit: a life payment (or the
+    // binned card's trip to the graveyard) whose replacements owe a choice
+    // suspends the answer before anything happens.
+    const head = state.pendingChoices?.[0];
+    if (!paid || head?.kind !== "draw-replacement") {
+        commitDrawReplacementPay(state, paid);
+        return;
+    }
+    runChoiceAnswerCostUnit(
+        state,
+        head.playerId,
+        { kind: "draw-replacement-pay", accept: true },
+        (s) => commitDrawReplacementPay(s, true)
+    );
+}
+
+/** The draw-replacement pay answer itself: {@link finalizeDrawReplacementPay}
+ *  runs a paid one as a cost-payment unit. */
+function commitDrawReplacementPay(state: GameState, paid: boolean): void {
     const queue = state.pendingChoices ?? [];
     const head = queue[0];
     if (!head || head.kind !== "draw-replacement") return;
