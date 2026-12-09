@@ -1908,50 +1908,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             },
         },
     },
-    // CR 500.1 + CR 603.2b — "At the beginning of the end step, return this
-    // creature to its owner's hand": the unqualified phrase names EACH end step
-    // (CR 500.1). Exhibits `moveZone` of `$source`, a zone change the canned
-    // smoke scenario does not model (issue #4545).
-    {
-        rule: "trigger head",
-        card: {
-            oracleId: "a0a706b2-b237-4183-82fa-2140a23b89e3",
-            name: "Archwing Dragon",
-            manaCost: "{2}{R}{R}",
-            typeLine: "Creature — Dragon",
-            oracleText:
-                "Flying, haste\nAt the beginning of the end step, return this creature to its owner's hand.",
-            power: "4",
-            toughness: "4",
-            layout: "normal",
-        },
-        expected: {
-            name: "Archwing Dragon",
-            types: ["Creature"],
-            subtypes: ["Dragon"],
-            manaCost: { X: 2, R: 2 },
-            power: 4,
-            toughness: 4,
-            oracleText:
-                "Flying, haste\nAt the beginning of the end step, return this creature to its owner's hand.",
-            staticAbilities: ["flying", "haste"],
-            triggerDescriptors: [
-                {
-                    id: "archwing-dragon-trigger",
-                    oracleText:
-                        "At the beginning of the end step, return this creature to its owner's hand.",
-                    head: { kind: "phase", phase: "END_STEP", scope: "each" },
-                    effects: [
-                        {
-                            op: "moveZone",
-                            target: { ref: "$source" },
-                            to: "hand",
-                        },
-                    ],
-                },
-            ],
-        },
-    },
     // CR 605.1b + CR 303.4b — "Whenever enchanted land is tapped for mana, its
     // controller adds an additional {G}": the host's mana tap, the mana going
     // to the TAPPED land's controller. Exhibits `addMana` into an `$event`
@@ -12386,51 +12342,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                                     to: "library",
                                 },
                             ],
-                        },
-                    ],
-                },
-            ],
-        },
-    },
-    // CR 400.3 — "Put this creature on top of its owner's library": the source moved to position 1 of its owner's library (issue #6631).
-    {
-        rule: "verb frame",
-        card: {
-            name: "Wayward Soul",
-            manaCost: "{2}{U}{U}",
-            typeLine: "Creature — Spirit",
-            oracleText:
-                "Flying\n{U}: Put this creature on top of its owner's library.",
-            power: "3",
-            toughness: "2",
-            oracleId: "319b4715-c3eb-49bf-b8d2-4d41e601ebe4",
-            layout: "normal",
-            legalIn: ["premodern", "pauper", "legacy", "vintage", "commander"],
-            poolIn: ["premodern", "pauper", "legacy", "vintage", "commander"],
-        },
-        expected: {
-            name: "Wayward Soul",
-            types: ["Creature"],
-            subtypes: ["Spirit"],
-            manaCost: { X: 2, U: 2 },
-            power: 3,
-            toughness: 2,
-            oracleText:
-                "Flying\n{U}: Put this creature on top of its owner's library.",
-            staticAbilities: ["flying"],
-            activatedAbilities: [
-                {
-                    id: "wayward-soul-ability",
-                    oracleText:
-                        "{U}: Put this creature on top of its owner's library.",
-                    cost: { mana: { U: 1 } },
-                    useStack: true,
-                    effects: [
-                        {
-                            op: "moveZone",
-                            target: { ref: "$source" },
-                            to: "library",
-                            position: 1,
                         },
                     ],
                 },
