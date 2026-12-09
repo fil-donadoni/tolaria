@@ -36,7 +36,9 @@
 // Env: PLAYBOOK_EXPORT_OUT=<path> (required), PLAYBOOK_EXPORT_SUMMARY=<path>
 // (required), PLAYBOOK_CATALOGUE_VERSION=<hash>,
 // PLAYBOOK_EXPORT_DESIGNATED=<path>, PLAYBOOK_EXPORT_CALIBRATION=<path>,
-// PLAYBOOK_EXPORT_STORE=<path>[,…], PLAYBOOK_EXPORT_VARIANTS. Unset — every
+// PLAYBOOK_EXPORT_STORE=<path>[,…], PLAYBOOK_EXPORT_VARIANTS,
+// PLAYBOOK_EXPORT_OFFERED=<path> (a measurement's: every entry offered to the
+// gate, before it; never inside the checkout, as the entries). Unset — every
 // `bun run test:blade` — it skips. Behaviour is asserted in
 // `playbook/__tests__/*.bot.test.ts`.
 import { describe, expect, it } from "vitest";
@@ -153,6 +155,15 @@ describe.runIf(Boolean(OUT && SUMMARY))("playbook export — engine half", () =>
         );
         const ids = new Set(entries.map((e) => e.id));
         const offered = [...entries, ...held.filter((e) => !ids.has(e.id))];
+        // A measurement's: every entry offered to the gate, refused ones
+        // included, so a probe reads the gate at another ε without the
+        // hours of variant searches.
+        if (ENV.PLAYBOOK_EXPORT_OFFERED) {
+            fs.writeFileSync(
+                ENV.PLAYBOOK_EXPORT_OFFERED,
+                playbookJsonLines(offered)
+            );
+        }
         const gate = playbookSeparabilityGate(offered);
         fs.writeFileSync(OUT as string, playbookJsonLines(gate.kept));
         const calibration = ENV.PLAYBOOK_EXPORT_CALIBRATION
