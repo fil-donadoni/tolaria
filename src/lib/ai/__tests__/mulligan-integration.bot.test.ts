@@ -25,6 +25,8 @@ import type { Phase } from "@convex/gre";
 import { decideBotAction } from "../brain";
 import { buildBotView, botActionToMove } from "../bot-view";
 import { executeMove, type MoveMutations } from "../executor";
+import { askPlaybook } from "../playbook-ask";
+import { realiseBotAction, type MulliganPlaybook } from "../realise";
 
 const HUMAN = "u1-p1";
 const BOT = "u1-p2";
@@ -272,4 +274,77 @@ describe("bot mulligan full path (issue #145)", () => {
         expect(state.mulligan?.bottoming).toBe(false);
         expect(state.mulligan?.mulligansTaken[1]).toBe(1);
     });
+});
+
+describe("regression guard: bot never stalls in a mulligan window with the Playbook unreachable or slow (issue #12022)", () => {
+    // The opening hand is put to the Playbook before it is submitted. A
+    // service that refuses, or answers past the deadline, must cost the
+    // window nothing but the deadline: the present rule's answer is
+    // submitted and the engine moves on. Driven through the real
+    // realisation, the real deadline (`askPlaybook`) and the engine's own
+    // mulligan primitives.
+
+    /** A Playbook whose server never answers in time, or refuses. */
+    function playbookThat(server: "slow" | "unreachable"): MulliganPlaybook {
+        return {
+            weight: 1,
+            ask: () =>
+                askPlaybook(
+                    async () => ({
+                        request: {
+                            position: [],
+                            candidates: [],
+                            k: 5,
+                            kinds: [],
+                        },
+                        keys: [],
+                    }),
+                    server === "slow"
+                        ? () => new Promise(() => {})
+                        : async () => {
+                              throw new Error("service unreachable");
+                          },
+                    () => Date.now(),
+                    20
+                ),
+        };
+    }
+
+    /** Realise the bot's present answer for `state` with `playbook`. */
+    async function driveWithPlaybook(
+        state: GameState,
+        playbook: MulliganPlaybook
+    ): Promise<void> {
+        const projected = projectPublicState(state, 1, BOT);
+        const action = decideBotAction(buildBotView(projected, BOT));
+        const runner = realiseBotAction(action, {
+            gameId: "g" as never,
+            botId: BOT,
+            botState: projected,
+            mutations: engineMutations(state),
+            owedPayment: {} as never,
+            decline: {} as never,
+            direct: {} as never,
+            mulliganPlaybook: playbook,
+        });
+        expect(runner).not.toBeNull();
+        await runner!();
+    }
+
+    for (const server of ["slow", "unreachable"] as const) {
+        it(`declares and bottoms with a ${server} Playbook`, async () => {
+            const state = makeMulliganGame({
+                lands: 4,
+                spells: 3,
+                botMulligansTaken: 1,
+            });
+            await driveWithPlaybook(state, playbookThat(server));
+            expect(state.mulligan?.bottoming).toBe(true);
+            await driveWithPlaybook(state, playbookThat(server));
+            expect(state.mulligan).toBeUndefined();
+            expect(state.players.find((p) => p.id === BOT)!.hand).toHaveLength(
+                6
+            );
+        });
+    }
 });
