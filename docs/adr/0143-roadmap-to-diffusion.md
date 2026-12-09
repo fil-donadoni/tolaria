@@ -24,7 +24,7 @@ gains a fourth clause (§ The v1 gate); an issue that touches no card reaches
 (§ Bands follow the Targets). "A band means a milestone, and nothing else" is
 retired, and the hand source is now `user-decision`.
 
-**Amended 2026-10-01** (issue #4928, Amendment V): an issue filed while
+**Amended 2026-10-01** (issue #4928, Amendment IV): an issue filed while
 working another inherits its band, copied by `issue:inherit-band` — the one
 script that may write `P0`, and only by copying it.
 
@@ -373,7 +373,7 @@ Profile**, **Command Zone**, **Commander**, **Command Slot**, **Color
 Identity**, **Commander Damage**, **Paranoid Reduction**, **Focus View**,
 **Mosaic View**.
 
-### A filed issue inherits the band it was born of — Amendment V (issue #4928, 2026-10-01)
+### A filed issue inherits the band it was born of — Amendment IV (issue #4928, 2026-10-01)
 
 "`P0` … never written or cleared by a script" (§ Bands follow the Targets,
 and Amendment II) is **amended by one exception**, at the owner's ruling. An
@@ -400,7 +400,7 @@ P0 PR in an hour filed that hour's long-tail grammar gaps under the P0
 umbrellas, and "nothing moves out of P0" kept them there. Now "`P0` is
 hand-set only" holds without exception for the filer: a gap's parent is the
 umbrella of the Target its cards serve, `gaps:sync --band` is refused, and
-no post-merge step derives a band. `issue:inherit-band` (Amendment V) is
+no post-merge step derives a band. `issue:inherit-band` (Amendment IV) is
 untouched: it copies a human's band onto an issue a human-directed session
 files, which is not a computed gap.
 

@@ -1,5 +1,5 @@
 # The heartbeat — the pipeline's fallback clock (issue #7445, ADR 0156
-# Amendment V): one tick of `scripts/heartbeat.ts`, which dispatches
+# Amendment IV): one tick of `scripts/heartbeat.ts`, which dispatches
 # `afk-dispatch.yml` and health's `gate` when GitHub dropped their schedules.
 # Started every ten minutes by tolaria-heartbeat.timer; the MacBook's
 # counterpart is com.tolaria.heartbeat.plist. Installed by

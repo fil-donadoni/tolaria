@@ -1,6 +1,6 @@
 /**
  * The search and arithmetic behind `scripts/convex-heap-probe.ts` (issue
- * #4852, ADR 0113 Amendment V). The script needs the network and a cloud
+ * #4852, ADR 0113 Amendment IV). The script needs the network and a cloud
  * deployment, so it runs in no suite; how it turns survived paddings into the
  * isolate's heap and the Node→isolate ratio is pure and pinned here.
  */

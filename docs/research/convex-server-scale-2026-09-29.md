@@ -6,7 +6,7 @@ PRD: issue #4849. Analysis done right after issue #4811 (the multi-dot rename th
 bundle from 30.01 to 19.84 MiB). The question was what else limits the engine
 on its way to the target scale of ~35k cards / ~80k printings, so that the
 platform never has to change. The decisions it led to are ADR 0113
-Amendment V; this file holds the measurements, the method and the things
+Amendment IV; this file holds the measurements, the method and the things
 deliberately NOT done, with the numbers that would re-open them.
 
 ## Headline
@@ -204,7 +204,7 @@ the synthetic 35k-row corpus, with the Node heap read as isolate bytes through
 (49.4 MiB in Node); no module that reads no definition is near 4 MiB; the
 client catalogue is 2.3 MiB at 4,360 rows and 11.5 MiB at 35,000 rows, in the
 page and in the worker each, against 15 MiB. The catalogue budget is 34 MiB,
-not the PRD's 32 (ADR 0113 Amendment V, § The budgets, armed).
+not the PRD's 32 (ADR 0113 Amendment IV, § The budgets, armed).
 
 Finding the cause of a failure is § Method's bundle attribution
 (`metafile.outputs[*].inputs[*].bytesInOutput`). Two traps from proving the

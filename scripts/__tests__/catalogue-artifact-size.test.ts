@@ -7,7 +7,7 @@ import { SEARCH_INDEX_PATH } from "../lib/search-index";
 
 /**
  * Size budget for the SERVED catalogue assets (issue #3053, ADR 0113 §3;
- * subjects changed by issue #4861, ADR 0113 Amendment V).
+ * subjects changed by issue #4861, ADR 0113 Amendment IV).
  *
  * Its ancestor (`oracle-pool-size.test.ts`, issue #2702) budgeted the
  * compiled pool as a BUNDLE cost; issue #3053 moved the rows into a fetched
@@ -31,7 +31,7 @@ import { SEARCH_INDEX_PATH } from "../lib/search-index";
  * a cold game load downloads ~260 KB more, in exchange for not parsing (nor
  * holding) the corpus. The search index is 1,624,112 B / 292,881 B, deck
  * builder only. Re-measured by issue #5124 at 4,450 rows (603,679 B Brotli)
- * and KEPT: ADR 0113 Amendment V § The client, as built.
+ * and KEPT: ADR 0113 Amendment IV § The client, as built.
  *
  * WHAT CROSSING MEANS: these are DISCLOSURE triggers at ~2.6x today, not
  * walls. Crossing one means the download has roughly tripled since it was
@@ -116,7 +116,7 @@ describe("Catalogue artifact generation wiring (issue #3053)", () => {
     );
 });
 
-describe("Served catalogue asset size budgets (issue #4861, ADR 0113 Amendment V)", () => {
+describe("Served catalogue asset size budgets (issue #4861, ADR 0113 Amendment IV)", () => {
     it.each(SERVED)(
         "$path stays under its raw budget — past it, re-measure and restate, don't raise the number",
         ({ path, who, rawBudgetBytes }) => {

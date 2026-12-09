@@ -1,6 +1,6 @@
 // The deck-builder search index — derived from the definitions, never
 // transported per user (issue #3054, ADR 0113 §4), and since issue #4861
-// derived AHEAD OF TIME (ADR 0113 Amendment V).
+// derived AHEAD OF TIME (ADR 0113 Amendment IV).
 //
 // This used to be `api.cardIndex.list`, a Convex query that mapped
 // `getAllCards()` into rows and shipped them over the wire: measured at 2,051

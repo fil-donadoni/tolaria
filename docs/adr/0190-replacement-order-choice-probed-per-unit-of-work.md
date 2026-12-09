@@ -183,7 +183,7 @@ unit of work.
   cleanup discard are not inside a unit, and keep the conservative order,
   like the graveyard-bound events in Amendment II (issue #11884).
 
-## Amendment V — the pause must not reveal a hidden card (2026-12-05, issue #11896)
+## Amendment IV — the pause must not reveal a hidden card (2026-12-05, issue #11896)
 
 A `replacement-order` pause reaches both seats. The options go only to the
 chooser (`redactReplacementOrderFor`), but the pause itself is public. Library

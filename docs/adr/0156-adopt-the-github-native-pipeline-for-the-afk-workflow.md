@@ -4,7 +4,7 @@
 
 ## Status
 
-accepted, amended ten times (Amendment I, the gap review, same day; Amendment II, the revert's receipt, 2026-10-21; Amendment III, a PR's own red under a RED, 2026-10-27; Amendment V, the heartbeat, 2026-10-29; Amendment V, a declared repair's tip is GREEN on the RED's evidence, 2026-10-31; Amendment VI, a pure revert's lane and a repair's queue priority, 2026-10-31; Amendment VII, the lane runner outranks the machine, 2026-11-03; Amendment VIII, the fixer hands off, 2026-11-03; Amendment IX, the template is a kernel, 2026-11-04; Amendment X, the owner's sessions outrank AFK work and the dispatcher admits by host load, 2026-12-08) — owner's decision of 2026-10-14 ("ok, repo personale con Mergify.
+accepted, amended ten times (Amendment I, the gap review, same day; Amendment II, the revert's receipt, 2026-10-21; Amendment III, a PR's own red under a RED, 2026-10-27; Amendment IV, the heartbeat, 2026-10-29; Amendment V, a declared repair's tip is GREEN on the RED's evidence, 2026-10-31; Amendment VI, a pure revert's lane and a repair's queue priority, 2026-10-31; Amendment VII, the lane runner outranks the machine, 2026-11-03; Amendment VIII, the fixer hands off, 2026-11-03; Amendment IX, the template is a kernel, 2026-11-04; Amendment X, the owner's sessions outrank AFK work and the dispatcher admits by host load, 2026-12-08) — owner's decision of 2026-10-14 ("ok, repo personale con Mergify.
 accetta l'ADR e apri il PRD"), written at the owner's request as the LAST
 iteration of the workflow discussion ("arrivare a una soluzione che mi
 permetta di concentrarmi sul prodotto"). The repository stays **personal and
@@ -723,7 +723,7 @@ cut-over of issue #5643, holding PRs on a stale RED). The Huawei's driver is
 stopped by the owner there. Deletion of the retired code follows as Phase 4
 (issue #5654, issue #5656, issue #5657).
 
-## Amendment V (2026-10-29, issue #7445) — the heartbeat: a machine clock under the schedules
+## Amendment IV (2026-10-29, issue #7445) — the heartbeat: a machine clock under the schedules
 
 § 4 and Phase 2 replaced the machine timers with `schedule` triggers, treated
 as the safety net under the event chain (a pass dispatches the dispatcher at

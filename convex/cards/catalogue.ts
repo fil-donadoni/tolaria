@@ -39,13 +39,13 @@ import { parentIdOfTwin } from "./twinId";
 // The packed corpus as a BUNDLED module. On the SERVER this is
 // `data/catalogue/packed-corpus.json`; in a CLIENT build `vite.config.ts`
 // aliases this exact relative specifier to an empty stub and the packed
-// corpus arrives as a fetched asset instead (ADR 0113 Amendment V, issue
+// corpus arrives as a fetched asset instead (ADR 0113 Amendment IV, issue
 // #4861). Keep it the only importer of `./compiledPool` — pinned by
 // `scripts/__tests__/compiled-pool-client-seam.test.ts`. The corpus carries
 // the COMPILED section of the Definition Index beside its rows.
 import { packedCorpusLookup, packedServerCorpus } from "./compiledPool";
 
-// ── The Definition Index (issue #4856, ADR 0113 Amendment V) ───────────────
+// ── The Definition Index (issue #4856, ADR 0113 Amendment IV) ───────────────
 //
 // At load this module reads the index and touches NO definition: every index
 // below — Set membership, the name lookup and its twin-name keys, the

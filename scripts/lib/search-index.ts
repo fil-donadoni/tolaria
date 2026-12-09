@@ -1,6 +1,6 @@
 /**
  * The deck-builder SEARCH INDEX as a generated asset (issue #4861, ADR 0113
- * Amendment V) — the rows the browser used to derive by walking the whole
+ * Amendment IV) — the rows the browser used to derive by walking the whole
  * hydrated catalogue, derived here instead, by `bun run catalogue:pack`.
  *
  * The derivation is `convex/cards/searchIndex.ts`'s own (`toSearchIndexRow`

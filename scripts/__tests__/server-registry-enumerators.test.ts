@@ -5,7 +5,7 @@ import { createImportGraph } from "../lib/import-graph";
 
 /**
  * The closed list of server modules that may enumerate the whole card registry
- * (issue #4166, PRD #4161, ADR 0113 Amendment V).
+ * (issue #4166, PRD #4161, ADR 0113 Amendment IV).
  *
  * With the packed corpus a module that walks every definition inflates ~16 MB
  * inside one request. So every server-side enumerator gets exactly one

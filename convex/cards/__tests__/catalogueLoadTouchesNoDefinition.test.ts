@@ -1,5 +1,5 @@
 /**
- * Issue #4856 (PRD #4849, ADR 0113 Amendment V) — loading the catalogue
+ * Issue #4856 (PRD #4849, ADR 0113 Amendment IV) — loading the catalogue
  * touches NO Card Definition. Every index it builds at load comes from the
  * Definition Index (`../definitionIndex`); a definition is reached only when
  * someone asks for it.

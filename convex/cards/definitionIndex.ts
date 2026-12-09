@@ -1,4 +1,4 @@
-// The DEFINITION INDEX (issue #4856, PRD #4849, ADR 0113 Amendment V) — its
+// The DEFINITION INDEX (issue #4856, PRD #4849, ADR 0113 Amendment IV) — its
 // shape and the derivations it carries. GLOSSARY.md § Definition Index: the
 // small, generated, eagerly loaded table of every Card Definition the runtime
 // can serve, and the only part of the catalogue built at load.

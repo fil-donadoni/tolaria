@@ -1,6 +1,6 @@
 /**
  * The heartbeat — the pipeline's fallback clock (issue #7445, ADR 0156
- * Amendment V). GitHub drops most `schedule` runs (measured: `afk-dispatch`
+ * Amendment IV). GitHub drops most `schedule` runs (measured: `afk-dispatch`
  * at `*\/30` fired 3–6 times a day, `health` at `50 *\/2` 3–5), so a
  * machine timer beside the runners (`scripts/runner-units/`, installed by
  * `bun run runner install`) asks every ten minutes whether either clock has
