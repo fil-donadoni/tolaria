@@ -1085,11 +1085,13 @@ export function etbSelfSacrificeWeight(
 }
 
 /** How surely a creature's body is gone at the end of the turn it entered:
- *  the largest gate weight of a triggered ability that fires at the beginning
- *  of the end step (CR 513.1) and sacrifices its own source ("At the beginning
- *  of the end step, sacrifice this creature"). 0 when none does. A `mayPay` in
- *  the same script leaves the body's fate to its controller, read exactly as
- *  {@link etbSelfSacrificeWeight} reads it.
+ *  1 when an ungated triggered ability fires at the beginning of the end step
+ *  (CR 513.1) and sacrifices its own source ("At the beginning of the end step,
+ *  sacrifice this creature"), 0 when none does. A `mayPay` in the same script
+ *  leaves the body's fate to its controller, read exactly as
+ *  {@link etbSelfSacrificeWeight} reads it. A trigger with a condition ("if you
+ *  control no Goblins") does not count: the board decides whether the body
+ *  goes, and the latent reading has no board, so the body keeps its worth.
  *
  *  Such a body never stands past its first turn, so the latent body is scaled
  *  by what survives this (`latentValue`) and its whole worth is what it does
@@ -1107,6 +1109,8 @@ export function endStepSelfSacrificeWeight(
         if (ability.event !== "PHASE_BEGIN") continue;
         if (ability.phaseStep !== "END_STEP") continue;
         if ((ability.zone ?? "battlefield") !== "battlefield") continue;
+        if (ability.gate !== undefined || ability.interveningIf !== undefined)
+            continue;
         const script = effectiveScript(ability);
         if (!script || !sacrificesSource(script, route)) continue;
         let payWeight = 1;
@@ -1114,7 +1118,7 @@ export function endStepSelfSacrificeWeight(
             if (!sacrificesSource(script, route, "unpaid")) continue;
             payWeight = UNDECIDED_SELF_GATE_WEIGHT;
         }
-        weight = Math.max(weight, payWeight * gateWeight(ability, undefined));
+        weight = Math.max(weight, payWeight);
     }
     return weight;
 }

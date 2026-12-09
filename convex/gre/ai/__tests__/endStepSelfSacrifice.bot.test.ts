@@ -56,6 +56,25 @@ const DOOMED_SLOW: CardDefinition = {
     staticAbilities: ["trample"],
 };
 
+/** The doomed body whose trigger asks a board question first (CR 603.4): an
+ *  intervening "if" the latent reading cannot answer. */
+const DOOMED_GATED: CardDefinition = {
+    ...DOOMED_HASTY,
+    id: "end-step-sac-test:gated",
+    name: "End Step Sacrifice Gated",
+    triggeredAbilities: [
+        phaseTrigger({
+            id: "end-step-sac-test:gated-trigger",
+            oracleText:
+                "At the beginning of the end step, if you control no other creatures, sacrifice this creature.",
+            phase: "END_STEP",
+            scope: "each",
+            interveningIf: () => true,
+            effects: [{ op: "sacrifice", target: { ref: "$source" } }],
+        }),
+    ],
+};
+
 describe("end-step self-sacrifice in the hand term (CR 513.1)", () => {
     it("weighs the body as gone, and prices the hasty one at one attack", () => {
         withTemporaryDefinition(DOOMED_HASTY, () => {
@@ -86,6 +105,11 @@ describe("end-step self-sacrifice in the hand term (CR 513.1)", () => {
             expect(endStepAttackValue(DOOMED_SLOW)).toBe(0);
             expect(cardValueById(DOOMED_SLOW.id)).toBe(0);
         });
+    });
+
+    it("leaves a body whose departure a condition decides whole", () => {
+        expect(endStepSelfSacrificeWeight(DOOMED_GATED)).toBe(0);
+        expect(endStepAttackValue(DOOMED_GATED)).toBe(0);
     });
 
     it("leaves a body with no end-step trigger whole", () => {
