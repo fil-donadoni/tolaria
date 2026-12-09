@@ -2420,6 +2420,30 @@
         "landCount": 0,
         "libraryCount": 20
     },
+    "end-step self-sacrifice: casts Ball Lightning precombat, into a lone Grizzly Bears": {
+        "cards": [
+            {
+                "name": "Ball Lightning",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Mountain",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 3
+            },
+            {
+                "name": "Grizzly Bears",
+                "owner": "opp",
+                "zone": "battlefield"
+            }
+        ],
+        "phase": "PRECOMBAT_MAIN",
+        "turn": 5,
+        "landCount": 0,
+        "libraryCount": 20
+    },
     "energy: Galvanic Discharge pays exactly the energy that kills": null,
     "energy: Guide of Souls grows the attacker that stays": null,
     "energy: the lethal payment keeps the copies for the creatures to come": null,

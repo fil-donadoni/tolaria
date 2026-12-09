@@ -74,6 +74,13 @@
             "needsSetup": false
         }
     ],
+    "Ball Lightning": [
+        {
+            "label": "end-step self-sacrifice: casts Ball Lightning precombat, into a lone Grizzly Bears",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Barbarian Ring": [
         {
             "label": "activation restriction: sacrifices Barbarian Ring at threshold for lethal",
