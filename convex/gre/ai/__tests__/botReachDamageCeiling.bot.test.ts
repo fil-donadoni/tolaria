@@ -7,6 +7,7 @@
 // pipeline.
 
 import { describe, expect, it } from "vitest";
+import { getCardByName } from "../../../cards";
 import { withTemporaryDefinition } from "../../../cards/registry";
 import type {
     CardDefinition,
@@ -60,6 +61,43 @@ describe("botReachSpec — targeted damage as a toughness ceiling (CR 704.5g)", 
                 })
             )
         ).toBe(true);
+    });
+});
+
+const PLAIN_CREATURE: TargetRequirement = { type: "Creature", count: 1 };
+
+/** The printed toughness of each creature the spec seats on the opponent's
+ *  battlefield. */
+const opposingToughness = (def: CardDefinition): number[] =>
+    botReachSpec(def)
+        .cards.filter((c) => c.owner === "opp" && c.zone === "battlefield")
+        .map((c) => getCardByName(c.name).toughness)
+        .filter((t): t is number => typeof t === "number");
+
+describe("botReachSpec — damage below the posed body's toughness (CR 704.5g)", () => {
+    it("seats an opposing creature the damage kills, with no toughness boost", () => {
+        const def = sorcery([damage(1)], PLAIN_CREATURE);
+        expect(Math.min(...opposingToughness(def))).toBeLessThanOrEqual(1);
+        expect(holdsCastle(def)).toBe(false);
+    });
+
+    it("seats no smaller body when the damage already kills the plain one", () => {
+        const def = sorcery([damage(2)], PLAIN_CREATURE);
+        expect(Math.min(...opposingToughness(def))).toBeGreaterThan(1);
+    });
+});
+
+describe("playBotReach — a 1-damage instant with storm at a creature", () => {
+    it("plays it once the position holds a creature the damage kills", () => {
+        const def = {
+            ...sorcery([damage(1)], PLAIN_CREATURE),
+            manaCost: { X: 2, R: 1 },
+            types: ["Instant"],
+            staticAbilities: ["storm"],
+        } as CardDefinition;
+        withTemporaryDefinition(def, () => {
+            expect(playBotReach(def).outcome).toBe("played");
+        });
     });
 });
 

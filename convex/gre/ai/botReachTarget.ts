@@ -424,6 +424,41 @@ function boostOutlastsDamage(
     return damage >= toughness && damage < toughness + TOUGHNESS_BOOST;
 }
 
+/**
+ * CR 704.5g — the requirement the spell is posed with when its literal damage
+ * to an opposing creature is below the printed toughness of the body
+ * {@link creatureFor} would seat. That damage destroys nothing in the position,
+ * so the Bot rightly holds the spell and the verdict reads `never-chosen` about
+ * a position that never posed the removal. The damage is a toughness ceiling
+ * like "toughness N or less", and it is posed as one: the body is a creature
+ * the damage kills, with no toughness boost. Otherwise `target` is returned
+ * unchanged. A requirement that can also name an enchantment is left as it is,
+ * because the enchantment filler is its target.
+ */
+function damageCeilingRequirement(
+    def: CardDefinition,
+    target: CardDefinition["targetRequirement"],
+    later: readonly TargetRequirement[],
+    effects: unknown,
+    modeId: string | undefined
+): CardDefinition["targetRequirement"] {
+    const req = creatureRequirement(target);
+    if (!req || favoursItsTarget(def, req, modeId)) return target;
+    const groups = [req].concat(later);
+    if (groups.some((g) => asList(g.type).includes("Enchantment")))
+        return target;
+    const toughness = creatureFor(req)?.toughness;
+    const damage = damageToFirstTarget(effects);
+    if (typeof toughness !== "number" || damage <= 0 || damage >= toughness)
+        return target;
+    const max = Math.min(damage, req.toughnessFilter?.max ?? damage);
+    const capped: TargetRequirement = {
+        ...req,
+        toughnessFilter: { ...req.toughnessFilter, max },
+    };
+    return creatureFor(capped) === null ? target : capped;
+}
+
 /** Does the spell's script raise a creature's power or toughness with a
  *  literal amount — the shape of a combat trick? (A `negate`d or computed
  *  amount is not read: it is not a trick the pose can size.) */
@@ -731,7 +766,17 @@ function spellPose(def: CardDefinition): TargetPose {
         return withDamageCeiling(
             withLaterBodies(
                 withLaterCombatants(
-                    requirementPose(def, def.targetRequirement, undefined),
+                    requirementPose(
+                        def,
+                        damageCeilingRequirement(
+                            def,
+                            def.targetRequirement,
+                            def.additionalTargetRequirements ?? [],
+                            def.effects,
+                            undefined
+                        ),
+                        undefined
+                    ),
                     def.targetRequirement,
                     def.additionalTargetRequirements ?? []
                 ),
@@ -754,7 +799,17 @@ function spellPose(def: CardDefinition): TargetPose {
         withDamageCeiling(
             withLaterBodies(
                 withLaterCombatants(
-                    requirementPose(def, m.targetRequirement, m.id),
+                    requirementPose(
+                        def,
+                        damageCeilingRequirement(
+                            def,
+                            m.targetRequirement,
+                            m.additionalTargetRequirements ?? [],
+                            m.effects,
+                            m.id
+                        ),
+                        m.id
+                    ),
                     m.targetRequirement,
                     m.additionalTargetRequirements ?? []
                 ),
