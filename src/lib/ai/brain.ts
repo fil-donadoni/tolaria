@@ -54,6 +54,13 @@ import {
     asEntersDiscardPays,
     LAND_LIGHT_LANDS_IN_PLAY,
 } from "@convex/gre/ai/asEntersDiscard";
+import { calibratedProposalOfAnswer } from "@convex/gre/ai/playbook/calibration";
+import {
+    mulliganBottomIds,
+    mulliganCandidateKey,
+    mulliganCandidates,
+} from "@convex/gre/ai/playbook/mulliganCandidates";
+import type { PlaybookReply } from "@convex/gre/ai/playbook/remote";
 
 /** One card of the bot's OWN hand as the mulligan view carries it (issue
  *  #12021). Every field comes from the seat's own hand, which the bot's seat
@@ -780,6 +787,53 @@ export function chooseMulliganBottoms(
         if (!bottoms.includes(lands[i].id)) bottoms.push(lands[i].id);
     }
     return bottoms.slice(0, count);
+}
+
+/** The Playbook's answer at the opening hand (ADR 0187, issue #12022): the
+ *  action its proposal names, or `null` — and the present rule decides
+ *  (`decideMulligan`, `chooseMulliganBottoms`) — when it does not decide.
+ *
+ *  It decides only as the search's root preference does
+ *  (`playbookRootPreferenceOf`): `weight` (`EvalWeights.playbookRootWeight`,
+ *  0 in the shipped vector) times the proposal's pull must be above 0. No
+ *  search value stands beside the mulligan's candidates, so a positive
+ *  preference is the whole difference between them.
+ *
+ *  THE CANDIDATES ARE CHECKED, NOT TRUSTED: the reply's keys must be exactly
+ *  the ones this view's window offers (`mulliganCandidates`, by name), or the
+ *  answer is none — an index into another hand's list would name another
+ *  card. A reply that was not answered, or answered that it holds no entry
+ *  of this kind, is none. */
+export function mulliganPlaybookAction(
+    view: BotView,
+    reply: PlaybookReply | null,
+    weight: number
+): BotAction | null {
+    if (!reply || !reply.answered || weight <= 0) return null;
+    if (view.phase !== "MULLIGAN") return null;
+    const hand = view.mulliganHand ?? [];
+    const candidates = mulliganCandidates({
+        hand: hand.map((c) => c.name),
+        bottomCount: view.mulliganBottomCount ?? 0,
+    });
+    const keys = candidates.map(mulliganCandidateKey);
+    const { answer } = reply;
+    if (
+        reply.keys.length !== keys.length ||
+        answer.candidates.length !== keys.length ||
+        reply.keys.some((key, i) => key !== keys[i]) ||
+        answer.uncovered !== null
+    ) {
+        return null;
+    }
+    const proposal = calibratedProposalOfAnswer(answer);
+    if (!proposal || weight * proposal.pull <= 0) return null;
+    const chosen = candidates[proposal.index];
+    if (!chosen) return null;
+    if (chosen.kind === "mulligan") return { kind: chosen.decision };
+    if (view.mulliganBottomCount === undefined) return null;
+    const ids = mulliganBottomIds(hand, chosen.cards);
+    return ids ? { kind: "mulligan-bottom", cardInstanceIds: ids } : null;
 }
 
 /** Compile-time exhaustiveness guard (ADR 0016 criterion): adding a new

@@ -107,7 +107,9 @@ import {
 } from "@convex/gre/expectedInput";
 import { shouldThink, budgetFor, knowsOpponent } from "@convex/gre";
 import type { GameState, Move, Phase } from "@convex/gre";
+import { DEFAULT_EVAL_WEIGHTS } from "@convex/gre/ai/evalWeights";
 import {
+    askBrainPlaybook,
     calibrateBrain,
     consultBrain,
     disposeBrain,
@@ -804,6 +806,19 @@ export function useVsAiDriver(
                   owedPayment: owedPaymentMutations,
                   decline: declineMutations,
                   direct: directMutations,
+                  // Issue #12022 — the opening hand is put to the Playbook
+                  // before it is submitted; at the shipped weight of 0
+                  // nothing is asked (`realiseBotAction`).
+                  mulliganPlaybook: {
+                      ask: () =>
+                          askBrainPlaybook(
+                              botState,
+                              seatId ?? botId,
+                              deckKnowledge?.blind,
+                              askPlaybook
+                          ),
+                      weight: DEFAULT_EVAL_WEIGHTS.playbookRootWeight,
+                  },
               }
             : null;
 

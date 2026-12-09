@@ -31,6 +31,11 @@ import { agreesWithVerdict, isIndifferent } from "../verdicts/grade";
 import { canonicalJson } from "../verdicts/identity";
 import { buildVerdictState, scenarioOfVerdict } from "../verdicts/position";
 import { sha256Hex } from "../verdicts/sha256";
+import {
+    isMulliganQuestion,
+    mulliganSpotOf,
+    mulliganVectors,
+} from "./mulligan";
 import type { Verdict } from "../verdicts/types";
 import {
     PLAYBOOK_ENTRY_SCHEMA,
@@ -79,6 +84,18 @@ export function playbookVectorsOf(
         "id" | "spec" | "setup" | "seat" | "deckKnowledge" | "candidates"
     >
 ): PlaybookVectors {
+    // An opening-hand question (issue #12022) has no Move to resolve: its
+    // candidates are by name and its after-states are probed by `./mulligan`.
+    const keys = verdict.candidates.map((c) => c.key);
+    if (isMulliganQuestion(keys)) {
+        const spot = mulliganSpotOf(verdict, keys);
+        if (!spot) {
+            throw new Error(
+                `playbook vectors of ${verdict.id}: not a mulligan question`
+            );
+        }
+        return mulliganVectors(spot);
+    }
     // The rebuild reads the position and the candidate keys only; the answer
     // is filled so the record is a well-formed Verdict, never read.
     const asVerdict: Verdict = {
