@@ -309,7 +309,10 @@ function focusDeck(
     if (id === undefined) return null;
     const deck = decks.find((d) => d.id === id);
     if (deck) return deck;
-    const out = left.find((l) => l.startsWith(`${id} `));
+    // `left` rows read "<id> (not fully playable)" or "<id>: <names>".
+    const out = left.find(
+        (l) => l.startsWith(`${id} `) || l.startsWith(`${id}:`)
+    );
     throw new Error(
         out
             ? `--focus ${id} is left out of the population: ${out}`
