@@ -491,7 +491,7 @@ export type TriggerHead =
      */
     | {
           readonly kind: "left-to-graveyard";
-          readonly scope: "self" | "any";
+          readonly scope: LeftScope;
           readonly filter?: PermanentFilter;
           readonly ownedBy?: "you";
           readonly causedBy?: "opponent";

@@ -764,7 +764,9 @@ export const lifeblood = defineCard(() => ({
             oracleText:
                 "Whenever a Mountain an opponent controls becomes tapped, you gain 1 life.",
             scope: "opponents",
-            filter: { types: "Land", subtypes: "Mountain" },
+            // CR 205.3i — a Mountain is a land type: the subtype alone names
+            // it, as Lifetap's Forest does.
+            filter: { subtypes: "Mountain" },
             // NOT DSL-migratable (ADR 0045): the effect body itself is a
             // trivial `gainLife(controller, 1)` — but the `tappedTrigger`
             // factory (convex/cards/abilities/triggers/tappedTrigger.ts) has

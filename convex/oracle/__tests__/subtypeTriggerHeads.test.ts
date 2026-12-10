@@ -289,7 +289,7 @@ describe("subtype-narrowed trigger heads — the head alone (CR 603.2, CR 603.6c
         expect(result.ok && result.value).toEqual({
             kind: "left-to-graveyard",
             scope: "any",
-            subtypes: ["Food"],
+            filter: { subtypes: ["Food"] },
         });
     });
 });
@@ -327,16 +327,6 @@ const REFUSED: readonly (readonly [string, string])[] = [
     [
         "a spell type in a cast head",
         "Whenever you cast a Spirit or Arcane spell",
-    ],
-    // CR 205.3h — Shrine is an enchantment type, outside the permanent nouns.
-    [
-        "an enchantment type entering",
-        "Whenever another Shrine you control enters",
-    ],
-    // No "another": the source itself qualifies, a scope with no fixture here.
-    [
-        'a subtype entering without "another"',
-        "Whenever a Dragon you control enters",
     ],
 ];
 

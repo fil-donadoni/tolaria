@@ -38,6 +38,7 @@ import {
     headPronounReferent,
     type TriggerHeadIR,
 } from "./grammar/shared/triggerHead";
+import type { SubjectFilterIR } from "./grammar/shared/triggerSubject";
 import {
     declareTargets,
     kickedValue,
@@ -54,27 +55,38 @@ export type LowerTriggerResult =
 /** CR 603.6a — the entering permanent's type narrowing, when the head has one. */
 const CREATURE_FILTER: PermanentFilter = { types: ["Creature"] };
 
+/**
+ * ADR 0182 — the shared trigger subject's narrowings as the engine's
+ * `PermanentFilter` (`triggerSubject.ts` names its fields after it).
+ */
+function subjectFilter(filter: SubjectFilterIR): PermanentFilter {
+    const { types, subtypes, colors, ...scalars } = filter;
+    return {
+        ...(types !== undefined ? { types: [...types] } : {}),
+        ...(subtypes !== undefined ? { subtypes: [...subtypes] } : {}),
+        ...(colors !== undefined ? { colors: [...colors] } : {}),
+        ...scalars,
+    };
+}
+
 /** Head IR → the engine-side head descriptor. */
 function lowerHead(head: TriggerHeadIR): TriggerHead {
     switch (head.kind) {
         case "enters":
+            // ADR 0182 — a head read through the shared trigger subject
+            // carries its whole filter.
+            if (head.filter !== undefined)
+                return {
+                    kind: "entered",
+                    scope: head.scope,
+                    filter: subjectFilter(head.filter),
+                };
             return head.creaturesOnly
                 ? {
                       kind: "entered",
                       scope: head.scope,
-                      // CR 202.3 / 208.1 — a mana-value or power floor rides
-                      // the same filter.
                       filter: {
                           ...CREATURE_FILTER,
-                          ...(head.manaValueAtLeast !== undefined
-                              ? { manaValueAtLeast: head.manaValueAtLeast }
-                              : {}),
-                          ...(head.powerAtLeast !== undefined
-                              ? { powerAtLeast: head.powerAtLeast }
-                              : {}),
-                          ...(head.powerAtMost !== undefined
-                              ? { powerAtMost: head.powerAtMost }
-                              : {}),
                           // CR 111.1 — "nontoken" rides the same filter.
                           ...(head.nontoken === true ? { isToken: false } : {}),
                       },
@@ -124,13 +136,25 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
             // CR 603.6 — the event IS `CREATURE_DIED`, so the head carries no
             // type filter: a second authority on the same fact is a second
             // thing to get wrong.
-            return { kind: "died", scope: head.scope };
+            // The shared trigger subject's narrowing beyond the creature
+            // type (a subtype, a power bound) rides the filter.
+            return {
+                kind: "died",
+                scope: head.scope,
+                ...(head.filter !== undefined
+                    ? { filter: subjectFilter(head.filter) }
+                    : {}),
+            };
         case "leaves":
-            // CR 603.6c — "a creature you control": the creature narrowing
+            // CR 603.6c — the subject's narrowing ("a creature you control")
             // rides the filter, every exit zone.
-            return head.scope === "yours"
-                ? { kind: "left", scope: "yours", filter: CREATURE_FILTER }
-                : { kind: "left", scope: head.scope };
+            return {
+                kind: "left",
+                scope: head.scope,
+                ...(head.filter !== undefined
+                    ? { filter: subjectFilter(head.filter) }
+                    : {}),
+            };
         case "enters-or-leaves":
             return { kind: "enters-or-leaves" };
         case "enters-or-sacrificed":
@@ -184,9 +208,11 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                 ...(head.permanentType !== undefined
                     ? { filter: { types: [head.permanentType] } }
                     : {}),
-                // CR 205.3 — the subtype the head names ("a Food").
-                ...(head.subtypes !== undefined
-                    ? { filter: { subtypes: [...head.subtypes] } }
+                // ADR 0182 — the shared trigger subject's narrowing ("a
+                // Food", "an artifact you control"), read from the permanent's
+                // last-known information (CR 603.10a).
+                ...(head.filter !== undefined
+                    ? { filter: subjectFilter(head.filter) }
                     : {}),
                 ...(head.ownedBy !== undefined
                     ? { ownedBy: head.ownedBy }
@@ -250,7 +276,21 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                 ...(head.source === "creature-yours"
                     ? {
                           source: "yours" as const,
-                          sourceFilter: { types: ["Creature" as const] },
+                          sourceFilter: {
+                              types: ["Creature" as const],
+                              // ADR 0182 — the subject's narrowing beyond
+                              // the creature type ("a Goblin you control").
+                              ...(head.sourceFilter?.subtypes !== undefined
+                                  ? {
+                                        subtypes: [
+                                            ...head.sourceFilter.subtypes,
+                                        ],
+                                    }
+                                  : {}),
+                              ...(head.sourceFilter?.colors !== undefined
+                                  ? { colors: [...head.sourceFilter.colors] }
+                                  : {}),
+                          },
                       }
                     : { source: head.source }),
                 recipient: head.recipient,
@@ -269,7 +309,13 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
         case "becomes-attached":
             return { kind: "became-attached", hostType: head.hostType };
         case "becomes-tapped":
-            return { kind: "tapped", scope: head.scope };
+            return {
+                kind: "tapped",
+                scope: head.scope,
+                ...(head.filter !== undefined
+                    ? { filter: subjectFilter(head.filter) }
+                    : {}),
+            };
         case "tapped-for-mana":
             return { kind: "tapped-for-mana", scope: head.scope };
         case "becomes-target":

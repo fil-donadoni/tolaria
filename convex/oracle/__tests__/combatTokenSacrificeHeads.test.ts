@@ -432,9 +432,9 @@ describe("combat / token / sacrifice trigger heads — refused neighbours", () =
     it.each([
         // The second main phase of a player the row does not name.
         "At the beginning of each opponent's second main phase, draw a card.",
-        // The source itself among the creatures, or any controller's.
-        "Whenever a creature you control with power 2 or less enters, draw a card.",
-        "Whenever another creature with power 2 or less enters, draw a card.",
+        // The power-ceiling neighbours ("a creature you control with power 2
+        // or less", "another creature with power 2 or less") are read by the
+        // shared trigger subject now (triggerSubjectHeads.test.ts).
         // A token kind the attack row does not read.
         "Whenever this creature attacks while you control a creature token, draw a card.",
         // A recipient and a plural subject the combat row does not read.
