@@ -122,20 +122,16 @@ export function factoryCandidates(
     for (const name of argNames) {
         if (name === "id" || name === "oracleText" || name === "effects")
             continue;
-        // A factory wraps its `resolve` (narrowing the event, passing extra
-        // arguments); a descriptor's `resolve` is called bare. Copying the
-        // body across would change what it receives.
-        if (name === "resolve")
-            return refuse(
-                `${factory}.resolve`,
-                "the factory wraps its resolve body; a descriptor's resolve is called bare"
-            );
         const place = args[name];
         if (place === undefined)
             return refuse(
                 `${factory}.${name}`,
                 "argument not in the factory table"
             );
+        // A `resolve` argument lands here too: every row names it an
+        // exception. The factory wraps it (narrowing the event, passing extra
+        // arguments) and a descriptor's `resolve` is called bare, so the body
+        // cannot be copied across unchanged.
         if ("exception" in place)
             return refuse(`${factory}.${name}`, place.exception);
         if ("derived" in place) continue;
