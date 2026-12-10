@@ -35,7 +35,7 @@
 // one — two copies that are in fact interchangeable stay separate, and the
 // search is merely as wide as it is today.
 
-import { findCardInAnyZone } from "../lookup";
+import { findCardInAnyZone, findPermanent } from "../lookup";
 import type { ManaTap, Move } from "../moves";
 
 /** A set-valued reference group: the key renders its members SORTED rather
@@ -67,7 +67,10 @@ import { assertNever } from "../assertNever";
  *    comparison, so it is PROJECTED to the boolean the rule asks for rather
  *    than dropped: two Treetop Villages that entered on turns 3 and 5 of a
  *    turn-9 board are interchangeable, and two where one entered this turn
- *    are not.
+ *    are not. Projected for a PERMANENT only: the filter reads permanents,
+ *    and a card off the battlefield is a new object with no memory of its
+ *    previous existence (CR 400.7), so the stamp the engine leaves on a
+ *    sacrificed fetchland is stale and must not split it from its twin.
  *  - `seenByOpponent` exists only on a PROJECTED own-hand card
  *    (`SlimHandCard`, `gameProjections.ts`): the eye icon, derived from
  *    `knownTo` after the projection strips `knownTo` itself. It records what a
@@ -122,7 +125,9 @@ export function cardInterchangeabilityDescriptor(
         if (DESCRIPTOR_PROJECTED_KEYS.has(key)) continue;
         projected[key] = value;
     }
-    projected.enteredThisTurn = card.enteredOnTurn === state.turn;
+    if (findPermanent(state, card.id) === card) {
+        projected.enteredThisTurn = card.enteredOnTurn === state.turn;
+    }
     return stableStringify(projected);
 }
 

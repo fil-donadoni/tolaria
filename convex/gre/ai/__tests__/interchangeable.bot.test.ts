@@ -16,7 +16,11 @@ import { enumerateMoves } from "../../moves";
 import { buildBladeState } from "../blade/runner";
 import type { BladeScenario } from "../blade/types";
 import { moveKey } from "../../search";
-import { collapseInterchangeableMoves, moveCardRefs } from "../interchangeable";
+import {
+    cardInterchangeabilityDescriptor,
+    collapseInterchangeableMoves,
+    moveCardRefs,
+} from "../interchangeable";
 import { buildSetupFreeVerdictState } from "../verdicts/candidates";
 import { evalPairsOf } from "../verdicts/evalPairs";
 import type { Verdict } from "../verdicts/types";
@@ -259,6 +263,45 @@ describe("negative controls — one axis a rule can read keeps two options", () 
             },
         ]);
         expect(pumps(state, true).length).toBeGreaterThan(1);
+    });
+});
+
+describe("enteredThisTurn is a PERMANENT's axis only (CR 302.6, CR 400.7)", () => {
+    /** Two Brushlands in `zone`, one stamped as entering THIS turn and one on
+     *  an earlier turn — the only difference between them. */
+    function stampedPair(zone: "battlefield" | "graveyard"): [string, string] {
+        const state = build({
+            cards: [
+                { name: "Brushland", owner: "me", zone },
+                { name: "Brushland", owner: "me", zone },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 7,
+            landCount: 0,
+            libraryCount: 20,
+        });
+        // No basics (`landCount: 0`): the zone holds the pair and nothing else.
+        const pair = state.players[0][zone];
+        expect(pair).toHaveLength(2);
+        pair[0].enteredOnTurn = state.turn;
+        pair[1].enteredOnTurn = 3;
+        return [
+            cardInterchangeabilityDescriptor(state, pair[0]),
+            cardInterchangeabilityDescriptor(state, pair[1]),
+        ];
+    }
+
+    it("a stale stamp on a graveyard card does not split it from its twin", () => {
+        // A fetchland sacrificed the turn it entered keeps its stamp off the
+        // battlefield; the verdict rebuild places it with none, so a live
+        // split refuses the decision as different-decision (issue #12247).
+        const [thisTurn, earlier] = stampedPair("graveyard");
+        expect(thisTurn).toBe(earlier);
+    });
+
+    it("on the battlefield, entered-this-turn still keeps two copies apart", () => {
+        const [thisTurn, earlier] = stampedPair("battlefield");
+        expect(thisTurn).not.toBe(earlier);
     });
 });
 
