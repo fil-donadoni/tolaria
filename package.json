@@ -126,6 +126,7 @@
         "grammar:residue": "bun scripts/grammar-residue.ts",
         "oracle:retire": "bun scripts/oracle-retire.ts",
         "oracle:triage": "bun scripts/oracle-baseline-triage.ts",
+        "triggers:migrate": "bun scripts/triggers-migrate.ts",
         "prepare": "husky",
         "preview": "vite preview",
         "prints:sync": "bun scripts/prints-sync.ts",
