@@ -1735,7 +1735,11 @@ describe("if-branch scenario-ization (issue #1707, CR 702.33)", () => {
                 op: "if",
                 predicate: {
                     left: {
-                        count: { zone: "graveyard", acrossAllPlayers: true },
+                        count: {
+                            zone: "graveyard",
+                            controller: "controller",
+                            countTypes: true,
+                        },
                     },
                     op: "ge",
                     right: 1,
