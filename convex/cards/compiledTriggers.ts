@@ -70,7 +70,10 @@ import { attacksOrBlocksTrigger } from "./abilities/triggers/attacksOrBlocksTrig
 import { blocksTrigger } from "./abilities/triggers/blocksTrigger";
 import { entersOrAttacksTrigger } from "./abilities/triggers/entersOrAttacksTrigger";
 import { entersOrUpkeepTrigger } from "./abilities/triggers/entersOrUpkeepTrigger";
-import { damageDealtTrigger } from "./abilities/triggers/damageDealtTrigger";
+import {
+    damageDealtTrigger,
+    type DamageDealtTargetSpec,
+} from "./abilities/triggers/damageDealtTrigger";
 import {
     damageTakenTrigger,
     type DamageTakenTargetSpec,
@@ -118,6 +121,36 @@ import {
 } from "./abilities/triggers/spellCastTrigger";
 import { tappedTrigger } from "./abilities/triggers/tappedTrigger";
 import { abilityActivatedTrigger } from "./abilities/triggers/abilityActivatedTrigger";
+import {
+    drawTrigger,
+    type DrawTriggerScope,
+} from "./abilities/triggers/drawTrigger";
+import {
+    discardTrigger,
+    type DiscardTriggerScope,
+} from "./abilities/triggers/discardTrigger";
+import {
+    lifeLostTrigger,
+    type LifeLostTriggerScope,
+} from "./abilities/triggers/lifeLostTrigger";
+import { untapTrigger } from "./abilities/triggers/untapTrigger";
+import {
+    tokenCreatedTrigger,
+    type TokenCreatedScope,
+} from "./abilities/triggers/tokenCreatedTrigger";
+import {
+    cardsExiledTrigger,
+    type CardsExiledFromZone,
+    type CardsExiledScope,
+} from "./abilities/triggers/cardsExiledTrigger";
+import {
+    cardsPutIntoLibraryTrigger,
+    type CardsPutIntoLibraryScope,
+} from "./abilities/triggers/cardsPutIntoLibraryTrigger";
+import {
+    cardLeftGraveyardTrigger,
+    type CardLeftGraveyardScope,
+} from "./abilities/triggers/cardLeftGraveyardTrigger";
 import { cycledTrigger } from "./abilities/cycling";
 import { classLevelGainedTrigger } from "./abilities/classLevels";
 import {
@@ -582,7 +615,17 @@ export type TriggerHead =
           /** CR 120.3 — the damage source's characteristics, as the event
            *  snapshotted them (CR 603.10). */
           readonly sourceFilter?: DamageSourceFilter;
-          readonly recipient: "any" | "opponent" | "creature" | "player";
+          /** CR 120.3 — `player-or-planeswalker` is the modern combat
+           *  template; `permanent` is a permanent matching
+           *  `recipientFilter` (absent: any permanent). */
+          readonly recipient:
+              | "any"
+              | "opponent"
+              | "creature"
+              | "player"
+              | "player-or-planeswalker"
+              | "permanent";
+          readonly recipientFilter?: PermanentFilter;
           /** CR 510.2 — only combat damage fires it; absent = any damage. */
           readonly combat?: true;
           /** CR 510.2 + CR 603.2c — "whenever ONE OR MORE creatures you
@@ -665,7 +708,83 @@ export type TriggerHead =
           /** CR 707.10 — "whenever you cast or copy": a copy of a spell
            *  fires it too (`spellCastTrigger`'s `alsoOnCopy`). */
           readonly alsoOnCopy?: true;
-      };
+      }
+    /** CR 121.1 / 120.3 — "whenever [you / a player / an opponent] draws a
+     *  card": one firing per card drawn (`drawTrigger`). */
+    | { readonly kind: "card-drawn"; readonly scope: DrawTriggerScope }
+    /** CR 701.9 — "whenever [you / a player / an opponent] discards a card"
+     *  (`discardTrigger`); `oncePerEventBatch` is CR 603.2c's "one or more
+     *  cards", one firing per discard batch. */
+    | {
+          readonly kind: "card-discarded";
+          readonly scope: DiscardTriggerScope;
+          readonly oncePerEventBatch?: true;
+      }
+    /** CR 119.3 — "whenever [you / a player / an opponent] loses life"
+     *  (`lifeLostTrigger`): one firing per life-loss occurrence. */
+    | { readonly kind: "life-lost"; readonly scope: LifeLostTriggerScope }
+    /** CR 701.26b — untap: "whenever [this / a] <permanent> becomes untapped"
+     *  (`untapTrigger`): a permanent of `scope` matching `filter`. */
+    | {
+          readonly kind: "untapped";
+          readonly scope: PermanentScope;
+          readonly filter?: PermanentFilter;
+      }
+    /** CR 111.1 — "whenever [you / an opponent / a player] creates one or
+     *  more tokens" (`tokenCreatedTrigger`); `filter` narrows the tokens
+     *  ("a creature token"). */
+    | {
+          readonly kind: "tokens-created";
+          readonly scope: TokenCreatedScope;
+          readonly filter?: PermanentFilter;
+      }
+    /** CR 406.3 — "whenever one or more cards [you own] are put into exile
+     *  from <zones>" (`cardsExiledTrigger`). */
+    | {
+          readonly kind: "cards-exiled";
+          readonly scope: CardsExiledScope;
+          readonly fromZones: readonly CardsExiledFromZone[];
+      }
+    /** CR 401.1 — "whenever one or more cards are put into [your / an
+     *  opponent's / a] library" (`cardsPutIntoLibraryTrigger`). */
+    | {
+          readonly kind: "cards-put-into-library";
+          readonly scope: CardsPutIntoLibraryScope;
+      }
+    /** CR 404.1 — "whenever a [<type>] card leaves [your / an opponent's / a]
+     *  graveyard" (`cardLeftGraveyardTrigger`). */
+    | {
+          readonly kind: "card-left-graveyard";
+          readonly graveyard: CardLeftGraveyardScope;
+          readonly cardTypes?: readonly CardType[];
+      }
+    /** CR 602.2 — "whenever [you / an opponent] activates an ability of a
+     *  <permanent>" (`abilityActivatedTrigger`): the activated permanent of
+     *  `scope` matching `filter`; `loyaltyAbility` is CR 606's loyalty
+     *  abilities only. */
+    | {
+          readonly kind: "ability-activated";
+          readonly scope: PermanentScope;
+          readonly filter?: PermanentFilter;
+          readonly loyaltyAbility?: true;
+      }
+    /** CR 122.1 + CR 122.6 — "whenever one or more <counters> are put on
+     *  <a permanent>" (`counterAddedTrigger`): a permanent of `scope` matching
+     *  `filter`; `counterType` absent is any kind of counter; `placedBy: "you"`
+     *  is "whenever YOU put …", the event's placer being this ability's
+     *  controller. */
+    | {
+          readonly kind: "counter-added";
+          readonly scope: PermanentScope;
+          readonly counterType?: string;
+          readonly filter?: PermanentFilter;
+          readonly placedBy?: "you";
+      }
+    /** CR 603.8 — a state trigger over any state the descriptor's
+     *  `condition` names ("when there are no ice counters on this
+     *  permanent"): the condition IS the trigger, read at every state check
+     *  and again as the ability resolves (`stateTrigger`). */
+    | { readonly kind: "state" };
 
 /** The `damage-taken` head: one recipient shape per `damageTakenTrigger`
  *  target member, plus the dealer side the factory also narrows on. */
@@ -714,6 +833,10 @@ export interface TriggerDescriptor {
     readonly zone?: "graveyard" | "exile";
     /** CR 603.3d — announced as the trigger goes on the stack. */
     readonly targetRequirement?: TargetRequirement;
+    /** CR 603.3d + CR 601.2c — further target requirements announced beside
+     *  `targetRequirement` ("target creature and target player"). Entered
+     *  heads only (`enteredTrigger`). */
+    readonly additionalTargetRequirements?: readonly TargetRequirement[];
     /** CR 608.2b — "This ability still resolves if its target becomes
      *  illegal." Entered heads only (`resolveCompiledTrigger` refuses the
      *  rest). */
@@ -724,7 +847,8 @@ export interface TriggerDescriptor {
     /**
      * CR 700.2b / 603.3c — a MODAL trigger: the controller announces the mode
      * as the ability goes on the stack, and the mode supplies the target and
-     * the body. Entered heads only (`resolveCompiledTrigger` refuses the rest).
+     * the body. Entered, attacks and tapped heads — the factories that take
+     * modes (`resolveCompiledTrigger` refuses the rest).
      */
     readonly modes?: readonly AbilityMode[];
     /**
@@ -1330,10 +1454,30 @@ function resolveTriggerHead(
         throw new Error(
             `compiled trigger ${descriptor.id}: resolvesIfTargetsIllegal needs an entered head`
         );
-    if (descriptor.modes !== undefined && head.kind !== "entered")
+    // CR 700.2b — the factories that take modes: entered, attacks, tapped.
+    if (
+        descriptor.modes !== undefined &&
+        head.kind !== "entered" &&
+        head.kind !== "attacks" &&
+        head.kind !== "tapped"
+    )
         throw new Error(
-            `compiled trigger ${descriptor.id}: modes need an entered head`
+            `compiled trigger ${descriptor.id}: modes need an entered, attacks or tapped head`
         );
+    if (
+        descriptor.additionalTargetRequirements !== undefined &&
+        head.kind !== "entered"
+    )
+        throw new Error(
+            `compiled trigger ${descriptor.id}: additionalTargetRequirements need an entered head`
+        );
+    refuseUnplacedFields(descriptor);
+    // CR 700.2b — the chosen mode carries the body, so the ability-level
+    // script is dropped beside `modes`.
+    const modal =
+        descriptor.modes !== undefined
+            ? { effects: undefined, modes: descriptor.modes.slice() }
+            : {};
     const common = {
         id: descriptor.id,
         oracleText: descriptor.oracleText,
@@ -1348,10 +1492,12 @@ function resolveTriggerHead(
         case "entered":
             return enteredTrigger({
                 ...common,
-                // CR 700.2b — the chosen mode carries the body, so the
-                // ability-level script is dropped beside `modes`.
-                ...(descriptor.modes !== undefined
-                    ? { effects: undefined, modes: descriptor.modes.slice() }
+                ...modal,
+                ...(descriptor.additionalTargetRequirements !== undefined
+                    ? {
+                          additionalTargetRequirements:
+                              descriptor.additionalTargetRequirements.slice(),
+                      }
                     : {}),
                 ...(descriptor.resolvesIfTargetsIllegal
                     ? { resolvesIfTargetsIllegal: true }
@@ -1568,6 +1714,7 @@ function resolveTriggerHead(
             // harness compares it against (`oracle/gold.ts`).
             return attacksTrigger({
                 ...common,
+                ...modal,
                 scope: head.scope ?? "self",
                 ...(head.scope !== undefined &&
                 head.scope !== "self" &&
@@ -1602,7 +1749,8 @@ function resolveTriggerHead(
                 isCombat: true,
                 target: { kind: "player", player: { relation: "any" } },
             });
-        case "damage-dealt":
+        case "damage-dealt": {
+            const target = damageDealtTarget(head);
             return damageDealtTrigger({
                 ...common,
                 source: head.source,
@@ -1613,29 +1761,9 @@ function resolveTriggerHead(
                 ...(head.oncePerEventBatch === true
                     ? { oncePerEventBatch: true }
                     : {}),
-                ...(head.recipient === "opponent"
-                    ? {
-                          target: {
-                              kind: "player" as const,
-                              player: { relation: "opponent" as const },
-                          },
-                      }
-                    : head.recipient === "player"
-                      ? {
-                            target: {
-                                kind: "player" as const,
-                                player: { relation: "any" as const },
-                            },
-                        }
-                      : head.recipient === "creature"
-                        ? {
-                              target: {
-                                  kind: "permanent" as const,
-                                  filter: CREATURE_FILTER,
-                              },
-                          }
-                        : {}),
+                ...(target !== undefined ? { target } : {}),
             });
+        }
         case "damage-taken":
             return damageTakenTrigger({
                 ...common,
@@ -1664,6 +1792,7 @@ function resolveTriggerHead(
         case "tapped":
             return tappedTrigger({
                 ...common,
+                ...modal,
                 scope: head.scope,
                 ...(head.filter !== undefined ? { filter: head.filter } : {}),
             });
@@ -1770,6 +1899,107 @@ function resolveTriggerHead(
                     (gating as { condition?: SpellCastCondition }).condition
                 ),
             });
+        case "card-drawn":
+            return drawTrigger({ ...common, scope: head.scope });
+        case "card-discarded":
+            return discardTrigger({
+                ...common,
+                scope: head.scope,
+                ...(head.oncePerEventBatch === true
+                    ? { oncePerEventBatch: true }
+                    : {}),
+            });
+        case "life-lost":
+            return lifeLostTrigger({ ...common, scope: head.scope });
+        case "untapped":
+            return untapTrigger({
+                ...common,
+                scope: head.scope,
+                ...(head.filter !== undefined ? { filter: head.filter } : {}),
+            });
+        case "tokens-created":
+            return tokenCreatedTrigger({
+                ...common,
+                scope: head.scope,
+                ...(head.filter !== undefined ? { filter: head.filter } : {}),
+            });
+        case "cards-exiled":
+            return cardsExiledTrigger({
+                ...common,
+                scope: head.scope,
+                fromZones: head.fromZones.slice(),
+            });
+        case "cards-put-into-library":
+            return cardsPutIntoLibraryTrigger({
+                id: common.id,
+                oracleText: common.oracleText,
+                scope: head.scope,
+                effects: common.effects,
+            });
+        case "card-left-graveyard":
+            return cardLeftGraveyardTrigger({
+                id: common.id,
+                oracleText: common.oracleText,
+                graveyard: head.graveyard,
+                ...(head.cardTypes !== undefined
+                    ? { cardTypes: head.cardTypes.slice() }
+                    : {}),
+                effects: common.effects,
+            });
+        case "ability-activated":
+            return abilityActivatedTrigger({
+                ...common,
+                scope: head.scope,
+                ...(head.filter !== undefined ? { filter: head.filter } : {}),
+                ...(head.loyaltyAbility === true
+                    ? { loyaltyAbility: true }
+                    : {}),
+            });
+        case "counter-added": {
+            // CR 122.6 — "you put": the event's placer is this ability's
+            // controller, ANDed with any printed condition.
+            const printed = (gating as { condition?: CounterAddedCondition })
+                .condition;
+            return counterAddedTrigger({
+                ...common,
+                scope: head.scope,
+                ...(head.counterType !== undefined
+                    ? { counterType: head.counterType }
+                    : {}),
+                ...(head.filter !== undefined ? { filter: head.filter } : {}),
+                ...(head.placedBy === "you"
+                    ? {
+                          condition: (
+                              event: CounterAddedEvent,
+                              self: PermanentView,
+                              state?: TriggerStateView
+                          ) =>
+                              event.placedBy === self.controllerId &&
+                              (printed === undefined ||
+                                  printed(event, self, state)),
+                      }
+                    : {}),
+            });
+        }
+        case "state": {
+            // CR 603.8 — the descriptor's condition IS the state: read at
+            // every state check, and `stateTrigger` re-checks it as the
+            // ability resolves.
+            const stateCondition = descriptor.condition;
+            if (stateCondition === undefined)
+                throw new Error(
+                    `compiled trigger ${descriptor.id}: a state head needs the condition that is its state (CR 603.8)`
+                );
+            return stateTrigger({
+                id: common.id,
+                oracleText: common.oracleText,
+                condition: (self, state) =>
+                    conditionHolds(stateCondition, STATE_CHECK, self, state),
+                ...(body?.resolve !== undefined
+                    ? { resolve: body.resolve as (ctx: SpellContext) => void }
+                    : { effects: common.effects }),
+            });
+        }
         default: {
             const never: never = head;
             throw new Error(
@@ -1801,6 +2031,76 @@ function damageTakenTarget(head: DamageTakenHead): DamageTakenTargetSpec {
                 : { kind: "permanent" };
         case "player":
             return { kind: "player", player: head.player };
+    }
+}
+
+/** CR 603.8 — the probe a state trigger's condition is read against. */
+const STATE_CHECK: GameEvent = { type: "STATE_CHECK" };
+
+/**
+ * The heads whose factory takes no target requirement, and the heads whose
+ * factory takes no CR 603.4 condition (no resolution-time re-check, or no
+ * condition at all): a field one of them was given would be dropped without
+ * a word, so the expansion refuses it instead.
+ */
+const UNTARGETED_HEADS: ReadonlySet<TriggerHead["kind"]> = new Set([
+    "card-drawn",
+    "card-discarded",
+    "life-lost",
+    "untapped",
+    "tokens-created",
+    "cards-exiled",
+    "cards-put-into-library",
+    "card-left-graveyard",
+    "counter-added",
+    "state",
+]);
+const UNCONDITIONED_HEADS: ReadonlySet<TriggerHead["kind"]> = new Set([
+    "cards-put-into-library",
+    "card-left-graveyard",
+]);
+
+function refuseUnplacedFields(descriptor: TriggerDescriptor): void {
+    const kind = descriptor.head.kind;
+    if (
+        descriptor.targetRequirement !== undefined &&
+        UNTARGETED_HEADS.has(kind)
+    )
+        throw new Error(
+            `compiled trigger ${descriptor.id}: a ${kind} head's factory announces no target (CR 603.3d)`
+        );
+    if (descriptor.condition !== undefined && UNCONDITIONED_HEADS.has(kind))
+        throw new Error(
+            `compiled trigger ${descriptor.id}: a ${kind} head's factory re-checks no condition as it resolves (CR 603.4)`
+        );
+}
+
+/**
+ * CR 120.3 — the recipient a `damage-dealt` head names, as the factory's
+ * target spec; `any` is no narrowing at all.
+ */
+function damageDealtTarget(
+    head: Extract<TriggerHead, { kind: "damage-dealt" }>
+): DamageDealtTargetSpec | undefined {
+    if (head.recipientFilter !== undefined && head.recipient !== "permanent")
+        throw new Error(
+            `damage-dealt head: a recipientFilter narrows a permanent recipient only, never ${head.recipient}`
+        );
+    switch (head.recipient) {
+        case "any":
+            return undefined;
+        case "opponent":
+            return { kind: "player", player: { relation: "opponent" } };
+        case "player":
+            return { kind: "player", player: { relation: "any" } };
+        case "creature":
+            return { kind: "permanent", filter: CREATURE_FILTER };
+        case "player-or-planeswalker":
+            return { kind: "player-or-planeswalker" };
+        case "permanent":
+            return head.recipientFilter !== undefined
+                ? { kind: "permanent", filter: head.recipientFilter }
+                : { kind: "permanent" };
     }
 }
 

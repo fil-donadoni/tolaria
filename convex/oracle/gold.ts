@@ -1083,6 +1083,17 @@ const TRIGGER_HEAD_EVENT: Record<TriggerHead["kind"], GameEventType> = {
     phase: "PHASE_BEGIN",
     "spell-cast": "SPELL_CAST",
     "class-level-gained": "LEVEL_GAINED",
+    "card-drawn": "CARD_DRAWN",
+    "card-discarded": "CARD_DISCARDED",
+    "life-lost": "LIFE_LOST",
+    untapped: "PERMANENT_UNTAPPED",
+    "tokens-created": "TOKENS_CREATED",
+    "cards-exiled": "CARDS_EXILED",
+    "cards-put-into-library": "CARDS_PUT_INTO_LIBRARY",
+    "card-left-graveyard": "CARD_LEFT_GRAVEYARD",
+    "ability-activated": "ABILITY_ACTIVATED",
+    "counter-added": "COUNTER_ADDED",
+    state: "STATE_CHECK",
 };
 
 /** `TriggeredAbility.event` normalised to an array — CR 603.2 lets one Oracle

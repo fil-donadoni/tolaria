@@ -23,6 +23,7 @@
 
 import type {
     CardDiscardedEvent,
+    EffectOp,
     GameEvent,
     PermanentView,
     SpellContext,
@@ -55,13 +56,18 @@ export interface DiscardTriggerArgs {
     ) => boolean;
     /** Resolution effect. Receives the typed event, the id of the player who
      *  discarded (resolved from scope), and the discarded card's instance id
-     *  (now in that player's graveyard). */
-    resolve: (
+     *  (now in that player's graveyard). Mutually exclusive with `effects`. */
+    resolve?: (
         ctx: SpellContext,
         event: CardDiscardedEvent,
         discardingPlayerId: string,
         discardedCardInstanceId: string
     ) => void;
+    /** Effect Script (ADR 0045) — the declarative body. It reads the
+     *  firing event only through `CARD_DISCARDED`'s event-field rows
+     *  (`eventFields.ts`: the discarded card); `"controller"` is the
+     *  source's controller. Mutually exclusive with `resolve`. */
+    effects?: EffectOp[];
     /** CR 603.2c — "whenever you discard ONE OR MORE cards": when a single
      *  action discards N cards (a cleanup-step hand-size discard, Bog Down),
      *  the engine emits N CARD_DISCARDED events into one `collectTriggers`
@@ -110,10 +116,19 @@ export function discardTrigger(args: DiscardTriggerArgs): TriggeredAbility {
             }
             return true;
         },
-        resolve: (ctx, event) => {
-            if (event.type !== "CARD_DISCARDED") return;
-            args.resolve(ctx, event, event.playerId, event.cardInstanceId);
-        },
+        ...(args.effects
+            ? { effects: args.effects }
+            : {
+                  resolve: (ctx: SpellContext, event: GameEvent) => {
+                      if (event.type !== "CARD_DISCARDED") return;
+                      args.resolve!(
+                          ctx,
+                          event,
+                          event.playerId,
+                          event.cardInstanceId
+                      );
+                  },
+              }),
         ...(args.oncePerEventBatch ? { oncePerEventBatch: true } : {}),
     };
 

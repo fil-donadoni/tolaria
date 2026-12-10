@@ -71,6 +71,17 @@ const HEAD_KINDS: Record<TriggerHead["kind"], true> = {
     "class-level-gained": true,
     phase: true,
     "spell-cast": true,
+    "card-drawn": true,
+    "card-discarded": true,
+    "life-lost": true,
+    untapped: true,
+    "tokens-created": true,
+    "cards-exiled": true,
+    "cards-put-into-library": true,
+    "card-left-graveyard": true,
+    "ability-activated": true,
+    "counter-added": true,
+    state: true,
 };
 
 describe("trigger factory table (ADR 0182 §3)", () => {
