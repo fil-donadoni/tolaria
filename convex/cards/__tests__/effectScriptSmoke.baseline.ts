@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** The most rows this file may hold. Lowered as rows leave, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 552;
+export const UNGUARDED_SMOKE_SITES_CEILING = 551;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang\'s Iceberg (720fbd87-b1c1-4b3b-97a1-46b943b115e3) ability "aangs-iceberg-return"',
@@ -214,7 +214,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Gaea's Balance (f1ffc5f8-ff1c-4733-b046-8679fa16371b)",
     "Gaea's Blessing (ee83d511-57e0-40fb-a4db-62f6c2c39888)",
     'Gaea\'s Blessing (ee83d511-57e0-40fb-a4db-62f6c2c39888) ability "gaeas-blessing-mill-shuffle"',
-    "Galvanic Blast (f5881bbc-8600-464d-9dcd-5a7780918d1d)",
     "Galvanic Relay (06373318-e548-4664-b227-17e3b6fd0a88)",
     'Gangrenous Zombies (08be4d83-99be-4360-90f1-104dee1c3c2f) ability "gangrenous-zombies-blast"',
     'Garruk Wildspeaker (ca6f13a2-9243-4ce9-9f71-bed74355b781) ability "garruk-wildspeaker-minus4"',
