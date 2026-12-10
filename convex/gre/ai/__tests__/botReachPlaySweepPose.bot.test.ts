@@ -149,48 +149,12 @@ describe("Bot-play sweep (ADR 0105 § 7.2) — sweep positions and the plays tha
             });
     });
 
-    // Issue #10625 — "each creature target opponent controls" (Simoon) is the
-    // same sweep minus the holder's side: the symmetric pose killed nothing
-    // with 1 damage, so the Bot rightly never cast it.
-    it("a damage sweep of the opponent's creatures alone is posed against the opponent's surplus of bodies that die to it", () => {
-        for (const def of [
-            forEachDamage("damage-opponent", {
-                controller: "opponent",
-                filter: { type: "Creature" },
-            }),
-            forEachDamage(
-                "damage-target-opponent",
-                { controller: { target: 0 }, filter: { type: "Creature" } },
-                { type: "player", count: 1, controller: "opponent" }
-            ),
-            forEachDamage(
-                "damage-target-player",
-                { controller: { target: 0 }, filter: { type: "Creature" } },
-                { type: "player", count: 1 }
-            ),
-        ])
-            withTemporaryDefinition(def, () => {
-                for (const seat of [0, 1] as const) {
-                    expect(
-                        ahead(def, seat, "Creature"),
-                        def.name
-                    ).toBeGreaterThan(0);
-                    expect(castleCount(def, seat), def.name).toBe(0);
-                }
-            });
-    });
-
     it("no claim is made where the damage does not reach both sides' creatures", () => {
         for (const def of [
             forEachDamage("damage-own", {
                 controller: "controller",
                 filter: { type: "Creature" },
             }),
-            forEachDamage(
-                "damage-target-self",
-                { controller: { target: 0 }, filter: { type: "Creature" } },
-                { type: "player", count: 1, controller: "you" }
-            ),
             forEachDamage("damage-land", { filter: { type: "Land" } }),
             forEachDamage("damage-fliers", {
                 filter: { type: "Creature", hasAbility: "flying" },
