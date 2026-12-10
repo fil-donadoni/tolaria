@@ -600,8 +600,8 @@ describe("host and this-or-another subjects — refused neighbours (ADR 0105 § 
 });
 
 describe("this or another — the printed source (CR 201.5)", () => {
-    const EIDOLON = GOLDENS.find(([, c]) => c.name === "Eidolon of Blossoms")!;
-    const AUGUR = GOLDENS.find(([, c]) => c.name === "Undead Augur")!;
+    const EIDOLON = GOLDENS.find(([, c]) => c?.name === "Eidolon of Blossoms")!;
+    const AUGUR = GOLDENS.find(([, c]) => c?.name === "Undead Augur")!;
 
     it("refuses a card that is none of the card type the subject names", () => {
         const outcome = compileCard(
