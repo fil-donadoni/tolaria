@@ -2560,6 +2560,24 @@ const OVERLAY_SPECIMENS: readonly DialogSpecimen[] = [
             check: "reachable",
         },
     },
+    {
+        // Issue #12184: the global card search, opened by Mod + K or the nav
+        // search icon — a keyboard shortcut the walk does not press.
+        slug: "card-search",
+        module: "cards/card-search-overlay.tsx",
+        label: "Card search",
+        layer: "[role=dialog]",
+        layerAssert: {
+            label: "dialog: Card search",
+            locator: { role: "dialog", name: "Search cards" },
+            check: "visible",
+        },
+        entry: {
+            label: "field: Search cards",
+            locator: { role: "combobox", name: "Search cards" },
+            check: "reachable",
+        },
+    },
 ];
 
 /**

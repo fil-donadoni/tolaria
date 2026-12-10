@@ -290,6 +290,7 @@ export function globalReason(path: string): string | null {
  */
 export const SHELL_DEFERRED_OVERLAYS: readonly string[] = [
     "src/components/bug-report/bug-report-dialog.tsx",
+    "src/components/cards/card-search-overlay.tsx",
 ];
 
 /**

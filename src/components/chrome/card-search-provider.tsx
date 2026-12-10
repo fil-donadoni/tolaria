@@ -65,14 +65,13 @@ export default function CardSearchProvider({
     }, [enabled, visible, request]);
 
     const search = useCallback(
-        async (query: string) => {
+        (search: Record<string, unknown>) => {
             setOpen(false);
-            const { cardSearchTarget } = await import("~/lib/cardSearchTarget");
             // The builder's route types only `?format=`; the filter keys ride
             // the same search object the builder itself writes.
             void navigate({
                 to: "/decks/create",
-                search: cardSearchTarget(query) as never,
+                search: search as never,
             });
         },
         [navigate]

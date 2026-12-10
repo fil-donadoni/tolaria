@@ -5,6 +5,7 @@ import { CloseButton } from "~/components/ui/close-button";
 import { Keycap } from "~/components/ui/keycap";
 import { HOTKEYS } from "~/lib/hotkeys";
 import { isTextActive } from "~/components/lobby/deck-builder/useCardSearch";
+import { cardSearchTarget } from "~/lib/cardSearchTarget";
 import CardSearchPreview from "./card-search-preview";
 import CardSearchInput from "./card-search-input";
 
@@ -24,8 +25,8 @@ export default function CardSearchOverlay({
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    /** Navigate to the deck builder on this query. */
-    onSearch: (query: string) => void;
+    /** Open the deck builder on this URL search (`encodeFilters`' own). */
+    onSearch: (search: Record<string, unknown>) => void;
 }) {
     const [query, setQuery] = useState("");
     const active = isTextActive(query);
@@ -60,8 +61,8 @@ export default function CardSearchOverlay({
                 </div>
                 <CardSearchPreview
                     query={query}
-                    onSearch={() => active && onSearch(query)}
-                    onPick={(name) => onSearch(`"${name}"`)}
+                    onSearch={() => active && onSearch(cardSearchTarget(query))}
+                    onPick={(name) => onSearch(cardSearchTarget(`"${name}"`))}
                 />
                 <div className="flex items-center justify-between gap-2 border-t border-border-subtle px-3 py-2 text-xs text-text-muted">
                     <span>Search cards from any page</span>
