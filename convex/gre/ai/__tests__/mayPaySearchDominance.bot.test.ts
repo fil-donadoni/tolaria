@@ -115,7 +115,7 @@ const TUTOR_THEN_LIFE = register("test-12179-tutor-then-life", [
 const TUTOR_OR_DRAW = register("test-12179-tutor-or-draw", [
     ifMay(
         [SEARCH, moveFound("hand"), SHUFFLE],
-        [{ op: "draw", player: "controller", amount: 1 } as EffectOp]
+        [{ op: "draw", player: "controller", count: 1 } as EffectOp]
     ),
 ]);
 
