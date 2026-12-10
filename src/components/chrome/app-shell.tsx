@@ -32,6 +32,7 @@ import AppContextBar from "./app-context-bar";
 import AppReturnBanner from "./app-return-banner";
 import RouteOutlet from "./route-outlet";
 import ContextBarSlotProvider from "./context-bar-slot-provider";
+import CardSearchProvider from "./card-search-provider";
 
 export default function AppShell() {
     const pathname = useRouterState({
@@ -77,33 +78,34 @@ export default function AppShell() {
         // root, which is what `min-h-0` further down needs to have any effect
         // at all.
         <ContextBarSlotProvider>
-            <div className="flex h-dvh flex-col bg-surface-base text-text">
-                {showsTopBar && (
-                    // No vertical padding at all (it used to be `pt-6`, 24px of
-                    // the measured 112px band): the band IS the bar's own height,
-                    // which is what lets `SHELL_BROWSE_BAND_PX` be one number
-                    // rather than a sum nobody can check.
-                    <div className="relative z-20 mx-auto w-full max-w-6xl shrink-0 px-4 short-viewport:px-2">
-                        <AppHeader
-                            gameBadge={gameBadge}
-                            limitedBadge={limitedBadge}
-                        />
-                    </div>
-                )}
-                {showsContextBar && (
-                    <div className="relative z-20 shrink-0">
-                        <AppContextBar
-                            title={chrome.title}
-                            exitTo={chrome.exitTo}
-                        />
-                    </div>
-                )}
-                {showsBanner && (
-                    <div className="relative z-20 shrink-0">
-                        <AppReturnBanner session={session} />
-                    </div>
-                )}
-                {/* `min-h-0` (issue #2056 defect 3): without it this flex item
+            <CardSearchProvider>
+                <div className="flex h-dvh flex-col bg-surface-base text-text">
+                    {showsTopBar && (
+                        // No vertical padding at all (it used to be `pt-6`, 24px of
+                        // the measured 112px band): the band IS the bar's own height,
+                        // which is what lets `SHELL_BROWSE_BAND_PX` be one number
+                        // rather than a sum nobody can check.
+                        <div className="relative z-20 mx-auto w-full max-w-6xl shrink-0 px-4 short-viewport:px-2">
+                            <AppHeader
+                                gameBadge={gameBadge}
+                                limitedBadge={limitedBadge}
+                            />
+                        </div>
+                    )}
+                    {showsContextBar && (
+                        <div className="relative z-20 shrink-0">
+                            <AppContextBar
+                                title={chrome.title}
+                                exitTo={chrome.exitTo}
+                            />
+                        </div>
+                    )}
+                    {showsBanner && (
+                        <div className="relative z-20 shrink-0">
+                            <AppReturnBanner session={session} />
+                        </div>
+                    )}
+                    {/* `min-h-0` (issue #2056 defect 3): without it this flex item
                 defaults to `min-height: auto`, which refuses to shrink below
                 its content's natural size — so a page rendering more than
                 the remaining viewport height (e.g. the deckbuilder's own
@@ -123,24 +125,25 @@ export default function AppShell() {
                 without ever needing this fallback scrollbar — it only engages
                 if something upstream miscalculates, containing the overflow
                 to `<main>` instead of blowing out the whole document again. */}
-                <main className="flex flex-1 min-h-0 flex-col overflow-y-auto">
-                    <RouteOutlet />
-                </main>
-                {showsBottomNav && (
-                    // Wrapped, like every other band: the `shrink-0` that keeps a
-                    // band out of the flex squeeze lives on the SHELL's element,
-                    // never inside the component, so `deriveShellModel` can read
-                    // all four bands off the same kind of node and
-                    // `app-shell-scroll-contract` can mock the component without
-                    // mocking away the contract.
-                    <div className="relative z-20 shrink-0">
-                        <AppBottomNav
-                            gameBadge={gameBadge}
-                            limitedBadge={limitedBadge}
-                        />
-                    </div>
-                )}
-            </div>
+                    <main className="flex flex-1 min-h-0 flex-col overflow-y-auto">
+                        <RouteOutlet />
+                    </main>
+                    {showsBottomNav && (
+                        // Wrapped, like every other band: the `shrink-0` that keeps a
+                        // band out of the flex squeeze lives on the SHELL's element,
+                        // never inside the component, so `deriveShellModel` can read
+                        // all four bands off the same kind of node and
+                        // `app-shell-scroll-contract` can mock the component without
+                        // mocking away the contract.
+                        <div className="relative z-20 shrink-0">
+                            <AppBottomNav
+                                gameBadge={gameBadge}
+                                limitedBadge={limitedBadge}
+                            />
+                        </div>
+                    )}
+                </div>
+            </CardSearchProvider>
         </ContextBarSlotProvider>
     );
 }

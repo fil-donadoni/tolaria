@@ -6,6 +6,8 @@
 // bar's inline text link wants. One component per file, per the repo rule.
 import { Link } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
+import { cn } from "~/lib/utils";
+import { BOTTOM_NAV_ITEM_CLASS } from "./bottom-nav-item-class";
 
 export default function AppBottomNavItem({
     to,
@@ -26,7 +28,7 @@ export default function AppBottomNavItem({
         <Link
             to={to}
             activeOptions={{ exact }}
-            className="relative flex min-h-[var(--control-h-coarse)] flex-1 flex-col items-center justify-center gap-0.5 rounded-sm text-text-muted transition-colors hover:text-parchment"
+            className={cn(BOTTOM_NAV_ITEM_CLASS, "relative")}
             activeProps={{
                 className: "text-accent-strong",
                 "aria-current": "page",

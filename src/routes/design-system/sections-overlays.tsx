@@ -33,6 +33,7 @@ import InspectOverlay from "~/components/editing/inspect-overlay";
 import ScenarioActiveGameDialog from "~/components/admin/scenario-active-game-dialog";
 import LimitedStartUnseatedDialog from "~/components/limited/limited-start-unseated-dialog";
 import MulliganPrompt from "~/components/board/mulligan-prompt";
+import CardSearchOverlay from "~/components/cards/card-search-overlay";
 import { Section } from "./lib";
 import { GAME_ID, ME, OPP, PRINT, card } from "./specimen-fixtures";
 import OverlaySpecimens, { type OverlaySpecimen } from "./overlay-specimens";
@@ -186,6 +187,22 @@ const SPECIMENS: readonly OverlaySpecimen[] = [
             />
         ),
     },
+    {
+        // The global card search (issue #12184): opened by Mod + K or the nav
+        // search icon, over every page but the game.
+        slug: "card-search",
+        label: "Card search",
+        file: "cards/card-search-overlay.tsx",
+        render: (close) => (
+            <CardSearchOverlay
+                open
+                onOpenChange={(next) => {
+                    if (!next) close();
+                }}
+                onSearch={close}
+            />
+        ),
+    },
 ];
 
 export function OverlaysSection() {
@@ -199,8 +216,9 @@ export function OverlaysSection() {
                     The overlays that belong to no one page — the legal
                     disclaimer, the bug-report form, the Inspect overlay, the
                     Scenarios page&apos;s active-game confirm, the Limited
-                    unseated-Start confirm and the opening-hand scene — mounted
-                    from fixture props (issue #4423). One at a time, as § 16:
+                    unseated-Start confirm, the opening-hand scene and the card
+                    search — mounted from fixture props (issue #4423). One at a
+                    time, as § 16:
                     <code>check:ui</code> walks one <code>dlg-*</code> surface
                     per opener.
                 </>
