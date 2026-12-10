@@ -207,18 +207,28 @@ const STATIC_DISPLAY_KEYS: ReadonlySet<string> = new Set(["label"]);
 /**
  * How a projection reads a triggered ability's firing test (ADR 0182 §2).
  *
- * `heads: true` — an ability that carries its Trigger Head (and condition)
- * is compared by them: every function on it but `resolve` was DERIVED from
- * that data by the expander, so the head stands for `matches` and for the
- * condition closures, and two abilities differing only in scope differ here.
- * An ability with no head keeps its closures, rendered as the sentinel.
+ * Whatever the options, a FACTORY-BUILT ability — one carrying the
+ * `factoryHead` its trigger factory stamps (`withFactoryHead`) — is compared
+ * by that record: every function the factory put on it but `resolve`
+ * (`matches`, the `condition` / `interveningIf` wrappers, a `gate`'s
+ * `onSelf`) was built from it, so the record stands for them, and two
+ * factory calls differing only in scope differ here. A function the AUTHOR
+ * passed the factory (a `condition`, a narrowing predicate) stays inside the
+ * record, rendered as the sentinel. Before the record existed, every such
+ * ability projected a `matches` sentinel, so any difference on a card with a
+ * factory-built trigger read as `incomparable`, never as `mismatch`.
  *
- * `heads: false` (the default) — the head and condition are dropped and the
- * closures kept, which is the projection as it stood before abilities kept
- * their heads. `roundTripCard` takes it when the HAND-WRITTEN side carries no
- * head at all: its triggers are factory calls whose closures render as the
- * sentinel, so comparing the compiled twin's heads against them would report
- * an authoring form as a behavioural difference.
+ * `heads: true` — an ability that carries its Trigger Head (and condition)
+ * is compared by them as well: the factory's arguments, its function ones
+ * included, were DERIVED from that data by the expander, so the head stands
+ * for them. An ability with no head and no `factoryHead` (a raw `matches` in
+ * a card file) keeps its closures, rendered as the sentinel.
+ *
+ * `heads: false` (the default) — the head and condition are dropped, which is
+ * the projection as it stood before abilities kept their heads.
+ * `roundTripCard` takes it when the HAND-WRITTEN side carries no head at all:
+ * its triggers are factory calls, compared through `factoryHead` on both
+ * sides, and the twin's heads have no counterpart to be compared against.
  */
 export interface ProjectionOptions {
     readonly heads?: boolean;
@@ -228,6 +238,14 @@ export interface ProjectionOptions {
  *  definition holds with a `matches` function or a kept head beside one. */
 function isTriggeredAbilityRecord(record: Record<string, unknown>): boolean {
     return typeof record.matches === "function";
+}
+
+/** `record` without its function-valued keys. */
+function withoutFunctions(record: unknown): unknown {
+    if (record === null || typeof record !== "object") return record;
+    return Object.fromEntries(
+        Object.entries(record).filter(([, v]) => typeof v !== "function")
+    );
 }
 
 /**
@@ -243,14 +261,27 @@ function foldTriggerHeads(value: unknown, heads: boolean): unknown {
     const record = value as Record<string, unknown>;
     const ability = isTriggeredAbilityRecord(record);
     const headed = ability && heads && record.head !== undefined;
+    const factoryBuilt = ability && record.factoryHead !== undefined;
     const out: Record<string, unknown> = {};
     for (const [key, inner] of Object.entries(record)) {
         if (ability && !heads && (key === "head" || key === "headCondition"))
             continue;
         // ADR 0182 §4 — `resolve` is the one declared escape a head does not
-        // describe; every other function here was built from the head.
-        if (headed && typeof inner === "function" && key !== "resolve")
+        // describe; every other function here was built from the head or
+        // from the factory's arguments.
+        if (
+            (headed || factoryBuilt) &&
+            typeof inner === "function" &&
+            key !== "resolve"
+        )
             continue;
+        if (
+            (factoryBuilt && key === "gate") ||
+            (headed && key === "factoryHead")
+        ) {
+            out[key] = foldTriggerHeads(withoutFunctions(inner), heads);
+            continue;
+        }
         out[key] =
             typeof inner === "function"
                 ? inner

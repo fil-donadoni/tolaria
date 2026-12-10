@@ -435,11 +435,58 @@ export function withTriggerGate<T extends TriggeredAbility>(
         conditionOnSelf?: (self: PermanentView) => boolean;
     }
 ): T {
+    withFactoryHead(ability, args);
     if (args.conditionOnSelf !== undefined) {
         ability.gate = { onSelf: args.conditionOnSelf };
     } else if (args.condition !== undefined) {
         ability.gate = UNDECIDABLE_TRIGGER_GATE;
     }
+    return ability;
+}
+
+/** The factory arguments that are the ability's BODY or identity, each
+ *  already on the built ability (`resolve` as the factory's wrapper around
+ *  it) and compared there by every reader — so {@link withFactoryHead} leaves
+ *  them out. */
+const FACTORY_HEAD_OMITTED_KEYS: ReadonlySet<string> = new Set([
+    "id",
+    "oracleText",
+    "resolve",
+    "effects",
+    "aiEffects",
+    "modes",
+    "targetRequirement",
+    "additionalTargetRequirements",
+]);
+
+/** ADR 0182 §2 — stamps the built ability with the head its factory was
+ *  GIVEN: every argument (scope, filter, zone, counter type, …) the factory
+ *  closes over in `matches` and otherwise drops. A function argument — a
+ *  `condition`, an `interveningIf`, a narrowing predicate — is kept as the
+ *  function: it is part of what `matches` was built from, and a reader that
+ *  cannot compare it must see that it is there. The body keys above are left
+ *  out, being on the ability already.
+ *
+ *  So every function the factory put on the ability other than `resolve` is
+ *  DERIVED from this record, and a reader that is not the engine — the gold
+ *  comparison (`convex/oracle/gold.ts`), where two `matches` closures render
+ *  as one sentinel whatever scope they test — reads it in their place. The
+ *  engine never reads it: `event` and `matches` stay the trigger scan's
+ *  authority. Called by
+ *  {@link withTriggerGate}, which every condition-taking factory routes its
+ *  return through, and directly by the few factories that take no condition. */
+export function withFactoryHead<T extends TriggeredAbility>(
+    ability: T,
+    args: object
+): T {
+    const head: Record<string, unknown> = {};
+    const entries = Object.entries(args);
+    for (let i = 0; i < entries.length; i++) {
+        const [key, value] = entries[i];
+        if (value === undefined || FACTORY_HEAD_OMITTED_KEYS.has(key)) continue;
+        head[key] = value;
+    }
+    ability.factoryHead = head;
     return ability;
 }
 

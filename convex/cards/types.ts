@@ -15178,6 +15178,14 @@ export interface TriggeredAbility {
      *  closures (or the factory's self gate) are derived from it. Absent when
      *  the descriptor carried none. Never consulted by the engine. */
     headCondition?: TriggerCondition;
+    /** ADR 0182 §2 — the data arguments the trigger factory that built this
+     *  ability was GIVEN (scope, filter, zone, …), stamped by
+     *  `withFactoryHead` (`cards/abilities/triggers/shared.ts`). Every
+     *  factory-built ability carries one, hand-written or expanded from a
+     *  descriptor, so a non-engine reader (the gold comparison) can tell two
+     *  `matches` closures apart by what they close over. Never consulted by
+     *  the engine. Absent on an ability no factory built. */
+    factoryHead?: Readonly<Record<string, unknown>>;
     /** CR 603.4 check-time gate, restated for non-engine readers — see
      *  {@link TriggerGate}. Set by the trigger factories whenever the author
      *  supplied a `condition` / `conditionOnSelf`; absent means "this ability
