@@ -41,9 +41,14 @@ export const DIFFICULTIES: readonly Difficulty[] = [
  *
  *  EARLY STOP: no preset needs a `minIterations` field — the
  *  settle rule defaults to active (`minIterations` unset ⇒ 0) and stops a
- *  search early only once the root pick is provably settled. That is what
- *  makes an obvious decision cost ~0s while a contested one still runs to the
- *  ceiling, without any preset change. `medium.timeMs` STAYS 1500: raising it
+ *  search early only once the root pick is provably settled. Under a preset's
+ *  `timeMs` the iterations it counts as still to come are the smaller of the
+ *  `iterations` remainder and what the clock still allows at the search's
+ *  measured rate (`clockAwareRemaining`, issue #11993): a preset whose clock
+ *  ends the search long before its `iterations` (every `expert` search in the
+ *  field) still lets a settled decision close before the cap. That is what
+ *  makes an obvious decision close early while a contested one still runs to
+ *  the ceiling, without any preset change. `medium.timeMs` STAYS 1500: raising it
  *  (e.g. to 3000) is licensed only by a ladder verdict showing the extra
  *  iterations pay on rich decisions at the same iteration budget, which does
  *  not exist yet.
