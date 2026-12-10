@@ -55,6 +55,10 @@ export type SyntheticProvenance = {
     plan: string;
     /** Whether the Bot's own move in the game is among the model's. */
     botAgrees: boolean;
+    /** Set when the entry came in through a hole (ADR 0187 Amendment IV):
+     *  the move kind the store held no entry of, admitted outside the Judge
+     *  gate's classes. Absent when the class itself is admitted. */
+    holeKind?: string;
 };
 
 /** The model's answer to one position: the Verdict candidates its pick
@@ -62,5 +66,5 @@ export type SyntheticProvenance = {
  *  ones), plus what it said. */
 export type SyntheticAnswer = Omit<
     SyntheticProvenance,
-    "gameSource" | "pool" | "deck" | "plan" | "botAgrees"
+    "gameSource" | "pool" | "deck" | "plan" | "botAgrees" | "holeKind"
 > & { verdictIndexes: number[] };

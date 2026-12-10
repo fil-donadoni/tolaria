@@ -270,6 +270,74 @@ describe("readerMoveLabel — a resolution choice names what it picks (issue #11
         );
     });
 
+    it("a split look names the zone each pile goes to, never '2nd zone' (issue #12086)", () => {
+        const board = commandBoard();
+        const [a, b] = board.state.players[0].battlefield.map((c) => c.id);
+        const lookAt = (
+            kind: string,
+            extra: Record<string, unknown>
+        ): typeof board.state =>
+            ({
+                ...board.state,
+                pendingChoices: [
+                    {
+                        stackItemId: "s1",
+                        step: 0,
+                        choiceId: "c1",
+                        playerId: board.me,
+                        kind,
+                        prompt: "look",
+                        count: 2,
+                        candidateIds: [a, b],
+                        ...extra,
+                    },
+                ],
+            }) as typeof board.state;
+        const split = (kept: string[], second: string[]): Move => ({
+            kind: "resolution-choice",
+            stackItemId: "s1",
+            step: 0,
+            choiceId: "c1",
+            cardInstanceIds: kept,
+            secondZoneIds: second,
+        });
+        const surveil = lookAt("order-top", { destination: "graveyard" });
+        expect(readerMoveLabel(split([a], [b]), surveil)).toBe(
+            `on top of your library: Wastes [${a}]; into your graveyard: Wastes [${b}]`
+        );
+        expect(readerMoveLabel(split([], [a, b]), surveil)).toBe(
+            `on top of your library: nothing; into your graveyard: Wastes [${a}], Wastes [${b}]`
+        );
+        const scry = lookAt("order-top", { destination: "library-bottom" });
+        expect(readerMoveLabel(split([b], [a]), scry)).toBe(
+            `on top of your library: Wastes [${b}]; on the bottom of your library: Wastes [${a}]`
+        );
+        // CR 701.29a fateseal: the library looked into is the opponent's.
+        const fateseal = lookAt("order-top", {
+            destination: "library-bottom",
+            zoneOwnerId: "someone-else",
+        });
+        expect(readerMoveLabel(split([a], [b]), fateseal)).toBe(
+            `on top of their library: Wastes [${a}]; on the bottom of their library: Wastes [${b}]`
+        );
+        const impulse = lookAt("look-distribute", {
+            keepTo: "hand",
+            destination: "library-bottom",
+        });
+        // The rest of the look goes to the bottom whether or not the answer
+        // orders it.
+        expect(readerMoveLabel(split([a], []), impulse)).toBe(
+            `into your hand: Wastes [${a}]; on the bottom of your library: Wastes [${b}]`
+        );
+        // Hideaway names no keepTo: its pick is exiled face down, not drawn.
+        const hideaway = lookAt("look-distribute", {
+            destination: "library-bottom",
+        });
+        expect(readerMoveLabel(split([b], []), hideaway)).toBe(
+            `pick: Wastes [${b}]; on the bottom of your library: Wastes [${a}]`
+        );
+    });
+
     it("a card pick names the card it keeps", () => {
         const { state, card, pick } = choiceBoard();
         expect(readerMoveLabel(pick(card), state)).toBe(

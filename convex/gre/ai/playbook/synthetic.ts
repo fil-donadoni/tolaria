@@ -14,6 +14,12 @@
 //     the move the model picked (`verdictDecisionClass`), as an exam
 //     Verdict's is the class of the player's move — so it is known only after
 //     the answer, and a pick outside the admitted set is refused here.
+//     A HOLE (ADR 0187 Amendment IV, issue #12086) is the one exception: a
+//     run aimed at a move kind the store held no entry of names that kind
+//     (`holeKinds`), and an answer whose every right move is of a hole kind
+//     is admitted outside the classes. Its entry carries the kind
+//     (`synthetic.holeKind`); the owner reads a sample of each hole round by
+//     hand, which stands in for the gate's measurement.
 //   - NO PREFERENCE. What `playbookEntryOf` refuses (every candidate right,
 //     none right) stays refused.
 //
@@ -30,6 +36,7 @@
 import { verdictDecisionClass } from "../verdicts/coverage";
 import { verdictIdOf } from "../verdicts/identity";
 import type { Verdict } from "../verdicts/types";
+import { moveKindOfKey } from "./contract";
 import { playbookEntryOf, type PlaybookRefusal } from "./entry";
 import { playbookSideOfGame } from "./split";
 import type {
@@ -103,12 +110,32 @@ export function syntheticVerdictOf(
     };
 }
 
+/** The hole kind every right move of `verdict` is of, or `undefined` when
+ *  they span none, or more than one, of `holeKinds`. */
+function holeKindOfAnswer(
+    verdict: Verdict,
+    holeKinds: ReadonlySet<string> | undefined
+): string | undefined {
+    if (!holeKinds || holeKinds.size === 0) return undefined;
+    if (verdict.answer.kind !== "right") return undefined;
+    const kinds = new Set(
+        verdict.answer.rightIndexes.map((i) =>
+            moveKindOfKey(verdict.candidates[i]?.key ?? "")
+        )
+    );
+    if (kinds.size !== 1) return undefined;
+    const [kind] = [...kinds];
+    return kind !== null && holeKinds.has(kind) ? kind : undefined;
+}
+
 /** `position` judged by `answer` as a Playbook entry, or why it is none. */
 export function syntheticEntryOf(
     position: SyntheticPosition,
     answer: SyntheticAnswer,
     options: {
         admittedClasses: ReadonlySet<string>;
+        /** The move kinds a hole round aims at (ADR 0187 Amendment IV). */
+        holeKinds?: ReadonlySet<string>;
         catalogueVersion: string;
         createdAt: string;
     }
@@ -124,7 +151,10 @@ export function syntheticEntryOf(
     }
     const verdict = syntheticVerdictOf(position, answer, options.createdAt);
     const decisionClass = verdictDecisionClass(verdict) ?? "unclassified";
-    if (!options.admittedClasses.has(decisionClass)) {
+    const holeKind = options.admittedClasses.has(decisionClass)
+        ? undefined
+        : holeKindOfAnswer(verdict, options.holeKinds);
+    if (!options.admittedClasses.has(decisionClass) && !holeKind) {
         return {
             verdictId: verdict.id,
             refused: `Decision Class ${decisionClass} is not admitted`,
@@ -152,6 +182,7 @@ export function syntheticEntryOf(
                 botAgrees: answer.verdictIndexes.includes(
                     position.botPickIndex
                 ),
+                ...(holeKind ? { holeKind } : {}),
             },
         },
     };

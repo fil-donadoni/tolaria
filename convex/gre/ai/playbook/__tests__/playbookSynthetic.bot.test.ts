@@ -115,6 +115,54 @@ describe("Synthetic Verdicts (ADR 0187 Decision 5)", () => {
         });
     });
 
+    it("admits an answer at a hole kind outside the admitted classes, the kind recorded (ADR 0187 Amendment IV)", () => {
+        const position = positionIn(gameOnSide("playbook"));
+        const out = syntheticEntryOf(position, ANSWER, {
+            ...OPTIONS,
+            admittedClasses: new Set(["pass"]),
+            holeKinds: new Set(["play-land"]),
+        });
+        if (!("entry" in out)) throw new Error(out.refused);
+        expect(out.entry.decisionClass).toBe("land-drop");
+        expect(out.entry.synthetic.holeKind).toBe("play-land");
+    });
+
+    it("refuses an answer whose right moves are not of the round's hole kinds", () => {
+        const position = positionIn(gameOnSide("playbook"));
+        // The model picked `play Forest`; the round aimed at another kind.
+        expect(
+            syntheticEntryOf(position, ANSWER, {
+                ...OPTIONS,
+                admittedClasses: new Set<string>(),
+                holeKinds: new Set(["declare-blockers"]),
+            })
+        ).toMatchObject({
+            refused: "Decision Class land-drop is not admitted",
+        });
+        // The model passed at a play-land hole position: `pass` is no hole.
+        expect(
+            syntheticEntryOf(
+                position,
+                { ...ANSWER, verdictIndexes: [0] },
+                {
+                    ...OPTIONS,
+                    admittedClasses: new Set<string>(),
+                    holeKinds: new Set(["play-land"]),
+                }
+            )
+        ).toMatchObject({ refused: "Decision Class pass is not admitted" });
+    });
+
+    it("leaves holeKind off an entry its class admitted", () => {
+        const position = positionIn(gameOnSide("playbook"));
+        const out = syntheticEntryOf(position, ANSWER, {
+            ...OPTIONS,
+            holeKinds: new Set(["play-land"]),
+        });
+        if (!("entry" in out)) throw new Error(out.refused);
+        expect(out.entry.synthetic.holeKind).toBeUndefined();
+    });
+
     it("refuses a position the model gave no answer to", () => {
         const position = positionIn(gameOnSide("playbook"));
         const out = syntheticEntryOf(

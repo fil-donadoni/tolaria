@@ -16,6 +16,9 @@ import {
     byDeckInTurn,
     decidedByDeck,
     decksOfGameId,
+    holeKindOfPosition,
+    holeKindWeights,
+    holeOwnerSample,
     stratifiedOwnerSample,
     judgeRows,
     ownerSample,
@@ -588,5 +591,110 @@ describe("flags (issue #11346)", () => {
             run: "/x",
             total: 50,
         });
+    });
+});
+
+describe("a hole round (ADR 0187 Amendment IV, issue #12086)", () => {
+    /** A position whose candidates are of `kinds`, by move key. */
+    const at = (i: number, kinds: string[], pick = 0, bot = 0) => {
+        const r = row(gameOn("playbook", i * 20), "pass", "aggro", i);
+        r.position.candidates = kinds.map((kind, k) => ({
+            key: JSON.stringify({ kind, n: k }),
+            description: `${kind} ${k}`,
+        }));
+        r.position.botPickIndex = bot;
+        return { ...r, judged: { answer: { verdictIndexes: [pick] } } };
+    };
+
+    it("counts a position under the first aimed kind one of its candidates is of", () => {
+        const kinds = ["may-pay", "declare-blockers"];
+        expect(
+            holeKindOfPosition(
+                at(0, ["declare-blockers", "declare-blockers"]).position,
+                kinds
+            )
+        ).toBe("declare-blockers");
+        expect(
+            holeKindOfPosition(at(1, ["pass", "cast-spell"]).position, kinds)
+        ).toBeNull();
+    });
+
+    it("strata are the kinds, each weighing the same, whatever the position's class", () => {
+        const kinds = ["may-pay", "declare-blockers"];
+        const rows = [
+            ...Array.from({ length: 10 }, (_, i) =>
+                at(i, ["may-pay", "may-pay"])
+            ),
+            ...Array.from({ length: 10 }, (_, i) =>
+                at(100 + i, ["declare-blockers", "declare-blockers"])
+            ),
+            ...Array.from({ length: 10 }, (_, i) =>
+                at(200 + i, ["pass", "cast-spell"])
+            ),
+        ];
+        const plan = selectPositions(rows, {
+            total: 8,
+            weights: holeKindWeights(kinds),
+            perGameCap: 1,
+            seed: 1,
+            stratumOf: (p) => holeKindOfPosition(p, kinds),
+        });
+        expect(plan.byClass).toEqual({
+            "declare-blockers": { aggro: 4 },
+            "may-pay": { aggro: 4 },
+        });
+        expect(
+            plan.selected.every(
+                (r) => holeKindOfPosition(r.position, kinds) !== null
+            )
+        ).toBe(true);
+    });
+
+    it("the owner's sample reads every kind the round aimed at", () => {
+        const kinds = ["may-pay", "declare-blockers", "number-choice"];
+        const rows = [
+            // Many disagreements at one kind: a whole-batch sample would
+            // spend half its slots there.
+            ...Array.from({ length: 40 }, (_, i) =>
+                at(i, ["may-pay", "may-pay"], 1, 0)
+            ),
+            ...Array.from({ length: 5 }, (_, i) =>
+                at(100 + i, ["declare-blockers", "declare-blockers"], 1, 0)
+            ),
+            at(200, ["number-choice", "number-choice"], 0, 0),
+        ];
+        const picked = holeOwnerSample(rows, kinds, 12, 3);
+        const perKind = (k: string) =>
+            picked.filter((p) => p.stratum.startsWith(`${k}: `)).length;
+        expect(perKind("may-pay")).toBe(4);
+        expect(perKind("declare-blockers")).toBe(4);
+        expect(perKind("number-choice")).toBe(1);
+        expect(holeOwnerSample(rows, kinds, 12, 3)).toEqual(picked);
+    });
+
+    it("--kind names the move kinds, comma-separated or repeated", () => {
+        expect(
+            parsePlaybookSyntheticArgs([
+                "plan",
+                "--run",
+                "/x",
+                "--kind",
+                "may-pay,declare-blockers",
+                "--kind",
+                "may-pay",
+            ]).kinds
+        ).toEqual(["may-pay", "declare-blockers"]);
+        expect(
+            parsePlaybookSyntheticArgs(["plan", "--run", "/x"]).kinds
+        ).toEqual([]);
+        expect(() =>
+            parsePlaybookSyntheticArgs([
+                "plan",
+                "--run",
+                "/x",
+                "--kind",
+                "Pass!",
+            ])
+        ).toThrow(/not a move kind/);
     });
 });

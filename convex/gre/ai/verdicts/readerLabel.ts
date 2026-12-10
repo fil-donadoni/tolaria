@@ -195,6 +195,75 @@ function optionChoiceLabel(
     return picked.length > 0 ? `choose: ${picked.join("; ")}` : "choose none";
 }
 
+/** Where the kept cards of a split choice go, in words. */
+const KEPT_ZONE_WORDS: Record<string, string> = {
+    "library-top": "on top of your library",
+    hand: "into your hand",
+    battlefield: "onto the battlefield",
+};
+
+/** Where the other cards of a split choice go, in words. */
+const SECOND_ZONE_WORDS: Record<string, string> = {
+    "library-bottom": "on the bottom of your library",
+    graveyard: "into your graveyard",
+    exile: "into exile",
+};
+
+/**
+ * A choice that splits looked-at cards between two zones (scry, surveil,
+ * Ponder: `order-top`; Impulse-style looks and hideaway: `look-distribute`),
+ * named by the zone each pile goes to — "on top of your library: A; into
+ * your graveyard: B" — never by "2nd zone", which leaves a reader guessing
+ * which pile is which. A `look-distribute` sends every looked-at card it did
+ * not take to `destination` whether or not the answer orders them, so its
+ * second pile is the rest of the look; one with no `keepTo` (hideaway,
+ * manifest dread, reveal-and-categorize) names the pick as "pick", the prompt
+ * saying where it goes. A look into an opponent's library (CR 701.29a
+ * fateseal, `zoneOwnerId`) says "their library". `undefined` for any other
+ * choice.
+ */
+function splitChoiceLabel(
+    state: GameState,
+    nameOf: InstanceNamer,
+    move: Extract<Move, { kind: "resolution-choice" }>
+): string | undefined {
+    const choice =
+        state.pendingChoices?.find((c) => c.choiceId === move.choiceId) ??
+        state.pendingChoices?.[0];
+    if (!choice) return undefined;
+    const pile = (words: string, ids: readonly string[]) =>
+        `${words}: ${ids.length > 0 ? cardsNamed(state, nameOf, ids) : "nothing"}`;
+    const theirs =
+        choice.zoneOwnerId !== undefined &&
+        choice.zoneOwnerId !== choice.playerId;
+    const whose = (words: string | undefined) =>
+        theirs ? words?.replace("your library", "their library") : words;
+    const secondWords = whose(SECOND_ZONE_WORDS[choice.destination ?? ""]);
+    if (choice.kind === "order-top") {
+        const kept = pile(
+            whose(KEPT_ZONE_WORDS["library-top"]) as string,
+            move.cardInstanceIds
+        );
+        return secondWords
+            ? `${kept}; ${pile(secondWords, move.secondZoneIds ?? [])}`
+            : kept;
+    }
+    if (choice.kind !== "look-distribute") return undefined;
+    const taken = new Set(move.cardInstanceIds);
+    const ordered = move.secondZoneIds ?? [];
+    const rest = [
+        ...ordered,
+        ...(choice.candidateIds ?? []).filter(
+            (id) => !taken.has(id) && !ordered.includes(id)
+        ),
+    ];
+    const kept = pile(
+        choice.keepTo ? KEPT_ZONE_WORDS[choice.keepTo] : "pick",
+        move.cardInstanceIds
+    );
+    return secondWords ? `${kept}; ${pile(secondWords, rest)}` : kept;
+}
+
 /** One chosen mode in words: its text with X filled in, then its targets. */
 function modeClause(
     state: GameState,
@@ -318,6 +387,11 @@ function labelWith(
             ? optionChoiceLabel(state, move)
             : undefined;
     if (option !== undefined) return option;
+    const split =
+        move.kind === "resolution-choice"
+            ? splitChoiceLabel(state, nameOf, move)
+            : undefined;
+    if (split !== undefined) return split;
     // The cards a choice keeps or bottoms are the choice: name them.
     if (move.kind === "resolution-choice" || move.kind === "mulligan-bottom") {
         const head = describeMove(move, state, nameOf);

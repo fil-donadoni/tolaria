@@ -16,6 +16,9 @@ weight table as a path of its own.
 **Amended 2026-12-08 (issue #11347): the first reading misses; the freeze
 stands until PRD issue #11330 closes.** See § Amendment III, at the end.
 
+**Amended 2026-12-09 (issue #12086): a hole is a way in for Synthetic
+Verdicts, on the owner's hand review.** See § Amendment IV, at the end.
+
 ## Context
 
 ADR 0186 built a **Generated Vector** and fitted ONE weight table over it.
@@ -325,6 +328,36 @@ scale (§ 8 there, measured 2026-12-09). On 2026-12-09 the owner ruled to
 record this and move on: `playbookRootWeight` stays 0, and issue #12169
 measures why the `must` source flattens the curve before a scale is tared
 again.
+
+## Amendment IV (2026-12-09, issue #12086): a hole admits Synthetic Verdicts by kind, on the owner's hand review
+
+Decision 5 admits Synthetic Verdicts per Decision Class, on the Judge gate's
+rule: at least ten exam Verdicts in the class and the model ahead of the
+Brain by ten points. Every kind Amendment III point 4's first census named
+(`resolution-choice`, `submit-target`, `declare-blockers`, `may-pay`,
+`number-choice`, `name-card`, `replacement-order`) falls in a class the rule
+does not admit. Some have too few exam Verdicts (`declare-blockers` 7,
+`resolution-choice` 5, `optional-payment` 3), and some have no reading at
+all (`targeting`, `protocol`). Under Decision 5 alone, a synthetic round could
+not close any of these holes.
+
+On 2026-12-09 the owner ruled:
+
+1. **A hole round is aimed at move kinds, not at classes.** `playbook:synthetic
+plan --kind <kinds>` takes positions where one of the candidates is of an
+   aimed kind, with every kind weighing the same. Its answers are admitted by
+   kind: an answer whose right moves are all of one aimed kind enters, even
+   when its class is not admitted. Each such entry records the kind
+   (`synthetic.holeKind`), so a later reading can count it apart.
+2. **The owner's hand review stands in for the gate.** Every hole round
+   writes a reading sample that covers every aimed kind, and the owner rules
+   on it before the round's entries are used for a reading.
+3. **Usage is not a gate.** The judge runs on the owner's subscription, and
+   a round's volume is chosen by what the sample holds, not approved per
+   round.
+
+The no-harm reading (Amendment III point 6) still decides whether the store,
+holes included, may steer the search.
 
 ## Amendment V (2026-12-09, issue #12172): three rules so the `must` tier teaches without flattening the pull
 

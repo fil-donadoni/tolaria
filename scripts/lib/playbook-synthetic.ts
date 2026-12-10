@@ -16,10 +16,17 @@
 // evenly, unless a reading of the Brain per Archetype is supplied, in which
 // case the same `1 − agreement` weighs them.
 //
+// A HOLE ROUND (ADR 0187 Amendment IV, issue #12086) is aimed at move kinds
+// the store holds no entry of (`playbook:holes`), not at classes: `plan
+// --kind` strata are the kinds, each weighing the same, and a position is a
+// question at a kind when one of its candidates is of it. The Judge gate's
+// classes do not filter it; `lower` admits its answers by kind instead.
+//
 // THE EXAM SIDE is refused twice: the generator never plays an exam-side
 // game (`playSyntheticGame`), and `assertNoExamSide` refuses a positions
 // file holding one before a single question is asked.
 
+import { moveKindOfKey } from "../../convex/gre/ai/playbook/contract";
 import { playbookSideOfGame } from "../../convex/gre/ai/playbook/split";
 import type {
     SyntheticAnswer,
@@ -157,6 +164,25 @@ export function spreadOverPlans(
 
 // ── Selection ────────────────────────────────────────────────────────────────
 
+/** The first of `kinds` one of `position`'s candidates is of, or `null`: the
+ *  hole kind a hole round counts the position under. */
+export function holeKindOfPosition(
+    position: Pick<SyntheticPosition, "candidates">,
+    kinds: readonly string[]
+): string | null {
+    const offered = new Set(
+        position.candidates.map((c) => moveKindOfKey(c.key))
+    );
+    return kinds.find((k) => offered.has(k)) ?? null;
+}
+
+/** A hole round's strata: every kind weighs the same. */
+export function holeKindWeights(
+    kinds: readonly string[]
+): Record<string, number> {
+    return Object.fromEntries(kinds.map((k) => [k, 1]));
+}
+
 /** A chosen position with what the model is shown (the render phase). */
 export type SampledRow = {
     position: SyntheticPosition;
@@ -223,7 +249,8 @@ export function assertNoExamSide(
 }
 
 export type SelectionPlan<R> = {
-    /** Positions planned per stratum class, then per plan. */
+    /** Positions planned per stratum (a class, or a hole kind), then per
+     *  plan. */
     byClass: Record<string, Record<string, number>>;
     /** What the sample holds per stratum class and plan (after the per-game
      *  cap). */
@@ -247,15 +274,20 @@ export function selectPositions<R extends { position: SyntheticPosition }>(
         planWeights?: Record<string, number>;
         perGameCap: number;
         seed: number;
+        /** The stratum a position is counted under (default: its
+         *  `stratumClass`); `null` leaves it out. */
+        stratumOf?: (position: SyntheticPosition) => string | null;
     }
 ): SelectionPlan<R> {
     assertNoExamSide(rows);
+    const stratumOf =
+        options.stratumOf ?? ((p: SyntheticPosition) => p.stratumClass);
     const next = seededStream(options.seed);
     const pools = new Map<string, Map<string, R[]>>();
     const perGame = new Map<string, number>();
     for (const row of shuffled(rows, next)) {
-        const cls = row.position.stratumClass;
-        if (!(cls in options.weights)) continue;
+        const cls = stratumOf(row.position);
+        if (cls === null || !(cls in options.weights)) continue;
         const gameKey = `${row.position.gameId}|${cls}`;
         const used = perGame.get(gameKey) ?? 0;
         if (used >= options.perGameCap) continue;
@@ -560,6 +592,8 @@ export type LowerSummary = {
         pool: string;
         plan: string;
         botAgrees: boolean;
+        /** The hole kind the entry came in through (ADR 0187 Amendment IV). */
+        holeKind?: string;
     }[];
     refusals: { verdictId: string; refused: string; positionId: string }[];
 };
@@ -603,6 +637,15 @@ export function formatSyntheticReport(input: {
         "entries per Decision Class",
         tally(summary.entries, (e) => e.decisionClass)
     );
+    if (summary.entries.some((e) => e.holeKind)) {
+        block(
+            "entries per hole kind (admitted by kind, ADR 0187 Amendment IV)",
+            tally(
+                summary.entries.filter((e) => e.holeKind),
+                (e) => e.holeKind as string
+            )
+        );
+    }
     block(
         "entries per Archetype (plan)",
         tally(summary.entries, (e) => e.plan)
@@ -752,6 +795,37 @@ export function stratifiedOwnerSample<
     ];
 }
 
+/**
+ * A hole round's reading sample (ADR 0187 Amendment IV): the owner's hand
+ * review stands in for the Judge gate there, so every kind the round aimed at
+ * is read — `n` split evenly over `kinds`, each share drawn as
+ * {@link stratifiedOwnerSample} draws a whole batch's. A kind short of
+ * positions gives a shorter share; its stratum names the kind.
+ */
+export function holeOwnerSample<
+    R extends {
+        position: Pick<
+            SyntheticPosition,
+            "stratumClass" | "candidates" | "botPickIndex"
+        >;
+        judged: { answer: Pick<SyntheticAnswer, "verdictIndexes"> };
+    },
+>(
+    rows: readonly R[],
+    kinds: readonly string[],
+    n: number,
+    seed: number
+): OwnerSampleRow<R>[] {
+    const share = Math.ceil(n / Math.max(1, kinds.length));
+    return kinds.flatMap((kind) =>
+        stratifiedOwnerSample(
+            rows.filter((r) => holeKindOfPosition(r.position, kinds) === kind),
+            share,
+            seed
+        ).map(({ row, stratum }) => ({ row, stratum: `${kind}: ${stratum}` }))
+    );
+}
+
 /** `n` entries, seeded, as a page the owner reads: board, candidates, the
  *  model's move, its reasoning and Factors. PRIVATE — it holds entries, so
  *  it is written outside the checkout and never crosses back. */
@@ -761,9 +835,14 @@ export function ownerSample(
         decisionClass: string;
     })[],
     n: number,
-    seed: number
+    seed: number,
+    /** A hole round's kinds: every kind is read ({@link holeOwnerSample}). */
+    holeKinds: readonly string[] = []
 ): string {
-    const picked = stratifiedOwnerSample(rows, n, seed);
+    const picked =
+        holeKinds.length > 0
+            ? holeOwnerSample(rows, holeKinds, n, seed)
+            : stratifiedOwnerSample(rows, n, seed);
     const out: string[] = [
         `# ${picked.length} Synthetic Verdicts to read`,
         "",
