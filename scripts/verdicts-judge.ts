@@ -21,7 +21,7 @@ import {
     writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, extname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import type {
     JudgePositionsFile,
     JudgeResultRead,
@@ -31,15 +31,13 @@ import {
     armsOf,
     checkGuidanceNames,
     formatJudgeReport,
-    guidanceBody,
-    parseGuidanceMapFile,
+    readGuidance,
+    readGuidanceMap,
     restrictToMap,
     runJudge,
     sha256,
     textsOfMap,
     type BrainRow,
-    type GuidanceMap,
-    type GuidanceText,
     type JudgeResultFile,
 } from "./lib/verdict-judge";
 import { claudeCliModel } from "./lib/verdict-judge-model";
@@ -90,35 +88,6 @@ function buildPositions(
     ) as JudgePositionsFile;
     rmSync(dir, { recursive: true, force: true });
     return file;
-}
-
-/** A guidance file as the model reads it: named by its base name, its
- *  header block left out (`guidanceBody`). */
-function readGuidance(path: string): GuidanceText {
-    return {
-        name: basename(path, extname(path)),
-        text: guidanceBody(readFileSync(path, "utf8")),
-    };
-}
-
-/** A `--guidance-map` file: the arm is named by the map's base name; each
- *  text is read once, however many positions read it. */
-function readGuidanceMap(path: string): GuidanceMap {
-    const entries = parseGuidanceMapFile(
-        JSON.parse(readFileSync(path, "utf8"))
-    );
-    const texts = new Map<string, GuidanceText>();
-    const byVerdict = new Map<string, GuidanceText>();
-    for (const [id, rel] of Object.entries(entries)) {
-        const file = resolve(dirname(path), rel);
-        let text = texts.get(file);
-        if (!text) {
-            text = readGuidance(file);
-            texts.set(file, text);
-        }
-        byVerdict.set(id, text);
-    }
-    return { name: basename(path, extname(path)), byVerdict };
 }
 
 async function main(): Promise<void> {

@@ -6,10 +6,20 @@
 import { describe, expect, it } from "vitest";
 import { BLADE_SCENARIOS } from "../../blade/registry";
 import { verdictFromScenario } from "../../verdicts/registrySource";
+import { playbookJsonLines, playbookReferenceAnswer } from "../contract";
+import { rebuildEntryVectors } from "../entry";
+import { playbookEntriesOfFiles } from "../entriesFile";
+import { mulliganQuestionOfSpot } from "../mulligan";
+import {
+    mulliganPosition,
+    mulliganVerdictCandidates,
+    type MulliganSpot,
+} from "../mulliganCandidates";
 import { playbookSideOfGame } from "../split";
 import {
     assertPlaybookSideGame,
     syntheticEntryOf,
+    syntheticJudgePositionOf,
     syntheticVerdictOf,
     type SyntheticAnswer,
     type SyntheticPosition,
@@ -171,5 +181,128 @@ describe("Synthetic Verdicts (ADR 0187 Decision 5)", () => {
             OPTIONS
         );
         expect(out).toMatchObject({ refused: "no answer" });
+    });
+});
+
+// An opening hand dealt from a named deck (issue #12023): a mulligan
+// question rendered in words, lowered by its kind, loaded into the Playbook.
+// CR 103.1 — the starting player takes the first turn (on the play).
+// CR 103.5 — the London mulligan: declare, then bottom one card per mulligan.
+const DEALT_DECK = [
+    ...Array.from({ length: 8 }, () => "Forest"),
+    ...Array.from({ length: 4 }, () => "Grizzly Bears"),
+    ...Array.from({ length: 4 }, () => "Llanowar Elves"),
+];
+
+function dealtPosition(spot: MulliganSpot): SyntheticPosition {
+    const gameId = gameOnSide("playbook");
+    const position = mulliganPosition(spot);
+    return {
+        positionId: `${gameId}#0`,
+        gameId,
+        seq: 0,
+        gameSource: "dealt",
+        pool: "classic",
+        deck: "mono-green-stompy",
+        plan: "aggro",
+        opponentDeck: "",
+        stratumClass: "mulligan",
+        botPickIndex: 0,
+        spec: position.spec,
+        deckKnowledge: position.deckKnowledge ?? [],
+        candidates: mulliganVerdictCandidates(spot),
+    };
+}
+
+const HAND = [
+    "Forest",
+    "Forest",
+    "Forest",
+    "Grizzly Bears",
+    "Grizzly Bears",
+    "Llanowar Elves",
+    "Llanowar Elves",
+];
+
+describe("an opening hand dealt for a synthetic round (issue #12023)", () => {
+    it("renders the declaration's window and its candidates in words", () => {
+        const position = dealtPosition({
+            hand: HAND,
+            deck: DEALT_DECK,
+            onThePlay: false,
+            bottomCount: 0,
+        });
+        const shown = syntheticJudgePositionOf(
+            syntheticVerdictOf(position, { verdictIndexes: [0] }, "")
+        );
+        if ("error" in shown) throw new Error(shown.error);
+        expect(shown.board.split("\n")[0]).toMatch(
+            /opening hand of 7 cards\. You are on the draw .* no mulligan/
+        );
+        expect(shown.board).toContain("Grizzly Bears");
+        expect(shown.candidates.map((c) => c.label)).toEqual([
+            "Keep",
+            "Mulligan",
+        ]);
+        expect(shown.decisionClass).toBe("mulligan");
+    });
+
+    it("renders a bottoming after two mulligans, one candidate per way to bottom", () => {
+        const position = dealtPosition({
+            hand: HAND,
+            deck: DEALT_DECK,
+            onThePlay: true,
+            bottomCount: 2,
+        });
+        const shown = syntheticJudgePositionOf(
+            syntheticVerdictOf(position, { verdictIndexes: [0] }, "")
+        );
+        if ("error" in shown) throw new Error(shown.error);
+        expect(shown.board.split("\n")[0]).toMatch(
+            /taken 2 mulligans .* on the play .* Put 2 cards/
+        );
+        const labels = shown.candidates.map((c) => c.label);
+        expect(labels).toHaveLength(position.candidates.length);
+        expect(labels).toContain("Bottom Forest, Forest");
+        expect(labels).toContain("Bottom Grizzly Bears, Llanowar Elves");
+        for (const label of labels) expect(label).not.toMatch(/[{}"]/);
+    });
+
+    it("lowers the answer by its kind, passes the entry contract and loads into the Playbook", () => {
+        const spot: MulliganSpot = {
+            hand: HAND,
+            deck: DEALT_DECK,
+            onThePlay: true,
+            bottomCount: 0,
+        };
+        const position = dealtPosition(spot);
+        const out = syntheticEntryOf(
+            position,
+            { ...ANSWER, verdictIndexes: [1] },
+            {
+                ...OPTIONS,
+                admittedClasses: new Set<string>(),
+                holeKinds: new Set(["mulligan", "mulligan-bottom"]),
+            }
+        );
+        if (!("entry" in out)) throw new Error(out.refused);
+        expect(out.entry.decisionClass).toBe("mulligan");
+        expect(out.entry.synthetic).toMatchObject({
+            gameSource: "dealt",
+            holeKind: "mulligan",
+            botAgrees: false,
+        });
+        // The entry file `lower` writes, read back as the service loads it.
+        const [loaded] = playbookEntriesOfFiles([
+            { name: "entries.jsonl", text: playbookJsonLines([out.entry]) },
+        ]);
+        expect(loaded.id).toBe(out.entry.id);
+        expect(rebuildEntryVectors(loaded)).toEqual(loaded.vectors);
+        // The same hand asked again: the in-memory Playbook's answerer
+        // proposes the judged move.
+        const { request } = mulliganQuestionOfSpot(spot, 1);
+        const answer = playbookReferenceAnswer(request, [loaded]);
+        expect(answer.uncovered).toBeNull();
+        expect(answer.proposal).toBe(1);
     });
 });

@@ -14,8 +14,17 @@
 // the hand, names sorted inside each, the multisets in lexicographic order:
 // two Forests in hand are one way of bottoming a Forest, never two.
 //
-// A LEAF: it imports nothing, so the page can recompute the keys a reply must
-// carry without bundling the engine (`brain.ts`).
+// THE POSITION (`mulliganPosition`): the hand as the seat's `hand` cards, by
+// name; the deck as its Deck Knowledge; play or draw as `activePlayer` (CR
+// 103.1); the rest of the deck counted in the library.
+//
+// A LEAF: it imports types only, so the page can recompute the keys a reply
+// must carry without bundling the engine (`brain.ts`), and a script can deal
+// a position without it (`playbook:synthetic plan --deck`, issue #12023).
+
+import type { ScenarioCard, ScenarioSpec } from "../../../debugScenarioSpec";
+import type { VerdictCandidate } from "../verdicts/types";
+import type { PlaybookPosition } from "./types";
 
 /** One seat's opening-hand decision, by name. */
 export type MulliganSpot = {
@@ -158,4 +167,36 @@ export function mulliganBottomIds(
         out.push(card.id);
     }
     return out;
+}
+
+/** The spot as a Playbook position, by name and seat. */
+export function mulliganPosition(spot: MulliganSpot): PlaybookPosition {
+    const cards: ScenarioCard[] = spot.hand.map((name) => ({
+        name,
+        owner: "me",
+        zone: "hand",
+    }));
+    const spec: ScenarioSpec = {
+        cards,
+        landCount: 0,
+        libraryCount: Math.max(0, spot.deck.length - spot.hand.length),
+        activePlayer: spot.onThePlay ? "me" : "opp",
+    };
+    return {
+        spec,
+        seat: "me",
+        ...(spot.deck.length > 0
+            ? { deckKnowledge: [{ seat: "me", cards: spot.deck.slice() }] }
+            : {}),
+    };
+}
+
+/** The spot's candidates as an entry records them. */
+export function mulliganVerdictCandidates(
+    spot: MulliganSpot
+): VerdictCandidate[] {
+    return mulliganCandidates(spot).map((candidate) => ({
+        key: mulliganCandidateKey(candidate),
+        description: describeMulliganCandidate(candidate),
+    }));
 }
