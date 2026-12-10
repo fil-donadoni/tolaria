@@ -3096,7 +3096,9 @@ export type { PermanentFilter, SpellFilter } from "./filters";
 
 import type {
     CompiledControlsCondition,
+    TriggerCondition,
     TriggerDescriptor,
+    TriggerHead,
 } from "./compiledTriggers";
 export type {
     TriggerCondition,
@@ -15163,6 +15165,19 @@ export interface TriggeredAbility {
     id: string;
     /** Oracle text shown on the stack and in context menus. */
     oracleText: string;
+    /** ADR 0182 §2 — the Trigger Head this ability was expanded from, kept
+     *  as data. Not a restated field: `expandCompiledTriggers` DERIVES
+     *  `matches` from it, so a reader that is not the engine (the gold
+     *  comparison, the Bot's reach) reads the head instead of the closure.
+     *  Never consulted by the engine — `event` and `matches` stay the
+     *  authority the trigger scan reads. Absent on an ability no descriptor
+     *  built (a factory call or a raw `matches` in a card file). */
+    head?: TriggerHead;
+    /** ADR 0182 §2 — the descriptor's CR 603.4 condition as data, beside
+     *  {@link TriggeredAbility.head}: the `condition` / `interveningIf`
+     *  closures (or the factory's self gate) are derived from it. Absent when
+     *  the descriptor carried none. Never consulted by the engine. */
+    headCondition?: TriggerCondition;
     /** CR 603.4 check-time gate, restated for non-engine readers — see
      *  {@link TriggerGate}. Set by the trigger factories whenever the author
      *  supplied a `condition` / `conditionOnSelf`; absent means "this ability

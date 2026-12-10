@@ -204,10 +204,81 @@ const STATIC_ARRAY_KEYS: ReadonlySet<string> = new Set([
 ]);
 const STATIC_DISPLAY_KEYS: ReadonlySet<string> = new Set(["label"]);
 
+/**
+ * How a projection reads a triggered ability's firing test (ADR 0182 §2).
+ *
+ * `heads: true` — an ability that carries its Trigger Head (and condition)
+ * is compared by them: every function on it but `resolve` was DERIVED from
+ * that data by the expander, so the head stands for `matches` and for the
+ * condition closures, and two abilities differing only in scope differ here.
+ * An ability with no head keeps its closures, rendered as the sentinel.
+ *
+ * `heads: false` (the default) — the head and condition are dropped and the
+ * closures kept, which is the projection as it stood before abilities kept
+ * their heads. `roundTripCard` takes it when the HAND-WRITTEN side carries no
+ * head at all: its triggers are factory calls whose closures render as the
+ * sentinel, so comparing the compiled twin's heads against them would report
+ * an authoring form as a behavioural difference.
+ */
+export interface ProjectionOptions {
+    readonly heads?: boolean;
+}
+
+/** Whether `value` is an expanded `TriggeredAbility` — the only object a
+ *  definition holds with a `matches` function or a kept head beside one. */
+function isTriggeredAbilityRecord(record: Record<string, unknown>): boolean {
+    return typeof record.matches === "function";
+}
+
+/**
+ * Every expanded triggered ability under `value`, folded per
+ * {@link ProjectionOptions}. Walks the whole definition, because a trigger
+ * sits in more places than `triggeredAbilities`: grant templates, Class bars,
+ * station thresholds, a back face.
+ */
+function foldTriggerHeads(value: unknown, heads: boolean): unknown {
+    if (Array.isArray(value))
+        return value.map((v) => foldTriggerHeads(v, heads));
+    if (value === null || typeof value !== "object") return value;
+    const record = value as Record<string, unknown>;
+    const ability = isTriggeredAbilityRecord(record);
+    const headed = ability && heads && record.head !== undefined;
+    const out: Record<string, unknown> = {};
+    for (const [key, inner] of Object.entries(record)) {
+        if (ability && !heads && (key === "head" || key === "headCondition"))
+            continue;
+        // ADR 0182 §4 — `resolve` is the one declared escape a head does not
+        // describe; every other function here was built from the head.
+        if (headed && typeof inner === "function" && key !== "resolve")
+            continue;
+        out[key] =
+            typeof inner === "function"
+                ? inner
+                : foldTriggerHeads(inner, heads);
+    }
+    return out;
+}
+
+/** Whether any triggered ability of `definition` carries its head — the
+ *  switch {@link roundTripCard} reads to pick {@link ProjectionOptions}. */
+export function carriesTriggerHeads(value: unknown): boolean {
+    if (Array.isArray(value)) return value.some(carriesTriggerHeads);
+    if (value === null || typeof value !== "object") return false;
+    const record = value as Record<string, unknown>;
+    if (isTriggeredAbilityRecord(record) && record.head !== undefined)
+        return true;
+    return Object.values(record).some(
+        (inner) => typeof inner === "object" && carriesTriggerHeads(inner)
+    );
+}
+
 /** Behavioural projection: everything the GRAMMAR is responsible for. */
 export function behaviouralProjection(
-    definition: CardDefinition | CompiledDefinition
+    raw: CardDefinition | CompiledDefinition,
+    options: ProjectionOptions = {}
 ): Record<string, unknown> {
+    const heads = options.heads === true;
+    const definition = foldTriggerHeads(raw, heads) as Record<string, unknown>;
     const out: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(definition)) {
         if (PASSTHROUGH_KEYS.has(key) || value === undefined) continue;
@@ -222,7 +293,7 @@ export function behaviouralProjection(
             Array.isArray(value)
         ) {
             out[key] = value.map((bar) =>
-                behaviouralProjection(bar as CardDefinition)
+                behaviouralProjection(bar as CardDefinition, options)
             );
             continue;
         }
@@ -1139,8 +1210,15 @@ export function roundTripCard(definition: CardDefinition): RoundTrip {
         };
     }
     const { outcome, definition: expandedActual } = twin;
-    const expected = JSON.stringify(behaviouralProjection(definition));
-    const actual = JSON.stringify(behaviouralProjection(expandedActual));
+    // ADR 0182 §2 — heads are compared when the hand-written side keeps them;
+    // see `ProjectionOptions`.
+    const options: ProjectionOptions = {
+        heads: carriesTriggerHeads(definition),
+    };
+    const expected = JSON.stringify(behaviouralProjection(definition, options));
+    const actual = JSON.stringify(
+        behaviouralProjection(expandedActual, options)
+    );
     if (expected === actual) {
         return {
             verdict: { ok: true, kind: "equal" },
@@ -1159,11 +1237,13 @@ export function roundTripCard(definition: CardDefinition): RoundTrip {
     // strip — a closure nested inside an ability, which this projection cannot
     // separate from that ability's comparable fields.
     if (expected.includes(CLOSURE_SENTINEL)) {
-        const bodilessExpected = withoutBody(behaviouralProjection(definition));
+        const bodilessExpected = withoutBody(
+            behaviouralProjection(definition, options)
+        );
         if (
             bodilessExpected.includes(CLOSURE_SENTINEL) ||
             bodilessExpected ===
-                withoutBody(behaviouralProjection(expandedActual))
+                withoutBody(behaviouralProjection(expandedActual, options))
         ) {
             return {
                 verdict: { ok: true, kind: "incomparable" },
@@ -1309,8 +1389,14 @@ function normalisedAbilityLine(
 /** One ability, projected the way `behaviouralProjection` projects it inside
  *  a card — alone, so its binding names are renamed from `$bind1` whatever
  *  its position among the card's abilities. */
-function projectedAbility(key: string, ability: unknown): string {
-    return JSON.stringify(behaviouralProjection({ [key]: [ability] } as never));
+function projectedAbility(
+    key: string,
+    ability: unknown,
+    options: ProjectionOptions = {}
+): string {
+    return JSON.stringify(
+        behaviouralProjection({ [key]: [ability] } as never, options)
+    );
 }
 
 /**
@@ -1414,8 +1500,13 @@ function compareLine(
                 line,
                 reason: `${hand.length} hand-written ${key} carry this line's text`,
             };
-        const expected = projectedAbility(key, hand[0].ability);
-        const actual = projectedAbility(key, compiledAbilities[0]);
+        // ADR 0182 §2 — the line's heads are compared when the hand-written
+        // ability keeps its own (`ProjectionOptions`).
+        const options: ProjectionOptions = {
+            heads: carriesTriggerHeads(hand[0].ability),
+        };
+        const expected = projectedAbility(key, hand[0].ability, options);
+        const actual = projectedAbility(key, compiledAbilities[0], options);
         if (expected === actual) continue;
         // A closure in the hand-written ability: its body is not comparable
         // with an Effect Script — `roundTripCard`'s `incomparable`, per line.
