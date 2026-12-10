@@ -46,7 +46,7 @@ const posesNothing = (def: CardDefinition): void =>
         }
     });
 
-describe("Bot-play sweep — a sweep of the opponent's creatures alone (CR 120.3e, 704.5f/g)", () => {
+describe("Bot-play sweep — a sweep of the opponent's creatures alone (CR 120.3e, 704.5f, 704.5g)", () => {
     it("a damage sweep of the opponent's creatures is posed against their surplus of bodies that die to it", () => {
         posesSurplus(getCardByName("Simoon"));
         posesSurplus(
