@@ -503,7 +503,7 @@ function lowerQuotedAbility(
     if (ir.kind === "triggered") {
         // CR 201.5 — a granted ability's "this creature" is whatever object
         // gains it, whose printed types this card does not state.
-        if (readsSelfOrAnother(ir.head))
+        if (selfOrAnotherTypeLine(ir.head) !== null)
             return {
                 ok: false,
                 reason: 'a granted "this or another" head has no printed source to check',
@@ -1505,32 +1505,64 @@ function readPt(
     return Number(value);
 }
 
-/** A "<self> or another <noun> you control" head (`matchSelfOrAnotherHead`). */
-function readsSelfOrAnother(head: TriggerHeadIR): boolean {
-    return (
-        (head.kind === "enters" && head.orSelf === true) ||
-        head.kind === "leaves-without-dying"
-    );
+/**
+ * The type line a "<self> or another <subject>" head needs its source to have
+ * (`readSelfOrAnotherSubject`), or `null` for any other head: every card type
+ * the subject names, and at least one of its subtypes. A dying or departing-
+ * without-dying creature is a creature (CR 700.4), so those verbs name it.
+ */
+function selfOrAnotherTypeLine(head: TriggerHeadIR): {
+    readonly types: readonly string[];
+    readonly subtypes: readonly string[];
+} | null {
+    switch (head.kind) {
+        case "enters":
+            return head.orSelf === true
+                ? {
+                      types:
+                          head.filter?.types ??
+                          (head.creaturesOnly ? ["Creature"] : []),
+                      subtypes: head.filter?.subtypes ?? head.subtypes ?? [],
+                  }
+                : null;
+        case "dies":
+            return head.orSelf === true
+                ? { types: ["Creature"], subtypes: head.filter?.subtypes ?? [] }
+                : null;
+        case "leaves-without-dying":
+            return head.orSelf === true
+                ? { types: ["Creature"], subtypes: [] }
+                : null;
+        default:
+            return null;
+    }
 }
 
 /**
  * CR 201.5 + CR 109.2 — "this creature or another Bird you control" reads as
- * "a Bird you control" (scope `yours` + the noun's filter) only when the source
- * is itself a creature of that type. Checked against the PRINTED type line, so
- * a card whose own subtypes lack the noun's is refused, never read as if it had
- * them (fail-closed, ADR 0105 § 2).
+ * "a Bird you control" (scope `yours` + the subject's filter) only when the
+ * source is itself one of the permanents the subject names. Checked against
+ * the PRINTED type line, so a card whose own types or subtypes lack the
+ * subject's is refused, never read as if it had them (fail-closed, ADR 0105
+ * § 2).
  */
 function selfOrAnotherRefusal(
     ir: SlotIR,
     typeLine: ParsedTypeLine
 ): string | null {
-    if (ir.kind !== "triggered" || !readsSelfOrAnother(ir.head)) return null;
-    if (!typeLine.types.includes("Creature"))
+    if (ir.kind !== "triggered") return null;
+    const needed = selfOrAnotherTypeLine(ir.head);
+    if (needed === null) return null;
+    const missingType = needed.types.find(
+        (t) => !(typeLine.types as readonly string[]).includes(t)
+    );
+    if (missingType === "Creature")
         return 'a "this creature or another" head on a card that is no creature';
-    const named = ir.head.kind === "enters" ? (ir.head.subtypes ?? []) : [];
-    const missing = named.filter((t) => !typeLine.subtypes.includes(t));
-    return missing.length > 0
-        ? `a "this creature or another ${missing.join(", ")}" head on a card that is no ${missing.join(", ")}`
+    if (missingType !== undefined)
+        return `a "this or another ${missingType.toLowerCase()}" head on a card that is no ${missingType.toLowerCase()}`;
+    const named = needed.subtypes;
+    return named.length > 0 && !named.some((t) => typeLine.subtypes.includes(t))
+        ? `a "this creature or another ${named.join(" or ")}" head on a card that is no ${named.join(" or ")}`
         : null;
 }
 
