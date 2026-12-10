@@ -278,10 +278,10 @@ export type BladeSetupStep =
      *  — rather than guess — when more than one still matches (narrow with
      *  `ability`).
      *
-     *  `zone: "hand"` (issue #2716) addresses a HAND-source ability instead —
+     *  `zone: "hand"` addresses a HAND-source ability instead —
      *  CR 113.6b / 702.29a, the `activateFromHand` opt-in Cycling and Ninjutsu
      *  declare. It is the exact twin of the enumerator's own zone gate
-     *  (`enumerateAbilityMoves`, `gre/moves.ts`, issue #2390): without it the
+     *  (`enumerateAbilityMoves`, `gre/moves.ts`): without it the
      *  ONLY position a cycled trigger (CR 702.29c) could be reached from was a
      *  hand-built one, which ADR 0070 §4 forbids — so Landstill's key line,
      *  Decree of Justice's cycled "you may pay {X}", had no expressible blade
