@@ -184,8 +184,8 @@ function mentionsSource(node: unknown): boolean {
  *  flicker exiled, priced by `pendingBattlefieldReturns`), so the ETB that
  *  scheduled it is spent like any other, and counting it on the source too
  *  would price it twice. */
-function schedulesSourcePendingDelayedTrigger(
-    args: EnteredTriggerArgs
+export function schedulesSourcePendingDelayedTrigger(
+    args: Pick<EnteredTriggerArgs, "effects" | "aiEffects" | "modes">
 ): boolean {
     const bodies: unknown[] = [args.effects, args.aiEffects].concat(
         (args.modes ?? []).map((m) => m.effects)

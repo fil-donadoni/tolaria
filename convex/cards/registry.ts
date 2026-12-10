@@ -841,6 +841,10 @@ export const expandDefinition = (base: CardDefinition): CardDefinition => {
         )
     );
     expansionCache.set(base, withKeywords);
+    // An expanded definition is a FIXED POINT of the seam: a reader handed
+    // one (the Bot's reach is handed either form) expands it again to get
+    // itself, never a second copy of every keyword-injected ability.
+    expansionCache.set(withKeywords, withKeywords);
     return withKeywords;
 };
 
