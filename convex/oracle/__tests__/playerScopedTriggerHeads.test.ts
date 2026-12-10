@@ -293,14 +293,6 @@ describe("player-scoped trigger heads — refused neighbours", () => {
             "At the beginning of each opponent's end step, this artifact deals 1 damage to that player.",
         ],
         [
-            "a land you control enters",
-            "Whenever a land you control enters, you gain 1 life.",
-        ],
-        [
-            "a land an opponent controls enters",
-            "Whenever a land an opponent controls enters, you gain 1 life.",
-        ],
-        [
             "a player taps a creature for mana",
             "Whenever a player taps a creature for mana, this artifact deals 1 damage to that player.",
         ],

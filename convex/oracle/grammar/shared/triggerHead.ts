@@ -19,6 +19,15 @@
  * a phrase outside it is `unparsed` with the phrase as the fragment — which is
  * precisely the backlog signal that ranks the next row.
  *
+ * ── The shared trigger subject (ADR 0182) ──────────────────────────────────
+ *
+ * Past the table, "when[ever] <subject> <verb>" is read by ONE subject
+ * sub-grammar offered to every verb (`triggerSubjectHeads.ts`). It answers
+ * the collapse above by keeping the scope: "another", the noun's narrowings
+ * and the controller words are each read into the scope and filter, never
+ * skipped, and a verb takes the subject only when its engine head can carry
+ * every narrowing it printed.
+ *
  * ── Self phrases ───────────────────────────────────────────────────────────
  *
  * "When this creature enters" and "When {self} enters" are the same head:
@@ -33,9 +42,10 @@ import type { CardType, Color } from "../../../cards/types";
 import type { Phase } from "../../../gre/types";
 import { fail, ok, rule, type Rule, subGrammar } from "../../rule";
 import { isSelfPhrase } from "./cost";
-import { readSubtypeList } from "./subtypeList";
-import { ARTIFACT_SUBTYPES, CREATURE_SUBTYPES } from "./subtypes";
+import { CREATURE_SUBTYPES } from "./subtypes";
 import { COLOR_WORDS } from "./targetFilter";
+import type { SubjectFilterIR, SubjectScope } from "./triggerSubject";
+import { matchSubjectHead } from "./triggerSubjectHeads";
 
 export const TRIGGER_HEAD = "trigger head";
 
@@ -73,24 +83,6 @@ export type TriggerHeadIR =
           readonly scope: TriggerSubjectScope;
           /** CR 603.6a — narrows the entering permanent by card type. */
           readonly creaturesOnly: boolean;
-          /**
-           * CR 202.3 — "a creature with mana value N or greater": a floor on
-           * the entering permanent's mana value (`{X}` as 0 on the
-           * battlefield, CR 202.3e). Lowers to `PermanentFilter.manaValueAtLeast`.
-           */
-          readonly manaValueAtLeast?: number;
-          /**
-           * CR 208.1 — "a creature you control with power N or greater": a
-           * floor on the entering creature's power. Lowers to
-           * `PermanentFilter.powerAtLeast`.
-           */
-          readonly powerAtLeast?: number;
-          /**
-           * CR 208.1 — "another creature you control with power N or less":
-           * a ceiling on the entering creature's power, read off the event's
-           * as-it-entered snapshot. Lowers to `PermanentFilter.powerAtMost`.
-           */
-          readonly powerAtMost?: number;
           /** CR 111.1 — "one or more TOKENS you control enter": the entering
            *  permanent is a token. Lowers to `PermanentFilter.isToken: true`. */
           readonly token?: true;
@@ -122,9 +114,17 @@ export type TriggerHeadIR =
            *  `PermanentFilter.tapped: false`, read off the event's
            *  `enteredTapped` snapshot. */
           readonly untapped?: true;
+          /** CR 603.6a — the shared trigger subject's narrowings
+           *  (`triggerSubject.ts`), lowered whole to the entered filter. */
+          readonly filter?: SubjectFilterIR;
       }
-    /** CR 603.6 — "when [this / a creature] dies". */
-    | { readonly kind: "dies"; readonly scope: TriggerSubjectScope }
+    /** CR 603.6 — "when [this / a creature] dies". `filter` is the shared
+     *  trigger subject's narrowing, the creature type already the event's. */
+    | {
+          readonly kind: "dies";
+          readonly scope: TriggerSubjectScope;
+          readonly filter?: SubjectFilterIR;
+      }
     /**
      * CR 603.6c + CR 700.4 — "whenever this creature or another creature you
      * control leaves the battlefield without dying": a creature of yours
@@ -152,7 +152,13 @@ export type TriggerHeadIR =
      * #11428, The Ozolith): a CREATURE of the controller's, to any zone.
      * "Another creature … leaves" is a different scope, unread.
      */
-    | { readonly kind: "leaves"; readonly scope: "self" | "yours" }
+    | {
+          readonly kind: "leaves";
+          readonly scope: "self" | SubjectScope;
+          /** CR 603.10a — the shared trigger subject's narrowing, read off
+           *  the departing permanent's last-known types. */
+          readonly filter?: SubjectFilterIR;
+      }
     /**
      * CR 603.2 + CR 603.6a + CR 603.6c — "when this <permanent> enters or
      * leaves the battlefield": ONE Oracle line over the source's own entry
@@ -218,11 +224,10 @@ export type TriggerHeadIR =
      */
     | {
           readonly kind: "left-to-graveyard";
-          readonly scope: "self" | "any";
+          readonly scope: "self" | SubjectScope;
+          /** CR 603.10a — the shared trigger subject's narrowing. */
+          readonly filter?: SubjectFilterIR;
           readonly permanentType?: "Land";
-          /** CR 205.3 — "a Food is put into a graveyard": the permanent's
-           *  subtype, read from its last-known information (CR 603.10a). */
-          readonly subtypes?: readonly string[];
           readonly ownedBy?: "you";
           readonly causedBy?: "opponent";
       }
@@ -339,6 +344,10 @@ export type TriggerHeadIR =
           readonly recipient: "any" | "opponent" | "creature" | "player";
           /** CR 510.2 — "deals COMBAT damage": the narrowing the words add. */
           readonly combat?: true;
+          /** CR 603.10 — under `creature-yours`, the shared trigger
+           *  subject's narrowing of the creature dealing it ("a Goblin you
+           *  control"), beyond the creature type. */
+          readonly sourceFilter?: SubjectFilterIR;
       }
     /**
      * CR 120.3 / 303.4b — "whenever [enchanted / this] creature is dealt
@@ -374,7 +383,12 @@ export type TriggerHeadIR =
      * mana ability, an effect). `host` (CR 303.4b) — "whenever enchanted
      * creature becomes tapped": the Aura's host, however it was tapped.
      */
-    | { readonly kind: "becomes-tapped"; readonly scope: "self" | "host" }
+    | {
+          readonly kind: "becomes-tapped";
+          readonly scope: "self" | "host" | SubjectScope;
+          /** The shared trigger subject's narrowing (types, subtypes). */
+          readonly filter?: SubjectFilterIR;
+      }
     /**
      * CR 603.2 + CR 115.1 — "whenever this creature becomes the target of a
      * spell or ability": the source named as a target by any spell or ability,
@@ -706,7 +720,7 @@ export const OTHER_HEADS: ReadonlyMap<string, TriggerHeadIR> = new Map<
     // battlefield to ANY zone (issue #11428, The Ozolith).
     [
         "whenever a creature you control leaves the battlefield",
-        { kind: "leaves", scope: "yours" },
+        { kind: "leaves", scope: "yours", filter: { types: ["Creature"] } },
     ],
     ["whenever a creature dies", { kind: "dies", scope: "any" }],
     ["whenever another creature dies", { kind: "dies", scope: "any-other" }],
@@ -1389,8 +1403,14 @@ export function headPronounReferent(
             return head.scope === "self" ? "source" : null;
         // CR 701.26a — the tapped permanent: the source itself, or the
         // Aura's host (CR 303.4b).
+        // A subject-scoped head names a permanent the event picks, which
+        // "it" never does.
         case "becomes-tapped":
-            return head.scope === "host" ? "host" : "source";
+            return head.scope === "host"
+                ? "host"
+                : head.scope === "self"
+                  ? "source"
+                  : null;
         // CR 603.2 — the targeted permanent: the source itself, or the
         // Aura's host (CR 303.4b).
         // `yours` names a creature the event picks, which "it" never does.
@@ -1442,23 +1462,6 @@ export function headNamesOpponent(head: TriggerHeadIR): boolean {
  *  printed N and stay refused. */
 const YOU_EXPEND = /^whenever you expend ([1-9]\d*)$/;
 
-/** CR 603.6a + 202.3 — an entering creature gated on a mana-value floor. */
-const ENTERS_MANA_VALUE_FLOOR =
-    /^when(?:ever)? a creature with mana value (\d+) or greater enters$/;
-
-/** CR 603.6a + 208.1 — an entering creature of yours gated on a power floor. */
-const YOURS_ENTERS_POWER_FLOOR =
-    /^whenever a creature you control with power (\d+) or greater enters$/;
-
-/**
- * CR 603.6a + 208.1 — ANOTHER entering creature of yours gated on a power
- * ceiling. "a creature you control with power N or less" (the source
- * included) and "another creature with power N or less" (any controller) are
- * neighbours with no fixture here and stay refused.
- */
-const ANOTHER_YOURS_ENTERS_POWER_CEILING =
-    /^whenever another creature you control with power (\d+) or less enters$/;
-
 /**
  * CR 603.2 + 205.2a + 202.3 — "whenever you cast a creature spell with mana
  * value N or greater": the type row narrowed by a mana-value floor on the
@@ -1468,18 +1471,6 @@ const ANOTHER_YOURS_ENTERS_POWER_CEILING =
  */
 const YOU_CAST_CREATURE_MANA_VALUE_FLOOR =
     /^whenever you cast a creature spell with mana value (\d+) or greater$/;
-
-/**
- * CR 603.6a + 205.3 — "whenever another [nontoken] <subtypes> you control
- * enters": the entering permanent of yours, other than the source, narrowed by
- * the subtype words between. Only the frame is a pattern; the middle must BE
- * one creature or artifact type (CR 205.3m / 205.3g) or an "or" list of them
- * (`readSubtypeList`), so "another creature or artifact", "another Shrine" (an
- * enchantment type), "another Forest" (a land type, no fixture here) and a
- * plural "one or more other Elves … enter" (CR 603.2c) stay refused.
- */
-const ANOTHER_SUBTYPE_YOURS_ENTERS =
-    /^whenever another (nontoken )?(.+) you control enters$/i;
 
 /**
  * CR 603.2 + 205.3m — "whenever you cast a <creature type> spell": ONE creature
@@ -1497,45 +1488,10 @@ const YOU_CAST_SUBTYPE_SPELL = /^whenever you cast an? (\S+) spell$/i;
 const YOU_CAST_NONCREATURE_OR_SUBTYPE_SPELL =
     /^whenever you cast a noncreature or (\S+) spell$/i;
 
-/**
- * CR 603.6c + 205.3 — "whenever a <subtype> is put into a graveyard from the
- * battlefield": ANY player's permanent of that subtype (a token included —
- * it goes to the graveyard before it ceases to exist, CR 111.7).
- */
-const SUBTYPE_LEFT_TO_GRAVEYARD =
-    /^whenever an? (\S+) is put into a graveyard from the battlefield$/i;
-
-/** CR 205.3m / 205.3g — a creature type or an artifact type. */
-function isCreatureOrArtifactType(word: string): boolean {
-    return CREATURE_SUBTYPES.has(word) || ARTIFACT_SUBTYPES.has(word);
-}
-
-/** One creature or artifact type, or an "or" list of singular ones; else null. */
-function readSubtypeOrList(phrase: string): readonly string[] | null {
-    if (isCreatureOrArtifactType(phrase)) return [phrase];
-    const list = readSubtypeList(phrase);
-    return list !== null &&
-        list.conjunction === "or" &&
-        list.number === "singular" &&
-        list.subtypes.every(isCreatureOrArtifactType)
-        ? list.subtypes
-        : null;
-}
-
-/** The subtype-narrowed heads above, or null when the span is none of them. */
+/** The subtype-narrowed cast heads above, or null when the span is none of
+ *  them. A subtype-narrowed SUBJECT ("another Elf you control enters") is the
+ *  shared trigger subject's (`triggerSubjectHeads.ts`). */
 function matchSubtypeHead(span: string): TriggerHeadIR | null {
-    const entering = ANOTHER_SUBTYPE_YOURS_ENTERS.exec(span);
-    if (entering !== null) {
-        const subtypes = readSubtypeOrList(entering[2]!);
-        if (subtypes === null) return null;
-        return {
-            kind: "enters",
-            scope: "another-yours",
-            creaturesOnly: false,
-            subtypes,
-            ...(entering[1] !== undefined ? { nontoken: true as const } : {}),
-        };
-    }
     const union = YOU_CAST_NONCREATURE_OR_SUBTYPE_SPELL.exec(span);
     if (union !== null)
         return CREATURE_SUBTYPES.has(union[1]!)
@@ -1558,11 +1514,6 @@ function matchSubtypeHead(span: string): TriggerHeadIR | null {
                   scope: "you",
                   filter: { subtypes: [cast[1]!] },
               }
-            : null;
-    const left = SUBTYPE_LEFT_TO_GRAVEYARD.exec(span);
-    if (left !== null)
-        return isCreatureOrArtifactType(left[1]!)
-            ? { kind: "left-to-graveyard", scope: "any", subtypes: [left[1]!] }
             : null;
     return null;
 }
@@ -1644,16 +1595,6 @@ export const triggerHeadRule: Rule<TriggerHeadIR> = subGrammar(
         if (self !== null) return ok(self);
         const other = OTHER_HEADS.get(span.toLowerCase());
         if (other !== undefined) return ok(other);
-        // CR 603.6a + 202.3 — "when[ever] a creature with mana value N or
-        // greater enters": the numeral is read, not enumerated.
-        const floor = ENTERS_MANA_VALUE_FLOOR.exec(span.toLowerCase());
-        if (floor !== null)
-            return ok({
-                kind: "enters",
-                scope: "any",
-                creaturesOnly: true,
-                manaValueAtLeast: Number(floor[1]),
-            });
         // CR 700.14 — "whenever you expend N": the numeral is read, not
         // enumerated.
         const expend = YOU_EXPEND.exec(span.toLowerCase());
@@ -1669,26 +1610,6 @@ export const triggerHeadRule: Rule<TriggerHeadIR> = subGrammar(
         // CR 205.3 — a head narrowed by subtype words.
         const subtyped = matchSubtypeHead(span);
         if (subtyped !== null) return ok(subtyped);
-        // CR 603.6a + 208.1 — the power floor, read the same way.
-        const powerFloor = YOURS_ENTERS_POWER_FLOOR.exec(span.toLowerCase());
-        if (powerFloor !== null)
-            return ok({
-                kind: "enters",
-                scope: "yours",
-                creaturesOnly: true,
-                powerAtLeast: Number(powerFloor[1]),
-            });
-        // CR 603.6a + 208.1 — the power ceiling on another creature of yours.
-        const powerCeiling = ANOTHER_YOURS_ENTERS_POWER_CEILING.exec(
-            span.toLowerCase()
-        );
-        if (powerCeiling !== null)
-            return ok({
-                kind: "enters",
-                scope: "another-yours",
-                creaturesOnly: true,
-                powerAtMost: Number(powerCeiling[1]),
-            });
         // CR 603.2 + 202.3 — the creature cast row with a mana-value floor.
         const castFloor = YOU_CAST_CREATURE_MANA_VALUE_FLOOR.exec(
             span.toLowerCase()
@@ -1702,6 +1623,11 @@ export const triggerHeadRule: Rule<TriggerHeadIR> = subGrammar(
                     manaValueAtLeast: Number(castFloor[1]),
                 },
             });
+        // ADR 0182 — "when[ever] <subject> <verb>": the shared trigger
+        // subject offered to every verb whose head can carry it, after every
+        // exact row above so their descriptors never move.
+        const subject = matchSubjectHead(span);
+        if (subject !== null) return ok(subject);
         return fail("not a trigger head this grammar knows", span);
     }),
     // CR 603.1 — a triggered ability opens with "when", "whenever" or "at".

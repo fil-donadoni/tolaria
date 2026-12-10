@@ -164,10 +164,17 @@ describe("trigger heads (CR 603.2 / 603.6a)", () => {
             }
         }
         // "this creature" and "another creature" differ by one word and by the
-        // whole scope; neither table may read the other's subject.
-        expect(
-            triggerHeadRule.run("When another creature enters", ctx).ok
-        ).toBe(false);
+        // whole scope; "another creature" is never read as the source.
+        const another = triggerHeadRule.run(
+            "When another creature enters",
+            ctx
+        );
+        expect(another.ok && another.value).toEqual({
+            kind: "enters",
+            scope: "any-other",
+            creaturesOnly: true,
+            filter: { types: ["Creature"] },
+        });
     });
 });
 
@@ -539,12 +546,16 @@ describe("entered head with a mana-value floor (CR 603.6a + 202.3, issue #6317)"
         });
     });
 
-    it("refuses the ceiling twin ('or less') rather than reading it as a floor", () => {
+    it("reads the ceiling twin ('or less') as a ceiling, never as a floor", () => {
         expect(
-            refusalReason(
+            triggersOf(
                 "When a creature with mana value 6 or less enters, you gain 1 life."
-            )
-        ).toContain("no slot consumed the line");
+            )[0]!.head
+        ).toEqual({
+            kind: "entered",
+            scope: "any",
+            filter: { types: ["Creature"], manaValueAtMost: 6 },
+        });
     });
 
     it("still refuses a graveyard zone behind a SELF enters head", () => {
