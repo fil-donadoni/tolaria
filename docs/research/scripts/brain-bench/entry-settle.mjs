@@ -11,13 +11,17 @@
 // search; the real per-iteration times are recorded beside it for that
 // (`rate`).
 //
-// Two arms share the path:
+// Three arms share the path:
 //
-//   - `full`  — today's rule: the early stop counts the iterations left in
-//               the iteration budget (1320 at `expert`), never the clock;
-//   - `aware` — the clock-aware stop: the same `rootDecisionSettled`, its
-//               remaining iterations the smaller of the budget's and the
-//               clock's, estimated from this search's own measured rate.
+//   - `full`    — the rule before issue #11993: the early stop counts the
+//                 iterations left in the iteration budget (1320 at
+//                 `expert`), never the clock;
+//   - `aware`   — the clock-aware stop as issue #11983 studied it: the same
+//                 `rootDecisionSettled`, its remaining iterations the smaller
+//                 of the budget's and the clock's, estimated from this
+//                 search's own measured rate;
+//   - `shipped` — no override: the engine's own `clockAwareRemaining`
+//                 (issue #11993), read as the `aware` arm is.
 //
 // Per iteration the seam hands over the grown root; the payload keeps the
 // most-visited child's key (the pick's history), its visit lead and whether
@@ -141,7 +145,8 @@ function estimateRatio(ms, done, from) {
  *
  * @param {number} index
  * @param {{ field: number, timeMs: number, cap: number,
- *           arm: "full" | "aware", bankMs?: number, fraction?: number }} options
+ *           arm: "full" | "aware" | "shipped", bankMs?: number,
+ *           fraction?: number }} options
  *   `field` — the iterations a field device completes in `timeMs`;
  *   `cap` — the budget's iteration count; `bankMs` — extra clock on top of
  *   `timeMs` at the same rate (the time bank's variant); `fraction` — the
@@ -184,7 +189,9 @@ function run(index, options) {
                             Math.ceil(((timeMs - elapsed) * done) / elapsed)
                         )
                       : left)
-            : undefined;
+            : options.arm === "full"
+              ? (left) => left
+              : undefined;
     globalThis.__benchLastTrace = null;
     let result;
     try {
