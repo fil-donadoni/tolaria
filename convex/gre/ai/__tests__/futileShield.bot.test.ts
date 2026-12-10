@@ -1121,3 +1121,62 @@ describe("isFutileThisTurnMove — self-sacrifice regeneration (issue #10220)", 
         });
     });
 });
+
+// CR 509.1b (issue #12178) — "can't be blocked this turn" is an evasion grant
+// to the creature that receives it: aimed at the opponent's creature it is
+// misdirected and pruned, aimed at the mover's own it stays. Its futility is
+// never claimed (whether an attack can still use it is not modelled).
+describe("this-turn evasion grant (CR 509.1b, issue #12178)", () => {
+    const KEY_BOARD: ScenarioSpec = {
+        cards: [
+            { name: "Manifold Key", owner: "me", zone: "battlefield" },
+            { name: "Swamp", owner: "me", zone: "battlefield", count: 3 },
+            {
+                name: "Hill Giant",
+                owner: "me",
+                zone: "battlefield",
+                summoningSick: false,
+            },
+            {
+                name: "Grizzly Bears",
+                owner: "opp",
+                zone: "battlefield",
+                summoningSick: false,
+            },
+        ],
+        phase: "PRECOMBAT_MAIN",
+        turn: 6,
+        landCount: 0,
+        libraryCount: 20,
+    };
+
+    function unblockableAt(state: GameState, target: string) {
+        const move = activationsOf(state, 0, "Manifold Key").find(
+            (m) =>
+                m.abilityId === "manifold-key-unblockable" &&
+                m.targets[0]?.type === "permanent" &&
+                findPermanent(state, m.targets[0].id)?.card.id ===
+                    getCardByName(target).id
+        );
+        expect(move).toBeDefined();
+        return move!;
+    }
+
+    it("prunes the grant at the opponent's creature and keeps it at the mover's own", () => {
+        const state = position(KEY_BOARD);
+        const me = state.players[0].id;
+        const own = unblockableAt(state, "Hill Giant");
+        const theirs = unblockableAt(state, "Grizzly Bears");
+        expect(isMisdirectedThisTurnMove(state, theirs, me)).toBe(true);
+        expect(isMisdirectedThisTurnMove(state, own, me)).toBe(false);
+        expect(isFutileThisTurnMove(state, own)).toBe(false);
+        const kept = enumerateMoves(state, me, {
+            pruneDominatedNoOps: true,
+        }).filter(
+            (m) =>
+                m.kind === "activate-ability" &&
+                m.abilityId === "manifold-key-unblockable"
+        );
+        expect(kept).toEqual([own]);
+    });
+});
