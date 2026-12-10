@@ -17,8 +17,12 @@
 // ONE of its own permanents leaves (a bounce land's "return a land you control
 // to its owner's hand", issue #9698) is settled once per answer: a source is
 // doomed under the answer that removes it, and its float is weighed against
-// that same answer left unfloated. Any OTHER choice the resolution parks on is
-// answered once, deterministically, the same way on every probe: a library
+// that same answer left unfloated. An "unless" whose only leg gives up one of
+// the controller's own permanents (a Lair's "sacrifice it unless you return a
+// non-Lair land you control", CR 118.12a) is settled the same way, once per
+// answer: the decline, and an accept naming each permanent the leg can take.
+// Any OTHER choice the resolution parks on is answered once,
+// deterministically, the same way on every probe: a library
 // search finds nothing (CR 701.23b), every other kind takes the search's forced
 // answer (`forcedChoiceAnswer`, handed in), and a choice with neither still
 // fails closed. The float is offered only when the mana it
@@ -37,7 +41,12 @@ import type {
     PendingChoice,
     PlayerState,
 } from "../state";
-import { getPendingChoiceMin, resolveTopOfStack } from "../state";
+import {
+    getMayPaySacrificeCandidateIds,
+    getPendingChoiceMin,
+    normalizeMayPayCost,
+    resolveTopOfStack,
+} from "../state";
 import { checkStateBasedActions } from "../sba";
 import { cloneGameState } from "../clone";
 import {
@@ -49,7 +58,10 @@ import {
 import { getProducibleManaSourceView } from "../rules";
 import { getEffectiveActivatedAbilities } from "../activatedAbilities";
 import { applyTapPlanInSearch } from "../searchTapPlan";
-import { applyPendingChoiceSubmit } from "../pendingChoiceSubmit";
+import {
+    applyMayPaySubmit,
+    applyPendingChoiceSubmit,
+} from "../pendingChoiceSubmit";
 import {
     choiceSpansAllBattlefields,
     eligibleZonePickCards,
@@ -184,10 +196,13 @@ export function applyManaFloatInSearch(
     return true;
 }
 
-/** One way the top of the stack can settle. `answer` is the permanent the
- *  controller's own mid-resolution pick returned, or `null` when the
- *  resolution asked nothing. */
-type Settlement = { state: GameState; answer: string | null };
+/** One answer to the controller's own branching pick: the permanent it gives
+ *  up, or (an "unless" only) the decline. */
+type PickAnswer = { cardId: string } | { decline: true };
+
+/** One way the top of the stack can settle. `answer` is the controller's own
+ *  mid-resolution pick, or `null` when the resolution asked nothing. */
+type Settlement = { state: GameState; answer: PickAnswer | null };
 
 /** A probe that came out of the resolution with nothing left owed — fail
  *  closed on an engine throw's aftermath, a game over, or any suspension. */
@@ -218,6 +233,48 @@ function isOwnSinglePermanentPick(probe: GameState, playerId: string): boolean {
         (head.zoneOwnerId ?? head.playerId) === playerId &&
         head.count === 1
     );
+}
+
+/** CR 118.12a — the controller's own "unless" whose ONLY leg gives up exactly
+ *  one of its own permanents, sacrificed or returned to hand (CR 701.21a /
+ *  400.7). Declining it or paying it with any one candidate are the outcomes
+ *  the probe branches on. A mana, life, discard or graveyard leg, a threshold
+ *  count, and an answer made by another player still fail closed. */
+function isOwnSinglePermanentCost(probe: GameState, playerId: string): boolean {
+    const head = probe.pendingChoices?.[0];
+    if (
+        probe.pendingChoices?.length !== 1 ||
+        head === undefined ||
+        head.kind !== "may-pay" ||
+        head.playerId !== playerId ||
+        (head.actingPlayerId ?? playerId) !== playerId ||
+        !head.cost
+    ) {
+        return false;
+    }
+    const legs = normalizeMayPayCost(head.cost);
+    return Object.keys(legs).length === 1 && legs.permanent?.count === 1;
+}
+
+/** A pick `settlements` branches on, once per answer. */
+function isBranchingPick(probe: GameState, playerId: string): boolean {
+    return (
+        isOwnSinglePermanentPick(probe, playerId) ||
+        isOwnSinglePermanentCost(probe, playerId)
+    );
+}
+
+/** Every answer the branching pick at `probe`'s head admits. */
+function branchAnswers(probe: GameState, playerId: string): PickAnswer[] {
+    const head = probe.pendingChoices![0];
+    if (head.kind === "may-pay") {
+        const ids = getMayPaySacrificeCandidateIds(probe, playerId, head.cost!);
+        return [
+            { decline: true },
+            ...ids.map((cardId): PickAnswer => ({ cardId })),
+        ];
+    }
+    return eligibleZonePickCards(probe, head).map((c) => ({ cardId: c.id }));
 }
 
 /** The top of the stack resolved on a clone, up to the end or to a pick —
@@ -313,7 +370,7 @@ function advanceParked(
         ) {
             return false;
         }
-        if (isOwnSinglePermanentPick(probe, playerId)) return true;
+        if (isBranchingPick(probe, playerId)) return true;
         const head = probe.pendingChoices![0];
         const answer = deterministicAnswer(probe, head, forcedAnswer);
         if (!answer || !submitAnswer(probe, head, answer)) return false;
@@ -321,23 +378,44 @@ function advanceParked(
     return isSettled(probe);
 }
 
-/** `probe`'s pending single-permanent pick answered with `cardId` and every
- *  later parked choice settled, or `null` when the resolver rejects it or the
+/** `answer` submitted to the "unless" at `probe`'s head in place, then SBAs
+ *  (CR 704.3) — `false` when the resolver rejects it. */
+function submitCostAnswer(
+    probe: GameState,
+    playerId: string,
+    answer: PickAnswer
+): boolean {
+    try {
+        applyMayPaySubmit(
+            probe,
+            "decline" in answer
+                ? { playerId, accept: false }
+                : { playerId, accept: true, sacrificeIds: [answer.cardId] }
+        );
+        checkStateBasedActions(probe);
+    } catch {
+        return false;
+    }
+    return true;
+}
+
+/** `probe`'s pending branching pick answered with `answer` and every later
+ *  parked choice settled, or `null` when the resolver rejects it or the
  *  resolution does not settle after. */
 function answerPick(
     probe: GameState,
     playerId: string,
-    cardId: string,
+    answer: PickAnswer,
     forcedAnswer: ForcedChoiceAnswerer
 ): GameState | null {
     const branch = cloneGameState(probe);
-    if (
-        !submitAnswer(branch, branch.pendingChoices![0], {
-            cardInstanceIds: [cardId],
-        })
-    ) {
-        return null;
-    }
+    const head = branch.pendingChoices![0];
+    const submitted =
+        head.kind === "may-pay"
+            ? submitCostAnswer(branch, playerId, answer)
+            : "cardId" in answer &&
+              submitAnswer(branch, head, { cardInstanceIds: [answer.cardId] });
+    if (!submitted) return null;
     return advanceParked(branch, playerId, forcedAnswer) && isSettled(branch)
         ? branch
         : null;
@@ -345,7 +423,7 @@ function answerPick(
 
 /** The top of the stack resolved on a clone with every parked choice it
  *  answers deterministically settled — settled, or parked on the
- *  controller's own single-permanent pick; `null` otherwise (fail closed). */
+ *  controller's own branching pick; `null` otherwise (fail closed). */
 function resolveAndAdvance(
     state: GameState,
     playerId: string,
@@ -358,8 +436,8 @@ function resolveAndAdvance(
 
 /** Every position the top of the stack can settle into for `playerId`: one
  *  when the resolution asks nothing or only what the probe answers
- *  deterministically, one per eligible permanent when it parks on the
- *  controller's own single-permanent pick, none when the sandbox cannot
+ *  deterministically, one per answer when it parks on the controller's own
+ *  branching pick, none when the sandbox cannot
  *  settle it (an engine throw, a game over, a choice with no deterministic
  *  answer) — fail closed. */
 function settlements(
@@ -371,11 +449,11 @@ function settlements(
     if (!probe) return [];
     if (isSettled(probe)) return [{ state: probe, answer: null }];
     const out: Settlement[] = [];
-    const cardList = eligibleZonePickCards(probe, probe.pendingChoices![0]);
-    for (let i = 0; i < cardList.length; i++) {
-        const card = cardList[i];
-        const branch = answerPick(probe, playerId, card.id, forcedAnswer);
-        if (branch) out.push({ state: branch, answer: card.id });
+    const answerList = branchAnswers(probe, playerId);
+    for (let i = 0; i < answerList.length; i++) {
+        const answer = answerList[i];
+        const branch = answerPick(probe, playerId, answer, forcedAnswer);
+        if (branch) out.push({ state: branch, answer });
     }
     return out;
 }
@@ -386,7 +464,7 @@ function settlements(
 function settleAs(
     state: GameState,
     playerId: string,
-    answer: string | null,
+    answer: PickAnswer | null,
     forcedAnswer: ForcedChoiceAnswerer
 ): GameState | null {
     const probe = resolveAndAdvance(state, playerId, forcedAnswer);

@@ -7634,6 +7634,60 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Half 2 of the discriminating pair above: the same trigger, but the only spell in hand is a {3}{G} creature that {C}{C} plus the Forest cannot pay. Floating would only empty the mana unspent at the end of the phase, so the window offers no float and the Bot passes. Not a declared ADR 0148 `pairOf` half: with no float offered the position is forced (pass only), which the Verdict derivation reads as unconstraining.",
     },
     // -----------------------------------------------------------------------
+    // Return-cost mana float (issue #12210) — a discriminating pair. A Lair's
+    // enter trigger sacrifices it unless its controller returns a non-Lair
+    // land (CR 118.12a). The land the return takes is doomed exactly like a
+    // sacrificed source: tapping it in response (CR 605.3a) keeps its mana in
+    // the pool through the resolution (CR 106.4). Half 1 holds a two-drop the
+    // floated {U} plus the Lair pays for, half 2 only a three-drop it cannot.
+    // -----------------------------------------------------------------------
+    {
+        label: "return-cost mana float: the land a Lair's trigger returns taps first to fund a two-drop (#12210)",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Crosis's Catacombs", owner: "me", zone: "hand" },
+                { name: "Coral Merfolk", owner: "me", zone: "hand" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        setup: [{ kind: "play-land", card: "Crosis's Catacombs" }],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "activate-mana-ability", card: "Island" }],
+        },
+        note: "Half 1 of a discriminating pair. Playing Crosis's Catacombs put its trigger on the stack with the Island untapped. Passing leaves one mana whichever way the trigger is answered: return the Island and only the Lair taps, or decline and only the Island is left. Tapping the Island in response floats {U} (CR 605.3a), the mana survives the resolution inside the main phase (CR 106.4), and returning the tapped Island keeps the Lair, whose mana completes Coral Merfolk's {1}{U}.",
+    },
+    {
+        label: "return-cost mana float: a Lair's trigger with no spender resolves untouched (#12210)",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Crosis's Catacombs", owner: "me", zone: "hand" },
+                { name: "Gray Ogre", owner: "me", zone: "hand" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        setup: [{ kind: "play-land", card: "Crosis's Catacombs" }],
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "pass" }] },
+        note: "Half 2 of the discriminating pair above: the same trigger, but the only spell in hand is Gray Ogre, whose {2}{R} the floated {U} plus one land cannot pay. Floating would only empty the mana unspent at the end of the phase, so the window offers no float and the Bot passes. Not a declared ADR 0148 `pairOf` half: with no float offered the position is forced (pass only), which the Verdict derivation reads as unconstraining.",
+    },
+    // -----------------------------------------------------------------------
     // Protection-colour choice (issue #2306) — the Bot's colour pick for
     // "protection from the colour of your choice" (`protectionColorModes`,
     // `cards/abilities/index.ts`) read against the opponent's OBSERVED colour

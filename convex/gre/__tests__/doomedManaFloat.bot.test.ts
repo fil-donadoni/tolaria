@@ -398,3 +398,42 @@ describe("doomed mana source float — Urza's Saga chapter III (issue #9865)", (
         }
     );
 });
+
+describe("doomed mana source float — a land a return cost takes (CR 118.12a, issue #12210)", () => {
+    const RETURN_LABEL =
+        "return-cost mana float: the land a Lair's trigger returns taps first to fund a two-drop (#12210)";
+    const RETURN_NO_SPENDER_LABEL =
+        "return-cost mana float: a Lair's trigger with no spender resolves untouched (#12210)";
+
+    it("the land the return takes is doomed under that answer, and the Lair under the decline", () => {
+        const state = build(RETURN_LABEL);
+        expect(state.stack).toHaveLength(1);
+        const offered = [
+            ...new Set(
+                floats(enumerateMoves(state, me(state).id)).map(
+                    (m) => m.cardInstanceId
+                )
+            ),
+        ].sort();
+        expect(offered).toEqual(
+            [
+                idOf(state, 0, "Island"),
+                idOf(state, 0, "Crosis's Catacombs"),
+            ].sort()
+        );
+    });
+
+    it("the same trigger with no spender offers no float", () => {
+        const state = build(RETURN_NO_SPENDER_LABEL);
+        expect(state.stack).toHaveLength(1);
+        expect(floats(enumerateMoves(state, me(state).id))).toEqual([]);
+    });
+
+    it.each(seedRows([RETURN_LABEL, RETURN_NO_SPENDER_LABEL]))(
+        "blade: %s (seed %i)",
+        (label, seed) => {
+            const result = runAtSeed(label, seed);
+            expect(result.ok, result.failureMessage).toBe(true);
+        }
+    );
+});
