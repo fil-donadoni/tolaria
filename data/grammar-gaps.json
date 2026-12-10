@@ -6951,6 +6951,11 @@
         },
         {
             "kind": "mechanic",
+            "key": "ungrantable-keyword › keyword \"battle cry\" is implemented by definition-level expansion (ADR 0054), so granting it to another permanent would produce nothing",
+            "issue": 12275
+        },
+        {
+            "kind": "mechanic",
             "key": "ungrantable-keyword › keyword \"exalted\" is implemented by definition-level expansion (ADR 0054), so granting it to another permanent would produce nothing",
             "issue": 4020
         },
@@ -7266,6 +7271,11 @@
         },
         {
             "kind": "scenario",
+            "key": "smoke-scenario › Op \"reveal\" reads ref \"$found3\" — depends on a runtime binding",
+            "issue": 12276
+        },
+        {
+            "kind": "scenario",
             "key": "smoke-scenario › Op \"sacrifice\" consumes a choice binding — covered by the card's own suspension/resume tests",
             "issue": 11149
         },
@@ -7378,6 +7388,11 @@
             "kind": "scenario",
             "key": "smoke-scenario › object ref \"$each\" — recipient depends on a forEach iteration",
             "issue": 6587
+        },
+        {
+            "kind": "scenario",
+            "key": "smoke-scenario › object ref \"$event.instanceId\" — recipient depends on a forEach iteration",
+            "issue": 12277
         },
         {
             "kind": "scenario",
