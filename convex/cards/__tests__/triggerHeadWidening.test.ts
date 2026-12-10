@@ -17,12 +17,14 @@ import {
 } from "../compiledTriggers";
 import { getDefinition, withTemporaryDefinition } from "../index";
 import type {
+    AbilityMode,
     CardDefinition,
     CardType,
     DamageDealtEvent,
     GameEvent,
     PermanentLeftEvent,
     PermanentTappedEvent,
+    TargetRequirement,
 } from "../types";
 import { makeInstance, makePlayer, makeState } from "./setup.helper";
 
@@ -709,14 +711,15 @@ describe("Trigger Head widening — every head carries its factory's arguments (
     });
 });
 
-const TARGET_CREATURE = { type: "creature" } as const;
-const TARGET_PLAYER = { type: "player" } as const;
+const TARGET_CREATURE: TargetRequirement = { type: "Creature", count: 1 };
+const TARGET_PLAYER: TargetRequirement = { type: "player", count: 1 };
 
-const MODE = {
+const MODE: AbilityMode = {
     id: "m1",
     label: "Draw a card.",
+    oracleText: "Draw a card.",
     effects: [{ op: "draw", player: "controller", count: 1 }],
-} as const;
+};
 
 /** The ability the seam expands ONE descriptor into. */
 function expandOne(descriptor: Omit<TriggerDescriptor, "id" | "oracleText">) {
