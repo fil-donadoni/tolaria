@@ -31996,7 +31996,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             phase: "DRAW",
             turn: 5,
             landCount: 0,
-            libraryCount: 20,
+            libraryCount: 0,
             cards: [
                 {
                     name: "Urza's Saga",
@@ -32008,6 +32008,20 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 { name: "Skateboard", owner: "me", zone: "battlefield" },
                 { name: "Ornithopter", owner: "me", zone: "battlefield" },
                 { name: "Frogmite", owner: "me", zone: "hand" },
+                // The libraries hold no land (issue #12100): the turns `setup`
+                // walks draw two cards, and a drawn basic was the second mana
+                // source the note below says is not there — with it, passing
+                // still cast Frogmite off the basic and the Islet.
+                ...Array.from({ length: 8 }, () => ({
+                    name: "Colossal Dreadmaw",
+                    owner: "me" as const,
+                    zone: "library" as const,
+                })),
+                ...Array.from({ length: 8 }, () => ({
+                    name: "Colossal Dreadmaw",
+                    owner: "opp" as const,
+                    zone: "library" as const,
+                })),
             ],
         },
         // Lore 0, so chapters I and II both resolve and the Saga holds both
