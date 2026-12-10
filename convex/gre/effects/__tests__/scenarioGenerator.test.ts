@@ -2435,6 +2435,47 @@ describe("a permanent pick answered by the canned run (CR 608.2d)", () => {
         expect(failedAssertions(plan)).toHaveLength(1);
     });
 
+    // "Sacrifice any number of lands": a ranged pick of one permanent type,
+    // whose picks a `sacrifice` of the binding puts into the graveyard
+    // (CR 701.21a).
+    const pickThenSacrifice: EffectOp[] = [
+        {
+            op: "choice",
+            kind: "choose-permanents",
+            player: "controller",
+            zone: "battlefield",
+            filter: { type: "Land" },
+            count: { min: 0, max: Number.MAX_SAFE_INTEGER },
+            prompt: "Sacrifice any number of lands.",
+            bind: "$picked",
+        } as EffectOp,
+        { op: "sacrifice", permanents: { ref: "$picked" } } as EffectOp,
+    ];
+
+    it("a ranged land pick then a sacrifice of it seeds lands, and the chosen ones go to the graveyard", () => {
+        const plan = planSmokeTest(pickThenSacrifice);
+        if (plan.kind !== "run") throw new Error(plan.reason);
+        const answer = plan.scenario.choiceAnswers!["$picked"]!;
+        expect(answer.candidateIds).toHaveLength(answer.picks.length + 1);
+        expect(
+            boardOf(plan, CASTER_ID)
+                .filter((c) => answer.candidateIds.includes(c.id))
+                .every((c) => c.types.includes("Land"))
+        ).toBe(true);
+        pushSpell(plan, pickThenSacrifice, "gen-pick-sacrifice-lands");
+        resolveAnsweringChoices(plan.scenario.state, plan.scenario);
+        expect(plan.scenario.state.pendingChoices).toBeUndefined();
+        expect(failedAssertions(plan)).toEqual([]);
+    });
+
+    it("a sacrifice that spares the chosen lands fails the assertion", () => {
+        const plan = planSmokeTest(pickThenSacrifice);
+        if (plan.kind !== "run") throw new Error(plan.reason);
+        pushSpell(plan, [pickThenSacrifice[0]!], "gen-pick-sacrifice-nothing");
+        resolveAnsweringChoices(plan.scenario.state, plan.scenario);
+        expect(failedAssertions(plan)).toHaveLength(1);
+    });
+
     const CHOICE_SKIP = ["choice", "suspends-for-input"];
     const FOR_EACH_SKIP = ["forEach", "source-or-each-subject"];
     it.each<[string, EffectOp[], string[][]]>([
@@ -2444,13 +2485,15 @@ describe("a permanent pick answered by the canned run (CR 608.2d)", () => {
             [CHOICE_SKIP, FOR_EACH_SKIP],
         ],
         [
-            "a pick filtered to lands",
-            pickThenAct("opponent", 1, EXILE, { filter: { type: "Land" } }),
+            "a pick filtered by subtype",
+            pickThenAct("opponent", 1, EXILE, {
+                filter: { type: "Land", subtype: "Forest" },
+            }),
             [CHOICE_SKIP, FOR_EACH_SKIP],
         ],
         [
-            "a ranged count",
-            pickThenAct("opponent", 1, EXILE, { count: { min: 0, max: 1 } }),
+            "a range whose minimum exceeds what the run answers",
+            pickThenAct("opponent", 1, EXILE, { count: { min: 3, max: 5 } }),
             [CHOICE_SKIP, FOR_EACH_SKIP],
         ],
         [
