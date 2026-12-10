@@ -493,6 +493,68 @@ describe("summarizeBotSearch", () => {
         expect(report).not.toHaveProperty("settled.unusedMs");
     });
 
+    // Issue #11994 — what the time bank did over the game.
+    it("sums the bank's credit earned and spent, and counts the searches it extended", () => {
+        const report = summarizeBotSearch(
+            "game1",
+            [
+                searched({
+                    stoppedBy: "settled",
+                    elapsedMs: 6000,
+                    budgetMs: 8300,
+                    bank: {
+                        loanMs: 0,
+                        earnedMs: 2300,
+                        spentMs: 0,
+                        extended: false,
+                    },
+                }),
+                searched({
+                    stoppedBy: "time",
+                    elapsedMs: 10_000,
+                    budgetMs: 8300,
+                    bank: {
+                        loanMs: 2300,
+                        earnedMs: 0,
+                        spentMs: 1700,
+                        extended: true,
+                    },
+                }),
+                // At its cap with nothing lent: an overrun, not an extension.
+                searched({
+                    stoppedBy: "time",
+                    elapsedMs: 8350,
+                    budgetMs: 8300,
+                    bank: {
+                        loanMs: 0,
+                        earnedMs: 0,
+                        spentMs: 50,
+                        extended: false,
+                    },
+                }),
+                // An untimed consult: the bank never saw it.
+                searched({ stoppedBy: "iterations", elapsedMs: 100 }),
+            ],
+            DEVICE
+        );
+        expect(report["bank.earnedMs"]).toBe(2300);
+        expect(report["bank.spentMs"]).toBe(1750);
+        expect(report["bank.extended"]).toBe(1);
+        // The longest search of the game.
+        expect(report["searchMs.max"]).toBe(10_000);
+    });
+
+    it("leaves the bank out when no consult had a capped budget", () => {
+        const report = summarizeBotSearch(
+            "game1",
+            [searched({ stoppedBy: "time", elapsedMs: 900 })],
+            DEVICE
+        );
+        expect(report).not.toHaveProperty("bank.earnedMs");
+        expect(report).not.toHaveProperty("bank.spentMs");
+        expect(report).not.toHaveProperty("bank.extended");
+    });
+
     it("says `mixed` when the game's consults ran at more than one preset", () => {
         const report = summarizeBotSearch(
             "game1",
@@ -519,6 +581,12 @@ describe("summarizeBotSearch", () => {
                     via: "inline",
                     idleMs: 4000,
                     budgetMs: 8300,
+                    bank: {
+                        loanMs: 1000,
+                        earnedMs: 0,
+                        spentMs: 900,
+                        extended: true,
+                    },
                     ponder: { iterations: 300, kept: 40, ms: 9000 },
                 })
             )
@@ -809,6 +877,27 @@ describe("the calibration readings (issue #10451)", () => {
         log.after(capped(8340, 8300), 0);
         expect(calibrate).toHaveBeenCalledTimes(1);
         expect(log.summary().skipped).toBe(2);
+    });
+
+    // Issue #11994 — a search the time bank lent to was granted its cap
+    // plus the loan: running into the loan is not an overrun.
+    it("measures a lent search's overrun past its cap plus the loan", () => {
+        const calibrate = vi.fn(() => Promise.resolve(reading(2.5)));
+        const log = calibrationLog(calibrate, undefined, shown);
+        log.after(
+            {
+                ...capped(12_340, 8300),
+                bank: {
+                    loanMs: 4000,
+                    earnedMs: 0,
+                    spentMs: 4040,
+                    extended: true,
+                },
+            },
+            0
+        );
+        expect(calibrate).toHaveBeenCalledTimes(1);
+        expect(log.summary().skipped).toBe(0);
     });
 
     it("counts as skipped only a reading that was due", async () => {

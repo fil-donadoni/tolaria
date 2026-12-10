@@ -15,7 +15,12 @@ also depends on how long the human took. Amended (2026-12-10, issue
 #11993): under a time cap, § 7's early stop counts as still to come the
 smaller of the iteration budget's remainder and what the clock allows at the
 search's measured rate, so a settled decision closes before its cap; an
-untimed search counts the budget alone, as before.
+untimed search counts the budget alone, as before. Amended (2026-12-10, issue
+#11994): § 7's time cap is what one decision is granted on its own; the time
+a game's decisions leave unused under it is banked and lent to a later
+search still contested at its cap, up to a ceiling of twice the cap (16.6 s
+at `expert`), and the client's and server's timeouts are derived from that
+ceiling.
 
 ## Context
 
@@ -100,6 +105,12 @@ Concretely:
    Under a time cap the early stop reads the clock's iterations too
    (`clockAwareRemaining`, issue #11993): a search the clock will end at a
    few hundred iterations stops once its pick cannot change within those.
+   The time a decision leaves unused under its cap is banked for the same
+   game (`convex/gre/searchBank.ts`, issue #11994): a later search still
+   contested at its cap draws on it (`SearchBudget.loanMs`) up to twice the
+   cap, and the consult timeout, the driver's watchdog and the server's Bot
+   deadline sit above that ceiling (`LONGEST_SEARCH_TIME_MS`). The bank lends
+   only what was saved, so a game's total search time stays its caps'.
 
 ## Consequences
 
