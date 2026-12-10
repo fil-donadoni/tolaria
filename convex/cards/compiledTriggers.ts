@@ -1106,6 +1106,16 @@ export function expandKeywordTrigger(
         conditionOnSelf,
         ...json
     } = descriptor;
+    // Several heads rebuild the factory's `condition` from their own gate, so
+    // a keyword's check-time half would be dropped there without a word.
+    if (
+        condition !== undefined &&
+        descriptor.head.kind !== "entered" &&
+        descriptor.head.kind !== "phase"
+    )
+        throw new Error(
+            `keyword trigger ${descriptor.id}: a check-time condition rides an entered or phase head only, never ${descriptor.head.kind}`
+        );
     const body: KeywordTriggerBody = {
         ...(resolve !== undefined ? { resolve } : {}),
         ...(resolveSteps !== undefined ? { resolveSteps } : {}),
