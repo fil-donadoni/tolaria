@@ -597,9 +597,9 @@ export type TriggerHead =
      *  (`becameAttachedTrigger`): the source itself became attached to a host
      *  of `hostType`; absent is any host. */
     | { readonly kind: "became-attached"; readonly hostType?: CardType }
-    /** CR 701.26a — "whenever [this permanent / enchanted creature / a land
-     *  an opponent controls] becomes tapped" (any tap, `tappedTrigger`): a
-     *  permanent of `scope` (CR 303.4b for `host`) matching `filter`. */
+    /** CR 701.26a — tap: "whenever [this permanent / a land an opponent
+     *  controls] becomes tapped" (any tap, `tappedTrigger`): a permanent of
+     *  `scope` matching `filter`; `host` is the Aura's host (CR 303.4b). */
     | {
           readonly kind: "tapped";
           readonly scope: PermanentScope;
