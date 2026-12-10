@@ -24,10 +24,30 @@ import type {
     TriggeredAbility,
 } from "../../../convex/cards/types";
 import { buildCorpus, variedPaths } from "./corpus";
+import {
+    firesOnOwnDeparture,
+    isEtbAbility,
+} from "../../../convex/gre/ai/triggerHead";
 import { stableJson, traceAnswer, type Answer } from "./readSet";
 
-/** Provenance only: the head a descriptor expanded from and the factory
- *  arguments stamped for the gold comparison. Read by no engine or Bot code. */
+/**
+ * What the Bot reads off an ability's head (`convex/gre/ai/triggerHead.ts`):
+ * whether it is an ETB Ability, and whether it fires on its own source
+ * leaving (`cardScriptValue.ts` grounds such a script in the graveyard). A
+ * head the old ability lacked may change either reading — a Bot behaviour
+ * change no corpus answer shows, so it is a disagreement.
+ */
+export function botReadings(ability: TriggeredAbility): string {
+    const etb = isEtbAbility(ability);
+    const departure =
+        ability.head !== undefined && firesOnOwnDeparture(ability.head);
+    return `etb=${etb} own-departure=${departure}`;
+}
+
+/** Never compared field by field: the head a descriptor expanded from and
+ *  the factory arguments stamped for the gold comparison. No engine code reads
+ *  them; the Bot reads the head, and what it reads is compared below as
+ *  {@link botReadings}. */
 export const IGNORED_FIELDS: ReadonlySet<string> = new Set([
     "head",
     "headCondition",
@@ -135,6 +155,14 @@ export function compareAbilities(
                 detail: `${count} case(s), first: ${first}`,
             });
     }
+
+    const botOld = botReadings(old);
+    const botNext = botReadings(next);
+    if (botOld !== botNext)
+        disagreements.push({
+            field: "bot reading",
+            detail: `${botOld} vs ${botNext}`,
+        });
 
     const keys = new Set([...Object.keys(old), ...Object.keys(next)]);
     for (const key of [...keys].sort()) {
