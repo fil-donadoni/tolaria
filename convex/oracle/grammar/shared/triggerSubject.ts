@@ -26,7 +26,10 @@
  *  - the HOST — "enchanted creature", "equipped creature", "enchanted land":
  *    the permanent the source is attached to (`readHostSubject`);
  *  - "THIS OR ANOTHER" — "this creature or another Ally you control": the
- *    source and the phrase above, as one subject (`readSelfOrAnotherSubject`).
+ *    source and the phrase above, as one subject (`readSelfOrAnotherSubject`);
+ *  - "ONE OR MORE" — "one or more Dragons you control": the phrase above on a
+ *    plural noun, whose verb fires once per event however many objects
+ *    qualify (CR 603.2c, `readOneOrMoreSubject`).
  *
  * Which of these a head can MATCH is not this module's call: each verb names
  * the filter fields its event snapshots (`triggerSubjectHeads.ts`).
@@ -38,6 +41,7 @@ import {
     CREATURE_SUBTYPES,
     ENCHANTMENT_SUBTYPES,
     isPermanentSubtype,
+    singularOfPermanentSubtype,
 } from "./subtypes";
 import { COLOR_WORDS, isSelfPhrase } from "./targetFilter";
 
@@ -90,7 +94,7 @@ const CARD_TYPE_NOUNS: ReadonlyMap<string, SubjectCardType> = new Map([
 const BOUND = /^(.+) with (power|mana value) (\d+) or (greater|less)$/;
 
 /** CR 109.5 + CR 102.2 — the controller words, in the order they are tried. */
-const CONTROLLERS: readonly [string, "you" | "opponent"][] = [
+const SINGULAR_CONTROLLERS: readonly [string, "you" | "opponent"][] = [
     [" you control", "you"],
     [" an opponent controls", "opponent"],
     // CR 102.2 — the engine is two-player (ADR 0010): every permanent you
@@ -99,7 +103,18 @@ const CONTROLLERS: readonly [string, "you" | "opponent"][] = [
     [" you don't control", "opponent"],
 ];
 
+/** CR 109.5 — the controller words a PLURAL subject prints ("one or more
+ *  creatures your opponents control"). */
+const PLURAL_CONTROLLERS: readonly [string, "you" | "opponent"][] = [
+    [" you control", "you"],
+    // CR 102.2 — two-player (ADR 0010): "your opponents" is the one opponent.
+    [" your opponents control", "opponent"],
+];
+
 const ARTICLE = /^(a|an|another) (.+)$/;
+
+/** CR 603.2c — "one or more [other] <plural noun>": the batched subject. */
+const ONE_OR_MORE = /^one or more (other )?(.+)$/;
 
 /** CR 205.3 — a subtype a permanent noun can be built on. */
 function isSubjectSubtype(word: string): boolean {
@@ -140,6 +155,43 @@ function readNoun(noun: string): SubjectFilterIR | null {
     return subtypes === null ? null : { subtypes };
 }
 
+/** CR 205.2a — the card types a PLURAL subject noun names. */
+const PLURAL_CARD_TYPE_NOUNS: ReadonlyMap<string, SubjectCardType> = new Map([
+    ["creatures", "Creature"],
+    ["lands", "Land"],
+    ["artifacts", "Artifact"],
+    ["enchantments", "Enchantment"],
+    ["planeswalkers", "Planeswalker"],
+]);
+
+/**
+ * The plural noun of a "one or more" subject: a card type, "permanents",
+ * "tokens" / "creature tokens" (CR 111.1), one plural subtype ("Dragons") or
+ * an "or" / "and/or" list of them ("Ninjas and/or Rogues", CR 205.3). A
+ * subtype spelled the same in both numbers ("Merfolk") is refused: nothing in
+ * the word says it is plural.
+ */
+function readPluralNoun(noun: string): SubjectFilterIR | null {
+    if (noun === "tokens") return { isToken: true };
+    const tokenSuffix = noun.endsWith(" tokens");
+    const bare = tokenSuffix ? noun.slice(0, -" tokens".length) : noun;
+    if (tokenSuffix)
+        return bare === "creature"
+            ? { types: ["Creature"], isToken: true }
+            : null;
+    if (bare === "permanents") return {};
+    const cardType = PLURAL_CARD_TYPE_NOUNS.get(bare);
+    if (cardType !== undefined) return { types: [cardType] };
+    const one = singularOfPermanentSubtype(bare);
+    if (one !== null) return { subtypes: [one] };
+    const list = readSubtypeList(bare);
+    return list !== null &&
+        list.number === "plural" &&
+        list.conjunction !== "and"
+        ? { subtypes: list.subtypes }
+        : null;
+}
+
 /** The scope the article and the controller words name together. */
 function scopeOf(
     another: boolean,
@@ -159,8 +211,40 @@ function scopeOf(
 export function readTriggerSubject(phrase: string): TriggerSubjectIR | null {
     const article = ARTICLE.exec(phrase);
     if (article === null) return null;
-    const another = article[1] === "another";
-    let rest = article[2]!;
+    return readNarrowedSubject(
+        article[2]!,
+        article[1] === "another",
+        SINGULAR_CONTROLLERS,
+        readNoun
+    );
+}
+
+/**
+ * CR 603.2c — "one or more [other] <plural noun> [you control | your
+ * opponents control]": the same narrowings as the singular phrase, on a
+ * plural noun. Which verbs can fire ONCE for the whole set is each verb's
+ * call (`triggerSubjectHeads.ts`), never this reader's.
+ */
+export function readOneOrMoreSubject(phrase: string): TriggerSubjectIR | null {
+    const m = ONE_OR_MORE.exec(phrase);
+    if (m === null) return null;
+    return readNarrowedSubject(
+        m[2]!,
+        m[1] !== undefined,
+        PLURAL_CONTROLLERS,
+        readPluralNoun
+    );
+}
+
+/** Everything after the determiner: bound, controller, "nontoken", colour,
+ *  noun — the same in both numbers but for the controller words and the noun. */
+function readNarrowedSubject(
+    phrase: string,
+    another: boolean,
+    controllers: readonly [string, "you" | "opponent"][],
+    nounOf: (noun: string) => SubjectFilterIR | null
+): TriggerSubjectIR | null {
+    let rest = phrase;
 
     let bound: Partial<SubjectFilterIR> = {};
     const boundMatch = BOUND.exec(rest);
@@ -179,7 +263,7 @@ export function readTriggerSubject(phrase: string): TriggerSubjectIR | null {
     }
 
     let controller: "you" | "opponent" | undefined;
-    for (const [words, who] of CONTROLLERS) {
+    for (const [words, who] of controllers) {
         if (rest.endsWith(words)) {
             controller = who;
             rest = rest.slice(0, -words.length);
@@ -203,7 +287,7 @@ export function readTriggerSubject(phrase: string): TriggerSubjectIR | null {
         }
     }
 
-    const noun = readNoun(rest);
+    const noun = nounOf(rest);
     if (noun === null) return null;
     if (nontoken && noun.isToken === true) return null;
     // A bound on power is a creature's (CR 208.1): the noun must name one.

@@ -178,7 +178,10 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             id: ID,
             oracleText: ORACLE,
             scope: { head: "scope" },
-            perAttacker: { derived: "CR 508.3a — on for every scope but self" },
+            perAttacker: {
+                derived:
+                    "CR 508.3a — on for every scope but self, off under the head's oncePerEventBatch (CR 508.3d)",
+            },
             condition: {
                 head: "whileSaddled / alone / withCounter / whileYouControl, ANDed with the descriptor's condition",
             },
@@ -294,6 +297,7 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
                 exception: `\`recipient\` names the any / opponent / player / creature shapes; a permanent filter or player-or-planeswalker has ${PENDING}`,
             },
             isCombat: { head: "combat" },
+            oncePerEventBatch: { head: "oncePerEventBatch" },
             condition: CONDITION,
             interveningIf: CONDITION,
             effects: EFFECTS,
