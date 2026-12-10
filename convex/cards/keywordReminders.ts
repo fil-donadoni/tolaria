@@ -292,7 +292,7 @@ export const KEYWORD_REMINDERS: Readonly<Record<string, KeywordReminder>> = {
     },
     banding: {
         source: "702.22c",
-        text: "Any creatures with banding, and up to one without, can attack as a band, and when creatures with banding are in combat, their controller chooses how the opposing creatures’ combat damage is assigned among them.",
+        text: "Any creatures with banding, and up to one without, can attack as a band, and when a creature with banding blocks or is in a blocked band, its controller divides the opposing creatures’ combat damage as they choose.",
     },
     rampage: {
         source: "702.23a",
