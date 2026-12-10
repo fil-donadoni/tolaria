@@ -315,8 +315,13 @@ import {
  *  counts say the pick cannot change, so a budget that omits it (the blade
  *  suite, every existing test) keeps running to `iterations` on any contested
  *  decision and stops early only on an already-decided one. The rule reads only
- *  visit/reward counts, never the clock, so a fixed-iterations test stays
- *  bit-reproducible. */
+ *  visit/reward counts against the iterations the search can still run. Under
+ *  `timeMs` those are the smaller of the budget's remainder and what the clock
+ *  still allows at this search's measured rate (`clockAwareRemaining`, issue
+ *  #11993), so a timed search's simple decision closes before its cap; no
+ *  preset sets anything for it. An untimed search counts the budget's
+ *  remainder alone and never reads the clock for it, so a fixed-iterations
+ *  test stays bit-reproducible. */
 export type SearchBudget = {
     iterations?: number;
     timeMs?: number;
@@ -9663,9 +9668,12 @@ function firingBeatsHolding(
  *  children directly; never touches the RNG, so it is deterministic and cannot
  *  perturb the search it short-circuits.
  *
- *  `remaining` is `maxIter - i`; a budget with no `iterations` bound yields
- *  `remaining = Infinity`, so the visit-lead condition can never hold and the
- *  rule never fires (time is then the only ceiling, as before). `remaining`
+ *  `remaining` is the iterations the search can still run: `maxIter - i` for
+ *  an untimed search, and under a time cap the smaller of that and what the
+ *  clock still allows (`clockAwareRemaining`) — the caller reads the clock,
+ *  this predicate never does. An untimed budget with no `iterations` bound
+ *  yields `remaining = Infinity`, so the visit-lead condition can never hold
+ *  and the rule never fires. `remaining`
  *  being 0 (the final iteration, nothing left to search) also returns false,
  *  so `"settled"` strictly means an EARLY stop. Exported as a test seam (like
  *  `selectRootMove` / `computeActionPriors`) so the two conjuncts are
@@ -9697,6 +9705,39 @@ export function rootDecisionSettled(
         runnerUpMean = Math.max(runnerUpMean, mean(e));
     }
     return mean(top) - runnerUpMean > weights.outcomeEps;
+}
+
+/** The share of a timed search that must have run before its own rate is
+ *  trusted to say how many iterations the clock still allows: iterations
+ *  done against iterations done plus the clock's estimate of those left.
+ *  `docs/research/time-cap-spending.md` § 5 (issue #11983) read the
+ *  cumulative rate from 10% of a search on: there it UNDERESTIMATES the
+ *  iterations left (median 0.77, 90th percentile 0.94 of the true count), the
+ *  side that stops late, never early. Earlier than that the estimate was
+ *  never measured, so it is not used. */
+export const CLOCK_RATE_MIN_SEARCH_SHARE = 0.1;
+
+/** The iterations a TIMED search can still run, for the early stop: the
+ *  smaller of the iteration budget's remainder (`budgetLeft`) and what the
+ *  clock still allows at the rate this consult has measured — `done`
+ *  iterations of its own in `elapsedMs` (never a kept tree's visits, which
+ *  cost this consult nothing), against a cap of `timeMs`. Rounded up, so the
+ *  estimate never undercounts by a fraction. While the rate is unreliable
+ *  (under {@link CLOCK_RATE_MIN_SEARCH_SHARE} of the search measured, or no
+ *  time measured at all) the clock is not read and the budget's remainder
+ *  stands, as for an untimed search. Pure: the caller reads the clock. */
+export function clockAwareRemaining(
+    budgetLeft: number,
+    done: number,
+    elapsedMs: number,
+    timeMs: number
+): number {
+    if (!(done > 0) || !(elapsedMs > 0)) return budgetLeft;
+    const clockLeft = Math.ceil(((timeMs - elapsedMs) * done) / elapsedMs);
+    if (done < CLOCK_RATE_MIN_SEARCH_SHARE * (done + clockLeft)) {
+        return budgetLeft;
+    }
+    return Math.min(budgetLeft, clockLeft);
 }
 
 /**
@@ -10346,9 +10387,20 @@ function runSearchWithTrace(
             playbookPreference
         );
         i++;
-        if (timeMs !== undefined && now() - start >= timeMs) {
-            stoppedBy = "time";
-            break;
+        // The iterations the search can still run, for the early stop below.
+        // Under a time cap the clock bounds them too (`clockAwareRemaining`):
+        // a search that will complete a few hundred iterations of the 1320 it
+        // declares must not count a thousand still to come. The clock is read
+        // once, here, for both the cap and the estimate. An untimed search
+        // never reaches the clock, so it replays bit-identically.
+        let remaining = maxIter - kept - i;
+        if (timeMs !== undefined) {
+            const elapsed = now() - start;
+            if (elapsed >= timeMs) {
+                stoppedBy = "time";
+                break;
+            }
+            remaining = clockAwareRemaining(remaining, i, elapsed, timeMs);
         }
         if (
             budget.backstopMs !== undefined &&
@@ -10358,16 +10410,17 @@ function runSearchWithTrace(
             break;
         }
         // Early stop (issue #2685): after `minIter`, bail once the root pick is
-        // settled — the most-visited child can no longer be overtaken and its
-        // mean-reward lead is decisive. Deterministic (reads only visit/reward
-        // counts), so a fixed-seed iteration budget still replays bit-identically.
+        // settled — the most-visited child can no longer be overtaken in the
+        // `remaining` iterations and its mean-reward lead is decisive. The
+        // predicate reads only visit/reward counts; only a timed search's
+        // `remaining` depends on the clock.
         // Never fires when the root holds a castable extra-turn spell (see
         // `extraTurnGrantAtRoot`), whose non-outcome-gated credit could still
         // override a settled pick.
         if (
             !extraTurnGrantAtRoot &&
             kept + i >= minIter &&
-            rootDecisionSettled(root, maxIter - kept - i, weights)
+            rootDecisionSettled(root, remaining, weights)
         ) {
             stoppedBy = "settled";
             break;
