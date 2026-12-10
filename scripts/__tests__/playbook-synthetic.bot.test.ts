@@ -811,5 +811,27 @@ describe("a vertical round (issue #12192)", () => {
                 "400",
             ])
         ).toThrow(/--focus/);
+        expect(() =>
+            parsePlaybookSyntheticArgs([
+                "judge",
+                "--run",
+                "/x",
+                "--focus",
+                "amulet",
+            ])
+        ).toThrow(/sample and plan only/);
+        expect(() =>
+            parsePlaybookSyntheticArgs([
+                "plan",
+                "--run",
+                "/x",
+                "--focus",
+                "amulet",
+                "--primer",
+                "p.md",
+                "--target-positions",
+                "4",
+            ])
+        ).toThrow(/sample only/);
     });
 });

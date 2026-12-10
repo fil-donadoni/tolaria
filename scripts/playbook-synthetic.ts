@@ -588,14 +588,15 @@ async function main(): Promise<void> {
         return;
     }
     if (args.command === "plan") {
-        const guidanceMapFile = join(run, GUIDANCE_MAP_FILE);
-        if (existsSync(guidanceMapFile)) rmSync(guidanceMapFile);
-        const { rows: sampled } = readSample(run);
+        // Checked before the map is deleted: a refused plan leaves the run as it was.
         if (args.focus !== undefined) {
             const primer = resolve(args.primer as string);
             if (!existsSync(primer))
                 throw new Error(`--primer ${primer}: no such file`);
         }
+        const guidanceMapFile = join(run, GUIDANCE_MAP_FILE);
+        if (existsSync(guidanceMapFile)) rmSync(guidanceMapFile);
+        const { rows: sampled } = readSample(run);
         // A vertical round keeps only the positions its deck decides.
         const rows =
             args.focus === undefined

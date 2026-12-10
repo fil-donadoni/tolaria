@@ -213,6 +213,23 @@ export function parsePlaybookSyntheticArgs(
             "--deck needs --primer: every hand of the round reads the deck's own Deck Primer"
         );
     }
+    if (
+        args.focus !== undefined &&
+        args.command !== "sample" &&
+        args.command !== "plan"
+    ) {
+        throw new Error(
+            "--focus is read by sample and plan only: the later steps follow the plan"
+        );
+    }
+    if (args.targetPositions > 0 && args.command !== "sample") {
+        throw new Error("--target-positions is read by sample only");
+    }
+    if (args.command === "sample" && args.primer !== undefined) {
+        throw new Error(
+            "--primer is read by plan: sample plays the games, it reads no text"
+        );
+    }
     if (args.focus !== undefined && args.deck !== undefined) {
         throw new Error(
             "--focus and --deck are two rounds: --deck deals opening hands, --focus keeps one deck's positions from played games"
