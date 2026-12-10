@@ -1729,13 +1729,17 @@ describe("if-branch scenario-ization (issue #1707, CR 702.33)", () => {
         expect(lifeLost.sort()).toEqual([2, 5]);
     });
 
-    it("keeps a count predicate a skip: the final scenario does not seed its set", () => {
+    it("keeps a count predicate it cannot size a skip", () => {
         const { plans } = planSmokeBranches([
             {
                 op: "if",
                 predicate: {
                     left: {
-                        count: { zone: "graveyard", controller: "controller" },
+                        count: {
+                            zone: "graveyard",
+                            controller: "controller",
+                            countTypes: true,
+                        },
                     },
                     op: "ge",
                     right: 1,
@@ -1748,6 +1752,23 @@ describe("if-branch scenario-ization (issue #1707, CR 702.33)", () => {
         expect(plans[0]!.kind).toBe("skip");
     });
 
+    it("keeps a count predicate an earlier Op could move cards under a skip", () => {
+        const { plans } = planSmokeBranches([
+            { op: "draw", player: "controller", count: 1 },
+            {
+                op: "if",
+                predicate: {
+                    left: {
+                        count: { zone: "graveyard", controller: "controller" },
+                    },
+                    op: "ge",
+                    right: 1,
+                },
+                then: [{ op: "gainLife", player: "controller", amount: 3 }],
+            },
+        ]);
+        expect(plans.every((p) => p.kind === "skip")).toBe(true);
+    });
     it("reports an empty taken branch as a skip, never as covered", () => {
         const { plans, skipped } = planSmokeBranches([
             {
@@ -1775,6 +1796,163 @@ describe("if-branch scenario-ization (issue #1707, CR 702.33)", () => {
             expect(plans[0]!.skips.map((k) => k.code)).toContain(
                 "runtime-branch"
             );
+    });
+});
+
+describe("a zone-count if predicate (CR 608.2h)", () => {
+    /** Resolves every run plan of `effects` as a spell and returns, per plan,
+     *  its branch label and the life the opponent lost. */
+    function resolveEachBranch(
+        effects: EffectOp[],
+        prefix: string
+    ): { branch: string | undefined; lost: number }[] {
+        const { plans, skipped } = planSmokeBranches(effects);
+        expect(skipped).toEqual([]);
+        return plans.map((plan, i) => {
+            if (plan.kind !== "run") throw new Error("expected a run plan");
+            const id = `${prefix}-${i}`;
+            registerTokenDefinition({
+                id,
+                name: id,
+                rarity: "common",
+                manaCost: { R: 1 },
+                types: ["Instant"],
+                effects,
+            });
+            const state = plan.scenario.state;
+            const opponent = () =>
+                state.players.find((p) => p.id === OPPONENT_ID)!;
+            const before = opponent().life;
+            state.stack.push({
+                ...makeInstance(id, {
+                    controllerId: CASTER_ID,
+                    ownerId: CASTER_ID,
+                    zone: "hand",
+                }),
+                castById: CASTER_ID,
+                targets: plan.scenario.targets,
+            });
+            resolveTopOfStack(state);
+            for (const a of plan.assertions)
+                expect(a.check(state).ok, a.label).toBe(true);
+            return { branch: plan.branch, lost: before - opponent().life };
+        });
+    }
+
+    it("runs both branches of a battlefield count: seeded set takes then, empty set takes else", () => {
+        const metalcraftBurn: EffectOp[] = [
+            {
+                op: "if",
+                predicate: {
+                    left: {
+                        count: {
+                            zone: "battlefield",
+                            controller: "controller",
+                            filter: { type: "Artifact" },
+                        },
+                    },
+                    op: "ge",
+                    right: 3,
+                },
+                then: [
+                    { op: "dealDamage", to: { player: "opponent" }, amount: 4 },
+                ],
+                else: [
+                    { op: "dealDamage", to: { player: "opponent" }, amount: 2 },
+                ],
+            },
+        ];
+        expect(resolveEachBranch(metalcraftBurn, "count-bf")).toEqual([
+            { branch: "[0:true] count set seeded", lost: 4 },
+            { branch: "[0:false] count set empty", lost: 2 },
+        ]);
+    });
+
+    it("runs both branches of a subtype-filtered graveyard count", () => {
+        const lessonBurn: EffectOp[] = [
+            {
+                op: "if",
+                predicate: {
+                    left: {
+                        count: {
+                            zone: "graveyard",
+                            controller: "controller",
+                            filter: { subtype: "Lesson" },
+                        },
+                    },
+                    op: "ge",
+                    right: 3,
+                },
+                then: [
+                    { op: "dealDamage", to: { player: "opponent" }, amount: 3 },
+                ],
+                else: [
+                    { op: "dealDamage", to: { player: "opponent" }, amount: 1 },
+                ],
+            },
+        ];
+        expect(resolveEachBranch(lessonBurn, "count-gy")).toEqual([
+            { branch: "[0:true] count set seeded", lost: 3 },
+            { branch: "[0:false] count set empty", lost: 1 },
+        ]);
+    });
+
+    it("a branch that skips in each world keeps the skip's Op, so the sweep finds its guard", () => {
+        const lookThree = (take: number): EffectOp => ({
+            op: "lookDistribute",
+            keepTo: "hand",
+            player: "controller",
+            look: 3,
+            take,
+        });
+        const { plans } = planSmokeBranches([
+            {
+                op: "if",
+                predicate: {
+                    left: {
+                        count: {
+                            zone: "graveyard",
+                            controller: "controller",
+                            filter: { subtype: "Lesson" },
+                        },
+                    },
+                    op: "ge",
+                    right: 3,
+                },
+                then: [lookThree(3)],
+                else: [lookThree(1)],
+            },
+        ]);
+        expect(plans).toHaveLength(1);
+        const plan = plans[0]!;
+        if (plan.kind !== "skip") throw new Error("expected a skip plan");
+        expect(
+            plan.skips.map((k) => [k.code, k.op?.op, k.reason.slice(0, 14)])
+        ).toEqual([
+            ["suspends-for-input", "lookDistribute", "branch [0:true"],
+            ["suspends-for-input", "lookDistribute", "branch [0:fals"],
+        ]);
+    });
+
+    it("names the branch no world can produce: a threshold above the seeded set", () => {
+        const { plans, skipped } = planSmokeBranches([
+            {
+                op: "if",
+                predicate: {
+                    left: {
+                        count: { zone: "graveyard", controller: "controller" },
+                    },
+                    op: "ge",
+                    right: 7,
+                },
+                then: [{ op: "gainLife", player: "controller", amount: 3 }],
+                else: [{ op: "gainLife", player: "controller", amount: 1 }],
+            },
+        ]);
+        expect(plans.map((p) => p.kind === "run" && p.branch)).toEqual([
+            "[0:false] count set seeded",
+        ]);
+        expect(skipped.map((k) => k.code)).toEqual(["runtime-branch"]);
     });
 });
 
