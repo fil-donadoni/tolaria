@@ -250,10 +250,11 @@ function searchPatchPlugin(name, patches, append = "") {
  *   - after every iteration `globalThis.__benchIterate(root, done, maxIter,
  *     weights)` sees the grown root — the pick's history, iteration by
  *     iteration;
- *   - the early stop reads its REMAINING iterations from
+ *   - a TIMED search's early stop reads its REMAINING iterations from
  *     `globalThis.__benchRemaining(iterationsLeft, done, elapsedMs, timeMs)`
  *     (`done` = THIS consult's iterations, never a kept tree's visits)
- *     when one is installed — the clock-aware variant;
+ *     when one is installed, in place of the shipped `clockAwareRemaining`
+ *     (issue #11993) — the arms' variants;
  *   - once the root pick is made, `globalThis.__benchPicked(root, move)`.
  *
  * `rootDecisionSettled` and `makeRootScorer` are left on
@@ -275,20 +276,16 @@ const SETTLE_HOOK_PATCHES = [
             "function __searchWithTraceInner(",
     ],
     [
-        "        i++;\n        if (timeMs !== undefined && now() - start >= timeMs) {\n",
+        "        i++;\n        // The iterations the search can still run, for the early stop below.\n",
         "        i++;\n" +
             "        globalThis.__benchIterate?.(root, kept + i, maxIter, weights);\n" +
-            "        if (timeMs !== undefined && now() - start >= timeMs) {\n",
+            "        // The iterations the search can still run, for the early stop below.\n",
     ],
     [
-        "rootDecisionSettled(root, maxIter - kept - i, weights)",
-        "rootDecisionSettled(\n" +
-            "                root,\n" +
-            "                globalThis.__benchRemaining\n" +
-            "                    ? globalThis.__benchRemaining(maxIter - kept - i, i, now() - start, timeMs)\n" +
-            "                    : maxIter - kept - i,\n" +
-            "                weights\n" +
-            "            )",
+        "            remaining = clockAwareRemaining(remaining, i, elapsed, timeMs);\n",
+        "            remaining = globalThis.__benchRemaining\n" +
+            "                ? globalThis.__benchRemaining(remaining, i, elapsed, timeMs)\n" +
+            "                : clockAwareRemaining(remaining, i, elapsed, timeMs);\n",
     ],
     [
         "        consulted ? playbookReadingOf(consulted) : undefined\n    );\n",

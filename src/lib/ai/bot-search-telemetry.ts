@@ -44,7 +44,9 @@
 // `iterations.completed` over `searches` is a mean. They are counters and
 // durations like the rest. The owner consented on 2026-11-22 to telemetry
 // keys of this kind being added without asking per key; the boundary above
-// is unchanged. Each consult also records a span of its own
+// is unchanged. `settled.unusedMs` sums the time cap each early-stopped
+// search left unused: what the clock-aware early stop gave
+// back over the game. Each consult also records a span of its own
 // (`./bot-consult-span`), under the same boundary.
 //
 // WHAT THE MACHINE WAS WORTH. Every reading above moves with the board the
@@ -190,6 +192,7 @@ export const REPORT_KEYS = [
     "stopped.iterations",
     "stopped.time",
     "stopped.settled",
+    "settled.unusedMs",
     "searchMs.p50",
     "searchMs.p90",
     "searchMs.max",
@@ -535,6 +538,19 @@ export function summarizeBotSearch(
     }
 
     for (const search of searches) count(`stopped.${search.stoppedBy}`);
+
+    // Issue #11993 — what the early stop gave back: the time cap each
+    // settled search left unused, summed over the game. Left out when no
+    // settled search had a cap.
+    const unused = samples.flatMap((s) => {
+        const search = usableSearch(s.search);
+        return search?.stoppedBy === "settled" && finite(s.budgetMs)
+            ? [Math.max(0, s.budgetMs - search.elapsedMs)]
+            : [];
+    });
+    if (unused.length > 0) {
+        raw["settled.unusedMs"] = round(unused.reduce((a, b) => a + b, 0));
+    }
 
     const searchMs = searches.map((s) => s.elapsedMs);
     raw["searchMs.p50"] = round(percentile(searchMs, 50)!);

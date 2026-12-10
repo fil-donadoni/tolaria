@@ -86,6 +86,7 @@ message:"bot search" gameId:<gameId>
 | `ponder.iterations` / `ponder.kept`                                | iterations pondered while the human decided, visits they grew    |
 | `ponderMs.p50`                                                     | pondering time before a consult that followed one                |
 | `stopped.time` / `.iterations` / `.settled`                        | how many searches the clock ended, against the other two stops   |
+| `settled.unusedMs`                                                 | the time cap the early-stopped searches left unused, summed      |
 | `msPerIteration.p50` / `.p90`                                      | the device's speed over every board the game reached             |
 | `msPerIteration.first`                                             | the device's speed at the game's first search: an early board    |
 | `probesPerIteration.p50` / `.p90`                                  | what the boards cost: candidates the rollout tried per iteration |

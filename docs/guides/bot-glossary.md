@@ -94,8 +94,11 @@ path.
 less of the [budget](#search-budget) when the decision is already settled and
 all of it when candidates are close. The settled case is detected in iteration
 counts (one move's visits cannot be overtaken by any other with what remains),
-so it stays deterministic; wall-clock is only the hard ceiling. Built (issue
-#2685): `rootDecisionSettled` in `convex/gre/search.ts`, reported in the
+so an untimed search stays deterministic. Under a time cap "what remains" is
+the smaller of the iteration budget's remainder and what the clock still
+allows at the search's measured rate (issue #11993), so a settled decision
+closes before its cap. Built (issue #2685): `rootDecisionSettled` and
+`clockAwareRemaining` in `convex/gre/search.ts`, reported in the
 [DecisionTrace](#decisiontrace) as `stoppedBy: "settled"`.
 
 ## The search
