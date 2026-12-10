@@ -126,7 +126,7 @@ export function evolvedTrigger(args: {
     oracleText: string;
     effects: EffectOp[];
 }): TriggeredAbility {
-    // compiler-gap: whenever this creature evolves (#12244)
+    // compiler-gap: whenever this creature evolves (#12316)
     return keywordHeadlessTrigger(
         counterAddedTrigger({
             ...args,
