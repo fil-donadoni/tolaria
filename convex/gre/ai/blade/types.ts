@@ -278,18 +278,18 @@ export type BladeSetupStep =
      *  — rather than guess — when more than one still matches (narrow with
      *  `ability`).
      *
-     *  `zone: "hand"` addresses a HAND-source ability instead —
+     *  `zone: "hand"` (issue #2716) addresses a HAND-source ability instead —
      *  CR 113.6b / 702.29a, the `activateFromHand` opt-in Cycling and Ninjutsu
      *  declare. It is the exact twin of the enumerator's own zone gate
-     *  (`enumerateAbilityMoves`, `gre/moves.ts`): without it the
+     *  (`enumerateAbilityMoves`, `gre/moves.ts`, issue #2390): without it the
      *  ONLY position a cycled trigger (CR 702.29c) could be reached from was a
      *  hand-built one, which ADR 0070 §4 forbids — so Landstill's key line,
      *  Decree of Justice's cycled "you may pay {X}", had no expressible blade
      *  position at all. The hand branch runs the SAME `activateAbilityOnState`
      *  the battlefield branch does, never the `enumerateMoves` +
-     *  `applyMoveInSearch` seam `target` uses: that seam pays a mana cost
-     *  through the search's coarse model (the move's `tapPlan` and its
-     *  `poolDraw`), never the real payment the live commit makes.
+     *  `applyMoveInSearch` seam `target` uses: that seam pays a mana cost by
+     *  applying the move's `tapPlan`, and pool mana is never a tap, so a
+     *  pool-funded activation would reach the stack with its cost unpaid.
      *  Throws when the seat's hand holds no (or more than one) card of that
      *  name, when the ability does not function from the hand, and — as on the
      *  battlefield — when the activation stops at a payment decision instead

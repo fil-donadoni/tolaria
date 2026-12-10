@@ -37,7 +37,6 @@ import type {
     TargetSelection,
 } from "../cards/types";
 import type { CardInstanceState, GameState, PlayerState } from "./state";
-import type { PoolDrawUnit } from "./searchTapPlan";
 import {
     normalizeManaCost,
     canPayDiscardLastDrawn,
@@ -50,6 +49,7 @@ import {
     getCostModifiers,
     getAbilityManaSubstitutions,
     resolveTargetRequirementCount,
+    unrestrictedFloatingMana,
     isUnrestrictedRiderUnit,
     restrictedUnitAllowsSpell,
     restrictionAllowsAbility,
@@ -337,14 +337,6 @@ export type ManaTap = {
     abilityId?: string;
     tapOtherIds?: string[];
 };
-
-/** A mana payment as `planManaPayment` plans it: the taps, plus — only when
- *  the plan drew on mana already floating — `poolDraw`, the units it spent
- *  (CR 106.4). The live executor reads the entries alone and the server
- *  spends the pool at commit; the search debits `poolDraw`
- *  (`applyTapPlanInSearch`, `searchTapPlan.ts`), so floating mana pays at most
- *  once per branch (issue #12100). */
-export type ManaTapPlan = ManaTap[] & { poolDraw?: PoolDrawUnit[] };
 
 /** A single legal macro-move. Each kind is realised by the executor through a
  *  fixed sequence of EXISTING mutations (see `executeMove`). */
@@ -692,9 +684,8 @@ export type Move =
            *  no `selectTargets` call to ride on (issue #2870). */
           confirmTargets: boolean;
           /** Lands to tap, in order, to cover the cost (pool mana is auto-used
-           *  by the server at commit and needs no tap; the search debits it
-           *  through `poolDraw`). */
-          tapPlan: ManaTapPlan;
+           *  by the server at commit and needs no tap). */
+          tapPlan: ManaTap[];
           /** CR 107.4f / 702.33a — total life paid for this cast: Phyrexian
            *  pips ({C/P}) chosen to be paid with life (2 per pip) plus any paid
            *  Kicker's LIFE leg (CR 119.4). The mana-paid pips are already
@@ -747,7 +738,7 @@ export type Move =
            *  commit (CR 302.1). A plan that tapped it for mana therefore paid
            *  the mana leg in full and then had the whole activation dropped.
            *  See `planManaPayment`'s `barredSourceId`. */
-          tapPlan: ManaTapPlan;
+          tapPlan: ManaTap[];
           /** CR 107.4f — how many of the ability's Phyrexian pips are paid
            *  with 2 life each; the mana-paid pips are already in `tapPlan`.
            *  Present whenever the cost has a Phyrexian pip (0 included — the
@@ -1271,10 +1262,6 @@ type PlanManaPass = {
 type PlanSource = {
     /** undefined = mana already in the pool (no tap needed). */
     cardInstanceId?: string;
-    /** A pool source drawn from `PlayerState.restrictedMana` (CR 106.6): the
-     *  unit's index there, so the search debits the bucket it came from.
-     *  Absent on a fungible `manaPool` unit and on every permanent. */
-    restrictedIndex?: number;
     options: Map<Color, PlanOption>;
     /** CR 118.3 (issue #3530) — at least one of this source's realisations
      *  spends a FINITE mana source's charge. Only ever set when the caller
@@ -1503,7 +1490,7 @@ function planManaPaymentPass(
      *  paying for any two-drop at all, because the plan could no longer fall
      *  back to the free {R}). */
     costedOptionPolicy?: "spare" | "spend"
-): ManaTapPlan | null {
+): ManaTap[] | null {
     const totalRequired =
         (cost.X ?? 0) +
         MANA_COLORS.reduce((s, c) => s + (cost[c] ?? 0), 0) +
@@ -1611,20 +1598,13 @@ function planManaPaymentPass(
     // Genuinely restricted units are still excluded: their eligibility depends
     // on the cost being paid, and folding them in unconditionally would have
     // the bot enumerate casts the server then refuses.
-    // Walked by index rather than through `unrestrictedFloatingMana`, whose
-    // filtered copy loses the index the search debits by (issue #12100); the
-    // membership test is the same one authority, `isUnrestrictedRiderUnit`.
-    const unitList = player.restrictedMana ?? [];
+    const unitList = unrestrictedFloatingMana(player);
     for (let j = 0; j < unitList.length; j++) {
         const unit = unitList[j];
-        if (!isUnrestrictedRiderUnit(unit) || unit.amount <= 0) continue;
         if (!(MANA_COLORS as readonly string[]).includes(unit.color)) continue;
         const color = unit.color as Color;
         for (let i = 0; i < unit.amount; i++) {
-            sources.push({
-                options: new Map([[color, { via: "tap" }]]),
-                restrictedIndex: j,
-            });
+            sources.push({ options: new Map([[color, { via: "tap" }]]) });
             capacity++;
         }
     }
@@ -1654,10 +1634,7 @@ function planManaPaymentPass(
                 continue;
             const color = unit.color as Color;
             for (let i = 0; i < unit.amount; i++) {
-                sources.push({
-                    options: new Map([[color, { via: "tap" }]]),
-                    restrictedIndex: j,
-                });
+                sources.push({ options: new Map([[color, { via: "tap" }]]) });
                 capacity++;
             }
         }
@@ -2079,9 +2056,6 @@ function planManaPaymentPass(
         // source and prefer nothing.
         return {
             cardInstanceId: s.cardInstanceId,
-            ...(s.restrictedIndex !== undefined
-                ? { restrictedIndex: s.restrictedIndex }
-                : {}),
             options,
             /** CR 609.4b (PR #3748 review, finding 1) — the UN-widened map: the
              *  colours this source really produces, before the substitution
@@ -2100,10 +2074,7 @@ function planManaPaymentPass(
             ...(s.costed ? { costed: true } : {}),
         };
     });
-    const taps: ManaTapPlan = [];
-    /** The floating units this plan spends (issue #12100), allocated on the
-     *  first one: a plan that draws none carries no `poolDraw` at all. */
-    let poolDraw: PoolDrawUnit[] | undefined;
+    const taps: ManaTap[] = [];
 
     /** Mana this plan has already PRODUCED and not yet spent (issue #3027).
      *
@@ -2318,16 +2289,8 @@ function planManaPaymentPass(
         if (!cardInstanceId) {
             // Pool mana — consumed by the server at commit, never a tap. Still
             // credited and debited like any other yield (issue #3027) so the
-            // caller has ONE spend path; the net effect is unchanged. Recorded
-            // in `poolDraw` under its NATIVE colour (a CR 609.4b substitution
-            // may have selected it for another), so the search can debit it.
+            // caller has ONE spend path; the net effect is unchanged.
             remaining.splice(idx, 1);
-            const native = src.native.keys().next().value as Color;
-            (poolDraw ??= []).push(
-                src.restrictedIndex === undefined
-                    ? { color: native }
-                    : { color: native, restrictedIndex: src.restrictedIndex }
-            );
             floating[color] = (floating[color] ?? 0) + 1;
             floatingTotal++;
             return true;
@@ -2424,7 +2387,6 @@ function planManaPaymentPass(
             const src = remaining[candidate.idx];
             const remainingSnapshot = remaining.slice();
             const tapsLen = taps.length;
-            const poolDrawLen = poolDraw?.length ?? 0;
             // Issue #3027 — the floating pool is part of the partial effect a
             // failed `consume()` can leave behind (`fundGenericFromPlain`
             // spends from it), so it rolls back with `remaining` and `taps`.
@@ -2444,7 +2406,6 @@ function planManaPaymentPass(
             remaining.length = 0;
             remaining.push(...remainingSnapshot);
             taps.length = tapsLen;
-            if (poolDraw) poolDraw.length = poolDrawLen;
             if (floatingSnapshot) {
                 const cList = MANA_COLORS;
                 for (let i = 0; i < cList.length; i++) {
@@ -2731,7 +2692,6 @@ function planManaPaymentPass(
         generic--;
     }
 
-    if (poolDraw && poolDraw.length > 0) taps.poolDraw = poolDraw;
     return taps;
 }
 
@@ -2748,7 +2708,7 @@ function planManaPaymentPass(
  *  pass. */
 export function planManaPayment(
     ...args: PlanManaPaymentArgs
-): ManaTapPlan | null {
+): ManaTap[] | null {
     const pass: PlanManaPass = {
         fundHigherYield: false,
         higherYieldOptionSeen: false,
@@ -2852,10 +2812,10 @@ export function castTapPlans(
          *  `planManaPayment`, where it gates the costed-option plan context. */
         bestowed?: boolean;
     }
-): ManaTapPlan[] {
+): ManaTap[][] {
     const greedy = planManaPayment(state, player, cost, cast);
     if (greedy === null) return [];
-    const plans: ManaTapPlan[] = [greedy];
+    const plans: ManaTap[][] = [greedy];
     const boardHasFiniteSource = player.battlefield.some(
         (perm) => !perm.isTapped && finiteManaUsesRemaining(perm) > 0
     );
@@ -6093,7 +6053,7 @@ function enumerateAbilityMoves(
         );
         const fundWithPhyrexian = (
             cost: Record<string, number>
-        ): { plan: ManaTapPlan | null; lifePips?: number } => {
+        ): { plan: ManaTap[] | null; lifePips?: number } => {
             if (phyrexianOptions.length === 0) {
                 return { plan: planFunding(cost) };
             }
@@ -6126,7 +6086,7 @@ function enumerateAbilityMoves(
                           fundWithPhyrexian
                       )
                     : null;
-            const funded: { plan: ManaTapPlan | null; lifePips?: number } =
+            const funded: { plan: ManaTap[] | null; lifePips?: number } =
                 hasDerivedX
                     ? { plan: null, lifePips: undefined }
                     : (substitution?.funded ?? fundWithPhyrexian(manaCost));
