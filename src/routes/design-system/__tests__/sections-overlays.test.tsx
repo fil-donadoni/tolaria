@@ -16,6 +16,11 @@ vi.mock("convex/react", () => ({
     useConvex: () => ({ connectionState: () => ({}) }),
 }));
 
+// The card search specimen previews the card index; a dom test never fetches.
+vi.mock("~/lib/searchIndex", () => ({
+    useSearchIndex: () => ({ rows: [], error: null }),
+}));
+
 const { OverlaysSection } = await import("../sections-overlays");
 
 function openers(root: HTMLElement): HTMLElement[] {
@@ -39,6 +44,7 @@ describe("the /admin/design-system cross-cutting overlay specimens", () => {
             "scenario-active-game",
             "limited-start-unseated",
             "opening-hand",
+            "card-search",
         ]);
         expect(document.body.querySelector(LAYER)).toBeNull();
     });

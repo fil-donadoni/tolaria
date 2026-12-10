@@ -406,6 +406,7 @@ is `dlg-<slug>`:
 | `inspect-overlay`        | `[data-inspect-overlay]` (Bolt)      | `editing/inspect-overlay.tsx`               |
 | `scenario-active-game`   | `role=dialog` Concede active game?   | `admin/scenario-active-game-dialog.tsx`     |
 | `limited-start-unseated` | `role=dialog` Start without playing? | `limited/limited-start-unseated-dialog.tsx` |
+| `card-search`            | `role=dialog` Search cards           | `cards/card-search-overlay.tsx`             |
 
 **`Submit` is DISABLED** on the bug-report form until a description is typed,
 so `dlg-bug-report` promises it `visible`, not `reachable`. The bug-report

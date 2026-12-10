@@ -194,6 +194,11 @@
             "entity": "iconSize",
             "file": "src/components/lobby/featured-deck-art.tsx",
             "reason": "a missing-art placeholder drawn as a fraction of its tile, not an icon beside a label: no fixed step fits every tile size"
+        },
+        {
+            "entity": "rawButton",
+            "file": "src/components/chrome/app-bottom-nav-search.tsx",
+            "reason": "a bottom-nav entry is an icon over a label filling an equal share of the bar, not a Button size: it wears the shared BOTTOM_NAV_ITEM_CLASS recipe its route-link siblings wear"
         }
     ],
     "baseline": {

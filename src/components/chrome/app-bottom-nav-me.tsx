@@ -22,6 +22,8 @@ import {
 import { useCurrentUser } from "~/hooks/useCurrentUser";
 import { canViewAdminSection } from "@/lib/adminGating";
 import { ADMIN_NAV } from "@/lib/adminNav";
+import { cn } from "~/lib/utils";
+import { BOTTOM_NAV_ITEM_CLASS } from "./bottom-nav-item-class";
 import AppHeaderProfile from "./app-header-profile";
 
 export default function AppBottomNavMe() {
@@ -34,7 +36,10 @@ export default function AppBottomNavMe() {
                 is in `app-header-profile.tsx` for every other viewport. */}
             <PopoverTrigger
                 data-profile-entry
-                className="flex min-h-[var(--control-h-coarse)] flex-1 flex-col items-center justify-center gap-0.5 rounded-sm text-text-muted transition-colors hover:text-parchment data-[state=open]:text-accent-strong"
+                className={cn(
+                    BOTTOM_NAV_ITEM_CLASS,
+                    "data-[state=open]:text-accent-strong"
+                )}
             >
                 <UserRound className="size-5" aria-hidden="true" />
                 <span className="type-label">Me</span>

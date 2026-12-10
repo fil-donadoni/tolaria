@@ -29,6 +29,7 @@ export type HotkeyKey =
     | "`"
     | "A"
     | "C"
+    | "K"
     | "N"
     | "P"
     | "S"
@@ -40,7 +41,7 @@ export type HotkeyKey =
 export type HotkeyGesture = "click" | "scroll";
 
 /** Which surface a binding is live on — the legend lists one scope. */
-export type HotkeyScope = "board" | "manual" | "draft" | "debug";
+export type HotkeyScope = "board" | "manual" | "draft" | "debug" | "app";
 
 export interface Hotkey {
     /** Pressed together, in order: `["Mod", "click"]`. */
@@ -128,6 +129,13 @@ export const HOTKEYS = {
         keys: ["Mod", "scroll"],
         label: "Resize the whole pack",
         scopes: ["draft"],
+    },
+    // App shell — `CardSearchProvider` (issue #12184). `Mod` + K: ⌘K on a Mac,
+    // Ctrl+K elsewhere.
+    searchCards: {
+        keys: ["Mod", "K"],
+        label: "Search cards",
+        scopes: ["app"],
     },
     // Tester debug sheet — `DebugSheetProvider`.
     toggleDebugSheet: {
