@@ -6343,6 +6343,8 @@
         "landCount": 0,
         "libraryCount": 20
     },
+    "return-cost mana float: a Lair's trigger with no spender resolves untouched (#12210)": null,
+    "return-cost mana float: the land a Lair's trigger returns taps first to fund a two-drop (#12210)": null,
     "ritual: Pyretic Ritual makes the mana for the spell it enables": {
         "phase": "PRECOMBAT_MAIN",
         "turn": 4,
