@@ -629,3 +629,26 @@ describe("SideboardingDialog preview mode persists (issue #9820)", () => {
         }
     });
 });
+
+describe("SideboardingDialog preview hotkeys (issue #10456)", () => {
+    const checked = () =>
+        document.querySelector(
+            '[data-testid="sideboard-preview"] [aria-checked="true"]'
+        )?.textContent;
+
+    it("←/→ cycle the inspector's views, even with a hidden dialog later in the DOM", () => {
+        renderDialog(<SideboardingDialog match={baseMatch()} viewerId="me" />);
+        fireEvent.pointerEnter(tile(BOLT, "main")!);
+        const stray = document.createElement("div");
+        stray.setAttribute("role", "dialog");
+        stray.setAttribute("aria-hidden", "true");
+        document.body.appendChild(stray);
+        try {
+            expect(checked()).toBe("Live text");
+            fireEvent.keyDown(document, { key: "ArrowRight" });
+            expect(checked()).toBe("Printed card");
+        } finally {
+            stray.remove();
+        }
+    });
+});

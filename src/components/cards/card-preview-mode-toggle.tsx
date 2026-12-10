@@ -1,5 +1,9 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { acceptsShortcut, isDialogOpen } from "~/lib/keyboard-shortcuts";
+import {
+    acceptsShortcut,
+    isDialogOpen,
+    isInTopmostDialog,
+} from "~/lib/keyboard-shortcuts";
 import { cyclePreviewView, previewViewsOf } from "~/lib/preview-views";
 import type { CardPreviewView } from "~/lib/preview-views";
 import SegmentedControl from "~/components/ui/segmented-control";
@@ -57,11 +61,7 @@ export default function CardPreviewModeToggle({
             // (Inspect Overlay) and never for a preview underneath one.
             if (!acceptsShortcut(e, { whileDialogOpen: true })) return;
             if (e.shiftKey) return;
-            if (isDialogOpen()) {
-                const dialogs = document.querySelectorAll("[role=dialog]");
-                if (!dialogs[dialogs.length - 1]?.contains(barRef.current))
-                    return;
-            }
+            if (isDialogOpen() && !isInTopmostDialog(barRef.current)) return;
             const step =
                 e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
             if (!step || views.length < 2) return;
