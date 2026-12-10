@@ -538,16 +538,19 @@ export const castleCount = (def: CardDefinition, seat: 0 | 1): number =>
         0
     );
 
-/** CR 120.3e — a sorcery dealing 1 damage to each creature `select` names. */
+/** CR 120.3e — a sorcery dealing 1 damage to each creature `select` names,
+ *  announcing `targetRequirement` when one is given (CR 115.1). */
 export const forEachDamage = (
     id: string,
-    select: Record<string, unknown>
+    select: Record<string, unknown>,
+    targetRequirement?: CardDefinition["targetRequirement"]
 ): CardDefinition => ({
     id: `bot-reach-test:${id}`,
     name: `Bot Reach ${id}`,
     rarity: "common",
     manaCost: { R: 1 },
     types: ["Sorcery"],
+    ...(targetRequirement ? { targetRequirement } : {}),
     effects: [
         {
             op: "forEach",
