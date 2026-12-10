@@ -370,6 +370,12 @@ export const CENSUS_TESTS: readonly CensusTest[] = [
         test: "convex/cards/__tests__/drawPrimitiveGuard.test.ts",
         admits: /^convex\/cards\/sets\//,
     },
+    // convex/cards/abilities/triggers/ — every trigger factory module has a
+    // Trigger Head table row (issue #9774)
+    {
+        test: "convex/cards/__tests__/triggerFactoryTable.test.ts",
+        admits: /^convex\/cards\/abilities\/triggers\//,
+    },
     // convex/ — a registry row's engine wiring is self-verifying (issue #959)
     {
         test: "convex/cards/__tests__/mechanicsRegistry.test.ts",
