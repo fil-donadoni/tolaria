@@ -236,10 +236,10 @@ function isOwnSinglePermanentPick(probe: GameState, playerId: string): boolean {
 }
 
 /** CR 118.12a — the controller's own "unless" whose ONLY leg gives up exactly
- *  one of its own permanents, sacrificed or returned to hand (CR 701.21a /
- *  400.7). Declining it or paying it with any one candidate are the outcomes
- *  the probe branches on. A mana, life, discard or graveyard leg, a threshold
- *  count, and an answer made by another player still fail closed. */
+ *  one of its own permanents, sacrificed (CR 701.21a) or returned to its
+ *  owner's hand. Declining it or paying it with any one candidate are the
+ *  outcomes the probe branches on. A mana, life, discard or graveyard leg, a
+ *  threshold count, and an answer made by another player still fail closed. */
 function isOwnSinglePermanentCost(probe: GameState, playerId: string): boolean {
     const head = probe.pendingChoices?.[0];
     if (
