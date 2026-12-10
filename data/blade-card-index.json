@@ -782,6 +782,13 @@
             "needsSetup": true
         }
     ],
+    "Island": [
+        {
+            "label": "return-cost mana float: the land a Lair's trigger returns taps first to fund a two-drop (#12210)",
+            "tier": "must",
+            "needsSetup": true
+        }
+    ],
     "Ivora, Insatiable Heir": [
         {
             "label": "lethal reach: blocks every attacker at 5 life against an on-board Pyrite Spellbomb",
