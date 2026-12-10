@@ -19739,11 +19739,11 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             targetRequirement: { type: "Land", count: 1 },
         },
     },
-    // CR 303.4b + CR 510.1 + CR 701.21a — "Whenever enchanted creature deals
-    // combat damage to a player, that player sacrifices a land of their
-    // choice": the host's combat damage, and the sacrifice choice put to the
-    // damaged player, `$event.damagedPlayer`, a binding the canned smoke
-    // scenario cannot stage.
+    // CR 303.4b + CR 510.1 — "Whenever enchanted creature deals combat damage
+    // to a player, that player sacrifices a land of their choice": the host's
+    // combat damage, then a sacrifice (CR 701.21a) chosen by the damaged
+    // player, `$event.damagedPlayer`, a binding the canned smoke scenario
+    // cannot stage.
     {
         rule: "trigger head",
         card: {
