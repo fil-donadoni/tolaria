@@ -12293,12 +12293,15 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
                 },
                 { name: "Island", owner: "opp", zone: "battlefield", count: 3 },
                 { name: "Island", owner: "opp", zone: "library", count: 40 },
+                // Real cards, not `hiddenHand`: a blade position must load
+                // into a live game (issue #1432); basic lands stand in as
+                // the six unknown cards.
+                { name: "Island", owner: "opp", zone: "hand", count: 6 },
             ],
             phase: "PRECOMBAT_MAIN",
             turn: 7,
             landCount: 0,
             libraryCount: 0,
-            hiddenHand: { opp: 6 },
             life: { me: 20, opp: 20 },
         },
         bot: "me",
