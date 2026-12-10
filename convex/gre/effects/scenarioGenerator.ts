@@ -4597,7 +4597,7 @@ function zonePickTouchedElsewhere(
     pick: ChoiceZonePick
 ): boolean {
     const otherPermanentPick = [...req.choicePermanents.keys()].some(
-        (bind) => bind !== pick.sizedBy
+        (bind) => bind !== pick.sizedBy || pick.zone !== "library"
     );
     return (
         req.drawingPlayers.size > 0 ||
