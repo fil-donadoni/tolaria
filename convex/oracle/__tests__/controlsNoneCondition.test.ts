@@ -264,7 +264,7 @@ function gateOn(
         // CR 508.1 — an attack head's gate reads the declaration that fired
         // it; every other head here is a phase head.
         const event =
-            definition.triggerDescriptors![0]!.head.kind === "attacks"
+            definition.triggerDescriptors![0]!.head?.kind === "attacks"
                 ? {
                       type: "ATTACKERS_DECLARED",
                       attackerIds: [self.id],

@@ -258,9 +258,15 @@ function foldTriggerHeads(value: unknown, heads: boolean): unknown {
     for (const [key, inner] of Object.entries(record)) {
         if (ability && !heads && (key === "head" || key === "headCondition"))
             continue;
-        // ADR 0182 §4 — `resolve` is the one declared escape a head does not
-        // describe; every other function here was built from the head.
-        if (headed && typeof inner === "function" && key !== "resolve")
+        // ADR 0182 §4 — `resolve` and the narrowing predicate are the
+        // declared escapes a head does not describe, so they stay and render
+        // as the sentinel; every other function here was built from the head.
+        if (
+            headed &&
+            typeof inner === "function" &&
+            key !== "resolve" &&
+            key !== "headNarrow"
+        )
             continue;
         if (headed && key === "factoryHead") {
             out[key] = foldTriggerHeads(withoutFunctions(inner), heads);
@@ -1244,7 +1250,10 @@ function graftTriggerIds(
     const units: { expected: GameEventType[] }[] = [
         ...direct.map((a) => ({ expected: eventsOf(a.event) })),
         ...descriptors.map((d) => ({
-            expected: [TRIGGER_HEAD_EVENT[d.head.kind]],
+            expected:
+                d.head === undefined
+                    ? eventsOf(d.event)
+                    : [TRIGGER_HEAD_EVENT[d.head.kind]],
         })),
     ];
     const claimed = new Set<number>();

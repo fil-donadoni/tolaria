@@ -6,7 +6,12 @@
  * authority). Everything here is JSON-shaped so the output can be a lockfile.
  */
 
-import type { CardDefinition, CardSupertype, CardType } from "../cards/types";
+import type {
+    CardDefinition,
+    CardSupertype,
+    CardType,
+    TriggerDescriptor,
+} from "../cards/types";
 
 /** One printed FACE of a multi-faced card, as Scryfall reports it in
  *  `card_faces` and `scripts/oracle-corpus.ts` already reduces it.
@@ -81,7 +86,12 @@ export type CompiledDefinition = Omit<
     | "resolveSteps"
     | "effect"
     | "entersTappedUnless"
->;
+    | "triggerDescriptors"
+> & {
+    /** The JSON Trigger Descriptor only: a card file's declared escapes
+     *  (`AuthoredTriggerDescriptor`, ADR 0182 §4) are closures. */
+    triggerDescriptors?: TriggerDescriptor[];
+};
 
 /** The three lockfile states. Computed, never assigned by hand (PRD #2693). */
 export type CompileState = "ready" | "quarantine" | "unparsed";

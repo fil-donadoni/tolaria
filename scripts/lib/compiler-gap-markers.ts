@@ -104,6 +104,27 @@ export const COMPILER_GAP = /\bcompiler-gap:\s*(\S.*?)\s*\(#(\d+)\)\s*$/i;
  */
 export const HAND_TAIL = /\bhand-tail:\s*(\S.*?)\s*\(#(\d+)\)\s*$/i;
 
+/**
+ * ADR 0182 §4 — the two properties of a Trigger Descriptor that may hold a
+ * declared escape closure: a narrowing predicate (`narrow`) and a headless
+ * descriptor's `matches`.
+ */
+export const TRIGGER_ESCAPE_PROPERTY = /^\s*(narrow|matches)\s*:/;
+
+/** Which escape property a `//` comment run starting at or above 0-based line
+ *  `i` sits directly above, or `undefined`: the run is read down to its first
+ *  non-comment line, which must be the property itself. */
+export function escapePropertyBelow(
+    lines: readonly string[],
+    i: number
+): "narrow" | "matches" | undefined {
+    let j = i;
+    while (j < lines.length && /^\s*\/\//.test(lines[j]!)) j++;
+    if (j === i) return undefined;
+    const m = TRIGGER_ESCAPE_PROPERTY.exec(lines[j] ?? "");
+    return m === null ? undefined : (m[1] as "narrow" | "matches");
+}
+
 /** Which of the two Guard C markers a claim is. */
 export type GapMarkerKind = "compiler-gap" | "hand-tail";
 
@@ -230,6 +251,10 @@ export function scanCompilerGapMarkers(lines: string[]): CompilerGapMarker[] {
     for (let i = 0; i < lines.length; i++) {
         const claim = COMPILER_GAP_CLAIM.exec(lines[i]);
         if (claim === null) continue;
+        // ADR 0182 §5 — a marker on a Trigger Descriptor's escape vouches for
+        // that closure, never for a card: the escape census reads it
+        // (`trigger-escape-markers.ts`), and it neither exempts nor reds here.
+        if (escapePropertyBelow(lines, i) !== undefined) continue;
         const kind = claim[1]!.toLowerCase() as GapMarkerKind;
         const m = MARKER_SHAPE[kind].exec(lines[i]);
         markers.push({

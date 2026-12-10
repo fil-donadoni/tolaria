@@ -261,7 +261,7 @@ function gateOn(
             definition.triggerDescriptors![0]!
         );
         const event =
-            definition.triggerDescriptors![0]!.head.kind === "attacks"
+            definition.triggerDescriptors![0]!.head?.kind === "attacks"
                 ? {
                       type: "ATTACKERS_DECLARED",
                       attackerIds: [self.id],

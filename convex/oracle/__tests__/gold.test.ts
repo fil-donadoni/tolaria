@@ -289,6 +289,27 @@ describe("the comparison reads a trigger's head", () => {
         ).verdict;
         expect(verdict.kind).toBe("mismatch");
     });
+
+    // ADR 0182 §4 — a narrowing predicate says what the head cannot, so a
+    // head equal to the compiled twin's is not an equal ability.
+    it("a descriptor with a narrowing predicate is never `equal` to its twin", () => {
+        const narrowed: CardDefinition = {
+            ...witnessLike("self"),
+            triggerDescriptors: [
+                {
+                    id: "test-9773-head-scope-trigger",
+                    oracleText: ORACLE,
+                    head: { kind: "entered", scope: "self" },
+                    narrow: () => false,
+                    effects: [
+                        { op: "gainLife", player: "controller", amount: 1 },
+                    ],
+                },
+            ],
+        };
+        const verdict = roundTripCard(expandDefinition(narrowed)).verdict;
+        expect(verdict.kind).not.toBe("equal");
+    });
 });
 
 // ADR 0182 §2 — a hand-written card that has NOT migrated calls a trigger
