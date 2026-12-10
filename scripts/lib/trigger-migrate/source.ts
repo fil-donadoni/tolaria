@@ -19,6 +19,8 @@ export interface PropText {
     readonly fullText: string;
     /** The initializer alone (a shorthand property: its name). */
     readonly valueText: string;
+    /** The comments above the property (and any trailing the line before). */
+    readonly comments: string;
 }
 
 export type TriggerSite =
@@ -41,6 +43,18 @@ export interface CardSite {
     readonly indent: string;
 }
 
+/** The comment text in a node's leading trivia, blank lines dropped. */
+function leadingComments(node: ts.Node, sf: ts.SourceFile): string {
+    const trivia = node
+        .getFullText(sf)
+        .slice(0, node.getStart(sf) - node.getFullStart());
+    return trivia
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0)
+        .join("\n");
+}
+
 function propsOf(
     obj: ts.ObjectLiteralExpression,
     sf: ts.SourceFile
@@ -55,12 +69,14 @@ function propsOf(
                 name: p.name.text,
                 fullText: p.getFullText(sf),
                 valueText: p.initializer.getText(sf),
+                comments: leadingComments(p, sf),
             });
         else if (ts.isShorthandPropertyAssignment(p))
             out.push({
                 name: p.name.text,
                 fullText: p.getFullText(sf),
                 valueText: p.name.text,
+                comments: leadingComments(p, sf),
             });
         else if (ts.isMethodDeclaration(p) && ts.isIdentifier(p.name))
             return `method ${p.name.text}()`;
@@ -192,19 +208,25 @@ export function descriptorText(proven: ProvenTrigger): string {
     const { site, candidate } = proven;
     const parts: string[] = [];
     if (site.form === "literal") {
+        // The comments above a dropped property (the event set, the closure)
+        // still describe the trigger, and may carry CR citations: they move
+        // above the head that replaces it.
+        const kept = site.props
+            .filter((p) => DERIVED_RAW_FIELDS.has(p.name) && p.comments !== "")
+            .map((p) => p.comments);
+        const head = `${kept.map((c) => `\n${c}`).join("")}${kept.length > 0 ? "\n" : ""}head: ${JSON.stringify(candidate.head)}`;
         let headWritten = false;
         for (const prop of site.props) {
             if (DERIVED_RAW_FIELDS.has(prop.name)) {
                 if (!headWritten && prop.name === "event") {
-                    parts.push(`head: ${JSON.stringify(candidate.head)}`);
+                    parts.push(head);
                     headWritten = true;
                 }
                 continue;
             }
             parts.push(prop.fullText.trim());
         }
-        if (!headWritten)
-            parts.splice(2, 0, `head: ${JSON.stringify(candidate.head)}`);
+        if (!headWritten) parts.splice(2, 0, head);
         return `{ ${parts.join(", ")} }`;
     }
     const byName = new Map(site.props.map((p) => [p.name, p]));

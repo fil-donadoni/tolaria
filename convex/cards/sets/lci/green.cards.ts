@@ -40,6 +40,11 @@ export const sentinelOfTheNamelessCity = defineCard(() => ({
             id: "sentinel-of-the-nameless-city-map",
             oracleText:
                 "Whenever this creature enters or attacks, create a Map token.",
+            // CR 603.2 — ONE Oracle line spanning two engine events, so ONE
+            // ability with an array `event` (the Sin, Spira's Punishment shape,
+            // `fin/multicolor.cards.ts`); two abilities would render twice on the
+            // stack off a single printed line.
+            // issue #4758
             head: { kind: "enters-or-attacks" },
             effects: [createMapTokenOp()],
         },

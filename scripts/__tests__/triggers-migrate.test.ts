@@ -202,4 +202,39 @@ describe("the rewrite", () => {
         expect(out).not.toContain("triggeredAbilities");
         expect(out).not.toContain("enteredTrigger");
     });
+    it("keeps the comments above a closure's dropped event and matches", () => {
+        const source = [
+            'import { defineCard } from "../../types";',
+            "",
+            "export const fixtureB = defineCard(() => ({",
+            '    name: "Fixture B",',
+            "    triggeredAbilities: [",
+            "        {",
+            '            id: "fx",',
+            '            oracleText: "fx",',
+            "            // CR 603.6a — kept above the head.",
+            '            event: "PERMANENT_ENTERED",',
+            "            etbAbility: true,",
+            "            matches: (event, self) =>",
+            '                event.type === "PERMANENT_ENTERED" &&',
+            "                event.instanceId === self.id,",
+            "            effects: [],",
+            "        },",
+            "    ],",
+            "}));",
+            "",
+        ].join("\n");
+        const [site] = scanSetSource(source);
+        expect(site.sites[0].form).toBe("literal");
+        const head = { kind: "entered", scope: "self" } as const;
+        const proven: ProvenTrigger = {
+            site: site.sites[0] as ProvenTrigger["site"],
+            candidate: { head, descriptor: { ...BODY, head } },
+        };
+        const out = rewriteSetSource(source, [{ site, proven: [proven] }]);
+        expect(out).toMatch(
+            /\/\/ CR 603\.6a — kept above the head\.\nhead: \{"kind":"entered","scope":"self"\}/
+        );
+        expect(out).not.toContain("matches");
+    });
 });
