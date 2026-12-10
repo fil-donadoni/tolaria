@@ -108,6 +108,40 @@ bun run playbook:holes --store <the store's files>,$RUN/entries.jsonl
   by design. A kind with no supply stays a hole for this route: the `must`
   tier is what covers it.
 
+## A vertical round
+
+A vertical round takes positions from full games of ONE named deck (issue
+#12192): the deck plays against every deck of its own pool, itself included
+(the mirror), and only the positions it decides are judged, each read with
+that deck's [Deck Primer](#g-deck-primer). It is played and judged like a
+class round; the opening-hand round on the same deck is a separate round that
+adds to it, never a substitute.
+
+```bash
+RUN=~/playbook-runs/amulet-vertical-1
+bun run playbook:synthetic sample --run $RUN --focus <deck id> \
+    --games 40 --target-positions 400
+bun run playbook:synthetic plan --run $RUN --focus <deck id> \
+    --primer ../tolaria-playbook/primers/decks/<deck>.md --total 400
+# render, judge (--guidance for the class Guidelines), lower, report as above
+```
+
+- **The games.** `sample --focus` seats the deck in every game. Each pass over
+  its pool is shuffled (seeded) and a coin orders the seats. Past the last
+  opponent the pool starts over with fresh seeds, so the same pairings repeat
+  until the games asked for are played.
+- **The target.** `--target-positions N` extends the games by `--games` at a
+  time until the deck has decided N positions, ten batches at most. The plan
+  for more games extends the plan for fewer, so the games already written are
+  skipped, and a run that died resumes. `--top-up` is refused: it would bring
+  the other decks up instead.
+- **The selection.** `plan --focus` keeps only the positions the deck decides,
+  then chooses `--total` of them by class as a class round does. It writes
+  `guidance-map.json`, every chosen position mapped to the `--primer` file,
+  which `judge` refuses unless it is `status: approved`.
+- **A deck left out.** A deck that is not fully playable is left out of the
+  population, and `--focus` on it is refused by name.
+
 ## An opening-hand round
 
 An opening-hand round asks the model about mulligans for one named deck

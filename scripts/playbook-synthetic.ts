@@ -50,6 +50,7 @@ import {
     holeKindWeights,
     judgeRows,
     ownerSample,
+    planFocusedGames,
     planGames,
     planTopUp,
     decidedByDeck,
@@ -293,6 +294,43 @@ function readApprovedGuidanceMap(path: string) {
     return readGuidanceMap(path);
 }
 
+/** A vertical round stops extending its games after this many batches, so
+ *  a deck whose games never end cannot loop the sample forever. */
+const MAX_FOCUS_BATCHES = 10;
+
+/** The `--focus` deck of a vertical round (issue #12192), or null for a
+ *  round over every pair. A deck left out of the population is refused by
+ *  name: its games cannot be played. */
+function focusDeck(
+    decks: readonly SeatedDeck[],
+    left: readonly string[],
+    id: string | undefined
+): SeatedDeck | null {
+    if (id === undefined) return null;
+    const deck = decks.find((d) => d.id === id);
+    if (deck) return deck;
+    // `left` rows read "<id> (not fully playable)" or "<id>: <names>".
+    const out = left.find(
+        (l) => l.startsWith(`${id} `) || l.startsWith(`${id}:`)
+    );
+    throw new Error(
+        out
+            ? `--focus ${id} is left out of the population: ${out}`
+            : `--focus ${id} is not a deck of the population (one of ${decks
+                  .map((d) => d.id)
+                  .sort()
+                  .join(", ")})`
+    );
+}
+
+/** The positions `deckId` decides in the sample. */
+function focusPositions(
+    rows: readonly { position: { deck: string } }[],
+    deckId: string
+): number {
+    return rows.filter((r) => r.position.deck === deckId).length;
+}
+
 /** `plan --deck`: an opening-hand round (issue #12023). Deals the hands,
  *  writes them as the selection, the Deck Primer as the guidance map, and the
  *  mulligan kinds as the round's hole kinds (`lower` admits by them); prints
@@ -366,11 +404,20 @@ async function main(): Promise<void> {
 
     if (args.command === "sample") {
         const { decks, left } = population(root);
-        const games = planGames(decks, {
-            games: args.games,
-            seed: args.seed,
-            iterations: args.iterations,
-        });
+        const focus = focusDeck(decks, left, args.focus);
+        const planFor = (games: number) =>
+            focus
+                ? planFocusedGames(focus, decks, {
+                      games,
+                      seed: args.seed,
+                      iterations: args.iterations,
+                  })
+                : planGames(decks, {
+                      games,
+                      seed: args.seed,
+                      iterations: args.iterations,
+                  });
+        const games = planFor(args.games);
         writeFileSync(
             join(run, "population.json"),
             JSON.stringify(
@@ -389,7 +436,7 @@ async function main(): Promise<void> {
         );
         const workers = Math.max(1, Math.min(args.workers, games.length));
         console.log(
-            `playbook:synthetic sample — ${decks.length} decks (${left.length} left out), ${games.length} games at ${args.iterations} iterations, ${workers} workers, ${args.gameTimeout}s a game → ${run}`
+            `playbook:synthetic sample — ${decks.length} decks (${left.length} left out)${focus ? `, vertical round: ${focus.id} against its ${focus.pool} pool, mirror included` : ""}, ${games.length} games at ${args.iterations} iterations, ${workers} workers, ${args.gameTimeout}s a game → ${run}`
         );
         // One process per game, so a game that never ends (issue #3590's
         // optional loops) is killed at the wall-clock limit and recorded as
@@ -460,6 +507,25 @@ async function main(): Promise<void> {
             );
         };
         await play(games, 0, true);
+        // A vertical round extends its own games, `--games` at a time, until
+        // the focus deck has decided `--target-positions` positions: the same
+        // pairings again with fresh seeds (the plan for more games is a prefix
+        // extension, so every game already written is skipped).
+        for (
+            let asked = games.length, batch = 1;
+            focus !== null &&
+            args.targetPositions > 0 &&
+            batch < MAX_FOCUS_BATCHES;
+            batch++
+        ) {
+            const have = focusPositions(readSample(run).rows, focus.id);
+            console.log(
+                `  ${focus.id}: ${have} of ${args.targetPositions} positions after ${asked} games`
+            );
+            if (have >= args.targetPositions) break;
+            asked += args.games;
+            await play(planFor(asked), 0, true);
+        }
         // Top-up: every deck brought to `--top-up` decided games, in rounds —
         // a round's outcomes decide the next, and a deck whose games never
         // end gives up after `--top-up-rounds`. Top-up games are numbered
@@ -492,6 +558,11 @@ async function main(): Promise<void> {
             await play(extra, nextGameIndex(dir), false);
         }
         const { games: played, rows } = readSample(run);
+        if (focus) {
+            console.log(
+                `  ${focus.id}: ${focusPositions(rows, focus.id)} positions it decides`
+            );
+        }
         console.log(
             `  ${played.length} games written (${played.filter((g) => g.decided).length} decided, ${played.filter((g) => g.reason === "timeout").length} timed out, ${played.filter((g) => g.side === "exam").length} exam-side skipped), ${rows.length} positions`
         );
@@ -517,9 +588,25 @@ async function main(): Promise<void> {
         return;
     }
     if (args.command === "plan") {
+        // Checked before the map is deleted: a refused plan leaves the run as it was.
+        if (args.focus !== undefined) {
+            const primer = resolve(args.primer as string);
+            if (!existsSync(primer))
+                throw new Error(`--primer ${primer}: no such file`);
+        }
         const guidanceMapFile = join(run, GUIDANCE_MAP_FILE);
         if (existsSync(guidanceMapFile)) rmSync(guidanceMapFile);
-        const { rows } = readSample(run);
+        const { rows: sampled } = readSample(run);
+        // A vertical round keeps only the positions its deck decides.
+        const rows =
+            args.focus === undefined
+                ? sampled
+                : sampled.filter((r) => r.position.deck === args.focus);
+        if (args.focus !== undefined && rows.length === 0) {
+            throw new Error(
+                `--focus ${args.focus}: the sample holds no position that deck decides — sample with the same --focus first`
+            );
+        }
         const unknown = args.kinds.filter((k) => !(k in CLASS_OF_MOVE_KIND));
         if (unknown.length > 0) {
             throw new Error(
@@ -546,6 +633,21 @@ async function main(): Promise<void> {
             join(run, "selection.jsonl"),
             plan.selected.map((r) => JSON.stringify(r)).join("\n") + "\n"
         );
+        // A vertical round's positions read the deck's own Deck Primer, through
+        // the run's guidance map (as an opening-hand round's hands do).
+        if (args.focus !== undefined) {
+            writeFileSync(
+                guidanceMapFile,
+                JSON.stringify(
+                    mulliganGuidanceMap(
+                        plan.selected.map((r) => r.position),
+                        resolve(args.primer as string)
+                    ),
+                    null,
+                    2
+                ) + "\n"
+            );
+        }
         // `lower` admits a hole round's answers by kind: the plan says which.
         const holeFile = join(run, HOLE_KINDS_FILE);
         if (hole) {
@@ -557,6 +659,11 @@ async function main(): Promise<void> {
             rmSync(holeFile);
         }
         const lines = [
+            ...(args.focus !== undefined
+                ? [
+                      `playbook:synthetic plan — vertical round: ${args.focus}'s positions only (${rows.length} of ${sampled.length} sampled); Deck Primer ${resolve(args.primer as string)}`,
+                  ]
+                : []),
             hole
                 ? `playbook:synthetic plan — hole round at ${args.kinds.join(", ")} (ADR 0187 Amendment IV: admitted by kind, outside the Judge gate's classes)`
                 : `playbook:synthetic plan — admitted ${admitted.join(", ")} (reading: ${ADMISSION_READING.source})`,
