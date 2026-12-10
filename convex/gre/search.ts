@@ -768,9 +768,10 @@ export function rewardFromValue(v: number, weights: EvalWeights): number {
  *
  *  `applyTapPlanInSearch` above is the search's COARSE mana model: it marks the planned
  *  sources tapped (and sacrifices / decrements the ones whose payment does
- *  that) but deliberately never touches the pool, because the moves it has
- *  served until now — a cast, an activation — never debit the pool either, so
- *  the two omissions cancel. A numeric nomination is the first move where they
+ *  that) and debits the floating mana the plan drew (`poolDraw`), but never
+ *  CREDITS what a tap makes, because the moves it has served until now — a
+ *  cast, an activation — never spend from the pool themselves, so the two
+ *  omissions cancel. A numeric nomination is the first move where they
  *  do not: `applyNumberChoiceSubmit` re-derives the ceiling from
  *  `spendableManaTotal` and REALLY spends what it accepts, so taps that left
  *  the pool empty would have it refuse everything but the decline — the exact
@@ -1000,7 +1001,9 @@ export function applyMoveInSearch(
             // authoritative resolver below re-derives the ceiling from an
             // empty pool and refuses everything but the decline.
             if (move.tapPlan && move.tapPlan.length > 0) {
-                applyTapPlanInSearch(state, playerId, move.tapPlan);
+                // `keep`: the submit below spends the pool itself, so the
+                // plan's floating leg must not be debited twice.
+                applyTapPlanInSearch(state, playerId, move.tapPlan, "keep");
                 floatPlannedNominationMana(state, playerId, move.amount);
             }
             // CR 107.1b / 107.3f (issue #1701) — a numeric nomination. Applied
