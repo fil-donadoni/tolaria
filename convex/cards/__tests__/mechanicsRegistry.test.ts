@@ -206,12 +206,6 @@ const KEYWORD_ALLOWLIST: ReadonlyArray<{
 }> = [
     // Compiled cards carrying a field-bound keyword with no field (the
     // keyword-enforcement guard below), one tracking issue per keyword class.
-    // Zoanthrope
-    {
-        cardId: "3540411d-8611-4c74-9deb-e13dae25bbd6",
-        keyword: "ravenous",
-        issue: 12104,
-    },
 ];
 
 function isAllowlisted(cardId: string, keyword: string): boolean {

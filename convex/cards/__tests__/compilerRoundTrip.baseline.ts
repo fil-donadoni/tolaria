@@ -1103,12 +1103,6 @@ export const LINE_MISMATCH_ROWS: readonly LineMismatchRow[] = [
         note: "a level band's keyword, read alone as an unconditional printed keyword",
     },
     {
-        card: "Jacked Rabbit",
-        line: "Ravenous",
-        direction: "undetermined",
-        note: "card builds the keyword's two halves by hand; compiled line is the `ravenous` keyword",
-    },
-    {
         card: "Kaldra Compleat",
         line: "Living weapon",
         direction: "undetermined",
@@ -1142,4 +1136,4 @@ export const LINE_MISMATCH_ROWS: readonly LineMismatchRow[] = [
 
 /** The row count when the per-line comparison shipped. Lower it as rows
  *  leave; never raise it — a new mismatch is fixed or filed, not parked. */
-export const LINE_MISMATCH_CEILING = 12;
+export const LINE_MISMATCH_CEILING = 11;
