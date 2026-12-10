@@ -14,7 +14,10 @@ import { CloseButton } from "@/components/ui/close-button";
 import { withSymbols } from "~/lib/oracle-text";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
 
-/** `sheet` (issue #9820): the play area minus a margin, at a FIXED size — for
+/** `sheet` (issues #9820, #10455): the VIEWPORT minus `--panel-pad` on every
+ *  side at every breakpoint, centred on the viewport (the right piles stay
+ *  underneath; the dialog is modal). `--panel-pad` resolves on the portalled
+ *  popup from the `<html>` density, with a 24px (roomy) fallback. For
  *  a body that lays out its own scrolling regions and its own action dock
  *  (Sideboarding) instead of growing with its content. */
 type GameDialogSize = "default" | "wide" | "sheet";
@@ -84,7 +87,7 @@ const sizeClasses: Record<GameDialogSize, string> = {
     default:
         "w-max max-w-[min(28rem,calc(100vw-var(--right-piles-w,0px)-2rem))]",
     wide: "w-max max-w-[min(90vw,calc(100vw-var(--right-piles-w,0px)-2rem))]",
-    sheet: "h-[calc(100dvh-1rem)] w-[calc(100vw-var(--right-piles-w,0px)-1rem)] max-h-none max-w-none sm:h-[calc(100dvh-2rem)] sm:w-[calc(100vw-var(--right-piles-w,0px)-2rem)]",
+    sheet: "left-0! right-0! h-[calc(100dvh-2*var(--panel-pad,24px))] w-[calc(100vw-2*var(--panel-pad,24px))] max-h-none max-w-none",
 };
 
 /**
