@@ -37521,4 +37521,54 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
         note: "Issue #12178. Before the fix the Bot pointed the unblockable grant at an opponent's Grizzly Bears on 10/10 seeds, never at its own Hill Giant: the harmful sign on `cant-be-blocked` ranked the opponent's creature as the right recipient. Whether to grant the Giant evasion at all is not pinned here; only the misdirected target is.",
     },
+    {
+        // CR 603.6a + CR 603.3d — Eternal Witness, a hand-written card whose
+        // own enters trigger is a Trigger Descriptor (ADR 0182): "return
+        // target card from your graveyard to your hand". With a Craw Wurm in
+        // the bot's graveyard the trigger has a card to return, and the 2/1
+        // plus the card back is worth the cast. With the graveyard empty the
+        // trigger finds no target and is removed (CR 603.3d): the bot holds
+        // the Witness for a turn the trigger can use (pass on every seed).
+        label: "Eternal Witness's own enters trigger: casts it postcombat with a card to return",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "a Craw Wurm in the bot's graveyard",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Eternal Witness", owner: "me", zone: "hand" },
+                {
+                    name: "Forest",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 3,
+                },
+                { name: "Craw Wurm", owner: "me", zone: "graveyard" },
+                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        // A PREDICATE: the claim is that the trigger is read at all, kept out
+        // of the weight fit.
+        expect: {
+            predicate: (move, state) =>
+                move !== null &&
+                move.kind === "cast-spell" &&
+                instanceIdsForName(state, "Eternal Witness").has(
+                    move.cardInstanceId
+                ),
+            describe: "casts Eternal Witness",
+        },
+        note: "Issue #9783. The Bot reads a trigger's head off the expanded ability, so a hand-written card that authors a Trigger Descriptor is read like a compiled one. Cast on 5/5 seeds (margin ~38); the same board with an empty graveyard passes. Proof of failure: Eternal Witness's head re-scoped off its own entry, the bot passes.",
+    },
 ];
