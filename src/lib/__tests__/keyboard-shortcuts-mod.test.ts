@@ -64,6 +64,12 @@ describe("acceptsModShortcut", () => {
         expect(acceptsShortcut(chord())).toBe(false);
     });
 
+    it("refuses a bare key and any chord that is not the platform's Mod", () => {
+        expect(acceptsModShortcut(chord({ ctrlKey: false }))).toBe(false);
+        expect(acceptsModShortcut(chord({ shiftKey: true }))).toBe(false);
+        expect(acceptsModShortcut(chord({ metaKey: true }))).toBe(false);
+    });
+
     it("admits it from a text field — Mod + K is never typed text", () => {
         const input = document.createElement("input");
         document.body.append(input);
